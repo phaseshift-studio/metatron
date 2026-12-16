@@ -23,13 +23,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { f } from '../sdk/furi.js';
+import { Rec, Uri, toJSON } from '../sdk/mtron-obj.js';
 import { parse, plain, write } from '../sdk/obj_mtron_serializer.js';
-import { framed, readAsOn, readFreshOn, localRead, evalMtronOn, evalJsonOn, answerTextOn, readPrettyOn } from '../app/readers.js';
+import {
+    framed, readAsOn, readFreshOn, localRead, evalMtronOn, evalJsonOn, answerTextOn, readPrettyOn, namesOn, renamedOn
+} from '../app/readers.js';
 import { asLayout, pageSpelling } from '../app/page.js';
 import { authorityOf, cleanFrame, cleanName, resolveEndpoint } from '../app/instances.js';
 import { spanOf, wordOf } from '../app/layout.js';
 import { humanBytes } from '../app/stats.js';
 import { localBase } from '../app/config.js';
+import { sharedRows } from './shared_rows.js';
 
 /* a machine on the other end of a socket: it opens at once, records what it is sent and answers what `answer` says,
    in application/x-mtron+json, the one format the portal reads */
@@ -46,16 +51,18 @@ class Wire extends EventTarget {
         });
     }
 
+    /* an answer of undefined hangs up, as a socket that drops does */
     send(text) {
         this.sent.push(text);
         Wire.sent.push(text);
-        if (Wire.hangUp) {
+        const answer = Wire.hangUp ? undefined : Wire.answer(text);
+        if (answer === undefined) {
             queueMicrotask(() => this.close());
             return;
         }
         queueMicrotask(() => {
             const event = new Event('message');
-            event.data = Wire.answer(text);
+            event.data = answer;
             this.dispatchEvent(event);
         });
     }
@@ -69,6 +76,14 @@ class Wire extends EventTarget {
 
 const envelope = (bid, value) => ({_bid: bid, _tid: {uri: bid}, _value: value});
 const NAMES = '*<::mem/redirect>';
+
+/* what the machine writes: its json of an obj (rows.csv), its layout of one (pretty.csv), and its names (redirect.csv),
+   which a machine answers *<::mem/redirect> with: a rec, name => home */
+const MACHINE = new Map(sharedRows('lossless_json/rows.csv'));
+const LAID_OUT = new Map(sharedRows('lossless_json/pretty.csv').map(([json, pretty]) => [json, pretty.replaceAll('\\n', '\n')]));
+const NAMES_JSON = JSON.stringify(toJSON(new Rec(new Map(sharedRows('lossless_json/redirect.csv')
+    .map(([name, home]) => [f(name), new Uri(f(home), f('uri'), null)])), f('rec'), null)));
+const PAGE = "portal_page::[title=>'home',layout=>[obj_card::[tid=>/m/sys/ui/console,vid=>/sys/console,view=>panel,span=>[col=>4,row=>2]]]]";
 
 function machine(frame) {
     Wire.dialed = [];
@@ -104,9 +119,13 @@ test('portal readers — a read is cached per place: the same address at another
 
 test('portal readers — a fresh read and the roster are never answered from the cache', async () => {
     const instance = machine({at: '::'});
+    /* a format the machine does not count as text (MIME.isText) is answered as its bytes, as the bytes row is written */
+    const rendered = "portal_page::[title=>'home']";
+    const hex = '0x' + Array.from(new TextEncoder().encode(rendered), (b) => b.toString(16).padStart(2, '0')).join('');
+    Wire.answer = (text) => JSON.stringify(text === NAMES ? null : {...JSON.parse(MACHINE.get('0xdeadbeef')), _value: hex});
     const text = await readFreshOn(instance, 'application/x-mtron-ui', '/portal/session/ab12c/page');
     await readFreshOn(instance, 'application/x-mtron-ui', '/portal/session/ab12c/page');
-    assert.equal(text, String(Wire.sent[1].length), 'the rendered text the machine answered, as the str it is');
+    assert.equal(text, rendered, 'the text the machine rendered, read from the bytes it sent');
     assert.deepEqual(Wire.sent.slice(1), Array(2).fill('move(<::>)..*</portal/session/ab12c/page?mimeq=application/x-mtron-ui>'),
         'the session\'s page is read each time it is shown, in the format asked for at its address');
     Wire.sent = [];
@@ -125,29 +144,48 @@ test('portal readers — an evaluation the machine never answers comes back empt
 
 test('portal readers — an answer is the machine\'s obj, named as the machine names it, in the shape each reader asks for', async () => {
     const instance = machine({at: '::'});
-    const page = (rows) => envelope('/m/rec', rows);
-    const name = (text) => envelope('/m/uri', text);
-    Wire.answer = (text) => JSON.stringify(text === NAMES
-        ? page([[name('portal_page'), name('/m/web/portal_page')]])
-        : text.endsWith('*</usr/marko/portal/page>')
-            ? {_bid: '/m/rec', _tid: {uri: '/m/web/portal_page'}, _value: [[name('title'), 'home'], [name('n'), {_bid: '/m/int', _tid: {uri: '/m/int', p: [3, 3]}, _value: 5}]]}
-            : envelope('/m/objs', [1, 2]));
-    assert.equal(await evalMtronOn(instance, '*</usr/marko/portal/page>'), "portal_page::[title=>'home',n=>{3}5]",
-        'x-mtron text, the type named as the machine writes it, the coefficient kept');
-    assert.deepEqual(await readAsOn(instance, 'application/json', '/usr/marko/portal/page'), {title: 'home', n: 5}, 'json shapes');
-    assert.deepEqual(await evalJsonOn(instance, '*/a/+'), [1, 2], 'a stream is an array, as application/json writes one');
+    Wire.answer = (text) => text === NAMES ? NAMES_JSON
+        : MACHINE.get(text.endsWith('*</usr/marko/portal/page>') ? PAGE : text.endsWith('*/a/+') ? '{1,2,3}' : '{3}5');
+    assert.equal(await evalMtronOn(instance, '*</usr/marko/portal/page>'), PAGE, 'x-mtron text, its types named as the machine writes them');
+    assert.equal(await evalMtronOn(instance, '*</usr/marko/portal/n>'), '{3}5', 'the coefficient kept');
+    assert.deepEqual(await readAsOn(instance, 'application/json', '/usr/marko/portal/page'),
+        {title: 'home', layout: [{tid: '/m/sys/ui/console', vid: '/sys/console', view: 'panel', span: {col: 4, row: 2}}]}, 'json shapes');
+    assert.deepEqual(await evalJsonOn(instance, '*/a/+'), [1, 2, 3], 'a stream is an array, as application/json writes one');
 });
 
 test('portal readers — what a person reads is laid out in the page, as the machine prettyPrints it, named as it names', async () => {
     const instance = machine({at: '::'});
-    const name = (text) => envelope('/m/uri', text);
-    const page = {_bid: '/m/rec', _tid: {uri: '/m/web/portal_page'}, _value: [
-        [name('title'), 'a page with a long title'], [name('layout'), envelope('/m/lst', ['first card', 'second card'])]]};
-    Wire.answer = (text) => JSON.stringify(text === NAMES ? envelope('/m/rec', [[name('portal_page'), name('/m/web/portal_page')]]) : page);
-    const text = "portal_page::[title=>'a page with a long title',\n              layout=>['first card','second card']]";
-    assert.equal(await answerTextOn(instance, JSON.stringify(page)), text, 'a console answer');
+    Wire.answer = (text) => text === NAMES ? NAMES_JSON : MACHINE.get(PAGE);
+    const text = LAID_OUT.get(MACHINE.get(PAGE));
+    assert.ok(text.includes('\n'), 'the page breaks over lines: ' + text);
+    assert.equal(await answerTextOn(instance, MACHINE.get(PAGE)), text, 'a console answer');
     assert.equal(await readPrettyOn(instance, '/usr/marko/portal/page'), text, 'an address read for a person');
     assert.equal(await answerTextOn(instance, 'refused: no route'), 'refused: no route', 'an answer that is no JSON, as it came');
+});
+
+test('portal readers — a names read that fails is not kept: the next one asks the machine again', async () => {
+    const instance = machine({at: '::'});
+    let asked = 0;
+    Wire.answer = (text) => text === NAMES ? (++asked === 1 ? undefined : NAMES_JSON) : MACHINE.get(PAGE);
+    assert.equal((await namesOn(instance))(f('/m/web/portal_page')).toString(), '/m/web/portal_page', 'no names yet: as it is');
+    assert.equal(await readPrettyOn(instance, '/usr/marko/portal/page', true), LAID_OUT.get(MACHINE.get(PAGE)), 'then named');
+    assert.equal(asked, 2, 'the names were asked for again');
+});
+
+test('portal readers — after the console evaluates, the names are read again when the machine has more of them', async () => {
+    const instance = machine({at: '::'});
+    let count = sharedRows('lossless_json/redirect.csv').length;
+    let reads = 0;
+    Wire.answer = (text) => text === NAMES ? (reads++, NAMES_JSON)
+        : text === NAMES + '>-.count()' ? JSON.stringify(envelope('/m/int', count)) : MACHINE.get(PAGE);
+    await namesOn(instance);
+    await renamedOn(instance);
+    await namesOn(instance);
+    assert.equal(reads, 1, 'the same count: the names the page has are kept');
+    count += 1;
+    await renamedOn(instance);
+    await namesOn(instance);
+    assert.equal(reads, 2, 'an import registered a name: they are read again');
 });
 
 test('portal page — the shipped general page comes back through the save path as it was written', () => {
@@ -227,16 +265,9 @@ test('portal config — the page\'s own machine is the ws listener on this host 
 });
 
 /* the rows Java's PortalWireRowsTest reads (@CsvFileSource): the shapes the portal reads, spelled as the machine's
-   x-mtron writer spells them.
-   a line opening with # is a comment; a cell is trimmed */
-function portalRows(name) {
-    const text = readFileSync(new URL('../../../../src/test/resources/portal/' + name, import.meta.url), 'utf8');
-    return text.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
-        .map((line) => line.split('%').map((cell) => cell.trim()));
-}
-
+   x-mtron writer spells them */
 test('portal wire — each shape the portal reads is spelled one way, as the machine writes it', () => {
-    const rows = portalRows('wire.csv');
+    const rows = sharedRows('portal/wire.csv');
     assert.ok(rows.length >= 4, 'the rows are there: ' + rows.length);
     for (const [spelling, what] of rows) assert.equal(write(parse(spelling)), spelling, what);
 });

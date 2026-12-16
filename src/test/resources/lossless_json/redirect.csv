@@ -11,3 +11,17 @@ to % /m/inst/to
 int % /m/int
 count % /m/inst/count
 inst % /m/inst
+end % /m/inst/end
+eval % /m/inst/eval
+code % /m/code
+bool % /m/bool
+ws_handler % /m/web/ws/ws_handler
+web_socket % /m/web/ws/web_socket
+auto_from % /m/inst/auto_from
+repeat % /m/inst/repeat
+from % /m/inst/from
+ctor % /m/inst/ctor
+union % /m/inst/union
+is % /m/inst/is
+gte % /m/inst/gte
+lte % /m/inst/lte

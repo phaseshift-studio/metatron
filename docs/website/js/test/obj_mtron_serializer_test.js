@@ -19,7 +19,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse, write, real, int, quote, angleQuoted, deref, plain, writeCodeForm, FORMS, FULL_FORM, nextForm } from '../sdk/obj_mtron_serializer.js';
 import { f } from '../sdk/furi.js';
-import { Int, Real, Str, Uri, Lst, Rec, noobj } from '../sdk/mtron-obj.js';
+import { Int, Real, Str, Uri, Lst, Rec, baseName, fromJSON, noobj } from '../sdk/mtron-obj.js';
 
 function eq(actual, expected, label) { assert.equal(actual, expected, label); }
 function t(cond, label) { assert.ok(cond, label); }
@@ -92,6 +92,14 @@ exact("fail::['boom']@a3f91c2b", 'fail with vid');
     t(o.isReal() && o.js === 704 && o.tid.toString() === 'mB', 'mB::704.0 is Real with tid mB');
     t(!o.isBaseTid(), 'non-base tid is not a base tid');
 }
+/* a base type is named by its name or its home under /m; a path that only ends in one is a type of its own */
+for (const [spelling, base] of [['/m/int::7', true], ['/x/y/int::7', false], ['/m/x/int::7', false], ['int::7', true]]) {
+    const o = parse(spelling);
+    eq(o.isBaseTid(), base, spelling + (base ? ' is' : ' is not') + ' of a base type');
+    eq(write(o), base ? '7' : spelling, spelling + (base ? ' writes as its value' : ' keeps its type'));
+    eq(baseName(o.tid), base ? 'int' : null, 'the base type ' + spelling + ' names');
+}
+eq(fromJSON({_bid: '/m/int', _tid: {uri: '/x/y/int'}, _value: 7}).isBaseTid(), false, 'a /x/y/int read from json keeps its type');
 eq(write(parse('int{42}::7')), '{42}7', 'base tid with a point is elided to {point}value');
 eq(write(parse('real::2.12')), '2.12', 'base real tid elided');
 eq(write(parse('bool::true')), 'true', 'base bool tid elided');

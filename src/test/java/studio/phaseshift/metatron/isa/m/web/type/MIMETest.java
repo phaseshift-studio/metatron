@@ -121,8 +121,8 @@ class MIMETest extends AbstractMetatronTest {
     @Test
     void testJavaScriptIsTheSourceItself() {
         assertEquals(MIME.MIMEType.TEXT_JAVASCRIPT, MIME.MIMEType.of("text/javascript"));
-        assertEquals(null, MIME.MIMEType.of("application/x-mtron+js"), "the retired mime names nothing");
-        assertTrue(MIME.MIMEType.TEXT_JAVASCRIPT.isText(), "code travels as a text frame");
+        assertNull(MIME.MIMEType.of("application/x-mtron+js"), "the retired mime names nothing");
+        assertEquals(true, MIME.MIMEType.TEXT_JAVASCRIPT.isText(), "code travels as a text frame");
         assertInstanceOf(ObjPlainTextSerializer.class, MIME.MIMEType.TEXT_JAVASCRIPT.serializer());
         assertEquals("1.+2", new String(MIME.MIMEType.TEXT_JAVASCRIPT.serializer()
                         .outputBytes(ObjmtronSerializer.parse("'1.+2'")).array(), StandardCharsets.UTF_8));

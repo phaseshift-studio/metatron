@@ -7,7 +7,7 @@ import { paint } from './highlight.js';
 import { instanceIsLocal, paintBoot } from './instances.js';
 import { inspectReference, openNested } from './modal.js';
 import { annotateObjects } from './obj-card.js';
-import { answerTextOn, evalMtronOn } from './readers.js';
+import { answerTextOn, evalMtronOn, renamedOn } from './readers.js';
 import { active } from './state.js';
 
 /* ── console: one socket per instance, one answer per frame, in order ─────
@@ -165,7 +165,11 @@ export function createConsole(instance) {
        picked another output format, that format as the machine wrote it */
     function evaluateThen(expr) {
         return session.request(framePrefix() + String(expr == null ? "" : expr), 30000)
-            .then((text) => instance.outMime === "application/x-mtron+json" ? answerTextOn(instance, text) : text);
+            .then((text) => instance.outMime === "application/x-mtron+json" ? answerTextOn(instance, text) : text)
+            .then((shown) => {
+                renamedOn(instance).catch(() => {});
+                return shown;
+            });
     }
 
     /* ── references: what the console just named ──────────────────────────

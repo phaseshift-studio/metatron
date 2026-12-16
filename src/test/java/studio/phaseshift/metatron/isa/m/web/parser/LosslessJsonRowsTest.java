@@ -34,16 +34,23 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
- * THE LOSSLESS FORM IS ONE SPELLING ON BOTH SIDES. Each row of src/test/resources/lossless_json/rows.csv is an obj as the
- * machine writes it in x-mtron and in application/x-mtron+json: the spelling read is written as the json, and the json
- * read is written as the spelling. The portal's JS suite (docs/website/js/test/mtron_obj_test.js) reads the same rows and
- * builds from each json the obj its text parser builds from the spelling, naming types through redirect.csv — the
- * machine's own name table, which the second test holds those rows to. pretty.csv is the text a person reads: the
- * machine's prettyPrint of each json, which the portal lays out itself (docs/website/js/sdk/obj_mtron_ui_serializer.js).
+ * THE LOSSLESS FORM IS ONE SPELLING ON BOTH SIDES. The rows under src/test/resources/lossless_json are read here and by the
+ * portal's JS suite (docs/website/js/test), so a change to either side breaks the suite of the side that changed:
+ * <ul>
+ *   <li>rows.csv: an obj as the machine writes it in x-mtron and in application/x-mtron+json. The spelling read is written
+ *   as the json, and the json read is written as the spelling; the JS builds from each json the obj its text parser
+ *   builds from the spelling, and writes that obj as the spelling.</li>
+ *   <li>pretty.csv: the text a person reads, the machine's prettyPrint of each json read, which the portal lays out
+ *   itself (docs/website/js/sdk/obj_mtron_ui_serializer.js).</li>
+ *   <li>evaluated.csv: an answer only an evaluation makes (an instruction's definition, whose Java body the json carries
+ *   as its language alone): its json, and the text the console prints for it.</li>
+ *   <li>redirect.csv: the machine's names the rows are written with (its ::mem/redirect), both ways.</li>
+ * </ul>
  */
 public class LosslessJsonRowsTest extends AbstractMetatronTest {
 
@@ -71,11 +78,23 @@ public class LosslessJsonRowsTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
+    @CsvFileSource(resources = "/lossless_json/evaluated.csv", delimiter = '%', quoteCharacter = '`', maxCharsPerColumn = 65536)
+    void testAnAnswerTravelsAndReadsAsTheConsolePrintsIt(final String expression, final String json, final String pretty) {
+        final Obj answer = Machine.Helper.evalAt(Machine.current(), () -> Machine.parse(expression.trim()).apply(noobj()));
+        assertEquals(json.trim(), ObjJSONSerializer.single().write(answer).toString(), "the answer travels as the json");
+        assertEquals(pretty.trim().replace("\\n", "\n"),
+                new String(ObjmtronUISerializer.prettyPrint().outputBytes(answer).array(), StandardCharsets.UTF_8),
+                "the text a person reads, as the console lays it out");
+    }
+
+    @ParameterizedTest
     @CsvFileSource(resources = "/lossless_json/redirect.csv", delimiter = '%')
     void testTheRowsAreNamedAsTheMachineNamesThem(final String name, final String home) {
         final fURI path = f(home.trim());
         final Obj homes = Machine.read(f("::mem/redirect")).asRec().at(uri(name.trim()));
         assertEquals(List.of(path), homes.stream().map(Obj::uriValue).filter(path::equals).toList(),
                 name.trim() + " is one of the names the machine writes " + path + " by: " + homes);
+        assertEquals(f(name.trim()), Machine.current().memory().redirect(path, false),
+                "the name the machine writes " + path + " by");
     }
 }

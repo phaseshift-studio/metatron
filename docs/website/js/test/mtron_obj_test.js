@@ -17,11 +17,11 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { f } from '../sdk/furi.js';
 import { PlatonicObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel, Fail, noobj, of } from '../sdk/mtron-obj.js';
 import { fromJSON, redirectOf, toJSON } from '../sdk/mtron-obj.js';
 import { parse, write, plain } from '../sdk/obj_mtron_serializer.js';
+import { sharedRows } from './shared_rows.js';
 
 function eq(actual, expected, label) { assert.equal(actual, expected, label); }
 function t(cond, label) { assert.ok(cond, label); }
@@ -123,19 +123,33 @@ test('mtron-obj — the lossless JSON (application/x-mtron+json) round-trips the
 
 /* the rows Java's LosslessJsonRowsTest reads (src/test/resources/lossless_json): an obj per row as the machine writes it,
    its x-mtron spelling % its application/x-mtron+json; and the machine's names the rows use, name % home */
-function losslessRows(name) {
-    const text = readFileSync(new URL('../../../../src/test/resources/lossless_json/' + name, import.meta.url), 'utf8');
-    return text.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
-        .map((line) => [line.slice(0, line.indexOf(' % ')).trim(), line.slice(line.indexOf(' % ') + 3).trim()]);
+function machineNames() {
+    const names = sharedRows('lossless_json/redirect.csv').map(([name, home]) => [f(name), new Uri(f(home), f('uri'), null)]);
+    return redirectOf(new Rec(new Map(names), f('rec'), null));
 }
 
 test('mtron-obj — the obj the machine writes as x-mtron+json is the obj the parser reads from its x-mtron spelling', () => {
-    const names = losslessRows('redirect.csv').map(([name, home]) => [f(name), new Uri(f(home), f('uri'), null)]);
-    const redirect = redirectOf(new Rec(new Map(names), f('rec'), null));
-    const rows = losslessRows('rows.csv');
-    assert.ok(rows.length >= 40, 'the rows are there: ' + rows.length);
-    for (const [spelling, json] of rows)
-        assert.equal(write(fromJSON(JSON.parse(json), redirect)), write(parse(spelling)), spelling);
+    const redirect = machineNames();
+    const rows = sharedRows('lossless_json/rows.csv');
+    assert.ok(rows.length >= 100, 'the rows are there: ' + rows.length);
+    for (const [spelling, json] of rows) {
+        assert.equal(write(parse(spelling)), spelling, 'the page writes the obj as the machine spells it: ' + spelling);
+        assert.equal(write(fromJSON(JSON.parse(json), redirect)), spelling, 'and the obj its json is: ' + spelling);
+    }
+});
+
+test('mtron-obj — toJSON hands an obj to the page\'s own reader: what it writes reads back as the obj it was', () => {
+    for (const [spelling] of sharedRows('lossless_json/rows.csv'))
+        assert.equal(write(fromJSON(JSON.parse(JSON.stringify(toJSON(parse(spelling)))))), spelling, spelling);
+});
+
+test('mtron-obj — the machine\'s names, both ways: a home to the name it is written by, a name to its home', () => {
+    const redirect = machineNames();
+    assert.equal(String(redirect(f('/m/web/portal_page/obj_card'))), 'obj_card');
+    assert.equal(String(redirect.big(f('obj_card'))), '/m/web/portal_page/obj_card');
+    assert.equal(String(redirect.big(f('/usr/marko/portal/page'))), '/usr/marko/portal/page', 'an address no name is, as it is');
+    assert.equal(redirect.count, sharedRows('lossless_json/redirect.csv').length, 'and how many names there are');
+    assert.equal(redirectOf(noobj).count, 0, 'a machine that answered none has none');
 });
 
 test('mtron-obj — a name the machine writes an id by keeps the rest of the id: its query, span and point', () => {

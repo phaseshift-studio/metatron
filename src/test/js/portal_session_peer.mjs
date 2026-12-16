@@ -18,6 +18,7 @@
 import assert from "node:assert/strict";
 import { openSession, cardKey } from "../../../docs/website/js/app/portal-session.js";
 import { Session, codecUrl } from "../../../docs/website/js/sdk/mtron-session.js";
+import { fromJSON } from "../../../docs/website/js/sdk/mtron-obj.js";
 
 const control = new Session(codecUrl(process.argv[2], "application/x-mtron", "application/x-mtron"));
 let phase = 0;
@@ -45,7 +46,7 @@ const portal = openSession(process.argv[2], expr => control.request(expr), async
         assert.doesNotMatch(subscriptions, /portal_[0-9a-f]{32}/);
         complete();
     }
-}, fail);
+}, fail, null, (text) => Promise.resolve(fromJSON(JSON.parse(text))));
 try {
     await done;
 } finally {

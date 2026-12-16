@@ -15,19 +15,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import { fromJSON, noobj } from '../sdk/mtron-obj.js';
 import { parse, deref, angleQuoted } from '../sdk/obj_mtron_serializer.js';
 import { codecUrl, frameText } from '../sdk/mtron-session.js';
-
-/* a frame of the portal's socket as the obj it is: the socket answers application/x-mtron+json, the one format the
-   portal reads (Marko, 2026-12-15); a frame that is no JSON is noobj */
-export function decodeFrame(text) {
-    try {
-        return fromJSON(JSON.parse(text));
-    } catch (ignored) {
-        return noobj;
-    }
-}
 
 export function cardKey(vid) {
     if (/^[A-Za-z0-9_-]+$/.test(vid) && !vid.startsWith("v_")) return vid;
@@ -48,9 +37,10 @@ export function notification(reply) {
     return { changed, answer: String(changed) + "@" + angleQuoted(String(tag.js)) };
 }
 
-/* `evaluate` answers an expression's x-mtron text (the data session's), and `decode` reads a frame of this socket:
-   the page names it as the machine does (readers.js decodeOn), so its first snapshot and every later one read alike */
-export function openSession(endpoint, evaluate, receive, report, snapshot, decode = (text) => Promise.resolve(decodeFrame(text))) {
+/* `evaluate` answers an expression's x-mtron text (the data session's), and `decode` reads a frame of this socket, which
+   answers application/x-mtron+json (the one format the portal reads): the page names it as the machine does
+   (readers.js decodeOn), so its first snapshot and every later one read alike */
+export function openSession(endpoint, evaluate, receive, report, snapshot, decode) {
     const url = new URL(codecUrl(endpoint, "application/x-mtron", "application/x-mtron+json"));
     url.pathname = url.pathname.replace(/[^/]*$/, "portal");
     if (snapshot) url.search += "&snapshot=" + encodeURIComponent(snapshot);

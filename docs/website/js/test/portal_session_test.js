@@ -17,9 +17,10 @@
  */
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {cardKey, decodeFrame, notification} from "../app/portal-session.js";
+import {cardKey, notification} from "../app/portal-session.js";
+import {fromJSON, noobj} from "../sdk/mtron-obj.js";
 import {parse} from "../sdk/obj_mtron_serializer.js";
+import {sharedRows} from "./shared_rows.js";
 
 test("card keys distinguish complete source addresses", () => {
     assert.equal(cardKey("dr"), "dr");
@@ -36,8 +37,7 @@ test("only the session write invalidates the displayed snapshot", () => {
 });
 test("the notification the machine sends in x-mtron+json is read as one", () => {
     /* the machine's own json of the notification, a row of src/test/resources/lossless_json/rows.csv */
-    const rows = readFileSync(new URL("../../../../src/test/resources/lossless_json/rows.csv", import.meta.url), "utf8");
-    const row = rows.split("\n").find((line) => line.startsWith("/m/mach/inst/reply("));
-    assert.deepEqual(notification(decodeFrame(row.slice(row.indexOf(" % ") + 3))), {changed: true, answer: "true@<0xab>"});
-    assert.equal(notification(decodeFrame("not json")), null, "a frame that is no json is no notification");
+    const [, json] = sharedRows("lossless_json/rows.csv").find(([spelling]) => spelling.startsWith("/m/mach/inst/reply("));
+    assert.deepEqual(notification(fromJSON(JSON.parse(json))), {changed: true, answer: "true@<0xab>"});
+    assert.equal(notification(noobj), null, "a frame that is no json, read as no obj, is no notification");
 });

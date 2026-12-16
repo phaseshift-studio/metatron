@@ -39,23 +39,44 @@ export function framed(instance, expr) {
     return (instance.console ? instance.console.framePrefix() : "move(" + angleQuoted("::") + ")..") + String(expr);
 }
 
-/* an answer's text, decoded: the obj it is, named as the machine names it; an answer that is no JSON (a dropped
-   socket's) is noobj */
-function decoded(text, redirect) {
+const NAMES = deref("::mem/redirect");
+
+/* an answer's text as the json it is, or null for a text that is no JSON (a refusal, a dropped socket's error) */
+function jsonOf(text) {
     try {
-        return fromJSON(JSON.parse(text), redirect);
+        return JSON.parse(text);
     } catch (ignored) {
-        return noobj;
+        return null;
     }
 }
 
+/* AN ANSWER'S TEXT, DECODED: the obj it is, named as the machine names it. A text that is no JSON is no obj (noobj);
+   JSON the decoder cannot read throws, as a fault of the decoder does */
+function decoded(text, redirect) {
+    const json = jsonOf(text);
+    return json == null ? noobj : fromJSON(json, redirect);
+}
+
 /* THE MACHINE'S NAMES, read once per machine: its *<::mem/redirect> (name => home), as the function that names an id
-   the way the machine writes it (redirectOf). A machine that answers none names nothing: an id is written as it is */
+   the way the machine writes it (redirectOf). A read that fails is not kept, so the next one asks again; until a
+   machine answers, an id is written as it is */
 export function namesOn(instance) {
     if (!instance.names)
-        instance.names = readerFor(instance.readers, instance.wsBase).session.request(deref("::mem/redirect"))
-            .then((text) => redirectOf(decoded(text)), () => (id) => id);
+        instance.names = readerFor(instance.readers, instance.wsBase).session.request(NAMES)
+            .then((text) => redirectOf(decoded(text)), () => {
+                instance.names = null;
+                return (id) => id;
+            });
     return instance.names;
+}
+
+/* AN IMPORT REGISTERS NAMES: after the console has evaluated, the machine is asked how many names it has, and the names
+   are read again when that count is not the one the page read */
+export async function renamedOn(instance) {
+    if (!instance.names) return;
+    const names = await instance.names;
+    const count = decoded(await readerFor(instance.readers, instance.wsBase).session.request(NAMES + ">-.count()"));
+    if (count.isInt() && count.js !== names.count) instance.names = null;
 }
 
 /* a frame the machine sent in x-mtron+json, read as the obj it is and named as the machine names it */
@@ -72,12 +93,9 @@ export function layOutOn(instance, obj) {
 /* an answer the machine sent in x-mtron+json, as the text a person reads; an answer that is no JSON (a refusal, a
    socket's own error) is shown as it came */
 export function answerTextOn(instance, text) {
-    try {
-        JSON.parse(text);
-    } catch (ignored) {
-        return Promise.resolve(text);
-    }
-    return decodeOn(instance, text).then((obj) => layOutOn(instance, obj));
+    const json = jsonOf(text);
+    if (json == null) return Promise.resolve(text);
+    return namesOn(instance).then((redirect) => prettyPrint(fromJSON(json, redirect), redirect));
 }
 
 /* ONE EXPRESSION on a pool's session, framed at the tab's place, answered as the obj */
@@ -88,7 +106,8 @@ export async function answerOn(instance, expr, pool, timeoutMs) {
 }
 
 /* an address read as a format: the obj itself (application/x-mtron+json), its JSON shapes (application/json), or the
-   text the machine renders it as at the address (?mimeq=, any other format) */
+   text the machine renders it as at the address (?mimeq=, any other format): a str, or the bytes the machine sends
+   for a format it does not count as text (MIME.isText), read as UTF-8 */
 function readOf(mime, vid) {
     return mime === MTRON_JSON || mime === JSON_MIME ? deref(vid) : deref(f(String(vid)).q("mimeq", mime));
 }
@@ -96,6 +115,7 @@ function readOf(mime, vid) {
 function valueAs(mime, obj) {
     if (mime === MTRON_JSON) return obj;
     if (mime === JSON_MIME) return plain(obj);
+    if (obj.isBytes()) return new TextDecoder().decode(obj.js);
     return obj.isStr() ? obj.js : write(obj);
 }
 
@@ -143,8 +163,9 @@ export function evaluateDataOn(instance, expr) {
     return readerFor(instance.readers, instance.wsBase).session.request(framed(instance, expr));
 }
 
-/* evaluate one expression, answered as its x-mtron text — the machine's spelling of the obj, units and vids kept,
-   which the stats strip and the panels parse. a BACKGROUND read passes its own pool: its queue is separate, so a
+/* evaluate one expression, answered as its x-mtron text — the obj the machine answered, spelled as the machine spells
+   it (rows.csv holds the page's writer to the machine's), units and vids kept, which the stats strip and the panels
+   parse. a BACKGROUND read passes its own pool: its queue is separate, so a
    panel's probes (several reads deep) never hold the page's polls behind them. A CALL THAT RUNS FOR MINUTES ASKS FOR
    ITS OWN WAIT — a chat answers when the model is done, and 0 means no timer at all; every other read keeps the 15 s
    ceiling. a machine that does not answer (a timeout, a dropped socket) answers "" at once, so one aborted sys_stat()

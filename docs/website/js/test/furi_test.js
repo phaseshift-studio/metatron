@@ -18,17 +18,15 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import {cInt, f} from '../sdk/furi.js';
+import { sharedRows as resourceRows } from './shared_rows.js';
 
 /* the rows Java's fURITest reads (@CsvFileSource): one file, two ports, so a grammar change reaches both.
    a cell that is empty or "null" is null and a cell that is "" the empty string, as JUnit reads a file (its quote is
    ", where @CsvSource's is '); a line opening with # is a comment */
 function sharedRows(name) {
-    const text = readFileSync(new URL('../../../../src/test/resources/furi/' + name, import.meta.url), 'utf8');
-    return text.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
-        .map((line) => line.split('%').map((cell) => cell.trim())
-            .map((cell) => (cell === '' || cell === 'null' ? null : cell === '""' ? '' : cell)));
+    return resourceRows('furi/' + name)
+        .map((cells) => cells.map((cell) => (cell === '' || cell === 'null' ? null : cell === '""' ? '' : cell)));
 }
 
 function eq(actual, expected, label) { assert.equal(actual, expected, label); }

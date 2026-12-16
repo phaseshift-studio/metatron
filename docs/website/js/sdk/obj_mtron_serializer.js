@@ -39,7 +39,7 @@
 import { fURI, cInt, f, topLevelQuestion } from './furi.js';
 import {
     Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel,
-    Fail, Type, Inst, Code, Objs, noobj, BASE_TID
+    Fail, Type, Inst, Code, Objs, noobj, baseName
 } from './mtron-obj.js';
 
 /* the sugar operations' full tids (mirror mInstSet.java) */
@@ -51,6 +51,9 @@ const AUTO_AT_INST_TID = '/m/inst/auto_at';
 /* the four code presentations, richest first — the name toggle walks this
    cycle: full (D) → short names (C) → no vids (B) → bare (A) → full … */
 const FULL_FORM = Object.freeze({ short: false, query: true, vid: true });
+/* THE MACHINE'S PLAIN SPELLING, which its console measures a layout by (ObjmtronUISerializer.LAYOUT_WRITER): the full
+   form with a lambda's body left out, as ObjmtronSerializer.generateInstBody leaves it */
+const LAYOUT_FORM = Object.freeze({ short: false, query: true, vid: true, lambda: false });
 const FORMS = Object.freeze([
     FULL_FORM,
     Object.freeze({ short: true, query: true, vid: true }),
@@ -159,11 +162,28 @@ function writeStrBody(string) {
 }
 
 /* a forced real: integral values keep their `.0` */
+/* a double as Java's Double.toString writes it: the shortest digits that read back to it (JavaScript finds the same
+   ones), in decimal from 10^-3 to 10^7 and in computerized scientific notation outside it */
+function javaDouble(value) {
+    if (Number.isNaN(value)) return 'NaN';
+    if (value === Infinity) return 'Infinity';
+    if (value === -Infinity) return '-Infinity';
+    if (value === 0) return Object.is(value, -0) ? '-0.0' : '0.0';
+    const magnitude = Math.abs(value);
+    const [mantissa, exponentText] = magnitude.toExponential().split('e');
+    const exponent = Number(exponentText);
+    const digits = mantissa.replace('.', '');
+    const sign = value < 0 ? '-' : '';
+    if (magnitude >= 1e-3 && magnitude < 1e7) {
+        if (exponent < 0) return sign + '0.' + '0'.repeat(-exponent - 1) + digits;
+        return sign + digits.slice(0, exponent + 1).padEnd(exponent + 1, '0') + '.' + (digits.slice(exponent + 1) || '0');
+    }
+    return sign + digits[0] + '.' + (digits.slice(1) || '0') + 'E' + exponent;
+}
+
+/* a real is written as the machine writes its double */
 function real(n) {
-    const v = Number(n);
-    if (!Number.isFinite(v)) return String(v);
-    const s = String(v);
-    return /[.eE]/.test(s) ? s : s + '.0';
+    return javaDouble(Number(n));
 }
 
 /* AN INT IS ITS NUMBER, AND ITS DIGITS WHEN A NUMBER CANNOT HOLD THEM: past 2^53 a JavaScript number rounds, so the
@@ -234,17 +254,10 @@ function deref(address) {
  * TID / VID rendering
  * ------------------------------------------------------------------------- */
 
-/* a base type is named by its bare name (int) or its home (/m/int), as Java's Tokens.BASE_TYPES holds them: a path
-   that only ENDS in a base name (/x/y/type) is a type of its own */
-function isBaseName(tid) {
-    const path = tid.basePath().toString();
-    return BASE_TID.has(path) || (path.startsWith('/m/') && BASE_TID.has(path.slice(3)));
-}
-
 function handleTID(obj, hideBaseTID) {
     let s = '';
     const tid = obj.tid;
-    if (!obj.isFail() && hideBaseTID && tid != null && !tid.hasPoly() && isBaseName(tid)) {
+    if (!obj.isFail() && hideBaseTID && tid != null && !tid.hasPoly() && baseName(tid) != null) {
         /* a base tid is elided; its point leads the value */
         if (!tid.p().isOne()) s += '{' + tid.p().toString() + '}';
         return s;
@@ -268,7 +281,7 @@ function handleIds(obj, objString) {
         s += handleTID(obj, true);
         s += objString;
         /* a base-typed value trails its span */
-        if (obj.tid != null && !obj.tid.s().isOne() && !obj.tid.hasPoly() && isBaseName(obj.tid))
+        if (obj.tid != null && !obj.tid.s().isOne() && !obj.tid.hasPoly() && baseName(obj.tid) != null)
             s += '{' + obj.tid.s().toString() + '}';
     }
     s += handleVID(obj);
@@ -362,7 +375,7 @@ function writeObjs(obj, form) {
 function writeCode(obj, form) {
     form = form || FULL_FORM;
     /* a parsed code keeps its own text; a built one (sdk/mfluent.js) is its instructions */
-    if (!form.short && form.query && form.vid && typeof obj.js === 'string') return obj.js;
+    if (!form.short && form.query && form.vid && form.lambda !== false && typeof obj.js === 'string') return obj.js;
     return obj.insts().map((i) => writeInst(i, form)).join('.');
 }
 
@@ -395,19 +408,23 @@ function generateInstHead(inst, form) {
     return s;
 }
 
-function renderInstArg(arg) {
-    if (arg.isRec()) return writeRec(arg);
-    if (arg.isLst()) return writeLst(arg);
-    return write(arg);
+function renderInstArg(arg, form) {
+    if (arg.isRec()) return writeRec(arg, form);
+    if (arg.isLst()) return writeLst(arg, form);
+    return write(arg, form);
 }
 
 function writeInst(inst, form) {
     form = form || FULL_FORM;
     const bp = inst.name() ? inst.name().toString() : '';
-    if (bp === FROM_INST_TID) return '*' + renderInstArg(inst.arg(0));
-    if (bp === AUTO_FROM_INST_TID) return '!*' + renderInstArg(inst.arg(0));
-    if (bp === AUTO_AT_INST_TID && inst.arg(1).isNoObj()) return '!@' + renderInstArg(inst.arg(0));
-    if (bp === AUTO_INST_TID) return '!' + renderInstArg(inst.arg(0));
+    /* A SUGAR IS ITS INSTRUCTION WITH NO COEFFICIENT (ObjmtronSerializer.generateInstBody): *a, !*a, !@a and !a have no
+       place for a span or a point, so one that carries either is written canonically, {2}/m/inst/auto_from(a) */
+    if (inst.tid != null && inst.tid.s().isOne() && inst.tid.p().isOne()) {
+        if (bp === FROM_INST_TID) return '*' + renderInstArg(inst.arg(0), form);
+        if (bp === AUTO_FROM_INST_TID) return '!*' + renderInstArg(inst.arg(0), form);
+        if (bp === AUTO_AT_INST_TID && inst.arg(1).isNoObj()) return '!@' + renderInstArg(inst.arg(0), form);
+        if (bp === AUTO_INST_TID) return '!' + renderInstArg(inst.arg(0), form);
+    }
 
     let body = '(';
     const a = inst.args();
@@ -416,7 +433,7 @@ function writeInst(inst, form) {
     else if (a != null && a.isRec())
         body += [...a.js.entries()].map(([k, v]) => writeKey(k, a.keySpellings, form) + '=>' + write(v, form)).join(',');
     body += ')';
-    if (inst.f() != null) body += '{' + write(inst.f(), form) + '}';
+    if (inst.f() != null && !(form.lambda === false && inst.isLambda())) body += '{' + write(inst.f(), form) + '}';
     return generateInstHead(inst, form) + body + handleVID(inst, form);
 }
 
@@ -483,8 +500,8 @@ function plain(obj) {
     if (obj.isNoObj()) return null;
     if (obj.isUri()) return obj.js.toString();
     if (obj.isStr() || obj.isInt() || obj.isReal() || obj.isBool() || obj.isBytes() || obj.isFail()) return obj.js;
-    /* a stream is its members, as application/json writes one (ObjJSONSerializer.web): a pattern read's answer */
-    if (obj.isLst() || obj.isObjs()) return obj.js.map(plain);
+    /* a lst is its members, and so is a stream (an objs is a lst), as application/json writes one */
+    if (obj.isLst()) return obj.js.map(plain);
     if (obj.isRel()) return [plain(obj.js[0]), plain(obj.js[1])];
     if (obj.isRec()) return Object.fromEntries([...obj.js].map(([k, v]) => [k.toString(), plain(v)]));
     return write(obj);
@@ -1229,5 +1246,5 @@ function writeCodeForm(text, form) {
     return write(parse(String(text == null ? '' : text).trim()), form);
 }
 
-export { parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, int, intOf, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, nextForm, generateInstHead, requiresQuoting, wrapUri, writeKey, isBaseName };
+export { parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, javaDouble, int, intOf, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, LAYOUT_FORM, nextForm, generateInstHead, requiresQuoting, wrapUri, writeKey };
 export default { parse, write, real, int, bytes };
