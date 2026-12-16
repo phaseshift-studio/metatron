@@ -20,18 +20,25 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.sys.type.ExecutionStack;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -97,6 +104,15 @@ public interface Processor extends Component {
     // ======================== runtime (computeArgs + apply) ========================
 
     class Helper {
+
+        private record PredicateKey(Code code, fURI input) { }
+
+        private static final ScopedValue<Map<Machine, Map<PredicateKey, Optional<Code>>>> PREPARED_PREDICATES = ScopedValue.newInstance();
+
+        /** Share prepared predicates among the inputs of one evaluation. */
+        public static Obj withPreparedPredicates(final Supplier<Obj> run) {
+            return PREPARED_PREDICATES.isBound() ? run.get() : ScopedValue.where(PREPARED_PREDICATES, new IdentityHashMap<>()).call(run::get);
+        }
 
         private Helper() {
             // do nothing
@@ -166,7 +182,39 @@ public interface Processor extends Component {
                         && !(seed.isUri() && seed.asUri().hasTemplates()) && !(seed.isStr() && seed.asStr().hasTemplates()))
                     return arg.apply();
             }
+            if (PREPARED_PREDICATES.isBound() && IS_INST_TID.equals(inst.tid().basePath())
+                    && arg.isCode() && lhs.isLst() && lhs.c().isOne()
+                    && LST_TID.equals(lhs.tid().basePath()) && lhs.lstValue().size() == 2
+                    && INT_TID.equals(lhs.lstValue().getFirst().tid()) && INT_TID.equals(lhs.lstValue().getLast().tid())) {
+                final Code code = arg.asCode();
+                if (code.tid().qMap().isEmpty() && code.c().isOne() && code.insts().size() == 2 && integerCall(code.insts().getFirst(), RSHIFT_INST_TID)
+                        && integerCall(code.insts().getLast(), EQ_INST_TID)) {
+                    final Machine machine = Machine.current();
+                    final var predicates = PREPARED_PREDICATES.get().computeIfAbsent(machine, ignored -> new HashMap<>());
+                    final var key = new PredicateKey(code, lhs.tid());
+                    Optional<Code> prepared = predicates.get(key);
+                    if (null == prepared) {
+                        prepared = preparePredicate(machine, code, lhs.type());
+                        predicates.put(key, prepared);
+                    }
+                    if (prepared.isPresent()) return machine.processor().apply(prepared.get()).apply(lhs);
+                }
+            }
             return arg.apply(lhs);
+        }
+
+        private static boolean integerCall(final Inst inst, final fURI op) {
+            return op.equals(inst.tid().basePath()) && inst.c().isOne() && inst.tid().qMap().keySet().stream().allMatch(ARGS::equals)
+                    && inst.args().isLst() && inst.args().count() == 1 && INT_TID.equals(inst.arg(0).tid());
+        }
+
+        private static Optional<Code> preparePredicate(final Machine machine, final Code code, final Type input) {
+            final var compiler = machine.compiler().process();
+            // Rewrite a copy of the open predicate. Its input is supplied by the computer, as for a compiled branch member.
+            final Code rewritten = compiler.rewriter().apply(MCode.code(new ArrayList<>(code.insts())));
+            final Code resolved = compiler.resolver().apply(input, rewritten);
+            return !resolved.insts().isEmpty() && resolved.isResolved(true) && Resolver.Helper.isNumbered(resolved)
+                    ? Optional.of(compiler.typer().apply(resolved)) : Optional.empty();
         }
 
         /**

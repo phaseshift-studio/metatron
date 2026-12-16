@@ -309,7 +309,7 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
             final String probe = ReplicaHistory.probe(this.code().tid());
             final Analyzer history = probe == null ? null : ReplicaHistory.analyzer();
             final long start = Analyzer.Helper.start(history);
-            final Obj result = this.runMonads(statistics);
+            final Obj result = Processor.Helper.withPreparedPredicates(() -> this.runMonads(statistics));
             if (history != null && result.isInt())
                 Analyzer.Helper.stop(history, f(probe), start);
             return result;

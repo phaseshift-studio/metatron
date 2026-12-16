@@ -102,6 +102,24 @@ public class CompilerTest extends AbstractMetatronTest {
         checkEquality(LOG, report.selection(), rec(), true);
     }
 
+    @Test
+    void testIntegerPairPredicateCompilesOncePerEvaluation() {
+        final String mount = "~::mem/space/compiler_predicate";
+        Machine.evaluate("memspace::[pattern=></compiler_predicate/#>]@" + mount);
+        try {
+            Machine.write("/compiler_predicate/p0", Machine.evaluate("[[0,1],[1,4],[0,2],[2,4],[0,3]]"));
+            final Analyzer analyzer = Machine.current().compiler().analyzer();
+            final fURI counter = ProcessCompiler.CODE_COUNT;
+            final long before = analyzer.analysis().atDirect(counter).intValue();
+            final Obj result = Machine.evaluate("from(</compiler_predicate/+>)>-.is(rshift(0).eq(0)).rshift(1).merge?hop=0([,])");
+            final long compilations = analyzer.analysis().atDirect(counter).intValue() - before;
+            checkEquality(LOG, lst(jnt(1), jnt(2), jnt(3)), result, true);
+            assertEquals(2L, compilations, "compiler calls for the outer expression");
+        } finally {
+            Machine.write(mount, noobj());
+        }
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {"review/unrelated", "decider/sum/bG9jYWw", "decider/sum/+/bG9jYWw", "decider/sum/YQ/Y"})
     void testUnrelatedProbeDoesNotMeasureExecution(final String key) {
