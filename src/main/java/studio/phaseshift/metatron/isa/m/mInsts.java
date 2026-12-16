@@ -1853,6 +1853,31 @@ public final class mInsts {
                         .law(Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
+                        .tid(PROD_INST_TID, "compose a rel stream in order: (a=>b)·(b=>c)·(c=>d) is a=>d")
+                        .dom(REL_TID.any(), "a rel stream whose member points count positive copies")
+                        .rng(REL_TID.any(), "the composite, one arrow per object the joins yield")
+                        .argLst()
+                        .seed(Rel.rel_noobj().one())
+                        .body((lhs, inst) -> {
+                            Obj product = inst.seed();
+                            for (final Obj member : lhs.stream().toList()) {
+                                final cInt copies = Obj.Helper.copies(member);
+                                final Rel factor = member.p(cInt.ONE()).asRel();
+                                final Long count = copies.isExact() ? copies.min() : null;
+                                if (null == count || count < 1L)
+                                    throw MTronException.of(
+                                            "the product of a rel stream counts %s copies of %s: a point in a stream counts copies, never a span",
+                                            copies, factor);
+                                for (long i = 0; i < count && !product.isNoObj(); i++) {
+                                    product = objs(product.stream().map(arrow ->
+                                            arrow.isFail() ? arrow : arrow.asRel().mult(factor)));
+                                }
+                            }
+                            return product;
+                        })
+                        .law(Law.monoidic, Law.pure)
+                        .create(),
+                InstBuilder.build()
                         .tid(
                                 NEG_INST_TID,
                                 "the additive inverse of the lhs rel: -1 on its point, so a rel and its inverse cancel in a sum")

@@ -660,6 +660,53 @@ public class RelTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{(p=>q),(q=>r)}.prod()                              % p=>r",
+            "{(p=>q),(q=>r),(r=>s)}.prod()                       % p=>s",
+            "{(p=>q),(q=>r),(r=>p)}.prod()                       % p=>p",
+            "(q=>r).mult((p=>q))                                 % (noobj=>noobj)",
+            "{(q=>r),(p=>q)}.prod()                              % (noobj=>noobj)",
+            "{(p=>q),(x=>y)}.prod()                              % (noobj=>noobj)",
+            "{(a=>a),(a=>a)}.prod()                              % a=>a",
+            "{2}(a=>b).prod()                                    % (noobj=>noobj)",
+            "{(a=>{-1}b),(b=>c)}.prod()                          % {-1}(a=>c)",
+            "{-1}created::(lop=>marko).prod()                     % {-1}created::(lop=>marko)",
+            "{(josh=>lop),{-1}created::(lop=>marko)}.prod?rel{-1,1}<=rel{**}() % josh=>marko",
+            "(p=>{q,r}).mult((q=>s))                             % p=>s",
+            "{(p=>{q,r}),(q=>s)}.prod()                          % p=>s",
+            "{(p=>q),(q=>{r,s})}.prod()                          % {(p=>r),(p=>s)}",
+            "{(p=>q),(q=>{r,s}),(s=>t)}.prod()                   % p=>t",
+    }, delimiter = '%')
+    public void testRelProd(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Training(instruction = "is this rel product rejected?", input = "{{{code}}}", output = "<ERROR>")
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{-1}(a=>b).prod()                    % counts -1 copies of a=>b",
+            "{(a=>b),(b=>c),{-1}(c=>d)}.prod()    % counts -1 copies of c=>d",
+            "{1,2}(a=>b).prod()                   % counts 1,2 copies of a=>b",
+    }, delimiter = '%')
+    public void testRelProdNamesInvalidPoint(final String code, final String reported) {
+        final Obj rejected = Machine.parse(code).apply();
+        final String message = assertInstanceOf(Fail.class, rejected).message();
+        assertTrue(message.contains(reported), message);
+    }
+
+    @Test
+    public void testRelProdContract() {
+        final List<Inst> products = Machine.parse("*prod").apply().stream()
+                .map(Obj::asInst)
+                .filter(inst -> REL_TID.any().equals(inst.tid().dom()))
+                .toList();
+        assertEquals(1, products.size());
+        final Inst prod = products.getFirst();
+        assertEquals(REL_TID.any(), prod.tid().rng());
+        assertEquals(Rel.rel_noobj().one(), prod.f().apply(noobj(), prod));
+    }
+
 ///////////////////////////////////////////////////////////////////////////
 // RING STRUCTURE - NEGATION (INVERSE/SWAP)
 
