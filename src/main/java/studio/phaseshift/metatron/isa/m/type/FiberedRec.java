@@ -41,6 +41,8 @@ import static studio.phaseshift.metatron.Tokens.RNG;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFiberedRec.fiberedRec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -57,7 +59,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * THE LIFT (Marko, 2026-11-09): an instruction about a fiber's value runs on every fiber it is about — the parallel
  * fibers — and each result is written back at its fiber, so {@code dom => rng} on a fiber is {@code bundle => bundle}
- * and the call answers the bundle, not the result of one of its fibers:
+ * and the call answers the bundle, not the result of one of its fibers. A slot whose span or branch names several places
+ * is a fiber at each ({@link Helper#places}):
  * <pre>
  * person[int]::[name=>'marko',age=>29].plus(1)   =>   person[int]::[name=>'marko',age=>30]
  * </pre>
@@ -99,11 +102,13 @@ public interface FiberedRec extends Rec {
     List<fURI> fibers();
 
     /**
-     * THE LIFT of {@code inst}: run it on every fiber whose value it is about ({@link Helper#applicable}) and write
-     * each result back at its fiber — or, when a result changes its fiber's type, THE PROJECTION: the results.
+     * THE LIFT of {@code inst}: run it at every place the bundle's slots name whose value it is about
+     * ({@link Helper#applicable}), each place a span or a branch reaches too, and write each result back where its place
+     * was — or, when a result changes its place's type, THE PROJECTION: the results
+     * ({@link Helper#lift(FiberedRec, Inst)}).
      *
      * @param inst the call, resolved or not (each fiber resolves it against the object it holds), its point already
-     *             on the lift ({@link Helper#lift})
+     *             on the lift ({@link Helper#lift(Inst)})
      * @return the bundles, one for each combination of its fibers' answers (none when a fiber answers nothing); the
      * results, summed, when a fiber's type changes or the call's written range names another type; {@code noobj} when
      * the call is about no fiber; a fail when a written range asks for the bundle and a fiber changes type, or when a
@@ -362,10 +367,16 @@ public interface FiberedRec extends Rec {
             for (final String segment : path.segments()) {
                 final Obj key = uri(segment);
                 at = objs(at.stream().filter(member -> member.isRec() || member.isLst())
-                        .flatMap(member -> (member.isRec() ? Rec.Helper.<Obj>atToggle(member.asRec(), key, auto)
-                                : Lst.Helper.<Obj>atToggle(member.asLst(), key, auto)).stream()));
+                        .flatMap(member -> ownAt(member, key, auto).stream()));
             }
             return at;
+        }
+
+        /**
+         * What a rec holds at {@code key} at its own level, or a lst at its index.
+         */
+        private static Obj ownAt(final Obj poly, final Obj key, final boolean auto) {
+            return poly.isRec() ? Rec.Helper.<Obj>atToggle(poly.asRec(), key, auto) : Lst.Helper.<Obj>atToggle(poly.asLst(), key, auto);
         }
 
         /**
@@ -484,13 +495,174 @@ public interface FiberedRec extends Rec {
         }
 
         /**
+         * THE LIFT ({@link FiberedRec#lift}) AT EVERY PLACE THE BUNDLE'S SLOTS NAME past the bundle itself
+         * ({@link #places}): a slot's one place, and each place its span or its branch reaches, a fiber of its own (Marko,
+         * 2026-12-15: "person[dojo{3}]::T means you are looking at fiber dojo/dojo/dojo"), and a place two slots reach
+         * takes the call once, as a write lands once. THE PARALLEL FIBERS: each place answers the call on what the bundle
+         * held there as it was read, and each answer goes back where the place was, so the places below one are grafted
+         * into each of its answers that still holds them. ONE LEVEL DEEP: a place resolves the call against the object it
+         * holds, so a node that is itself a bundle is applied to as itself and never lifted again, and a holder the
+         * converse reaches is another value at its own address, which the call never meets. A place that holds several
+         * answers member by member, each member at the count it holds, so copies of one value are folded whole, and
+         * holds its answers as they came, each member keeping what is below it. The matches of a pattern are a stream,
+         * which the call takes whole.
+         */
+        public static Obj lift(final FiberedRec bundle, final Inst inst) {
+            // A RANGE THE CALLER WRITES DECIDES (Marko, 2026-12-15): ?human<= (the bundle's type) lifts and ?ninja<= (any
+            // other) projects, its answers held to that range. It is read from a call that reaches the bundle unbound, as
+            // a written call does: a call the compiler bound ahead of the bundle (a stream's member, typed #) carries its
+            // overload's own range, which decides nothing, so start(*kai,*jin).hurt(2) lifts. The places take a written
+            // range's call without it
+            final Type written = written(inst);
+            final Lift lift = new Lift(null != written ? inst.tid(inst.tid().removeQ(RNG)) : inst);
+            final Paths paths = new Paths();
+            for (final fURI fiber : bundle.fibers()) {
+                // A NAMESPACE-QUALIFIED OR PATTERNED FIBER IS NEVER HELD: it belongs to the wild fiber (`rec[geo:+]`), and
+                // the rec it wraps is a feature whose geometry ANSWERS, so the result surfaces rather than being written
+                // back
+                if (!writtenBack(fiber))
+                    for (final Place place : places(bundle, fiber, true))
+                        lift.answer(place.value(), false);
+                else
+                    for (final Place place : places(bundle, fiber, false))
+                        if (null != place.path())
+                            paths.place(place.path().segments());
+            }
+            final List<Obj> bundles = lift.ways(MRec.rec(new LinkedHashMap<>(bundle.jvm())), paths);
+            if (null != lift.fail)
+                return lift.fail;
+            if (lift.answers.isEmpty())
+                return noobj();
+            final boolean lifts = null != written ? bundle.testByID(Type.Helper.unit(written)) : lift.keeps;
+            if (lifts && !lift.keeps)
+                return fail("%s asks for the bundle, but a fiber's answer is no longer its type or the fiber is never"
+                        + " written back", inst);
+            if (!lifts) {
+                // the results of the instruction, summed (fight: ninja => str answers the str), of the written range if any
+                final Obj projected = objs(lift.answers.stream().filter(answer -> !answer.isNoObj()).iterator());
+                final Obj range = null != written ? Type.Helper.unit(written) : null;
+                return null != range && projected.stream().anyMatch(answer -> !Type.Helper.unit(answer).test(range))
+                        ? fail("%s projects to %s, which is not of its written range", inst, projected)
+                        : projected;
+            }
+            // one bundle at one copy is the call's one answer: the bundle as it was read, its fibers moved, written back at
+            // its address. Several, or copies, are values, and none of them is written back
+            if (1 == bundles.size() && bundles.getFirst().c().isOne())
+                return bundle.clone(bundles.getFirst().jvm(), bundle.tid(), bundle.vid());
+            return objs(bundles.stream().map(one -> bundle.clone(one.jvm(), bundle.tid(), null).c(c -> c.mult(one.c()))));
+        }
+
+        /**
+         * ONE LIFT ALONG THE PLACES: the call, every answer it gave, whether each kept its place's type at a place the
+         * bundle writes back, and the first uncaught fail.
+         */
+        private static final class Lift {
+            private final Inst step;
+            private final List<Obj> answers = new ArrayList<>();
+            private boolean keeps = true;
+            private Obj fail;
+
+            private Lift(final Inst step) {
+                this.step = step;
+            }
+
+            /**
+             * WHAT THE CALL ANSWERS ON WHAT A PLACE HOLDS: null where the call is not about it
+             * ({@link Helper#applicable}) or a call before it failed.
+             */
+            private Obj answer(final Obj member, final boolean back) {
+                if (null != this.fail)
+                    return null;
+                // ONE LEVEL DEEP: a place resolves the call against the object it holds, so a bundle there is applied to
+                // as itself and never lifted again
+                final Inst cinst = this.step.hasf() ? this.step : this.step.resolve(member);
+                if (!applicable(false, member, cinst, this.step))
+                    return null;
+                // a SPANNED call walks its runs on the member (Inst.Helper.runs); any other call is invoked as bound, on
+                // the member at the count it holds, so a reducer folds every copy
+                final Obj rhs = cinst.tid().s().isOne() ? Processor.Helper.invoke(member, cinst, this.step) : cinst.apply(member);
+                if (rhs.isUncaughtFail()) {
+                    this.fail = rhs;
+                    return null;
+                }
+                // A FIBER THAT CHANGES TYPE MAKES THE CALL A PROJECTION (Marko, 2026-11-09), judged by type alone: a count
+                // is no type (Marko, 2026-12-15), so each answer is compared as one copy. Asked of the place, never of the
+                // rebuilt bundle: a bundle is also what any of its fibers is, so the bundle's own test passes on another
+                // fiber's account
+                final Obj type = Type.Helper.unit(member.type());
+                this.keeps = this.keeps && back && rhs.stream().allMatch(answer -> Type.Helper.unit(answer).test(type));
+                this.answers.add(rhs);
+                return rhs;
+            }
+
+            /**
+             * THE WAYS A VALUE COMES BACK, walked along {@code paths}. Where it holds one copy, its member's ways, each
+             * counted by the copies it came at (A COUNT IS NO TYPE, Marko, 2026-12-15), so a place that answers nothing
+             * leaves no way and one that answers several a way for each. Where it holds several, the one way that holds
+             * every member's ways as they came. None once an answer changed its place's type: the call projects, and no
+             * bundle is built.
+             */
+            private List<Obj> ways(final Obj held, final Paths paths) {
+                final List<Obj> ways = Obj.Helper.copies(held).isOne() ? this.member(held, paths)
+                        : List.of(objs(held.stream().flatMap(member -> this.member(member, paths).stream()).iterator()));
+                return this.keeps ? ways : List.of();
+            }
+
+            /**
+             * THE WAYS ONE MEMBER COMES BACK: the call's answers on it, at the count it holds, so copies of one value are
+             * folded whole, where it is a place the call is about, else the member itself, each with what the member
+             * held below grafted in.
+             */
+            private List<Obj> member(final Obj member, final Paths paths) {
+                final Obj answers = paths.place ? this.answer(member, true) : null;
+                return this.below(member, null == answers ? List.of(member) : answers.stream().toList(), paths);
+            }
+
+            /**
+             * EACH WAY WITH EVERY COMBINATION OF THE WAYS OF WHAT {@code member} HOLDS BELOW, grafted at the step that
+             * holds them, where the way still holds that step. A place is read through a reference, as the lift reads a
+             * fiber; a step on the way to one, as the recs hold it.
+             */
+            private List<Obj> below(final Obj member, final List<Obj> bases, final Paths paths) {
+                List<Obj> ways = bases;
+                if (!member.isRec() && !member.isLst())
+                    return ways;
+                for (final Map.Entry<String, Paths> step : paths.below.entrySet()) {
+                    final Obj at = uri(step.getKey());
+                    final Obj held = ownAt(member, at, step.getValue().place);
+                    if (held.isNoObj())
+                        continue;
+                    final boolean single = Obj.Helper.copies(held).isOne();
+                    final List<Obj> below = this.ways(held, step.getValue());
+                    final List<Obj> grafted = new ArrayList<>();
+                    for (final Obj way : ways) {
+                        if (!way.isRec() && !way.isLst() || ownAt(way, at, false).isNoObj()) {
+                            grafted.add(way);
+                            continue;
+                        }
+                        for (final Obj value : below) {
+                            final Obj put = single ? Obj.Helper.oneCopy(value) : value;
+                            final Obj one = way.isRec()
+                                    ? (Obj) Poly.IMMUTABLE.apply(way.asRec(), MRec.rec(new LinkedHashMap<>(way.asRec().jvm()))
+                                    .at(at, put, Poly.REPLACE_VALUE).jvm())
+                                    : way.asLst().at(at, put, Poly.REPLACE_VALUE);
+                            grafted.add(single && !Obj.Helper.copies(value).isOne() ? one.c(c -> c.mult(Obj.Helper.copies(value))) : one);
+                        }
+                    }
+                    ways = grafted;
+                }
+                return ways;
+            }
+        }
+
+        /**
          * WHAT A LIFT ANSWERS ON A BUNDLE'S TYPE (Marko, 2026-12-15: "it forces the compiler to type hurt as
          * hurt?human<=human()"), asked of each fiber's TYPE as {@link FiberedRec#lift} asks each fiber's value: the
          * compiler types the call after a lift by it, so that call resolves against the bundle and lifts as it compiles
          * too. A lift answers the bundle, counted by the PRODUCT of the counts its fibers answer, one bundle for each
          * combination ({@code slay}'s {@code {?}} on each of two ninjas leaves a duo or none). A projection answers the
          * SUM of its fibers' answers, of the range the caller wrote, else of the answers' common type. It is the
-         * compiler's knowledge, never the lift's contract: the lift takes any obj ({@link #lift}).
+         * compiler's knowledge, never the lift's contract: the lift takes any obj ({@link #lift(Inst)}).
          * <p>
          * Only what the run time is bound to do is typed. A fiber that may be absent ({@link Type.Helper#optional}) may
          * leave nothing to lift. An overload that declares no range answers a type nobody knows, and one whose range is

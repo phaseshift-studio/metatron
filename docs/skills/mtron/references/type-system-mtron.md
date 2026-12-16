@@ -784,8 +784,10 @@ algebra).
   detaches a copy from its address, so `*arthur/mount` and `*arthur>>mount` have no holder, nor has a literal, while
   `@arthur/mount` and the anchored chain `@arthur>>mount` keep it. A holder is read, never written: it is another
   value.
-- A read counts every way to a place, and a write or an update moves each place once, however many slots reach it. A
-  call does not yet lift along a span or a branch: it reaches the slots that name one place.
+- A read counts every way to a place, and a write, an update or a call moves each place once, however many slots
+  reach it. A call lifts along a span or a branch as along any slot: each place is a fiber of its own, it answers on
+  what the bundle held there, and its answer goes back where the place was. A holder the converse reaches is another
+  value, so no call meets it.
 
 ```mtron_pre
 [HEADER] a slot's point is its mass, its span a power of its path
@@ -801,6 +803,10 @@ steed -> rec[mount{-1}]::T@steed
 arthur -> knight::[name=>'arthur',mount=>steed::[name=>'llamrei',speed=>9]]@arthur
 @arthur/mount>>name                                                           [-- the steed's name and its holder's --]
 @arthur>>mount>>name                                                          [-- an anchored chain keeps the address --]
+scout -> rec::T[?[hp=>int::T]]@scout
+|inst?scout<=scout(x=>int::T){ >>= [hp=> - *x] }@wound
+patrol -> rec[next{+}]::T@patrol
+patrol::[name=>'p',next=>scout::[hp=>100,next=>scout::[hp=>50]]].wound(2)       [-- the call lifts at every place of the list --]
 ```
 
 ### lifting (dispatch into a fiber)

@@ -1030,6 +1030,71 @@ public class FiberedRecTest extends AbstractMetatronTest {
     }
 
     /**
+     * A CALL LIFTS ALONG A SPAN as it lifts along a slot (Marko, 2026-12-15: "calls lifting along spans -- gotcha"):
+     * every place the bundle's slots name past the bundle itself is a fiber of its own, so {@code squad[next{+}]} hurts
+     * every ninja of its list and {@code wing[{left,right}{+}]} every ninja of its tree. The places are the parallel
+     * fibers: each answers on what the bundle held there, and each answer is grafted back where its place was, so a
+     * lifted filter is a conjunction over all of them, a place that answers several makes a bundle for each, and a call
+     * that changes a place's type projects to every place's answer, the ninja at next still holding the unhurt one
+     * below it. A place two slots reach takes the call once, a place that holds a bag answers member by member, each
+     * at the count it holds and each keeping what is below it, and a node that is itself a bundle is applied to as
+     * itself, its ninja lifted once, as the outer span's place. A holder the converse reaches is never written, so a
+     * steed whose only slot climbs to its rider meets no call.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T]]@ninja",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "|inst?ninja{?}<=ninja(){ is(>>hp.gt(60)) }@slay",
+            "|inst?ninja{*}<=ninja(){ {0,1}hurt(10) }@spar",
+            "|inst?int<=ninja(){ >>hp }@vitals",
+            "squad -> noobj",
+            "squad -> rec[next{+}]::T@squad",
+            "wing -> noobj",
+            "wing -> rec[{left,right}{+}]::T@wing",
+            "pair -> noobj",
+            "pair -> rec[{left,right}]::T@pair",
+            "twin -> noobj",
+            "twin -> rec[next,next{1,2}]::T@twin",
+            "band -> noobj",
+            "band -> rec[member]::T@band",
+            "steed -> noobj",
+            "steed -> rec[mount{-1}]::T@steed",
+            "rider -> ninja::[hp=>100,mount=>steed::[name=>'llamrei']]@rider",
+            "sq -> squad::[name=>'s',next=>ninja::[hp=>100,next=>ninja::[hp=>50]]]@sq",
+    })
+    @CsvSource(value = {
+            // every ninja of the list, and of the tree, and each word of a branch once
+            "*sq.hurt(2)                                    % squad::[name=>'s',next=>ninja::[hp=>98,next=>ninja::[hp=>48]]]",
+            "wing::[name=>'w',left=>ninja::[hp=>10,left=>ninja::[hp=>20]],right=>ninja::[hp=>30]].hurt(1) % wing::[name=>'w',left=>ninja::[hp=>9,left=>ninja::[hp=>19]],right=>ninja::[hp=>29]]",
+            "pair::[left=>ninja::[hp=>10],right=>ninja::[hp=>20]].hurt(1) % pair::[left=>ninja::[hp=>9],right=>ninja::[hp=>19]]",
+            // a lifted filter is a conjunction over every place, and a place that answers several makes a bundle for each
+            "*sq.slay()                                     % noobj",
+            "*sq.hurt(-20).slay()                           % squad::[name=>'s',next=>ninja::[hp=>120,next=>ninja::[hp=>70]]]",
+            "*sq.spar().count()                             % 4",
+            // a call that changes a place's type projects to every place's answer, each on what the bundle held there
+            "*sq.vitals()                                   % {100,50}",
+            "*sq.hurt?ninja<=(2)                            % {ninja::[hp=>98,next=>ninja::[hp=>50]],ninja::[hp=>48]}",
+            // a place two slots reach takes the call once
+            "twin::[next=>ninja::[hp=>100,next=>ninja::[hp=>50]]].hurt(2) % twin::[next=>ninja::[hp=>98,next=>ninja::[hp=>48]]]",
+            // a place that holds a bag answers member by member, each keeping what is below it
+            "squad::[next=>{ninja::[hp=>10],ninja::[hp=>20,next=>ninja::[hp=>30]]}].hurt(1) % squad::[next=>{ninja::[hp=>9],ninja::[hp=>19,next=>ninja::[hp=>29]]}]",
+            "band[{2}member]::[member=>{ninja::[hp=>10],ninja::[hp=>20]}].hurt(1) % band[{2}member]::[member=>{ninja::[hp=>9],ninja::[hp=>19]}]",
+            // a node that is itself a bundle is applied to as itself: its ninja is lifted once, as the outer span's place
+            "squad::[next=>squad::[next=>ninja::[hp=>5]]].hurt(1) % squad::[next=>squad::[next=>ninja::[hp=>4]]]",
+            // a holder is never written: the call meets no place of a steed whose slot climbs
+            "@rider/mount.hurt(1)                           % noobj",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testACallLiftsAlongASpan(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * A NEGATIVE SPAN IS THE CONVERSE (Marko, 2026-12-15: "you'd get the human by dereferencing the retraction of the
      * uri you used to access the ninja"). A steed anchored at {@code @arthur/mount} is held by arthur, so a steed whose
      * declaration names {@code mount{-1}} reads arthur's fields as its own: the arrow of the fiber flipped, the knight
