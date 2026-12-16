@@ -21,12 +21,15 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Referencer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -49,13 +52,15 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public final class AddressReferencer extends Component.Base implements Referencer {
 
+    private static final ScopedValue<Referencer> RECEIVER = ScopedValue.newInstance();
+
     public AddressReferencer(final fURI vid) {
         this(rec(), vid);
     }
 
     public AddressReferencer(final Rec overrides, final fURI vid) {
         super(configured(mutableMap(
-                      uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> inst.arg(0).asRec()),
+                      uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> arrange(inst.arg(0).asRec())),
                       uri(REWRITE), instLambda((lhs, inst) -> {
                           final Rec part = lhs.asRec();
                           return code(List.of(instB(START_INST_TID, lst(part.<Obj>atDirect(OBJ))),
@@ -68,7 +73,34 @@ public final class AddressReferencer extends Component.Base implements Reference
 
     @Override
     public Rec apply(final Obj source) {
-        return invoke(this, APPLY, source).asRec();
+        return ScopedValue.where(RECEIVER, this).call(() -> invoke(this, APPLY, source).asRec());
+    }
+
+    /** Keep a named projection together for evaluation. Describe its literal arms without reading their values. */
+    private static Rec arrange(final Rec placement) {
+        final Obj parts = placement.atDirect(PARTS);
+        if (!Assigner.Helper.isPlacement(parts)) return placement;
+        final Referencer referencer = RECEIVER.isBound() ? RECEIVER.get() : Compiler.current().structure().referencer();
+        final List<Obj> references = new ArrayList<>();
+        for (final Obj part : parts.lstValue()) {
+            final fURI owner = part.asRel().firstDirect().uriValue();
+            final fURI address = part.asRel().secondDirect().uriValue();
+            if (!address.hasBranches() && address.firstTag() == null) continue;
+            for (final fURI arm : address.branches().toList()) {
+                if (arm.firstTag() == null || arm.hasPattern() || arm.hasTemplates()) continue;
+                final fURI path = Space.Helper.readArmPath(arm);
+                final List<fURI> targets = owner.hasHost() || path.hasHost() ? List.of() : Space.Helper.places(path);
+                for (final fURI target : targets.isEmpty() ? List.of(path) : targets) {
+                    final fURI at = Machine.Helper.align(Machine.current(), target);
+                    references.add(rec(SOURCE, uri(arm), PLACE, uri(at.hasHost() ? at.origin() : owner),
+                                       FROM, auto_from_(referencer.read(at)).tryToInst()));
+                }
+            }
+        }
+        if (references.isEmpty()) return placement;
+        final Rec arrangement = placement.clone().asRec();
+        arrangement.jvm().put(uri(REFERENCES), lst(references));
+        return arrangement;
     }
 
     @Override

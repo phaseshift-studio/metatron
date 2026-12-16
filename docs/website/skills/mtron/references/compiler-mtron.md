@@ -91,8 +91,8 @@ $$
 | Slot under `~::compiler/structure` | Default | Input and result of `apply` |
 | --- | --- | --- |
 | `partitioner` | `address_partitioner::T` | **Read URI → partition record.** Resolves a relative, scheme-free argument name when its call-frame binding is a single literal auto-reference. Aligns scheme or host prefixes and returns the URI terms in read order in `parts` (a `/m/mach/struct/partition` list). A tagged projection stays together. |
-| `assigner` | `route_assigner::T` | **Partition → placement record.** Takes the terms from `parts`. An explicitly hosted term names its place. For a term needing placement, the serving space supplies its route. The output's `parts` is a `/m/mach/struct/placement` list of `place => target` URI relations. |
-| `referencer` | `address_referencer::T` | **Placement → arrangement record.** The default passes the placement through. The separate `from` operation derives an owner-local read address from a placed target. |
+| `assigner` | `route_assigner::T` | **Partition → placement record.** Invokes its configured `placer` on each term in `parts`, in order. An explicitly hosted term names its place. For a term needing placement, the serving space supplies its route. The output's `parts` is a `/m/mach/struct/placement` list of `place => target` URI relations. |
+| `referencer` | `address_referencer::T` | **Placement → arrangement record.** The default keeps the placed `parts` together. For a literal named arm it also records its tagged `source` URI, its `place` and the unevaluated owner-local `from` reference in `references`. The `from` operation derives the read address at that owner. |
 | `validator` | `address_validator::T` | **Arrangement → boolean.** Checks that `parts` is a list of URI-to-URI relations. On `true` the *structure compiler* returns the arrangement produced by the referencer. On `false` it raises an invalid read arrangement error. |
 
 Other structure operations use the same components. `owners` groups the owner-local read URIs by

@@ -811,6 +811,11 @@ public interface Space extends Addressable, Rec, Closeable {
             }
         }
 
+        /** The storage path of a single read arm, with its binding labels removed. */
+        public static fURI readArmPath(final fURI term) {
+            return ReadArm.of(term).path();
+        }
+
         // A shared address identifies a fork. Its concrete address AND its member distinguish two
         // wildcards with equal values and two stream members stored at the same address.
         private record Fork(Set<List<String>> continuations) {}

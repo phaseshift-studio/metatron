@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -58,6 +59,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public final class RouteAssigner extends Component.Base implements Assigner {
 
+    private static final ScopedValue<Assigner> RECEIVER = ScopedValue.newInstance();
+
     public RouteAssigner(final fURI vid) {
         this(rec(), vid);
     }
@@ -80,7 +83,7 @@ public final class RouteAssigner extends Component.Base implements Assigner {
 
     @Override
     public Rec apply(final Obj source) {
-        return invoke(this, APPLY, source).asRec();
+        return ScopedValue.where(RECEIVER, this).call(() -> invoke(this, APPLY, source).asRec());
     }
 
     @Override
@@ -143,14 +146,14 @@ public final class RouteAssigner extends Component.Base implements Assigner {
     }
 
     private static Rec assign(final Obj source) {
-        final Machine machine = Machine.current();
+        final Assigner assigner = RECEIVER.isBound() ? RECEIVER.get() : Compiler.current().structure().assigner();
         final Report report = Report.current();
         final boolean recording = report != Report.NoopReport.INSTANCE;
         final Rec byOwner = recording ? rec() : rec0();
         final Map<Obj, PartitionReport> owners = recording ? new LinkedHashMap<>() : Map.of();
         final List<Obj> parts = new ArrayList<>();
         for (final Obj term : source.asRec().atDirect(PARTS).lstValue()) {
-            placed(machine, term.uriValue()).forEachOrdered(part -> {
+            for (final Obj part : invoke(assigner, PLACER, term).lstValue()) {
                 parts.add(part);
                 if (recording) {
                     final Obj owner = part.asRel().firstDirect();
@@ -160,7 +163,7 @@ public final class RouteAssigner extends Component.Base implements Assigner {
                     group.add(term, child);
                     Report.Decomposition.add(byOwner, owner, auto_from_(owner.uriValue()).tryToInst(), term, child.ref());
                 }
-            });
+            }
         }
         final Rec placement = rec(PARTS, lst(parts, MACH_STRUCT_PLACEMENT_TID, null));
         if (recording) {

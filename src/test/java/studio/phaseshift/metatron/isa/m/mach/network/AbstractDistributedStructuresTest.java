@@ -335,6 +335,28 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkCodeParseApply(LOG, code, expected);
     }
 
+    @Test
+    void test_C_namedArmReferences() {
+        Machine.evaluate("split_weather()");
+        final Rec arrangement = Machine.current().compiler().structure().apply(uri("/data/new/taos/{name:N,temp:T}"));
+        checkEquality(LOG, jnt(arrangement.atDirect("parts").asLst().count()), jnt(1), true);
+        final List<Obj> references = arrangement.atDirect("references").lstValue();
+        checkEquality(LOG, jnt(references.size()), jnt(2), true);
+        final Rec values = rec();
+        for (final Obj entry : references) {
+            final Rec arm = entry.asRec();
+            final fURI source = arm.atDirect("source").uriValue();
+            final boolean name = source.equals(f("/data/new/taos/name:N"));
+            final var peer = cluster.node(name ? 1 : 2);
+            checkEquality(LOG, arm.atDirect("place"), uri(peer.authority().origin()), true);
+            final Obj read = arm.atDirect("from");
+            checkEquality(LOG, read.asInst().arg(0), uri(name ? "/data/new/taos/name?hop=0" : "/data/new/taos/temp?hop=0"), true);
+            values.jvm().put(uri(source), peer.from(read.asInst().arg(0).uriValue()));
+        }
+        checkEquality(LOG, values, rec("/data/new/taos/name:N", str("Taos"), "/data/new/taos/temp:T", jnt(23)), true);
+        checkCodeParseApply(LOG, "*</data/new/taos/{name:N,temp:T}>", "taos=>[N=>name=>'Taos',T=>temp=>23]");
+    }
+
     /** Fold each peer's local temperatures and compare the combined result with the routed sum. */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -374,9 +396,24 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * Take the converse of a record in which two keys share a value. Looking up that value in the
      * converse must return both original keys, and a second converse must restore the original record.
      */
-    @Disabled("menu row F awaits test cases")
     @Test
     void test_F_inverted_index() {
+        Machine.evaluate("split_weather()");
+        final Rec temperatures = rec();
+        for (final Obj key : Machine.evaluate("*/data/weather.dom()").stream().toList()) {
+            final fURI walk = f("/data/new").extend(key.uriValue()).extend("temp:T");
+            final Rec arrangement = Machine.current().compiler().structure().apply(uri(walk));
+            final List<Obj> references = arrangement.atDirect("references").lstValue();
+            checkEquality(LOG, jnt(references.size()), jnt(1), true);
+            final Rec arm = references.getFirst().asRec();
+            checkEquality(LOG, arm.atDirect("source"), uri(walk), true);
+            checkEquality(LOG, arm.atDirect("place"), uri(cluster.node(2).authority().origin()), true);
+            temperatures.jvm().put(key, cluster.node(2).from(arm.atDirect("from").asInst().arg(0).uriValue()));
+        }
+        checkEquality(LOG, temperatures, Machine.evaluate("[mesa_ridge=>18,taos=>23,santa_fe=>18,nvidia_blackwell=>32]"), true);
+        final Obj index = Machine.parse("conv()").apply(temperatures);
+        checkEquality(LOG, Machine.parse("rshift(18)").apply(index), Machine.evaluate("{mesa_ridge,santa_fe}"), true);
+        checkEquality(LOG, Machine.parse("conv()").apply(index), temperatures, true);
     }
 
     /**
