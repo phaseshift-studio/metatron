@@ -729,6 +729,7 @@ public class RelTest extends AbstractObjTest {
             "(p=>q).shuffle((x=>y).plus((x=>z)))                     % (p=>q).shuffle({(x=>y),(x=>z)})",
             "(p=>q).plus((p=>r)).shuffle((x=>y))                     % {(p=>q),(p=>r)}.shuffle((x=>y))",
             "{a=>b,c=>d}.shuffle({y=>x,z=>w})                        % {(a/y=>b/y=>b/x),(a/y=>a/x=>b/x),(a/z=>b/z=>b/w),(a/z=>a/w=>b/w),(c/y=>d/y=>d/x),(c/y=>c/x=>d/x),(c/z=>d/z=>d/w),(c/z=>c/w=>d/w)}",
+            "{y=>x,z=>w}.shuffle({a=>b,c=>d})                        % {(y/a=>x/a=>x/b),(y/a=>y/b=>x/b),(y/c=>x/c=>x/d),(y/c=>y/d=>x/d),(z/a=>w/a=>w/b),(z/a=>z/b=>w/b),(z/c=>w/c=>w/d),(z/c=>z/d=>w/d)}",
             "{a=>b,c=>d}.shuffle({y=>x,z=>w}).count()                % 8",
             "{a=>b,c=>d}.shuffle({y=>x,z=>w}).-<(dom()=>rng().rng())  % {{2}(a/y=>b/x),{2}(a/z=>b/w),{2}(c/y=>d/x),{2}(c/z=>d/w)}",
             "(p=>p).shuffle((x=>x))                                  % {2}(p/x=>p/x=>p/x)",
