@@ -128,8 +128,10 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     void clearNewData() {
         // Row-wise layouts store descendants separately. Expand # at each peer so it stays out of MQTT publish topics.
         cluster.nodes().forEach(peer -> peer.eval(Machine.parse("/data/new/# -> noobj")));
-        Machine.evaluate("/data/new -> noobj");
         Machine.evaluate("@::mem/space/data/route >>= [/data/new=>none,/data/new/+=>none,/data/new/+/name=>none,/data/new/+/temp=>none]");
+        // With the fixture routes removed, clear the coordinator's separately stored entries too.
+        Machine.evaluate("/data/new/# -> noobj");
+        checkCodeParseApply(LOG, "</data/new/#>.stored()", "[=>]");
         cluster.nodes().forEach(peer -> peer.eval(Machine.parse("@::mem/space/data/route >>= [/data/new=>none]")));
         checkCodeParseApply(LOG, "*<//0/data/new>", "noobj");
         checkCodeParseApply(LOG, "*<//1/data/new>", "noobj");
