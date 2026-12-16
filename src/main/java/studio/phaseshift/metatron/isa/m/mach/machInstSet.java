@@ -57,6 +57,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.RawComputer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.SingleComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.tracer.BasicTracer;
@@ -222,6 +224,8 @@ public class machInstSet extends AbstractInstSet {
     // the computer family — the computing instance the architecture mints (a watchdog thread + workers + a cache)
     public static final fURI MACH_COMPUTER_TID = MACH_PROCESSOR_TID.extend(COMPUTER);
     public static final fURI MACH_SWARM_COMPUTER_TID = MACH_COMPUTER_TID.extend("swarm_computer");
+    public static final fURI MACH_SINGLE_COMPUTER_TID = MACH_COMPUTER_TID.extend("single_computer");
+    public static final fURI MACH_RAW_COMPUTER_TID = MACH_COMPUTER_TID.extend("raw_computer");
     // the tracer — the processor's diagnostics: stack traces, computational tracing, control of its stack
     public static final fURI MACH_TRACER_TID = MACH_PROCESSOR_TID.extend(TRACER);
     // the analyzer — any component's statistics: the analysis it has measured, and the settings it publishes it by
@@ -573,6 +577,14 @@ public class machInstSet extends AbstractInstSet {
                                                                 "the ordered barriers of the code, a lst[monad]"))
                                                 .constructor(arg -> new BasicSwarmComputer(
                                                         arg.asRec().jvm(), MACH_SWARM_COMPUTER_TID, arg.vid()))
+                                                .create(),
+                                        TypeBuilder.build().tid(MACH_COMPUTER_TID)
+                                                .vid(MACH_SINGLE_COMPUTER_TID, "advances a single monad through resolved code")
+                                                .constructor(arg -> new SingleComputer(arg.asRec().jvm(), MACH_SINGLE_COMPUTER_TID, arg.vid()))
+                                                .create(),
+                                        TypeBuilder.build().tid(MACH_COMPUTER_TID)
+                                                .vid(MACH_RAW_COMPUTER_TID, "advances a single value through a stateless instruction chain")
+                                                .constructor(arg -> new RawComputer(arg.asRec().jvm(), MACH_RAW_COMPUTER_TID, arg.vid()))
                                                 .create(),
                                         // the tracer — the processor's diagnostics, in the typer's form: its
                                         // state is its stack field

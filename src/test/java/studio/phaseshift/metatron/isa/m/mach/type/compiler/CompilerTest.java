@@ -35,6 +35,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCo
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.FirstFindSelector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.RawComputer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.SingleComputer;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
@@ -52,9 +55,11 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.BasicDecider;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import static studio.phaseshift.metatron.isa.m.mach.type.processor.monad.BasicStatefulMonad.statefulMonad;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -101,6 +106,68 @@ public class CompilerTest extends AbstractMetatronTest {
         checkEquality(LOG, decision.atDirect("selection/mode"), uri(expected), true);
         checkEquality(LOG, decision.atDirect("selection/code"), sum, true);
         checkEquality(LOG, report.selection(), rec(), true);
+    }
+
+    @Test
+    void testRawComputerRunsOnTheCallingThreadAndCanRunAsync() throws Exception {
+        final Machine machine = Machine.current();
+        final var compiler = machine.compiler().process();
+        final Code code = compiler.apply(str("start(2).plus(3).mult(4)"));
+        final ComputerPlan plan = compiler.plan(code);
+        assertEquals(ComputerPlan.RAW, plan);
+        final var inline = assertInstanceOf(RawComputer.class, machine.processor().apply(code, plan));
+        checkEquality(LOG, jnt(20), inline.apply(noobj()), true);
+        checkEquality(LOG, jnt(20), inline.await(0), true);
+        assertNull(inline.javaThread());
+        final var async = assertInstanceOf(RawComputer.class, machine.processor().apply(code, plan));
+        checkEquality(LOG, jnt(20), async.applyAsync(noobj()).get(), true);
+    }
+
+    @Test
+    void testSingleComputerPassesMonadStateAndSwarmKeepsBarriers() {
+        final Machine machine = Machine.current();
+        final var compiler = machine.compiler().process();
+        final Code resolved = compiler.typer().apply(compiler.resolver().apply(jnt(9).type(), MCode.code("loop().plus(3)")));
+        final ComputerPlan single = compiler.plan(resolved);
+        assertEquals(ComputerPlan.SINGLE, single);
+        final var computer = assertInstanceOf(SingleComputer.class, machine.processor().apply(resolved, single));
+        final var start = statefulMonad(jnt(9), resolved.codeValue().getFirst(), rec("loop", lst(jnt(4))), resolved);
+        checkEquality(LOG, jnt(7), computer.apply(start), true);
+
+        final Code gathered = compiler.apply(str("{1,2,3}.count()"));
+        final ComputerPlan swarm = compiler.plan(gathered);
+        assertEquals(ComputerPlan.SWARM, swarm);
+        assertInstanceOf(BasicSwarmComputer.class, machine.processor().apply(gathered, swarm));
+        checkEquality(LOG, jnt(3), Machine.evaluate("{1,2,3}.count()"), true);
+    }
+
+    @Test
+    void testScatterUsesSingleComputerWithoutAGather() {
+        final Machine machine = Machine.current();
+        final var compiler = machine.compiler().process();
+        final Obj input = lst(jnt(1), jnt(2), jnt(3));
+        final Code code = compiler.typer().apply(compiler.resolver().apply(input.type(), MCode.code("rshift().is(eq(2))")));
+        assertTrue(code.codeValue().getFirst().isScatter());
+        final ComputerPlan plan = compiler.plan(code);
+        assertEquals(ComputerPlan.SINGLE, plan);
+        final var computer = assertInstanceOf(SingleComputer.class, machine.processor().apply(code, plan));
+        checkEquality(LOG, jnt(2), computer.apply(input), true);
+        checkEquality(LOG, jnt(2), machine.processor().apply(code).apply(input), true);
+
+        final Code gathered = compiler.typer().apply(compiler.resolver().apply(input.type(), MCode.code("rshift().count()")));
+        assertTrue(gathered.codeValue().getLast().isGather());
+        assertEquals(ComputerPlan.SWARM, compiler.plan(gathered));
+    }
+
+    @Test
+    void testResolvedScalarArgumentUsesTheRawComputerLoop() {
+        final Machine machine = Machine.current();
+        final var compiler = machine.compiler().process();
+        final Code parent = compiler.apply(str("start(2).is(plus(1).eq(3))"));
+        final Analyzer processor = machine.processor().analyzer();
+        final long before = processor.analysis().atDirect(Processor.EVAL_PROBE).orElse(jnt(0)).intValue();
+        checkEquality(LOG, jnt(2), machine.processor().apply(parent, compiler.plan(parent)).apply(noobj()), true);
+        assertEquals(1L, processor.analysis().atDirect(Processor.EVAL_PROBE).intValue() - before);
     }
 
     @Test

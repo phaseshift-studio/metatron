@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ComputerPlan;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.tracer.BasicTracer;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -47,8 +48,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * BasicSwarmProcessor — the swarm architecture: a machine component (never a thread) that mints a
- * {@link BasicSwarmComputer} per {@link #apply(Code)} and indexes it. Zero Java fields; the computers index lives in
+ * BasicSwarmProcessor — the machine component that instantiates and indexes computers.
+ * {@link #apply(Code)} creates a swarm computer. A compiler execution plan can select a linear computer.
+ * The computers index lives in
  * the Rec jvm map under {@code computer}, keyed by each computer's number: a computer is written at
  * {@code ~::proc/comp/<n>} when it is minted, and that write is the indexing. The index is a bounded history
  * ({@link FIFORec}): every running computer and the newest {@link #HISTORY} of the rest.
@@ -63,7 +65,7 @@ public class BasicSwarmProcessor extends Component.Base implements Processor {
      * is not running, so it counts among the rest
      */
     public static final int HISTORY = 100;
-    private static final Predicate<Obj> RUNNING = obj -> obj instanceof BasicSwarmComputer computer && computer.isRunning();
+    private static final Predicate<Obj> RUNNING = obj -> obj instanceof AbstractComputer computer && computer.isRunning();
 
     public BasicSwarmProcessor(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, tid, vid);
@@ -109,6 +111,15 @@ public class BasicSwarmProcessor extends Component.Base implements Processor {
             }
         }
         return BasicSwarmComputer.of(code);
+    }
+
+    @Override
+    public Computer apply(final Code code, final ComputerPlan plan) {
+        // The profiled loop records the existing per-monad and per-instruction probes.
+        if (plan == ComputerPlan.SWARM || null != Analyzer.PROFILE.get()
+                || this.analyzer() instanceof Analyzer analyzer && analyzer.atDirect(uri(PROFILE)).orElse(BOOL_FALSE).boolValue())
+            return this.apply(code);
+        return plan == ComputerPlan.RAW ? RawComputer.of(code) : SingleComputer.of(code);
     }
 
     @Override

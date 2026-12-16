@@ -399,7 +399,7 @@ public interface Machine extends Rec, AutoCloseable {
             // wrapStart prepends start(value) for a value lhs; a monadic lhs passes through unchanged and rides
             // START so the monad's loop/state context survives into the processor.
             final Code compiled = alreadyCompiled ? code : machine.compiler().process().apply(Code.wrapStart(lhs, call.as())).asCode();
-            return machine.processor().apply(compiled).apply(lhs.isMonad() ? lhs : noobj());
+            return machine.processor().apply(compiled, machine.compiler().process().plan(compiled)).apply(lhs.isMonad() ? lhs : noobj());
         }
         // single inst: dispatch by the inst's own monad flag. A monadic inst (loop()) receives the monad; a value
         // inst is resolved and applied against the monad's obj.

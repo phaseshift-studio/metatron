@@ -20,11 +20,13 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mInsts;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ComputerPlan;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.RawComputer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.SingleComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.sys.type.ExecutionStack;
@@ -83,6 +85,11 @@ public interface Processor extends Component {
      */
     Computer apply(Code code);
 
+    /** Instantiate using the process compiler's execution plan. */
+    default Computer apply(final Code code, final ComputerPlan plan) {
+        return this.apply(code);
+    }
+
     /**
      * @return the computers this architecture has minted — its index, a Rec field keyed by each computer's number
      * ({@code ~::proc/comp/<n>}).
@@ -107,25 +114,23 @@ public interface Processor extends Component {
 
     class Helper {
 
-        private record PreparedPredicate(Code code, boolean inline) {
+        private record PreparedArgument(Code code, ComputerPlan plan) {
             Obj apply(final Machine machine, final Obj lhs) {
-                if (this.inline && null == Analyzer.PROFILE.get()) {
-                    // These two native steps each consume one value. The caller keeps its monad
-                    // and uses this boolean as the argument to is().
-                    final Obj projected = this.code.codeValue().getFirst().apply(lhs);
-                    return projected.isNoObj() || projected.isFail() ? projected : this.code.codeValue().getLast().apply(projected);
+                if (null == Analyzer.PROFILE.get()) {
+                    if (this.plan == ComputerPlan.RAW) return RawComputer.apply(this.code, lhs);
+                    if (this.plan == ComputerPlan.SINGLE) return SingleComputer.apply(this.code, lhs);
                 }
                 return machine.processor().apply(this.code).apply(lhs);
             }
         }
 
-        private record PredicateKey(Code code, fURI input) { }
+        private record ArgumentKey(Code code, fURI input, boolean integerPair) { }
 
-        private static final ScopedValue<Map<Machine, Map<PredicateKey, Optional<PreparedPredicate>>>> PREPARED_PREDICATES = ScopedValue.newInstance();
+        private static final ScopedValue<Map<Machine, Map<ArgumentKey, Optional<PreparedArgument>>>> PREPARED_ARGUMENTS = ScopedValue.newInstance();
 
-        /** Share prepared predicates among the inputs of one evaluation. */
-        public static Obj withPreparedPredicates(final Supplier<Obj> run) {
-            return PREPARED_PREDICATES.isBound() ? run.get() : ScopedValue.where(PREPARED_PREDICATES, new IdentityHashMap<>()).call(run::get);
+        /** Share prepared arguments among the inputs of one evaluation. */
+        public static Obj withPreparedArguments(final Supplier<Obj> run) {
+            return PREPARED_ARGUMENTS.isBound() ? run.get() : ScopedValue.where(PREPARED_ARGUMENTS, new IdentityHashMap<>()).call(run::get);
         }
 
         private Helper() {
@@ -196,20 +201,22 @@ public interface Processor extends Component {
                         && !(seed.isUri() && seed.asUri().hasTemplates()) && !(seed.isStr() && seed.asStr().hasTemplates()))
                     return arg.apply();
             }
-            if (PREPARED_PREDICATES.isBound() && IS_INST_TID.equals(inst.tid().basePath())
-                    && arg.isCode() && lhs.isLst() && lhs.c().isOne()
-                    && LST_TID.equals(lhs.tid().basePath()) && lhs.lstValue().size() == 2
-                    && INT_TID.equals(lhs.lstValue().getFirst().tid()) && INT_TID.equals(lhs.lstValue().getLast().tid())) {
+            if (PREPARED_ARGUMENTS.isBound() && arg.isCode() && lhs.c().isOne()) {
                 final Code code = arg.asCode();
-                if (code.tid().qMap().isEmpty() && code.c().isOne() && code.insts().size() == 2 && integerCall(code.insts().getFirst(), RSHIFT_INST_TID)
-                        && integerCall(code.insts().getLast(), EQ_INST_TID)) {
+                final boolean integerPair = IS_INST_TID.equals(inst.tid().basePath()) && lhs.isLst()
+                        && LST_TID.equals(lhs.tid().basePath()) && lhs.lstValue().size() == 2
+                        && INT_TID.equals(lhs.lstValue().getFirst().tid()) && INT_TID.equals(lhs.lstValue().getLast().tid());
+                final boolean knownInput = INT_TID.equals(lhs.tid()) || STR_TID.equals(lhs.tid())
+                        || BOOL_TID.equals(lhs.tid()) || REAL_TID.equals(lhs.tid()) || LST_TID.equals(lhs.tid());
+                if ((integerPair || knownInput) && code.c().isOne() && code.codeValue().size() > 1
+                        && code.tid().qMap().keySet().stream().allMatch(key -> DOM.equals(key) || RNG.equals(key))) {
                     final Machine machine = Machine.current();
-                    final var predicates = PREPARED_PREDICATES.get().computeIfAbsent(machine, ignored -> new HashMap<>());
-                    final var key = new PredicateKey(code, lhs.tid());
-                    Optional<PreparedPredicate> prepared = predicates.get(key);
+                    final var arguments = PREPARED_ARGUMENTS.get().computeIfAbsent(machine, ignored -> new HashMap<>());
+                    final var key = new ArgumentKey(code, lhs.tid(), integerPair);
+                    Optional<PreparedArgument> prepared = arguments.get(key);
                     if (null == prepared) {
-                        prepared = preparePredicate(machine, code, lhs.type());
-                        predicates.put(key, prepared);
+                        prepared = prepareArgument(machine, code, lhs.type(), integerPair);
+                        arguments.put(key, prepared);
                     }
                     if (prepared.isPresent()) return prepared.get().apply(machine, lhs);
                 }
@@ -222,30 +229,24 @@ public interface Processor extends Component {
                     && inst.args().isLst() && inst.args().count() == 1 && INT_TID.equals(inst.arg(0).tid());
         }
 
-        private static Optional<PreparedPredicate> preparePredicate(final Machine machine, final Code code, final Type input) {
+        private static Optional<PreparedArgument> prepareArgument(final Machine machine, final Code code, final Type input,
+                                                                    final boolean integerPair) {
+            // The integer-pair scan refines the native shift's broad range. For other arguments,
+            // prepare only a chain whose original instructions already prove a scalar plan.
+            final var steps = code.codeValue();
+            final boolean pairPredicate = integerPair && steps.size() == 2 && integerCall(steps.getFirst(), RSHIFT_INST_TID)
+                    && integerCall(steps.getLast(), EQ_INST_TID);
             final var compiler = machine.compiler().process();
-            // Rewrite a copy of the open predicate. Its input is supplied by the computer, as for a compiled branch member.
-            final Code rewritten = compiler.rewriter().apply(MCode.code(new ArrayList<>(code.insts())));
+            if (!pairPredicate && compiler.plan(code) == ComputerPlan.SWARM) return Optional.empty();
+            final Code rewritten = compiler.rewriter().apply(MCode.code(new ArrayList<>(steps)));
             final Code resolved = compiler.resolver().apply(input, rewritten);
-            if (resolved.insts().isEmpty() || !resolved.isResolved(true) || !Resolver.Helper.isNumbered(resolved))
+            if (resolved.codeValue().isEmpty() || !resolved.isResolved(true) || !Resolver.Helper.isNumbered(resolved))
                 return Optional.empty();
-            final Code typed = compiler.typer().apply(resolved);
-            return Optional.of(new PreparedPredicate(typed, canInlinePredicate(typed)));
-        }
-
-        private static boolean canInlinePredicate(final Code code) {
-            final List<Inst> insts = code.insts();
-            if (insts.size() != 2 || !code.c().isOne()
-                    || !code.tid().qMap().keySet().stream().allMatch(key -> DOM.equals(key) || RNG.equals(key))) return false;
-            final Inst shift = insts.getFirst();
-            final Inst eq = insts.getLast();
-            return RSHIFT_INST_TID.equals(shift.tid().basePath()) && Obj.ObjType.isNativeRightShift(shift)
-                    && EQ_INST_TID.equals(eq.tid().basePath()) && mInsts.equalityComparison(eq)
-                    && INT_TID.equals(shift.arg(0).tid()) && (shift.arg(0).intValue() == 0 || shift.arg(0).intValue() == 1)
-                    && INT_TID.equals(eq.arg(0).tid())
-                    && insts.stream().allMatch(step -> step.tid().s().isOne() && step.tid().p().isOne()
-                    && (step.dom().c().isOne() || step.dom().c().isAny()) && !step.isGather()
-                    && !step.tid().hasQ(MONAD_IN) && !step.tid().hasQ(MONAD_OUT));
+            final Code typed = compiler.typer().apply(pairPredicate ? ComputerPlan.refineIntegerPairProjection(resolved) : resolved);
+            final ComputerPlan plan = compiler.plan(typed);
+            if (pairPredicate) return Optional.of(new PreparedArgument(typed, plan));
+            return plan == ComputerPlan.SWARM || typed.codeValue().getFirst().isInitial()
+                    ? Optional.empty() : Optional.of(new PreparedArgument(typed, plan));
         }
 
         /**

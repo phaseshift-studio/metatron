@@ -90,6 +90,11 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
         return this.compile(parsed, report, analyzer);
     }
 
+    /** Select the execution model after the code has been resolved and typed. */
+    default ComputerPlan plan(final Code compiled) {
+        return ComputerPlan.select(compiled);
+    }
+
     private Code compile(final Code parsed, final Report report, final Analyzer analyzer) {
         final Rewriter rewriter = this.rewriter();
         final Code rewritten;

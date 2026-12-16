@@ -1403,6 +1403,13 @@ public interface Obj
     }
 
     final class ObjType {
+        private static final BiFunction<Obj, Inst, Obj> MONAD_VALUE = (lhs, inst) -> lhs;
+
+        /** Whether the body just returns the value supplied by its monad lens. */
+        public static boolean isMonadReader(final Inst inst) {
+            return inst.hasf() && inst.f().func() == MONAD_VALUE;
+        }
+
         private static final BiFunction<Obj, Inst, Obj> RSHIFT = (lhs, inst) -> {
             // DATETIME_TYPE is registry-driven (set during math instset setup)
             // and is null in a VM where the math set is not registered
@@ -1536,11 +1543,11 @@ public interface Obj
                                                InstBuilder.build().tid(LOOP_INST_TID.q(MONAD_IN, "state/loop")).dom(A, "any obj")
                                                        .rng(INT_TID, "the unchanged lhs obj").argLst()
                                                        .desc("a loop state function \\(f(x) \\mapsto x\\): the loop frame marker over the monad")
-                                                       .body((lhs, inst) -> lhs).create(),
+                                                       .body(MONAD_VALUE).create(),
                                                InstBuilder.build().tid(PATH_INST_TID.q(MONAD_IN, "state/path")).dom(A, "any obj")
                                                        .rng(LST_TID, "the unchanged lhs obj").argLst()
                                                        .desc("a path state function \\(f(x) \\mapsto x\\): the path frame marker over the monad")
-                                                       .body((lhs, inst) -> lhs).create(),
+                                                       .body(MONAD_VALUE).create(),
                                                InstBuilder.build().tid(AUTO_INST_TID).dom(ALL.maybe(), "any obj")
                                                        .rng(ALL.maybeSome(), "the result of applying the arg to the lhs")
                                                        .argLst(T(ALL.maybe()), "the inst to apply to the lhs")

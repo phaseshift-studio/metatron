@@ -27,7 +27,8 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
  * architecture mints ({@code processor.apply(code)}). The lifecycle is inherited from {@code mThread} verbatim —
  * {@code apply}/{@code applyAsync} start, {@code stop}/{@code pause}/{@code resume}/{@code yield} ask, and the answer
  * is the rhs — and computer::T refines thread::T, so the computer adds only {@link #cache()} (the "L1 cache" — the
- * current working set, distinct from the machine's {@code memory}).
+ * current working set, distinct from the machine's {@code memory}). The compiler selects how the
+ * code runs inside that lifecycle. A linear computer can run synchronously on the caller's thread.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */

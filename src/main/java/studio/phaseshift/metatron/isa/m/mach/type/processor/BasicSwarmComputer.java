@@ -21,12 +21,10 @@ package studio.phaseshift.metatron.isa.m.mach.type.processor;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.ListMonad;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -37,11 +35,8 @@ import studio.phaseshift.metatron.isa.m.type.impl.MObjs;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
-
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -57,7 +52,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /*
- * BasicSwarmComputer — a monadic execution engine that IS a VirtualThread.
+ * BasicSwarmComputer — the execution loop for independently scheduled monads.
  *
  * A BasicSwarmComputer processes code through a monadic step-loop with barrier
  * synchronization and halted-object collection.  It extends {@code VirtualThread}
@@ -75,32 +70,15 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class BasicSwarmComputer extends VirtualThread implements Computer, Analyzer.Aggregator {
+public class BasicSwarmComputer extends AbstractComputer {
 
     public static final int MAX_FAILS = 10;
 
 
     protected final GraphittyLogger LOG = Graphitty.log(this);
     private static final Supplier<Obj> RUNNING_SUPPLIER = ListMonad::of;
-    private static final AtomicLong PROCESSOR_COUNTER = new AtomicLong(0);
-    /**
-     * the computer's probes in a profiled run: each computer minted, and each monad split
-     */
-    private static final fURI FLOW_PROCESSORS_PROBE = f(FLOW).extend(PROCESSORS);
     private static final fURI APPLY_SPLIT_PROBE = f(APPLY).extend(SPLIT);
-
     private final AtomicInteger infiniteFailCounter = new AtomicInteger(0);
-    /**
-     * THE PROFILE THIS COMPUTER WAS MINTED UNDER ({@link Analyzer#PROFILE} on the minting thread), or null. A computer
-     * carries it to whichever thread runs it, so an async lane of a profiled run is measured with the run.
-     */
-    private final Analyzer profile = Analyzer.PROFILE.get();
-    /**
-     * THE RUNS IN PROGRESS: a computer runs on whichever thread applies it, so its state says nothing of a synchronous
-     * run, and its processor's bounded history (FIFORec) keeps a computer while any of its runs is in progress. Shared
-     * with the re-coded copy resolve() files at this computer's address as a run starts, which the index then holds
-     */
-    private final AtomicInteger runs;
 
     // ======================== Constructors & factories ========================
 
@@ -109,20 +87,7 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
     }
 
     private BasicSwarmComputer(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid, final AtomicInteger runs) {
-        // set before super: the write that files this computer, made there, is trimmed by its processor's history,
-        // which asks whether the computer is running (a re-coded copy filed as its run starts is)
-        this.runs = runs;
-        // A COMPUTER RUNS ITS CODE ONCE (Marko, 2026-12-09: loop refused for now): a second cycle would run over the
-        // halted objects of the first
-        if (jvm.containsKey(uri(LOOP)))
-            throw MTronException.of("a computer runs its code once: loop is refused");
-        // ~::proc/comp/<n>: the computer is written into the processor of the machine it is minted in, which
-        // indexes it by <n> (~ resolves to that machine's vid on write) -- its evaluation's fails are filed beneath it
-        super(jvm, tid, null == vid ? f("~::proc/comp").extend(String.valueOf(PROCESSOR_COUNTER.incrementAndGet())) : vid);
-        // A PROFILED EVALUATION'S STATISTICS ARE ITS COMPUTER'S: the first computer minted under a profile claims it and
-        // holds it at ~::proc/comp/<n>/analyzer, past the run (the computers nested in the run record into it)
-        Analyzer.Helper.claim(this, this.profile);
-        Analyzer.Helper.incr(this.profile, FLOW_PROCESSORS_PROBE, 1L);
+        super(jvm, tid, vid, runs);
         // Ensure machine state fields exist with defaults
         final Map<Obj, Obj> cache = new LinkedHashMap<>(this.jvm().getOrDefault(uri(CACHE), rec()).recValue());
         cache.putIfAbsent(uri(RUN), RUNNING_SUPPLIER.get());
@@ -166,10 +131,6 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         return super.jvm();
     }
 
-    public Code code() {
-        return this.jvm().getOrDefault(uri(CODE), noobj()).asCode();
-    }
-
     public BasicSwarmComputer code(final Code code) {
         return new BasicSwarmComputer(mutableMap(uri(CODE), code), this.tid(), this.vid(), this.runs);
     }
@@ -184,11 +145,6 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
 
     public Obj running() {
         return this.jvm().getOrDefault(uri(CACHE), rec()).recValue().computeIfAbsent(uri(RUN), k -> RUNNING_SUPPLIER.get());
-    }
-
-    @Override
-    public Rec cache() {
-        return this.jvm().getOrDefault(uri(CACHE), rec()).asRec();
     }
 
     // ======================== Halt callback ========================
@@ -217,16 +173,6 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
 
     public Inst onHalt() {
         return this.atDirect(ON_HALT);
-    }
-
-    // ======================== Lifecycle (overrides for machine semantics) ========================
-
-    /**
-     * A COMPUTER PAUSES BETWEEN MONAD STEPS, so it always has a next step to pause before, looping or not
-     */
-    @Override
-    protected boolean pausable() {
-        return true;
     }
 
     // ======================== Resolution ========================
@@ -262,82 +208,8 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         return mach;
     }
 
-    // ======================== Execution ========================
-
-    /**
-     * Synchronous apply — runs the monadic loop on the calling thread
-     * and returns the halted objects directly.  This is the standard
-     * execution path for {@code Code.apply()} and {@code Space.resolveApply()}.
-     */
     @Override
-    public Obj apply(final Obj other) {
-        synchronized (this) {
-            if (null != this.thread && this.thread.getState() != Thread.State.NEW) {
-                this.logger().warn("machine currently running, ignoring %s", other);
-                return this;
-            }
-            this.lhs = other;
-        }
-        // A RUN'S ANSWER IS THE COMPUTER'S RHS, however it ran: a synchronous run publishes it as the cycle of an
-        // asynchronous one does
-        final Obj rhs = this.runMonadicLoop();
-        this.jvm().put(uri(RHS), rhs);
-        return rhs;
-    }
-
-    /**
-     * The monadic processing loop — resolves code, creates initial and barrier
-     * monads, and processes the running/barrier queues until completion or
-     * interruption.  Shared by {@link #apply(Obj)} (sync) and
-     * {@link #cycle(Obj)} (async via {@link #applyAsync(Obj)}).
-     */
-    private Obj runMonadicLoop() {
-        // THE RUN IS COUNTED BY THE MACHINE'S PROCESSOR as it starts and timed to its end, into ~::proc/analyzer,
-        // which outlives this computer (read off the slot, so a machine with no processor of its own -- mach0 -- or one
-        // switched off counts nothing, and a processor template is never applied to count)...
-        final Analyzer statistics = Machine.loaded() && Machine.current().atDirect(uri(PROC)) instanceof Processor processor
-                ? processor.analyzer() : null;
-        Analyzer.Helper.incr(statistics, Processor.EVAL_PROBE, 1L);
-        final long t0 = Analyzer.Helper.start(statistics);
-        // ... and PROFILED INTO the analyzer this computer was minted under, on whichever thread runs it; the thread's
-        // own is put back after, so a computer minted outside a profile is never measured into one
-        final Analyzer outer = Analyzer.PROFILE.get();
-        if (this.profile != outer)
-            Analyzer.PROFILE.set(this.profile);
-        this.runs.incrementAndGet();
-        try {
-            final String probe = ReplicaHistory.probe(this.code().tid());
-            final Analyzer history = probe == null ? null : ReplicaHistory.analyzer();
-            final long start = Analyzer.Helper.start(history);
-            final Obj result = Processor.Helper.withPreparedPredicates(() -> this.runMonads(statistics));
-            if (history != null && result.isInt())
-                Analyzer.Helper.stop(history, f(probe), start);
-            return result;
-        } finally {
-            this.runs.decrementAndGet();
-            if (this.profile != outer)
-                Analyzer.PROFILE.set(outer);
-            Analyzer.Helper.stop(statistics, Processor.TIME_PROBE, t0);
-        }
-    }
-
-    /**
-     * whether a run of this computer is in progress, on any thread
-     */
-    boolean isRunning() {
-        return this.runs.get() > 0;
-    }
-
-    /**
-     * A COMPUTER IS NEVER NAMED: its vid is its number in its processor (~::proc/comp/<n>), and the processor's
-     * history keeps or drops it, so the executor lists it under stop like any thread whose vid was minted.
-     */
-    @Override
-    public boolean named() {
-        return false;
-    }
-
-    private Obj runMonads(final Analyzer statistics) {
+    protected Obj run(final Analyzer statistics) {
         final Code code = this.resolve(this.lhs).code();
         if (this.running().c().isZero()) {
             final Obj start = this.lhs;
@@ -463,21 +335,6 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         }
     }
 
-    /**
-     * A COMPUTER'S CYCLE IS A RUN OF ITS CODE, answered with the halted objects. A run that raises answers its fail,
-     * which the lifecycle writes as the rhs without logging it as a thread's failure; an interrupt still ends the task.
-     */
-    @Override
-    protected Obj cycle() {
-        try {
-            return this.runMonadicLoop();
-        } catch (final RuntimeException e) {
-            if (null == e.getMessage() || e.getMessage().contains("nterrupt"))
-                throw e;
-            return fail(e);
-        }
-    }
-
     // ======================== Monad splitting ========================
 
     static StatefulMonad split(final BasicSwarmComputer computer, final StatefulMonad monad) {
@@ -524,10 +381,7 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
      * No-arg constructor that skips objCheckAndSave (used by clone).
      */
     protected BasicSwarmComputer() {
-        this.runs = new AtomicInteger(0);
-        // MObj no-arg constructor — sets parent=noobj, does NOT call objCheckAndSave
         super();
-        Analyzer.Helper.incr(this.profile, FLOW_PROCESSORS_PROBE, 1L);
     }
 
     @Override

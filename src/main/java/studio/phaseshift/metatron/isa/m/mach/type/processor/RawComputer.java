@@ -1,0 +1,74 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.mach.type.processor;
+
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ComputerPlan;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+import static studio.phaseshift.metatron.Tokens.CODE;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_RAW_COMPUTER_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+/** Applies a proved stateless, scalar chain directly to its value. */
+public final class RawComputer extends SingleComputer {
+    public RawComputer(final Map<Obj, Obj> state, final fURI tid, final fURI vid) {
+        super(state, tid, vid, rawPlan(state));
+    }
+
+    private static ComputerPlan rawPlan(final Map<Obj, Obj> state) {
+        return ComputerPlan.select(state.getOrDefault(uri(CODE), noobj()).asCode()) == ComputerPlan.RAW
+                ? ComputerPlan.RAW : ComputerPlan.SWARM;
+    }
+
+    private RawComputer(final Code code) {
+        super(mutableMap(uri(CODE), code), MACH_RAW_COMPUTER_TID, null, ComputerPlan.RAW);
+    }
+
+    static RawComputer of(final Code code) {
+        return new RawComputer(code);
+    }
+
+    /** Execute a stateless scalar argument inside the caller's computer. */
+    public static Obj apply(final Code code, final Obj input) {
+        return apply(code, input, () -> true);
+    }
+
+    @Override
+    protected Obj runChain(final Code code, final Obj input) {
+        return apply(code, input, this::advance);
+    }
+
+    private static Obj apply(final Code code, final Obj input, final BooleanSupplier advance) {
+        Obj value = input;
+        for (final Inst step : code.codeValue()) {
+            if (!advance.getAsBoolean()) return interrupted();
+            value = step.apply(value);
+            if (value.isNoObj() || value.isFail()) return value;
+        }
+        return value;
+    }
+}
