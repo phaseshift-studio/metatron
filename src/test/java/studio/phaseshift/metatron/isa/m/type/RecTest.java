@@ -541,6 +541,16 @@ public class RecTest extends AbstractObjTest {
             "[x=>a/b] * [a/b=>1]                                        % [x=>(a/b=>1)]",
             "[x=>a] * [a/b=>1,a/c=>2]                                   % [x=>(a=>{(b=>1),(c=>2)})]",
             "[x=>b] * [a/b=>35]                                         % [=>]",
+            // an absolute path names one place, so it meets only a key it bimatches, on either side, and no address
+            // runs through it or under it (Marko, 2026-12-15)
+            "[y=></m/inst/plus>] * [</m/inst/plus>=>x]                  % [y=>(</m/inst/plus>=>x)]",
+            "[y=></m/inst/plus>] * [</m/inst/+>=>x]                     % [y=>(</m/inst/plus>=>x)]",
+            "[y=></m/inst>] * [</m/inst/plus>=>x]                       % [=>]",
+            "[y=></m/inst/plus>] * [</m/inst>=>[plus=>x]]               % [=>]",
+            "[y=></m/inst/plus>] * [m=>[inst=>[plus=>x]]]               % [=>]",
+            "[y=>m] * [</m/inst>=>x]                                    % [=>]",
+            "[y=>m/inst] * [</m/inst/plus>=>x]                          % [=>]",
+            "[y=><uri:c>] * [</m/inst/uri:c>=>x]                        % [=>]",
             // each term of the argument is read alone, so terms that overlap each join (the product stays bilinear)
             "[x=>a] * [a/b=>1,a=>[c=>2]]                                % [x=>(a=>{(b=>1),(c=>2)})]",
             "[x=>b/c] * [b/c=>1,b/+=>2]                                 % [x=>(b/c=>{1,2})]",
@@ -606,6 +616,8 @@ public class RecTest extends AbstractObjTest {
             "[a=>{b,c}].conv()                                      % [b=>a,c=>a]",
             "[a=>{b,c}].conv().conv()                           % [a=>{b,c}]",
             "[a=>{b,c},b=>c].conv()                                 % [b=>a,c=>{a,b}]",
+            "[plus=></m/inst/plus>].conv()                          % [</m/inst/plus>=>plus]",
+            "[a=>b/c].conv()                                        % <ERROR>",
             "[a=>[b=>1]] * [_=>_]                                       % [a=>[b=>1]]",
             "[a=>b] * [_=>_,_=>c]                                       % [a=>{b,(b=>c)}]",
             "[_=>_,_=>c] * [b=>d]                                       % [b=>d]",
@@ -703,7 +715,20 @@ public class RecTest extends AbstractObjTest {
             "[a/b=>c]{-1}                                               % <ERROR>",
             "[x=>b/c]{-1}                                               % <ERROR>",
             "[a=>[b/c=>d]]{-1}                                          % <ERROR>",
-            "[/a=>b]{-1}                                                % <ERROR>",
+            // an absolute path names one place, which the join meets only at itself, so it is one letter however many
+            // segments it has (Marko, 2026-12-15), while an absolute pattern, branch, scheme or authority is none
+            "[/a=>b]{-1}                                                % [b=>/a]",
+            "[plus=></m/inst/plus>]{-1}                                 % [</m/inst/plus>=>plus]",
+            "[plus=>{</m/inst/plus>,</m/x/plus>},x=></m/x/plus>]{-1}    % [</m/inst/plus>=>plus,</m/x/plus>=>{plus,x}]",
+            "[a=>(</m/x>=>b)]{-1}                                       % [b=>(</m/x>=>a)]",
+            "[</m/x/y>=>[b=>c]]{-1}                                     % [c=>(b=></m/x/y>)]",
+            "[a=></m/x>,</m/x>=>b]{-2}                                  % [b=>(</m/x>=>a)]",
+            "[a=></m/+>]{-1}                                            % <ERROR>",
+            "[a=></m/x/>]{-1}                                           % <ERROR>",
+            "[a=><http://h/m/x>]{-1}                                    % <ERROR>",
+            // one relative segment is one letter whatever its scheme: uri:c is the name of /m/inst/uri:c
+            "[<uri:c>=></m/inst/uri:c>]{-1}                             % [</m/inst/uri:c>=><uri:c>]",
+            "[a=><test:a/b>]{-1}                                        % <ERROR>",
             // nor through a poly: a lst key tests the ends it meets as a pattern, and an end does not test a key
             "[x=>[b/c]] * [[b/+]=>a]                                    % [x=>([b/c]=>a)]",
             "[a=>[b/+]] * [[b/c]=>x]                                    % [=>]",
@@ -819,6 +844,32 @@ public class RecTest extends AbstractObjTest {
         AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(r, cInt.of(1L, 2L)), r.plus(r.mult(r)), true);
         AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(t, cInt.of(0L, 2L)), t.one().plus(t).plus(t.mult(t)), true);
         assertFalse(Rec.Helper.power(t, cInt.of(3L)).isEmpty(), "a cycle's third power should hold walks");
+        // an absolute path is one letter, so the laws hold where one path is a prefix of another (Marko, 2026-12-15)
+        final Rec u = rec(uri("y"), uri("/m/inst"), uri("z"), uri("/m/inst/plus"));
+        final Rec v = rec(uri("/m/inst"), uri("y"), uri("/m/inst/plus"), objs(uri("z"), uri("/m/inst")));
+        AbstractMetatronTest.checkEquality(LOG, u, Rec.Helper.power(Rec.Helper.power(u, converse), converse), true);
+        AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(u.mult(v), converse),
+                Rec.Helper.power(v, converse).mult(Rec.Helper.power(u, converse)), true);
+        AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(v, cInt.of(-2L)), Rec.Helper.power(Rec.Helper.power(v, cInt.of(2L)), converse), true);
+        assertFalse(u.mult(v).isEmpty(), "the absolute paths should join where they are equal");
+    }
+
+    /**
+     * THE NAME TABLE'S CONVERSE (Marko, 2026-12-15): every home in {@code *<::mem/redirect>} is an absolute path, one
+     * letter, and every name one segment, {@code uri:c} with its scheme among them, so the table's converse lists them
+     * and {@code <<} answers the name a home is known by, that home's alone. Many homes are prefixes of others
+     * ({@code /m/inst} of {@code /m/inst/plus}), and the table joined to its converse is still its own converse, since
+     * the join meets a home only at itself.
+     */
+    @Test
+    public void testTheNameTableConverse() {
+        final Rec table = Machine.parse("*<::mem/redirect>").apply(noobj()).asRec();
+        final Rec names = table.mult(Rec.Helper.conv(table));
+        assertFalse(names.isEmpty(), "every name should reach itself through its home");
+        checkEquality(LOG, names, Rec.Helper.conv(names), true);
+        checkEquality(LOG, uri("plus"), Machine.parse("*<::mem/redirect>.<</m/inst/plus").apply(noobj()), true);
+        checkEquality(LOG, uri("inst"), Machine.parse("*<::mem/redirect>.<</m/inst").apply(noobj()), true);
+        checkEquality(LOG, uri("uri:c"), Machine.parse("*<::mem/redirect>.<</m/inst/uri:c").apply(noobj()), true);
     }
 
     /**

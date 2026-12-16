@@ -1725,6 +1725,25 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[1=>a,2=>b]>>{1,1}                                   % {2}a",
             "[{2}1=>a,1=>b]>>{1,1}                                % a",
             "[outer=>[a=>1,b=>2]]>>outer.<<                       % {a,b}",
+            // a uri selects the values it bimatches, never an address: a home is the name of one place, and a pattern
+            // selects the homes below it (Marko, 2026-12-15)
+            "[plus=></m/inst/plus>]<</m/inst/plus                 % plus",
+            "[inst=></m/inst>,plus=></m/inst/plus>,count=></m/inst/count>]<</m/inst      % inst",
+            "[inst=></m/inst>,plus=></m/inst/plus>,count=></m/inst/count>]<</m/inst/+    % {plus,count}",
+            "[inst=></m/inst>,plus=></m/inst/plus>,count=></m/inst/count>]<</m/inst/#    % {inst,plus,count}",
+            "[plus=></m/inst/plus>]<</m                           % noobj",
+            "[plus=>{</m/inst/plus>,</m/x/plus>},x=></m/x/plus>]<</m/x/plus  % {plus,x}",
+            // a relative path walks back reversed, as uri's own converse reverses it, and a selector meets the end as
+            // it is written, a pattern by what it matches
+            "[a=>b/c]<<b/c                                        % a",
+            "[a=>b/c,d=>c/b]<<b/c                                 % a",
+            "[a=>b/c,d=>c/b]<<c/b                                 % d",
+            "[a=>b/c]<<b/+                                        % a",
+            "[a=>b/c,d=>x/y]<<b/#                                 % a",
+            "[a=>b/c]<<b                                          % noobj",
+            "[a=>(x=>b/c)]<<b/c                                   % (x=>a)",
+            "[a/b=>c]<<c                                          % b/a",
+            "[a=>b/c,d=>1]<<1                                     % d",
             "[,]<<                                               % noobj",
             "[,]>>#                                              % noobj",
             /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
