@@ -8,7 +8,7 @@ import sys
 import tempfile
 import threading
 
-from machine_rows import laid_out, machine_json, names_json
+from machine_rows import laid_out, machine_json, names_json, rows
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 # THE PAGE LIVES IN THE SESSION. A fake machine opens sessions whose page came from /pages/home; each flow (the url's
@@ -33,8 +33,12 @@ FLOWS = {
 }
 PAGE = ("portal_page::[title=>'home',layout=>[obj_card::[tid=>/m/sys/ui/console,vid=>/sys/console,view=>panel,"
         "span=>[col=>4,row=>2]]]]")
-MACHINE = "<script>const PAGE_JSON = %s; const PAGE_TEXT = %s; const NAMES_JSON = %s;</script>" % (
-    json.dumps(machine_json(PAGE)), json.dumps(laid_out(machine_json(PAGE))), json.dumps(names_json()))
+VERSION = dict((answer, expression) for expression, answer in rows("portal/names.csv"))["version"]
+VERSION_JSON = machine_json("5")
+MACHINE = ("<script>const PAGE_JSON = %s; const PAGE_TEXT = %s; const NAMES_JSON = %s; "
+           "const NAMES_VERSION = %s; const VERSION_JSON = %s;</script>") % (
+    json.dumps(machine_json(PAGE)), json.dumps(laid_out(machine_json(PAGE))), json.dumps(names_json()),
+    json.dumps(VERSION), json.dumps(VERSION_JSON))
 FIXTURE = """<script>
 Object.defineProperty(window, "indexedDB", {value: undefined});
 const flow = new URLSearchParams(location.search).get("flow");
@@ -84,8 +88,9 @@ class FixtureSocket extends EventTarget {
                 this.replyJson("[page=>" + this.page + ",renderer=>[=>],card=>[=>],default_page=></pages/home>]");
             return;
         }
-        /* the machine's names, and, for the mtron tab, its own json of the session's page */
+        /* the machine's names, its version, and, for the mtron tab, its own json of the session's page */
         if (text === "*<::mem/redirect>") return this.reply(NAMES_JSON);
+        if (text === NAMES_VERSION) return this.reply(VERSION_JSON);
         if (flow === "mtron" && text.endsWith("*</portal/session/123ab/page>")) return this.reply(PAGE_JSON);
         this.replyJson(text.endsWith("*</pages/other>") ? other : "noobj");
     }

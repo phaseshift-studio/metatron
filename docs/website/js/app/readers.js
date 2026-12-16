@@ -85,7 +85,8 @@ export function namesOn(instance) {
 }
 
 /* AN IMPORT REGISTERS NAMES, AND A NAME IS RE-POINTED BY A WRITE: after the console has evaluated, the machine is asked
-   its table's version, and the names are read again when it is not the version the page read them at */
+   its table's version, and the names are read again when it is not the version the page read them at. A machine that
+   answers no version (one built before it) keeps the names it was read with */
 export async function renamedOn(instance) {
     if (!instance.names) return;
     const names = await instance.names;

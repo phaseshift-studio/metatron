@@ -1233,7 +1233,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 uri(REDIRECT),
                                                                 "the redirect table: a short name to its home path, resolved by the nearest declaration (memory's prefix table)",
                                                                 uri(REDIRECT_VERSION),
-                                                                "the redirect table's version counter, an int every write to the table moves: a reader holding a copy of the table compares it, and it is never written"))
+                                                                "the redirect table's version counter, an int every write to the table moves, answered by a machine with no parent: a reader holding a copy of the table compares it, and no machine takes a write there"))
                                                 .constructor(arg -> new BasicMemory(
                                                         arg.asRec().jvm(), arg.vid()))
                                                 .create(),

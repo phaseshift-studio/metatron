@@ -454,9 +454,9 @@ dropped from it is deleted at its vid, its doc with it.
 
 `memory::T` is the address space of instances. Its relative bindings are the rec itself, and the index of absolute
 spaces is its `space` entry. A child reads through to its parent's memory. Its name table is the redirect table, which
-maps a short name to its home path; the table is per level, and a relative home is not a row. Beside it,
-`redirect_version` is the table's version counter: every write to the table moves it, so a reader holding a copy of the
-table compares it to know the copy is stale, and no write sets it.
+maps a short name to its home path; the table is per level, and a relative home is not a row. Beside the table, a
+machine with no parent answers `redirect_version`, its version counter: every write to the table moves it, so a reader
+holding a copy of the table compares it to know the copy is stale. No machine takes a write there.
 
 A machine's own addresses are its **machine space**'s: the machine at its location, its parts (`::a::proc`) and its
 data (`::a::/x`). Only a machine with no parent has its space in the index, the root's at `::`. Every other machine's

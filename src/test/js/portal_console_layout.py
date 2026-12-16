@@ -20,7 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 PAGE = ("portal_page::[title=>'home',layout=>[obj_card::[tid=>/m/sys/ui/console,vid=>/sys/console,view=>panel,"
         "span=>[col=>4,row=>2]]]]")
 VERSION = dict((answer, expression) for expression, answer in rows("portal/names.csv"))["version"]
-VERSION_JSON = json.dumps({"_bid": "/m/int", "_tid": {"uri": "/m/int"}, "_value": 412})
+VERSION_JSON = machine_json("5")
 MACHINE = ("<script>const PAGE_JSON = %s; const PAGE_TEXT = %s; const NAMES_JSON = %s; const NAMES_VERSION = %s; "
            "const VERSION_JSON = %s;</script>") % (
     json.dumps(machine_json(PAGE)), json.dumps(laid_out(machine_json(PAGE))), json.dumps(names_json()),

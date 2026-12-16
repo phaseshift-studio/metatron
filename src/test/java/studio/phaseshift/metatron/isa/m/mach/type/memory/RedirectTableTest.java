@@ -128,4 +128,38 @@ public class RedirectTableTest extends AbstractMetatronTest {
             Machine.write(f("::mem/redirect/count"), uri(home.toString()));
         }
     }
+
+    /**
+     * EVERY WRITE TO THE TABLE MOVES ITS VERSION COUNTER at {@code ::mem/redirect_version}, the two a count of names
+     * misses among them: a name re-pointed through the address, and a name given a second home (an import's
+     * registration). A reader holding a copy of the table compares the counter, as the portal does with its names.
+     */
+    @Test
+    void testEveryWriteToTheTableMovesItsVersion() {
+        final fURI row = f("::mem/redirect/redirect_table_row");
+        final Obj before = version();
+        try {
+            Machine.write(row, uri("/redirect/table/a"));
+            final Obj bound = version();
+            final int names = Machine.read(f("::mem/redirect")).asRec().jvm().size();
+            Machine.write(row, uri("/redirect/table/b"));
+            final Obj repointed = version();
+            Machine.current().memory().registerRedirect(f("redirect_table_row"), f("/redirect/table/c"));
+            final Obj rehomed = version();
+            assertEquals(names, Machine.read(f("::mem/redirect")).asRec().jvm().size(),
+                    "a re-point and a second home leave the table as many names as it had");
+            Machine.write(row, noobj());
+            // bound, re-pointed, given a second home and unbound: each write moves the counter
+            checkEquality(LOG, before, bound, false);
+            checkEquality(LOG, bound, repointed, false);
+            checkEquality(LOG, repointed, rehomed, false);
+            checkEquality(LOG, rehomed, version(), false);
+        } finally {
+            Machine.write(row, noobj());
+        }
+    }
+
+    private static Obj version() {
+        return Machine.read(f("::mem/redirect_version"));
+    }
 }

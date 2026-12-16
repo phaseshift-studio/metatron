@@ -194,17 +194,18 @@ test('portal readers — a names table the page cannot read is not kept either, 
     assert.equal(asked, 2, 'the names were asked for again');
 });
 
+/* the versions are ints as the machine writes them (rows.csv): 0, then 5 */
 test('portal readers — after the console evaluates, the names are read again when their version moved', async () => {
     const instance = machine({at: '::'});
-    let version = 412;
+    let version = '0';
     let reads = 0;
     Wire.answer = (text) => text === NAMES ? (reads++, NAMES_JSON)
-        : text === NAMES_VERSION ? JSON.stringify(envelope('/m/int', version)) : MACHINE.get(PAGE);
+        : MACHINE.get(text === NAMES_VERSION ? version : PAGE);
     await namesOn(instance);
     await renamedOn(instance);
     await namesOn(instance);
     assert.equal(reads, 1, 'the same version: the names the page has are kept');
-    version += 1;
+    version = '5';
     await renamedOn(instance);
     await namesOn(instance);
     assert.equal(reads, 2, 'a name re-pointed, the table as many names as it was: they are read again');
@@ -212,17 +213,33 @@ test('portal readers — after the console evaluates, the names are read again w
 
 test('portal readers — a name written while the names are read is not lost: the version is asked before the table', async () => {
     const instance = machine({at: '::'});
-    let version = 412;
+    let version = '0';
     let reads = 0;
-    /* a write lands as the table is first read: the table holds it, the version asked before it does not */
-    Wire.answer = (text) => text === NAMES ? (reads++ === 0 && version++, NAMES_JSON)
-        : text === NAMES_VERSION ? JSON.stringify(envelope('/m/int', version)) : MACHINE.get(PAGE);
+    Wire.answer = (text) => {
+        if (text === NAMES_VERSION) return MACHINE.get(version);
+        if (text !== NAMES) return MACHINE.get(PAGE);
+        /* a write lands as the table is first read: the table holds it, the version asked before it does not */
+        if (reads++ === 0) version = '5';
+        return NAMES_JSON;
+    };
     await namesOn(instance);
     await renamedOn(instance);
     await namesOn(instance);
     await renamedOn(instance);
     await namesOn(instance);
     assert.equal(reads, 2, 'read again once, at the version it was read at, and kept');
+});
+
+test('portal readers — a machine that answers no version keeps the names it was read with', async () => {
+    const instance = machine({at: '::'});
+    let reads = 0;
+    /* a machine built before the version answers noobj at its address */
+    Wire.answer = (text) => text === NAMES ? (reads++, NAMES_JSON)
+        : MACHINE.get(text === NAMES_VERSION ? 'noobj' : PAGE);
+    await namesOn(instance);
+    await renamedOn(instance);
+    await namesOn(instance);
+    assert.equal(reads, 1, 'read once, and not again');
 });
 
 test('portal page — the shipped general page comes back through the save path as it was written', () => {

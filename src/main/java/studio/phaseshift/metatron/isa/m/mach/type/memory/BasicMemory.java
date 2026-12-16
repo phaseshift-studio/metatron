@@ -30,7 +30,6 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.TypeGraph;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
@@ -40,7 +39,6 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.BiFunction;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -98,11 +96,17 @@ public class BasicMemory extends Component.Base implements Memory {
     private volatile NameIndexRec index = null;
 
     /**
-     * THE TABLE'S VERSION, bumped by every registration: the projection rebuilds when it changes and does nothing on a
-     * read that would see the same rows. The language reads it at {@code <location>mem/redirect_version}, so a reader
-     * holding a copy of the table (the portal's names) knows when the copy is stale.
+     * THE TABLE'S VERSION COUNTER, bumped by every registration: the projection rebuilds when it changes and does
+     * nothing on a read that would see the same rows. A machine with no parent answers it at
+     * {@code ::mem/redirect_version}, as it answers the table, so a reader holding a copy of the table (the portal's
+     * names) knows when the copy is stale; no machine takes a write there (MachineSpace refuses it).
      */
     private final AtomicLong redirectVersion = new AtomicLong();
+
+    // the keys at() answers without a row, read on every call: constants, so a read builds no uri to compare against
+    private static final Obj SPACE_KEY = uri(SPACE);
+    private static final Obj REDIRECT_KEY = uri(REDIRECT);
+    private static final Obj REDIRECT_VERSION_KEY = uri(REDIRECT_VERSION);
 
     /**
      * a rewrite is serialized: it changes what every reader of the table resolves
@@ -203,29 +207,17 @@ public class BasicMemory extends Component.Base implements Memory {
      */
     @Override
     public <OBJ extends Obj> OBJ at(final Obj key) {
-        if (key.equals(uri(SPACE)))
-            return (OBJ) this.jvm().getOrDefault(uri(SPACE), noobj());
+        if (key.equals(SPACE_KEY))
+            return (OBJ) this.jvm().getOrDefault(SPACE_KEY, noobj());
         // THE PROJECTION ANSWERS AT ITS ADDRESS WITHOUT BEING A ROW: nothing was written into this rec at construction,
         // so reading ::mem/redirect is what mints the index -- cold, and only then.
-        if (key.equals(uri(REDIRECT)))
+        if (key.equals(REDIRECT_KEY))
             return (OBJ) this.index();
-        // ... AND SO DOES ITS VERSION: a name re-pointed, or given a second home, leaves the table as many names as it
-        // had, and moves the version
-        if (key.equals(uri(REDIRECT_VERSION)))
+        // ... AND SO DOES ITS VERSION COUNTER: a name re-pointed, or given a second home, leaves the table as many names
+        // as it had, and moves the version
+        if (key.equals(REDIRECT_VERSION_KEY))
             return (OBJ) jnt(this.redirectVersion.get());
         return super.at(key);
-    }
-
-    /**
-     * THE VERSION IS COUNTED, NEVER WRITTEN: a row written at {@code redirect_version} would sit under the read that
-     * answers the count, so the write is refused rather than kept where nothing reads it.
-     */
-    @Override
-    public Rec at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
-        if (key.equals(uri(REDIRECT_VERSION)))
-            throw studio.phaseshift.metatron.util.MTronException.of(
-                    "the name index's version is counted by its writes, never written: %s refused", value);
-        return super.at(key, value, operation);
     }
 
     // ======================== the two projections ========================

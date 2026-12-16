@@ -28,10 +28,8 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
@@ -59,9 +57,9 @@ public class PortalWireRowsTest extends AbstractMetatronTest {
 
     /**
      * THE PAGE ASKS FOR THE MACHINE'S NAMES AS src/test/resources/portal/names.csv SPELLS IT (readers.js NAMES and
-     * NAMES_VERSION, held to the rows by portal_app_test.js): the table, and its version, which the page asks again after
-     * the console evaluates, to see a write to the table. The version moves where the names' count stands still: a name
-     * re-pointed, and a name given a second home (an import's registration).
+     * NAMES_VERSION, held to the rows by portal_app_test.js): the table, and its version counter, which the page asks
+     * again after the console evaluates, and which a registration moves (RedirectTableTest holds every write to the
+     * table to it).
      */
     @ParameterizedTest
     @CsvFileSource(resources = "/portal/names.csv", delimiter = '%')
@@ -72,17 +70,9 @@ public class PortalWireRowsTest extends AbstractMetatronTest {
             return;
         }
         assertEquals(Machine.read(f("::mem/redirect_version")), answered, expression.trim());
-        Machine.write(f("::mem/redirect/portal_names_row"), uri("/portal/names/a"));
+        Machine.current().memory().registerRedirect(f("portal_names_row"), f("/portal/names/row"));
         try {
-            final int names = Machine.read(f("::mem/redirect")).asRec().jvm().size();
-            final Obj bound = asked(expression);
-            Machine.write(f("::mem/redirect/portal_names_row"), uri("/portal/names/b"));
-            final Obj repointed = asked(expression);
-            Machine.current().memory().registerRedirect(f("portal_names_row"), f("/portal/names/c"));
-            final Obj rehomed = asked(expression);
-            assertEquals(names, Machine.read(f("::mem/redirect")).asRec().jvm().size(), "the table holds as many names");
-            assertNotEquals(bound, repointed, "a name re-pointed moves the version");
-            assertNotEquals(repointed, rehomed, "a name given a second home moves the version");
+            checkEquality(LOG, answered, asked(expression), false);
         } finally {
             Machine.write(f("::mem/redirect/portal_names_row"), noobj());
         }

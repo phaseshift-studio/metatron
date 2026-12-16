@@ -433,8 +433,8 @@ public final class Tokens {
     public static final String REDIRECT = "redirect";
 
     /**
-     * the name index's VERSION COUNTER, read beside it at {@code <location>mem/redirect_version}: every write to the
-     * table moves it, so a reader holding a copy of the table compares it to know the copy is stale
+     * the name index's VERSION COUNTER, answered beside it by a machine with no parent ({@code ::mem/redirect_version}):
+     * every write to the table moves it, so a reader holding a copy of the table compares it to know the copy is stale
      */
     public static final String REDIRECT_VERSION = "redirect_version";
 

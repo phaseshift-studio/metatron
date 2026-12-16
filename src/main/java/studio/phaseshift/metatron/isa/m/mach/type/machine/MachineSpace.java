@@ -593,6 +593,11 @@ public final class MachineSpace extends memSpace {
         if (ROUTE.equals(part))
             return transientFail(
                     MTronException.of("a machine's route table is written by push and pop, never at %s", vid));
+        // ... and the name table's version counter moves with the table's writes, never at an address: a row stored at it,
+        // or below it, would sit under the read that answers the version (BasicMemory.at), at every machine
+        if (MEM.equals(part) && !branch.isEmpty() && REDIRECT_VERSION.equals(branch.getFirst()))
+            return transientFail(MTronException.of(
+                    "the name table's version counter moves with the table's writes, never at %s", vid));
         final boolean analyzes = null != part && this.analyzes(vid);
         // the network writes below itself: a field into its cache, a member's deletion its retraction, a value at a
         // member refused (BasicNetwork); the component itself is the machine's own mount, never written whole
