@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -482,11 +483,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
-                           href="../articles/graph-algebra.html"><i
-                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                           href="../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../articles/graph-algebra.html">html</a>
-                            <a class="article-format" href="../articles/graph-algebra.md">md</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -848,16 +849,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[2364,//0/data/weather]
-==&gt;[7176,//0/data/weather]
-==&gt;[7384,//0/data/weather]
-==&gt;[7622,//0/data/weather]
-==&gt;[1109,//0/data/weather]
-==&gt;[8382,//1/data/weather]
-==&gt;[4312,//0/data/weather]
-==&gt;[1826,//1/data/weather]
-==&gt;[4738,//0/data/weather]
-==&gt;[243,//0/data/weather]
+==&gt;[654,//1/data/weather]
+==&gt;[9178,//0/data/weather]
+==&gt;[6364,//0/data/weather]
+==&gt;[4587,//0/data/weather]
+==&gt;[3148,//1/data/weather]
+==&gt;[8126,//1/data/weather]
+==&gt;[3961,//1/data/weather]
+==&gt;[1359,//1/data/weather]
+==&gt;[833,//1/data/weather]
+==&gt;[549,//0/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>

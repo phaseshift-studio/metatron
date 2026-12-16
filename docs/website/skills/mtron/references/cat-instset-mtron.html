@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -482,11 +483,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
-                           href="../../../articles/graph-algebra.html"><i
-                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                           href="../../../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../../../articles/graph-algebra.html">html</a>
-                            <a class="article-format" href="../../../articles/graph-algebra.md">md</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -719,7 +720,8 @@ does.)</p>
      commutative,
      right_distributive,
      action,
-     pure]]
+     pure,
+     injective]]
 </code></pre>
 <p>The <code>|</code> in that expression is a <code>block</code> inst; it keeps the instruction from being evaluated, so that the raw inst is
 lifted rather than its result.</p>
@@ -845,7 +847,8 @@ process laws):</p>
 ==&gt;[commutative,
     right_distributive,
     action,
-    pure]
+    pure,
+    injective]
 </code></pre>
 <table>
 <thead>
@@ -1214,7 +1217,8 @@ and computes its cut/span/where without consulting the code below; the descent (
                      commutative,
                      right_distributive,
                      action,
-                     pure]],
+                     pure,
+                     injective]],
                    morphism[neg?rng=int&amp;dom=int&amp;args]::[
                     name=&gt;neg,
                     form=&gt;mapper,
@@ -1230,10 +1234,9 @@ and computes its cut/span/where without consulting the code below; the descent (
                     trgt=&gt;!λint(){&lt;j&gt;},
                     analysis=&gt;!λ(){&lt;j&gt;},
                     obj=&gt;neg(),
-                    law=&gt;[involution,pure]],
+                    law=&gt;[involution,pure,injective]],
                    morphism[neg?rng=int&amp;dom=int&amp;args]::[
                     name=&gt;neg,
-                    form=&gt;mapper,
    ...
 </code></pre>
 <h4><code>plan::T</code> — a rewrite rule as a value</h4>
@@ -1287,7 +1290,7 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:41135/mtron
+==&gt;ws://localhost:44195/mtron
 mtron&gt; *::net
 ==&gt;network::[pattern=&gt;::net/#,
              analyzer=&gt;analyzer::[
@@ -1295,11 +1298,16 @@ mtron&gt; *::net
               format=&gt;!λ(#{*}::T){&lt;j&gt;},
               analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
               mute=&gt;!λ(#{*}::T){&lt;j&gt;}],
-             q=&gt;[subq::[pattern=&gt;subq,
-                        pre_read=&gt;inst(uri::T){&lt;j&gt;},
-                        pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                        qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                        obj=&gt;[,]]],
+             q=&gt;[
+              subq::[
+               pattern=&gt;subq,
+               pre_read=&gt;inst(uri::T){&lt;j&gt;},
+               pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+               qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+               obj=&gt;[,]],
+              mimeq::[
+               pattern=&gt;mimeq,
+               post_read=&gt;inst(uri::T,#::T){&lt;j&gt;}]],
              topology=&gt;!λ(){&lt;j&gt;}]
 </code></pre>
 <p><code>*~::net</code> reads back the current machine's network block — the dialed <code>peer::T</code> at the spawned node's address.
@@ -1327,16 +1335,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:41135?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:44195?hop=0&gt;,
                           start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:41135=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:44195=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:41135?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:44195?hop=0&gt;,
                           start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:41135=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:44195=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1370,7 +1378,7 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
 ==&gt;place::[obj=&gt;//localhost,
-           authority=&gt;[ws://localhost:41135],
+           authority=&gt;[ws://localhost:44195],
            linked_to=&gt;!λ(){&lt;j&gt;},
            linked_from=&gt;!λ(){&lt;j&gt;},
            status=&gt;!λ(){&lt;j&gt;}]

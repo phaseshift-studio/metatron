@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -482,11 +483,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
-                           href="../../../articles/graph-algebra.html"><i
-                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                           href="../../../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../../../articles/graph-algebra.html">html</a>
-                            <a class="article-format" href="../../../articles/graph-algebra.md">md</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -860,14 +861,17 @@ parser's contract.</p>
 range check), <code>applyArgs</code> (computeArgs). The <em>resolution</em> is the selector's (<code>Selector.Helper.resolve</code>, which holds
 the <code>code_resolve</code>-gated dynamic escape), and the processor knows nothing of fibered recs: on a bundle, the selector
 hands it the instruction the call refers to, which is the bundle's own or the call's LIFT.</p>
-<p><strong>Fibered recs</strong> (<code>FiberedRec</code>, <code>MFiberedRec</code>). A BUNDLE is a <code>rec</code> whose type INSTANTIATES a declaration that names
-the fibers it lifts (<code>rec[role]::T[?[…,role=&gt;rec::T]]@person</code> names <code>role</code>; the instance's poly is the fiber TYPES,
-<code>Type#recFibers</code>). <code>FiberedRec.Helper.resolve</code> decides what a call on a bundle refers to: an instruction about the
+<p><strong>Fibered recs</strong> (<code>FiberedRec</code>, <code>MFiberedRec</code>). A BUNDLE is a <code>rec</code> of a declaration whose bracket names the slots
+that may be fibers (<code>rec[role,mount]::T[?[…,role=&gt;ninja::T]]@person</code>); the value's bracket names the ones that are
+(<code>person[role]</code>, <code>[,]</code> none, no bracket all), <code>Type#fibers</code>, and the declaration's shape types them, <code>Type#recFibers</code>
+through <code>Type.Helper.fiberType</code>, a slot it leaves untyped being typed by its value at run time. A bracket names slots,
+never types: <code>Type.Helper.validatePoly</code> refuses an entry that is no declared slot nor a path below one.
+<code>FiberedRec.Helper.resolve</code> decides what a call on a bundle refers to: an instruction about the
 bundle ITSELF — a typer (<code>as</code>, <code>type</code>, <code>vid</code>, <code>tid</code>), a generic domain, the rec form, or the bundle's own name
 (<code>FiberedRec.Helper.applicable</code> with <code>bundle=true</code>) — is the bundle's and runs on it alone, as on any rec; any other
 is LIFTED, an instruction from the bundle whose function, <code>FiberedRec#lift</code>, runs the call on every fiber it is about
-and writes each result back at its fiber, so <code>person[int]::[name=&gt;'marko',age=&gt;29].plus(1)</code> answers
-<code>person[int]::[name=&gt;'marko',age=&gt;30]</code>. The lift carries the CALL, unbound, and each fiber resolves it against the
+and writes each result back at its fiber, so <code>person[age]::[name=&gt;'marko',age=&gt;29].plus(1)</code> answers
+<code>person[age]::[name=&gt;'marko',age=&gt;30]</code>. The lift carries the CALL, unbound, and each fiber resolves it against the
 object it holds, so fibers of different types each run their own overload (one level deep: a bundle at a fiber is
 applied to as itself). The compiler asks the same question of the type it resolves against:
 <code>Resolver.Helper.resolveCode</code> passes every binding through <code>FiberedRec.Helper.resolve(Type, …)</code>, so a call a
@@ -879,9 +883,49 @@ fiber's type is expected (the fiber check at the top of <code>Type.test</code> a
 acceptance and not identity, so that rule is not consulted for dispatch. A fiber the call is not about is left as it
 is; a <code>fail::</code> from a fiber it DID apply to propagates. A call that CHANGES a fiber's type is a PROJECTION: <code>lift</code>
 answers the instruction's results, summed, rather than the bundle (<code>fight: ninja =&gt; str</code> answers the str). The type
-is the one the replaced value had, multiplicity included, and it is asked of the fiber, never of the rebuilt bundle,
-since a bundle also passes as any of its fibers' types; one changed fiber projects the whole call.
+is the one the replaced value had, compared one copy at a time (a count is no type), and it is asked of the fiber,
+never of the rebuilt bundle, since a bundle also passes as any of its fibers' types; one changed fiber projects the
+whole call. A call that changes only counts lifts, one bundle for each combination of its fibers' answers, so a lifted
+filter is a conjunction; only one bundle at one copy keeps the address the bundle was read with, so several bundles
+write nothing back. A range written on a call that reaches the bundle unbound decides: the bundle's type lifts, any
+other projects, its answers held to that range; a call bound before it reached the bundle carries its overload's
+range, which decides nothing. <code>FiberedRec.Helper.lift</code> puts the call's point on the lift, which copies the whole
+bundle, and the fibers take the call without it; a spanned call stays unbound when it compiles, so <code>Inst#apply</code> walks
+its runs and each run resolves to a lift of its own. A lift's instruction takes any obj (<code>#</code> to <code>#{*}</code>), so a stream
+of several types still lifts member by member. What it answers on a bundle's type is
+<code>FiberedRec.Helper.range</code>, asked of each fiber's type as the lift asks each fiber's value: the bundle's type counted by
+the product of the counts the fibers' overloads answer, or, for a projection, the written range, else the answers'
+common type, counted by their sum. <code>Resolver.Helper.resolveCode</code> types the call after a lift by it. It is null, and
+the next call meets the lift's <code>#{*}</code>, where only the run time knows: an overload that declares no range, one whose
+range is wider than its fiber's type of the same form, a fiber that may be absent (<code>Type.Helper.optional</code>).
 <code>MFiberedRec.fiberedRec(rec)</code> wraps a bundle's fields without a copy, a check or a write.</p>
+<p>A fiber's keys are the bundle's (Marko, 2026-12-15), and the rule lives at the <code>at()</code> boundary, never in an
+instruction: <code>MRec</code> overrides <code>at</code>, <code>atDirect</code> and the write <code>at(key, value, operation)</code>, and on a rec whose type is a
+bundle they go to <code>FiberedRec.Helper.read</code> and <code>write</code>. The type decides, since a space read reassembles a bundle as a
+plain <code>MRec</code>: each instance keeps its last answer of <code>FiberedRec.Helper.isBundle</code> for its tid and the type graph's
+generation, so a redeclared type is asked again, and a type that cannot be determined is no bundle's. It is one
+level, and every key is asked: a read asks the key at the bundle's own level and of each poly a fiber holds at that
+poly's own level (<code>Rec.Helper.atToggle</code>, as the lift reads a fiber), so a fiber that is a bundle answers its own fields,
+and sums the answers; past the key's first step a value answers as itself. A write lands in each rec a fiber holds that
+holds the key, written anew at its own level, and at the bundle's own key when the bundle holds it or no fiber takes
+it; a fiber the lift never writes back (<code>FiberedRec.Helper.writtenBack</code>: a pattern or a namespace) takes no write.
+<code>Poly.Helper.updatePolyRecursion</code> sends a bundle to <code>updateBundleRecursion</code>, which gives each rec a fiber holds the
+rules for the keys it holds and the bundle's own fields the rest, running the plain update at each level, and
+<code>updateRecRecursion</code> reads a path rule as the nested rule it spells (<code>nestedRules</code>). A type, and a rec pattern in
+<code>Rec.test</code>, judge the bundle's own fields: <code>FiberedRec.Helper.own</code> is a plain <code>REC</code> view with no vid, since an obj
+built at an address is written there.</p>
+<p>A slot is a bracket entry, <code>{point}slot{span}</code>, so its point is the fURI's <code>s()</code> and its span its <code>p()</code>. <code>Type#fibers</code>
+drops a slot named at <code>{0}</code>, and a bracket that names no slot at a nonzero point keeps every declared one;
+<code>Type.Helper.testFibration</code> holds a slot's point as the mass it carries (<code>Obj.Helper.copies</code>), and takes a spanned or
+branched slot as a walk. <code>FiberedRec.Helper.places</code> names a slot's places: its one path, or for a span or a branch the
+walk of <code>fURI#branches</code>' words from power 0 (the bundle) one step past each place it reached, each step at a rec's own
+level, halting where no rec holds a further step. A negative power is the converse: <code>holder</code> retracts the value's
+address (the vid an anchored read keeps, <code>@</code>, where <code>*</code> answers an anonymous copy) by a word of the slot and reads it
+with <code>Machine.read</code>, so it halts where the address ends in no word or there is none; a holder is read and never
+written. <code>read</code> reads the key at every place; <code>reach</code> lists what a slot
+reaches for routing, and <code>moved</code> gathers the places of all the slots a write or an update takes into one tree of paths
+(<code>Paths</code>) and rebuilds the fields along it once, a rec at its own level and a lst at its index. The lift and its
+compile-time type (<code>FiberedRec.Helper.range</code>) leave a spanned or branched slot out for now.</p>
 <p>The default processor is <strong><code>SwarmProcessor</code></strong> (extends <code>VirtualThread</code>, implements <code>MonadProcessor</code>), a monadic step
 loop over three queues stored in its rec:</p>
 <ul>

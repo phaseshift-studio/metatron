@@ -168,7 +168,8 @@ mtron> |plus?int<=int(int::T).as(morphism::T)
      commutative,
      right_distributive,
      action,
-     pure]]
+     pure,
+     injective]]
 ```
 The `|` in that expression is a `block` inst; it keeps the instruction from being evaluated, so that the raw inst is
 lifted rather than its result.
@@ -290,7 +291,8 @@ mtron> |plus?int<=int(int::T).as(morphism::T)>>law
 ==>[commutative,
     right_distributive,
     action,
-    pure]
+    pure,
+    injective]
 ```
 | law                       | what it asserts                                                                                                                                                                                                                                                                                                                                                                          |
 |---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -679,7 +681,8 @@ mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[as(cat:abstraction::T
                      commutative,
                      right_distributive,
                      action,
-                     pure]],
+                     pure,
+                     injective]],
                    morphism[neg?rng=int&dom=int&args]::[
                     name=>neg,
                     form=>mapper,
@@ -695,10 +698,9 @@ mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[as(cat:abstraction::T
                     trgt=>!λint(){<j>},
                     analysis=>!λ(){<j>},
                     obj=>neg(),
-                    law=>[involution,pure]],
+                    law=>[involution,pure,injective]],
                    morphism[neg?rng=int&dom=int&args]::[
                     name=>neg,
-                    form=>mapper,
    ...
 ```
 ### `plan::T` — a rewrite rule as a value
@@ -755,7 +757,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:41135/mtron
+==>ws://localhost:44195/mtron
 mtron> *::net
 ==>network::[pattern=>::net/#,
              analyzer=>analyzer::[
@@ -763,11 +765,16 @@ mtron> *::net
               format=>!λ(#{*}::T){<j>},
               analysis=>!λ(#{*}::T){<j>},
               mute=>!λ(#{*}::T){<j>}],
-             q=>[subq::[pattern=>subq,
-                        pre_read=>inst(uri::T){<j>},
-                        pre_write=>inst(uri::T,#::T){<j>},
-                        qless_write=>inst(uri::T,#::T){<j>},
-                        obj=>[,]]],
+             q=>[
+              subq::[
+               pattern=>subq,
+               pre_read=>inst(uri::T){<j>},
+               pre_write=>inst(uri::T,#::T){<j>},
+               qless_write=>inst(uri::T,#::T){<j>},
+               obj=>[,]],
+              mimeq::[
+               pattern=>mimeq,
+               post_read=>inst(uri::T,#::T){<j>}]],
              topology=>!λ(){<j>}]
 ```
 `*~::net` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -800,18 +807,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:41135?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:44195?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:41135=>1]]]]
+           where=>[[span=>at]=>[//localhost:44195=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:41135?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:44195?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:41135=>1]]]]
+           where=>[[span=>at]=>[//localhost:44195=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -848,7 +855,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:41135],
+           authority=>[ws://localhost:44195],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

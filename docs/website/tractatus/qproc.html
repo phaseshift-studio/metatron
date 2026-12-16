@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -478,6 +479,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/graph-traversal-rings.html">html</a>
                             <a class="article-format" href="../articles/graph-traversal-rings.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -656,7 +666,14 @@ These space extensions provide a practical technique that spans many use cases r
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *qproc</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *qproc
+==&gt;rec::T[?[pattern=&gt;uri::T,
+            {?}pre_write=&gt;inst::T,
+            {?}post_write=&gt;inst::T,
+            {?}qless_write=&gt;inst::T,
+            {?}qless_read=&gt;inst::T,
+            {?}pre_read=&gt;inst::T,
+            {?}post_read=&gt;inst::T]][inst?qproc&lt;=(qproc::T){&lt;j&gt;}]@/m/qproc</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -721,6 +738,44 @@ These space extensions provide a practical technique that spans many use cases r
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/space/usr
+==&gt;memspace::[pattern=&gt;/usr/#,
+              q=&gt;[
+               typeq::[
+                pattern=&gt;typeq,
+                pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                obj=&gt;memspace::[pattern=&gt;&lt;#&gt;,q=&gt;[,]]],
+               mintq::[
+                pattern=&gt;mintq,
+                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;}],
+               docq::[
+                pattern=&gt;docq,
+                pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                obj=&gt;memspace::[pattern=&gt;&lt;#&gt;,q=&gt;[,]],
+                inst=&gt;/m/instset::[q=&gt;[,]]],
+               subq::[
+                pattern=&gt;subq,
+                pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                obj=&gt;[
+                 sub::[
+                  target=&gt;/usr/ui/console/pane/0/in,
+                  code=&gt;in_pane?{0}&lt;=#(){&lt;j&gt;}],
+                 sub::[
+                  target=&gt;/usr/ui/console/pane/0/out,
+                  code=&gt;out_pane?{0}&lt;=#(){&lt;j&gt;}],
+                 sub::[
+                  target=&gt;/usr/ui/console/status,
+                  code=&gt;λ(){&lt;j&gt;}],
+                 sub::[
+                  target=&gt;/usr/ui/console/status/widget/#,
+                  code=&gt;λ(){&lt;j&gt;}]]],
+               incrq::[
+                pattern=&gt;incrq,
+                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;}]]]@/sys/space/usr
 mtron&gt; /usr/notes/#?subq -&gt; sub::[code=&gt;print('${&gt;&gt;1} written to ${&gt;&gt;0}')]
 ==&gt;sub::[code=&gt;print('${&gt;&gt;1} written to ${&gt;&gt;0}'),
          target=&gt;/usr/notes/#]

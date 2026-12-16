@@ -82,13 +82,13 @@ Only `ws_server` + `ws_client` carry **metatron-to-metatron** traffic today. The
 
 ## 3. Remote endpoints (what the far side runs)
 
-| handler                                                  | transport         | what it does                                                                        | witness                    |
-|----------------------------------------------------------|-------------------|-------------------------------------------------------------------------------------|----------------------------|
-| `mtron_ws`                                               | ws                | evaluates each frame once on a pooled thread; answers in the order frames finish    | `mtron_wsHandler.java`     |
-| `mtron_http`                                             | http              | declared `mtron::T`, but does not evaluate yet: answers the request rec it received | `mtron_httpHandler.java`   |
-| `web_httpHandler`                                        | http              | REST verbs → `writeToSpace` (`GET`/`POST`/`PUT`/`PATCH`/`DELETE`)                   | `web_httpHandler.java`     |
-| `mcp_wsHandler` / `mcp_httpHandler` / `mcp_stdioHandler` | ws / http / stdio | MCP servers                                                                         | `isa/web/space/*/handler/` |
-| `bin/wsplus`                                             | ws                | standalone CLI client (`-e` one-shot)                                               | `bin/wsplus`               |
+| handler                                                  | transport         | what it does                                                                                                                                                                                                                     | witness                    |
+|----------------------------------------------------------|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------|
+| `mtron_ws`                                               | ws                | evaluates each frame once on a pooled thread, where the session's last frame ended (its record, `::net/session/<id>`, keeps the place: a `move()` lasts; a `reply()` payload never moves it); answers in the order frames finish | `mtron_wsHandler.java`     |
+| `mtron_http`                                             | http              | declared `mtron::T`, but does not evaluate yet: answers the request rec it received                                                                                                                                              | `mtron_httpHandler.java`   |
+| `web_httpHandler`                                        | http              | REST verbs → `writeToSpace` (`GET`/`POST`/`PUT`/`PATCH`/`DELETE`)                                                                                                                                                                | `web_httpHandler.java`     |
+| `mcp_wsHandler` / `mcp_httpHandler` / `mcp_stdioHandler` | ws / http / stdio | MCP servers                                                                                                                                                                                                                      | `isa/web/space/*/handler/` |
+| `bin/wsplus`                                             | ws                | standalone CLI client (`-e` one-shot)                                                                                                                                                                                            | `bin/wsplus`               |
 
 ## 4. In-VM concurrency
 

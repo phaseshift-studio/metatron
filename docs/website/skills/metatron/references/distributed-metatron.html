@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -482,11 +483,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
-                           href="../../../articles/graph-algebra.html"><i
-                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                           href="../../../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../../../articles/graph-algebra.html">html</a>
-                            <a class="article-format" href="../../../articles/graph-algebra.md">md</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -657,7 +658,7 @@ that peer's to answer; memory only ever sees an address already localized. An un
 <tr><th>handler</th><th>transport</th><th>what it does</th><th>witness</th></tr>
 </thead>
 <tbody>
-<tr><td><code>mtron_ws</code></td><td>ws</td><td>evaluates each frame once on a pooled thread; answers in the order frames finish</td><td><code>mtron_wsHandler.java</code></td></tr>
+<tr><td><code>mtron_ws</code></td><td>ws</td><td>evaluates each frame once on a pooled thread, where the session's last frame ended (its record, <code>::net/session/&lt;id&gt;</code>, keeps the place: a <code>move()</code> lasts; a <code>reply()</code> payload never moves it); answers in the order frames finish</td><td><code>mtron_wsHandler.java</code></td></tr>
 <tr><td><code>mtron_http</code></td><td>http</td><td>declared <code>mtron::T</code>, but does not evaluate yet: answers the request rec it received</td><td><code>mtron_httpHandler.java</code></td></tr>
 <tr><td><code>web_httpHandler</code></td><td>http</td><td>REST verbs → <code>writeToSpace</code> (<code>GET</code>/<code>POST</code>/<code>PUT</code>/<code>PATCH</code>/<code>DELETE</code>)</td><td><code>web_httpHandler.java</code></td></tr>
 <tr><td><code>mcp_wsHandler</code> / <code>mcp_httpHandler</code> / <code>mcp_stdioHandler</code></td><td>ws / http / stdio</td><td>MCP servers</td><td><code>isa/web/space/*/handler/</code></td></tr>

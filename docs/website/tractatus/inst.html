@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -478,6 +479,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/graph-traversal-rings.html">html</a>
                             <a class="article-format" href="../articles/graph-traversal-rings.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -699,7 +709,7 @@ lhs =&gt; inst(arg1,...,argN){ inst1...instN } =&gt; rhs
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; |&lt;1&gt;?int&lt;=#{?}(){1}@&lt;1&gt;   [-- 1 --]
-==&gt;1
+==&gt;1?int&lt;=(){1}
 mtron&gt; &lt;1&gt;()                     [-- 2 --]
 ==&gt;1
 mtron&gt; 10.&lt;1&gt;()                  [-- 3 --]
@@ -757,7 +767,7 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
       obj_write=&gt;true,
       code_resolve=&gt;false],
      header=&gt;"""
-                    _,.---._      _,...""",
+                    _,.---._      _,.----.    ,-,--.         ...""",
      local=&gt;booger],
     file=&gt;&lt;boot/docs.mtron&gt;]
 ==&gt;created_in=&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]
@@ -773,7 +783,7 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
 ==&gt;v3=&gt;[name=&gt;'josh']
 ==&gt;&lt;2&gt;=&gt;mult?rec&lt;=rec([lop=&gt;{marko,josh,peter},ripple=&gt;josh]){&lt;j&gt;}
 ==&gt;&lt;1&gt;=&gt;plus?int&lt;=int(1){&lt;j&gt;}
-==&gt;harvest=&gt;harvest?rec&lt;=int{*}(uri{?}::T){
+==&gt;harvest=&gt;harvest?rec&lt;=int{*}(#{?}::T){
      spawn?uri&lt;=int(&lt;//localhost:${_ + 1111}/${_}&gt;,&lt;//${_}&gt;,*args.rshift(0)).split([host=&gt;id()]).
      as(ws_client::T).barrier().rshift(host).merge([,]).as(rec::T) }
 ==&gt;v5=&gt;[name=&gt;'ripple',lang=&gt;java]
@@ -845,7 +855,9 @@ Given the filtering behavior of the instruction, the signature of <code>band</co
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; |inst?int{?}&lt;=int(_,_){ is(and(gte(*0),lte(*1))) }@band     ​1​
+==&gt;inst?int{?}&lt;=int(id(),id()){is(and(gte(*0),lte(*1)))}
 mtron&gt; *band     ​2​
+==&gt;inst?int{?}&lt;=int(id(),id()){is(and(gte(*0),lte(*1)))}
 mtron&gt; 3.band(2,8)     ​3​
 ==&gt;3
 mtron&gt; 10.band(2,8)     ​4​</code></pre>
@@ -900,6 +912,7 @@ arguments are resolved from the stack via their furi name.</p>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; |inst?int{?}&lt;=int(min=&gt;_,max=&gt;_){ is(and(gte(*min),lte(*max))) }@band
+==&gt;inst?int{?}&lt;=int(min=&gt;id(),max=&gt;id()){is(and(gte(*min),lte(*max)))}
 mtron&gt; 3.band(min=&gt;2,max=&gt;4)     ​1​
 ==&gt;3
 mtron&gt; 3.band(2,8)     ​2​
@@ -962,6 +975,7 @@ If the incoming <code>obj</code> to <code>else</code> is <code>noobj</code>, the
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; |inst?int{?}&lt;=int(min=&gt;else(2),max=&gt;else(8)){ is(and(gte(*min),lte(*max))) }@band
+==&gt;inst?int{?}&lt;=int(min=&gt;else(2),max=&gt;else(8)){is(and(gte(*min),lte(*max)))}
 mtron&gt; 1.band(min=&gt;1)     ​1​
 ==&gt;1
 mtron&gt; 10.band()     ​2​
@@ -1016,21 +1030,30 @@ can be any arbitrary <code>obj</code> (thus, <code>code</code>). Type arguments 
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; nat  -&gt; int::T[?&gt;0]@nat     ​1​
+==&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat
 mtron&gt; |inst?int{?}&lt;=int(min=&gt;?nat::T,max=&gt;?nat::T){ is(and(gte(*min),lte(*max))) }@band
+==&gt;inst?int{?}&lt;=int(min=&gt;isa(nat::T),
+                    max=&gt;isa(nat::T)){is(and(gte(*min),lte(*max)))}
 mtron&gt; 15.band(10,20)     ​2​
 ==&gt;15
 mtron&gt; -15.band(-20,-10)     ​3​
 mtron&gt; band -&gt; |inst?int{?}&lt;=int(min=&gt;as(nat::T),max=&gt;as(nat::T)){ is(and(gte(*min),lte(*max))) }
+==&gt;inst?int{?}&lt;=int(min=&gt;as(nat::T),
+                    max=&gt;as(nat::T)){is(and(gte(*min),lte(*max)))}
 mtron&gt; 15.band(10,20)     ​4​
 ==&gt;15
 mtron&gt; -15.band(-20,-10)     ​5​
 ==&gt;fail::[inst apply failure: -20 is not a int::T[/m/inst/is(/m/inst/gt(0))]@nat [structural] (at /m/inst/as)]
 mtron&gt; band -&gt; |inst?int{?}&lt;=int(min=&gt;?nat::T.else(throw()),max=&gt;?nat::T.else(throw())){ is(and(gte(*min),lte(*max))) }
+==&gt;inst?int{?}&lt;=int(min=&gt;isa(nat::T).else(throw()),
+                    max=&gt;isa(nat::T).else(throw())){is(and(gte(*min),lte(*max)))}
 mtron&gt; 15.band(10,20)     ​6​
 ==&gt;15
 mtron&gt; -15.band(-20,-10)     ​7​
 ==&gt;fail::[noobj]@::proc/fail/5
 mtron&gt; band -&gt; |inst?int{?}&lt;=int(min=&gt;?nat::T.else(-100),max=&gt;?nat::T.else(100)){ is(and(gte(*min),lte(*max))) }
+==&gt;inst?int{?}&lt;=int(min=&gt;isa(nat::T).else(-100),
+                    max=&gt;isa(nat::T).else(100)){is(and(gte(*min),lte(*max)))}
 mtron&gt; 15.band(10,20)     ​8​
 ==&gt;15
 mtron&gt; -15.band(-20,-10)     ​9​
@@ -1165,6 +1188,7 @@ is_divisible -> |is_divisble?bool<=int(by?int=>_)[mod(*by).eq(0)]
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; band -&gt; |band?int{?}&lt;=int(min=&gt;_,max=&gt;?&gt;*min.else(*min+1)){ is(gte(*min)).is(lte(*max)) }
+==&gt;band?int{?}&lt;=int(min=&gt;id(),max=&gt;is(gt(*min)).else(*min+1)){is(gte(*min)).is(lte(*max))}
 mtron&gt; 2.band(min=&gt;1,max=&gt;1)     ​1​</code></pre>
 </div>
 </div>
@@ -1184,6 +1208,7 @@ mtron&gt; 2.band(min=&gt;1,max=&gt;1)     ​1​</code></pre>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; is_divisible -&gt; |is_divisble?bool&lt;=int(by=&gt;is(neq(0)).else(print('error').map(1))) { mod(*by).eq(0) }
+==&gt;is_divisble?bool&lt;=int(by=&gt;is(neq(0)).else(print('error').map(1))){mod(*by).eq(0)}
 mtron&gt; 10.is_divisible(2)
 ==&gt;true
 mtron&gt; 10.is_divisible('abc')
@@ -1219,6 +1244,7 @@ a type structure, a coefficient, and polymorphic <a href="https://en.wikipedia.o
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; trpl -&gt; |inst?lst&lt;=int{3}(){&gt;-[,]}
+==&gt;inst?lst&lt;=int{3}(){merge([,])}
 mtron&gt; {1,2,3,4,5,6}.trpl()
 ==&gt;[1,2,3]
 ==&gt;[4,5,6]</code></pre>
@@ -1248,7 +1274,9 @@ This ensures the uri <code>trpl</code> is not applied to the <code>inst</code> p
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; trpl -&gt; inst?lst[int,int,int]&lt;=int{3}(){&gt;-[,]}     ​1​
 ==&gt;fail::[lhs range does not match inst domain: uri::T =&gt; int{3}::T [/m/inst?/m/lst[/m/int,/m/int,/m/int]&lt;=/m/int{3}(){/m/inst/merge([,])}]]
 mtron&gt; trpl -&gt; |inst?lst[int,int,int]&lt;=int{3}(){&gt;-[,]}     ​2​
-mtron&gt; *trpl     ​3​</code></pre>
+==&gt;inst?lst[int,int,int]&lt;=int{3}(){merge([,])}
+mtron&gt; *trpl     ​3​
+==&gt;inst?lst[int,int,int]&lt;=int{3}(){merge([,])}</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1277,6 +1305,7 @@ mtron&gt; *trpl     ​3​</code></pre>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; trpl -&gt; |inst?lst[int,int,int]&lt;=int{3}(){&gt;-[,]}
+==&gt;inst?lst[int,int,int]&lt;=int{3}(){merge([,])}
 mtron&gt; {1,2,3,4,5,6}.trpl()
 ==&gt;[1,2,3]
 ==&gt;[4,5,6]</code></pre>

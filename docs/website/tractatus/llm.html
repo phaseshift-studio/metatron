@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -478,6 +479,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/graph-traversal-rings.html">html</a>
                             <a class="article-format" href="../articles/graph-traversal-rings.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -611,18 +621,42 @@ mtron&gt; http_server::[origin     =&gt; http://localhost:8777,
                   mimeq::[
                    pattern=&gt;mimeq,
                    post_read=&gt;inst(uri::T,#::T){&lt;j&gt;}]],
-                 route=&gt;[::net=&gt;[/mcp=&gt;mcp_mtron_http,/=&gt;&lt;&gt;]]]
-mtron&gt; ws_server::[host     =&gt; ws://localhost:8555,
+                 machine=&gt;[::net=&gt;[/mcp=&gt;mcp_mtron_http,/=&gt;&lt;&gt;]],
+                 route=&gt;[/=&gt;&lt;&gt;,/mcp=&gt;mcp_mtron_http]]
+mtron&gt; ws_server::[origin   =&gt; ws://localhost:8555,
                    pattern  =&gt; &lt;ws://#&gt;,
                    q        =&gt; [docq::[=&gt;],subq::[=&gt;]],
                    route    =&gt; [/mtron  =&gt; mtron_ws,
                               /mcp    =&gt; mcp_mtron_ws]]
-==&gt;fail::[parse error at line 1, col 1: unable to construct ws_server::T: fail::['inst apply failure: a ws_server serves a socket: origin=&gt;&lt;ws://origin:port&gt; required, got noobj (at /m/inst/ctor)']
-   	while parsing: ws_server::[host     =&gt; ws://localhost:8555,
-                      pattern  =&gt; &lt;ws://#&gt;,
-                      q        =&gt; [docq::[=&gt;],subq::[=&gt;]],
-                      route    =&gt; [/mtron  =&gt; mtron_ws,
-                                 /mcp    =&gt; mcp_mtron_ws]]]
+==&gt;ws_server::[origin=&gt;ws://localhost:8555,
+               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+               q=&gt;[
+                analq::[
+                 pattern=&gt;analq,
+                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 qless_read=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 obj=&gt;analyzer::[
+                  state=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  format=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  mute=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  cap=&gt;[=&gt;]]],
+                docq::[
+                 pattern=&gt;docq,
+                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 obj=&gt;memspace::[pattern=&gt;&lt;#&gt;,q=&gt;[,]],
+                 inst=&gt;/m/instset::[q=&gt;[,]]],
+                subq::[
+                 pattern=&gt;subq,
+                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 obj=&gt;[,]]],
+               machine=&gt;[::net=&gt;[/mtron=&gt;mtron_ws,/mcp=&gt;mcp_mtron_ws]],
+               route=&gt;[/mcp=&gt;mcp_mtron_ws,/mtron=&gt;mtron_ws]]
 mtron&gt; fsspace::[pattern  =&gt; fs:#,
                  route    =&gt; [fs:=&gt;&lt;.metatron&gt;]]@/sys/space/fs</code></pre>
 </div>
@@ -689,7 +723,19 @@ MCP servers and their tools offer numerous ways by which LLMs can interact with 
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; |/m/ai/llm/model::T</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; |/m/ai/llm/model::T
+==&gt;rec::T[?[{?}provider=&gt;uri::T,
+            host=&gt;uri::T,
+            protocol=&gt;uri::T,
+            llm=&gt;uri::T,
+            {?}api_key=&gt;str::T,
+            {?}timeout=&gt;!*/m/math/time,
+            {?}size=&gt;!*/m/math/datasize,
+            {?}quant=&gt;int::T,
+            {?}context=&gt;int::T,
+            {?}cost=&gt;{?}[
+             in=&gt;!*/m/math/currency,
+             out=&gt;!*/m/math/currency]]][ctor?model&lt;=(#{*}::T){&lt;j&gt;}]@/m/ai/llm/model</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -1116,7 +1162,7 @@ As such, an MCP client has an natural mapping to an LLM tool feature.
 [source,mtron]
 ----
 mtron> mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron
-==>fail::[parse error at line 1, col 1: unable to construct mcp_client::T: fail::['inst apply failure: java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.net.ConnectException. The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). (at /m/inst/ctor) [SocketChannelImpl<204>]']['java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.net.ConnectException. The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). [SocketChannelImpl<204>]']['fail']['fail']
+==>fail::[parse error at line 1, col 1: unable to construct mcp_client::T: fail::['inst apply failure: java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: Operation cancelled due to transport failure: Status 1006, Reason: . The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). (at /m/inst/ctor) [McpOperationHandler<361>]']['java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: Operation cancelled due to transport failure: Status 1006, Reason: . The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). [McpOperationHandler<361>]']
    	while parsing: mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron]
 mtron> doc_model(aix).>>=+
         [feature =>[

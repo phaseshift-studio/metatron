@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -478,6 +479,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/graph-traversal-rings.html">html</a>
                             <a class="article-format" href="../articles/graph-traversal-rings.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -626,28 +636,34 @@ mtron&gt; memspace::[
                halt=&gt;false,
                history=&gt;true,
                chat=&gt;true],
-              out=&gt;console]@/usr/ui/console/executor,
+              out=&gt;console]@::proc/executor,
              deliver=&gt;sub::[
-              target=&gt;/usr/ui/console/executor/+,
+              target=&gt;::proc/executor/+,
               code=&gt;/m/sys/ui/console/deliver?{0}&lt;=lst(){&lt;j&gt;}],
              command_palette=&gt;/m/sys/ui/console/command_palette::[
               help=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               redirect=&gt;[input=&gt;λ(){&lt;j&gt;}],
+              remote=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               header=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               quit=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               reset=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               error=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               clear=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-              ...(33 more)]@/usr/ui/console/command_palette,
+              logger=&gt;inst?{0}&lt;=(){&lt;j&gt;},
+              typer=&gt;inst?{0}&lt;=(){&lt;j&gt;},
+              ...(31 more)]@/usr/ui/console/command_palette,
              menu=&gt;[
               help=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               redirect=&gt;[input=&gt;λ(){&lt;j&gt;}],
+              remote=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               header=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               quit=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               reset=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               error=&gt;inst?{0}&lt;=(){&lt;j&gt;},
               clear=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-              ...(33 more)]]@/usr/ui/console
+              logger=&gt;inst?{0}&lt;=(){&lt;j&gt;},
+              typer=&gt;inst?{0}&lt;=(){&lt;j&gt;},
+              ...(31 more)]]@/usr/ui/console
 mtron&gt; */usr/ui/console/pane/0     ​2​
 mtron&gt; /usr/ui/console/pane/0/out -&gt; 'printed at xyz'     ​3​
 ==&gt;'printed at xyz'</code></pre>

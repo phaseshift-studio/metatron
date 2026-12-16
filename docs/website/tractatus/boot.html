@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -478,6 +479,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/graph-traversal-rings.html">html</a>
                             <a class="article-format" href="../articles/graph-traversal-rings.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -609,7 +619,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     &lt;1st_place_medal&gt;=&gt;'🥇',
     &lt;2nd_place_medal&gt;=&gt;'🥈',
     &lt;3rd_place_medal&gt;=&gt;'🥉',
-    ...(1848 more)]
+    &lt;8ball&gt;=&gt;'🎱',
+    a=&gt;'🅰',
+    ab=&gt;'🆎',
+    ...(1845 more)]
 ==&gt;/m/mach/log::[level=&gt;[info=&gt;[&lt;#&gt;]]]
 ==&gt;"""
    use /sys/tmp as a temporary location for objs.
@@ -618,53 +631,47 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    """
 ==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
-==&gt;[&lt;1586ece0&gt;=&gt;virtual::[
+==&gt;[&lt;97fa8d26&gt;=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:13/03/38/27/168?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/1586ece0,
-    fe978b50=&gt;virtual::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:13/03/38/26/570?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/fe978b50,
-    executor=&gt;thread_executor::[
-     stop=&gt;[
-      !*/sys/thread/ef1c1d7b,
-      !*/sys/thread/fe978b50,
-      !*/sys/thread/1586ece0,
-      !*/sys/thread/b11b0549,
-      !*/sys/thread/9b44151c,
-      !*/sys/thread/97a7c4b8],
-     run=&gt;[
-      !*/sys/thread/main,
-      !*/sys/thread/310209d0]]@/sys/thread/executor,
-    b11b0549=&gt;virtual::[
+     time=&gt;datetime::&lt;//2026.12:16/04/40/09/523?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/97fa8d26,
+    d0d7fccd=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::proc/analyzer,
-     time=&gt;datetime::&lt;//2026.12:13/03/38/27/231?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/b11b0549,
-    &lt;310209d0&gt;=&gt;virtual::[
+     time=&gt;datetime::&lt;//2026.12:16/04/40/09/588?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/d0d7fccd,
+    aa601158=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:13/03/38/30/104?tz=-0700&gt;]@/sys/thread/310209d0,
+     time=&gt;datetime::&lt;//2026.12:16/04/40/05/528?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/aa601158,
+    executor=&gt;thread_executor::[
+     stop=&gt;[
+      !*/sys/thread/aa601158,
+      !*/sys/thread/f66ebac6,
+      !*/sys/thread/97fa8d26,
+      !*/sys/thread/d0d7fccd],
+     run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
+    f66ebac6=&gt;virtual::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     source=&gt;!*::compiler/analyzer,
+     time=&gt;datetime::&lt;//2026.12:16/04/40/08/692?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/f66ebac6,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
-     time=&gt;datetime::&lt;//2026.12:13/03/38/27/322?tz=-0700&gt;]@/sys/thread/main,
-    &lt;9b44151c&gt;=&gt;virtual::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:13/03/38/29/260?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/9b44151c,
-    ...(2 more)]
-==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/...',
+     time=&gt;datetime::&lt;//2026.12:16/04/40/09/686?tz=-0700&gt;]@/sys/thread/main]
+==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',
     GDMSESSION=&gt;'cinnamon',
-    XDG_DATA_DIRS=&gt;'/usr/share/cinnamon:/home/killswit...',
+    XDG_DATA_DIRS=&gt;'/usr/share/cinnamon:/home/killswitch/.local/share/flatpak/e...',
     HSA_OVERRIDE_GFX_VERSION=&gt;'10.3.0',
     HERMES_HOME=&gt;'/home/killswitch/.hermes_clone',
-    ...(65 more)]</code></pre>
+    GTK_IM_MODULE=&gt;'ibus',
+    DBUS_SESSION_BUS_ADDRESS=&gt;'unix:path=/run/user/1000/bus',
+    METATRON_HOME=&gt;'/home/killswitch/software/metatron',
+    ...(62 more)]</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">

@@ -168,11 +168,13 @@ mtron> */m/mach/component/compiler?docq
        {?}projection=>inst::T]][ctor?partitioner<=(#{*}::T){<j>}]@/m/mach/component/structure/partitioner,
       {?}assigner=>component::T[?[{?}apply=>inst::T,{?}router=>inst::T]][ctor?assigner<=(#{*}::T){<j>}]@/m/mach/component/structure/assigner,
       {?}referencer=>component::T[?[{?}apply=>inst::T,{?}rewrite=>inst::T]][ctor?referencer<=(#{*}::T){<j>}]@/m/mach/component/structure/referencer,
-      {?}validator=>component::T[?[{?}apply=>inst::T,{?}sample=>inst::T]][ctor?validator<=(#{*}::T){<j>}]@/m/mach/component/structure/validator]][ctor?structure<=(#{*}::T){<j>}]@/m/mach/component/structure]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
+      {?}validator=>component::T[?[{?}apply=>inst::T,{?}sample=>inst::T]][ctor?validator<=(#{*}::T){<j>}]@/m/mach/component/structure/validator]][ctor?structure<=(#{*}::T){<j>}]@/m/mach/component/structure,
+     {?}decider=>component::T[?[{?}apply=>inst::T,{?}policy=>uri::T]][ctor?decider<=(#{*}::T){<j>}]@/m/mach/component/decider]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
           args=>[
            {?}analyzer=>'lifetime process and structure statistics at ~::compiler/an...',
            {?}process=>'compiles source to code',
-           {?}structure=>'arranges reads and lowers writes'],
+           {?}structure=>'arranges reads and lowers writes',
+           {?}decider=>'compares candidate arrangements and process code'],
           desc=>"the machine's process and structure compilers",
           example=>[
            'compiler::[=>]',
@@ -365,7 +367,9 @@ a
 write (`objWrite`), a predicate test (`typePred`), and the selector before a dynamic resolution (`codeResolve`).
 
 Beside `check`, `~::compiler/process/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
-default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs), `lst` for the copies laid
+default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs) and a range's powers, their
+farthest, their copies together and the words their sum expands into (`<{a,b}>{1,6}`; an open range is refused, but on
+the hole `<noobj>`, whose every power but the unit is the hole), `lst` for the copies laid
 along a lst axis (`[5{n}]`, an argument list), a lst's power (`[1,2]{n}`, `pow(n)`, `{n}[a].prod()`) and the
 copies of a lst's own letters it holds that the words a sum or `as(uri::T)` expands it into come to, a range's powers
 together (`[{a,b}]{1,6}`), and `rec` for the powers a rec's span joins and the copies of its walks
@@ -498,10 +502,10 @@ mtron> */m/mach/thread?docq
      {?}loop=>real::T@/m/math/time,
      {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
-           {?}time=>'the datetime::T when the thread was started',
-           code=>"the thread's executing code",
            {?}rhs=>'the right-hand side: the last result the thread produced, p...',
-           {?}loop=>'delay to repeat code evaluation (default is evaluate once)'],
+           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
+           {?}time=>'the datetime::T when the thread was started',
+           code=>"the thread's executing code"],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -566,37 +570,32 @@ mtron> */m/mach/component/network?docq
       {?}route=>[uri::T=><#>::T],
       {?}machine=>[uri::T=>[uri::T=><#>::T]],
       {?}status=>bool::T]]@/m/mach/listener],
+     {?}session=>[uri::T=>[location=>uri::T]],
      {?}supervisor=>rec::T[?[status=>union(supervising,closed)]][ctor?network_supervisor<=(#{*}::T){<j>}]@/m/mach/network_supervisor,
      {?}prefix=>{?}[uri::T=>uri::T],
      {?}status=>inst::T,
      {?}topology=>inst::T,
-     {?}analyzer=>component::T[?[
-      {?}state=>uri::T,
-      {?}format=><#>::T,
-      {?}analysis=><#>::T,
-      {?}step=>int::T,
-      {?}profile=>bool::T,
-      {?}mute=><#>::T,
-      {?}cap=><#>::T,
-      {?}request=><#>::T]][ctor?analyzer<=(#{*}::T){<j>}]@/m/mach/component/analyzer]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
+     ...(1 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
-           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
-           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
-           {?}status=>'the health method — an auto inst closing over this network,...',
            {?}roster=>'what the system knows, connectionless, one listing at the r...',
            {?}topology=>'the directed topology visible from this frame, read at ~::n...',
+           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
+           {?}status=>'the health method — an auto inst closing over this network,...',
            {?}peer=>"machine's own connections, one per surface: <dial as a path...",
-           {?}listener=>'the sockets this machine serves through, one per authority:...'],
+           {?}listener=>'the sockets this machine serves through, one per authority:...',
+           {?}session=>"the sessions this machine's routes serve, one per live conn...",
+           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/..."],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
            'network::[peer=>[<ws/localhost/39111/worker>=>[origin=><ws:...']]
 ```
-| index      | holds                                                             | scope                                         |
-|------------|-------------------------------------------------------------------|-----------------------------------------------|
-| `peer`     | the members this level reaches, keyed by the dial's path encoding | reach: never inherited                        |
-| `listener` | the sockets this level serves on: the listener, with its route rows | presence: a socket is shared with descendants |
-| `prefix`   | the names a peer is called by                                     | denotation: inherited by shadowing            |
+| index      | holds                                                                                    | scope                                          |
+|------------|------------------------------------------------------------------------------------------|------------------------------------------------|
+| `peer`     | the members this level reaches, keyed by the dial's path encoding                        | reach: never inherited                         |
+| `listener` | the sockets this level serves on: the listener, with its route rows                      | presence: a socket is shared with descendants  |
+| `session`  | the connections this level's routes serve: `<id>` => where its frames stand (`location`) | lives with its connection, which references it |
+| `prefix`   | the names a peer is called by                                                            | denotation: inherited by shadowing             |
 
 The **roster** — what the system knows — is one listing at the root, shared by every frame. A `pop` retracts its level's
 reach and presence and restores a shadowed name.
@@ -704,17 +703,17 @@ network as `memspace::[pattern=>xyz/#]` indexes into memory.
 
 ```mtron
 mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
-==>ws_client::[pattern=>ws://localhost:8555/mtron,
-               host=>ws://localhost:8555/mtron,
-               send=>λ(){<j>},
-               send_recv=>λ(){<j>},
-               inst=>[
-                /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
-                /m/inst/from=>*uri::T,
-                /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
-               status=>!λstatus?bool<=(){<j>},
-               close=>λ(){<j>},
-               on_message=>print('received ${_}')]
+==>[pattern=>ws://localhost:8555/mtron,
+    host=>ws://localhost:8555/mtron,
+    send=>λ(){<j>},
+    send_recv=>λ(){<j>},
+    inst=>[
+     /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
+     /m/inst/from=>*uri::T,
+     /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
+    status=>!λstatus?bool<=(){<j>},
+    close=>λ(){<j>},
+    on_message=>print('received ${_}')]
 ```
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an

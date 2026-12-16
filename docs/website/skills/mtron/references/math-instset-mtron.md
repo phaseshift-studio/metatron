@@ -75,7 +75,7 @@ under `/m/math/+` and available via the standard type resolution system.
 
 ```mtron
 mtron> datetime_now()
-==>datetime::<//2026.12:14/17/59/25/054?tz=-0700>
+==>datetime::<//2026.12:16/04/44/44/518?tz=-0700>
 mtron> [host=><2024.12>,port=>25,path=>[<>,<09>,<00>,<00>,<000>],
         c=>[min=>1,max=>1],q=>[tz=>'-0500']].as(uri::T).as(datetime::T)
 ==>datetime::<//2024.12:25/09/00/00/000?tz=-0500>

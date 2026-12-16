@@ -320,14 +320,17 @@ range check), `applyArgs` (computeArgs). The *resolution* is the selector's (`Se
 the `code_resolve`-gated dynamic escape), and the processor knows nothing of fibered recs: on a bundle, the selector
 hands it the instruction the call refers to, which is the bundle's own or the call's LIFT.
 
-**Fibered recs** (`FiberedRec`, `MFiberedRec`). A BUNDLE is a `rec` whose type INSTANTIATES a declaration that names
-the fibers it lifts (`rec[role]::T[?[…,role=>rec::T]]@person` names `role`; the instance's poly is the fiber TYPES,
-`Type#recFibers`). `FiberedRec.Helper.resolve` decides what a call on a bundle refers to: an instruction about the
+**Fibered recs** (`FiberedRec`, `MFiberedRec`). A BUNDLE is a `rec` of a declaration whose bracket names the slots
+that may be fibers (`rec[role,mount]::T[?[…,role=>ninja::T]]@person`); the value's bracket names the ones that are
+(`person[role]`, `[,]` none, no bracket all), `Type#fibers`, and the declaration's shape types them, `Type#recFibers`
+through `Type.Helper.fiberType`, a slot it leaves untyped being typed by its value at run time. A bracket names slots,
+never types: `Type.Helper.validatePoly` refuses an entry that is no declared slot nor a path below one.
+`FiberedRec.Helper.resolve` decides what a call on a bundle refers to: an instruction about the
 bundle ITSELF — a typer (`as`, `type`, `vid`, `tid`), a generic domain, the rec form, or the bundle's own name
 (`FiberedRec.Helper.applicable` with `bundle=true`) — is the bundle's and runs on it alone, as on any rec; any other
 is LIFTED, an instruction from the bundle whose function, `FiberedRec#lift`, runs the call on every fiber it is about
-and writes each result back at its fiber, so `person[int]::[name=>'marko',age=>29].plus(1)` answers
-`person[int]::[name=>'marko',age=>30]`. The lift carries the CALL, unbound, and each fiber resolves it against the
+and writes each result back at its fiber, so `person[age]::[name=>'marko',age=>29].plus(1)` answers
+`person[age]::[name=>'marko',age=>30]`. The lift carries the CALL, unbound, and each fiber resolves it against the
 object it holds, so fibers of different types each run their own overload (one level deep: a bundle at a fiber is
 applied to as itself). The compiler asks the same question of the type it resolves against:
 `Resolver.Helper.resolveCode` passes every binding through `FiberedRec.Helper.resolve(Type, …)`, so a call a
@@ -339,9 +342,51 @@ fiber's type is expected (the fiber check at the top of `Type.test` and `Obj.Hel
 acceptance and not identity, so that rule is not consulted for dispatch. A fiber the call is not about is left as it
 is; a `fail::` from a fiber it DID apply to propagates. A call that CHANGES a fiber's type is a PROJECTION: `lift`
 answers the instruction's results, summed, rather than the bundle (`fight: ninja => str` answers the str). The type
-is the one the replaced value had, multiplicity included, and it is asked of the fiber, never of the rebuilt bundle,
-since a bundle also passes as any of its fibers' types; one changed fiber projects the whole call.
+is the one the replaced value had, compared one copy at a time (a count is no type), and it is asked of the fiber,
+never of the rebuilt bundle, since a bundle also passes as any of its fibers' types; one changed fiber projects the
+whole call. A call that changes only counts lifts, one bundle for each combination of its fibers' answers, so a lifted
+filter is a conjunction; only one bundle at one copy keeps the address the bundle was read with, so several bundles
+write nothing back. A range written on a call that reaches the bundle unbound decides: the bundle's type lifts, any
+other projects, its answers held to that range; a call bound before it reached the bundle carries its overload's
+range, which decides nothing. `FiberedRec.Helper.lift` puts the call's point on the lift, which copies the whole
+bundle, and the fibers take the call without it; a spanned call stays unbound when it compiles, so `Inst#apply` walks
+its runs and each run resolves to a lift of its own. A lift's instruction takes any obj (`#` to `#{*}`), so a stream
+of several types still lifts member by member. What it answers on a bundle's type is
+`FiberedRec.Helper.range`, asked of each fiber's type as the lift asks each fiber's value: the bundle's type counted by
+the product of the counts the fibers' overloads answer, or, for a projection, the written range, else the answers'
+common type, counted by their sum. `Resolver.Helper.resolveCode` types the call after a lift by it. It is null, and
+the next call meets the lift's `#{*}`, where only the run time knows: an overload that declares no range, one whose
+range is wider than its fiber's type of the same form, a fiber that may be absent (`Type.Helper.optional`).
 `MFiberedRec.fiberedRec(rec)` wraps a bundle's fields without a copy, a check or a write.
+
+A fiber's keys are the bundle's (Marko, 2026-12-15), and the rule lives at the `at()` boundary, never in an
+instruction: `MRec` overrides `at`, `atDirect` and the write `at(key, value, operation)`, and on a rec whose type is a
+bundle they go to `FiberedRec.Helper.read` and `write`. The type decides, since a space read reassembles a bundle as a
+plain `MRec`: each instance keeps its last answer of `FiberedRec.Helper.isBundle` for its tid and the type graph's
+generation, so a redeclared type is asked again, and a type that cannot be determined is no bundle's. It is one
+level, and every key is asked: a read asks the key at the bundle's own level and of each poly a fiber holds at that
+poly's own level (`Rec.Helper.atToggle`, as the lift reads a fiber), so a fiber that is a bundle answers its own fields,
+and sums the answers; past the key's first step a value answers as itself. A write lands in each rec a fiber holds that
+holds the key, written anew at its own level, and at the bundle's own key when the bundle holds it or no fiber takes
+it; a fiber the lift never writes back (`FiberedRec.Helper.writtenBack`: a pattern or a namespace) takes no write.
+`Poly.Helper.updatePolyRecursion` sends a bundle to `updateBundleRecursion`, which gives each rec a fiber holds the
+rules for the keys it holds and the bundle's own fields the rest, running the plain update at each level, and
+`updateRecRecursion` reads a path rule as the nested rule it spells (`nestedRules`). A type, and a rec pattern in
+`Rec.test`, judge the bundle's own fields: `FiberedRec.Helper.own` is a plain `REC` view with no vid, since an obj
+built at an address is written there.
+
+A slot is a bracket entry, `{point}slot{span}`, so its point is the fURI's `s()` and its span its `p()`. `Type#fibers`
+drops a slot named at `{0}`, and a bracket that names no slot at a nonzero point keeps every declared one;
+`Type.Helper.testFibration` holds a slot's point as the mass it carries (`Obj.Helper.copies`), and takes a spanned or
+branched slot as a walk. `FiberedRec.Helper.places` names a slot's places: its one path, or for a span or a branch the
+walk of `fURI#branches`' words from power 0 (the bundle) one step past each place it reached, each step at a rec's own
+level, halting where no rec holds a further step. A negative power is the converse: `holder` retracts the value's
+address (the vid an anchored read keeps, `@`, where `*` answers an anonymous copy) by a word of the slot and reads it
+with `Machine.read`, so it halts where the address ends in no word or there is none; a holder is read and never
+written. `read` reads the key at every place; `reach` lists what a slot
+reaches for routing, and `moved` gathers the places of all the slots a write or an update takes into one tree of paths
+(`Paths`) and rebuilds the fields along it once, a rec at its own level and a lst at its index. The lift and its
+compile-time type (`FiberedRec.Helper.range`) leave a spanned or branched slot out for now.
 
 The default processor is **`SwarmProcessor`** (extends `VirtualThread`, implements `MonadProcessor`), a monadic step
 loop over three queues stored in its rec:

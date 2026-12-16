@@ -8,9 +8,6 @@ author: |
 
 [legend]
 
-**DRAFT**: This article is currently being developed. As of November 10, 2026, the algebra has been fully specified, but
-the entailments of the presented theory have yet to be sufficiently explored.
-
 # Introduction
 
 Stream Ring Theory [[1]](./stream-ring-theory.md) gave every function a

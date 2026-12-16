@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -482,11 +483,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
-                           href="../articles/graph-algebra.html"><i
-                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                           href="../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../articles/graph-algebra.html">html</a>
-                            <a class="article-format" href="../articles/graph-algebra.md">md</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -825,6 +826,9 @@ mtron&gt; [a=&gt;{b,c}].conv()
             mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
             one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+           lattice=&gt;lattice_theory::[
+            meet=&gt;!*&lt;/m/inst/meet?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
+            join=&gt;!*&lt;/m/inst/join?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;],
            add_group=&gt;group_theory::[
             op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
             id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
@@ -835,6 +839,26 @@ mtron&gt; [a=&gt;{b,c}].conv()
            add_commutative_monoid=&gt;commutative_monoid_theory::[
             op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
             id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
+           action=&gt;action_theory::[
+            action=&gt;!*&lt;/m/inst/select?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst]&gt;,
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{?}&gt;,
+            scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
+            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+            one=&gt;[{*}id()]],
+           monoid_action_b=&gt;monoid_action_theory::[
+            action=&gt;!*&lt;/m/inst/deriv?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst[{*}/m/rel{**}]]&gt;,
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{?}&gt;,
+            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+            one=&gt;id(),
+            monoid=&gt;mul_monoid],
+           shuffle_rig=&gt;rig_theory::[
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{?}&gt;,
+            mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
+            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+           shuffle_monoid=&gt;monoid_theory::[
+            op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
+            id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
            mul_monoid=&gt;monoid_theory::[
             op=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
             id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()]]]
@@ -1125,26 +1149,24 @@ mtron&gt; *g:V/4.both(knows)&gt;&gt;name
 mtron&gt; [s=&gt;josh].mult(*knows.plus(*knows.conv()))
 ==&gt;[s=&gt;josh=&gt;marko]
 mtron&gt; *g:V/1.outE(knows)
-==&gt;knows::[_id=&gt;7,weight=&gt;0.5]@g:E/7
-==&gt;knows::[_id=&gt;8,weight=&gt;1.0]@g:E/8
+==&gt;knows::[weight=&gt;0.5]@g:E/7
+==&gt;knows::[weight=&gt;1.0]@g:E/8
 mtron&gt; (marko=&gt;marko) * *knowsR
 ==&gt;marko=&gt;vadas
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/4.inE(knows)
-==&gt;knows::[_id=&gt;8,weight=&gt;1.0]@g:E/8
+==&gt;knows::[weight=&gt;1.0]@g:E/8
 mtron&gt; *knowsR * (josh=&gt;josh)
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/4.bothE(knows)
-==&gt;knows::[_id=&gt;8,weight=&gt;1.0]@g:E/8
+==&gt;knows::[weight=&gt;1.0]@g:E/8
 mtron&gt; start((josh=&gt;josh) * *knowsR, *knowsR * (josh=&gt;josh))
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/1.out(knows).out(created).path()
-==&gt;software::[_id=&gt;5,
-              lang=&gt;'java',
-              name=&gt;'ripple']@g:V/5
-==&gt;software::[lang=&gt;'java',
-              _id=&gt;3,
-              name=&gt;'lop']@g:V/3
+==&gt;software::[name=&gt;'ripple',
+              lang=&gt;'java']@g:V/5
+==&gt;software::[name=&gt;'lop',
+              lang=&gt;'java']@g:V/3
 mtron&gt; [s=&gt;marko] * *knows * *created
 ==&gt;[s=&gt;marko=&gt;josh=&gt;{ripple,lop}]
 </code></pre>
@@ -1435,7 +1457,7 @@ read of a copy at every place names no place, so each lane reads <code>/data/a</
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
 mtron&gt; */data/g * */data/a.to(/data/g2);
-==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/5
+==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/4
 mtron&gt; *//1/data/g2
 mtron&gt; */data/g2
 mtron&gt; *modern * *modern
@@ -1470,7 +1492,7 @@ mtron&gt; *g.sum() * *g.explain()&gt;&gt;format
     sum     rec{*}::T  rec::T                                                &lt;j&gt;  reducer   {*}    {1}    {1}   
     branch  rec{?}::T  #{*}::T    [cut(&lt;//0?hop=0&gt;,mult(*&lt;/data/g?hop=0&gt;)),  &lt;j&gt;  standard  {?}    {*}    {*}   
                                    cut(&lt;//1?hop=0&gt;,mult(*&lt;/data/g?hop=0&gt;))]                                     
-    sum     #{*}::T    rec::T                                                &lt;j&gt;  reducer   {*}    {1}    {1}   
+    sum     rec{*}::T  rec::T                                                &lt;j&gt;  reducer   {*}    {1}    {1}   
    
             ┌─►//0─{1}─{1}─┐
    {*}─{1}──┤              ├─►//local─{2}─{1}
@@ -1571,10 +1593,10 @@ mtron&gt; */data/c.conv().to(&lt;/i/w1/&gt;)
     vadas=&gt;marko]
 mtron&gt; */data/c.conv() * */i/w1.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                                      f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(&lt;//0?hop=0&gt;,*&lt;/data/c?hop=0&gt;.conv?rec&lt;=rec().mult(*&lt;/i/w1?hop=0&gt;)),  &lt;j&gt;  standard  {?}    {*}    {*}   
-                               cut(&lt;//1?hop=0&gt;,*&lt;/data/c?hop=0&gt;.conv?rec&lt;=rec().mult(*&lt;/i/w1?hop=0&gt;))]                                     
-    sum     #{*}::T  rec::T                                                                             &lt;j&gt;  reducer   {*}    {1}    {1}   
+    op      dom        rng      args                                                                      f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    #{*}::T  [cut(&lt;//0?hop=0&gt;,*&lt;/data/c?hop=0&gt;.conv?rec&lt;=rec().mult(*&lt;/i/w1?hop=0&gt;)),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                 cut(&lt;//1?hop=0&gt;,*&lt;/data/c?hop=0&gt;.conv?rec&lt;=rec().mult(*&lt;/i/w1?hop=0&gt;))]                                     
+    sum     rec{*}::T  rec::T                                                                             &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}─{1}

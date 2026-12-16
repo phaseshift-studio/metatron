@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -482,11 +483,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
-                           href="../../../articles/graph-algebra.html"><i
-                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                           href="../../../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../../../articles/graph-algebra.html">html</a>
-                            <a class="article-format" href="../../../articles/graph-algebra.md">md</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -605,6 +606,8 @@ mtron&gt; &lt;a/b/c&gt;{2}  [-- uri (a span after the brackets is a power: the p
 ==&gt;a/b/c/a/b/c
 mtron&gt; &lt;a/b/c&gt;{-1} [-- uri (a negative span is the converse: the path reversed) --]
 ==&gt;c/b/a
+mtron&gt; &lt;a&gt;{1,3}    [-- uri (a span range is the sum of its powers: a + a/a + a/a/a) --]
+==&gt;&lt;a{,/a,/a/a}&gt;
 mtron&gt; 0x0F        [-- bytes (hex literal) --]
 ==&gt;0x0f
 mtron&gt; noobj       [-- &quot;no obj&quot; (empty, none) --]
@@ -786,6 +789,54 @@ mtron&gt; [a=&gt;b,b=&gt;a].cycle()             [-- no walk comes back to its ke
 mtron&gt; [a=&gt;b,b=&gt;a]{2}.cycle()          [-- two hops: a=&gt;b=&gt;a and b=&gt;a=&gt;b each come back once --]
 ==&gt;2
 </code></pre>
+<h4>fibered rec::T (<code>rec[a,b]::T</code> — a bundle and its fibers)</h4>
+<p>A declaration's bracket names the slots that may be <strong>fibers</strong>, and a value's bracket the ones that are: written
+without one, a value fibers every slot its declaration names, and with <code>[,]</code> none. A fiber's type is the one the
+declaration's shape gives its slot. A call about a fiber's type runs on every fiber it is about and
+answers the bundle with those fibers moved (the lift). A call that changes a fiber's type answers the fibers' results
+instead (the projection). A call about the bundle itself, such as <code>&gt;&gt;</code>, a typer or the bundle's own name, runs on the
+bundle alone, and a key it asks of the bundle is asked of the fibers too: <code>&gt;&gt;hp</code> reads <code>&gt;&gt;{hp,a/hp,b/hp}</code>, and <code>&gt;&gt;=</code>
+writes there. The compiler types what a lift answers on a bundle (<code>hurt</code> on a duo answers a duo), so the call after
+it resolves against the duo. A slot takes coefficients, <code>{point}slot{span}</code>: <code>{0}</code> switches it off, and a span walks
+its path's powers, so <code>node[next{+}]</code> reads every node of a list. The rules are in
+<a href="type-system-mtron.html">type-system-mtron.md</a>, under &quot;a fiber's keys are the bundle's&quot;, &quot;a slot's coefficients&quot; and
+&quot;lifting&quot;.</p>
+<pre><code class="language-mtron">a duo of ninjas: the brackets name the slots a and b, the shape types them
+mtron&gt; ninja -&gt; rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
+==&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
+mtron&gt; duo -&gt; rec[a,b]::T[?[a=&gt;ninja::T,b=&gt;ninja::T]]@duo
+==&gt;rec[a,b]::T[?[a=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,
+                 b=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja]]@duo
+mtron&gt; |inst?ninja&lt;=ninja(x=&gt;int::T){ &gt;&gt;= [hp=&gt; - *x] }@hurt
+==&gt;inst?ninja&lt;=ninja(x=&gt;int::T){update([hp=&gt;minus(*x)])}
+mtron&gt; |inst?ninja{?}&lt;=ninja(){ is(&gt;&gt;hp.gt(60)) }@slay
+==&gt;inst?ninja{?}&lt;=ninja(){is(rshift(hp).gt(60))}
+mtron&gt; team -&gt; duo[a,b]::[a=&gt;ninja::[hp=&gt;100,weapon=&gt;uzi],b=&gt;ninja::[hp=&gt;50,weapon=&gt;sai]]@team
+==&gt;duo[a,b]::[a=&gt;ninja::[hp=&gt;100,weapon=&gt;uzi],
+              b=&gt;ninja::[hp=&gt;50,weapon=&gt;sai]]@team
+mtron&gt; *team&gt;&gt;hp                       [-- a key asked of the duo is asked of its fibers --]
+==&gt;100
+==&gt;50
+mtron&gt; *team&gt;&gt;hp/                      [-- a branch uri answers the paths that hold it --]
+==&gt;a/hp=&gt;100
+==&gt;b/hp=&gt;50
+mtron&gt; *team.hurt(2)                   [-- the lift: both ninjas move, and the duo answers --]
+==&gt;duo[a,b]::[a=&gt;ninja::[hp=&gt;98,weapon=&gt;uzi],
+              b=&gt;ninja::[hp=&gt;48,weapon=&gt;sai]]
+mtron&gt; *team.hurt(2)&gt;&gt;b&gt;&gt;hp            [-- &gt;&gt; comes down to a fiber --]
+==&gt;48
+mtron&gt; *team.hurt?ninja&lt;=(2)           [-- a written range that is not the bundle's projects to the ninjas --]
+==&gt;ninja::[hp=&gt;98,weapon=&gt;uzi]
+==&gt;ninja::[hp=&gt;48,weapon=&gt;sai]
+mtron&gt; *team.{3}hurt(2)&gt;&gt;b&gt;&gt;hp         [-- a span runs the lift three times, the fibers in lockstep --]
+==&gt;44
+mtron&gt; *team.hurt{3}(2).count()        [-- a point copies the lift: three duos, each hurt once --]
+==&gt;3
+mtron&gt; *team.slay().count()            [-- a lifted filter is a conjunction: b falls, so no duo --]
+==&gt;0
+mtron&gt; *team.hurt(-20).slay()&gt;&gt;b&gt;&gt;hp   [-- both ninjas pass, and the duo comes back --]
+==&gt;70
+</code></pre>
 <h4>rel::T (relation) — key/value pair</h4>
 <pre><code class="language-mtron">mtron&gt; name=&gt;'marko'
 ==&gt;name=&gt;'marko'
@@ -878,6 +929,11 @@ mtron&gt; 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==&gt;3
 mtron&gt; {1,2,3,4}.prod()               [-- 24 --]
 ==&gt;24
+mtron&gt; {(p=&gt;q),(q=&gt;r),(r=&gt;s)}.prod()  [-- p=&gt;s (compose the rels in stream order) --]
+==&gt;p=&gt;s
+mtron&gt; {(q=&gt;r),(p=&gt;q)}.prod()         [-- the zero when the arrows do not meet --]
+mtron&gt; {(josh=&gt;lop),{-1}created::(lop=&gt;marko)}.prod?rel{-1,1}&lt;=rel{**}()  [-- josh=&gt;marko --]
+==&gt;josh=&gt;marko
 mtron&gt; {1,2,3}.sum()                  [-- 6 --]
 ==&gt;6
 mtron&gt; {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation) --]
@@ -977,6 +1033,18 @@ A missing entry, a different value, or a different leading position contributes 
 <p>A list of URI prefixes acts on the URI from left to right. The empty list is the identity.
 The second monoid action in <code>*uri?decq</code> names the list multiplication monoid, whose product
 concatenates the steps. Thus <code>P.deriv(S.mult(T))</code> equals <code>P.deriv(S).deriv(T)</code>.</p>
+<p>On rel walks, <code>deriv</code> consumes matching vertices and arrow types from the start of each walk. The last
+vertex of the prefix starts the residual walk. A full match contributes the path ring's unit
+<code>id()=&gt;id()</code>. A miss contributes rel zero. Prefix points multiply the walk's point, and a list of
+prefixes acts from left to right.</p>
+<pre><code class="language-mtron">mtron&gt; (p=&gt;q=&gt;r).deriv((p=&gt;q))                    [-- q=&gt;r --]
+==&gt;q=&gt;r
+mtron&gt; (p=&gt;q).deriv((p=&gt;q))                       [-- the rel unit --]
+==&gt;id?A&lt;=A()=&gt;id?A&lt;=A()
+mtron&gt; (p=&gt;q).deriv((x=&gt;q))                       [-- rel zero --]
+mtron&gt; (p=&gt;q=&gt;r=&gt;s).deriv([(p=&gt;q),(q=&gt;r)])       [-- r=&gt;s --]
+==&gt;r=&gt;s
+</code></pre>
 <p>On <code>lst::T</code>, the same action consumes leading letters under list concatenation.
 For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating <code>a/b/c</code> by <code>a/b</code>
 and converting to a list gives <code>[c]</code>, just as <code>[a,b,c].deriv([a,b])</code> does.
@@ -1188,6 +1256,16 @@ mtron&gt; /bodies/jupiter/moons/io ==[{*}_,mult(radius)]         [-- {*}_ keeps 
 mtron&gt; /flybys/1 ==[_,plus(1)]                                [-- /flybys/2 (plus(1) reads its segment as an int) --]
 ==&gt;/flybys/2
 </code></pre>
+<p>A list mask on a rel walks its vertices in order. A keep slot preserves the vertex, a value
+replaces it, and code runs on the vertex. The empty URI <code>&lt;&gt;</code> deletes a position. A surviving
+edge keeps its type. A shortcut across deleted vertices is a plain rel. Fewer than two surviving
+vertices contribute rel zero. Each walk in a sum contributes at its point.</p>
+<pre><code class="language-mtron">mtron&gt; (p=&gt;q=&gt;r).select([_,&lt;&gt;,_])                 [-- p=&gt;r --]
+==&gt;p=&gt;r
+mtron&gt; (p=&gt;q=&gt;r).select([_])                      [-- rel zero --]
+mtron&gt; (1=&gt;2=&gt;3).select([{*}_,plus(1)])           [-- 1=&gt;2=&gt;4 --]
+==&gt;1=&gt;(2=&gt;4)
+</code></pre>
 <h4>filtering (<code>?</code> and <code>is()</code>)</h4>
 <p><code>lhs ? predicate</code> is the filter: it keeps the lhs when the predicate admits it and yields <code>noobj</code> when it does
 not. A rec predicate matches structurally — the value's field is checked against the field's type:</p>
@@ -1311,7 +1389,9 @@ mtron&gt; [1,2,[a=&gt;3],4]&gt;&gt;&lt;2/a&gt;              [-- 3               
 <h4>recs</h4>
 <p>Bare <code>&gt;&gt;</code> and <code>&gt;&gt;#</code> enumerate the values, as <code>rng()</code> does. Bare <code>&lt;&lt;</code> and <code>&lt;&lt;#</code> enumerate the keys, as <code>dom()</code> does.
 A selector can be one object or a stream. Each selected value contributes its matching keys, so a key that matches
-two selected values contributes twice.</p>
+two selected values contributes twice. A uri selects by value, never by address: <code>&lt;&lt;/m/inst</code> answers the keys whose
+value is that path, <code>&lt;&lt;/m/inst/+</code> the keys of the values one segment below it, and a relative path walks back
+reversed.</p>
 <pre><code class="language-mtron">mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;[d=&gt;3]]&gt;&gt;{a,c}      [-- {1,[d=&gt;3]} --]
 ==&gt;1
 ==&gt;[d=&gt;3]
@@ -1330,6 +1410,12 @@ mtron&gt; [a=&gt;{1,2},b=&gt;2]&lt;&lt;{1,2}            [-- {{2}a,b} --]
 mtron&gt; [a=&gt;{1,2},b=&gt;2]&lt;&lt;#                [-- {a,b} --]
 ==&gt;a
 ==&gt;b
+mtron&gt; [inst=&gt;&lt;/m/inst&gt;,plus=&gt;&lt;/m/inst/plus&gt;]&lt;&lt;/m/inst    [-- inst --]
+==&gt;inst
+mtron&gt; [inst=&gt;&lt;/m/inst&gt;,plus=&gt;&lt;/m/inst/plus&gt;]&lt;&lt;/m/inst/+  [-- plus --]
+==&gt;plus
+mtron&gt; [a/b=&gt;c]&lt;&lt;c                       [-- b/a --]
+==&gt;b/a
 </code></pre>
 <h4>rels</h4>
 <pre><code class="language-mtron">mtron&gt; (1=&gt;(2=&gt;3))&gt;&gt;                      [-- (2=&gt;3)            (the second) --]
@@ -1396,12 +1482,16 @@ mtron&gt; [1,2]@a &gt;&gt;= [_,+4]                      [-- [1,6]@a  (second ele
 ==&gt;[1,6]
 mtron&gt; [a=&gt;1,b=&gt;2] &gt;&gt;= [b=&gt;none]               [-- [a=&gt;1]  (remove field b) --]
 ==&gt;[a=&gt;1]
+mtron&gt; [q=&gt;[tz=&gt;1]] &gt;&gt;= [q/tz=&gt;plus(1)]        [-- [q=&gt;[tz=&gt;2]]  (a path rule is the nested rule [q=&gt;[tz=&gt;plus(1)]]) --]
+==&gt;[q=&gt;[tz=&gt;2]]
 mtron&gt; @&lt;people/+&gt;.&gt;&gt;= [name=&gt;&quot;Micky Mouse&quot;]   [-- wildcard update --]
 ==&gt;[name=&gt;'Micky Mouse',
     town=&gt;[name=&gt;'Santa Fe']]
 ==&gt;[name=&gt;'Micky Mouse',
     town=&gt;[name=&gt;'Taos']]
 </code></pre>
+<p>A rule at a path updates below its first key, as the nested rule it spells does. Where the first key holds no poly, the
+path is added as a key of its own: <code>[a=&gt;5] &gt;&gt;= [a/b=&gt;6]</code> is <code>[a=&gt;5,a/b=&gt;6]</code>.</p>
 <p><code>@</code> means &quot;anchor the write-back to the VID&quot; (persist).  <code>*</code> means &quot;anonymous copy&quot; (no write-back):</p>
 <pre><code class="language-mtron">mtron&gt; @a/b/c&gt;&gt;= +10      [-- modifies *a/b/c and writes back   --]
 mtron&gt; *a/b/c&gt;&gt;= +10      [-- evaluates but discards the result --]
@@ -1458,6 +1548,25 @@ mtron&gt; &lt;b&gt;.shuffle(&lt;/a&gt;)                  [-- the root is kept --
 mtron&gt; &lt;//0/a&gt;.shuffle(&lt;//1/b&gt;)           [-- two places interleave nothing: the zero --]
 ==&gt;&lt;noobj&gt;
 </code></pre>
+<p>For rels, <code>shuffle?rel{*}&lt;=rel{*}(rel{*}::T)</code> interleaves each lhs walk with each rhs walk. Each
+vertex is the uri product of the current vertices, with the lhs coordinate first. Each step advances
+one coordinate. Two edges give the two walks around their square in the box product. The points on
+the two walks multiply. The identity is <code>id()=&gt;id()</code>, and the zero absorbs on either side.</p>
+<p>Shuffle distributes over sums written as streams and over stream ends. Use a stream to add two
+shuffle results: rel <code>plus</code> currently adds its argument once per lhs member.</p>
+<pre><code class="language-mtron">mtron&gt; (p=&gt;q).shuffle((x=&gt;y))                [-- the two paths around the square --]
+==&gt;p/x=&gt;(q/x=&gt;q/y)
+==&gt;p/x=&gt;(p/y=&gt;q/y)
+mtron&gt; (p=&gt;q=&gt;r).shuffle((x=&gt;y=&gt;z)).count()  [-- six interleavings of two steps each --]
+==&gt;6
+mtron&gt; {a=&gt;b,c=&gt;d}.shuffle({y=&gt;x,z=&gt;w}).count()  [-- four pairs of edges, two walks per pair --]
+==&gt;8
+mtron&gt; {a=&gt;b,c=&gt;d}.shuffle({y=&gt;x,z=&gt;w}).-&lt;(dom()=&gt;rng().rng())  [-- each tensor edge occurs twice --]
+==&gt;{2}(a/y=&gt;b/x)
+==&gt;{2}(a/z=&gt;b/w)
+==&gt;{2}(c/y=&gt;d/x)
+==&gt;{2}(c/z=&gt;d/w)
+</code></pre>
 <h4>rot (rotation)</h4>
 <p><code>u.rot(k)</code> pushes each term's data forward <code>k</code> positions, cyclically: the last segment wraps to the front, and a
 negative <code>k</code> turns the other way. The location, the query and the branch marker ride along, and a sum turns term by
@@ -1498,6 +1607,23 @@ mtron&gt; &lt;a/{b,{-1}c}&gt;.join(&lt;noobj&gt;)                         [-- th
 ==&gt;a/b
 mtron&gt; &lt;a/{b,{-1}c}&gt;.meet(&lt;noobj&gt;)                         [-- the negative part --]
 ==&gt;&lt;a/c{-1}&gt;
+</code></pre>
+<p>For rels, meet and join take two signed streams (<code>rel{**}</code>) and compare them arrow by arrow. An absent arrow has point zero.
+Meet takes the lesser point and join takes the greater. A stream end contributes each of its terms.
+A nested walk retains its brackets and the type of each arrow. The lattice has no bottom or top.</p>
+<pre><code class="language-mtron">mtron&gt; {a=&gt;b,b=&gt;c}.join({b=&gt;c,c=&gt;d})   [-- the common arrow occurs once --]
+==&gt;a=&gt;b
+==&gt;b=&gt;c
+==&gt;c=&gt;d
+mtron&gt; {a=&gt;b,b=&gt;c}.meet({b=&gt;c,c=&gt;d})   [-- the common arrow --]
+==&gt;b=&gt;c
+mtron&gt; {a=&gt;b}.meet({c=&gt;d})              [-- the zero --]
+mtron&gt; {{-1}(a=&gt;b)}.join({a=&gt;b})        [-- the greater of minus one and one --]
+==&gt;a=&gt;b
+mtron&gt; {a=&gt;b,a=&gt;c}.mult({b=&gt;d}.join({c=&gt;d}))                  [-- two paths give point two --]
+==&gt;{2}(a=&gt;d)
+mtron&gt; {a=&gt;b,a=&gt;c}.mult({b=&gt;d}).join({a=&gt;b,a=&gt;c}.mult({c=&gt;d})) [-- the greater of one and one --]
+==&gt;a=&gt;d
 </code></pre>
 <hr />
 <h3>18. failure &amp; error handling</h3>

@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -482,11 +483,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
-                           href="../articles/graph-algebra.html"><i
-                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                           href="../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../articles/graph-algebra.html">html</a>
-                            <a class="article-format" href="../articles/graph-algebra.md">md</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -592,12 +593,16 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </ul>
 </details>
 </nav>
+<p><strong>DRAFT</strong>: This article is currently being developed. As of December 14, 2026, the algebraic subsumption hierarchy has
+been specified in mtron and the introspection and validation of instances of the algebraic theories has been made
+accessible to mtron.</p>
 <h2 id="sec-algebraic-theories">Algebraic Theories</h2>
 <p>Algebra does not study things. It studies what can be done with things, and what must then be true. An algebraic
 theory names a few operations and states the equations they satisfy, and it says nothing else: not what its elements
 are, not how its operations are computed, not what they mean. Anything that interprets the operations so that the
-equations hold is a <em>model</em> of the theory, whether its elements are integers, strings, relations, streams or programs,
-and whatever the theory proves, every model obeys.</p>
+equations hold is a <em>model</em> of the theory, whether its elements are integers, strings, relations, streams or programs.
+It is the case that whatever the theory proves, whatever entailments can be deduced from its axioms, every model
+obeys.</p>
 <p><strong>Definition (algebraic theory).</strong> A <em>signature</em> \(\Sigma\) is a set of operation symbols, each with an arity
 \(n \in \mathbb{N}\); a symbol of arity \(0\) is a <em>constant</em>. An <em>algebraic theory</em> \(\mathbb{T} = (\Sigma, E)\) is a
 signature with a set \(E\) of equations \(s = t\) between terms built from \(\Sigma\) and variables. A <em>model</em> of
@@ -883,7 +888,8 @@ mtron&gt; *$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))
 <p>The two unit rules ask whether \(2 + 0\) and \(0 + 2\) are \(2\), and the associativity rule asks whether \((2 + 3) + 4\) is
 \(2 + (3 + 4)\). Each answers <code>true</code>. <code>verify</code> asks the same questions of every assignment.</p>
 <h2 id="sec-graph-theories">Graph Theories</h2>
-<p>[To be written.]</p>
+<pre><code>ⴳ ⴻ ⴼ ⵄ ⵅ ⵋ ⵒ ⵛ ⵖ ⵤ
+</code></pre>
 <h3 id="sec-from-integers-to-relations">From Integers to Relations</h3>
 <p>[To be written: the same theories over rel::T.]</p>
 <pre><code class="language-mtron">mtron&gt; *rel?decq
@@ -894,6 +900,9 @@ mtron&gt; *$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))
             mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
             one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+           lattice=&gt;lattice_theory::[
+            meet=&gt;!*&lt;/m/inst/meet?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
+            join=&gt;!*&lt;/m/inst/join?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;],
            add_group=&gt;group_theory::[
             op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
             id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
@@ -904,6 +913,26 @@ mtron&gt; *$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))
            add_commutative_monoid=&gt;commutative_monoid_theory::[
             op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
             id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
+           action=&gt;action_theory::[
+            action=&gt;!*&lt;/m/inst/select?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst]&gt;,
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{?}&gt;,
+            scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
+            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+            one=&gt;[{*}id()]],
+           monoid_action_b=&gt;monoid_action_theory::[
+            action=&gt;!*&lt;/m/inst/deriv?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst[{*}/m/rel{**}]]&gt;,
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{?}&gt;,
+            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+            one=&gt;id(),
+            monoid=&gt;mul_monoid],
+           shuffle_rig=&gt;rig_theory::[
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{?}&gt;,
+            mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
+            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+           shuffle_monoid=&gt;monoid_theory::[
+            op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
+            id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
            mul_monoid=&gt;monoid_theory::[
             op=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
             id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()]]]
@@ -916,6 +945,52 @@ mtron&gt; *$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))
 mtron&gt; {-1}(a =&gt; b)
 ==&gt;{-1}(a=&gt;b)
 </code></pre>
+<aside class="deep-dive">
+<p><strong>A Write Is Right Distributive</strong></p>
+<p>A graph can be written down in mtron two ways. As a relation it is a sum of arrows, its edge list, and so its
+adjacency matrix. As a record it is its adjacency list, each vertex keyed to the branch of its successors. The same
+six edges are both:</p>
+<pre><code class="language-mtron">[== a relation: a sum of six arrows, gathered by the barrier into one bag at x ==]
+mtron&gt; {ⴳ=&gt;ⴻ, ⴳ=&gt;ⴼ, ⴻ=&gt;ⴳ, ⴼ=&gt;ⵄ, ⵄ=&gt;ⴻ, ⵄ=&gt;ⴳ}.to?&lt;=rel{*}(x)
+==&gt;ⴳ=&gt;ⴻ
+==&gt;ⴳ=&gt;ⴼ
+==&gt;ⴻ=&gt;ⴳ
+==&gt;ⴼ=&gt;ⵄ
+==&gt;ⵄ=&gt;ⴻ
+==&gt;ⵄ=&gt;ⴳ
+[== a record: one value, its entries merged as it is built, written whole at y ==]
+mtron&gt; [ⴳ=&gt;ⴻ, ⴳ=&gt;ⴼ, ⴻ=&gt;ⴳ, ⴼ=&gt;ⵄ, ⵄ=&gt;ⴻ, ⵄ=&gt;ⴳ].to(y)
+==&gt;[ⴳ=&gt;{ⴻ,ⴼ},ⴻ=&gt;ⴳ,ⴼ=&gt;ⵄ,ⵄ=&gt;{ⴻ,ⴳ}]
+</code></pre>
+<p>The record needs nothing more than <code>to(y)</code>. The relation needs <code>?&lt;=rel{*}</code>, and the reason is the stream ring. The
+braces are a sum, and in the stream ring a sum is not one value. It is six: each arrow is an object of its own in the
+stream, and an instruction whose domain is one object is applied to each summand separately. So <code>to(x)</code> is right
+distributive over the sum, as a map is <a href="./ring-theoretic-distributed-computing.html">Ring Theoretic Distributed Computing</a>:</p>
+<p>\[
+(r + s)\,\mathrm{to}_x = r\,\mathrm{to}_x + s\,\mathrm{to}_x
+\]</p>
+<p>The equation holds of the stream, since every arrow passes through the write unchanged. It does not hold of the
+store. Each summand writes the same address, each write replaces the one before, and the address keeps whichever
+arrow arrived last. Streams are atemporal (Theorem 5 of <a href="./stream-ring-theory.html">Stream Ring Theory</a>), so which arrow
+that is, is not even fixed:</p>
+<pre><code class="language-mtron">[== six arrows pass through the write ==]
+mtron&gt; {ⴳ=&gt;ⴻ, ⴳ=&gt;ⴼ, ⴻ=&gt;ⴳ, ⴼ=&gt;ⵄ, ⵄ=&gt;ⴻ, ⵄ=&gt;ⴳ}.to(w).count()
+==&gt;6
+[== and one of them remains at w ==]
+mtron&gt; *w.count()
+==&gt;1
+</code></pre>
+<p>The query <code>?&lt;=rel{*}</code> declares the write's domain to be <code>rel{*}</code>, any number of relations taken as one object. That
+makes the write a <em>barrier</em>, a function of the whole stream, and a barrier is the kind of function that is not right
+distributive. The sum contracts into a single bag, and the write runs once, on all of it:</p>
+<pre><code class="language-mtron">[== the barrier kept all six at x ==]
+mtron&gt; *x.count()
+==&gt;6
+</code></pre>
+<p>The record is already gathered. A record merges its entries as it is built, so <code>[…]</code> reaches the write as one value,
+<code>[ⴳ=&gt;{ⴻ,ⴼ},ⴻ=&gt;ⴳ,ⴼ=&gt;ⵄ,ⵄ=&gt;{ⴻ,ⴳ}]</code>, and is written whole. A relation's graph lives in a stream and must be gathered to
+be stored; a record's graph is a value. It is the distinction between a map and a reduce, met in an ordinary write.</p>
+</aside>
 <h3 id="sec-incidence-and-adjacency">Incidence and Adjacency</h3>
 <pre><code class="language-mtron">mtron&gt; *graph_theory
 ==&gt;theory::T[?[outI=&gt;inst::T,

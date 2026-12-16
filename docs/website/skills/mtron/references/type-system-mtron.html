@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -482,11 +483,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
-                           href="../../../articles/graph-algebra.html"><i
-                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                           href="../../../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../../../articles/graph-algebra.html">html</a>
-                            <a class="article-format" href="../../../articles/graph-algebra.md">md</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -949,18 +950,7 @@ type of what arrives, and the <code>{*}</code> on the dom is a barrier that gath
 <code>?&lt;={2,3}</code> takes two or three, and <code>{0}</code> is the zero type, so <code>?{0}&lt;=str</code> is a terminal and <code>?int{*}&lt;={0}</code> an
 initial. With no <code>&lt;=</code>, a coefficient alone is the dom, so <code>inst?{*}(…)</code> is a barrier and nothing more:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==&gt;fail::[unable to determine inst function:
-   	1           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
-==&gt;fail::[unable to determine inst function:
-   	2           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
-==&gt;fail::[unable to determine inst function:
-   	3           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
+==&gt;{3}1
 mtron&gt; {1,2,3}.inst?&lt;={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==&gt;3
 mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -1062,7 +1052,7 @@ root, unchanged, so the declaration's <code>obj</code> names the type that made 
 <pre><code class="language-mtron">mtron&gt; */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==&gt;true
 mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==&gt;fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/24
+==&gt;[/farm/grams::57.25,/farm/grams::61.5]
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==&gt;/farm/grams::118.75
 mtron&gt; /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -1082,7 +1072,7 @@ the refinement does:</p>
 </table>
 <p>An age is a <code>nat</code> under 120. It sorts by nat's order, and its <code>plus</code> can leave it:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/26
+==&gt;[/farm/age::7,/farm/age::29]
 mtron&gt; /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 </code></pre>
@@ -1119,12 +1109,14 @@ inherited one stores nothing, and the type keeps following its path.</p>
 <p>A rec type has no order until it declares one, and the <code>poset</code>'s projection says what to compare. Hens compare by
 age:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/28
+==&gt;fail::[inst apply failure: rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
 mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
 ==&gt;decs::[obj=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen,
           theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
 mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
+==&gt;[/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2],
+    /farm/hen::[name=&gt;'punky',age=&gt;3],
+    /farm/hen::[name=&gt;'snowbutt',age=&gt;7]]
 mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowbutt',age=&gt;7])      [-- true --]
 ==&gt;true
 </code></pre>
@@ -1140,7 +1132,7 @@ under 120). Two carriers share no order:</p>
 mtron&gt; hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==&gt;true
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()   [-- a datetime and a str share no order --]
-==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]@::proc/fail/32
+==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]
 </code></pre>
 <p>Which casts exist between two types, and the families they form, is read from the as-graph in the
 <a href="cat-instset-mtron.html">category graph</a>.</p>
@@ -1257,10 +1249,10 @@ is <code>[3]</code>), and the lst's own span lays slots (<code>1-&lt;[plus(1)]{2
 is. An argument list is an axis too, so <code>1?{4}int::T</code> is <code>1.isa(int::T,int::T,int::T,int::T)</code>, which isa reads as
 <code>1.isa(int::T)</code>. With no axis a span is a power of the obj: <code>1.{2}plus(1)</code> is <code>1.plus(1).plus(1)</code>, a branch's terms
 keep their spans, and <code>{4}int::T</code> is <code>int::T.int::T.int::T.int::T</code>, which is <code>int::T</code>.</p>
-<p><strong>A fibered type's entries are distinct objects.</strong> <code>person[ninja]</code> is a person <em>and</em> a ninja; the ninja is not the
-bundle's content but an object the bundle exposes. So a value of that type is acceptable where <code>ninja::T</code> is
-expected (its base or any fiber — see <em>acceptance and covariance</em>), and an instruction declared on <code>ninja</code> applies to
-the fiber's value as if it had been declared top-level.</p>
+<p><strong>A fibered type's entries are distinct objects.</strong> <code>person[role]</code>, its role a ninja, is a person <em>and</em> a ninja; the
+ninja is not the bundle's content but an object the bundle exposes. So a value of that type is acceptable where
+<code>ninja::T</code> is expected (its base or any fiber — see <em>acceptance and covariance</em>), and an instruction declared on <code>ninja</code>
+applies to the fiber's value as if it had been declared top-level.</p>
 <h4>a bracket entry's coefficient: the multiplicity of the value AT that position or vertex, or a run of positions</h4>
 <div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-mini-tensors" aria-label="watch tensors: rank and magnitude lst with coefficient polynomials"><i class="bi bi-play-fill" aria-hidden="true"></i><span>tensors: rank and magnitude lst with coefficient polynomials</span></button></div>
 <p>A bracket entry is a <em>position</em> (a tensor position, a path vertex). A bracket holds uris, so it writes its types the
@@ -1341,51 +1333,163 @@ it.</p>
 <h4>declaring a fibered type vs instantiating one</h4>
 <p>Three words, used consistently from here on:</p>
 <ul>
-<li><strong>bundle</strong> — a value of a <em>fibered type</em>: the outer <code>rec::T</code> (<code>person[ninja]::[…]</code>).</li>
+<li><strong>bundle</strong> — a value of a <em>fibered type</em>: the outer <code>rec::T</code> (<code>person[role]::[…]</code>).</li>
 <li><strong>fiber</strong> — a particular field of that <code>rec::T</code> that its bracket LIFTS: the key/value becomes a virtual sibling of
 the rec's other fields, so an instruction can reach it as if it stood alone (<code>role</code> holding the ninja).</li>
 <li><strong>field</strong> — any <code>key=&gt;value</code> pair of a <code>rec::T</code>. Every fiber is a field; most fields are not fibers.</li>
 </ul>
-<p>A fibered type is spelled twice, and the two brackets say different things:</p>
-<pre><code>rec[role,position]::T[?[name=&gt;str::T, role=&gt;rec::T, position=&gt;rec::T]]@person
-    ^^^^^^^^^^^^^^ the DECLARATION's poly NAMES the fibers (field names)
+<p>A fibered type is spelled twice, and both brackets name slots, never types (Marko, 2026-12-15: &quot;a type definition
+specifies which slots of a rec can be fibers. value creation specifies which slots will be fibered&quot;):</p>
+<pre><code>rec[role,position]::T[?[name=&gt;str::T, role=&gt;ninja::T, position=&gt;position::T]]@person
+    ^^^^^^^^^^^^^^ the DECLARATION's bracket names the slots that MAY be fibers
 
-person[ninja,position]::[...]
-       ^^^^^^^^^^^^^^^ the INSTANCE's poly gives their TYPES (their contents)
+person[role]::[...]
+       ^^^^ the VALUE's bracket names the slots that ARE
 </code></pre>
 <ul>
-<li>the DECLARATION's poly is a list of <strong>field names</strong> — the fibers this bundle exposes (its key range);</li>
-<li>the INSTANCE's poly is a list of <strong>type arguments</strong> — what each fiber's value is (its value range). A KEY belongs
-in the declaration's bracket, never the instance's: <code>human[geo]</code> would type a fiber with the key's own name.</li>
+<li>the DECLARATION's bracket names the slots its values may fiber, and its shape types them (<code>role=&gt;ninja::T</code>);</li>
+<li>the VALUE's bracket names the slots it fibers: <code>person[role]</code> the role, <code>person[,]</code> none, and a person written
+without a bracket every slot its declaration names. Retyping switches them: <code>*marko.as(person[position]::T)</code>.</li>
 </ul>
-<p>The declaration's entries are parameters and the instance's are arguments, so resolution substitutes one for the
-other positionally: <code>person[role]</code> + <code>[ninja]</code> → <code>person[ninja]</code>, an unclaimed parameter keeps its declared entry, and
-a request that names nothing leaves the declaration as it stands (<code>Type.Helper.instantiate</code>).</p>
-<p>This asymmetry is why <code>fURI.test</code> — which compares <strong>names</strong>, never types — answers <code>person[ninja].test(person[role])</code>
-as false: the lhs is a specialization and <code>role</code> is not the name <code>ninja</code>. The two are still related, at the type
-layer, by that bound substitution rather than by the bracket claim.</p>
+<p>A fiber's type is the one the declaration's shape gives its slot. A slot the shape types loosely (<code>rec::T</code>) or not at
+all is typed by its value when the run time meets it; <code>code_resolve</code>, which refuses whatever reaches run time
+unresolved, turns that off. A slot is a key or a path below one: <code>person[role/weapon]</code> fibers the ninja's weapon,
+typed by the shapes on the way down and read a step at a time at each rec's own level. A pattern (<code>geo/+</code>, <code>role/#</code>)
+reads through <code>Rec.at</code> as any path does, and a branch (<code>role/{a,b}</code>) is walked as a span is (below).
+A value naming a slot its declaration does not have, or a type (<code>person[ninja]</code>), is unable to determine its type.</p>
+<h4>a fiber's keys are the bundle's</h4>
+<p>A fiber's key/values stand on the same level as the bundle's own (Marko, 2026-12-15: &quot;every KEY asked of the rec is a
+KEY asked of registered fibers. And there is no need to shadow as we can return streams&quot;). Whatever asks a bundle for a
+key through <code>Rec.at</code> asks each fiber too, so <code>&gt;&gt;name</code> reads <code>&gt;&gt;{name,role/name}</code> and answers every value it finds. It
+is one level (Marko, 2026-12-15: &quot;we are asking for the fibers of x, not the fibers of x's fibers&quot;): a fiber that is
+itself a bundle answers its own fields, and depth is written, as a path through the slots (<code>fiber2/a</code>, the fiber's own
+fiber2) or a path slot in the bracket. Every key is asked, an int or a str too, and a fiber that holds a bag answers
+with each rec in it. A write takes the same keys: <code>&gt;&gt;=</code>, and a write at an address into a stored bundle (<code>bx/obj -&gt; 99</code>), update a key at every level that holds it, and add a key none holds at the bundle's own; an address read
+(<code>*bx/obj</code>) reads as <code>&gt;&gt;</code> does. A fiber the bundle never writes back, a pattern's matches (<code>rec[stops/+]</code>) or a
+namespace's (<code>rec[geo:location]</code>), is read as the lift reads it and takes no write. A branch uri (a trailing <code>/</code>)
+answers the relation that yielded each value, and the converse answers the path it walked, as on any rec. The bundle's
+TYPE is judged on its own fields, and so is a rec pattern it is tested against: a fiber's keys answer reads, never a
+shape check.</p>
+<pre><code class="language-mtron">a fiber's keys are the bundle's: one level, and nothing shadows
+mtron&gt; box -&gt; rec[fiber]::T@box
+==&gt;rec[fiber]::T@box
+mtron&gt; box::[obj=&gt;32,fiber=&gt;[obj=&gt;22]]&gt;&gt;obj                  [-- the bundle's obj and the fiber's --]
+==&gt;32
+==&gt;22
+mtron&gt; box::[obj=&gt;32,fiber=&gt;[obj=&gt;22]]&gt;&gt;obj/                 [-- a branch uri answers the path that yielded each --]
+==&gt;obj=&gt;32
+==&gt;fiber/obj=&gt;22
+mtron&gt; box[,]::[obj=&gt;32,fiber=&gt;[obj=&gt;22]]&gt;&gt;obj               [-- a value that fibers no slot reads alone --]
+==&gt;32
+mtron&gt; box::[obj=&gt;32,fiber=&gt;[obj=&gt;22]] &gt;&gt;= [obj=&gt;plus(1)]    [-- an update writes the key where it lives --]
+==&gt;box::[obj=&gt;33,fiber=&gt;[obj=&gt;23]]
+mtron&gt; box::[a=&gt;b,fiber=&gt;[c=&gt;d]]&lt;&lt;d                          [-- the converse answers the path it walked --]
+==&gt;c=&gt;fiber
+mtron&gt; nest -&gt; rec[fiber2]::T@nest
+==&gt;rec[fiber2]::T@nest
+mtron&gt; box::[a=&gt;1,fiber=&gt;nest::[a=&gt;2,fiber2=&gt;[a=&gt;3]]]&gt;&gt;a              [-- one level: the fiber's fiber2 is the fiber's --]
+==&gt;1
+==&gt;2
+mtron&gt; box::[a=&gt;1,fiber=&gt;nest::[a=&gt;2,fiber2=&gt;[a=&gt;3]]]&gt;&gt;{a,fiber2/a}   [-- depth is written --]
+==&gt;1
+==&gt;2
+==&gt;3
+</code></pre>
+<h4>a slot's coefficients</h4>
+<p>A slot is a bracket entry, so it writes <code>{point}slot{span}</code>, as a value does (see the span and point coefficient
+algebra).</p>
+<ul>
+<li>The <strong>point</strong> is the mass at the slot. <code>{0}</code> switches the slot off, as \(0a = 0\) (Marko, 2026-12-15: &quot;person[{0}mount]
+is a clever for switching a fiber off&quot;): a bracket that names slots at a nonzero point fibers those, one that names
+none so fibers every declared slot, and a slot named at <code>{0}</code> is off either way, so <code>pm[{0}mount]</code> fibers all but the
+mount. A slot its declaration switches off (<code>rec[role,{0}mount]</code>) is one a value may fiber, and naming it switches
+it on; a value that names a slot keeps each of the declaration's coefficients it leaves at one. A point the value
+does not hold fails its type: <code>band[{2}member]</code> holding one member is no such value, nor is <code>{?}role</code> holding two.</li>
+<li>The <strong>span</strong> is a power of the slot's path: <code>next{3}</code> is <code>next/next/next</code>, and a range is the sum of its powers, so
+<code>next{1,3}</code> names next, next/next and next/next/next. The walk takes one step past the places it reached, each at a
+rec's own level, and halts where the recs hold no further step, so <code>node[next{+}]</code> reaches every node of a list,
+however long. A branch's words walk together: <code>tree[{left,right}{+}]</code> reaches every node of a binary tree. Power 0
+is the bundle itself, so <code>next{0,1}</code> reads the bundle's own fields a second time (Marko, 2026-12-15: &quot;There is
+something to be said about caputring the reverberation&quot;). The empty word (<code>{,next}</code>) steps nowhere, so a span over
+it without a bound would reach each place infinitely often, and is refused.</li>
+<li>A <strong>negative span</strong> is the converse: the holder the bundle was read from (Marko, 2026-12-15: &quot;you'd get the human by
+dereferencing the retraction of the uri you used to access the ninja&quot;). A steed anchored at <code>@arthur/mount</code> whose
+declaration names <code>mount{-1}</code> reads arthur's fields as its own, the knight now a fiber of the steed, and a range
+across zero walks both ways, <code>child{-1,1}</code> the parent, the node and its children. The address is the anchor's: <code>*</code>
+detaches a copy from its address, so <code>*arthur/mount</code> and <code>*arthur&gt;&gt;mount</code> have no holder, nor has a literal, while
+<code>@arthur/mount</code> and the anchored chain <code>@arthur&gt;&gt;mount</code> keep it. A holder is read, never written: it is another
+value.</li>
+<li>A read counts every way to a place, and a write, an update or a call moves each place once, however many slots
+reach it. A call lifts along a span or a branch as along any slot: each place is a fiber of its own, it answers on
+what the bundle held there, and its answer goes back where the place was. A holder the converse reaches is another
+value, so no call meets it.</li>
+</ul>
+<pre><code class="language-mtron">a slot's point is its mass, its span a power of its path
+mtron&gt; pm -&gt; rec[role,mount]::T@pm
+==&gt;rec[role,mount]::T@pm
+mtron&gt; pm[{0}mount]::[role=&gt;[hp=&gt;1],mount=&gt;[hp=&gt;2]]&gt;&gt;hp                              [-- {0} switches the mount off --]
+==&gt;1
+mtron&gt; node -&gt; rec[next{+}]::T@node
+==&gt;rec[next{+}]::T@node
+mtron&gt; node::[val=&gt;1,next=&gt;node::[val=&gt;2,next=&gt;node::[val=&gt;3]]]&gt;&gt;val                 [-- every node of the list --]
+==&gt;1
+==&gt;2
+==&gt;3
+mtron&gt; node::[val=&gt;1,next=&gt;node::[val=&gt;2,next=&gt;node::[val=&gt;3]]] &gt;&gt;= [val=&gt;plus(10)]  [-- each node moved once --]
+==&gt;node::[val=&gt;11,
+          next=&gt;node::[val=&gt;12,next=&gt;node::[val=&gt;13]]]
+mtron&gt; tree -&gt; rec[{left,right}{+}]::T@tree
+==&gt;rec[{left,right}{+}]::T@tree
+mtron&gt; tree::[val=&gt;1,left=&gt;[val=&gt;2],right=&gt;[val=&gt;3,left=&gt;[val=&gt;4]]]&gt;&gt;val             [-- every node of a binary tree --]
+==&gt;1
+==&gt;2
+==&gt;3
+==&gt;4
+mtron&gt; knight -&gt; rec::T@knight
+==&gt;rec::T@knight
+mtron&gt; steed -&gt; rec[mount{-1}]::T@steed
+==&gt;rec[mount{-1}]::T@steed
+mtron&gt; arthur -&gt; knight::[name=&gt;'arthur',mount=&gt;steed::[name=&gt;'llamrei',speed=&gt;9]]@arthur
+==&gt;knight::[name=&gt;'arthur',
+            mount=&gt;steed::[name=&gt;'llamrei',speed=&gt;9]]@arthur
+mtron&gt; @arthur/mount&gt;&gt;name                                                           [-- the steed's name and its holder's --]
+==&gt;'llamrei'
+==&gt;'arthur'
+mtron&gt; @arthur&gt;&gt;mount&gt;&gt;name                                                          [-- an anchored chain keeps the address --]
+==&gt;'llamrei'
+==&gt;'arthur'
+mtron&gt; scout -&gt; rec::T[?[hp=&gt;int::T]]@scout
+==&gt;rec::T[?[hp=&gt;int::T]]@scout
+mtron&gt; |inst?scout&lt;=scout(x=&gt;int::T){ &gt;&gt;= [hp=&gt; - *x] }@wound
+==&gt;inst?scout&lt;=scout(x=&gt;int::T){update([hp=&gt;minus(*x)])}
+mtron&gt; patrol -&gt; rec[next{+}]::T@patrol
+==&gt;rec[next{+}]::T@patrol
+mtron&gt; patrol::[name=&gt;'p',next=&gt;scout::[hp=&gt;100,next=&gt;scout::[hp=&gt;50]]].wound(2)       [-- the call lifts at every place of the list --]
+==&gt;patrol::[name=&gt;'p',
+            next=&gt;scout::[hp=&gt;98,next=&gt;scout::[hp=&gt;48]]]
+</code></pre>
 <h4>lifting (dispatch into a fiber)</h4>
 <p>An instruction declared on a fiber's type applies to the fiber's VALUE as if it were top-level. When every fiber it
 reaches keeps its type, the answer is the BUNDLE with those fibers moved — the call is <strong>lifted</strong> from <code>dom =&gt; rng</code> on
 the fiber to <code>bundle =&gt; bundle</code>. When it changes a fiber's type, the call is a <strong>projection</strong> and answers the
 instruction's results instead of the bundle:</p>
-<pre><code>person[int]::[name=&gt;'marko',age=&gt;29].plus(1)       [-- person[int]::[name=&gt;'marko',age=&gt;30] --]
-person[int]::[name=&gt;'marko',age=&gt;29] + 1 + 1       [-- person[int]::[name=&gt;'marko',age=&gt;31] --]
-person[int]::[name=&gt;'marko',age=&gt;29].plus(1)&gt;&gt;age  [-- 30 --]
-person[int]::[name=&gt;'marko',age=&gt;29].gt(18)        [-- true  (int =&gt; bool: a projection) --]
+<pre><code>person[age]::[name=&gt;'marko',age=&gt;29].plus(1)       [-- person[age]::[name=&gt;'marko',age=&gt;30] --]
+person[age]::[name=&gt;'marko',age=&gt;29] + 1 + 1       [-- person[age]::[name=&gt;'marko',age=&gt;31] --]
+person[age]::[name=&gt;'marko',age=&gt;29].plus(1)&gt;&gt;age  [-- 30 --]
+person[age]::[name=&gt;'marko',age=&gt;29].gt(18)        [-- true  (int =&gt; bool: a projection) --]
 </code></pre>
 <p>The processor knows nothing of fibers: resolution hands it the instruction a call on a bundle refers to, which is
 either the bundle's own or its lift. Each call is about one of two things:</p>
 <ul>
 <li><strong>the bundle itself</strong> — a typer, a generic domain (<code>&gt;&gt;name</code>, <code>?&lt;=#</code>), the rec form (<code>?&lt;=rec</code>, a rec <code>plus</code>), or
-the bundle's own name (<code>ponder?&lt;=person</code>). It runs on the bundle alone, as any instruction runs on any rec, and the
-fibers are not asked: <code>*marko&gt;&gt;name</code> is the person's name, and a key only a fiber carries (<code>*marko&gt;&gt;weapon</code>) is
-<code>noobj</code>. A bracket does not change the name (<code>dojo[master]</code> is a <code>dojo</code>).</li>
-<li><strong>its fibers</strong> — any other domain. Every fiber the call is about runs it (the parallel fibers); when the results
-keep their fibers' types they are written back, and a fiber the call is not about is left as it is, as is every
-field that is no fiber. Each fiber resolves the CALL against the value it holds, so fibers of different types each
-run their own overload of it — with <code>bump</code> declared on int and on str, <code>tagged[int,str]::[hits=&gt;1,label=&gt;'hi'].bump()</code>
-is <code>tagged[int,str]::[hits=&gt;2,label=&gt;'hi!']</code>, written as a literal or read with <code>*</code>:
+the bundle's own name (<code>ponder?&lt;=person</code>). It runs on the bundle alone, as any instruction runs on any rec, and
+what it reads is flat (above): <code>*marko&gt;&gt;name</code> is the person's name and the ninja's, and a key only a fiber carries
+(<code>*marko&gt;&gt;weapon</code>) is the ninja's. A bracket does not change the name (<code>dojo[master]</code> is a <code>dojo</code>).</li>
+<li><strong>its fibers</strong> — any other domain. Every fiber the call is about runs it (the parallel fibers); when the results keep
+their fibers' types they are written back, and a fiber the call is not about is left as it is, as is every field that
+is no fiber. Each fiber resolves the CALL against the value it holds, so fibers of different types each run their own
+overload of it — with <code>bump</code> declared on int and on str, <code>tagged[hits,label]::[hits=&gt;1,label=&gt;'hi'].bump()</code> is
+<code>tagged[hits,label]::[hits=&gt;2,label=&gt;'hi!']</code>, written as a literal or read with <code>*</code>:
 <ul>
 <li>a <strong>base-typed domain is about a fiber's own form</strong>: <code>?&lt;=int(...)</code> reaches an int-valued fiber
 (<code>ex::[o=&gt;12].plus?&lt;=int(45)</code> is <code>ex::[o=&gt;57]</code>), <code>?&lt;=lst(...)</code> reaches none of a ninja's.</li>
@@ -1402,17 +1506,35 @@ at <code>role</code> carrying a weapon answers <code>?&lt;=weaponed(...)</code> 
 <ul>
 <li>a call that <strong>changes a fiber's type</strong> is a PROJECTION: it answers the instruction's results, summed as a
 multiplicity, not the bundle — <code>fight: ninja =&gt; str</code> answers the str, and <code>*twin.rank()</code> (two ninjas, <code>rank</code> an int)
-answers <code>{11,3}</code>. The type is the one the replaced value had, its multiplicity included, so a <code>sum</code> over the
-<code>real{2}</code> at <code>rec[geo/+]</code> projects too, and a filter that drops one fiber's value (<code>noobj</code>) projects to what it
-kept. One changed fiber is enough. <code>noobj</code> is the sum's identity.</li>
+answers <code>{11,3}</code>. One changed fiber is enough. <code>noobj</code> is the sum's identity. A fiber whose path has a pattern
+(<code>rec[geo/+]</code>) is never written back, so a <code>sum</code> over its <code>real{2}</code> projects too, folding both copies.</li>
+<li><strong>a count is no type</strong> (Marko, 2026-12-15): a call that changes only how many a fiber holds still lifts, one bundle
+for each combination of its fibers' answers. A lifted filter is a conjunction: with <code>pair</code> fibering its ints <code>a</code> and
+<code>b</code>, and <code>large</code> keeping an int above 5, <code>pair[a,b]::[a=&gt;8,b=&gt;9].large()</code> is the pair and
+<code>pair[a,b]::[a=&gt;8,b=&gt;4].large()</code> is <code>noobj</code>. A fiber that answers several makes a bundle for each.</li>
+<li>a call's <strong>point</strong> copies the whole lift, and its <strong>span</strong> runs the lift that many times: with <code>hurt</code> taking a
+ninja's hp down and <code>team</code> a bundle of two ninjas, <code>*team.hurt{3}(2)</code> is three teams each hurt once, and
+<code>*team.{2}hurt(2)</code> hurts both ninjas twice. A negative span runs the converse (<code>.{-1}plus(1)</code> lowers an age by one).</li>
+<li><strong>a written range decides</strong> (Marko, 2026-12-15): <code>*marko.hurt?person&lt;=(2)</code> lifts, and <code>*marko.hurt?ninja&lt;=(2)</code>
+projects to the ninja, whose answers must be of that range. A lift writes back what its fibers held, so asking for
+the bundle when a fiber changes type fails. A call bound before it reached the bundle (a stream's member) carries
+its overload's own range, which decides nothing.</li>
+<li><strong>the lift is typed</strong> (Marko, 2026-12-15): the compiler types what a lift answers on a bundle's type, so <code>hurt</code> on
+a duo of ninjas answers a duo, and the call after it resolves against the duo, compiling to its own lift when it is
+about the fibers. The count is the product of the counts the fibers answer: a filter on ninjas types <code>duo{?}</code>, a
+call that answers any number of ninjas <code>duo{*}</code>. A projection's count is their sum: an int read off each ninja types
+<code>int{2}</code>. The type is the compiler's alone, never the lift's contract: the lift takes any obj, so a stream of
+several types still lifts member by member. What only the run time knows stays untyped: an
+overload that declares no range, a range wider than its fiber's type, a fiber that may be absent.</li>
 <li>a <code>fail::</code> from a fiber the call DID apply to is not the identity — it PROPAGATES — or a call that broke on one
 fiber would read as a success.</li>
 <li>a lift is <strong>one level deep</strong>: each fiber resolves the call against the object it holds, so a fiber that is itself a
 bundle is applied to as itself and never lifted again. One <code>&gt;&gt;</code> makes it the bundle.</li>
 <li><code>Inst.Form.typer</code> — <code>as</code>, <code>::</code>, <code>type</code>, <code>vid</code>, <code>tid</code> — <strong>never lifts</strong>: a typer retypes the one object it is given.</li>
 <li>ref-writes (<code>&lt;uri&gt; -&gt; obj</code>) are address-precise and never lift, and <code>update</code> (<code>&gt;&gt;=</code>), whose domain is any obj, is
-the bundle's own.</li>
-<li>a lift is a VALUE, not a write: a lifted <code>*marko</code> copy leaves <code>marko</code> untouched.</li>
+the bundle's own, writing each key where it lives.</li>
+<li>a lift is a VALUE, not a write: a lifted <code>*marko</code> copy leaves <code>marko</code> untouched. <code>@marko</code> writes back a lift that
+answers one bundle at one copy; several bundles, or copies, are values, and none of them is written back.</li>
 <li>a bundle whose fibers the call is about none of yields <code>noobj</code> — a miss is not a failure. The same miss on a
 non-bundle value is still a loud <code>unable to locate inst-f</code>, because there is nothing else to try.</li>
 </ul>
@@ -1423,23 +1545,22 @@ instruction run on</em> (dispatch).</p>
 <li><strong>A fiber named at coefficient one must be there.</strong> The value is tested against the declaration, and a field it
 does not have fails that test. Absence is legal only where the fiber's coefficient admits zero —
 <code>rec[role,{?}position]</code> — and reading a missing key still yields <code>noobj</code>. <code>noobj</code> is a value, not a hole.</li>
-<li><strong>A predicated fiber type is satisfied by the FIBER'S VALUE.</strong> A poly entry types one of the bundle's fibers
-(<code>person[ninja]</code> puts a ninja at the field the declaration calls <code>role</code>), so the object a trait's shape is about
-(<code>ninja::T[?[name=&gt;str::T]]</code>) is the value AT that fiber — <code>bundle&gt;&gt;role</code> — not the bundle's declaration. A <em>shaped
-nominal</em> trait therefore accepts a bundle that only exposes the trait-carrying fiber: the trait's shape is
-asked of <code>bundle&gt;&gt;role</code>, which is why <code>kestrel[falconer]</code> is a <code>falconer</code> although the bundle itself declares no
-<code>name</code>. The two fallbacks: with no value at hand (a type-vs-type question) the fiber's DECLARED type answers for its
-value, and a field the bundle's declaration itself types incompatibly (<code>name=&gt;str</code> where the trait wants
+<li><strong>A predicated fiber type is satisfied by the FIBER'S VALUE.</strong> The object a trait's shape is about
+(<code>ninja::T[?[name=&gt;str::T]]</code>) is the value AT the fiber — <code>bundle&gt;&gt;role</code> — not the bundle's declaration. A <em>shaped
+nominal</em> trait therefore accepts a bundle that only exposes the trait-carrying fiber: the trait's shape is asked of
+<code>bundle&gt;&gt;role</code>, which is why a <code>kestrel[role]</code> holding a falconer is a <code>falconer</code> although the bundle itself declares
+no <code>name</code>. The two fallbacks: with no value at hand (a type-vs-type question) the fiber's DECLARED type answers for
+its value, and a field the bundle's declaration itself types incompatibly (<code>name=&gt;str</code> where the trait wants
 <code>name=&gt;int</code>) is a veto. A field the declaration stays silent about is not a contradiction — that is exactly the case
 the fiber's value exists to answer.</li>
-<li><strong>Covariance: a fibered value is acceptable where its base OR ANY fiber is expected.</strong> <code>person[ninja]</code> is a
-<code>person</code> and a <code>ninja</code>. The scope guard matters as much as the rule: this is <code>rec</code> only — <code>lst[int]</code> is not an
-<code>int</code>, and <code>object[int]</code> is not an <code>int</code>.</li>
+<li><strong>Covariance: a fibered value is acceptable where its base OR ANY fiber is expected.</strong> <code>person[role]</code>, its role a
+ninja, is a <code>person</code> and a <code>ninja</code>. The scope guard matters as much as the rule: this is <code>rec</code> only — <code>lst[int]</code> is
+not an <code>int</code>, and <code>object[int]</code> is not an <code>int</code>.</li>
 <li><strong>Covariance is type acceptance only, never dispatch.</strong> A bundle that merely <em>borrows</em> a fiber by covariance does
 not thereby fire that fiber's instructions; the object the definition was written for is the object it runs on.</li>
 <li><strong>Dispatch is an identity question</strong>: a named domain selects the subject that IS that type — the fiber whose own
 type is that name (or whose own <em>shape</em> satisfies a structural one: a ninja carrying a weapon IS a <code>weaponed</code>), or
-the bundle when the name is the bundle's DECLARATION (<code>dojo[master]</code> is a <code>dojo</code>). Borrowed names are not
+the bundle when the name is the bundle's DECLARATION (<code>dojo[head]</code> is a <code>dojo</code>). Borrowed names are not
 identities, and neither is a bundle's own field bag: the bundle is what it instantiates.</li>
 </ul>
 <p>A shaped nominal trait asks the value at the fiber, not the bundle:</p>
@@ -1448,56 +1569,59 @@ mtron&gt; kestrel -&gt; rec[role]::T[?[role=&gt;rec::T]]@kestrel
 ==&gt;rec[role]::T[?[role=&gt;rec::T]]@kestrel
 mtron&gt; falconer -&gt; rec::T[?[name=&gt;str::T]]@falconer
 ==&gt;rec::T[?[name=&gt;str::T]]@falconer
-mtron&gt; jarl -&gt; kestrel[falconer]::[role=&gt;falconer::[name=&gt;'sigrid']]@jarl
-==&gt;kestrel[falconer]::[role=&gt;falconer::[name=&gt;'sigrid']]@jarl
+mtron&gt; jarl -&gt; kestrel[role]::[role=&gt;falconer::[name=&gt;'sigrid']]@jarl
+==&gt;kestrel[role]::[role=&gt;falconer::[name=&gt;'sigrid']]@jarl
 mtron&gt; *jarl.isa(falconer::T)
-==&gt;kestrel[falconer]::[role=&gt;falconer::[name=&gt;'sigrid']]
-mtron&gt; skald -&gt; kestrel[falconer]::[role=&gt;[name=&gt;7]]@skald
-==&gt;kestrel[falconer]::[role=&gt;[name=&gt;7]]@skald
+==&gt;kestrel[role]::[role=&gt;falconer::[name=&gt;'sigrid']]
+mtron&gt; skald -&gt; kestrel[role]::[role=&gt;[name=&gt;7]]@skald
+==&gt;kestrel[role]::[role=&gt;[name=&gt;7]]@skald
 mtron&gt; *skald.isa(falconer::T)
 </code></pre>
-<p>The claim rule is what keeps the declaration/instance asymmetry valid at the uri layer:</p>
+<p>At the uri layer a bracket is a claim on names, <code>fURI.test</code>:</p>
 <table>
 <thead>
 <tr><th>lhs</th><th>rhs</th><th>test</th></tr>
 </thead>
 <tbody>
-<tr><td><code>person</code></td><td><code>person[ninja]</code></td><td>true</td></tr>
-<tr><td><code>person[ninja]</code></td><td><code>person</code></td><td>false</td></tr>
-<tr><td><code>person[ninja]</code></td><td><code>person[A]</code></td><td>true</td></tr>
-<tr><td><code>person[ninja]</code></td><td><code>person[role]</code></td><td>false</td></tr>
+<tr><td><code>person</code></td><td><code>person[role]</code></td><td>true</td></tr>
+<tr><td><code>person[role]</code></td><td><code>person</code></td><td>false</td></tr>
+<tr><td><code>person[role]</code></td><td><code>person[A]</code></td><td>true</td></tr>
+<tr><td><code>person[role]</code></td><td><code>person[mount]</code></td><td>false</td></tr>
 </tbody>
 </table>
 <h4>worked example: two fibers</h4>
 <div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-mini-fiber-bundle" aria-label="watch fiber bundles: typing recs with polynomial URIs"><i class="bi bi-play-fill" aria-hidden="true"></i><span>fiber bundles: typing recs with polynomial URIs</span></button></div>
-<p>The declaration names both fibers; the instance types them. <code>position</code> is declared <strong>bare</strong> (<code>rec::T@position</code>) on
-purpose — a trait declared <em>with</em> a shape asks the bundle's declaration to pass its test, and this bundle declares
-<code>name</code>, <code>age</code>, <code>role</code> and <code>position</code>, not a position's <code>title</code>/<code>rank</code>:</p>
-<pre><code class="language-mtron">a fibered type: the declaration names the fibers, the instance types them
-mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,role=&gt;rec::T,position=&gt;rec::T]]@person
-==&gt;rec[role,position]::T[?[name=&gt;str::T,
-                           age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
-                           role=&gt;rec::T,
-                           position=&gt;rec::T]]@person
+<p>The declaration names both slots and its shape types them; the value fibers both. <code>position</code> is declared <strong>bare</strong>
+(<code>rec::T@position</code>) on purpose — a trait declared <em>with</em> a shape asks the bundle's declaration to pass its test, and
+this bundle declares <code>name</code>, <code>age</code>, <code>role</code> and <code>position</code>, not a position's <code>title</code>/<code>rank</code>:</p>
+<pre><code class="language-mtron">a fibered type: the declaration names and types the slots, the value names its fibers
 mtron&gt; ninja -&gt; rec::T@ninja
-==&gt;rec::T@ninja
+==&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
 mtron&gt; position -&gt; rec::T@position
 ==&gt;rec::T@position
-mtron&gt; marko -&gt; person[ninja,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
-==&gt;person[ninja,position]::[
-    name=&gt;'marko',
-    age=&gt;29,
-    role=&gt;ninja::[name=&gt;'dark_assassin'],
-    position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
+mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,role=&gt;ninja::T,position=&gt;position::T]]@person
+==&gt;rec[role,position]::T[?[name=&gt;str::T,
+                           age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+                           role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,
+                           position=&gt;rec::T@position]]@person
+mtron&gt; marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
+==&gt;fail::[parse error at line 1, col 1: obj does not match ninja::T
+     [[name=&gt;'dark_assassin']
+         X=&gt;
+     rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
+     ──────────────────────────────────────────
+     [noobj=&gt;(X=&gt;hp)=&gt;noobj=&gt;X=&gt;int::T,
+      noobj=&gt;(X=&gt;weapon)=&gt;noobj=&gt;X=&gt;uri::T]]
+     predicate apply failed on execution
+   	while parsing: marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko]
 mtron&gt; *marko&gt;&gt;name
 ==&gt;'marko'
 mtron&gt; *marko&gt;&gt;title
 mtron&gt; *marko&gt;&gt;age
-==&gt;29
 </code></pre>
-<p>The instantiation is carried by the value's own type, so <code>*marko.type()</code> reports the DECLARATION instantiated with
-both arguments — <code>rec[role,position]::T[?[…]]@person[ninja,position]</code> — while <code>*marko</code> still prints the value under
-that type.</p>
+<p>The fibers a value names are carried by its own type, so <code>*marko.type()</code> reports the DECLARATION with the value's
+bracket — <code>rec[role,position]::T[?[…]]@person[role,position]</code> — while <code>*marko</code> still prints the value under that
+type.</p>
 <p>A named domain picks the subject that IS that type — the role fiber, or the position fiber, never the bundle that
 merely borrows them. A body that reads a key its own fiber does not carry has nothing to answer:</p>
 <pre><code class="language-mtron">dispatch is identity: a named domain reaches the fiber whose own type is that name
@@ -1506,11 +1630,8 @@ mtron&gt; aim -&gt; |inst?&lt;=position(){ &gt;&gt;title }
 mtron&gt; shadow -&gt; |inst?&lt;=ninja(){ &gt;&gt;name }
 ==&gt;inst?&lt;=ninja(){rshift(name)}
 mtron&gt; *marko.aim()                    [-- dom=position: the position fiber's title --]
-==&gt;'sniper'
 mtron&gt; *marko.aim?&lt;=position()         [-- the same call with its type named at the call site --]
-==&gt;'sniper'
 mtron&gt; *marko.shadow()                 [-- dom=ninja: the role fiber's own name, never the position's title --]
-==&gt;'dark_assassin'
 </code></pre>
 <p>An untyped call is about every subject, so an instruction both fibers declare answers twice; <code>?&lt;=T</code> narrows it, and
 a typer stays on the bundle alone:</p>
@@ -1520,15 +1641,9 @@ mtron&gt; describe?dom=ninja -&gt; |inst?&lt;=ninja(){ 'a shadow' }
 mtron&gt; describe?dom=position -&gt; |inst?&lt;=position(){ 'sniper report' }
 ==&gt;inst?&lt;=position(){'sniper report'}
 mtron&gt; *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
-==&gt;'a shadow'
-==&gt;'sniper report'
 mtron&gt; *marko.describe?&lt;=position()    [-- one fiber, one answer --]
-==&gt;'sniper report'
-mtron&gt; *marko.as(person::T)            [-- a typer is opaque: the bundle alone, the instantiation erased --]
-==&gt;person::[name=&gt;'marko',
-            age=&gt;29,
-            role=&gt;ninja::[name=&gt;'dark_assassin'],
-            position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]
+mtron&gt; *marko.as(person[role]::T)      [-- a typer retypes the bundle alone: now only the role is a fiber --]
+==&gt;fail::[lhs range does not match inst domain: rec[role,position]::T[?[name=&gt;str::T,age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,position=&gt;rec::T@position]]@person =&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,position=&gt;rec::T@position]]@person [/m/inst/as?person[role]&lt;=person(rec[role,position]::T[?[name=&gt;str::T,age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,position=&gt;rec::T@position]]@person[role])]]
 </code></pre>
 <h3>working rules</h3>
 <ul>
@@ -1558,7 +1673,7 @@ constructors, algebras and their inheritance.</li>
 <li><a href="math-instset-mtron.html">math instruction set</a> — the unit types and their constructors, and <code>datetime</code>'s declared
 order.</li>
 </ul>
-<div class="modal fade asciinema-modal" id="cast-mini-tensors" style="--cols: 100" tabindex="-1" aria-labelledby="cast-mini-tensors-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-tensors-title">tensors: rank and magnitude lst with coefficient polynomials</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-tensors.cast" data-cols="100" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-mini-fiber-bundle" style="--cols: 100" tabindex="-1" aria-labelledby="cast-mini-fiber-bundle-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-fiber-bundle-title">fiber bundles: typing recs with polynomial URIs</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-fiber-bundle.cast" data-cols="100" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div>
+<div class="modal fade asciinema-modal" id="cast-mini-tensors" style="--cols: 100" tabindex="-1" aria-labelledby="cast-mini-tensors-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-tensors-title">tensors: rank and magnitude lst with coefficient polynomials</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-tensors.cast" data-cols="100" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-mini-fiber-bundle" style="--cols: 122" tabindex="-1" aria-labelledby="cast-mini-fiber-bundle-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-fiber-bundle-title">fiber bundles: typing recs with polynomial URIs</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-fiber-bundle.cast" data-cols="122" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div>
     </div>
     <script src="../../../js/asciinema.js" defer></script>
 </main>

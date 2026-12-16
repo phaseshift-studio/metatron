@@ -357,6 +357,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
@@ -478,6 +479,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/graph-traversal-rings.html">html</a>
                             <a class="article-format" href="../articles/graph-traversal-rings.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-traversal-fibers.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Traversal Fibers</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-traversal-fibers.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-fibers.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -638,15 +648,15 @@ mtron&gt; *g:+     ​2​
 mtron&gt; *g:V/+     ​3​
 ==&gt;person::[name=&gt;'marko',age=&gt;29]
 ==&gt;person::[name=&gt;'vadas',age=&gt;27]
-==&gt;software::[lang=&gt;'java',name=&gt;'lop']
+==&gt;software::[name=&gt;'lop',lang=&gt;'java']
 ==&gt;person::[name=&gt;'josh',age=&gt;32]
-==&gt;software::[lang=&gt;'java',name=&gt;'ripple']
-==&gt;person::[age=&gt;35,name=&gt;'peter']
+==&gt;software::[name=&gt;'ripple',lang=&gt;'java']
+==&gt;person::[name=&gt;'peter',age=&gt;35]
 mtron&gt; *g:person/+     ​4​
 ==&gt;person::[name=&gt;'marko',age=&gt;29]
 ==&gt;person::[name=&gt;'vadas',age=&gt;27]
 ==&gt;person::[name=&gt;'josh',age=&gt;32]
-==&gt;person::[age=&gt;35,name=&gt;'peter']</code></pre>
+==&gt;person::[name=&gt;'peter',age=&gt;35]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -722,7 +732,7 @@ mtron&gt; *g:V/1/OUT     ​2​
 mtron&gt; *g:V/1/OUT/created     ​3​
 ==&gt;created::[weight=&gt;0.4]
 mtron&gt; *g:V/1/OUT/created/IN     ​4​
-==&gt;software::[lang=&gt;'java',name=&gt;'lop']
+==&gt;software::[name=&gt;'lop',lang=&gt;'java']
 mtron&gt; *g:V/1/OUT/knows/IN/name     ​5​
 ==&gt;'vadas'
 ==&gt;'josh'
@@ -1028,22 +1038,22 @@ shown for reference — the where-clause filter over multi-segment wildcard keys
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; @g:V/1==[_=&gt;_]     ​1​
 ==&gt;[address/work/city=&gt;{'nomansland',none},
-    address/home/city=&gt;{'santa fe',none},
     name=&gt;'marko',
+    address/home/city=&gt;{'santa fe',none},
     age=&gt;29]
 mtron&gt; @g:V/1&gt;&gt;=+[address=&gt;[
                     home =&gt; [city =&gt;'santa fe',
                              state=&gt;NM],
                     work =&gt; !*&lt;../home&gt;]]     ​2​
 ==&gt;person::[address/work/city=&gt;{'nomansland',none},
-            address/home/city=&gt;{'santa fe',none},
             name=&gt;'marko',
+            address/home/city=&gt;{'santa fe',none},
             age=&gt;29,
             address=&gt;[
              home=&gt;[city=&gt;'santa fe',state=&gt;NM],
              work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *g:V/1/address/home/city     ​3​
-==&gt;'santa fe'
+==&gt;{2}'santa fe'
 ==&gt;none</code></pre>
 </div>
 </div>
@@ -1166,16 +1176,16 @@ To unify these two contrasting perspectives, metatron capitalizes on each&#8217;
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
-==&gt;person::[mtron:address=&gt;[
-             home=&gt;[city=&gt;'santa fe',state=&gt;NM],
-             work=&gt;!*&lt;../home&gt;],
-            address/work/city=&gt;{'nomansland',none},
-            address/home/city=&gt;{'santa fe',none},
+==&gt;person::[address/work/city=&gt;{'nomansland',none},
             name=&gt;'marko',
-            age=&gt;29]
+            address/home/city=&gt;{'santa fe',none},
+            age=&gt;29,
+            address=&gt;[
+             home=&gt;[city=&gt;'santa fe',state=&gt;NM],
+             work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *acme:customers/357     ​2​
 mtron&gt; @g:V/1.addE(consulted,|*acme:customers/357)     ​3​
-==&gt;consulted::[=&gt;]@g:E/31
+==&gt;consulted::[=&gt;]@g:E/5a8d2459-4389-42a5-a484-3282a177dc3f
 mtron&gt; *g:V/1/OUT/consulted/IN     ​4​
 mtron&gt; *g:V/1/OUT/consulted/IN.matches(vrtx::T)     ​5​</code></pre>
 </div>
@@ -1730,6 +1740,7 @@ knows  vadas       │          ripple
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; out -&gt; |outE?rec{*}&lt;=rec(label=&gt;uri{*}::T){ &gt;&gt;(out_).&gt;&gt;(*label) }
+==&gt;outE?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(out_).rshift(*label)}
 mtron&gt; v1     ​1​
 ==&gt;v1
 mtron&gt; *v1     ​2​
@@ -1816,6 +1827,7 @@ knows     0.5    └────┘
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; out -&gt; |out?rec{*}&lt;=rec(label=&gt;uri{*}::T){
                  &gt;&gt;(outE_).&gt;&gt;(*label).&gt;&gt;(inV_) }
+==&gt;out?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(outE_).rshift(*label).rshift(inV_)}
 mtron&gt; v1     ​1​
 ==&gt;v1
 mtron&gt; *v1     ​2​

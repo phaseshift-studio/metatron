@@ -37,6 +37,8 @@ mtron> <a/b/c>{2}  [-- uri (a span after the brackets is a power: the path repea
 ==>a/b/c/a/b/c
 mtron> <a/b/c>{-1} [-- uri (a negative span is the converse: the path reversed) --]
 ==>c/b/a
+mtron> <a>{1,3}    [-- uri (a span range is the sum of its powers: a + a/a + a/a/a) --]
+==><a{,/a,/a/a}>
 mtron> 0x0F        [-- bytes (hex literal) --]
 ==>0x0f
 mtron> noobj       [-- "no obj" (empty, none) --]
@@ -231,6 +233,57 @@ mtron> [a=>b,b=>a].cycle()             [-- no walk comes back to its key --]
 mtron> [a=>b,b=>a]{2}.cycle()          [-- two hops: a=>b=>a and b=>a=>b each come back once --]
 ==>2
 ```
+### fibered rec::T (`rec[a,b]::T` — a bundle and its fibers)
+
+A declaration's bracket names the slots that may be **fibers**, and a value's bracket the ones that are: written
+without one, a value fibers every slot its declaration names, and with `[,]` none. A fiber's type is the one the
+declaration's shape gives its slot. A call about a fiber's type runs on every fiber it is about and
+answers the bundle with those fibers moved (the lift). A call that changes a fiber's type answers the fibers' results
+instead (the projection). A call about the bundle itself, such as `>>`, a typer or the bundle's own name, runs on the
+bundle alone, and a key it asks of the bundle is asked of the fibers too: `>>hp` reads `>>{hp,a/hp,b/hp}`, and `>>=`
+writes there. The compiler types what a lift answers on a bundle (`hurt` on a duo answers a duo), so the call after
+it resolves against the duo. A slot takes coefficients, `{point}slot{span}`: `{0}` switches it off, and a span walks
+its path's powers, so `node[next{+}]` reads every node of a list. The rules are in
+[type-system-mtron.md](type-system-mtron.md), under "a fiber's keys are the bundle's", "a slot's coefficients" and
+"lifting".
+
+```mtron
+a duo of ninjas: the brackets name the slots a and b, the shape types them
+mtron> ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja
+==>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja
+mtron> duo -> rec[a,b]::T[?[a=>ninja::T,b=>ninja::T]]@duo
+==>rec[a,b]::T[?[a=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja,
+                 b=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja]]@duo
+mtron> |inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt
+==>inst?ninja<=ninja(x=>int::T){update([hp=>minus(*x)])}
+mtron> |inst?ninja{?}<=ninja(){ is(>>hp.gt(60)) }@slay
+==>inst?ninja{?}<=ninja(){is(rshift(hp).gt(60))}
+mtron> team -> duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team
+==>duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],
+              b=>ninja::[hp=>50,weapon=>sai]]@team
+mtron> *team>>hp                       [-- a key asked of the duo is asked of its fibers --]
+==>100
+==>50
+mtron> *team>>hp/                      [-- a branch uri answers the paths that hold it --]
+==>a/hp=>100
+==>b/hp=>50
+mtron> *team.hurt(2)                   [-- the lift: both ninjas move, and the duo answers --]
+==>duo[a,b]::[a=>ninja::[hp=>98,weapon=>uzi],
+              b=>ninja::[hp=>48,weapon=>sai]]
+mtron> *team.hurt(2)>>b>>hp            [-- >> comes down to a fiber --]
+==>48
+mtron> *team.hurt?ninja<=(2)           [-- a written range that is not the bundle's projects to the ninjas --]
+==>ninja::[hp=>98,weapon=>uzi]
+==>ninja::[hp=>48,weapon=>sai]
+mtron> *team.{3}hurt(2)>>b>>hp         [-- a span runs the lift three times, the fibers in lockstep --]
+==>44
+mtron> *team.hurt{3}(2).count()        [-- a point copies the lift: three duos, each hurt once --]
+==>3
+mtron> *team.slay().count()            [-- a lifted filter is a conjunction: b falls, so no duo --]
+==>0
+mtron> *team.hurt(-20).slay()>>b>>hp   [-- both ninjas pass, and the duo comes back --]
+==>70
+```
 ### rel::T (relation) — key/value pair
 
 ```mtron
@@ -337,6 +390,11 @@ mtron> 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==>3
 mtron> {1,2,3,4}.prod()               [-- 24 --]
 ==>24
+mtron> {(p=>q),(q=>r),(r=>s)}.prod()  [-- p=>s (compose the rels in stream order) --]
+==>p=>s
+mtron> {(q=>r),(p=>q)}.prod()         [-- the zero when the arrows do not meet --]
+mtron> {(josh=>lop),{-1}created::(lop=>marko)}.prod?rel{-1,1}<=rel{**}()  [-- josh=>marko --]
+==>josh=>marko
 mtron> {1,2,3}.sum()                  [-- 6 --]
 ==>6
 mtron> {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation) --]
@@ -452,6 +510,20 @@ A list of URI prefixes acts on the URI from left to right. The empty list is the
 The second monoid action in `*uri?decq` names the list multiplication monoid, whose product
 concatenates the steps. Thus `P.deriv(S.mult(T))` equals `P.deriv(S).deriv(T)`.
 
+On rel walks, `deriv` consumes matching vertices and arrow types from the start of each walk. The last
+vertex of the prefix starts the residual walk. A full match contributes the path ring's unit
+`id()=>id()`. A miss contributes rel zero. Prefix points multiply the walk's point, and a list of
+prefixes acts from left to right.
+
+```mtron
+mtron> (p=>q=>r).deriv((p=>q))                    [-- q=>r --]
+==>q=>r
+mtron> (p=>q).deriv((p=>q))                       [-- the rel unit --]
+==>id?A<=A()=>id?A<=A()
+mtron> (p=>q).deriv((x=>q))                       [-- rel zero --]
+mtron> (p=>q=>r=>s).deriv([(p=>q),(q=>r)])       [-- r=>s --]
+==>r=>s
+```
 On `lst::T`, the same action consumes leading letters under list concatenation.
 For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating `a/b/c` by `a/b`
 and converting to a list gives `[c]`, just as `[a,b,c].deriv([a,b])` does.
@@ -698,6 +770,18 @@ mtron> /bodies/jupiter/moons/io ==[{*}_,mult(radius)]         [-- {*}_ keeps eve
 mtron> /flybys/1 ==[_,plus(1)]                                [-- /flybys/2 (plus(1) reads its segment as an int) --]
 ==>/flybys/2
 ```
+A list mask on a rel walks its vertices in order. A keep slot preserves the vertex, a value
+replaces it, and code runs on the vertex. The empty URI `<>` deletes a position. A surviving
+edge keeps its type. A shortcut across deleted vertices is a plain rel. Fewer than two surviving
+vertices contribute rel zero. Each walk in a sum contributes at its point.
+
+```mtron
+mtron> (p=>q=>r).select([_,<>,_])                 [-- p=>r --]
+==>p=>r
+mtron> (p=>q=>r).select([_])                      [-- rel zero --]
+mtron> (1=>2=>3).select([{*}_,plus(1)])           [-- 1=>2=>4 --]
+==>1=>(2=>4)
+```
 ### filtering (`?` and `is()`)
 
 `lhs ? predicate` is the filter: it keeps the lhs when the predicate admits it and yields `noobj` when it does
@@ -848,7 +932,9 @@ mtron> [1,2,[a=>3],4]>><2/a>              [-- 3                  (by index, then
 
 Bare `>>` and `>>#` enumerate the values, as `rng()` does. Bare `<<` and `<<#` enumerate the keys, as `dom()` does.
 A selector can be one object or a stream. Each selected value contributes its matching keys, so a key that matches
-two selected values contributes twice.
+two selected values contributes twice. A uri selects by value, never by address: `<</m/inst` answers the keys whose
+value is that path, `<</m/inst/+` the keys of the values one segment below it, and a relative path walks back
+reversed.
 
 ```mtron
 mtron> [a=>1,b=>2,c=>[d=>3]]>>{a,c}      [-- {1,[d=>3]} --]
@@ -869,6 +955,12 @@ mtron> [a=>{1,2},b=>2]<<{1,2}            [-- {{2}a,b} --]
 mtron> [a=>{1,2},b=>2]<<#                [-- {a,b} --]
 ==>a
 ==>b
+mtron> [inst=></m/inst>,plus=></m/inst/plus>]<</m/inst    [-- inst --]
+==>inst
+mtron> [inst=></m/inst>,plus=></m/inst/plus>]<</m/inst/+  [-- plus --]
+==>plus
+mtron> [a/b=>c]<<c                       [-- b/a --]
+==>b/a
 ```
 ### rels
 
@@ -954,12 +1046,17 @@ mtron> [1,2]@a >>= [_,+4]                      [-- [1,6]@a  (second element +4) 
 ==>[1,6]
 mtron> [a=>1,b=>2] >>= [b=>none]               [-- [a=>1]  (remove field b) --]
 ==>[a=>1]
+mtron> [q=>[tz=>1]] >>= [q/tz=>plus(1)]        [-- [q=>[tz=>2]]  (a path rule is the nested rule [q=>[tz=>plus(1)]]) --]
+==>[q=>[tz=>2]]
 mtron> @<people/+>.>>= [name=>"Micky Mouse"]   [-- wildcard update --]
 ==>[name=>'Micky Mouse',
     town=>[name=>'Santa Fe']]
 ==>[name=>'Micky Mouse',
     town=>[name=>'Taos']]
 ```
+A rule at a path updates below its first key, as the nested rule it spells does. Where the first key holds no poly, the
+path is added as a key of its own: `[a=>5] >>= [a/b=>6]` is `[a=>5,a/b=>6]`.
+
 `@` means "anchor the write-back to the VID" (persist).  `*` means "anonymous copy" (no write-back):
 
 ```mtron
@@ -1035,6 +1132,28 @@ mtron> <b>.shuffle(</a>)                  [-- the root is kept --]
 mtron> <//0/a>.shuffle(<//1/b>)           [-- two places interleave nothing: the zero --]
 ==><noobj>
 ```
+For rels, `shuffle?rel{*}<=rel{*}(rel{*}::T)` interleaves each lhs walk with each rhs walk. Each
+vertex is the uri product of the current vertices, with the lhs coordinate first. Each step advances
+one coordinate. Two edges give the two walks around their square in the box product. The points on
+the two walks multiply. The identity is `id()=>id()`, and the zero absorbs on either side.
+
+Shuffle distributes over sums written as streams and over stream ends. Use a stream to add two
+shuffle results: rel `plus` currently adds its argument once per lhs member.
+
+```mtron
+mtron> (p=>q).shuffle((x=>y))                [-- the two paths around the square --]
+==>p/x=>(q/x=>q/y)
+==>p/x=>(p/y=>q/y)
+mtron> (p=>q=>r).shuffle((x=>y=>z)).count()  [-- six interleavings of two steps each --]
+==>6
+mtron> {a=>b,c=>d}.shuffle({y=>x,z=>w}).count()  [-- four pairs of edges, two walks per pair --]
+==>8
+mtron> {a=>b,c=>d}.shuffle({y=>x,z=>w}).-<(dom()=>rng().rng())  [-- each tensor edge occurs twice --]
+==>{2}(a/y=>b/x)
+==>{2}(a/z=>b/w)
+==>{2}(c/y=>d/x)
+==>{2}(c/z=>d/w)
+```
 ### rot (rotation)
 
 `u.rot(k)` pushes each term's data forward `k` positions, cyclically: the last segment wraps to the front, and a
@@ -1081,6 +1200,25 @@ mtron> <a/{b,{-1}c}>.join(<noobj>)                         [-- the positive part
 ==>a/b
 mtron> <a/{b,{-1}c}>.meet(<noobj>)                         [-- the negative part --]
 ==><a/c{-1}>
+```
+For rels, meet and join take two signed streams (`rel{**}`) and compare them arrow by arrow. An absent arrow has point zero.
+Meet takes the lesser point and join takes the greater. A stream end contributes each of its terms.
+A nested walk retains its brackets and the type of each arrow. The lattice has no bottom or top.
+
+```mtron
+mtron> {a=>b,b=>c}.join({b=>c,c=>d})   [-- the common arrow occurs once --]
+==>a=>b
+==>b=>c
+==>c=>d
+mtron> {a=>b,b=>c}.meet({b=>c,c=>d})   [-- the common arrow --]
+==>b=>c
+mtron> {a=>b}.meet({c=>d})              [-- the zero --]
+mtron> {{-1}(a=>b)}.join({a=>b})        [-- the greater of minus one and one --]
+==>a=>b
+mtron> {a=>b,a=>c}.mult({b=>d}.join({c=>d}))                  [-- two paths give point two --]
+==>{2}(a=>d)
+mtron> {a=>b,a=>c}.mult({b=>d}).join({a=>b,a=>c}.mult({c=>d})) [-- the greater of one and one --]
+==>a=>d
 ```
 ---
 

@@ -282,8 +282,6 @@ mtron> start(/a).rshift().rshift().rshift().explain()>>format
     rshift  uri::T       #{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
     rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
     rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
-   
-    /a.rshift().rshift().rshift() = /a.rshift(noobj).rshift().rshift()
    """
 mtron> /a.>>.>>.>>.explain()>>format
 ==>"""
@@ -292,8 +290,6 @@ mtron> /a.>>.>>.>>.explain()>>format
     rshift  uri::T       #{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
     rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
     rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
-   
-    /a.rshift().rshift().rshift() = /a.rshift(noobj).rshift().rshift()
    """
 ```
 Traversing the graph non-sugar'd vs sugar'd (`>>` = `rshift`):

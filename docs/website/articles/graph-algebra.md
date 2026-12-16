@@ -8,13 +8,18 @@ author: |
 
 [legend]
 
+**DRAFT**: This article is currently being developed. As of December 14, 2026, the algebraic subsumption hierarchy has
+been specified in mtron and the introspection and validation of instances of the algebraic theories has been made
+accessible to mtron.
+
 # Algebraic Theories
 
 Algebra does not study things. It studies what can be done with things, and what must then be true. An algebraic
 theory names a few operations and states the equations they satisfy, and it says nothing else: not what its elements
 are, not how its operations are computed, not what they mean. Anything that interprets the operations so that the
-equations hold is a *model* of the theory, whether its elements are integers, strings, relations, streams or programs,
-and whatever the theory proves, every model obeys.
+equations hold is a *model* of the theory, whether its elements are integers, strings, relations, streams or programs.
+It is the case that whatever the theory proves, whatever entailments can be deduced from its axioms, every model
+obeys.
 
 **Definition (algebraic theory).** A *signature* $\Sigma$ is a set of operation symbols, each with an arity
 $n \in \mathbb{N}$; a symbol of arity $0$ is a *constant*. An *algebraic theory* $\mathbb{T} = (\Sigma, E)$ is a
@@ -40,16 +45,16 @@ and the finely graded theories record exactly which.
 
 Read for what a system that obeys it may do, each law is a license:
 
-| law                                       | equation                                                                    | what a system that obeys it may do                                            |
-|-------------------------------------------|-----------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| `magmadic`                                | $a \cdot b \in A$                                                           | combine any two values without leaving the carrier                            |
-| `monoidic`                                | $(a \cdot b) \cdot c = a \cdot (b \cdot c)$                                 | cut a fold anywhere and combine the parts: reduce as a tree, on many machines |
-| `unit`                                    | $e \cdot a = a = a \cdot e$                                                 | give an empty part a value, $e$                                               |
-| `commutative`                             | $a \cdot b = b \cdot a$                                                     | combine partial results in the order they arrive                              |
-| `idempotent`                              | $a \cdot a = a$                                                             | let a value delivered twice count once                                        |
-| `inverse`                                 | $a \cdot a^{-1} = e = a^{-1} \cdot a$                                       | retract a contribution, take a difference, solve $a \cdot x = b$              |
-| `left_distributive`, `right_distributive` | $a \cdot (b + c) = a \cdot b + a \cdot c$, $(a + b) \cdot c = a \cdot c + b \cdot c$ | push a product through a sum: run a step in every branch             |
-| `absorbing`                               | $0 \cdot a = 0 = a \cdot 0$                                                 | stop early: a zero factor decides the product                                 |
+| law                                       | equation                                                                             | what a system that obeys it may do                                            |
+|-------------------------------------------|--------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| `magmadic`                                | $a \cdot b \in A$                                                                    | combine any two values without leaving the carrier                            |
+| `monoidic`                                | $(a \cdot b) \cdot c = a \cdot (b \cdot c)$                                          | cut a fold anywhere and combine the parts: reduce as a tree, on many machines |
+| `unit`                                    | $e \cdot a = a = a \cdot e$                                                          | give an empty part a value, $e$                                               |
+| `commutative`                             | $a \cdot b = b \cdot a$                                                              | combine partial results in the order they arrive                              |
+| `idempotent`                              | $a \cdot a = a$                                                                      | let a value delivered twice count once                                        |
+| `inverse`                                 | $a \cdot a^{-1} = e = a^{-1} \cdot a$                                                | retract a contribution, take a difference, solve $a \cdot x = b$              |
+| `left_distributive`, `right_distributive` | $a \cdot (b + c) = a \cdot b + a \cdot c$, $(a + b) \cdot c = a \cdot c + b \cdot c$ | push a product through a sum: run a step in every branch                      |
+| `absorbing`                               | $0 \cdot a = 0 = a \cdot 0$                                                          | stop early: a zero factor decides the product                                 |
 
 The laws compound. Associativity and a unit make a monoid, whose folds may be cut wherever convenient, the license on
 which every parallel reduction rests. Inverses make the monoid a group, in which every equation $a \cdot x = b$ has
@@ -354,7 +359,9 @@ $2 + (3 + 4)$. Each answers `true`. `verify` asks the same questions of every as
 
 # Graph Theories
 
-[To be written.]
+```
+ⴳ ⴻ ⴼ ⵄ ⵅ ⵋ ⵒ ⵛ ⵖ ⵤ
+```
 
 ## From Integers to Relations
 
@@ -369,6 +376,9 @@ mtron> *rel?decq
             mul=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>id?A<=A()=>id?A<=A()],
+           lattice=>lattice_theory::[
+            meet=>!*</m/inst/meet?rng=/m/rel{**}&dom=/m/rel{**}>,
+            join=>!*</m/inst/join?rng=/m/rel{**}&dom=/m/rel{**}>],
            add_group=>group_theory::[
             op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>,
             id=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
@@ -379,6 +389,26 @@ mtron> *rel?decq
            add_commutative_monoid=>commutative_monoid_theory::[
             op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>,
             id=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>],
+           action=>action_theory::[
+            action=>!*</m/inst/select?rng=/m/rel{**}&dom=/m/rel{**}&args=[/m/lst]>,
+            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
+            scalar_add=>!*</m/inst/plus?rng=/m/lst&dom=/m/lst>,
+            zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
+            one=>[{*}id()]],
+           monoid_action_b=>monoid_action_theory::[
+            action=>!*</m/inst/deriv?rng=/m/rel{**}&dom=/m/rel{**}&args=[/m/lst[{*}/m/rel{**}]]>,
+            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
+            zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
+            one=>id(),
+            monoid=>mul_monoid],
+           shuffle_rig=>rig_theory::[
+            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
+            mul=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
+            zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
+            one=>id?A<=A()=>id?A<=A()],
+           shuffle_monoid=>monoid_theory::[
+            op=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
+            id=>id?A<=A()=>id?A<=A()],
            mul_monoid=>monoid_theory::[
             op=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
             id=>id?A<=A()=>id?A<=A()]]]
@@ -393,6 +423,64 @@ mtron> (a => b).conv()
 mtron> {-1}(a => b)
 ==>{-1}(a=>b)
 ```
+<aside class="deep-dive">
+
+**A Write Is Right Distributive**
+
+A graph can be written down in mtron two ways. As a relation it is a sum of arrows, its edge list, and so its
+adjacency matrix. As a record it is its adjacency list, each vertex keyed to the branch of its successors. The same
+six edges are both:
+
+```mtron
+[== a relation: a sum of six arrows, gathered by the barrier into one bag at x ==]
+mtron> {ⴳ=>ⴻ, ⴳ=>ⴼ, ⴻ=>ⴳ, ⴼ=>ⵄ, ⵄ=>ⴻ, ⵄ=>ⴳ}.to?<=rel{*}(x)
+==>ⴳ=>ⴻ
+==>ⴳ=>ⴼ
+==>ⴻ=>ⴳ
+==>ⴼ=>ⵄ
+==>ⵄ=>ⴻ
+==>ⵄ=>ⴳ
+[== a record: one value, its entries merged as it is built, written whole at y ==]
+mtron> [ⴳ=>ⴻ, ⴳ=>ⴼ, ⴻ=>ⴳ, ⴼ=>ⵄ, ⵄ=>ⴻ, ⵄ=>ⴳ].to(y)
+==>[ⴳ=>{ⴻ,ⴼ},ⴻ=>ⴳ,ⴼ=>ⵄ,ⵄ=>{ⴻ,ⴳ}]
+```
+The record needs nothing more than `to(y)`. The relation needs `?<=rel{*}`, and the reason is the stream ring. The
+braces are a sum, and in the stream ring a sum is not one value. It is six: each arrow is an object of its own in the
+stream, and an instruction whose domain is one object is applied to each summand separately. So `to(x)` is right
+distributive over the sum, as a map is [Ring Theoretic Distributed Computing](./ring-theoretic-distributed-computing.md):
+
+$$
+(r + s)\,\mathrm{to}_x = r\,\mathrm{to}_x + s\,\mathrm{to}_x
+$$
+
+The equation holds of the stream, since every arrow passes through the write unchanged. It does not hold of the
+store. Each summand writes the same address, each write replaces the one before, and the address keeps whichever
+arrow arrived last. Streams are atemporal (Theorem 5 of [Stream Ring Theory](./stream-ring-theory.md)), so which arrow
+that is, is not even fixed:
+
+```mtron
+[== six arrows pass through the write ==]
+mtron> {ⴳ=>ⴻ, ⴳ=>ⴼ, ⴻ=>ⴳ, ⴼ=>ⵄ, ⵄ=>ⴻ, ⵄ=>ⴳ}.to(w).count()
+==>6
+[== and one of them remains at w ==]
+mtron> *w.count()
+==>1
+```
+The query `?<=rel{*}` declares the write's domain to be `rel{*}`, any number of relations taken as one object. That
+makes the write a *barrier*, a function of the whole stream, and a barrier is the kind of function that is not right
+distributive. The sum contracts into a single bag, and the write runs once, on all of it:
+
+```mtron
+[== the barrier kept all six at x ==]
+mtron> *x.count()
+==>6
+```
+The record is already gathered. A record merges its entries as it is built, so `[…]` reaches the write as one value,
+`[ⴳ=>{ⴻ,ⴼ},ⴻ=>ⴳ,ⴼ=>ⵄ,ⵄ=>{ⴻ,ⴳ}]`, and is written whole. A relation's graph lives in a stream and must be gathered to
+be stored; a record's graph is a value. It is the distinction between a map and a reduce, met in an ordinary write.
+
+</aside>
+
 ## Incidence and Adjacency
 
 ```mtron

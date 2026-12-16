@@ -254,6 +254,9 @@ mtron> *rel?decq
             mul=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>id?A<=A()=>id?A<=A()],
+           lattice=>lattice_theory::[
+            meet=>!*</m/inst/meet?rng=/m/rel{**}&dom=/m/rel{**}>,
+            join=>!*</m/inst/join?rng=/m/rel{**}&dom=/m/rel{**}>],
            add_group=>group_theory::[
             op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>,
             id=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
@@ -264,6 +267,26 @@ mtron> *rel?decq
            add_commutative_monoid=>commutative_monoid_theory::[
             op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>,
             id=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>],
+           action=>action_theory::[
+            action=>!*</m/inst/select?rng=/m/rel{**}&dom=/m/rel{**}&args=[/m/lst]>,
+            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
+            scalar_add=>!*</m/inst/plus?rng=/m/lst&dom=/m/lst>,
+            zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
+            one=>[{*}id()]],
+           monoid_action_b=>monoid_action_theory::[
+            action=>!*</m/inst/deriv?rng=/m/rel{**}&dom=/m/rel{**}&args=[/m/lst[{*}/m/rel{**}]]>,
+            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
+            zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
+            one=>id(),
+            monoid=>mul_monoid],
+           shuffle_rig=>rig_theory::[
+            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
+            mul=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
+            zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
+            one=>id?A<=A()=>id?A<=A()],
+           shuffle_monoid=>monoid_theory::[
+            op=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
+            id=>id?A<=A()=>id?A<=A()],
            mul_monoid=>monoid_theory::[
             op=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
             id=>id?A<=A()=>id?A<=A()]]]
@@ -584,26 +607,24 @@ mtron> *g:V/4.both(knows)>>name
 mtron> [s=>josh].mult(*knows.plus(*knows.conv()))
 ==>[s=>josh=>marko]
 mtron> *g:V/1.outE(knows)
-==>knows::[_id=>7,weight=>0.5]@g:E/7
-==>knows::[_id=>8,weight=>1.0]@g:E/8
+==>knows::[weight=>0.5]@g:E/7
+==>knows::[weight=>1.0]@g:E/8
 mtron> (marko=>marko) * *knowsR
 ==>marko=>vadas
 ==>marko=>josh
 mtron> *g:V/4.inE(knows)
-==>knows::[_id=>8,weight=>1.0]@g:E/8
+==>knows::[weight=>1.0]@g:E/8
 mtron> *knowsR * (josh=>josh)
 ==>marko=>josh
 mtron> *g:V/4.bothE(knows)
-==>knows::[_id=>8,weight=>1.0]@g:E/8
+==>knows::[weight=>1.0]@g:E/8
 mtron> start((josh=>josh) * *knowsR, *knowsR * (josh=>josh))
 ==>marko=>josh
 mtron> *g:V/1.out(knows).out(created).path()
-==>software::[_id=>5,
-              lang=>'java',
-              name=>'ripple']@g:V/5
-==>software::[lang=>'java',
-              _id=>3,
-              name=>'lop']@g:V/3
+==>software::[name=>'ripple',
+              lang=>'java']@g:V/5
+==>software::[name=>'lop',
+              lang=>'java']@g:V/3
 mtron> [s=>marko] * *knows * *created
 ==>[s=>marko=>josh=>{ripple,lop}]
 ```
@@ -941,7 +962,7 @@ mtron> */data/g * */data/a.explain()>>format
     g·a = Σₚ (Δₚg)·a
    """
 mtron> */data/g * */data/a.to(/data/g2);
-==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/5
+==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/4
 mtron> *//1/data/g2
 mtron> */data/g2
 mtron> *modern * *modern
@@ -983,7 +1004,7 @@ mtron> *g.sum() * *g.explain()>>format
     sum     rec{*}::T  rec::T                                                <j>  reducer   {*}    {1}    {1}   
     branch  rec{?}::T  #{*}::T    [cut(<//0?hop=0>,mult(*</data/g?hop=0>)),  <j>  standard  {?}    {*}    {*}   
                                    cut(<//1?hop=0>,mult(*</data/g?hop=0>))]                                     
-    sum     #{*}::T    rec::T                                                <j>  reducer   {*}    {1}    {1}   
+    sum     rec{*}::T  rec::T                                                <j>  reducer   {*}    {1}    {1}   
    
             ┌─►//0─{1}─{1}─┐
    {*}─{1}──┤              ├─►//local─{2}─{1}
@@ -1103,10 +1124,10 @@ mtron> */data/c.conv().to(</i/w1/>)
     vadas=>marko]
 mtron> */data/c.conv() * */i/w1.explain()>>format
 ==>"""
-    op      dom      rng      args                                                                      f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(<//0?hop=0>,*</data/c?hop=0>.conv?rec<=rec().mult(*</i/w1?hop=0>)),  <j>  standard  {?}    {*}    {*}   
-                               cut(<//1?hop=0>,*</data/c?hop=0>.conv?rec<=rec().mult(*</i/w1?hop=0>))]                                     
-    sum     #{*}::T  rec::T                                                                             <j>  reducer   {*}    {1}    {1}   
+    op      dom        rng      args                                                                      f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    #{*}::T  [cut(<//0?hop=0>,*</data/c?hop=0>.conv?rec<=rec().mult(*</i/w1?hop=0>)),  <j>  standard  {?}    {*}    {*}   
+                                 cut(<//1?hop=0>,*</data/c?hop=0>.conv?rec<=rec().mult(*</i/w1?hop=0>))]                                     
+    sum     rec{*}::T  rec::T                                                                             <j>  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}─{1}

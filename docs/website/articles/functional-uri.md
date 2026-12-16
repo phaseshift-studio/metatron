@@ -31,25 +31,25 @@ deductive processes. This article explores preliminary realizations of the entai
 ```mtron
 mtron> *uri?decq>>theory/+.-<[tid(),>>+]
 ==>[/m/theory/rig_theory,
-    {plus?uri{?}<=uri(uri{?}::T){<j>},mult?uri{?}<=uri(uri{**}::T){<j>},<noobj>,<>}]
+    {plus?uri{?}<=uri(uri{**}::T){<j>},mult?uri{?}<=uri(uri{**}::T){<j>},<noobj>,<>}]
 ==>[/m/theory/group_theory,
-    {plus?uri{?}<=uri(uri{?}::T){<j>},<noobj>,neg?uri<=uri(){<j>}}]
+    {plus?uri{?}<=uri(uri{**}::T){<j>},<noobj>,neg?uri<=uri(){<j>}}]
 ==>[/m/theory/monoid_theory,
-    {plus?uri{?}<=uri(uri{?}::T){<j>},<noobj>}]
+    {plus?uri{?}<=uri(uri{**}::T){<j>},<noobj>}]
 ==>[/m/theory/commutative_monoid_theory,
-    {plus?uri{?}<=uri(uri{?}::T){<j>},<noobj>}]
+    {plus?uri{?}<=uri(uri{**}::T){<j>},<noobj>}]
 ==>[/m/theory/monoid_theory,
     {mult?uri{?}<=uri(uri{**}::T){<j>},<>}]
 ==>[/m/theory/action_theory,
-    {select?uri<=uri(rec::T){<j>},select?uri{?}<=uri(lst::T){<j>},plus?uri{?}<=uri(uri{?}::T){<j>},plus?lst<=lst(lst{**}::T){<j>},<noobj>,[{*}id()]}]
+    {select?uri<=uri(rec::T){<j>},select?uri{?}<=uri(lst::T){<j>},plus?uri{?}<=uri(uri{**}::T){<j>},plus?lst<=lst(lst{**}::T){<j>},<noobj>,[{*}id()]}]
 ==>[/m/theory/rig_theory,
-    {plus?uri{?}<=uri(uri{?}::T){<j>},shuffle?uri{?}<=uri(uri{**}::T){<j>},<noobj>,<>}]
+    {plus?uri{?}<=uri(uri{**}::T){<j>},shuffle?uri{?}<=uri(uri{**}::T){<j>},<noobj>,<>}]
 ==>[/m/theory/commutative_monoid_theory,
     {shuffle?uri{?}<=uri(uri{**}::T){<j>},<>}]
 ==>[/m/theory/monoid_action_theory,
-    {rot?uri{?}<=uri(int::T){<j>},plus?uri{?}<=uri(uri{?}::T){<j>},<noobj>,id(),add_monoid}]
+    {rot?uri{?}<=uri(int::T){<j>},plus?uri{?}<=uri(uri{**}::T){<j>},<noobj>,id(),add_monoid}]
 ==>[/m/theory/monoid_action_theory,
-    {deriv?uri<=uri(lst[{*}uri{**}]::T){<j>},plus?uri{?}<=uri(uri{?}::T){<j>},<noobj>,id(),mul_monoid}]
+    {deriv?uri<=uri(lst[{*}uri{**}]::T){<j>},plus?uri{?}<=uri(uri{**}::T){<j>},<noobj>,id(),mul_monoid}]
 ==>[/m/theory/lattice_theory,
     {meet?uri{?}<=uri(uri{**}::T){<j>},join?uri{?}<=uri(uri{**}::T){<j>}}]
 ```
