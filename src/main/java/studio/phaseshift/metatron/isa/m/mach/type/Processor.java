@@ -20,9 +20,12 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ComputerPlan;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.GenericBinder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.RawComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.SingleComputer;
@@ -117,13 +120,15 @@ public interface Processor extends Component {
 
     class Helper {
 
-        private record PreparedArgument(Code code, ComputerPlan plan) {
+        private record PreparedArgument(Call call, ComputerPlan plan) {
             Obj apply(final Obj lhs) {
-                return this.plan == ComputerPlan.RAW ? RawComputer.apply(this.code, lhs) : SingleComputer.apply(this.code, lhs);
+                if (this.call instanceof Inst inst) return inst.apply(lhs);
+                final Code code = this.call.asCode();
+                return this.plan == ComputerPlan.RAW ? RawComputer.apply(code, lhs) : SingleComputer.apply(code, lhs);
             }
         }
 
-        private record ArgumentKey(Code code, fURI input) { }
+        private record ArgumentKey(Call call, fURI input, long isaVersion, long typeGeneration) { }
 
         private static final ScopedValue<Map<Machine, Map<ArgumentKey, Optional<PreparedArgument>>>> PREPARED_ARGUMENTS = ScopedValue.newInstance();
 
@@ -215,7 +220,7 @@ public interface Processor extends Component {
                         && code.tid().qMap().keySet().stream().allMatch(key -> DOM.equals(key) || RNG.equals(key))) {
                     final Machine machine = Machine.current();
                     final var arguments = PREPARED_ARGUMENTS.get().computeIfAbsent(machine, ignored -> new HashMap<>());
-                    final var key = new ArgumentKey(code, lhs.tid());
+                    final var key = new ArgumentKey(code, lhs.tid(), AbstractInstSet.isaVersion(), machine.memory().typeGraph().generation());
                     Optional<PreparedArgument> prepared = arguments.get(key);
                     if (null == prepared) {
                         arguments.put(key, Optional.empty());
@@ -226,6 +231,46 @@ public interface Processor extends Component {
                 }
             }
             return arg.apply(lhs);
+        }
+
+        /** Apply a member of an argument list whose body evaluates each member against its lhs. */
+        public static Obj applyArgumentElement(final Obj lhs, final Obj element) {
+            if (!PREPARED_ARGUMENTS.isBound() || !element.isObjInst() || element.asInst().hasf()
+                    || !element.asInst().args().isEmpty() || !element.tid().s().isOne()
+                    || !lhs.c().isOne() || !BASE_TYPES.contains(lhs.tid())
+                    || !(lhs.isMono() || lhs.isRel() && lhs.asRel().firstDirect().isMono()
+                            && lhs.asRel().secondDirect().isMono()))
+                return element.apply(lhs);
+
+            final Inst call = element.asInst();
+            final Machine machine = Machine.current();
+            final var arguments = PREPARED_ARGUMENTS.get().computeIfAbsent(machine, ignored -> new HashMap<>());
+            final var key = new ArgumentKey(call, lhs.tid(), AbstractInstSet.isaVersion(), machine.memory().typeGraph().generation());
+            Optional<PreparedArgument> prepared = arguments.get(key);
+            if (null == prepared) {
+                arguments.put(key, Optional.empty());
+                prepared = prepareArgumentElement(machine, lhs, call);
+                arguments.put(key, prepared);
+            }
+            return prepared.isPresent() ? prepared.get().apply(lhs) : call.apply(lhs);
+        }
+
+        private static Optional<PreparedArgument> prepareArgumentElement(final Machine machine, final Obj lhs, final Inst call) {
+            final var resolver = machine.compiler().process().resolver();
+            if (Typer.Helper.codeResolve() || resolver.selector().getClass() != SpecificitySelector.class
+                    || resolver.binder().getClass() != GenericBinder.class)
+                return Optional.empty();
+            // This cache is for nominal dispatch on a unit value. A refinement, a structural
+            // domain, or a call supplied by an input object still selects against the value.
+            final List<Inst> family = Machine.read(call.tid().basePath()).stream()
+                    .filter(Obj::isObjInst).map(Obj::asInst).toList();
+            if (family.isEmpty() || family.stream().anyMatch(candidate -> {
+                final Type dom = candidate.dom();
+                return !dom.isBaseType() || dom.isRootType() || dom.hasPredicate() || dom.hasConstructor()
+                        || dom.typeId().hasPoly();
+            })) return Optional.empty();
+            final Inst resolved = Selector.Helper.resolve(lhs, call);
+            return resolved.hasf() ? Optional.of(new PreparedArgument(resolved, ComputerPlan.SINGLE)) : Optional.empty();
         }
 
         private static Optional<PreparedArgument> prepareArgument(final Machine machine, final Code code, final Obj input) {

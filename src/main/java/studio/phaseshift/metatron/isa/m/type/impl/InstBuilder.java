@@ -121,6 +121,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     private fURI converse;
     private TriFunction<Triplet<Poly, Inst.f, Obj>, fURI, fURI, Inst> constructor;
     private boolean blocking = false;
+    private boolean appliesArgumentElements;
 
     private InstBuilder() {
     }
@@ -258,6 +259,12 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         return this.form(Inst.Form.typer);
     }
 
+    /** Declare that the body applies the elements of its single list argument to the lhs. */
+    public InstBuilder appliesArgumentElements() {
+        this.appliesArgumentElements = true;
+        return this;
+    }
+
     /**
      * Declare the instruction's CONVERSE (Marko, 2026-11-13): the relation it states, run backward -- its dom and rng
      * flipped, the same arguments. plus(2) backward is minus(2), out() backward is in(). A negative span runs it
@@ -316,11 +323,9 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         // the declared ARGUMENT types complete the contract (A x B -> C) in the tid's `args` component — a no-op
         // unless MInst.ARGS_IN_TID says a tid is where the contract is carried
         final fURI keyed = MInst.keyed(composed, this.args);
-        final Inst inst = null != this.constructor ?
-                this.constructor.apply(Triplet.with(this.args, Inst.f.of(this.body), null == this.seed ? noobj() : this.seed), keyed, null) :
-                null == this.seed ?
-                        MInst.instC(keyed, this.args, this.body) :
-                        MInst.instC(keyed, this.args, this.body, this.seed);
+        final Triplet<Poly, Inst.f, Obj> value = Triplet.with(this.args, Inst.f.of(this.body, this.appliesArgumentElements),
+                null == this.seed ? noobj() : this.seed);
+        final Inst inst = null == this.constructor ? new MInst(value, keyed, null) : this.constructor.apply(value, keyed, null);
         PendingWrites.write(inst.tid(), inst);
         final Rec doc = this.docRec(inst);
         if (!doc.isEmpty())

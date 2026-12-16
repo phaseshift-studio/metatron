@@ -65,6 +65,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
+import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
@@ -84,6 +85,54 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * stays the child's, and a write the parent makes after the push stays the parent's.
  */
 public class CompilerTest extends AbstractMetatronTest {
+
+    @Test
+    void testExecutableListSlotsKeepTheirBoundFunctions() {
+        final var compiler = Machine.current().compiler().process();
+        final Code parsed = Machine.parse("-<[dom(),rng()]").asCode();
+        final Code rewritten = compiler.rewriter().apply(parsed);
+        final Code compiled = compiler.typer().apply(compiler.resolver().apply(T(REL_TID), rewritten));
+        final Inst split = compiled.insts().getFirst();
+        assertEquals(List.of(true, true),
+                split.arg(0).lstValue().stream().map(slot -> slot.asCall().isResolved(true)).toList());
+        assertEquals(lst(jnt(2), jnt(3)), Machine.evaluate(ObjmtronSerializer.parse("(2=>3)"), compiled));
+    }
+
+    @Test
+    void testUnresolvedExecutableSlotStillUsesItsCurrentInput() {
+        final Obj slot = Machine.parse("dom()").asCall().insts().getFirst();
+        final Analyzer profile = new BasicAnalyzer();
+        final Obj first = ObjmtronSerializer.parse("(1=>2)");
+        final Obj second = ObjmtronSerializer.parse("(3=>4)");
+        final Obj record = ObjmtronSerializer.parse("[name=>5]");
+        final Obj recordAnswer = slot.apply(record);
+        final var selections = f("resolve/inst_resolve/count");
+        Processor.Helper.withPreparedArguments(() -> {
+            Obj firstAnswer;
+            Analyzer.PROFILE.set(profile);
+            try {
+                firstAnswer = Processor.Helper.applyArgumentElement(first, slot);
+            } finally {
+                Analyzer.PROFILE.remove();
+            }
+            assertEquals(jnt(1), firstAnswer);
+            final long afterFirst = profile.analysis().at(selections).intValue();
+            assertFalse(afterFirst == 0, "the first relation selects an instruction");
+
+            Obj secondAnswer;
+            Analyzer.PROFILE.set(profile);
+            try {
+                secondAnswer = Processor.Helper.applyArgumentElement(second, slot);
+            } finally {
+                Analyzer.PROFILE.remove();
+            }
+            assertEquals(jnt(3), secondAnswer);
+            assertEquals(afterFirst, profile.analysis().at(selections).intValue(),
+                    "a compatible relation reuses the selection");
+            assertEquals(recordAnswer, Processor.Helper.applyArgumentElement(record, slot));
+            return noobj();
+        });
+    }
 
     @ParameterizedTest
     @CsvSource(value = {

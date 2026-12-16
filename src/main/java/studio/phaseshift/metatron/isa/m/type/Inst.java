@@ -324,8 +324,10 @@ public interface Inst extends Call {
      */
     default boolean isResolved(final boolean nested) {
         final boolean resolved = this.hasf();
-        return !nested || !resolved || this.isBlocking() ? resolved :
-                this.<Inst>as().args().elements().allMatch(c -> c.isResolved(true));
+        if (!nested || !resolved || this.isBlocking()) return resolved;
+        return this.args().elements().allMatch(c -> c.isResolved(true))
+                && (!this.f().appliesArgumentElements() || !this.arg(0).isLst()
+                        || this.arg(0).lstValue().stream().allMatch(slot -> slot.isResolved(true)));
     }
 
     default boolean isBlocking() {
@@ -1720,10 +1722,17 @@ public interface Inst extends Call {
         public static f UNKNOWN = null;
         final Object func;
         private final boolean bi;
+        private final boolean appliesArgumentElements;
 
-        private f(final BiFunction<Obj, Inst, Obj> func) {
+        private f(final BiFunction<Obj, Inst, Obj> func, final boolean appliesArgumentElements) {
             this.bi = true;
             this.func = func;
+            this.appliesArgumentElements = appliesArgumentElements;
+        }
+
+        /** The body applies each element of its list argument to the same lhs. */
+        public boolean appliesArgumentElements() {
+            return this.appliesArgumentElements;
         }
 
         public boolean isLambda() {
@@ -1733,15 +1742,21 @@ public interface Inst extends Call {
         private f(final Function<Obj, Obj> func) {
             this.bi = false;
             this.func = func;
+            this.appliesArgumentElements = false;
         }
 
         private f(final String func) {
             this.bi = false;
             this.func = ObjmtronSerializer.parse(func);
+            this.appliesArgumentElements = false;
         }
 
         public static f of(final BiFunction<Obj, Inst, Obj> func) {
-            return null == func ? null : new f(func);
+            return of(func, false);
+        }
+
+        public static f of(final BiFunction<Obj, Inst, Obj> func, final boolean appliesArgumentElements) {
+            return null == func ? null : new f(func, appliesArgumentElements);
         }
 
         public static f of(final String func) {
@@ -1758,7 +1773,7 @@ public interface Inst extends Call {
 
         @Override
         public int hashCode() {
-            return Objects.hash(this.bi, this.func);
+            return this.appliesArgumentElements ? Objects.hash(this.bi, this.func, true) : Objects.hash(this.bi, this.func);
         }
 
         @Override

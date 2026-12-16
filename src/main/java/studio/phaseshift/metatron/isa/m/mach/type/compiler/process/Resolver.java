@@ -195,6 +195,27 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             return noobj();
         }
 
+        private static Inst prepareArgumentElements(final Inst inst, final Obj carrier, final boolean unseen) {
+            if (unseen || !inst.hasf() || !inst.f().appliesArgumentElements() || inst.isBlocking()
+                    || inst.isBatching() || !inst.tid().s().isOne()
+                    || Obj.Helper.specificTypeId(carrier).hasBranches() || !inst.arg(0).isLst())
+                return inst;
+            final Obj input;
+            if (carrier.c().isOne()) input = carrier;
+            else if (Inst.Helper.appliesPerObject(carrier, inst.dom())) input = carrier.c(cInt.ONE());
+            else return inst;
+            final Obj list = inst.arg(0);
+            final List<Obj> slots = list.lstValue();
+            final List<Obj> prepared = slots.stream().map(slot -> {
+                if (!slot.isObjCall() || slot.isResolved(true)) return slot;
+                final Obj resolved = slot.resolve(input);
+                return resolved.isObjCall() && resolved.isResolved(true) ? resolved : slot;
+            }).toList();
+            if (slots.equals(prepared)) return inst;
+            final Obj preparedList = list.jvm(prepared);
+            return inst.args(lst(preparedList));
+        }
+
         /**
          * Resolve a full instruction chain — threads the output type of each instruction as the
          * input type of the next via {@code Inst.resolve(Obj, Selector, Binder)}, selecting and
@@ -242,12 +263,13 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // (FiberedRec):
                     // left bound, one fiber's overload would be offered to every fiber. An unbound call stays for run
                     // time
-                    final Inst resolvedInst =
+                    final Inst liftedInst =
                             bound.hasf() ? FiberedRec.Helper.resolve(token.asType(), bound, inst) : bound;
+                    final Inst resolvedInst = prepareArgumentElements(liftedInst, token, unseen);
                     // A LIFT IS TYPED BY THE BUNDLE IT LIFTS ON (Marko, 2026-12-15): its instruction takes any obj, so
                     // the type it answers on this bundle's type is the compiler's alone, and the call after it resolves
                     // against that. A {?} answer drops its 0 wing for the next step as a filter's does
-                    final Type lifted = resolvedInst != bound && resolvedInst.hasf()
+                    final Type lifted = liftedInst != bound && liftedInst.hasf()
                             ? FiberedRec.Helper.range(token.asType(), inst) : null;
                     // After an unbound step a base-domain overload is a guess. A cast with no written domain must
                     // also wait: its generic fallback can hide the converter for the actual input, e.g. bytes to str.

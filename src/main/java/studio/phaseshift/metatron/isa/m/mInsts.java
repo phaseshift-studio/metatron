@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.BasicStatefulMonad;
@@ -2160,10 +2161,11 @@ public final class mInsts {
                         .dom(A, "the obj to split")
                         .rng(LST_TID, "the lst of split objs")
                         .argLst(LST_TYPE, "the list of instructions, each applied to the lhs")
+                        .appliesArgumentElements()
                         .body((lhs, inst) -> inst.arg(0)
                                 .jvm(inst.arg(0)
                                              .elements()
-                                             .map(e -> e.apply(lhs))
+                                             .map(e -> Processor.Helper.applyArgumentElement(lhs, e))
                                              .toList()))
                         .law(Law.pure)
                         .create(),

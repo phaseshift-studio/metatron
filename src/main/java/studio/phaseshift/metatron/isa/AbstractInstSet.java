@@ -95,7 +95,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      */
     private static final AtomicLong ISA_VERSION = new AtomicLong();
 
-    protected static long isaVersion() {
+    public static long isaVersion() {
         return ISA_VERSION.get();
     }
 
