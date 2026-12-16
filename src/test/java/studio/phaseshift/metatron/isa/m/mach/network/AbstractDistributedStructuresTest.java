@@ -656,9 +656,18 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * Give two prefixes a reference to the same stored subtree. Change a leaf at the shared target
      * and verify that both prefixes read the new value through their own paths.
      */
-    @Disabled("menu row L awaits test cases")
     @Test
     void test_L_shared_tail_dag() {
+        cluster.node(1).to(Machine.parse("[temp=>18]"), f("/data/new/station"));
+        Machine.evaluate("*<//0/data/new/station>.to(<//1/data/new/copy>)");
+        Machine.evaluate("/data/new -> [left=>!*<//0/data/new/station>,right=>!*<//0/data/new/station>]");
+        checkCodeParseApply(LOG, "*/data/new/left >> temp", "18");
+        checkCodeParseApply(LOG, "*/data/new/right >> temp", "18");
+
+        cluster.node(1).to(jnt(23), f("/data/new/station/temp"));
+        checkCodeParseApply(LOG, "*/data/new/left >> temp", "23");
+        checkCodeParseApply(LOG, "*/data/new/right >> temp", "23");
+        checkCodeParseApply(LOG, "*<//1/data/new/copy/temp>", "18");
     }
 
     /**
@@ -825,9 +834,14 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * Divide a single entry's multiplicity unevenly between two peers. Verify each local share
      * and that their sum restores the original entry with its full coefficient.
      */
-    @Disabled("menu row W awaits test cases")
     @Test
     void test_W_point_share_load_balancing() {
+        cluster.node(1).to(Machine.parse("[temp=>{2}18]"), f("/data/new/station"));
+        cluster.node(2).to(Machine.parse("[temp=>{3}18]"), f("/data/new/station"));
+        checkCodeParseApply(LOG, "from?hop=0(//0/data/new/station/temp)", "{2}18");
+        checkCodeParseApply(LOG, "from?hop=0(//1/data/new/station/temp)", "{3}18");
+        checkCodeParseApply(LOG, "*<//{0,1}/data/new/station/temp>", "{5}18");
+        checkCodeParseApply(LOG, "*<//{0,1}/data/new/station/temp>.sum()", "90");
     }
 
     /**
