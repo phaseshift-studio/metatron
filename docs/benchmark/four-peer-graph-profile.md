@@ -1,8 +1,10 @@
-# Four-peer graph workflow profile
+# Graph workflow profile on one and four nodes
 
 Measured December 16, 2026, on the first 1,000, 5,000, and 10,000 edges of the committed `bio-HS-CX.mtron` fixture. Each workflow placed the edges and answered outgoing and incoming neighbor lookups on the storage peers. **At 10,000 edges, querying took 97.1% and 97.5% of Java workflow time on the source and destination layouts. Placement took 76.3% and 76.8% of mtron time on the same layouts.**
 
-## Wall time by phase
+The [single-node baseline](#single-node-memspace-baseline) measures the same graph and lookups in one local memspace.
+
+## Four-peer wall time by phase
 
 Seconds per workflow on four peer JVMs. Each row includes one graph layout and both lookup directions. Each size used a fresh coordinator and peer cluster. Within a size, the source layout ran first, followed by the destination layout. Java ran before mtron for each layout. Values are one observation per row, rounded independently to milliseconds.
 
@@ -22,6 +24,68 @@ Seconds per workflow on four peer JVMs. Each row includes one graph layout and b
 | 10,000 | `rng().mod(4)` | mtron | 2.481 | 150.748 | 42.720 | 0.359 | 196.308 |
 
 For the source layout, mtron spent 147.0 s more in placement and saved 95.6 s in querying, for a net 52.7 s longer end to end. For the destination layout, mtron spent 148.3 s more in placement and saved 95.9 s in querying, for a net 54.2 s longer end to end.
+
+## Single-node memspace baseline
+
+One graph-processing JVM loaded the same 1k, 5k and 10k prefixes into one local `memspace::T`. Each address, `/local_graph/p0`, `/local_graph/p1`, and so on, held one page of `[source,target]` pairs. All edges had the same owner. Each implementation scanned the whole local branch twice, once for outgoing neighbors of vertex `0` and once for incoming neighbors of vertex `515`.
+
+| Edges | Pages | Workflow | Load (s) | Query (s) | Total (s) |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 1,000 | 1 | Java | 0.129 | 15.358 | 15.487 |
+| 1,000 | 1 | mtron | 1.150 | 12.433 | 13.583 |
+| 5,000 | 5 | Java | 0.402 | 70.709 | 71.111 |
+| 5,000 | 5 | mtron | 6.327 | 70.764 | 77.091 |
+| 10,000 | 10 | Java | 0.763 | 155.409 | 156.172 |
+| 10,000 | 10 | mtron | 11.884 | 140.734 | 152.618 |
+
+**Load** includes the local file reads, conversion from relations to endpoint pairs, and writes into the mounted memspace. Java uses the machine’s read/write API. mtron evaluates the following load expression for each page. Both implementations query through the local processor, using its Java fluent API or mtron source respectively. The query timer covers both scans and collection of their answers.
+
+```mtron
+from(<graphinput:p0.mtron>).-<[dom(),rng()].merge?hop=0([,]).to(</local_graph/p0>).count()
+from(</local_graph/+>)>-.is(rshift(0).eq(0)).rshift(1).merge?hop=0([,])
+from(</local_graph/+>)>-.is(rshift(1).eq(515)).rshift(0).merge?hop=0([,])
+```
+
+Each size ran on `ginger.local` in a fresh test JVM, with a page size of 1,024 and Java running first. Both implementations started with their own empty local store. Timings exclude preparing the native input pages, mounting the spaces, checking the complete stored edge multiset and both neighbor lists, and teardown. Each row is one wall-clock observation.
+
+- **Java at 10k.** One local scan per direction took 155.41 s for both directions combined. The four-peer query took 138.64–139.14 s across the two layouts.
+- **mtron at 10k.** One local scan per direction took 140.73 s for both directions combined. The four-peer query took 42.72–43.51 s across the two layouts.
+
+**How Java expresses the query.** The outgoing lookup uses the fluent metatron API. Its filter keeps pairs whose first endpoint is zero, then projects their second endpoint. The incoming lookup uses the same code with the endpoint indices reversed and vertex 515.
+
+```java
+Machine.evaluate(from_(f("/local_graph/+")).merge_()
+        .is_(rshift_(jnt(0)).eq_(jnt(0)))
+        .rshift_(jnt(1)).merge_(lst()));
+```
+
+Both interfaces feed metatron's compiler and processor. The Java baseline uses the default final gather. The mtron baseline sets `?hop=0` on that gather, as in the four-peer test. A separate 1k control used the default gather for both and ran the cases in mtron, Java, Java, mtron order within a fresh JVM. Each case loaded a fresh store and issued the same two scans.
+
+| Run order | Query form | Both lookups (s) |
+| ---: | --- | ---: |
+| 1 | mtron | 15.552 |
+| 2 | Java | 15.320 |
+| 3 | Java | 14.068 |
+| 4 | mtron | 13.971 |
+
+In this four-case control, the two Java observations averaged 14.69 s and the two mtron observations averaged 14.76 s. The first pair was slower than the second pair. Run order and warm-up are plausible contributors to the original 1k gap. These observations do not separate their effects or establish a language-level query-speed difference.
+
+To reproduce that control, change the CSV values in `LocalRelationLoadTest` to `{"mtron", "java", "java", "mtron"}` and remove `?hop=0` from the final mtron query gather only. The control is separate from the size series above.
+
+The four-peer Java harness queries each peer’s page sequentially. The four-peer mtron query fans out across the storage peers. The single-node baseline removes both owner selection and transport and scans one store, so the difference includes query scheduling and parallelism as well as network overhead.
+
+Run the baseline from the checkout root. Each build prints two `LOCAL_GRAPH` lines in its Surefire output file. [LocalRelationLoadTest](../../src/test/java/studio/phaseshift/metatron/isa/m/space/LocalRelationLoadTest.java)
+
+```bash
+set -e
+for edges in 1000 5000 10000; do
+    bin/metatron-remote status
+    bin/metatron-docker --harness codex --desc "Measure local memspace at $edges edges" \
+        build test -Dtest=LocalRelationLoadTest \
+        "-Dmetatron.graph.edges=$edges" -Dmetatron.graph.pageSize=1024
+    grep '^LOCAL_GRAPH ' .docker-target/surefire-reports/*LocalRelationLoadTest-output.txt
+done
+```
 
 ## What the compiler Analyzer recorded
 
