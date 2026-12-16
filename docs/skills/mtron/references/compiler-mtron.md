@@ -1,0 +1,215 @@
+---
+name: compiler
+description: |
+  The mtron reference for the machine's compiler at `~::compiler`. Inspect and configure its process and
+  structure stages, compare candidates with the decider, and read the analyzer's measurements.
+---
+
+# the compiler
+
+A machine holds its compiler at `~::compiler`. Apply it to a program's source to obtain `code::T`.
+The process compiler rewrites the program and resolves its instructions. A rewrite that needs to know
+where a read will run can ask the structure compiler to arrange the read, then ask the decider to
+choose among the programs that can perform it.
+
+```text
+~::compiler
+├── process     parser → rewriter → resolver → typer
+├── structure   partitioner → assigner → referencer → validator
+├── decider     decision report → decision with selection
+└── analyzer    measurements from the compiler
+```
+
+## configure a machine's compiler
+
+A `compiler::T` is a record. Each slot under `process` or `structure` holds the component the
+schedule invokes. Write to the slot to replace a stage, or write to a field on the component to
+change one setting. A pushed machine starts with a copy of its parent's compiler.
+
+Here the child frame changes `process/rewriter/max` from its default of two to three. The fixpoint
+rewriter counts a stable pass when the code's hash is the same before and after the pass. A changed
+pass leaves the remaining count alone.
+
+```mtron_pre
+push(~::compiler_example::)
+~::compiler/process/rewriter/max -> 3
+*~::compiler/process/rewriter/max
+pop()
+```
+
+## process — from source to code
+
+For source text, the first edge is `str::T` to `code::T`. The parser reads an obj, and the process
+compiler hands it to the rewriter as code. A lone instruction becomes one-instruction code. A
+literal starts a program with that value. An already parsed, non-string obj enters through the
+same stage and skips the text parse. Every subsequent edge carries `code::T`.
+
+$$
+\begin{array}{ccccccccc}
+ & \scriptstyle\mathtt{instset{>}{>}sugar}
+ & & \scriptstyle\mathtt{instset{>}{>}rewrite}
+ & & \scriptstyle\mathtt{instset{>}{>}inst}
+ & & \scriptstyle\mathtt{instset{>}{>}type} & \\
+ & \downarrow & & \downarrow & & \downarrow & & \downarrow & \\
+\mathtt{str} & \xrightarrow{\mathrm{parser}}
+ & \mathtt{code} & \xrightarrow{\mathrm{rewriter}}
+ & \mathtt{code} & \xrightarrow{\mathrm{resolver}}
+ & \mathtt{code} & \xrightarrow{\mathrm{typer}} & \mathtt{code}
+\end{array}
+$$
+
+Above each arrow is the part of the machine's instruction set that supplies the stage's vocabulary.
+The slots below belong to the compiler in the current frame.
+
+| Slot under `~::compiler/process` | Default | What it uses and what you can change |
+| --- | --- | --- |
+| `parser` | `mtron_parser::T` | Reads mtron syntax using the declared `sugar`. Replace the parser to read another syntax into the same code pipeline. |
+| `rewriter` | `fixpoint_rewriter::T` | Applies the visible `rewrite` rules in their declared order. Set `max` for the number of stable passes. |
+| `resolver` | `scoring_resolver::T` | For each instruction, the `selector` ranks matching `inst` declarations. The `binder` tries them in order against the incoming domain and arguments. The resolved range supplies the type for the next instruction. |
+| `typer` | `typer::T` | The default stage passes resolved code through. Its `check` record controls where evaluation enforces the declared types (`code_resolve`, `inst_dom`, `inst_rng`, `type_pred`, `obj_write`). Its `unfold` record bounds URI and list span expansion. |
+
+## structure — from a logical read to its placed parts
+
+The structure compiler takes one logical read URI. For an addressed sum, the rewrite gets it from
+`from(<address>)`. Follow the horizontal arrows to see which stage produces each record. The call
+frame, prefixes and storage route above the arrows supply information about that URI.
+
+$$
+\begin{array}{ccccccccc}
+ & \scriptstyle\text{call frame, prefixes}
+ & & \scriptstyle\mathtt{space{>}{>}route}
+ & & & & \\
+ & \downarrow & & \downarrow & & & & \\
+\mathtt{uri} & \xrightarrow{\mathrm{partitioner}}
+ & \underbrace{\mathtt{rec}}_{\text{partition}} & \xrightarrow{\mathrm{assigner}}
+ & \underbrace{\mathtt{rec}}_{\text{placement}} & \xrightarrow{\mathrm{referencer}}
+ & \underbrace{\mathtt{rec}}_{\text{arrangement}} & \xrightarrow{\mathrm{validator}} & \mathtt{bool}
+\end{array}
+$$
+
+| Slot under `~::compiler/structure` | Default | Input and result of `apply` |
+| --- | --- | --- |
+| `partitioner` | `address_partitioner::T` | **Read URI → partition record.** Resolves a relative, scheme-free argument name when its call-frame binding is a single literal auto-reference. Aligns scheme or host prefixes and returns the URI terms in read order in `parts` (a `/m/mach/struct/partition` list). A tagged projection stays together. |
+| `assigner` | `route_assigner::T` | **Partition → placement record.** Takes the terms from `parts`. An explicitly hosted term names its place. For a term needing placement, the serving space supplies its route. The output's `parts` is a `/m/mach/struct/placement` list of `place => target` URI relations. |
+| `referencer` | `address_referencer::T` | **Placement → arrangement record.** The default passes the placement through. The separate `from` operation derives an owner-local read address from a placed target. |
+| `validator` | `address_validator::T` | **Arrangement → boolean.** Checks that `parts` is a list of URI-to-URI relations. On `true` the *structure compiler* returns the arrangement produced by the referencer. On `false` it raises an invalid read arrangement error. |
+
+Other structure operations use the same components. `owners` groups the owner-local read URIs by
+place. On the assigner, `placer` places one term, and `placement` and `same_placement` describe
+and compare routes. The referencer exposes `from` and `to` for read and write references.
+For a write, `lower` takes a value and an optional destination. It uses the partitioner's
+`projection` to derive a key, the assigner's `router` to choose a target, and the referencer's
+`rewrite` to emit the write program in the result's `code` field. For a scan comparison, the
+validator's `sample` checks that the proposed layout preserves the supplied logical reads.
+
+## decider — from candidates to a selection
+
+The operation requesting a decision builds a `decision::T` report. It names the `reads`, the
+`workload`, the `objective` to minimize and the `candidates` it can offer. An active report also
+collects observations as compiler stages finish. The decider receives the report and returns a
+decision record. Read its `selection/choice` to find the winning key in `candidates` and its
+`selection/reason` to see why it won.
+
+$$
+\begin{array}{rcl}
+& \displaystyle\underbrace{
+  \underset{\substack{\text{source}\\\text{parsed obj}}}{\mathrm{parser}}
+  \longrightarrow
+  \underset{\substack{\text{rule, changed?}\\\text{inst counts, time}}}{\mathrm{rewriter}}
+  \longrightarrow
+  \underset{\substack{\text{code before/after}\\\text{inst counts}}}{\mathrm{resolver}}
+  \longrightarrow
+  \underset{\substack{\text{code in/out}\\\text{inst counts}}}{\mathrm{typer}}
+}_{\text{process observations}} & \\
+& \downarrow & \\
+\left.\substack{
+  \text{scan: reference, reads, layouts}\\
+  \text{sum: read, placement, fold law}\\
+  \text{dot: row and column reports}
+}\right\}\,\mathrm{candidates} &
+\xrightarrow{\qquad\quad\phantom{\mathrm{decider}}\quad\qquad}\boxed{\mathrm{report}}
+\xrightarrow{\qquad\quad\mathrm{decider}\quad\qquad} &
+\mathrm{selection}\,
+\left\{\substack{
+  \text{all: }\mathtt{choice},\,\mathtt{reason}\\
+  \text{scan: }\mathtt{partition},\,\mathtt{references}\\
+  \text{sum, dot: }\mathtt{mode},\,\mathtt{code},\,\mathtt{cost}\\
+  \text{sum: }\mathtt{lanes},\,\mathtt{remote\_lanes}\\
+  \text{dot: }\mathtt{place},\,\mathtt{references},\,\mathtt{partition}
+}\right.\\
+& \uparrow & \\
+& \displaystyle\overbrace{
+  \overset{\substack{\text{read terms, refs}\\\text{part count}}}{\mathrm{partitioner}}
+  \longrightarrow
+  \overset{\substack{\text{owners, targets}\\\text{owner count}}}{\mathrm{assigner}}
+  \longrightarrow
+  \overset{\substack{\text{arrangement}\\\text{owner/location refs}}}{\mathrm{referencer}}
+  \longrightarrow
+  \overset{\substack{\text{arrangement}\\\text{true or false}}}{\mathrm{validator}}
+}^{\text{structure observations}} &
+\end{array}
+$$
+
+### reading a stage observation
+
+Each entry in `observations` names the `branch`, `stage`, `source`, `result` and `data`.
+The list preserves completion order, including repeat visits. For the latest result for a
+particular stage and source, look under `process` or `structure` in the same report.
+
+- **Process.** The parser records the source and the obj it read. The rewriter, resolver and typer
+  record their input and output code. A call on either side contributes `data/input_insts` or
+  `data/output_insts`. Each fixpoint `pass` also records a list of rules with their `in` and `out`
+  instruction counts, `changed` flags and `time_ns`.
+- **Structure.** During a read arrangement, `source` identifies the logical read throughout.
+  `data/in` is the input to this particular stage. The partitioner records the terms, their
+  references and `part_count`. The assigner and referencer record the placed parts, the
+  `owner` and `location` references, and `owner_count`. The validator's `data/in` is the
+  arrangement it checked, and its `result` is the boolean it returned.
+
+### building candidates and reading the choice
+
+Each key in `candidates` names one alternative. Its record holds the program and the evidence
+for comparing it. The requesting operation determines which alternatives are admissible.
+
+| Workload | Who builds the candidates, and from what? | How the default decider chooses |
+| --- | --- | --- |
+| Scan | The structure compiler's `decide` takes a reference record, relative reads and named layouts mapping logical keys to stored subtrees. It builds one program per layout, counts distinct subtree fetches and checks the sampled walks against the reference. | Minimize `cost/per_operation/scan/requests` among layouts with successful fetches and matching walks. If none qualify, the report has no selected layout. |
+| Addressed sum | The `law_shard` rewrite offers the original read and sum as `local`. A storage route attesting complete copies can supply a single-owner plan per eligible remote replica. For partitioned data, the placed terms must form a complete cut across reachable owners. Combining partial sums across owners also requires the fold law. | Minimize `cost/latency_ns`, breaking ties by fewer `remote_lanes`. Without a local latency estimate, the default cost comparison keeps `local`. |
+| Packed vector dot | The vector instruction set's `decide` takes row and column partition reports. Their references and equal, nonzero item counts supply the local dot plan. If both operands are at the same reachable remote owner and both reports identify the dot operation, it also offers a plan there. | Minimize `cost/transferred_items`. The local plan fetches each remote operand. The owner plan returns one item. |
+
+For a **scan**, `selection` carries `choice`, `reason`, and the winning layout's `partition` and
+`references` when supplied. Its executable is in the named candidate's `code`. For **sum** and
+**dot**, the decider copies the chosen candidate's fields into `selection`, including `mode`,
+`code` and `cost`. A sum carries its `lanes` and `remote_lanes`, plus a `combiner` for multiple
+owners. A dot carries its `place`, operand `references` and `partition`.
+
+To change how candidates are compared, set `~::compiler/decider/policy`. The `distributed`
+policy chooses the first admissible owner plan for a sum or dot and falls back to local.
+Weighted history paths can price complete replicas for a sum. Clearing the policy with `noobj`
+restores selection by cost. To supply a different selection instruction, replace
+`~::compiler/decider/apply`.
+
+## analyzer — observing the compiler
+
+Read `*~::compiler/analyzer/analysis` for measurements accumulated across compilations, or
+`*~::compiler/analyzer/format` for their formatted table. For example, `process/rewrite/passes`
+counts rewrite passes and `structure/placement/owners` gives the owner count for the latest
+arrangement. Set the analyzer's `state` to `inactive` to pause collection or `active` to resume.
+To explain one choice, read that decision's `candidates` and `selection`.
+
+## worked example — an addressed sum
+
+When `law_shard` recognizes `from(<address>).sum()`, the decision happens *inside rewriting*.
+
+1. The rewrite offers the original program as `local`. When considering owner plans, it passes
+   `<address>` through the structure stages and uses the validated arrangement and the storage
+   route to establish which owners can serve the read.
+2. It adds the eligible owner plans to `candidates`, along with their lanes and estimated
+   costs. The decider sees the observations available at that point. With the default policy,
+   even an eligible remote plan needs a lower estimated latency to displace the local plan.
+3. The rewrite takes `code` from the candidate named by `selection/choice`. If a custom decider
+   returns an unknown choice, it keeps the local program. Rewriting continues, then the resolver
+   and typer receive the resulting code.
+
+See the [machine instruction set](mach-instset-mtron.md#compiler) for frame-local compiler settings and
+[distributed computing](distributed-computing-mtron.md) for the laws that permit a fold to run at its owners.
