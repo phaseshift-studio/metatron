@@ -51,8 +51,13 @@ const AUTO_AT_INST_TID = '/m/inst/auto_at';
 /* the four code presentations, richest first — the name toggle walks this
    cycle: full (D) → short names (C) → no vids (B) → bare (A) → full … */
 const FULL_FORM = Object.freeze({ short: false, query: true, vid: true });
-/* THE MACHINE'S PLAIN SPELLING, which its console measures a layout by (ObjmtronUISerializer.LAYOUT_WRITER): the full
-   form with a lambda's body left out, as ObjmtronSerializer.generateInstBody leaves it */
+/* THE MACHINE'S X-MTRON (ObjmtronSerializer.single()): the full form with a lambda's body left out
+   (generateInstBody), and a built obj written as its data (ObjSerializer.Helper.dataFields), the Java members that
+   travel in x-mtron+json left out. The page cannot ask a type for its constructor, so a rec of a type that is no base
+   type and holds such members stands for a built one */
+const PLAIN_FORM = Object.freeze({ short: false, query: true, vid: true, lambda: false, data: true });
+/* THE SPELLING THE MACHINE'S CONSOLE MEASURES A LAYOUT BY (ObjmtronUISerializer.LAYOUT_WRITER): the plain spelling
+   with every member of a built obj kept */
 const LAYOUT_FORM = Object.freeze({ short: false, query: true, vid: true, lambda: false });
 const FORMS = Object.freeze([
     FULL_FORM,
@@ -161,16 +166,20 @@ function writeStrBody(string) {
     return q + escaped(s, q) + q;
 }
 
-/* a forced real: integral values keep their `.0` */
-/* a double as Java's Double.toString writes it: the shortest digits that read back to it (JavaScript finds the same
-   ones), in decimal from 10^-3 to 10^7 and in computerized scientific notation outside it */
-function javaDouble(value) {
+/* A REAL AS JAVA'S Double.toString WRITES IT: the shortest digits that read back to it, at least two of them, the
+   closest such when one would do (Double.MIN_VALUE is 4.9E-324, where the shortest is 5e-324), in decimal from 10^-3
+   to 10^7 and in computerized scientific notation outside it; an integral real keeps its .0 */
+function real(n) {
+    const value = Number(n);
     if (Number.isNaN(value)) return 'NaN';
     if (value === Infinity) return 'Infinity';
     if (value === -Infinity) return '-Infinity';
     if (value === 0) return Object.is(value, -0) ? '-0.0' : '0.0';
     const magnitude = Math.abs(value);
-    const [mantissa, exponentText] = magnitude.toExponential().split('e');
+    const [shortest, shortestExponent] = magnitude.toExponential().split('e');
+    /* one digit would do: the closest decimal of two digits, its trailing zero dropped */
+    const [mantissa, exponentText] = shortest.length === 1
+        ? magnitude.toExponential(1).replace(/\.0e/, 'e').split('e') : [shortest, shortestExponent];
     const exponent = Number(exponentText);
     const digits = mantissa.replace('.', '');
     const sign = value < 0 ? '-' : '';
@@ -179,11 +188,6 @@ function javaDouble(value) {
         return sign + digits.slice(0, exponent + 1).padEnd(exponent + 1, '0') + '.' + (digits.slice(exponent + 1) || '0');
     }
     return sign + digits[0] + '.' + (digits.slice(1) || '0') + 'E' + exponent;
-}
-
-/* a real is written as the machine writes its double */
-function real(n) {
-    return javaDouble(Number(n));
 }
 
 /* AN INT IS ITS NUMBER, AND ITS DIGITS WHEN A NUMBER CANNOT HOLD THEM: past 2^53 a JavaScript number rounds, so the
@@ -340,9 +344,23 @@ function writeKey(key, spellings, form) {
     }
 }
 
+/* A MEMBER A CONSTRUCTOR DERIVES (ObjSerializer.Helper.isJava): an instruction that holds a lambda, in its body or in
+   an instruction or code among its arguments (Inst.containsJavaFunction), or a rec of only such */
+function isJava(obj) {
+    if (obj.isInst() && !obj.isNoObj()) {
+        const args = obj.args();
+        return obj.isLambda() || (args != null && args.isLst()
+            && args.js.some((arg) => (arg.isInst() || arg.isCode()) && arg.insts().some(isJava)));
+    }
+    return obj.isRec() && obj.js.size > 0 && [...obj.js.values()].every(isJava);
+}
+
 function writeRec(obj, form) {
+    form = form || FULL_FORM;
     let s = handleTID(obj, true);
-    const entries = [...obj.js.entries()];
+    /* a built obj is its data in the machine's x-mtron (PLAIN_FORM) */
+    const built = form.data && obj.tid != null && baseName(obj.tid) == null;
+    const entries = [...obj.js.entries()].filter(([, v]) => !(built && isJava(v)));
     if (entries.length === 0) s += '[=>]';
     else s += '[' + entries.map(([k, v]) => writeKey(k, obj.keySpellings, form) + '=>' + write(v, form)).join(',') + ']';
     return s + handleVID(obj);
@@ -383,7 +401,8 @@ function writeCode(obj, form) {
 function defaultRng(tid) { return !tid.hasRng() || tid.rng().equals(fURI.ALL.maybeSome()); }
 function defaultDom(tid) { return !tid.hasDom() || tid.dom().equals(fURI.ALL.maybe()); }
 
-function generateInstHead(inst, form) {
+/* the head; an instruction a type declares writes the dom it carries, default or not (generateInstHead's declaration) */
+function generateInstHead(inst, form, declaration) {
     form = form || FULL_FORM;
     let s = '';
     const tid = inst.tid;
@@ -395,7 +414,8 @@ function generateInstHead(inst, form) {
     if (!form.query) return s;
     let params = '';
     const rng = defaultRng(tid) ? '' : (tid.rng().isZero() ? '{0}' : (form.short ? tid.rng().name() : tid.rng().toString()));
-    const dom = defaultDom(tid) ? '' : (tid.dom().isZero() ? '{0}' : (form.short ? tid.dom().name() : tid.dom().toString()));
+    const dom = defaultDom(tid) && !(declaration && tid.hasDom()) ? ''
+        : (tid.dom().isZero() ? '{0}' : (form.short ? tid.dom().name() : tid.dom().toString()));
     if (rng !== '' || dom !== '') params += rng + '<=' + dom;
     for (const [k, v] of tid.qMap()) {
         if (k === 'rng' || k === 'dom') continue;
@@ -414,30 +434,53 @@ function renderInstArg(arg, form) {
     return write(arg, form);
 }
 
+/* THE TYPING A POINTER CARRIES A COEFFICIENT IN (ObjmtronSerializer.generateInstBody's *): *?{2}<={3}x, where *x
+   carries none */
+function fromTyping(tid) {
+    const rng = tid.rng().c();
+    const dom = tid.dom().c();
+    const typed = !rng.isOne() && !rng.equals(cInt.MAYBESOME());
+    let s = typed ? '?{' + rng.toString() + '}<=' : '';
+    if (!dom.isOne() && !dom.equals(cInt.MAYBE())) s += (typed ? '' : '?<=') + '{' + dom.toString() + '}';
+    return s;
+}
+
+/* the parenthesized arguments: a positional rel is wrapped, as Java's generateInstBody wraps it (bare, start(a=>b) reads
+   back as a named arg) */
+function instArguments(inst, form) {
+    const a = inst.args();
+    let body = '(';
+    if (a != null && a.isLst()) body += a.js.map((v) => v.isRel() ? '(' + write(v, form) + ')' : write(v, form)).join(',');
+    else if (a != null && a.isRec())
+        body += [...a.js.entries()].map(([k, v]) => writeKey(k, a.keySpellings, form) + '=>' + write(v, form)).join(',');
+    return body + ')';
+}
+
+/* AN INSTRUCTION A TYPE DECLARES (ObjmtronSerializer.writeTypeInstruction): its head and arguments, then its body, ? for
+   none and <j> for a lambda */
+function writeTypeInstruction(inst, form) {
+    const body = inst.f() == null ? '?' : inst.isLambda() ? '<j>' : renderInstArg(inst.f(), form);
+    return generateInstHead(inst, form, true) + instArguments(inst, form) + '{' + body + '}' + handleVID(inst, form);
+}
+
 function writeInst(inst, form) {
     form = form || FULL_FORM;
     const bp = inst.name() ? inst.name().toString() : '';
     /* A SUGAR IS ITS INSTRUCTION WITH NO COEFFICIENT (ObjmtronSerializer.generateInstBody): *a, !*a, !@a and !a have no
        place for a span or a point, so one that carries either is written canonically, {2}/m/inst/auto_from(a) */
     if (inst.tid != null && inst.tid.s().isOne() && inst.tid.p().isOne()) {
-        if (bp === FROM_INST_TID) return '*' + renderInstArg(inst.arg(0), form);
+        if (bp === FROM_INST_TID) return '*' + fromTyping(inst.tid) + renderInstArg(inst.arg(0), form);
         if (bp === AUTO_FROM_INST_TID) return '!*' + renderInstArg(inst.arg(0), form);
         if (bp === AUTO_AT_INST_TID && inst.arg(1).isNoObj()) return '!@' + renderInstArg(inst.arg(0), form);
         if (bp === AUTO_INST_TID) return '!' + renderInstArg(inst.arg(0), form);
     }
 
-    let body = '(';
-    const a = inst.args();
-    /* a positional rel is wrapped, as Java's generateInstBody wraps it: bare, start(a=>b) reads back as a named arg */
-    if (a != null && a.isLst()) body += a.js.map((v) => v.isRel() ? '(' + write(v, form) + ')' : write(v, form)).join(',');
-    else if (a != null && a.isRec())
-        body += [...a.js.entries()].map(([k, v]) => writeKey(k, a.keySpellings, form) + '=>' + write(v, form)).join(',');
-    body += ')';
+    let body = instArguments(inst, form);
     if (inst.f() != null && !(form.lambda === false && inst.isLambda())) body += '{' + write(inst.f(), form) + '}';
     return generateInstHead(inst, form) + body + handleVID(inst, form);
 }
 
-function writeType(type) {
+function writeType(type, form) {
     const name = type.tid;
     let s = '';
     /* a type is {span}type{point}, as Java writes one: the span is the prefix, a located name is bracketed with its
@@ -452,14 +495,18 @@ function writeType(type) {
     s += '::T';
     if (type.hasPredicate()) {
         if (type.isIsaPredicate()) {
-            s += '[?' + renderInstArg(type.isPredicateObj()) + ']';
+            s += '[?' + renderInstArg(type.isPredicateObj(), form) + ']';
         } else {
-            s += '[' + write(type.predicate()) + ']';
+            s += '[' + write(type.predicate(), form) + ']';
         }
     }
     if (type.hasConstructor()) {
         if (!type.hasPredicate()) s += '[]';
-        s += '[' + renderInstArg(type.ctor()) + ']';
+        s += '[' + renderInstArg(type.ctor(), form) + ']';
+    }
+    if (type.declaredInsts().length) {
+        if (!type.hasConstructor()) s += (type.hasPredicate() ? '' : '[]') + '[]';
+        s += '[' + type.declaredInsts().map((inst) => writeTypeInstruction(inst, form)).join(',') + ']';
     }
     if (type.hasVID()) {
         if (type.vid.basePath().toString() === 'type' && !type.vid.c().isOne())
@@ -474,7 +521,7 @@ function write(obj, form) {
     form = form || FULL_FORM;
     if (obj == null || obj.isNoObj()) return 'noobj';
     if (obj.isInst()) return writeInst(obj, form);
-    if (obj.isType()) return writeType(obj);
+    if (obj.isType()) return writeType(obj, form);
     if (obj.isCode()) return writeCode(obj, form);
     if (obj.isObjs()) return writeObjs(obj, form);
     if (obj.isRec()) return writeRec(obj, form);
@@ -979,7 +1026,23 @@ class Reader {
         if (this.peek() === '[') {
             this.i += 1;
             const content = this.predicateCode();
-            ctor = new Code(content, f('code'), null);
+            /* [] holds the place of no constructor before the type's instructions */
+            if (content.trim()) ctor = new Code(content, f('code'), null);
+        }
+        this.skip();
+        /* the instructions the type declares: name?rng<=dom(args){body}, {?} for none and {<j>} for a lambda */
+        const declared = [];
+        if (this.peek() === '[') {
+            this.i += 1;
+            this.skip();
+            while (this.peek() !== ']') {
+                declared.push(this.inst());
+                this.skip();
+                if (this.peek() === ',') this.i += 1;
+                else if (this.peek() !== ']') this.error('] expected after a type\'s instructions');
+                this.skip();
+            }
+            this.i += 1;
         }
         this.skip();
         let vid = null;
@@ -990,7 +1053,7 @@ class Reader {
             const c = this.coefficient();
             if (c != null && !c.isOne()) vid = f('type').c(c);
         }
-        return new Type([predicate, ctor], tid, vid);
+        return new Type([predicate, ctor, declared], tid, vid);
     }
 
     /* the raw text of a predicate/constructor bracket, up to its closing `]` */
@@ -1246,5 +1309,5 @@ function writeCodeForm(text, form) {
     return write(parse(String(text == null ? '' : text).trim()), form);
 }
 
-export { parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, javaDouble, int, intOf, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, LAYOUT_FORM, nextForm, generateInstHead, requiresQuoting, wrapUri, writeKey };
+export { parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, int, intOf, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, PLAIN_FORM, LAYOUT_FORM, nextForm, generateInstHead, fromTyping, requiresQuoting, wrapUri, writeKey };
 export default { parse, write, real, int, bytes };

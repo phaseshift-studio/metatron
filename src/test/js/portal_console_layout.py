@@ -8,19 +8,24 @@ import sys
 import tempfile
 import threading
 
-from machine_rows import laid_out, machine_json, names_json
+from machine_rows import laid_out, machine_json, names_json, rows
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 # Serve the real portal and exercise both mounts: the session's page mounts a card that takes the terminal, then
 # the machine changes the page (a session notification) and the replacement card must take the same terminal. The
 # console's banner is the header of the console the page's card names, and the remount is the page arriving, never an
 # edit made here: the page keeps its browser copy, so an edit would mark the bar. Then the person reads a page in that
-# console, and the console prints it laid out as the machine lays it out (pretty.csv). The verdict is the body's
-# data-console-layout.
+# console, and the console prints it laid out as the machine lays it out (pretty.csv), then asks the machine how many
+# names it has (an import registers names). The verdict is the body's data-console-layout.
 PAGE = ("portal_page::[title=>'home',layout=>[obj_card::[tid=>/m/sys/ui/console,vid=>/sys/console,view=>panel,"
         "span=>[col=>4,row=>2]]]]")
-MACHINE = "<script>const PAGE_JSON = %s; const PAGE_TEXT = %s; const NAMES_JSON = %s;</script>" % (
-    json.dumps(machine_json(PAGE)), json.dumps(laid_out(machine_json(PAGE))), json.dumps(names_json()))
+COUNT = dict((answer, expression) for expression, answer in rows("portal/names.csv"))["count"]
+COUNT_JSON = json.dumps({"_bid": "/m/int", "_tid": {"uri": "/m/int"},
+                         "_value": len(list(rows("lossless_json/redirect.csv")))})
+MACHINE = ("<script>const PAGE_JSON = %s; const PAGE_TEXT = %s; const NAMES_JSON = %s; const NAMES_COUNT = %s; "
+           "const COUNT_JSON = %s;</script>") % (
+    json.dumps(machine_json(PAGE)), json.dumps(laid_out(machine_json(PAGE))), json.dumps(names_json()),
+    json.dumps(COUNT), json.dumps(COUNT_JSON))
 FIXTURE = """<script>
 /* the browser's database as a memory store, answering on timers: the real IndexedDB answers on a thread that virtual
    time never waits for, so a write the bar's edit mark follows would never finish here */
@@ -41,7 +46,7 @@ Object.defineProperty(window, "indexedDB", {value: {open: () => answer({}, {
 })}});
 const page = (title) => "[title=>'" + title + "',layout=>[[tid=></m/sys/ui/console>,vid=></sys/console>,view=>panel]]]";
 const selector = "#page-loaded .obj-card #console-card";
-let terminal, firstCard;
+let terminal, firstCard, counted = false;
 const sdk = Promise.all([import("/js/sdk/obj_mtron_serializer.js"), import("/js/sdk/mtron-obj.js")]);
 const asJson = (text) => sdk.then(([{parse}, {toJSON}]) => JSON.stringify(toJSON(parse(text))));
 class FixtureSocket extends EventTarget {
@@ -83,6 +88,10 @@ class FixtureSocket extends EventTarget {
         if (text.endsWith("*</sys/console/header>")) return this.replyJson("'the console banner'");
         /* the machine's names, and its own json of a page */
         if (text === "*<::mem/redirect>") return this.reply(NAMES_JSON);
+        if (text === NAMES_COUNT) {
+            counted = true;
+            return this.reply(COUNT_JSON);
+        }
         if (text.endsWith("*</usr/marko/portal/page>")) return this.reply(PAGE_JSON);
         this.replyJson(text.includes("-<[page=>") ? "[page=>" + page("second") + ",card=>[=>]]" : "noobj");
     }
@@ -106,8 +115,9 @@ const recovered = new MutationObserver(() => {
         let looks = 0;
         const printed = () => {
             const shown = document.querySelector("#out").textContent;
-            if (shown.includes(PAGE_TEXT)) return verdict("ok");
-            if (++looks > 150) return verdict("the console printed the page as: " + shown.slice(-300));
+            if (shown.includes(PAGE_TEXT) && counted) return verdict("ok");
+            if (++looks > 150) return verdict(shown.includes(PAGE_TEXT) ? "the console never asked how many names there are"
+                : "the console printed the page as: " + shown.slice(-300));
             setTimeout(printed, 20);
         };
         printed();
@@ -146,4 +156,5 @@ if __name__ == "__main__":
             sys.exit("The console layout failed: " + (found[1].split('"', 1)[0] if len(found) > 1
                                                       else "the replacement console card did not recover the terminal"))
         print("The replacement console card hosts the original terminal, under the banner of the page's console, and "
-              "the remount is no edit; an answer prints laid out as the machine lays it out.")
+              "the remount is no edit; an answer prints laid out as the machine lays it out, and the console then "
+              "asks how many names the machine has.")

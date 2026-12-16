@@ -27,7 +27,8 @@ import { f } from '../sdk/furi.js';
 import { Rec, Uri, toJSON } from '../sdk/mtron-obj.js';
 import { parse, plain, write } from '../sdk/obj_mtron_serializer.js';
 import {
-    framed, readAsOn, readFreshOn, localRead, evalMtronOn, evalJsonOn, answerTextOn, readPrettyOn, namesOn, renamedOn
+    framed, readAsOn, readFreshOn, localRead, evalMtronOn, evalJsonOn, answerTextOn, readPrettyOn, namesOn, renamedOn,
+    NAMES as NAMES_ASKED, NAMES_COUNT
 } from '../app/readers.js';
 import { asLayout, pageSpelling } from '../app/page.js';
 import { authorityOf, cleanFrame, cleanName, resolveEndpoint } from '../app/instances.js';
@@ -77,8 +78,9 @@ class Wire extends EventTarget {
 const envelope = (bid, value) => ({_bid: bid, _tid: {uri: bid}, _value: value});
 const NAMES = '*<::mem/redirect>';
 
-/* what the machine writes: its json of an obj (rows.csv), its layout of one (pretty.csv), and its names (redirect.csv),
-   which a machine answers *<::mem/redirect> with: a rec, name => home */
+/* what the machine writes: its json of an obj (rows.csv) and its layout of one (pretty.csv); and a names table in the
+   shape *<::mem/redirect> answers (a rec, name => home), built here from the names the rows are written with
+   (redirect.csv, which LosslessJsonRowsTest holds to the machine's table) */
 const MACHINE = new Map(sharedRows('lossless_json/rows.csv'));
 const LAID_OUT = new Map(sharedRows('lossless_json/pretty.csv').map(([json, pretty]) => [json, pretty.replaceAll('\\n', '\n')]));
 const NAMES_JSON = JSON.stringify(toJSON(new Rec(new Map(sharedRows('lossless_json/redirect.csv')
@@ -161,6 +163,13 @@ test('portal readers — what a person reads is laid out in the page, as the mac
     assert.equal(await answerTextOn(instance, MACHINE.get(PAGE)), text, 'a console answer');
     assert.equal(await readPrettyOn(instance, '/usr/marko/portal/page'), text, 'an address read for a person');
     assert.equal(await answerTextOn(instance, 'refused: no route'), 'refused: no route', 'an answer that is no JSON, as it came');
+    assert.equal(await answerTextOn(instance, MACHINE.get('noobj')), 'noobj', 'noobj, whose json is null, is noobj');
+});
+
+test('portal readers — the page asks for the machine\'s names as the machine is held to answer them', () => {
+    const asked = new Map(sharedRows('portal/names.csv').map(([expression, answer]) => [answer, expression]));
+    assert.equal(NAMES_ASKED, asked.get('names'), 'the table');
+    assert.equal(NAMES_COUNT, asked.get('count'), 'how many names it holds');
 });
 
 test('portal readers — a names read that fails is not kept: the next one asks the machine again', async () => {
@@ -172,12 +181,24 @@ test('portal readers — a names read that fails is not kept: the next one asks 
     assert.equal(asked, 2, 'the names were asked for again');
 });
 
+test('portal readers — a names table the page cannot read is not kept either, and every read goes on', async () => {
+    const instance = machine({at: '::'});
+    let asked = 0;
+    /* a home the page's fURI refuses: fromJSON throws on it */
+    Wire.answer = (text) => text === NAMES
+        ? (++asked === 1 ? JSON.stringify(envelope('/m/rec', [[envelope('/m/uri', 'page'), envelope('/m/uri', '[[[')]])) : NAMES_JSON)
+        : MACHINE.get(PAGE);
+    assert.equal((await namesOn(instance))(f('/m/web/portal_page')).toString(), '/m/web/portal_page', 'no names: as it is');
+    assert.equal(await readPrettyOn(instance, '/usr/marko/portal/page', true), LAID_OUT.get(MACHINE.get(PAGE)), 'the read goes on, named');
+    assert.equal(asked, 2, 'the names were asked for again');
+});
+
 test('portal readers — after the console evaluates, the names are read again when the machine has more of them', async () => {
     const instance = machine({at: '::'});
     let count = sharedRows('lossless_json/redirect.csv').length;
     let reads = 0;
     Wire.answer = (text) => text === NAMES ? (reads++, NAMES_JSON)
-        : text === NAMES + '>-.count()' ? JSON.stringify(envelope('/m/int', count)) : MACHINE.get(PAGE);
+        : text === NAMES_COUNT ? JSON.stringify(envelope('/m/int', count)) : MACHINE.get(PAGE);
     await namesOn(instance);
     await renamedOn(instance);
     await namesOn(instance);

@@ -19,8 +19,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { f } from '../sdk/furi.js';
 import { PlatonicObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel, Fail, noobj, of } from '../sdk/mtron-obj.js';
-import { fromJSON, redirectOf, toJSON } from '../sdk/mtron-obj.js';
-import { parse, write, plain } from '../sdk/obj_mtron_serializer.js';
+import { Objs, fromJSON, redirectOf, toJSON } from '../sdk/mtron-obj.js';
+import { LAYOUT_FORM, PLAIN_FORM, parse, write, plain } from '../sdk/obj_mtron_serializer.js';
 import { sharedRows } from './shared_rows.js';
 
 function eq(actual, expected, label) { assert.equal(actual, expected, label); }
@@ -134,13 +134,50 @@ test('mtron-obj — the obj the machine writes as x-mtron+json is the obj the pa
     assert.ok(rows.length >= 100, 'the rows are there: ' + rows.length);
     for (const [spelling, json] of rows) {
         assert.equal(write(parse(spelling)), spelling, 'the page writes the obj as the machine spells it: ' + spelling);
-        assert.equal(write(fromJSON(JSON.parse(json), redirect)), spelling, 'and the obj its json is: ' + spelling);
+        assert.equal(write(fromJSON(JSON.parse(json), redirect), PLAIN_FORM), spelling,
+            'and the obj its json is, a built one as its data: ' + spelling);
+    }
+});
+
+test('mtron-obj — what the machine writes but does not read back, the page writes as the machine does', () => {
+    const redirect = machineNames();
+    for (const [spelling, json] of sharedRows('lossless_json/written.csv'))
+        assert.equal(write(fromJSON(JSON.parse(json), redirect), PLAIN_FORM), spelling, spelling);
+});
+
+test('mtron-obj — a lambda\'s body is left out of the plain spelling, and a built obj\'s Java members of the machine\'s x-mtron', () => {
+    const [, count] = sharedRows('lossless_json/evaluated.csv').find(([expression]) => expression === '*/m/inst/count');
+    const inst = fromJSON(JSON.parse(count));
+    eq(write(inst), '/m/inst/count?/m/int<=A{*}(){<j>}', 'the page\'s own text keeps the body it reads back');
+    eq(write(inst, PLAIN_FORM), '/m/inst/count?/m/int<=A{*}()', 'the machine\'s leaves it out');
+    const [, plus] = sharedRows('lossless_json/rows.csv').find(([spelling]) => spelling === '/m/inst/plus(1)');
+    const code = fromJSON({_bid: '/m/code', _tid: {uri: '/m/code'}, _value: [JSON.parse(count), JSON.parse(plus)]});
+    eq(write(code, LAYOUT_FORM), '/m/inst/count?/m/int<=A{*}()./m/inst/plus(1)', 'and so does a code holding one');
+    const [, handler] = sharedRows('lossless_json/rows.csv').find(([spelling]) => spelling.startsWith('ws_handler::'));
+    const built = fromJSON(JSON.parse(handler));
+    t(write(built, LAYOUT_FORM).includes(',status=>!λstatus?/m/bool<=(),'), 'the layout measures a built obj\'s members, bodies out');
+    t(!write(built, LAYOUT_FORM).includes('<j>'), 'with no body of any of them');
+});
+
+test('mtron-obj — a name with several homes is read as the one the machine reads it as', () => {
+    for (const [name, home, homes] of sharedRows('lossless_json/homes.csv')) {
+        const paths = homes.split(/\s+/).map((path) => new Uri(f(path), f('uri'), null));
+        const redirect = redirectOf(new Rec(new Map([[f(name), new Objs(paths, f('uri'), null)]]), f('rec'), null));
+        eq(String(redirect.big(f(name))), home, name);
+        eq(String(redirect(f(home))), name, home + ' is written by its name');
     }
 });
 
 test('mtron-obj — toJSON hands an obj to the page\'s own reader: what it writes reads back as the obj it was', () => {
     for (const [spelling] of sharedRows('lossless_json/rows.csv'))
         assert.equal(write(fromJSON(JSON.parse(JSON.stringify(toJSON(parse(spelling)))))), spelling, spelling);
+    const back = (spelling) => write(fromJSON(JSON.parse(JSON.stringify(toJSON(parse(spelling))))));
+    eq(back('[{?}tid=>uri::T]'), '[{?}tid=>uri::T]', 'an optional key keeps its coefficient');
+    eq(back('["it\'s"=>1]'), '["it\'s"=>1]', 'a str key stays a str');
+    eq(back('web_socket::T[][ctor?web_socket<=(rec::T){<j>}]'), 'web_socket::T[][ctor?web_socket<=(rec::T){<j>}]', 'a constructor');
+    const other = fromJSON({_bid: '/m/inst', _tid: {uri: 'render'}, _value: {args: {_bid: '/m/lst', _tid: {uri: '/m/lst'}, _value: []}, lambda: 'javascript'}});
+    t(other.isLambda() && other.lambda === 'javascript' && other.f() == null, 'a lambda of another language keeps its language and no body');
+    eq(JSON.stringify(toJSON(other)._value.lambda), '"javascript"', 'and is written back with it');
 });
 
 test('mtron-obj — the machine\'s names, both ways: a home to the name it is written by, a name to its home', () => {

@@ -130,7 +130,8 @@ class Fail extends PlatonicObj {
 
 /* Type — a type refines a base type (tid) under a name (vid). Its predicate and
    constructor travel as the pair (js = [predicate, constructor]), mirroring the
-   Java jvm() = Pair<Call predicate, Call constructor>. A predicate is either an
+   Java jvm() = Pair<Call predicate, Call constructor>, and the instructions it
+   declares (Java's Type.insts()) ride third. A predicate is either an
    isa(rec) instruction (the `[?rec]` sugar) or a raw predicate code; the accessors
    below let a caller read tid/pred/ctor directly instead of regexing strings. */
 class Type extends PlatonicObj {
@@ -139,6 +140,8 @@ class Type extends PlatonicObj {
     predicate() { return this.js[0]; }
     /* the constructor Call, or null */
     ctor() { return this.js[1]; }
+    /* the instructions the type declares (int::T[?>0][][step?int<=(){plus(1)}]) */
+    declaredInsts() { return this.js[2] || []; }
     hasPredicate() { return this.js[0] != null && !this.js[0].isNoObj(); }
     hasConstructor() { return this.js[1] != null && !this.js[1].isNoObj(); }
     /* an isa predicate is a single-instruction call whose operation is `isa` */
@@ -252,17 +255,20 @@ function idOf(parts, redirect, named) {
    function BasicMemory.redirect(id, false) is: a full path to the short name the machine writes it by, the base path
    looked up and the rest of the id (span, point, query, poly, dom, rng) carried over. An id no name covers is written
    as it is. Its big() is the other way, BasicMemory.redirect(id, true): a name to the home it stands for, as the
-   machine's console writes an address (a vid) in full; its count is how many names the table holds. */
+   machine's console writes an address (a vid) in full; its count is how many names the table holds. The table holds a
+   name's homes, not which of them the machine writes back by that name: a home it writes in full (stdin's
+   /sys/io/stdin) is named here as the table names it. */
 function redirectOf(table) {
+    const rows = table != null && table.isRec() ? [...table.js] : [];
     const small = new Map();
     const big = new Map();
-    if (table != null && table.isRec())
-        for (const [name, homes] of table.js)
-            for (const home of homes.stream())
-                if (home.isUri()) {
-                    small.set(home.js.basePath().toString(), String(name));
-                    big.set(String(name), home.js.basePath().toString());
-                }
+    for (const [name, homes] of rows) {
+        const paths = [...homes.stream()].filter((home) => home.isUri()).map((home) => home.js.basePath().toString());
+        paths.forEach((path) => small.set(path, String(name)));
+        /* a name read as a home (BasicMemory.redirect(id, true)): the one in the machine's primary vocabulary, else the
+           first, as the machine keeps a name's homes shortest first */
+        if (paths.length) big.set(String(name), paths.find((path) => path.startsWith(PRIMARY_VOCABULARY)) || paths[0]);
+    }
     const redirect = (id) => {
         if (!id.hasPoly() && id.isGeneric()) return id;
         const name = small.get(id.basePath().toString());
@@ -277,7 +283,7 @@ function redirectOf(table) {
         const home = big.get(id.basePath().toString());
         return home == null ? id : f(home).p(id.p()).q(id.qMap()).s(id.s());
     };
-    redirect.count = table != null && table.isRec() ? table.js.size : 0;
+    redirect.count = rows.length;
     return redirect;
 }
 
@@ -347,7 +353,9 @@ function fromJSON(json, redirect = (id) => id) {
             const parts = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
             const name = idOf(json._tid, redirect, true);
             const at = idOf(json._vid, redirect, true);
-            return new Type([decode(parts.pred), decode(parts.ctor)], name, at == null || String(at) === String(name) ? null : at);
+            const declared = Array.isArray(parts.inst) ? parts.inst.map(decode) : [];
+            return new Type([decode(parts.pred), decode(parts.ctor), declared], name,
+                at == null || String(at) === String(name) ? null : at);
         }
         case '/m/rel': return new Rel(items.map(decode), tid, vid);
         case '/m/objs': return new Objs(items.map(decode), tid, vid);
@@ -390,12 +398,8 @@ function toJSON(obj) {
         if (obj.vid != null) out._vid = id(obj.vid);
         return out;
     };
-    /* a key is a uri, or the str or number its spelling is ('k', 1) */
-    const key = (k) => {
-        const spelling = obj.keySpellings ? obj.keySpellings.get(k) : null;
-        return spelling != null && /^('|-?\d)/.test(spelling) ? toJSON(parse(spelling))
-            : {_bid: '/m/uri', _tid: {uri: '/m/uri'}, _value: String(k)};
-    };
+    /* a key is the scalar its spelling reads as ('k', 1, {?}tid), or the uri it is */
+    const key = (k) => toJSON(scalarOf(obj.keySpellings ? obj.keySpellings.get(k) : null) || new Uri(k, f('uri'), null));
     if (obj.isObjs()) return envelope('/m/objs', obj.js.map(toJSON));
     if (obj.isLst()) return envelope('/m/lst', obj.js.map(toJSON));
     if (obj.isRec()) return envelope('/m/rec', [...obj.js].map(([k, v]) => [key(k), toJSON(v)]));
@@ -425,9 +429,21 @@ function toJSON(obj) {
         const parts = {};
         if (obj.hasPredicate()) parts.pred = toJSON(obj.predicate());
         if (obj.hasConstructor()) parts.ctor = toJSON(obj.ctor());
+        if (obj.declaredInsts().length) parts.inst = obj.declaredInsts().map(toJSON);
         return envelope('/m/type', parts);
     }
     return envelope('/m/str', String(obj.js));
+}
+
+/* the scalar a key's spelling reads as, or null for a spelling that is none (ginger.local reads as code) */
+function scalarOf(spelling) {
+    if (spelling == null) return null;
+    try {
+        const read = parse(spelling);
+        return read.isUri() || read.isStr() || read.isInt() || read.isReal() || read.isBool() ? read : null;
+    } catch (ignored) {
+        return null;
+    }
 }
 
 /* the serializer lives beside this file; a placeholder keeps toString() honest */
@@ -447,9 +463,11 @@ const Obj = {
 
 /* base tids render bare (no `tid::` prefix, no clickable type) */
 const BASE_TID = new Set(['int', 'real', 'str', 'bool', 'bytes', 'uri', 'rec', 'lst', 'rel', 'fail', 'type', 'inst', 'code', 'objs']);
+/* the machine's primary vocabulary (BasicMemory.primary): a name with homes in it and elsewhere is read as its home there */
+const PRIMARY_VOCABULARY = '/m/';
 
 export {
     PlatonicObj, NoObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel,
-    Fail, Type, Inst, Code, Objs, noobj, of, fromJSON, toJSON, redirectOf, baseName, BASE_TID
+    Fail, Type, Inst, Code, Objs, noobj, of, fromJSON, toJSON, redirectOf, baseName
 };
 export default PlatonicObj;

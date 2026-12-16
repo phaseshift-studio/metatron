@@ -33,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -49,7 +50,10 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  *   itself (docs/website/js/sdk/obj_mtron_ui_serializer.js).</li>
  *   <li>evaluated.csv: an answer only an evaluation makes (an instruction's definition, whose Java body the json carries
  *   as its language alone): its json, and the text the console prints for it.</li>
- *   <li>redirect.csv: the machine's names the rows are written with (its ::mem/redirect), both ways.</li>
+ *   <li>written.csv: what the machine writes in x-mtron but does not read back as it, which the page writes as the
+ *   machine does.</li>
+ *   <li>redirect.csv: the machine's names the rows are written with (its ::mem/redirect), both ways; homes.csv: a
+ *   name with several homes, and the one it is read as.</li>
  * </ul>
  */
 public class LosslessJsonRowsTest extends AbstractMetatronTest {
@@ -78,6 +82,15 @@ public class LosslessJsonRowsTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
+    @CsvFileSource(resources = "/lossless_json/written.csv", delimiter = '%', quoteCharacter = '`', maxCharsPerColumn = 65536)
+    void testWhatTheMachineWritesButDoesNotReadBack(final String spelling, final String json) {
+        assertEquals(spelling.trim(), ObjmtronSerializer.single().write(ObjJSONSerializer.parse(json.trim())),
+                "the json read is written as the spelling");
+        assertNotEquals(json.trim(), ObjJSONSerializer.single().write(ObjmtronSerializer.parse(spelling.trim())).toString(),
+                "and the spelling does not read back as it: a row that does belongs in rows.csv");
+    }
+
+    @ParameterizedTest
     @CsvFileSource(resources = "/lossless_json/evaluated.csv", delimiter = '%', quoteCharacter = '`', maxCharsPerColumn = 65536)
     void testAnAnswerTravelsAndReadsAsTheConsolePrintsIt(final String expression, final String json, final String pretty) {
         final Obj answer = Machine.Helper.evalAt(Machine.current(), () -> Machine.parse(expression.trim()).apply(noobj()));
@@ -96,5 +109,15 @@ public class LosslessJsonRowsTest extends AbstractMetatronTest {
                 name.trim() + " is one of the names the machine writes " + path + " by: " + homes);
         assertEquals(f(name.trim()), Machine.current().memory().redirect(path, false),
                 "the name the machine writes " + path + " by");
+    }
+
+    @ParameterizedTest
+    @CsvFileSource(resources = "/lossless_json/homes.csv", delimiter = '%')
+    void testANameWithSeveralHomesIsReadAsOne(final String name, final String home, final String homes) {
+        assertEquals(List.of(homes.trim().split("\\s+")),
+                Machine.read(f("::mem/redirect")).asRec().at(uri(name.trim())).stream().map(Obj::uriValue).map(fURI::toString).toList(),
+                "the homes the machine's table holds for " + name.trim() + ", in its order");
+        assertEquals(f(home.trim()), Machine.current().memory().redirect(f(name.trim()), true),
+                "the home the machine reads " + name.trim() + " as");
     }
 }

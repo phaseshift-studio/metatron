@@ -101,13 +101,16 @@ The web portal (`boot/space/web/index.html`, the code under `docs/website/js`) i
   every test build. Every module under `app/` imports without a DOM (only `portal.js`, the entry, touches the page as
   it loads), so what a module computes is tested in node; `portal_app_test.js` is the app's own.
 - **Shared rows.** A `%`-delimited CSV under `src/test/resources/<area>/` is read by a Java `@CsvFileSource` test and
-  by the JS suite, so the two ports cannot drift: `furi/` for fURI, `portal/wire.csv` for the shapes the portal reads
-  (`PortalWireRowsTest` and `portal_app_test.js` both parse and write each row back to the same text), and
+  by the JS suite (`docs/website/js/test/shared_rows.js`), so the two ports cannot drift: `furi/` for fURI,
+  `portal/wire.csv` for the shapes the portal reads (`PortalWireRowsTest` and `portal_app_test.js` both parse and write
+  each row back to the same text), `portal/names.csv` for how the page asks for the machine's names, and
   `lossless_json/` for application/x-mtron+json: `LosslessJsonRowsTest` holds each row's x-mtron and json to what the
   machine writes, and `mtron_obj_test.js` builds from the json the obj the text parser builds from the x-mtron, naming
-  types through the machine's `::mem/redirect` rows (`redirect.csv`, held to the machine's table too). Its
-  `pretty.csv` is the text a person reads: the machine's `prettyPrint` of each json, which
-  `obj_mtron_ui_serializer_test.js` holds the page's own layout to.
+  types through the machine's `::mem/redirect` rows (`redirect.csv` and `homes.csv`, held to the machine's table too).
+  Its `pretty.csv` is the text a person reads: the machine's `prettyPrint` of each json, which
+  `obj_mtron_ui_serializer_test.js` holds the page's own layout to; `evaluated.csv` is the same for an answer only an
+  evaluation makes, laid out from the live obj; `written.csv` is what the machine writes in x-mtron but does not read
+  back. The browser checks' fake machines answer with these rows too (`src/test/js/machine_rows.py`).
 - **The machine.** `wsRouteLadderTest` drives the portal session over a socket, and runs
   `src/test/js/portal_session_peer.mjs`, which speaks the session protocol with the portal's own session code.
 - **A browser.** `bin/test/portal-browser` runs each `src/test/js/portal_*.py`: the real shell over a fake machine, in

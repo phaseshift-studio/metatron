@@ -5,7 +5,7 @@
 import { f } from '../sdk/furi.js';
 import { Session, codecUrl } from '../sdk/mtron-session.js';
 import { fromJSON, noobj, redirectOf } from '../sdk/mtron-obj.js';
-import { angleQuoted, deref, plain, write } from '../sdk/obj_mtron_serializer.js';
+import { PLAIN_FORM, angleQuoted, deref, plain, write } from '../sdk/obj_mtron_serializer.js';
 import { prettyPrint } from '../sdk/obj_mtron_ui_serializer.js';
 import { localBase } from './config.js';
 
@@ -39,14 +39,18 @@ export function framed(instance, expr) {
     return (instance.console ? instance.console.framePrefix() : "move(" + angleQuoted("::") + ")..") + String(expr);
 }
 
-const NAMES = deref("::mem/redirect");
+/* THE MACHINE'S NAMES AS THE PAGE ASKS FOR THEM (src/test/resources/portal/names.csv): the table, and how many names
+   it holds */
+export const NAMES = deref("::mem/redirect");
+export const NAMES_COUNT = NAMES + ">-.count()";
 
-/* an answer's text as the json it is, or null for a text that is no JSON (a refusal, a dropped socket's error) */
+/* an answer's text as the json it is, or undefined for a text that is no JSON (a refusal, a dropped socket's error):
+   JSON.parse never answers undefined, and null is the json of noobj */
 function jsonOf(text) {
     try {
         return JSON.parse(text);
     } catch (ignored) {
-        return null;
+        return undefined;
     }
 }
 
@@ -54,16 +58,17 @@ function jsonOf(text) {
    JSON the decoder cannot read throws, as a fault of the decoder does */
 function decoded(text, redirect) {
     const json = jsonOf(text);
-    return json == null ? noobj : fromJSON(json, redirect);
+    return json === undefined ? noobj : fromJSON(json, redirect);
 }
 
 /* THE MACHINE'S NAMES, read once per machine: its *<::mem/redirect> (name => home), as the function that names an id
-   the way the machine writes it (redirectOf). A read that fails is not kept, so the next one asks again; until a
-   machine answers, an id is written as it is */
+   the way the machine writes it (redirectOf). A read that fails, or a table the page cannot read, is not kept, so the
+   next one asks again; until then an id is written as it is */
 export function namesOn(instance) {
     if (!instance.names)
         instance.names = readerFor(instance.readers, instance.wsBase).session.request(NAMES)
-            .then((text) => redirectOf(decoded(text)), () => {
+            .then((text) => redirectOf(decoded(text)))
+            .catch(() => {
                 instance.names = null;
                 return (id) => id;
             });
@@ -71,11 +76,12 @@ export function namesOn(instance) {
 }
 
 /* AN IMPORT REGISTERS NAMES: after the console has evaluated, the machine is asked how many names it has, and the names
-   are read again when that count is not the one the page read */
+   are read again when that count is not the one the page read. A name pointed at another home, or a home added to a
+   name the page has, keeps the count: the page reads those on its next load */
 export async function renamedOn(instance) {
     if (!instance.names) return;
     const names = await instance.names;
-    const count = decoded(await readerFor(instance.readers, instance.wsBase).session.request(NAMES + ">-.count()"));
+    const count = decoded(await readerFor(instance.readers, instance.wsBase).session.request(NAMES_COUNT));
     if (count.isInt() && count.js !== names.count) instance.names = null;
 }
 
@@ -94,7 +100,7 @@ export function layOutOn(instance, obj) {
    socket's own error) is shown as it came */
 export function answerTextOn(instance, text) {
     const json = jsonOf(text);
-    if (json == null) return Promise.resolve(text);
+    if (json === undefined) return Promise.resolve(text);
     return namesOn(instance).then((redirect) => prettyPrint(fromJSON(json, redirect), redirect));
 }
 
@@ -163,13 +169,13 @@ export function evaluateDataOn(instance, expr) {
     return readerFor(instance.readers, instance.wsBase).session.request(framed(instance, expr));
 }
 
-/* evaluate one expression, answered as its x-mtron text — the obj the machine answered, spelled as the machine spells
-   it (rows.csv holds the page's writer to the machine's), units and vids kept, which the stats strip and the panels
-   parse. a BACKGROUND read passes its own pool: its queue is separate, so a
+/* evaluate one expression, answered as its x-mtron text — the obj the machine answered, spelled as the machine's x-mtron
+   spells it (PLAIN_FORM: a lambda's body and a built obj's Java members left out; rows.csv holds the page's writer to
+   the machine's), units and vids kept, which the stats strip and the panels parse. a BACKGROUND read passes its own pool: its queue is separate, so a
    panel's probes (several reads deep) never hold the page's polls behind them. A CALL THAT RUNS FOR MINUTES ASKS FOR
    ITS OWN WAIT — a chat answers when the model is done, and 0 means no timer at all; every other read keeps the 15 s
    ceiling. a machine that does not answer (a timeout, a dropped socket) answers "" at once, so one aborted sys_stat()
    never stalls the reads queued behind it. */
 export function evalMtronOn(instance, expr, pool, timeoutMs) {
-    return answerOn(instance, expr, pool, timeoutMs).then((obj) => write(obj)).catch(() => "");
+    return answerOn(instance, expr, pool, timeoutMs).then((obj) => write(obj, PLAIN_FORM)).catch(() => "");
 }

@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.web.type;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.schema.storage.ObjBSONSerializer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjHTMLSerializer;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjPlainTextSerializer;
@@ -35,6 +36,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 
 class MIMETest extends AbstractMetatronTest {
@@ -122,7 +124,9 @@ class MIMETest extends AbstractMetatronTest {
     void testJavaScriptIsTheSourceItself() {
         assertEquals(MIME.MIMEType.TEXT_JAVASCRIPT, MIME.MIMEType.of("text/javascript"));
         assertNull(MIME.MIMEType.of("application/x-mtron+js"), "the retired mime names nothing");
-        assertEquals(true, MIME.MIMEType.TEXT_JAVASCRIPT.isText(), "code travels as a text frame");
+        Machine.write(f("/usr/mime/code"), str("1.+2"));
+        assertEquals(str("1.+2"), Machine.read(f("/usr/mime/code?mimeq=text/javascript")),
+                "code is read at its address as a str of the source, which travels as a text frame");
         assertInstanceOf(ObjPlainTextSerializer.class, MIME.MIMEType.TEXT_JAVASCRIPT.serializer());
         assertEquals("1.+2", new String(MIME.MIMEType.TEXT_JAVASCRIPT.serializer()
                         .outputBytes(ObjmtronSerializer.parse("'1.+2'")).array(), StandardCharsets.UTF_8));

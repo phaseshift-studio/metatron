@@ -22,11 +22,16 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
@@ -50,5 +55,18 @@ public class PortalWireRowsTest extends AbstractMetatronTest {
         final String written = ObjmtronSerializer.single().write(obj);
         assertEquals(spelling.trim(), written, what);
         checkEquality(LOG, ObjmtronSerializer.parse(written), obj, true);
+    }
+
+    /**
+     * THE PAGE ASKS FOR THE MACHINE'S NAMES AS src/test/resources/portal/names.csv SPELLS IT (readers.js NAMES and
+     * NAMES_COUNT, held to the rows by portal_app_test.js): the table, and how many names it holds, which the page reads
+     * again after the console evaluates, to see an import's names.
+     */
+    @ParameterizedTest
+    @CsvFileSource(resources = "/portal/names.csv", delimiter = '%')
+    void testThePageAsksForTheMachinesNamesAsTheMachineAnswers(final String expression, final String answer) {
+        final Rec table = Machine.read(f("::mem/redirect")).asRec();
+        final Obj answered = Machine.Helper.evalAt(Machine.current(), () -> Machine.parse(expression.trim()).apply(noobj()));
+        assertEquals("names".equals(answer.trim()) ? table : jnt(table.jvm().size()), answered, expression.trim());
     }
 }

@@ -1,0 +1,7 @@
+# A NAME WITH SEVERAL HOMES: the name % the home the machine reads it as (BasicMemory.redirect(name, true)) % its
+# homes, in the order *<::mem/redirect> answers them (shortest first). Written from the machine's table.
+#   Java: LosslessJsonRowsTest holds each row to the machine's table and to redirect(name, true)
+#   JS:   mtron_obj_test.js reads the name through redirectOf(table).big, as the page's layout writes a vid
+discovery % /m/web/discovery % /m/web/discovery /m/mach/component/network/discovery
+stdin % /m/sys/inst/stdin % /sys/io/stdin /m/sys/inst/stdin
+stdout % /m/sys/inst/stdout % /sys/io/stdout /m/sys/inst/stdout

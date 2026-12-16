@@ -23,7 +23,7 @@ import { readdirSync } from 'node:fs';
 import { f } from '../sdk/furi.js';
 import { Rec, Uri, fromJSON, redirectOf } from '../sdk/mtron-obj.js';
 import { LANGUAGES, prettyPrint } from '../sdk/obj_mtron_ui_serializer.js';
-import { javaDouble } from '../sdk/obj_mtron_serializer.js';
+import { real } from '../sdk/obj_mtron_serializer.js';
 import { sharedRows } from './shared_rows.js';
 
 /* the machine's names the rows are written with (redirect.csv), as the portal builds them from its *<::mem/redirect> */
@@ -57,6 +57,6 @@ test('obj ui serializer — a str in a language the machine has a grammar for (c
 test('obj ui serializer — a double is written as Java writes it', () => {
     for (const [value, text] of [[5, '5.0'], [-3.25, '-3.25'], [100, '100.0'], [0.001, '0.001'], [0.0001, '1.0E-4'],
         [12345678.9, '1.23456789E7'], [1e21, '1.0E21'], [2.5e-9, '2.5E-9'], [0, '0.0'], [-0, '-0.0'], [NaN, 'NaN'],
-        [Infinity, 'Infinity'], [-Infinity, '-Infinity']])
-        assert.equal(javaDouble(value), text, String(value));
+        [Infinity, 'Infinity'], [-Infinity, '-Infinity'], [Number.MIN_VALUE, '4.9E-324'], [0.3, '0.3'], [3e-5, '3.0E-5']])
+        assert.equal(real(value), text, String(value));
 });
