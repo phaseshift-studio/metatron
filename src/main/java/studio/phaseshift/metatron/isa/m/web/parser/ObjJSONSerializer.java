@@ -533,9 +533,12 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
             return parts;
         }
         if (obj.isRel()) {
+            // THE ENDS AS STORED, as x-mtron writes them: first()/second() carry the rel's point onto them, which the
+            // _tid already keeps, so read through them a pointed rel's point was written twice ({2}(io=>europa) read
+            // back as {2}({2}io=>{2}europa))
             final JsonArray pair = new JsonArray();
-            pair.add(this.node(obj.<Rel>as().first()));
-            pair.add(this.node(obj.<Rel>as().second()));
+            pair.add(this.node(obj.<Rel>as().jvm().get0()));
+            pair.add(this.node(obj.<Rel>as().jvm().get1()));
             return pair;
         }
         if (obj.isObjs() || obj.isLst()) {
