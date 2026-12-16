@@ -255,9 +255,8 @@ function idOf(parts, redirect, named) {
    function BasicMemory.redirect(id, false) is: a full path to the short name the machine writes it by, the base path
    looked up and the rest of the id (span, point, query, poly, dom, rng) carried over. An id no name covers is written
    as it is. Its big() is the other way, BasicMemory.redirect(id, true): a name to the home it stands for, as the
-   machine's console writes an address (a vid) in full; its count is how many names the table holds. The table holds a
-   name's homes, not which of them the machine writes back by that name: a home it writes in full (stdin's
-   /sys/io/stdin) is named here as the table names it. */
+   machine's console writes an address (a vid) in full. The table holds a name's homes, not which of them the machine
+   writes back by that name: a home it writes in full (stdin's /sys/io/stdin) is named here as the table names it. */
 function redirectOf(table) {
     const rows = table != null && table.isRec() ? [...table.js] : [];
     const small = new Map();
@@ -283,7 +282,6 @@ function redirectOf(table) {
         const home = big.get(id.basePath().toString());
         return home == null ? id : f(home).p(id.p()).q(id.qMap()).s(id.s());
     };
-    redirect.count = rows.length;
     return redirect;
 }
 

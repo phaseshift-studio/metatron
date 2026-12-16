@@ -28,7 +28,7 @@ import { Rec, Uri, toJSON } from '../sdk/mtron-obj.js';
 import { parse, plain, write } from '../sdk/obj_mtron_serializer.js';
 import {
     framed, readAsOn, readFreshOn, localRead, evalMtronOn, evalJsonOn, answerTextOn, readPrettyOn, namesOn, renamedOn,
-    NAMES as NAMES_ASKED, NAMES_COUNT
+    NAMES as NAMES_ASKED, NAMES_VERSION
 } from '../app/readers.js';
 import { asLayout, pageSpelling } from '../app/page.js';
 import { authorityOf, cleanFrame, cleanName, resolveEndpoint } from '../app/instances.js';
@@ -91,8 +91,9 @@ function machine(frame) {
     Wire.dialed = [];
     Wire.sent = [];
     Wire.hangUp = false;
-    /* the names read once per machine are none; every other frame is answered with its length, as a str */
-    Wire.answer = (text) => JSON.stringify(text === NAMES ? null : envelope('/m/str', String(text.length)));
+    /* the names read once per machine are none, at no version; every other frame is answered with its length, as a
+       str */
+    Wire.answer = (text) => JSON.stringify(text === NAMES || text === NAMES_VERSION ? null : envelope('/m/str', String(text.length)));
     globalThis.WebSocket = Wire;
     return {
         wsBase: 'ws://ginger.local:8555/mtron',
@@ -111,10 +112,10 @@ test('portal readers — a read is cached per place: the same address at another
     const instance = machine(frame);
     await readAsOn(instance, 'application/json', '~::net');
     await readAsOn(instance, 'application/json', '~::net');
-    assert.deepEqual(Wire.sent, [NAMES, 'move(<::>)..*<~::net>'], 'the machine\'s names, then one read at the root');
+    assert.deepEqual(Wire.sent, [NAMES_VERSION, NAMES, 'move(<::>)..*<~::net>'], 'the machine\'s names, then one read at the root');
     frame.at = '::a::';
     await readAsOn(instance, 'application/json', '~::net');
-    assert.deepEqual(Wire.sent, [NAMES, 'move(<::>)..*<~::net>', 'move(<::a::>)..*<~::net>'], 'and one more where the tab moved to');
+    assert.deepEqual(Wire.sent, [NAMES_VERSION, NAMES, 'move(<::>)..*<~::net>', 'move(<::a::>)..*<~::net>'], 'and one more where the tab moved to');
     assert.equal(Wire.dialed.length, 1, 'over one session: x-mtron+json is the one format');
     assert.match(Wire.dialed[0].url, /out=application\/x-mtron\+json/);
 });
@@ -128,7 +129,7 @@ test('portal readers — a fresh read and the roster are never answered from the
     const text = await readFreshOn(instance, 'application/x-mtron-ui', '/portal/session/ab12c/page');
     await readFreshOn(instance, 'application/x-mtron-ui', '/portal/session/ab12c/page');
     assert.equal(text, rendered, 'the text the machine rendered, read from the bytes it sent');
-    assert.deepEqual(Wire.sent.slice(1), Array(2).fill('move(<::>)..*</portal/session/ab12c/page?mimeq=application/x-mtron-ui>'),
+    assert.deepEqual(Wire.sent.slice(2), Array(2).fill('move(<::>)..*</portal/session/ab12c/page?mimeq=application/x-mtron-ui>'),
         'the session\'s page is read each time it is shown, in the format asked for at its address');
     Wire.sent = [];
     await localRead('application/json', '::net/roster');
@@ -141,7 +142,7 @@ test('portal readers — an evaluation the machine never answers comes back empt
     const instance = machine({at: '::'});
     Wire.hangUp = true;
     assert.equal(await evalMtronOn(instance, 'sys_stat()'), '');
-    assert.deepEqual(Wire.sent, [NAMES, 'move(<::>)..sys_stat()'], 'the evaluation was framed like every read');
+    assert.deepEqual(Wire.sent, [NAMES_VERSION, 'move(<::>)..sys_stat()'], 'the evaluation was framed like every read');
 });
 
 test('portal readers — an answer is the machine\'s obj, named as the machine names it, in the shape each reader asks for', async () => {
@@ -169,7 +170,7 @@ test('portal readers — what a person reads is laid out in the page, as the mac
 test('portal readers — the page asks for the machine\'s names as the machine is held to answer them', () => {
     const asked = new Map(sharedRows('portal/names.csv').map(([expression, answer]) => [answer, expression]));
     assert.equal(NAMES_ASKED, asked.get('names'), 'the table');
-    assert.equal(NAMES_COUNT, asked.get('count'), 'how many names it holds');
+    assert.equal(NAMES_VERSION, asked.get('version'), 'its version, which every write to the table moves');
 });
 
 test('portal readers — a names read that fails is not kept: the next one asks the machine again', async () => {
@@ -193,20 +194,35 @@ test('portal readers — a names table the page cannot read is not kept either, 
     assert.equal(asked, 2, 'the names were asked for again');
 });
 
-test('portal readers — after the console evaluates, the names are read again when the machine has more of them', async () => {
+test('portal readers — after the console evaluates, the names are read again when their version moved', async () => {
     const instance = machine({at: '::'});
-    let count = sharedRows('lossless_json/redirect.csv').length;
+    let version = 412;
     let reads = 0;
     Wire.answer = (text) => text === NAMES ? (reads++, NAMES_JSON)
-        : text === NAMES_COUNT ? JSON.stringify(envelope('/m/int', count)) : MACHINE.get(PAGE);
+        : text === NAMES_VERSION ? JSON.stringify(envelope('/m/int', version)) : MACHINE.get(PAGE);
     await namesOn(instance);
     await renamedOn(instance);
     await namesOn(instance);
-    assert.equal(reads, 1, 'the same count: the names the page has are kept');
-    count += 1;
+    assert.equal(reads, 1, 'the same version: the names the page has are kept');
+    version += 1;
     await renamedOn(instance);
     await namesOn(instance);
-    assert.equal(reads, 2, 'an import registered a name: they are read again');
+    assert.equal(reads, 2, 'a name re-pointed, the table as many names as it was: they are read again');
+});
+
+test('portal readers — a name written while the names are read is not lost: the version is asked before the table', async () => {
+    const instance = machine({at: '::'});
+    let version = 412;
+    let reads = 0;
+    /* a write lands as the table is first read: the table holds it, the version asked before it does not */
+    Wire.answer = (text) => text === NAMES ? (reads++ === 0 && version++, NAMES_JSON)
+        : text === NAMES_VERSION ? JSON.stringify(envelope('/m/int', version)) : MACHINE.get(PAGE);
+    await namesOn(instance);
+    await renamedOn(instance);
+    await namesOn(instance);
+    await renamedOn(instance);
+    await namesOn(instance);
+    assert.equal(reads, 2, 'read again once, at the version it was read at, and kept');
 });
 
 test('portal page — the shipped general page comes back through the save path as it was written', () => {

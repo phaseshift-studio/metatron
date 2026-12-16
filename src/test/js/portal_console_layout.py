@@ -15,17 +15,16 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 # the machine changes the page (a session notification) and the replacement card must take the same terminal. The
 # console's banner is the header of the console the page's card names, and the remount is the page arriving, never an
 # edit made here: the page keeps its browser copy, so an edit would mark the bar. Then the person reads a page in that
-# console, and the console prints it laid out as the machine lays it out (pretty.csv), then asks the machine how many
-# names it has (an import registers names). The verdict is the body's data-console-layout.
+# console, and the console prints it laid out as the machine lays it out (pretty.csv), then asks the machine the version
+# of its names again (an import registers names). The verdict is the body's data-console-layout.
 PAGE = ("portal_page::[title=>'home',layout=>[obj_card::[tid=>/m/sys/ui/console,vid=>/sys/console,view=>panel,"
         "span=>[col=>4,row=>2]]]]")
-COUNT = dict((answer, expression) for expression, answer in rows("portal/names.csv"))["count"]
-COUNT_JSON = json.dumps({"_bid": "/m/int", "_tid": {"uri": "/m/int"},
-                         "_value": len(list(rows("lossless_json/redirect.csv")))})
-MACHINE = ("<script>const PAGE_JSON = %s; const PAGE_TEXT = %s; const NAMES_JSON = %s; const NAMES_COUNT = %s; "
-           "const COUNT_JSON = %s;</script>") % (
+VERSION = dict((answer, expression) for expression, answer in rows("portal/names.csv"))["version"]
+VERSION_JSON = json.dumps({"_bid": "/m/int", "_tid": {"uri": "/m/int"}, "_value": 412})
+MACHINE = ("<script>const PAGE_JSON = %s; const PAGE_TEXT = %s; const NAMES_JSON = %s; const NAMES_VERSION = %s; "
+           "const VERSION_JSON = %s;</script>") % (
     json.dumps(machine_json(PAGE)), json.dumps(laid_out(machine_json(PAGE))), json.dumps(names_json()),
-    json.dumps(COUNT), json.dumps(COUNT_JSON))
+    json.dumps(VERSION), json.dumps(VERSION_JSON))
 FIXTURE = """<script>
 /* the browser's database as a memory store, answering on timers: the real IndexedDB answers on a thread that virtual
    time never waits for, so a write the bar's edit mark follows would never finish here */
@@ -46,7 +45,7 @@ Object.defineProperty(window, "indexedDB", {value: {open: () => answer({}, {
 })}});
 const page = (title) => "[title=>'" + title + "',layout=>[[tid=></m/sys/ui/console>,vid=></sys/console>,view=>panel]]]";
 const selector = "#page-loaded .obj-card #console-card";
-let terminal, firstCard, counted = false;
+let terminal, firstCard, named = false, versioned = false;
 const sdk = Promise.all([import("/js/sdk/obj_mtron_serializer.js"), import("/js/sdk/mtron-obj.js")]);
 const asJson = (text) => sdk.then(([{parse}, {toJSON}]) => JSON.stringify(toJSON(parse(text))));
 class FixtureSocket extends EventTarget {
@@ -86,11 +85,15 @@ class FixtureSocket extends EventTarget {
             return;
         }
         if (text.endsWith("*</sys/console/header>")) return this.replyJson("'the console banner'");
-        /* the machine's names, and its own json of a page */
-        if (text === "*<::mem/redirect>") return this.reply(NAMES_JSON);
-        if (text === NAMES_COUNT) {
-            counted = true;
-            return this.reply(COUNT_JSON);
+        /* the machine's names, its version (asked before the names, so a version asked after them is the console's
+           question), and its own json of a page */
+        if (text === "*<::mem/redirect>") {
+            named = true;
+            return this.reply(NAMES_JSON);
+        }
+        if (text === NAMES_VERSION) {
+            versioned = named;
+            return this.reply(VERSION_JSON);
         }
         if (text.endsWith("*</usr/marko/portal/page>")) return this.reply(PAGE_JSON);
         this.replyJson(text.includes("-<[page=>") ? "[page=>" + page("second") + ",card=>[=>]]" : "noobj");
@@ -115,8 +118,8 @@ const recovered = new MutationObserver(() => {
         let looks = 0;
         const printed = () => {
             const shown = document.querySelector("#out").textContent;
-            if (shown.includes(PAGE_TEXT) && counted) return verdict("ok");
-            if (++looks > 150) return verdict(shown.includes(PAGE_TEXT) ? "the console never asked how many names there are"
+            if (shown.includes(PAGE_TEXT) && versioned) return verdict("ok");
+            if (++looks > 150) return verdict(shown.includes(PAGE_TEXT) ? "the console never asked the version of the names"
                 : "the console printed the page as: " + shown.slice(-300));
             setTimeout(printed, 20);
         };
@@ -157,4 +160,4 @@ if __name__ == "__main__":
                                                       else "the replacement console card did not recover the terminal"))
         print("The replacement console card hosts the original terminal, under the banner of the page's console, and "
               "the remount is no edit; an answer prints laid out as the machine lays it out, and the console then "
-              "asks how many names the machine has.")
+              "asks the version of the machine's names.")

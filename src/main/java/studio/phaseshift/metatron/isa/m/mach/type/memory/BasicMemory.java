@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.TypeGraph;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
@@ -39,11 +40,13 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiFunction;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MEMORY_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -96,7 +99,8 @@ public class BasicMemory extends Component.Base implements Memory {
 
     /**
      * THE TABLE'S VERSION, bumped by every registration: the projection rebuilds when it changes and does nothing on a
-     * read that would see the same rows.
+     * read that would see the same rows. The language reads it at {@code <location>mem/redirect_version}, so a reader
+     * holding a copy of the table (the portal's names) knows when the copy is stale.
      */
     private final AtomicLong redirectVersion = new AtomicLong();
 
@@ -205,7 +209,23 @@ public class BasicMemory extends Component.Base implements Memory {
         // so reading ::mem/redirect is what mints the index -- cold, and only then.
         if (key.equals(uri(REDIRECT)))
             return (OBJ) this.index();
+        // ... AND SO DOES ITS VERSION: a name re-pointed, or given a second home, leaves the table as many names as it
+        // had, and moves the version
+        if (key.equals(uri(REDIRECT_VERSION)))
+            return (OBJ) jnt(this.redirectVersion.get());
         return super.at(key);
+    }
+
+    /**
+     * THE VERSION IS COUNTED, NEVER WRITTEN: a row written at {@code redirect_version} would sit under the read that
+     * answers the count, so the write is refused rather than kept where nothing reads it.
+     */
+    @Override
+    public Rec at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
+        if (key.equals(uri(REDIRECT_VERSION)))
+            throw studio.phaseshift.metatron.util.MTronException.of(
+                    "the name index's version is counted by its writes, never written: %s refused", value);
+        return super.at(key, value, operation);
     }
 
     // ======================== the two projections ========================

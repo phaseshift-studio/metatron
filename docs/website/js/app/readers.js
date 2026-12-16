@@ -39,10 +39,10 @@ export function framed(instance, expr) {
     return (instance.console ? instance.console.framePrefix() : "move(" + angleQuoted("::") + ")..") + String(expr);
 }
 
-/* THE MACHINE'S NAMES AS THE PAGE ASKS FOR THEM (src/test/resources/portal/names.csv): the table, and how many names
-   it holds */
+/* THE MACHINE'S NAMES AS THE PAGE ASKS FOR THEM (src/test/resources/portal/names.csv): the table, and its version,
+   which every write to the table moves */
 export const NAMES = deref("::mem/redirect");
-export const NAMES_COUNT = NAMES + ">-.count()";
+export const NAMES_VERSION = deref("::mem/redirect_version");
 
 /* an answer's text as the json it is, or undefined for a text that is no JSON (a refusal, a dropped socket's error):
    JSON.parse never answers undefined, and null is the json of noobj */
@@ -62,27 +62,35 @@ function decoded(text, redirect) {
 }
 
 /* THE MACHINE'S NAMES, read once per machine: its *<::mem/redirect> (name => home), as the function that names an id
-   the way the machine writes it (redirectOf). A read that fails, or a table the page cannot read, is not kept, so the
-   next one asks again; until then an id is written as it is */
+   the way the machine writes it (redirectOf), with the table's version, asked FIRST: a name written between the two
+   reads leaves an older version on a newer table, which is read again, never a newer version on an older table. A
+   read that fails, or a table the page cannot read, is not kept, so the next one asks again; until then an id is
+   written as it is */
 export function namesOn(instance) {
-    if (!instance.names)
-        instance.names = readerFor(instance.readers, instance.wsBase).session.request(NAMES)
-            .then((text) => redirectOf(decoded(text)))
+    if (!instance.names) {
+        const session = readerFor(instance.readers, instance.wsBase).session;
+        instance.names = session.request(NAMES_VERSION)
+            .then(async (asked) => {
+                const redirect = redirectOf(decoded(await session.request(NAMES)));
+                const version = decoded(asked);
+                redirect.version = version.isInt() ? version.js : null;
+                return redirect;
+            })
             .catch(() => {
                 instance.names = null;
                 return (id) => id;
             });
+    }
     return instance.names;
 }
 
-/* AN IMPORT REGISTERS NAMES: after the console has evaluated, the machine is asked how many names it has, and the names
-   are read again when that count is not the one the page read. A name pointed at another home, or a home added to a
-   name the page has, keeps the count: the page reads those on its next load */
+/* AN IMPORT REGISTERS NAMES, AND A NAME IS RE-POINTED BY A WRITE: after the console has evaluated, the machine is asked
+   its table's version, and the names are read again when it is not the version the page read them at */
 export async function renamedOn(instance) {
     if (!instance.names) return;
     const names = await instance.names;
-    const count = decoded(await readerFor(instance.readers, instance.wsBase).session.request(NAMES_COUNT));
-    if (count.isInt() && count.js !== names.count) instance.names = null;
+    const version = decoded(await readerFor(instance.readers, instance.wsBase).session.request(NAMES_VERSION));
+    if (version.isInt() && version.js !== names.version) instance.names = null;
 }
 
 /* a frame the machine sent in x-mtron+json, read as the obj it is and named as the machine names it */

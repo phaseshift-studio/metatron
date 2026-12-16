@@ -144,7 +144,7 @@ have actually cost someone an afternoon.
 | `route`            | a space's own path→target table, applied when **it** serves a read or write                       |
 | `mount` / `import` | making a space or an instruction set available (`InstSet.mount`, `@vid` writes)                   |
 | `frame`            | a child machine: `push`/`pop` are the call stack, `move` chooses a machine without closing one    |
-| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*<::mem/redirect>`, rewritable deliberately |
+| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*<::mem/redirect>`, rewritable deliberately; its version counter at `*<::mem/redirect_version>` |
 | `prefix` (isa)     | a vocabulary's short scheme, bound by the import that mounted it                                  |
 | `rewrite`          | a **compiler** rule over code. Not a name, not an address — it transforms programs                |
 

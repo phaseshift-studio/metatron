@@ -185,8 +185,8 @@ test('mtron-obj — the machine\'s names, both ways: a home to the name it is wr
     assert.equal(String(redirect(f('/m/web/portal_page/obj_card'))), 'obj_card');
     assert.equal(String(redirect.big(f('obj_card'))), '/m/web/portal_page/obj_card');
     assert.equal(String(redirect.big(f('/usr/marko/portal/page'))), '/usr/marko/portal/page', 'an address no name is, as it is');
-    assert.equal(redirect.count, sharedRows('lossless_json/redirect.csv').length, 'and how many names there are');
-    assert.equal(redirectOf(noobj).count, 0, 'a machine that answered none has none');
+    assert.equal(String(redirectOf(noobj)(f('/m/web/portal_page/obj_card'))), '/m/web/portal_page/obj_card',
+        'a machine that answered none names nothing');
 });
 
 test('mtron-obj — a name the machine writes an id by keeps the rest of the id: its query, span and point', () => {

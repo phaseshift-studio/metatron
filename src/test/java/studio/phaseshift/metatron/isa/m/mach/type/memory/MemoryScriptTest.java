@@ -75,13 +75,16 @@ public class MemoryScriptTest extends AbstractMetatronTest {
 
     /**
      * The index of mounted spaces IS an address: a space mounted at {@code ~::mem/space/dev} is read back at that
-     * address as the live space, and the name table answers at {@code ~::mem/redirect}.
+     * address as the live space, and the name table answers at {@code ~::mem/redirect}, its version counter beside it at
+     * {@code ~::mem/redirect_version}, which the table's writes move and no write sets.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[STATE] memspace::[pattern=><ms-script/#>]@~::mem/space/ms-script",
             "*~::mem/space/ms-script.count()                 % 1                  [-- the mount is read back at its address --]",
             "*~::mem/redirect.count()                        % 1                  [-- the name table answers at its address --]",
+            "*~::mem/redirect_version.?int::T.count()        % 1                  [-- its version counter, an int, beside it --]",
+            "~::mem/redirect_version -> 0                    % <ERROR>            [-- counted by the table's writes, never written --]",
             "[STATE] ::mem/space/ms-script -> noobj"
     })
     void testTheSpaceIndexAndNameTableAreAddresses() {

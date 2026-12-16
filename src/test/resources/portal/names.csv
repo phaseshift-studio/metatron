@@ -1,6 +1,6 @@
 # THE MACHINE'S NAMES AS THE PORTAL ASKS FOR THEM: the expression the page sends % what the machine answers.
-#   Java: PortalWireRowsTest evaluates each: names is the table *<::mem/redirect> (a rec, name => home or homes), count
-#         is how many names it holds
-#   JS:   portal_app_test.js holds readers.js's NAMES and NAMES_COUNT to these expressions
+#   Java: PortalWireRowsTest evaluates each: names is the table *<::mem/redirect> (a rec, name => home or homes),
+#         version is the table's version counter, an int every write to the table moves
+#   JS:   portal_app_test.js holds readers.js's NAMES and NAMES_VERSION to these expressions
 *<::mem/redirect> % names
-*<::mem/redirect>>-.count() % count
+*<::mem/redirect_version> % version

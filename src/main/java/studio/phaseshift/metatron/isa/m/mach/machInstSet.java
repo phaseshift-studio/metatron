@@ -1231,7 +1231,9 @@ public class machInstSet extends AbstractInstSet {
                                                                 uri(SPACE),
                                                                 "the absolute spaces mounted at this level, by vid; an instruction set handed to memory is referred into the instset instead",
                                                                 uri(REDIRECT),
-                                                                "the redirect table: a short name to its home path, resolved by the nearest declaration (memory's prefix table)"))
+                                                                "the redirect table: a short name to its home path, resolved by the nearest declaration (memory's prefix table)",
+                                                                uri(REDIRECT_VERSION),
+                                                                "the redirect table's version counter, an int every write to the table moves: a reader holding a copy of the table compares it, and it is never written"))
                                                 .constructor(arg -> new BasicMemory(
                                                         arg.asRec().jvm(), arg.vid()))
                                                 .create(),

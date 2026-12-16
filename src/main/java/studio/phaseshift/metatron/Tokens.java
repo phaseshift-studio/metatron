@@ -432,6 +432,12 @@ public final class Tokens {
      */
     public static final String REDIRECT = "redirect";
 
+    /**
+     * the name index's VERSION COUNTER, read beside it at {@code <location>mem/redirect_version}: every write to the
+     * table moves it, so a reader holding a copy of the table compares it to know the copy is stale
+     */
+    public static final String REDIRECT_VERSION = "redirect_version";
+
     public static final String USER_HOME = "user.home";
     public static final String PREPEND = "prepend";
     public static final String LOAD = "load";
