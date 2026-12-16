@@ -171,6 +171,26 @@ public class CompilerTest extends AbstractMetatronTest {
         assertEquals(1L, processor.analysis().atDirect(Processor.EVAL_PROBE).intValue() - before);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "start(2).plus(3) % raw_computer % 5",
+            "start(2).loop().plus(3) % single_computer % 3",
+            "{1,2,3}.count() % swarm_computer % 3"
+    })
+    void testComputerMintCountByTid(final String source, final String tidName, final long expected) {
+        final Machine machine = Machine.current();
+        final var compiler = machine.compiler().process();
+        final Code code = compiler.apply(str(source));
+        final Analyzer analyzer = machine.processor().analyzer();
+        final String probe = "computer/" + tidName + "/count";
+        final long before = analyzer.analysis().at(probe).orElse(jnt(0)).intValue();
+        final var computer = machine.processor().apply(code, compiler.plan(code));
+        assertEquals(tidName, computer.tid().name());
+        assertEquals(before + 1L, analyzer.analysis().at(probe).intValue());
+        checkEquality(LOG, jnt(expected), computer.apply(noobj()), true);
+        assertEquals(before + 1L, analyzer.analysis().at(probe).intValue());
+    }
+
     @Test
     void testIntegerPairPredicateRunsInline() {
         final String mount = "~::mem/space/compiler_predicate";

@@ -76,6 +76,11 @@ public interface Processor extends Component {
     fURI TIME_PROBE = f(TIME);
     fURI FAIL_PROBE = f("fail");
 
+    /** The number of computers minted with this runtime type. */
+    static fURI computerCountProbe(final fURI tid) {
+        return f(COMPUTER).extend(tid.name()).extend(COUNT);
+    }
+
     /**
      * INSTANTIATE — apply this architecture to {@code code} and mint a computing instance. The returned computer is
      * dormant until {@code apply}/{@code applyAsync} (inherited from {@code mThread}) starts it.

@@ -63,6 +63,9 @@ public abstract class AbstractComputer extends VirtualThread implements Computer
         // holds it at ~::proc/comp/<n>/analyzer, past the run (the computers nested in the run record into it)
         Analyzer.Helper.claim(this, this.profile);
         Analyzer.Helper.incr(this.profile, FLOW_PROCESSORS_PROBE, 1L);
+        // A run can refile its compiled code under the same vid. Only a new vid is a mint.
+        if (null == vid)
+            Analyzer.Helper.incr(processorAnalyzer(), Processor.computerCountProbe(tid), 1L);
     }
 
     protected AbstractComputer() {
@@ -115,8 +118,7 @@ public abstract class AbstractComputer extends VirtualThread implements Computer
         // THE RUN IS COUNTED BY THE MACHINE'S PROCESSOR as it starts and timed to its end, into ~::proc/analyzer,
         // which outlives this computer (read off the slot, so a machine with no processor of its own -- mach0 -- or one
         // switched off counts nothing, and a processor template is never applied to count)...
-        final Analyzer statistics = Machine.loaded() && Machine.current().atDirect(uri(PROC)) instanceof Processor processor
-                ? processor.analyzer() : null;
+        final Analyzer statistics = processorAnalyzer();
         Analyzer.Helper.incr(statistics, Processor.EVAL_PROBE, 1L);
         final long t0 = Analyzer.Helper.start(statistics);
         // ... and PROFILED INTO the analyzer this computer was minted under, on whichever thread runs it; the thread's
@@ -155,6 +157,11 @@ public abstract class AbstractComputer extends VirtualThread implements Computer
     @Override
     public boolean named() {
         return false;
+    }
+
+    private static Analyzer processorAnalyzer() {
+        return Machine.loaded() && Machine.current().atDirect(uri(PROC)) instanceof Processor processor
+                ? processor.analyzer() : null;
     }
 
     protected abstract Obj run(Analyzer statistics);
