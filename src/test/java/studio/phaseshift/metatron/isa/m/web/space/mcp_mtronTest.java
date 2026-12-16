@@ -554,6 +554,44 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     }
 
     /**
+     * A SERVER'S RESOURCES ARE LISTED ON ITS CLIENT: the client's {@code resource} rec carries the
+     * resources the server exposes (the mtron server's skill documents), so its portal card shows them
+     * beside its tools, over both transports.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"http", "ws"}, delimiter = '%')
+    public void testClientCarriesServerResources(final String transport) {
+        final fURI host = "http".equals(transport)
+                ? f(baseUrl()).extend(f("/mcp"))
+                : f("").scheme("ws").host(this.wsHost).port(this.wsPort).extend(f("/mcp-mtron"));
+        try (final mcpClient client = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri(host)), MCP_CLIENT_TID, null)) {
+            final var listed = client.client().listResources();
+            checkEquality(LOG, jnt(listed.size()), jnt(0), false);
+            final Rec carried = client.at(uri(RESOURCE)).asRec();
+            checkEquality(LOG, jnt(listed.size()), jnt(carried.elements().count()), true);
+            listed.forEach(r -> {
+                final Rec resource = carried.at(uri(r.uri())).orElse(rec()).asRec();
+                checkEquality(LOG, uri(r.uri()), resource.at(uri(URI)), true);
+                if (null != r.name() && !r.name().isBlank())
+                    checkEquality(LOG, str(r.name()), resource.at(uri(NAME)), true);
+                if (null != r.description() && !r.description().isBlank())
+                    checkEquality(LOG, str(r.description()), resource.at(uri(DESC)), true);
+            });
+        }
+    }
+
+    /**
+     * THE CLIENT TYPE DECLARES ITS RESOURCE FIELD: the client's `resource` rec is populated on
+     * construction, so the type's isa predicate must accept the field (else a typed client would
+     * no longer answer mcp_client::T).
+     */
+    @Test
+    public void testClientTypeDeclaresResource() {
+        final Rec predicate = MCP_CLIENT_TYPE.predicate().asInst().arg(0).asRec();
+        checkEquality(LOG, predicate.at(uri(RESOURCE)), noobj(), false);
+    }
+
+    /**
      * EVAL_MTRON RUNS ITS CODE AS A PROGRAM: through a live client, each program answers what it answers here. Applied
      * as the tool's argument, in its args rec, a stream of recs came back joined into one rec, a fold of nothing
      * answered noobj where its seed is due, and a str program expanded its own template against nothing. Each row: the

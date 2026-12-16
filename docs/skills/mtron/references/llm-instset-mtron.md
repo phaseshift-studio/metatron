@@ -108,8 +108,9 @@ websocket client does, hand it to stdio and a client that spawns a process does.
 
 ### mcp client
 
-An `mcp_client::T` is one connection — and it connects **eagerly**: the constructor calls `listTools()`, so by
-the time you hold the obj, `tool` is populated and `status` can answer a health check.
+An `mcp_client::T` is one connection — and it connects **eagerly**: the constructor calls `listTools()` and
+`listResources()`, so by the time you hold the obj, `tool` and `resource` are populated and `status` can answer a
+health check.
 
 | key         | type   | meaning                                                                                              |
 |-------------|--------|------------------------------------------------------------------------------------------------------|
@@ -119,12 +120,14 @@ the time you hold the obj, `tool` is populated and `status` can answer a health 
 | `env`       | `rec`  | environment for a spawned stdio server (it becomes headers on http/ws)                               |
 | `headers`   | `rec`  | http/ws request headers                                                                              |
 | `tool`      | `rec`  | *populated*: tool name → `tool::T`, each carrying the `inst` to call                                 |
+| `resource`  | `rec`  | *populated*: resource uri → rec (`uri`, `name`, `desc`, `mimeType`), as the server lists them         |
 | `status`    | `bool` | *populated*: applying it runs a health check and answers true/false                                  |
 
 ```mtron
 mcp_client::[host=>http://localhost:8777/mcp]@/usr/ai/mcp/a
 */usr/ai/mcp/a>>status                        [-- the endpoint answers --]
 */usr/ai/mcp/a>>tool                          [-- one tool::T per tool --]
+*/usr/ai/mcp/a>>resource                      [-- the server's resources --]
 ```
 
 Invoking a tool is applying the `inst` it carries. The client is only a transport, so there is no call

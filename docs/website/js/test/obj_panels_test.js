@@ -502,6 +502,28 @@ test('mcp_server panel — a card on the handler address falls back to the name 
     }
 });
 
+test('mcp_client panel — the client\'s resources are listed beside its tools', async () => {
+    withFakeDocument();
+    try {
+        const panel = await resolve('/m/web/mcp/mcp_client')({tid: '/m/web/mcp/mcp_client', vid: '/usr/ai/mcp/mtron'}, {
+            mtron: () => Promise.resolve("mcp_client::[tool=>[echo=>[desc=>'say hi']],"
+                + "resource=>[<SKILL.md>=>[name=>'metatron skill',desc=>'how to work',uri=><SKILL.md>,"
+                + "mimeType=>'text/markdown'],<other.md>=>[uri=><other.md>,desc=>'no name on this one']]]")
+        });
+        const parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.className === 'mcp-sec' && el.textContent === 'resources · 2'),
+            'the panel counts the resources the client carries');
+        assert.ok(parts.some((el) => el.className === 'mcp-tool-name' && el.textContent === 'metatron skill'),
+            'a resource is a row named by the server');
+        assert.ok(parts.some((el) => el.className === 'mcp-tool-name' && el.textContent === 'other.md'),
+            'a resource with no name falls back to its key');
+        assert.ok(parts.some((el) => el.className === 'mcp-resource-uri' && el.textContent === 'SKILL.md'),
+            'a resource carries its address');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
 test('rec panel — the same tree, its call leaves read at the address', async () => {
     withFakeDocument();
     try {

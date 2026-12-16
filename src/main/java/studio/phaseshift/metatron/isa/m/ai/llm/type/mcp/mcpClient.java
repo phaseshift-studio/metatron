@@ -170,6 +170,30 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         });
         if (!tools.isEmpty())
             this.jvm().put(uri(TOOL), tools);
+        // RESOURCES — the server's resource catalog, listed onto the client beside its tools so a
+        // portal card can show what the server exposes. A server that does not advertise resources
+        // answers an error (or nothing); the client then keeps no resource rec.
+        final Rec resources = rec();
+        try {
+            this.client.listResources().forEach(r -> {
+                if (null == r.uri() || r.uri().isBlank())
+                    return;
+                final Obj address = uri(r.uri());
+                final Map<Obj, Obj> resourceJvm = new LinkedHashMap<>();
+                resourceJvm.put(uri(URI), address);
+                if (null != r.name() && !r.name().isBlank())
+                    resourceJvm.put(uri(NAME), str(r.name()));
+                if (null != r.description() && !r.description().isBlank())
+                    resourceJvm.put(uri(DESC), str(r.description()));
+                if (null != r.mimeType() && !r.mimeType().isBlank())
+                    resourceJvm.put(uri(MIME_TYPE), str(r.mimeType()));
+                resources.jvm().put(address, rec(resourceJvm));
+            });
+        } catch (final Exception e) {
+            LOG.debug("server exposes no resources: %s", e.getMessage());
+        }
+        if (!resources.isEmpty())
+            this.jvm().put(uri(RESOURCE), resources);
         // THE IMPLEMENTER'S DECLARATION: which of this server's tools ARE the primitive instructions. `inst_map` is
         // { instruction_tid => tool_name }, filled by the specific client — never inferred from a name suffix. After
         // tool discovery, each entry also registers the named tool's body under the primitive tid, so the server's

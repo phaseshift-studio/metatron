@@ -3839,7 +3839,8 @@ const { from_, move_ } = StartLess;
             row.className = "mcp-tool mcp-resource";
             const summary = document.createElement("summary");
             summary.className = "mcp-tool-row";
-            summary.appendChild(node("span", "mcp-tool-name", name ? String(name) : String(key)));
+            summary.appendChild(node("span", "mcp-tool-name",
+                name && String(name).trim() ? String(name) : String(key)));
             if (desc) summary.appendChild(node("span", "mcp-tool-desc", String(desc)));
             row.appendChild(summary);
             const body = node("div", "mcp-tool-body");
