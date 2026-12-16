@@ -353,20 +353,29 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     }
 
     /**
-     * A BUILT OBJ TRAVELS AS ITS DATA, as in x-mtron: ws_handler's constructor derives Java bodies the JSON leaves out,
-     * and reading the JSON back re-runs the constructor, which derives them again.
+     * A BUILT OBJ'S JAVA MEMBERS TRAVEL AS THEIR BODIES' LANGUAGE (Marko, 2026-12-15: "send them over as lambda: java"):
+     * ws_handler's constructor derives Java bodies, which the lossless JSON carries with lambda: java, so a reader that
+     * shows the obj (the portal) shows them as the machine's console does. Reading the JSON back derives them again from
+     * the constructor, as x-mtron's reader does, so a member that runs nothing never takes the place of one that runs.
      */
     @Test
-    public void testLosslessBuiltObjTravelsAsItsData() throws IOException {
+    public void testLosslessBuiltObjCarriesItsJavaMembersAsLambdas() throws IOException {
         final Rec built = ObjmtronSerializer.parse("ws_handler::[host=><ws://localhost:8555/mtron>]");
         final List<String> keys = new ArrayList<>();
-        new ObjJSONSerializer().write(built).getAsJsonObject().get("_value").getAsJsonArray()
-                .forEach(entry -> keys.add(entry.getAsJsonArray().get(0).getAsJsonObject().get("_value").getAsString()));
-        assertEquals(List.of(), keys.stream().filter(List.of(SEND, SEND_RECV, INST, STATUS, CLOSE)::contains).toList());
+        final List<String> members = new ArrayList<>();
+        new ObjJSONSerializer().write(built).getAsJsonObject().get("_value").getAsJsonArray().forEach(entry -> {
+            keys.add(entry.getAsJsonArray().get(0).getAsJsonObject().get("_value").getAsString());
+            members.add(entry.getAsJsonArray().get(1).toString());
+        });
+        final List<String> java = List.of(SEND, SEND_RECV, INST, STATUS, CLOSE);
+        assertEquals(java, java.stream().filter(keys::contains).toList(), "the Java members travel: " + keys);
+        assertEquals(List.of(true, true), java.stream().filter(List.of(SEND, STATUS)::contains)
+                .map(key -> members.get(keys.indexOf(key)).contains("\"lambda\":\"java\"")).toList(), "as their language");
         final Rec rebuilt = roundTrip(built).asRec();
         assertEquals(built.tid(), rebuilt.tid());
         assertEquals((Obj) built.atDirect(uri(HOST)), rebuilt.atDirect(uri(HOST)));
-        assertEquals(List.of(true, true), List.of(rebuilt.atDirect(uri(STATUS)).isObjInst(), rebuilt.atDirect(uri(SEND)).isObjInst()));
+        assertEquals(List.of(true, true), List.of(rebuilt.atDirect(uri(STATUS)).asInst().containsJavaFunction(),
+                rebuilt.atDirect(uri(SEND)).asInst().containsJavaFunction()), "the constructor derives them again");
     }
 
     /**

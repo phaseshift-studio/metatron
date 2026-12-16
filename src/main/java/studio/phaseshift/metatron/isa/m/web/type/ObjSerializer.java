@@ -227,8 +227,8 @@ public interface ObjSerializer<T> extends Rec, Serializer<Obj, T> {
     }
 
     /**
-     * WHAT THE MTRON AND LOSSLESS JSON WRITERS DECIDE THE SAME WAY, so the x-mtron text and the lossless JSON of one
-     * obj carry the same thing (ObjByteBufferSerializer and ObjBSONSerializer write every rec field).
+     * WHAT THE MTRON AND LOSSLESS JSON WRITERS DECIDE (ObjByteBufferSerializer and ObjBSONSerializer write every rec
+     * field): which fields of a rec travel, and a fail's levels.
      */
     final class Helper {
 
@@ -247,6 +247,29 @@ public interface ObjSerializer<T> extends Rec, Serializer<Obj, T> {
         public static Map<Obj, Obj> dataFields(final Rec rec) {
             if (rec instanceof InstSet) return without(rec, field -> field.getKey().equals(uri(QPROC)));
             return built(rec) ? without(rec, field -> isJava(field.getValue())) : rec.jvm();
+        }
+
+        /**
+         * THE FIELDS OF A REC IN THE LOSSLESS FORM (application/x-mtron+json): every field but an instset's q table. A
+         * built obj's Java members travel too (Marko, 2026-12-15), each written with its body's language alone
+         * ({@code lambda: java}), so a reader that shows the obj (the portal) shows them as the machine's console does;
+         * a machine that reads it derives them again from the type's constructor, as it does from x-mtron.
+         *
+         * @param rec the rec to write
+         * @return its fields that travel, in order
+         */
+        public static Map<Obj, Obj> losslessFields(final Rec rec) {
+            return rec instanceof InstSet ? without(rec, field -> field.getKey().equals(uri(QPROC))) : rec.jvm();
+        }
+
+        /**
+         * Whether a type's obj is built: the type its tid names has a constructor, which derives what Java members the
+         * obj has wherever it is read.
+         */
+        public static boolean constructed(final fURI tid) {
+            if (null == tid || BASE_TYPES.contains(tid.big().basePath()) || !Machine.loaded()) return false;
+            final Obj type = Machine.read(tid.big());
+            return type.isType() && type.asType().hasConstructor();
         }
 
         /**
@@ -287,12 +310,7 @@ public interface ObjSerializer<T> extends Rec, Serializer<Obj, T> {
          * base type, or one that holds no Java body, is never looked up.
          */
         private static boolean built(final Rec rec) {
-            if (null == rec.tid()
-                    || BASE_TYPES.contains(rec.tid().big().basePath())
-                    || !Machine.loaded()
-                    || rec.jvm().values().stream().noneMatch(Helper::isJava)) return false;
-            final Obj type = Machine.read(rec.tid().big());
-            return type.isType() && type.asType().hasConstructor();
+            return rec.jvm().values().stream().anyMatch(Helper::isJava) && constructed(rec.tid());
         }
 
         /**

@@ -416,6 +416,40 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
         return this.envelope(obj);
     }
 
+    /* A MEMBER WRITTEN AS ITS BODY'S LANGUAGE: an instruction whose body, or the body of one inside it, is a lambda, or a
+       rec of nothing else (ObjSerializer.Helper.isJava, read off the json) */
+    private static boolean lambdaWritten(final JsonElement json) {
+        if (!enveloped(json)) return false;
+        final JsonObject envelope = json.getAsJsonObject();
+        if (Tokens.REC_TID.toString().equals(envelope.get(BID_KEY).getAsString())) {
+            final JsonArray entries = envelope.get(VALUE_KEY).getAsJsonArray();
+            if (entries.isEmpty()) return false;
+            for (final JsonElement entry : entries)
+                if (!lambdaWritten(entry.getAsJsonArray().get(1))) return false;
+            return true;
+        }
+        return Tokens.INST_TID.toString().equals(envelope.get(BID_KEY).getAsString()) && holdsLambda(json);
+    }
+
+    /* whether a node is, or holds, an instruction whose body is a lambda */
+    private static boolean holdsLambda(final JsonElement json) {
+        if (null == json || json.isJsonNull() || json.isJsonPrimitive()) return false;
+        if (json.isJsonArray()) {
+            for (final JsonElement item : json.getAsJsonArray())
+                if (holdsLambda(item)) return true;
+            return false;
+        }
+        if (!enveloped(json)) return false;
+        final JsonElement value = json.getAsJsonObject().get(VALUE_KEY);
+        if (null != value && value.isJsonObject() && value.getAsJsonObject().has(LAMBDA_PART)) return true;
+        return value != null && (value.isJsonObject() ? value.getAsJsonObject().entrySet().stream()
+                .anyMatch(part -> holdsLambda(part.getValue())) : holdsLambda(value));
+    }
+
+    private static boolean enveloped(final JsonElement json) {
+        return null != json && json.isJsonObject() && json.getAsJsonObject().has(BID_KEY);
+    }
+
     private static boolean exact(final long integer) {
         return integer >= -JSON_EXACT_INTEGER && integer <= JSON_EXACT_INTEGER;
     }
@@ -511,9 +545,9 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
         }
         if (obj.isRec()) {
             // A REC IS ITS ENTRIES AS PAIRS, so a key stays the obj it is ({?}host, an instruction, a str): a JSON
-            // object's keys are text
+            // object's keys are text. A built obj's Java members are among them, each its body's language alone
             final JsonArray entries = new JsonArray();
-            ObjSerializer.Helper.dataFields(obj.asRec()).forEach((key, val) -> {
+            ObjSerializer.Helper.losslessFields(obj.asRec()).forEach((key, val) -> {
                 final JsonArray entry = new JsonArray();
                 entry.add(this.node(key));
                 entry.add(this.node(val));
@@ -655,9 +689,16 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
         } else if (Tokens.OBJS_TID.equals(bid)) return objs(this.decodeAll(value.getAsJsonArray()), tid, vid);
         else if (Tokens.LST_TID.equals(bid)) return lst(this.decodeAll(value.getAsJsonArray()), tid, vid);
         else if (Tokens.REC_TID.equals(bid)) {
+            // A BUILT OBJ'S JAVA MEMBERS ARE ITS CONSTRUCTOR'S: written as their bodies' language alone, which no reader
+            // can bind, they are derived again here (as they are from x-mtron, which leaves them out), never kept as
+            // members that run nothing in place of the ones the constructor derives. The type is looked up only for a
+            // rec that holds such a member
             final Map<Obj, Obj> entries = new LinkedHashMap<>();
-            value.getAsJsonArray().forEach(entry -> entries.put(
-                    this.decode(entry.getAsJsonArray().get(0)), this.decode(entry.getAsJsonArray().get(1))));
+            for (final JsonElement entry : value.getAsJsonArray()) {
+                final JsonArray pair = entry.getAsJsonArray();
+                if (!lambdaWritten(pair.get(1)) || !ObjSerializer.Helper.constructed(tid))
+                    entries.put(this.decode(pair.get(0)), this.decode(pair.get(1)));
+            }
             return rec(entries, tid, vid);
         } else if (Tokens.URI_TID.equals(bid)) return uri(f(value.getAsString()), tid, vid);
         else if (Tokens.STR_TID.equals(bid)) return str(value.getAsString(), tid, vid);
