@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.opentest4j.MultipleFailuresError;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -53,6 +54,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.SUM_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
@@ -93,6 +95,13 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
 
     private static final String POINT_SHARES = "[</data/new/#>=>[[/data/new/station=>[temp=>{2}18]],[/data/new/station=>[temp=>{3}18]]]]";
 
+    private static final String FOUR_ENTRIES = "[/data/new/1=>1,/data/new/2=>2,/data/new/3=>3,/data/new/4=>4]";
+    private static final String REPLICATED = "[</data/new/#>=>[" + FOUR_ENTRIES + "," + FOUR_ENTRIES + "]]";
+    private static final String PARTITIONED = "[</data/new/#>=>[[/data/new/1=>1,/data/new/2=>2],[/data/new/3=>3,/data/new/4=>4]]]";
+    private static final String PACKED_ROWS = "/data/new/ar/0=>[1,2,3],/data/new/ar/1=>[4,5,6],/data/new/bc/0=>[7,9,11]";
+    private static final String PACKED_LOCAL = "[</data/new/#>=>[[" + PACKED_ROWS + ",/data/new/bc/1=>[8,10,12]],[=>]]]";
+    private static final String PACKED_SPLIT = "[</data/new/#>=>[[" + PACKED_ROWS + "],[/data/new/bc/1=>[8,10,12]]]]";
+
     private static PeerCluster cluster;
 
     protected static void startPeers(final PeerCluster.Builder peers) {
@@ -129,8 +138,12 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
 
     @TestData({"//0/data/new/a -> 7", "//1/data/new/a -> 11"})
     @ParameterizedTest
-    @CsvSource({"/data/new/a", "//0/data/new/a"})
-    void testLaneReferencesReadTheirOwnersFromHome(final String laneRead) {
+    @CsvSource(delimiter = '%', value = {
+            "/data/new/a    % [</data/new/#>=>[[/data/new/a=>7],[/data/new/a=>11]]]",
+            "//0/data/new/a % [</data/new/#>=>[[/data/new/a=>7],[/data/new/a=>11]]]"
+    })
+    void testLaneReferencesReadTheirOwnersFromHome(final String laneRead, final String layout) {
+        checkLayout(cluster, layout);
         final Report report = new Report();
         Machine.current().compiler().apply(str("from(<//{0,1}" + laneRead + ">).count()"), report);
         final Rec visit = report.observations().jvm().stream().map(Obj::asRec)
@@ -150,18 +163,18 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "copies   % 100 % false % single_owner",
-            "copies   % 1   % false % local",
-            "parts    % 100 % false % multiple_owners",
-            "mismatch % 100 % false % local",
-            "copies   % 0   % true  % single_owner",
-            "parts    % 0   % true  % multiple_owners",
-            "mismatch % 0   % true  % local"
+            "copies   % 100 % false % single_owner % " + REPLICATED,
+            "copies   % 1   % false % local % " + REPLICATED,
+            "parts    % 100 % false % multiple_owners % " + PARTITIONED,
+            "mismatch % 100 % false % local % " + PARTITIONED,
+            "copies   % 0   % true  % single_owner % " + REPLICATED,
+            "parts    % 0   % true  % multiple_owners % " + PARTITIONED,
+            "mismatch % 0   % true  % local % " + PARTITIONED,
     })
-    void testAddressedSumDecision(final String layout, final int home, final boolean distributed, final String mode) {
+    void testAddressedSumDecision(final String fixture, final int home, final boolean distributed, final String mode, final String layout) {
         final Machine machine = Machine.current();
-        final boolean copies = "copies".equals(layout);
-        final boolean mismatch = "mismatch".equals(layout);
+        final boolean copies = "copies".equals(fixture);
+        final boolean mismatch = "mismatch".equals(fixture);
         final String path = "/data/new";
         final String places = "<//{0,1}/data/new>";
         if (copies || mismatch)
@@ -173,6 +186,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
                 if (copies) cluster.node(n <= 2 ? 2 : 1).to(jnt(n), f(path + "/" + n));
             }
         }
+        checkLayout(cluster, layout);
         final Compiler compiler = mismatch ? compilerClaimingCopies(machine.compiler().structure().assigner()) : new BasicCompiler();
         if (distributed) compiler.decider().policy(uri("distributed"));
         final Obj address = uri((copies || mismatch ? "" : "//{0,1}") + path + "/+");
@@ -285,10 +299,11 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     })
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "*</data/new/field%3AA>   | 17",
-            "*</data/new/+:VALUE>    | <field%3AA>=>[VALUE=>17]"
+            "*</data/new/field%3AA>   | 17 | [</data/new/#>=>[[</data/new/field:A>=>17],[=>]]]",
+            "*</data/new/+:VALUE>    | <field%3AA>=>[VALUE=>17] | [</data/new/#>=>[[</data/new/field:A>=>17],[=>]]]",
     })
-    void testLiteralTagPlacement(final String code, final String expected) {
+    void testLiteralTagPlacement(final String code, final String expected, final String layout) {
+        checkLayout(cluster, layout);
         checkCodeParseApply(LOG, code, expected);
     }
 
@@ -499,11 +514,11 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     /** Pack A by row and B by column. Compare all four executable cell plans on the same physical matrices. */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "0 % true  % single_owner % //0/data/new/ar/0 = [1,2,3] | //0/data/new/ar/1 = [4,5,6] | //0/data/new/bc/0 = [7,9,11] | //0/data/new/bc/1 = [8,10,12] | //1/data/new/+ = noobj",
-            "0 % false % local        % //0/data/new/ar/0 = [1,2,3] | //0/data/new/bc/0 = [7,9,11] | //1/data/new/+ = noobj",
-            "1 % true  % local        % //0/data/new/ar/0 = [1,2,3] | //0/data/new/ar/1 = [4,5,6] | //0/data/new/bc/0 = [7,9,11] | //1/data/new/bc/1 = [8,10,12] | //0/data/new/bc/1 = noobj | //1/data/new/ar/+ = noobj"
+            "0 % true  % single_owner % //0/data/new/ar/0 = [1,2,3] | //0/data/new/ar/1 = [4,5,6] | //0/data/new/bc/0 = [7,9,11] | //0/data/new/bc/1 = [8,10,12] | //1/data/new/+ = noobj % " + PACKED_LOCAL,
+            "0 % false % local        % //0/data/new/ar/0 = [1,2,3] | //0/data/new/bc/0 = [7,9,11] | //1/data/new/+ = noobj % " + PACKED_LOCAL,
+            "1 % true  % local        % //0/data/new/ar/0 = [1,2,3] | //0/data/new/ar/1 = [4,5,6] | //0/data/new/bc/0 = [7,9,11] | //1/data/new/bc/1 = [8,10,12] | //0/data/new/bc/1 = noobj | //1/data/new/ar/+ = noobj % " + PACKED_SPLIT,
     })
-    void test_J_packed_matrix_product(final int lastOwner, final boolean servesDot, final String lastMode, final String placement) {
+    void test_J_packed_matrix_product(final int lastOwner, final boolean servesDot, final String lastMode, final String placement, final String layout) {
         Machine.evaluate("import(/m/db/vec)");
         cluster.nodes().forEach(peer -> {
             peer.eval(Machine.parse("import(/m/db/vec)"));
@@ -529,6 +544,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             columns.add(packedOperand("column", f("/data/new/B/+/" + k), address, packed, servesDot));
         }
         checkPlacement(LOG, placement);
+        checkLayout(cluster, layout);
         final List<Obj> product = new ArrayList<>();
         for (final PartitionReport row : rows) {
             final List<Obj> values = new ArrayList<>();
@@ -561,6 +577,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         }
         checkEquality(LOG, lst(product), Machine.evaluate("[[58,64],[139,154]]"), true);
         checkPlacement(LOG, placement);
+        checkLayout(cluster, layout);
     }
 
     @Test
@@ -617,13 +634,14 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "sum/{owner_history,peer_history}/single_owner    % 45 % local        % //0/data/new/+ = {1,2,3,4} | //1/data/new/+ = {1,2,3,4}",
-            "sum/{{2}owner_history,peer_history}/single_owner % 40 % single_owner % //0/data/new/+ = {1,2,3,4} | //1/data/new/+ = {1,2,3,4}"
+            "sum/{owner_history,peer_history}/single_owner    % 45 % local        % //0/data/new/+ = {1,2,3,4} | //1/data/new/+ = {1,2,3,4} % " + REPLICATED,
+            "sum/{{2}owner_history,peer_history}/single_owner % 40 % single_owner % //0/data/new/+ = {1,2,3,4} | //1/data/new/+ = {1,2,3,4} % " + REPLICATED,
     })
-    void testReplicatedSumHistory(final String policy, final int eastCost, final String mode, final String placement) {
+    void testReplicatedSumHistory(final String policy, final int eastCost, final String mode, final String placement, final String layout) {
         Machine.evaluate("@::mem/space/data/route >>= +[/data/new=><//{0,1}/data/new>]");
         for (int n = 1; n <= 4; n++) Machine.write(f("/data/new/" + n), jnt(n));
         checkPlacement(LOG, placement);
+        checkLayout(cluster, layout);
         final Machine machine = Machine.current();
         final Compiler compiler = machine.compiler();
         final Obj read = uri("/data/new/+");
@@ -670,6 +688,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             checkEquality(LOG, unpriced.atDirect("selection/cost/latency_ns"), noobj(), true);
             checkEquality(LOG, candidate.at("cost/latency_ns"), jnt(eastCost), true);
             checkPlacement(LOG, placement);
+            checkLayout(cluster, layout);
         } finally {
             if (previous == null) compiler.decider().jvm().remove(uri("policy"));
             else compiler.decider().jvm().put(uri("policy"), previous);
@@ -695,6 +714,8 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         cluster.node(1).to(Machine.parse("[temp=>18]"), f("/data/new/station"));
         Machine.evaluate("*<//0/data/new/station>.to(<//1/data/new/copy>)");
         Machine.evaluate("/data/new -> [left=>!*<//0/data/new/station>,right=>!*<//0/data/new/station>]");
+        checkCodeParseApply(LOG, "</data/new/#>.stored()",
+                "[/data/new=>[left=>!*<//0/data/new/station>,right=>!*<//0/data/new/station>]]");
         checkCodeParseApply(LOG, "*/data/new/left >> temp", "18");
         checkCodeParseApply(LOG, "*/data/new/right >> temp", "18");
 
@@ -886,6 +907,16 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     void test_W_point_share_load_balancing(final String code, final String expected, final String layout) {
         checkCodeParseApply(LOG, code, expected);
         checkLayout(cluster, layout);
+    }
+
+    /** Swapping owners preserves the logical coefficient while violating the declared layout on both peers. */
+    @TestData({"//0/data/new/station -> [temp=>{3}18]", "//1/data/new/station -> [temp=>{2}18]"})
+    @Test
+    void testLayoutRejectsSwappedShares() {
+        checkCodeParseApply(LOG, "*<//{0,1}/data/new/station/temp>.sum()", "90");
+        checkLayout(cluster, "[</data/new/#>=>[[/data/new/station=>[temp=>{3}18]],[/data/new/station=>[temp=>{2}18]]]]");
+        final var mismatch = assertThrows(MultipleFailuresError.class, () -> checkLayout(cluster, POINT_SHARES));
+        assertEquals(2, mismatch.getFailures().size());
     }
 
     /**

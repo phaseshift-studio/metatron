@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.InstSet.JREService;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -32,7 +33,6 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.Tokens.INST;
 import static studio.phaseshift.metatron.Tokens.INSTSET_TID;
@@ -47,7 +47,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-/** Inspect a test peer's local store. The result maps each stored key matching the pattern to its stored value. */
+/** Inspect a test peer's memspace. The result maps each stored key matching the pattern to its stored value. */
 @JREService(vid = "/test/layout")
 public class layoutInstSet extends AbstractInstSet {
 
@@ -83,8 +83,9 @@ public class layoutInstSet extends AbstractInstSet {
             if (pattern.hasHost())
                 throw MTronException.of("stored requires a peer-local pattern: %s", pattern);
             final Space space = Machine.current().memory().findSpace(pattern);
-            if (null == space)
-                throw MTronException.of("no space for %s", pattern);
+            // Other space types can project fields or traversal results from their direct readers.
+            if (null == space || space.getClass() != memSpace.class)
+                throw MTronException.of("stored requires a memspace for %s", pattern);
             final Rec entries = rec();
             space.directReader().apply(pattern).forEachRemaining(entry -> {
                 if (!entry.obj().isNoObj())
