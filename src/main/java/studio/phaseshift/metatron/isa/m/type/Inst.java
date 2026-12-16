@@ -88,6 +88,10 @@ public interface Inst extends Call {
             this.description = description;
         }
 
+        private static boolean gathers(final cInt domain) {
+            return null == domain.max();
+        }
+
         public static Form of(final Inst inst) {
             // A DECLARED FORM WINS OVER THE STRUCTURAL ONE. A typer's subject is the OBJECT'S TYPE/IDENTITY, not its
             // value, and no coefficient shape tells it apart from an ordinary type-changing instruction
@@ -443,9 +447,18 @@ public interface Inst extends Call {
         // overloads that declare {1} and {?} share the grain {1}. Read as two grains, rel's plus?rel<=rel{?} (its zero
         // on the left) left every unbound plus untyped, and an untyped ex::[o=>12].plus(45) lifted into its int fiber.
         // A lone {?} still votes itself: one declared grain is hard coded as declared, a mix has none to take
-        final cInt grain = 1 == uniqueDomains.size() ? uniqueDomains.getFirst() :
-                uniqueDomains.stream().allMatch(Helper::oneAtATime) ? cInt.ONE() : null;
         final cInt count = lhs.tid().c();
+        final cInt grain;
+        if (uniqueDomains.size() == 1) grain = uniqueDomains.getFirst();
+        else if (uniqueDomains.stream().allMatch(Helper::oneAtATime)) grain = cInt.ONE();
+        else if (uniqueDomains.stream().allMatch(Form::gathers)) {
+            // Gathers share the intersection of their domains. Their upper bounds are open, so the
+            // greatest lower bound among the candidates starts the common range. Counts outside it
+            // keep their unstated domain for runtime resolution, including typed converse arrows.
+            grain = uniqueDomains.stream()
+                    .max(Comparator.comparing(cInt::min, Comparator.nullsFirst(Comparator.naturalOrder())))
+                    .orElse(null);
+        } else grain = null;
         // AN UNSEEN LHS NEVER RE-TYPES A DECLARED DOMAIN (2026-12-15): # is a type the compiler could not see, and
         // stated as the dom it re-typed one definition's named domain to any obj, so a bundle met at run time took the
         // call as its own (*kai.as(person[mount]::T).feed() ran feed's body on the person, never on its horse). There
@@ -546,7 +559,7 @@ public interface Inst extends Call {
     }
 
     default boolean isGather() {
-        return /*this.dom().c().min() > 1 ||*/ this.dom().c().max() == null;
+        return Form.gathers(this.dom().c());
     }
 
     default boolean isBatching() {

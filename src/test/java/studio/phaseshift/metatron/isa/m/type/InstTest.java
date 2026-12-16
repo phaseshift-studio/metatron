@@ -1055,6 +1055,9 @@ public class InstTest extends AbstractObjTest {
             "grain_vote_one_any     % 1,*  % 5     % ",
             "grain_vote_maybe_some  % ?,+  % 5     % ",
             "grain_vote_bulk        % 1,?  % {3}5  % ",
+            "grain_vote_gathers     % *,** % 5     % /m/int{*}",
+            "grain_vote_signed      % *,** % {-1}5 % ",
+            "grain_vote_reversed    % **,* % 5     % /m/int{*}",
     }, delimiter = '%')
     public void testTheFallbackVotesOneGrain(final String name, final String coefficients, final String lhs, final String dom) {
         for (final String coefficient : coefficients.split(",")) {
@@ -1067,6 +1070,8 @@ public class InstTest extends AbstractObjTest {
         }
         final Obj resolved = ObjmtronSerializer.<Obj>parse(name + "('x')").asInst().resolve(ObjmtronSerializer.<Obj>parse(lhs.trim()));
         assertTrue(resolved.isInst(), () -> "the fallback binds the call, got " + resolved);
+        if (coefficients.contains(","))
+            assertFalse(resolved.asInst().hasf(), () -> "multiple overloads leave the body unbound: " + resolved);
         if (null == dom)
             assertFalse(resolved.asInst().hasDom(), () -> "no grain, no dom: " + resolved);
         else
