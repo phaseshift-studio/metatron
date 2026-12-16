@@ -217,13 +217,14 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
      * span is the object's, never the walk's: {@code <b>{5}} is the one uri {@code b/b/b/b/b}. A walk reads the argument
      * at its end BY ADDRESS, as at()/atDirect() read ({@link Helper#steps}; Marko, 2026-11-24), so flat, path-keyed and
      * nested arguments join alike: {@code [x=>a]·[a/b=>1]} is {@code [x=>(a=>(b=>1))]}. An absolute path is no address
-     * in the argument but the name of one place, met only at itself (Marko, 2026-12-15). Only an acting key (code, a
-     * type) meets an end it answers ({@code ?>1} meets 5 and not 0), and the identity {@code _} meets every end. As
-     * {@code =>} nests to the right, the join splices at the innermost range, so joined walks concatenate and the
-     * product is associative: the path algebra of the keys' graph. An identity term {@code _=>_} adds no step, so the
-     * other term passes as it is, scaled, and {@code [_=>_]} is the unity ({@link #one()}); the empty rec, with no walk
-     * to join, is the zero. The ring is that of the recs the merge normalizes (no empty sub-rec, a key's recs one rec):
-     * on a literal that holds an empty sub-rec, {@code [a=>[=>]]·[_=>_]} is its normal form {@code [=>]}.
+     * in the argument but the name of one place, met only where the two bimatch (Marko, 2026-12-15). Only an acting
+     * key (code, a type) meets an end it answers ({@code ?>1} meets 5 and not 0), and the identity {@code _} meets
+     * every end. As {@code =>} nests to the right, the join splices at the innermost range, so joined walks
+     * concatenate and the product is associative: the path algebra of the keys' graph. An identity term
+     * {@code _=>_} adds no step, so the other term passes as it is, scaled, and {@code [_=>_]} is the unity
+     * ({@link #one()}); the empty rec, with no walk to join, is the zero. The ring is that of the recs the merge
+     * normalizes (no empty sub-rec, a key's recs one rec): on a literal that holds an empty sub-rec,
+     * {@code [a=>[=>]]·[_=>_]} is its normal form {@code [=>]}.
      * <p>
      * MULTIPLICITIES ARE POINTS, and they multiply onto the joined walk's outermost range, never onto a key. A rec's own
      * coefficient is read as the merge reads it: this rec's is the stream's and stays on the product, and the argument's
@@ -689,9 +690,10 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * THE WALKS THE ARGUMENT HOLDS AT AN END ({@link Rec#mult(Rec)}), term by term, so terms that overlap each join
          * and the product stays bilinear. A term whose key is a value is read at a uri end by address, as at()/atDirect()
          * read (Marko, 2026-11-24): an exact key, a path, an interior subtree, a stored pattern, so a term's layout does
-         * not matter. An absolute path names one place, so as an end or as a key it meets only where the two bimatch
-         * ({@link #isAbsolutePath}): {@code [y=>/m/inst]·[/m/inst/plus=>x]} and {@code [y=>m]·[/m/inst=>x]} join
-         * nothing. An end that is no uri has no address, and meets a value key it tests as. A term whose key acts
+         * not matter. An absolute path names one place, so as an end or as a term's key it meets only where the two
+         * bimatch, the end's dot segments folded as an address's are ({@link #isAbsolutePath}):
+         * {@code [y=>/m/inst]·[/m/inst/plus=>x]} and {@code [y=>m]·[/m/inst=>x]} join nothing. An end that is no uri has
+         * no address, and meets a value key it tests as. A term whose key acts
          * (code, a type) meets an end the key answers. The identity {@code _} answers every end, code included: the
          * processor resolves no {@code id()} on an instruction, so {@code [a=>plus(1)]·[_=>x]} joins by this clause
          * alone. An end that is code meets only a key that acts: {@code count()} answers an instruction, while
@@ -708,7 +710,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 if (end.isObjCall())
                     return Stream.empty();
                 if (end.isUri() && (isAbsolutePath(end) || isAbsolutePath(key)))
-                    return key.isUri() && key.uriValue().bimatches(end.uriValue()) ? walks(next.secondDirect()) : Stream.empty();
+                    return key.isUri() && key.uriValue().bimatches(end.uriValue().resolve()) ? walks(next.secondDirect()) : Stream.empty();
                 if (end.isUri())
                     return walks(rec(key, next.secondDirect()).atDirect(end));
                 return end.test(key) ? walks(next.secondDirect()) : Stream.empty();
@@ -844,8 +846,8 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * segment the paths through it and under it, which its own segments, reversed, never meet, so a walk through any
          * of them has no converse a rec can list: the law (r·s)^-1 = s^-1·r^-1 and flat, path-keyed and nested layouts
          * would disagree. An absolute path is one letter however many segments it has (Marko, 2026-12-15), since the
-         * join meets it only at itself ({@link #isAbsolutePath}), and so is one relative segment whatever its scheme:
-         * {@code uri:c}, the name of {@code /m/inst/uri:c}, is one step, as {@code field:A} is to a read
+         * join meets it only where the two bimatch ({@link #isAbsolutePath}), and so is one relative segment whatever
+         * its scheme: {@code uri:c}, the name of {@code /m/inst/uri:c}, is one step, as {@code field:A} is to a read
          */
         private static Obj letter(final Obj obj) {
             if (obj.isObjCall() || obj.isType() || obj.isPoly())
@@ -857,16 +859,21 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * AN ABSOLUTE PATH NAMES ONE PLACE (Marko, 2026-12-15), so the walk join meets it as a letter, on either side
-         * ({@link #steps}): an end that is one meets only a key it bimatches, itself or a pattern matching it, and a key
-         * that is one only an end it bimatches, never an address that runs through it or under it, so the converse lists
-         * it as one letter ({@link #letter}). A pattern, a branch, a scheme or an authority is no absolute path here.
+         * AN ABSOLUTE PATH NAMES ONE PLACE (Marko, 2026-12-15), so the walk join meets it as a letter ({@link #steps}):
+         * an end that is one meets only a term's key it bimatches, and a term's key that is one only an end it
+         * bimatches, never an address that runs through it or under it. Between two of them bimatching is equality, so
+         * the converse lists one as a letter ({@link #letter}). A key below a term's key is read only by an end that runs
+         * through that key, a relative path of more than one segment, which is no letter. It is a plain path, spelled as
+         * its path alone as {@link Space.Helper#anchor(Obj, Obj, Obj)} reads a step: a node with a segment, no scheme,
+         * host, query, bracket or point, no pattern, branch or dot segment, so {@code <>}, {@code //h/m/x} and
+         * {@code /m/x?a=1} are none.
          */
         private static boolean isAbsolutePath(final Obj obj) {
             if (!obj.isUri())
                 return false;
             final fURI path = obj.uriValue();
-            return path.isAbsolute() && !path.isBranch() && !path.hasPattern() && !path.hasScheme() && !path.hasAuthority();
+            return path.isAbsolute() && path.isNode() && path.segmentLength() > 0 && !path.hasPattern() && !path.hasBranches()
+                    && !path.segments().contains(".") && !path.segments().contains("..") && path.toString().equals(path.pathString());
         }
 
         /**
@@ -1038,24 +1045,28 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
 
         /**
          * An explicit value selects through the converse. With no selector or with #, enumerate the domain,
-         * so a key appears once even when it reaches several values. A uri selects the walks whose end it bimatches as
-         * the end is written, never an address (Marko, 2026-12-15): {@code *<::mem/redirect>.<</m/inst} is
-         * {@code inst}, the name of that home alone, and {@code .<</m/inst/+} the names of the homes one segment below
-         * it. A relative path walks back reversed, as the lookup's converse holds it ({@link #letterConverse}), so
+         * so a key appears once even when it reaches several values. A uri selects, among the walks the lookup's
+         * converse lists ({@link #letterConverse}), those whose end it bimatches, its dot segments folded, never an
+         * address (Marko, 2026-12-15): {@code *<::mem/redirect>.<</m/inst} is {@code inst}, the name of that home alone,
+         * and {@code .<</m/inst/+} the names of the homes one segment below it. A relative path walks back reversed, so
          * {@code [a=>b/c].<<b/c} is {@code a} and {@code [a/b=>c].<<c} is {@code b/a}, while the span -1 lists no such
-         * walk, since the join meets a relative path by its prefix.
+         * walk, since the join meets a relative path by its prefix. A bare + or # reads every value, and a trailing /
+         * the relation of the read, by address as >> reads the converse. A walk the converse cannot list, through code,
+         * a type, a poly or a pattern, fails the lookup whatever the selector.
          */
         public static Obj lshiftRec(final Rec lhs, final Obj arg) {
             if (arg.isNoObj() || (arg.isUri() && arg.c().isOne() && HASH_FURI.equals(arg.uriValue())))
                 return objs(lhs.keys());
             final Rec back = conv(lhs, Helper::letterConverse);
             return objs(arg.stream().map(value -> {
-                if (!value.isUri())
+                if (!value.isUri() || value.uriValue().isBranch() || HASH_FURI.equals(value.uriValue()) || PLUS_FURI.equals(value.uriValue()))
                     return rshiftRec(back, value);
-                // a key of the lookup's converse is an end moved by letterConverse, so moved again it is the end as written
+                final fURI selector = value.uriValue().resolve();
+                // a key of the lookup's converse is an end moved by letterConverse, so moved again it is the end, its
+                // dot segments folded as the selector's are
                 return objs(back.elements()
                                     .filter(row -> row.firstDirect().isUri()
-                                            && letterConverse(row.firstDirect()).uriValue().bimatches(value.uriValue()))
+                                            && letterConverse(row.firstDirect()).uriValue().bimatches(selector))
                                     .flatMap(row -> row.secondDirect().stream())).c(c -> c.mult(value.c()));
             }));
         }

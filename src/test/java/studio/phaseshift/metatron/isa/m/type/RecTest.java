@@ -551,6 +551,11 @@ public class RecTest extends AbstractObjTest {
             "[y=>m] * [</m/inst>=>x]                                    % [=>]",
             "[y=>m/inst] * [</m/inst/plus>=>x]                          % [=>]",
             "[y=><uri:c>] * [</m/inst/uri:c>=>x]                        % [=>]",
+            // an end that is no plain path meets an absolute key where the two bimatch, its dot segments folded (a
+            // query is no part of a match), while the empty path, no address, reads nothing
+            "[y=></m/./x>] * [</m/x>=>z]                                % [y=>(</m/./x>=>z)]",
+            "[y=></m/x?a=1>] * [</m/x>=>z]                              % [y=>(</m/x?a=1>=>z)]",
+            "[y=><>] * [<#>=>x]                                         % [=>]",
             // each term of the argument is read alone, so terms that overlap each join (the product stays bilinear)
             "[x=>a] * [a/b=>1,a=>[c=>2]]                                % [x=>(a=>{(b=>1),(c=>2)})]",
             "[x=>b/c] * [b/c=>1,b/+=>2]                                 % [x=>(b/c=>{1,2})]",
@@ -715,8 +720,9 @@ public class RecTest extends AbstractObjTest {
             "[a/b=>c]{-1}                                               % <ERROR>",
             "[x=>b/c]{-1}                                               % <ERROR>",
             "[a=>[b/c=>d]]{-1}                                          % <ERROR>",
-            // an absolute path names one place, which the join meets only at itself, so it is one letter however many
-            // segments it has (Marko, 2026-12-15), while an absolute pattern, branch, scheme or authority is none
+            // an absolute path names one place, which the join meets only where the two bimatch, equality between two of
+            // them, so it is one letter however many segments it has (Marko, 2026-12-15), while an absolute pattern,
+            // branch, scheme or authority is none
             "[/a=>b]{-1}                                                % [b=>/a]",
             "[plus=></m/inst/plus>]{-1}                                 % [</m/inst/plus>=>plus]",
             "[plus=>{</m/inst/plus>,</m/x/plus>},x=></m/x/plus>]{-1}    % [</m/inst/plus>=>plus,</m/x/plus>=>{plus,x}]",
@@ -726,6 +732,12 @@ public class RecTest extends AbstractObjTest {
             "[a=></m/+>]{-1}                                            % <ERROR>",
             "[a=></m/x/>]{-1}                                           % <ERROR>",
             "[a=><http://h/m/x>]{-1}                                    % <ERROR>",
+            // an absolute path is a letter only when it is spelled as its path alone: the empty path, a host, a query
+            // and a dot segment are none, so a spelling the join meets beyond itself has no converse
+            "[a=><>]{-1}                                                % <ERROR>",
+            "[a=><//h/m/x>]{-1}                                         % <ERROR>",
+            "[a=></m/x?a=1>]{-1}                                        % <ERROR>",
+            "[a=></m/./x>]{-1}                                          % <ERROR>",
             // one relative segment is one letter whatever its scheme: uri:c is the name of /m/inst/uri:c
             "[<uri:c>=></m/inst/uri:c>]{-1}                             % [</m/inst/uri:c>=><uri:c>]",
             "[a=><test:a/b>]{-1}                                        % <ERROR>",
@@ -851,25 +863,22 @@ public class RecTest extends AbstractObjTest {
         AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(u.mult(v), converse),
                 Rec.Helper.power(v, converse).mult(Rec.Helper.power(u, converse)), true);
         AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(v, cInt.of(-2L)), Rec.Helper.power(Rec.Helper.power(v, cInt.of(2L)), converse), true);
-        assertFalse(u.mult(v).isEmpty(), "the absolute paths should join where they are equal");
+        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("[y=>(</m/inst>=>y),z=>(</m/inst/plus>=>{z,</m/inst>})]"), u.mult(v), true);
     }
 
     /**
      * THE NAME TABLE'S CONVERSE (Marko, 2026-12-15): every home in {@code *<::mem/redirect>} is an absolute path, one
      * letter, and every name one segment, {@code uri:c} with its scheme among them, so the table's converse lists them
-     * and {@code <<} answers the name a home is known by, that home's alone. Many homes are prefixes of others
-     * ({@code /m/inst} of {@code /m/inst/plus}), and the table joined to its converse is still its own converse, since
-     * the join meets a home only at itself.
+     * (the lookups through it are mInstSetTest#testShift's rows). Many homes are prefixes of others ({@code /m/inst} of
+     * {@code /m/inst/plus}), and the table joined to its converse is still its own converse, since the join meets a
+     * home only where the two bimatch, which between two homes is equality.
      */
     @Test
     public void testTheNameTableConverse() {
         final Rec table = Machine.parse("*<::mem/redirect>").apply(noobj()).asRec();
         final Rec names = table.mult(Rec.Helper.conv(table));
-        assertFalse(names.isEmpty(), "every name should reach itself through its home");
+        checkEquality(LOG, ObjmtronSerializer.parse("(</m/inst/uri:c>=><uri:c>)"), names.<Obj>at(uri("uri:c")), true);
         checkEquality(LOG, names, Rec.Helper.conv(names), true);
-        checkEquality(LOG, uri("plus"), Machine.parse("*<::mem/redirect>.<</m/inst/plus").apply(noobj()), true);
-        checkEquality(LOG, uri("inst"), Machine.parse("*<::mem/redirect>.<</m/inst").apply(noobj()), true);
-        checkEquality(LOG, uri("uri:c"), Machine.parse("*<::mem/redirect>.<</m/inst/uri:c").apply(noobj()), true);
     }
 
     /**

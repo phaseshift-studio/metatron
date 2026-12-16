@@ -1733,6 +1733,16 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[inst=></m/inst>,plus=></m/inst/plus>,count=></m/inst/count>]<</m/inst/#    % {inst,plus,count}",
             "[plus=></m/inst/plus>]<</m                           % noobj",
             "[plus=>{</m/inst/plus>,</m/x/plus>},x=></m/x/plus>]<</m/x/plus  % {plus,x}",
+            "[plus=></m/inst/plus>]<<{2}</m/inst/plus>            % {2}plus",
+            "*<::mem/redirect>.<</m/inst/plus                     % plus",
+            "*<::mem/redirect>.<</m/inst                          % inst",
+            "*<::mem/redirect>.<</m/inst/uri:c                    % uri:c",
+            // a bare + or # reads every value, and a trailing / the relation of the read, by address as >> reads the
+            // converse; a selector's dot segments fold first
+            "[a=>1,b=>2]<<+                                       % {a,b}",
+            "[a=>1]<<{2}#                                         % {2}a",
+            "[a=>b].lshift(<b/>)                                  % (b=>a)",
+            "[a=>b].lshift(<./b>)                                 % a",
             // a relative path walks back reversed, as uri's own converse reverses it, and a selector meets the end as
             // it is written, a pattern by what it matches
             "[a=>b/c]<<b/c                                        % a",
@@ -1742,6 +1752,10 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[a=>b/c,d=>x/y]<<b/#                                 % a",
             "[a=>b/c]<<b                                          % noobj",
             "[a=>(x=>b/c)]<<b/c                                   % (x=>a)",
+            "[a=><x/./y>].lshift(<x/./y>)                         % a",
+            "[a=><x/./y>]<<x/y                                    % a",
+            // the domain lists a key as written, while the converse walks it back reversed
+            "[a/b=>c]<<                                           % a/b",
             "[a/b=>c]<<c                                          % b/a",
             "[a=>b/c,d=>1]<<1                                     % d",
             "[,]<<                                               % noobj",
