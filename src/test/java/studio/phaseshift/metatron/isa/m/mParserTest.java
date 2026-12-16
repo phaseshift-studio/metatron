@@ -750,9 +750,38 @@ public class mParserTest extends AbstractMetatronTest {
             "5.branch(6{3},7)                         % {6{3},7}",
             "5.branch(6{0},7)                         % 7",
             "start(2{3}).count()                      % 3",
+            // outside a bracket a leading branch is a stream, never a uri (testABracketEntryThatLeadsWithABranchIsASlot)
+            "{left,right}.count()                     % 2",
     }, delimiter = '%')
     void testApply(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A BRACKET ENTRY NAMES A SLOT (Marko, 2026-12-15), never a type or a value, so an entry that leads with a brace that
+     * is no coefficient is a branch of slots, read as its quoted form is, in a type literal and in a value's type, a
+     * branch of three members or of paths too, and a type or value written with one reads back. Each row: the bare
+     * form % its quoted form.
+     */
+    @ParameterizedTest
+    @TestData(value = {
+            "tree -> noobj",
+            "tree -> rec[{left,right}{+}]::T@tree",
+    })
+    @CsvSource(value = {
+            "rec[{left,right}{+}]::T                          % rec[<{left,right}{+}>]::T",
+            "rec[{left,right}]::T                             % rec[<{left,right}>]::T",
+            "rec[{left,right}{1,3}]::T                        % rec[<{left,right}{1,3}>]::T",
+            "rec[a,{left,right}{+}]::T                        % rec[a,<{left,right}{+}>]::T",
+            "rec[{left,right}/val]::T                         % rec[<{left,right}/val>]::T",
+            "rec[{left,right,up}]::T                          % rec[<{left,right,up}>]::T",
+            "rec[{a/b,c}]::T                                  % rec[<{a/b,c}>]::T",
+            "tree[{left,right}{+}]::[val=>1,left=>[val=>2]]   % tree[<{left,right}{+}>]::[val=>1,left=>[val=>2]]",
+    }, delimiter = '%')
+    void testABracketEntryThatLeadsWithABranchIsASlot(final String code, final String quoted) {
+        final Obj bare = ObjmtronSerializer.parse(code);
+        checkEquality(LOG, ObjmtronSerializer.parse(quoted), bare, true);
+        checkEquality(LOG, bare, ObjmtronSerializer.parse(ObjmtronSerializer.single().write(bare)), true);
     }
 
     /**

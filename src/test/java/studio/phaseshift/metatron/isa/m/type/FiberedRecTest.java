@@ -880,7 +880,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * does not hold, two members where {@code {2}member} asks two, is no such value. Its SPAN is a power of its path: a
      * range is the sum of its powers, walked a step at a time and halting where the recs hold no further step, so
      * {@code node[next{+}]} reads every node of a list and an update moves each once, and a branch's words walk together,
-     * {@code tree[<{left,right}{+}>]} every node of a binary tree (Marko, 2026-12-15: "that's neat"). Power 0 is the
+     * {@code tree[{left,right}{+}]} every node of a binary tree (Marko, 2026-12-15: "that's neat"). Power 0 is the
      * bundle itself, so {@code next{0,1}} reads the bundle's own fields a second time (Marko, 2026-12-15: "There is
      * something to be said about caputring the reverberation").
      */
@@ -899,7 +899,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "chain -> noobj",
             "chain -> rec[next{1,2}]::T@chain",
             "tree -> noobj",
-            "tree -> rec[<{left,right}{+}>]::T@tree",
+            "tree -> rec[{left,right}{+}]::T@tree",
             "twice -> noobj",
             "twice -> rec[next{0,1}]::T@twice",
     })

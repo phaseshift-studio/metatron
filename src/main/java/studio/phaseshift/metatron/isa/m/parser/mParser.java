@@ -226,6 +226,9 @@ public class mParser {
     // Each sugar embeds these grammar rules. Share their parser nodes; they read the current parse context on use.
     private static final class FuriRules {
         private static final Parser POLY_ELEMENT = m_furi(REDUCED_FURI_CHARS, false, true, false);
+        // a bracket entry that leads with a branch, read as its quoted form is (m_furi_poly_type)
+        private static final Parser POLY_SLOT = seq(m_furi_branch_literal().and(),
+                                                    m_furi_internal(REDUCED_FURI_CHARS, false, true, false, true));
         private static final Parser SIGNATURE_SIDE = m_furi(REDUCED_FURI_CHARS, true, true, false);
         private static final Parser QUERY = m_furi_query();
         private static final Parser VALUE = m_furi(REDUCED_FURI_CHARS, true, true, true);
@@ -1324,7 +1327,8 @@ public class mParser {
     /**
      * A bare uri may lead with a coefficient — {@code {4}e} is the uri {@code e} with coefficient {@code {4}}
      * ({@code uri{4}::e}), not a stream. Parse the coefficient first, then the flat uri, and attach the coefficient.
-     * A leading {@code {…}} that is NOT a coefficient (a branch) is rejected — it is a stream (objs), not a uri.
+     * A leading {@code {…}} that is NOT a coefficient (a branch) is rejected — it is a stream (objs), not a uri — save in
+     * a bracket entry, which names a slot ({@link #m_furi_poly_type()}).
      */
     private static Parser m_furi_bare(final String furiCharacterSet, final boolean polynomial,
                                       final boolean coefficient, final boolean query) {
@@ -1366,9 +1370,12 @@ public class mParser {
     }
 
     public static Parser m_furi_poly_type() {
-        // AN EMPTY BRACKET (Marko, 2026-12-15): person[,] names no slots, the poly "," fURI.polyParsed reads as empty
+        // AN EMPTY BRACKET (Marko, 2026-12-15): person[,] names no slots, the poly "," fURI.polyParsed reads as empty.
+        // A BRACKET ENTRY NAMES A SLOT (Marko, 2026-12-15), never a type or a value, so an entry that leads with a brace
+        // that is no coefficient is a branch of slots, read as its quoted form is: rec[{left,right}{+}]::T is
+        // rec[<{left,right}{+}>]::T, while a bare {a,b} outside a bracket stays a stream (m_furi_bare)
         return seq(of('[').trim(), of(',').trim(), of(']').trim()).map(t -> List.of(",")).or(seq(of('[').trim(),
-                   seq(opt(m_furi_coefficient(), cInt.ONE()), FuriRules.POLY_ELEMENT,
+                   seq(opt(m_furi_coefficient(), cInt.ONE()), FuriRules.POLY_ELEMENT.or(FuriRules.POLY_SLOT),
                        opt(seq(of("=>").trim(), FuriRules.POLY_ELEMENT), "")).flatten()
                            .separatedBy(of(',').trim()), labeledCloser(of(']').trim(),
                                                                        "']' to close the uri poly — a uri poly can not nest (an element is a type, not another poly)")).map(
@@ -1621,7 +1628,9 @@ public class mParser {
      * {@code ::T} is what tells the parser it is in a type position, so the check runs over the
      * type text: a trailing {@code {...}} that is NOT preceded by {@code /} (a path segment) is
      * handed to {@link cInt}, the authority on coefficient bodies, and a rejection becomes a
-     * positioned parse failure instead of a constructed type.
+     * positioned parse failure instead of a constructed type. A brace inside the type's bracket is
+     * an entry's, a slot's coefficient or a branch of slots ({@code rec[{left,right,up}]::T}), never
+     * the type's, so only a brace outside every bracket is read.
      */
     private static final class TypeCoefficientParser extends Parser {
 
@@ -1636,7 +1645,13 @@ public class mParser {
             final Result result = this.inner.parseOn(ctx);
             if (result.isFailure()) return result;
             final String text = ctx.getBuffer().substring(ctx.getPosition(), result.getPosition());
-            final int close = text.lastIndexOf('}');
+            int close = -1;
+            for (int i = 0, depth = 0; i < text.length(); i++) {
+                final char ch = text.charAt(i);
+                if ('[' == ch) depth++;
+                else if (']' == ch) depth--;
+                else if ('}' == ch && 0 == depth) close = i;
+            }
             if (close < 0) return result;
             final int open = text.lastIndexOf('{', close);
             if (open < 0 || (open > 0 && text.charAt(open - 1) == '/'))
