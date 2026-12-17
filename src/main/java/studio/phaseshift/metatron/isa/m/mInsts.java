@@ -1757,9 +1757,9 @@ public final class mInsts {
                         .body((lhs, inst) -> {
                             final Rel argument = inst.arg(0).asRel();
                             return rel(Tuple.Pair.with(
-                                    Processor.Helper.applyArgumentElement(lhs, argument.first()),
-                                    Processor.Helper.applyArgumentElement(lhs, argument.second())),
-                                    argument.tid(), null);
+                                               Processor.Helper.applyArgumentElement(lhs, argument.first()),
+                                               Processor.Helper.applyArgumentElement(lhs, argument.second())),
+                                       argument.tid(), null);
                         })
                         .law(Law.pure)
                         .create(),
@@ -2411,7 +2411,7 @@ public final class mInsts {
                         .dom(REC_TID, "the lhs rec containing relations to map")
                         .rng(REC_TID, "the lhs rec with mapped relations")
                         .argLst(ALL_TYPE, "a rel to obj mapping")
-                        .body((lhs, inst) -> lhs.asRec().elements().map(inst.arg(0)::apply).map(o -> o.asRel()).collect(new CommonUtil.RecCollector(lhs.tid(), lhs.vid())))
+                        .body((lhs, inst) -> lhs.asRec().elements().map(inst.arg(0)).map(Obj::asRel).collect(new CommonUtil.RecCollector(lhs.tid(), lhs.vid())))
                         .law(Law.pure)
                         .form(Inst.Form.mapper)
                         .create(),

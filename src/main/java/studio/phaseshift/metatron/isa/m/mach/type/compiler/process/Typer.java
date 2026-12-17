@@ -21,10 +21,10 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 import com.google.common.math.LongMath;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.util.MTronException;
@@ -391,7 +391,9 @@ public interface Typer extends Component, Compiler.Stage<Code> {
                     .thenComparingInt(i -> null == queriedRng ? 0 : queriedRng.pathTo(i.rng()));
         }
 
-        /** A declaration read prefers the written signature over a wider coefficient of the same argument type. */
+        /**
+         * A declaration read prefers the written signature over a wider coefficient of the same argument type.
+         */
         private static int argumentRank(final List<fURI> requested, final Inst inst) {
             final fURI signature = MInst.signature(inst.tid().removeQ(ARGS), inst.args());
             if (!signature.hasArgs()) return Integer.MAX_VALUE;
@@ -523,7 +525,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
             final Long low = span.min();
             final Long high = span.max();
             unfolds(carrier, null == low || null == high ? Long.MAX_VALUE :
-                             Math.max(Math.abs(Math.max(low, -Long.MAX_VALUE)), Math.abs(Math.max(high, -Long.MAX_VALUE))));
+                    Math.max(Math.abs(Math.max(low, -Long.MAX_VALUE)), Math.abs(Math.max(high, -Long.MAX_VALUE))));
             if (null == low || null == high)
                 throw MTronException.of("%s has no farthest power to unfold into a %s", span, carrier.name());
             unfolds(carrier, LongStream.rangeClosed(low, high).map(Math::abs).reduce(0L, LongMath::saturatedAdd));
