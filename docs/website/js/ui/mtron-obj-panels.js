@@ -1645,11 +1645,20 @@ const { from_, move_ } = StartLess;
         box.appendChild(head);
         const stage = node("div", "ntopo-stage");
         box.appendChild(stage);
-        /* THE ROSTER BELOW THE DRAWING: the machines this network knows, as keys. clicking a
-           key opens its known endpoints; clicking an endpoint dials it and then asks for the
-           // prefix that names it in the table — the network panel's two behaviors in one
-           place, easier to reach while wiring machines together. */
+        /* THE ROSTER BELOW THE DRAWING: the machines this network knows, as compact pills.
+           clicking one slides an endpoint picker up over the drawing; clicking an endpoint
+           dials it and then asks for the // prefix that names it in the table — the network
+           panel's two behaviors in one place, easier to reach while wiring machines together. */
         const rosterBox = node("div", "ntopo-roster");
+        const rosterPills = node("div", "ntopo-roster-pills");
+        rosterPills.setAttribute("role", "group");
+        rosterPills.setAttribute("aria-label", "roster machines");
+        const endpointSheet = node("div", "ntopo-endpoint-sheet");
+        endpointSheet.hidden = true;
+        endpointSheet.setAttribute("aria-hidden", "true");
+        rosterBox.appendChild(rosterPills);
+        rosterBox.appendChild(endpointSheet);
+        rosterBox.hidden = true;
         box.appendChild(rosterBox);
         /* the table the drawing on screen was read with: the names it shows are its names */
         let prefixes = null;
@@ -1737,8 +1746,9 @@ const { from_, move_ } = StartLess;
             }
         }
 
-        /* THE ROSTER: keys only; a clicked key opens the endpoint values it knows. the open key
-           and the list survive a poll; a key that left the roster closes. */
+        /* THE ROSTER: keys only, as pills; the selected pill slides up the endpoint picker.
+           the selected machine and the sheet survive a poll; a machine that left the roster
+           closes the picker. */
         function renderRoster(table) {
             rosterTable = table || {};
             const keys = Object.keys(rosterTable).sort();
@@ -1748,45 +1758,64 @@ const { from_, move_ } = StartLess;
             const signature = JSON.stringify({keys, selected: selectedMachine, table: rosterTable});
             if (signature === rosterSignature) return;
             rosterSignature = signature;
-            rosterBox.textContent = "";
-            const section = node("div", "network-section");
-            section.appendChild(node("span", "network-title", "roster"));
-            section.appendChild(node("span", "network-sub", "known"));
-            section.appendChild(node("span", "network-count", String(keys.length)));
-            rosterBox.appendChild(section);
+            rosterBox.hidden = keys.length === 0;
+            rosterPills.textContent = "";
             if (!keys.length) {
-                rosterBox.appendChild(node("div", "mpanel-empty", "no roster"));
+                endpointSheet.hidden = true;
+                endpointSheet.classList.remove("open");
+                endpointSheet.setAttribute("aria-hidden", "true");
                 return;
             }
-            rosterBox.appendChild(node("div", "ntopo-roster-hint",
-                "click a machine for its endpoints · an endpoint dials it and asks for its // prefix"));
-            const list = node("div", "ntopo-roster-list");
             keys.forEach((key) => {
-                const machine = node("div", "ntopo-roster-machine");
                 const open = selectedMachine === key;
-                const button = node("button", "ntopo-roster-key" + (open ? " on" : ""));
-                button.type = "button";
-                button.title = (open ? "hide " : "show ") + key + "'s endpoints";
-                button.setAttribute("aria-expanded", String(open));
-                button.appendChild(node("span", "ntopo-roster-chevron", open ? "▾" : "▸"));
-                button.appendChild(node("span", "ntopo-roster-name", key));
-                button.addEventListener("click", () => {
+                const pill = node("button", "ntopo-roster-pill" + (open ? " on" : ""), key);
+                pill.type = "button";
+                pill.title = key;
+                pill.setAttribute("aria-expanded", String(open));
+                pill.addEventListener("click", () => {
                     selectedMachine = selectedMachine === key ? null : key;
                     renderRoster(rosterTable);
                 });
-                machine.appendChild(button);
-                if (open) {
-                    const endpoints = endpointRows(rosterTable[key], {
+                rosterPills.appendChild(pill);
+            });
+            if (selectedMachine) {
+                endpointSheet.textContent = "";
+                const head = node("div", "ntopo-endpoint-head");
+                head.appendChild(node("span", "ntopo-endpoint-title", "endpoints · " + selectedMachine));
+                const close = node("button", "ntopo-endpoint-close", "×");
+                close.type = "button";
+                close.title = "close endpoints";
+                close.setAttribute("aria-label", "close endpoints");
+                close.addEventListener("click", () => {
+                    selectedMachine = null;
+                    renderRoster(rosterTable);
+                });
+                head.appendChild(close);
+                endpointSheet.appendChild(head);
+                endpointSheet.appendChild(node("div", "ntopo-endpoint-hint",
+                    "pick an endpoint: it dials the peer and asks for its // prefix"));
+                const value = rosterTable[selectedMachine];
+                const noEndpoints = value == null
+                    || (typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0);
+                if (noEndpoints) {
+                    endpointSheet.appendChild(node("div", "mpanel-empty", "no endpoints"));
+                } else {
+                    const endpoints = endpointRows(value, {
                         door: !!api,
                         title: "connect to this endpoint and set its // prefix",
                         onPick: pickEndpoint
                     });
-                    endpoints.classList.add("ntopo-roster-endpoints");
-                    machine.appendChild(endpoints);
+                    endpoints.classList.add("ntopo-endpoint-rows");
+                    endpointSheet.appendChild(endpoints);
                 }
-                list.appendChild(machine);
-            });
-            rosterBox.appendChild(list);
+                endpointSheet.hidden = false;
+                endpointSheet.classList.add("open");
+                endpointSheet.setAttribute("aria-hidden", "false");
+            } else {
+                endpointSheet.hidden = true;
+                endpointSheet.classList.remove("open");
+                endpointSheet.setAttribute("aria-hidden", "true");
+            }
         }
 
         async function load() {

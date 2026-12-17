@@ -3765,35 +3765,78 @@ dialog.portal-ask::backdrop {
 .ntopo-key { display: inline-flex; align-items: center; gap: .3rem; color: var(--dim); }
 .ntopo-swatch { flex: none; overflow: visible; }
 
-/* THE TOPOLOGY'S ROSTER: the machines it knows as keys; clicking one opens its endpoints,
-   each a door that dials the peer and asks for its // prefix. */
-.ntopo-roster { margin-top: .55rem; }
-.ntopo-roster .network-section { padding-top: .45rem; }
-.ntopo-roster-hint { color: var(--faint); font-size: 10.5px; padding: .25rem 0 .15rem; }
-.ntopo-roster-list { display: flex; flex-direction: column; gap: .05rem; padding: .15rem 0 .1rem; }
-.ntopo-roster-machine { min-width: 0; }
-.ntopo-roster-key {
+/* THE TOPOLOGY'S ROSTER: the machines it knows as compact pills at the bottom; clicking
+   one slides an endpoint picker up over the drawing, above the pills. */
+.ntopo-roster {
+    position: relative;
+    margin-top: .35rem;
+    padding-top: .35rem;
+    border-top: 1px solid var(--line);
+}
+.ntopo-roster-pills {
     display: flex;
-    align-items: baseline;
+    flex-wrap: wrap;
+    align-items: center;
     gap: .3rem;
-    width: 100%;
-    padding: .25rem .3rem;
-    border: 0;
-    border-radius: 4px;
-    background: none;
+}
+.ntopo-roster-pill {
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: .18rem .6rem;
+    border: 1px solid var(--line-hi);
+    border-radius: 999px;
+    background: var(--panel-hi);
     color: var(--dim);
-    font: 11px/1.4 var(--mono);
-    text-align: left;
+    font: 10.5px/1.4 var(--mono);
     cursor: pointer;
 }
-.ntopo-roster-key:hover { background: rgba(255, 255, 255, .035); color: var(--fg); }
-.ntopo-roster-key.on { color: var(--fg); }
-.ntopo-roster-key:focus-visible { outline: 2px solid var(--red-hi); outline-offset: 2px; }
-.ntopo-roster-chevron { flex: none; width: .75rem; color: var(--faint); font-size: 9px; }
-.ntopo-roster-key.on .ntopo-roster-chevron { color: var(--mred); }
-.ntopo-roster-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ntopo-roster-machine .network-endpoints { margin: .05rem 0 .3rem 1.1rem; }
-.ntopo-roster .mpanel-empty { padding: .2rem .3rem; }
+.ntopo-roster-pill:hover { color: var(--fg); border-color: var(--dim); }
+.ntopo-roster-pill.on { color: var(--fg); border-color: var(--mred); background: rgba(151, 2, 7, .14); }
+.ntopo-roster-pill:focus-visible { outline: 2px solid var(--red-hi); outline-offset: 2px; }
+.ntopo-endpoint-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + .25rem);
+    z-index: 5;
+    max-height: min(50vh, 20rem);
+    overflow: auto;
+    padding: .45rem .55rem .5rem;
+    border: 1px solid var(--line-hi);
+    border-radius: var(--r);
+    background: var(--panel);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+}
+.ntopo-endpoint-sheet.open { animation: ntopoSheetUp .18s ease-out; }
+@keyframes ntopoSheetUp {
+    from { opacity: 0; transform: translateY(100%); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.ntopo-endpoint-head {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    margin-bottom: .2rem;
+    color: var(--mred);
+    font-size: 10.5px;
+    letter-spacing: .04em;
+}
+.ntopo-endpoint-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ntopo-endpoint-close {
+    margin-left: auto;
+    padding: 0 .2rem;
+    border: 0;
+    background: none;
+    color: var(--faint);
+    font: 14px/1 var(--mono);
+    cursor: pointer;
+}
+.ntopo-endpoint-close:hover { color: var(--mred); }
+.ntopo-endpoint-hint { color: var(--faint); font-size: 10.5px; margin-bottom: .25rem; }
+.ntopo-endpoint-sheet .network-endpoints { margin-top: .15rem; }
+.ntopo-endpoint-sheet .mpanel-empty { padding: .2rem 0; }
 
 /* a pinned card: the same object view, without the dialog's chrome */
 .obj-card {

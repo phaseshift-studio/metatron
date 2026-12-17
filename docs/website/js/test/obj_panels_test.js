@@ -1564,16 +1564,17 @@ test('network topology view — the roster lists machines, opens their endpoints
         });
         await pause(40);
         const before = elementsIn(panel);
-        const keys = before.filter((el) => /ntopo-roster-key/.test(el.className));
-        assert.equal(keys.length, 1, 'the topology roster lists one known machine key');
-        const name = elementsIn(keys[0]).find((el) => el.className === 'ntopo-roster-name');
-        assert.ok(name && name.textContent.includes('ginger.local'),
-            'the roster shows the machine key, not its endpoints: ' + (name && name.textContent));
+        const keys = before.filter((el) => /ntopo-roster-pill(?:\s|$)/.test(el.className));
+        assert.equal(keys.length, 1, 'the topology roster lists one known machine key as a pill');
+        assert.ok(keys[0].textContent.includes('ginger.local'),
+            'the roster shows the machine key, not its endpoints: ' + keys[0].textContent);
         assert.ok(!before.some((el) => el.className === 'network-uri'),
             'the endpoint values wait for a machine click');
         keys[0].click();
         await pause(20);
         const after = elementsIn(panel);
+        const sheet = after.find((el) => el.className === 'ntopo-endpoint-sheet');
+        assert.ok(sheet && sheet.classList.contains('open'), 'the endpoint picker slides up when a pill is clicked');
         const endpoint = after.find((el) => el.className === 'network-uri' && el.classList.contains('door'));
         assert.ok(endpoint, 'the opened machine lists its endpoint as a door');
         assert.equal(endpoint.textContent, 'ws://ginger:8555/mtron');
@@ -1615,7 +1616,7 @@ test('network topology view — the roster is pickable even when the topology ha
             open: () => { }
         });
         await pause(30);
-        const keys = elementsIn(panel).filter((el) => /ntopo-roster-key/.test(el.className));
+        const keys = elementsIn(panel).filter((el) => /ntopo-roster-pill(?:\s|$)/.test(el.className));
         assert.equal(keys.length, 1, 'a known machine is pickable even with no topology drawn');
         assert.ok(elementsIn(panel).some((el) => el.className === 'mpanel-empty'),
             'the empty drawing still says so');
