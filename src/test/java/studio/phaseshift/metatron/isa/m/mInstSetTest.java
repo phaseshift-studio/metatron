@@ -392,6 +392,20 @@ public class mInstSetTest extends AbstractInstSetTest {
             //"{1,2,3,4,5,6,7,8}.inst?int{-*}<=int{3}(){ sum().take(-3) }.catch('X')                       % 36",
             //"{1,2,3,4,5,6,7,8}.inst?int<=int{1000}(){ sum() }.catch('X')                      % \"X\"",  // TODO: this is a bug
             "{1,1,2,2,3,3,4,4}.inst?int<=int{2}(){ sum() }.catch(10)                        % {2,4,6,8}",
+            // A BOUNDED DOM IS A LAZY BARRIER: after a mapper each obj is its own monad, and its page gathers them, a
+            // page at a time, the last one short where a range takes it and refused where the dom is exact
+            "{1,2,3,4,5,6}.plus(1).sum?<=int{1,2}()                                         % {5,9,13}",
+            "{1,2,3,4,5}.plus(1).sum?<=int{1,2}()                                           % {5,9,6}",
+            "{1,2,3,4,5}.plus(1).sum?<=int{2}().catch('X')                                  % {5,9,\"X\"}",
+            "{1,2,3,4,5,6,7,8}.plus(1).inst?int<=int{4}(){ sum() }                          % {14,30}",
+            // each instruction pages apart, and a page drains before the gather after it, after the gather before it.
+            // OPEN, gap 2: a pager answers #{*}, so a pager right after it resolves there and its stated {2} widens to
+            // {*}, one sum of all, where pages of pages are {14,30}; with a mapper between, its dom holds
+            "{1,2,3,4,5,6,7,8}.plus(1).sum?<=int{2}().sum?<=int{2}()                        % 44",
+            "{1,2,3,4,5,6,7,8}.plus(1).sum?<=int{2}().plus(1).sum?<=int{2}()                % {16,32}",
+            "{1,2,3,4,5,6}.plus(1).sum?<=int{1,2}().sum()                                   % 27",
+            "{1,2,3}.sum().plus(1).sum?<=int{1,2}()                                         % 7",
+            "{(a=>1),(a=>2),(b=>3),(b=>4)}.as(rel::T).sum?<=rel{2}().count()                % 2",
     }, delimiter = '%')
     public void testSkipLimitCode(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -972,7 +986,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             // two objects are one batch of a {1,3} dom, not three taken and an anti-object left over
             "{2,2}.sum?int<=int{1,3}()                                              % 4",
             "{2,2}.prod?int<=int{1,3}()                                             % 4",
-            "{1,1,1,2,2,3}.plus(2).sum?int<=int{1,3}()                              % {9,8,5}",
+            // after a mapper the page gathers the monads it is handed (the lazy barrier): 3,3,3 and 4,4,5, where each
+            // bulked monad once paged alone ({9,8,5})
+            "{1,1,1,2,2,3}.plus(2).sum?int<=int{1,3}()                              % {9,13}",
             "{1,2,3,4}.>-[,]-<[>-.count(),>-.count()]                        % [4,4]",
             "{1,2,3,4}.>-[,]-<[>-.count(),>-.count()]>-                      % int{2}::4",
             "{1,2,3,4}.is(gt(2)).count()                                            % 2",

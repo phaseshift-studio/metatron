@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.processor;
 
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
@@ -199,7 +200,8 @@ public class BasicSwarmComputer extends AbstractComputer {
                     && mInstSet.END_INST_TID.equals(insts.get(i - 1).tid().basePath()))) {
                 LOG.trace("  {{g}}==>{{/g}} creating {{y}}initial{{/y}} monad at %s", inst);
                 this.running().append(statefulMonad(noobj(), inst, lhs.isMonad() ? lhs.asMonad().state() : rec0(), code));
-            } else if (inst.isGather()) {
+            } else if (inst.isBatching()) {
+                // a gather's barrier, and a bounded dom's page (page()), in the code's order, as the drain runs them
                 LOG.trace("  {{m}}==|{{/m}} creating {{y}}barrier{{/y}} monad at %s", inst);
                 final StatefulMonad m = statefulMonad(objs0(), inst, lhs.isMonad() ? lhs.asMonad().state() : rec0(), code);
                 this.barriers().<LinkedList<Obj>>jvmAs().add(m);
@@ -243,13 +245,13 @@ public class BasicSwarmComputer extends AbstractComputer {
                         this.infiniteFailCounter.incrementAndGet();
                     if (n.inst().isBatching() && (!n.dead() || n.inst().dom().c().isZeroable())) {
                         if (n.inst().isGather()) {
-                            final StatefulMonad barrier = this.barriers().<LinkedList<StatefulMonad>>jvmAs().peek();
+                            final StatefulMonad barrier = this.gather();
                             LOG.trace("{{m}}====|{{/m}} appending living obj to barrier %s", n);
                             if (null == barrier)
                                 throw MTronException.of("barrier should exist: %s", n.inst());
                             barrier.obj().append(n.obj());
                         } else {
-                            this.running().append(n);
+                            this.page(n);
                         }
                     } else if (!n.dead()) {
                         if (n.halted()) {
@@ -279,7 +281,13 @@ public class BasicSwarmComputer extends AbstractComputer {
                 });
             } else if (!this.barriers().isEmpty()) {
                 final StatefulMonad barrier = this.barriers().<LinkedList<StatefulMonad>>jvmAs().poll();
-                if (null != barrier) {
+                if (null != barrier && !barrier.inst().isGather()) {
+                    // A PAGE AT THE DRAIN: what its dom has left runs as the last page, a short one a range admits
+                    // ({1,n}) and an exact dom refuses ({n}), as the split refuses it
+                    LOG.trace("   {{m}}=|{{/m}} running the last page %s", barrier);
+                    if (!barrier.obj().isNoObj())
+                        this.running().append(barrier);
+                } else if (null != barrier) {
                     barrier.countPropagation();
                     LOG.trace("   {{m}}=|{{/m}} processing barrier monad %s", barrier);
                     // through the inst's own apply: a spanned reducer waits here too, and walks its runs
@@ -295,7 +303,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                     final Inst nextInst = code.nextInst(barrier.inst());
                     if (nextInst.isGather()) {
                         LOG.trace("  {{m}}==|{{/m}} passing barrier obj %s to %s", result, nextInst);
-                        final StatefulMonad nextBarrier = this.barriers().<LinkedList<StatefulMonad>>jvmAs().peek();
+                        final StatefulMonad nextBarrier = this.gather();
                         if (null == nextBarrier)
                             throw MTronException.of("barrier should exist: %s", nextInst);
                         nextBarrier.obj().append(result);
@@ -307,7 +315,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                         this.running().append(statefulMonad(result, nextInst, barrier.state(), code));
                     } else if (nextInst.isBatching()) {
                         // a monad born past a barrier starts with an empty state, like every fresh monad above
-                        this.running().append(statefulMonad(result, nextInst, rec0(), code));
+                        this.page(statefulMonad(result, nextInst, rec0(), code));
                     } else {
                         LOG.trace("  {{m}}==|{{/m}} scattering barrier obj %s to %s", result, nextInst);
                         result.forEach(o -> {
@@ -333,6 +341,52 @@ public class BasicSwarmComputer extends AbstractComputer {
         } else {
             return objs(this.halted());
         }
+    }
+
+    // ======================== Barriers and pages ========================
+
+    /**
+     * The barrier a gather fills: the first gather's, in the code's order, past the pages before it ({@link #page}).
+     */
+    private StatefulMonad gather() {
+        for (final StatefulMonad barrier : this.barriers().<LinkedList<StatefulMonad>>jvmAs())
+            if (barrier.inst().isGather())
+                return barrier;
+        return null;
+    }
+
+    /**
+     * A BOUNDED DOM IS A LAZY BARRIER (Marko, 2026-12-11: the domain coefficient is the window, {@code {n}} a tumbling
+     * page and {@code {1,n}} a page of at most n). The objs that reach it wait in its page, each in its own monad after
+     * a mapper, until the page holds the dom's most, which then runs as one monad, and what is left when the run drains
+     * runs as its last page. Each instruction pages apart, found by its vid as {@link Code#nextInst} finds it. A monad
+     * holding nothing, or one no page waits for, runs as it came.
+     */
+    private void page(final StatefulMonad monad) {
+        final LinkedList<StatefulMonad> barriers = this.barriers().jvmAs();
+        final Inst inst = monad.inst();
+        int at = -1;
+        for (int i = 0; !monad.dead() && 0 > at && i < barriers.size(); i++)
+            if (same(barriers.get(i).inst(), inst))
+                at = i;
+        if (0 > at) {
+            this.running().append(monad);
+            return;
+        }
+        final cInt most = inst.dom().c().most();
+        Obj page = barriers.get(at).obj();
+        page.append(monad.obj());
+        while (page.c().gte(most)) {
+            final Tuple.Pair<Obj, Obj> full = page.take(most);
+            this.running().append(barriers.get(at).obj(full.get0()));
+            page = full.get1().isNoObj() ? objs0() : full.get1();
+        }
+        barriers.set(at, barriers.get(at).obj(page));
+    }
+
+    private static boolean same(final Inst inst, final Inst other) {
+        final fURI vid = inst.vid();
+        return inst == other || (null != vid && vid.equals(other.vid()));
     }
 
     // ======================== Monad splitting ========================

@@ -722,9 +722,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*/d/c * */d/c.sum?<=rec{1,2}()                    % branch(from(</d/c?hop=0>).mult().sum(),from(</d/c?hop=0>).mult().sum()).sum() % [marko=>(josh=>{lop,ripple}),josh=>(ripple=>marko),ripple=>(marko=>{lop,vadas,josh})]",
             // a read is untyped here, so a pager straight on it stays home, paging the one rec the read folds
             "*/d/g.sum?<=rec{1,2}()                            % from().sum()                                                         % [marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop]",
-            // OPEN, the cross-monad lazy barrier: a page forms only inside one monad's bag, and after a mapper each obj is
-            // its own monad, so nothing pages, here as at home ({1,2,3,4,5,6}.plus(1).sum?<=int{1,2}&hop=0())
-            "{1,2,3,4,5,6}.plus(1).sum?<=int{1,2}()            % branch(start().plus().sum(),start().plus().sum())                    % {2,3,4,5,6,7}",
+            // a page gathers the monads a mapper hands it, one obj each (the lazy barrier): the lane dealt {2,3} pages 3+4,
+            // the lane dealt {1,4,5,6} pages 2+5 and 6+7
+            "{1,2,3,4,5,6}.plus(1).sum?<=int{1,2}()            % branch(start().plus().sum(),start().plus().sum())                    % {{2}7,13}",
             // whatever the pages, twice their total is twice 21. A pager answers #{*}, so the fold after it, untyped, is no
             // cut: the run ships to its end and home folds what every lane answers
             "{1,2,3,4,5,6}.sum?<=int{1,2}().mult(2).sum()      % branch(start().sum().mult(),start().sum().mult()).sum()              % 42",

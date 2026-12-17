@@ -1460,6 +1460,12 @@ public class mInstSet extends AbstractInstSet {
                                                         (code, rules) -> Law.Helper.rewrite(code, Law.Helper.claimed(rules, Law.monoidic),
                                                                                             (scanned, start, length) -> {
                                                                                                 final Inst op = scanned.insts().get(start);
+                                                                                                // A PAGED FOLD IS NO FOLD OF THE WHOLE (Marko, 2026-12-17: a
+                                                                                                // stated dom is used, never widened): pages of pages are not
+                                                                                                // pages, so a fold whose call states a bounded dom keeps it
+                                                                                                if (IntStream.range(start, start + length).mapToObj(scanned.insts()::get)
+                                                                                                        .anyMatch(fold -> fold.tid().hasDom() && !fold.isGather()))
+                                                                                                    return false;
                                                                                                 final Rec declared = Law.Helper.declared(op.tid().basePath(),
                                                                                                                                          Rewriter.Helper.carriers(scanned).get(start));
                                                                                                 if (declared.isNoObj())
