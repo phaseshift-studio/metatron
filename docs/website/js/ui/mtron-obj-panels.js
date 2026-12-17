@@ -3846,12 +3846,22 @@ const { from_, move_ } = StartLess;
             button.addEventListener("click", async () => {
                 button.disabled = true;
                 try {
-                    /* the client answers MCP resources/read by the resource's uri; the modal card
-                       lays the resource rec out with its content in the [mtron] tab */
+                    /* the client answers MCP resources/read by the resource's uri; a markdown
+                       resource opens its markdown::T card, whose panel lays out the title, the
+                       description and the body (converted to html by the machine) */
                     const where = await connect();
                     const expr = where + "/resources/read(uri=>" + angleQuoted(uri) + ")";
                     const text = String((await api.mtron(expr)) || "").trim();
-                    api.open({raw: text || "no content", shortTid: label, expr, view: "mtron"});
+                    const value = text ? parse(text) : null;
+                    const content = value && value.isRec && value.isRec() ? field(value, "text") : null;
+                    const mime = value && value.isRec && value.isRec() ? field(value, "mimeType") : null;
+                    const markdownish = !mime || /markdown/i.test(String(mime)) || /\.md$/i.test(uri);
+                    if (content && content.isStr && content.isStr() && markdownish) {
+                        api.open({tid: "/m/web/mime/markdown", raw: write(content), value: content,
+                            shortTid: label, expr, view: "panel"});
+                    } else {
+                        api.open({raw: text || "no content", shortTid: label, expr, view: "mtron"});
+                    }
                 } catch (problem) {
                     api.open({raw: "fail: " + (problem && problem.message ? problem.message : problem),
                         shortTid: label, view: "mtron"});
@@ -3882,6 +3892,192 @@ const { from_, move_ } = StartLess;
     }
 
     register("/m/web/mcp/mcp_client", mcpClientPanel, "mcp_client");
+
+    /* ── markdown::T — a markdown document laid out as the docs site lays it out ──────────────
+       the front matter names it (name / description) apart from the body; the body goes through
+       the machine's markdown→html converter, then the portal's highlight.js grammars run over
+       its fenced code blocks. the html is stripped of scripts and event handlers before it
+       enters the page, so a resource from a remote server cannot inject behavior here. */
+
+    function markdownFrontMatter(text) {
+        const source = String(text == null ? "" : text).replace(/^\uFEFF/, "");
+        const open = /^---[ \t]*\r?\n/.exec(source);
+        if (!open) return {title: "", description: "", body: source};
+        const rest = source.slice(open[0].length);
+        const close = /(^|\r?\n)---[ \t]*(?:\r?\n|$)/.exec(rest);
+        if (!close) return {title: "", description: "", body: source};
+        const block = rest.slice(0, close.index);
+        const body = rest.slice(close.index + close[0].length).replace(/^\s+/, "");
+        const fields = {};
+        const lines = block.split(/\r?\n/);
+        for (let i = 0; i < lines.length; i += 1) {
+            const match = /^([A-Za-z0-9_-]+):(?:[ \t]+(.*))?$/.exec(lines[i]);
+            if (!match) continue;
+            const key = match[1].toLowerCase();
+            let value = (match[2] || "").trim();
+            if (/^[|>][+-]?$/.test(value)) {
+                const folded = value[0] === ">";
+                const blockLines = [];
+                let j = i + 1;
+                while (j < lines.length && (/^[ \t]+\S/.test(lines[j]) || lines[j].trim() === "")) {
+                    blockLines.push(lines[j]);
+                    j += 1;
+                }
+                i = j - 1;
+                const indents = blockLines.filter((line) => line.trim())
+                    .map((line) => line.match(/^[ \t]*/)[0].length);
+                const indent = indents.length ? Math.min(...indents) : 0;
+                const clean = blockLines.map((line) => line.trim() ? line.slice(indent) : "");
+                if (!folded) {
+                    value = clean.join("\n").trim();
+                } else {
+                    const paragraphs = [];
+                    let joined = [];
+                    clean.forEach((line) => {
+                        if (!line.trim()) {
+                            if (joined.length) {
+                                paragraphs.push(joined.join(" "));
+                                joined = [];
+                            }
+                        } else {
+                            joined.push(line.trim());
+                        }
+                    });
+                    if (joined.length) paragraphs.push(joined.join(" "));
+                    value = paragraphs.join("\n");
+                }
+            } else {
+                value = value.replace(/^(["'])([\s\S]*)\1$/, "$2");
+            }
+            fields[key] = value;
+        }
+        return {title: fields.name || fields.title || "",
+            description: fields.description || fields.desc || "", body: body};
+    }
+
+    function markdownFirstHeading(body) {
+        const heading = /^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/m.exec(String(body || ""));
+        return heading ? heading[1].trim() : "";
+    }
+
+    async function markdownText(env, api) {
+        if (env && env.value && env.value.isStr && env.value.isStr())
+            return String(env.value.js == null ? "" : env.value.js);
+        if (env && env.vid && api && typeof api.json === "function") {
+            try {
+                const value = await api.json();
+                if (typeof value === "string") return value;
+            } catch (ignored) {
+            }
+        }
+        const raw = env && env.raw != null ? String(env.raw) : "";
+        if (!raw) return "";
+        try {
+            const parsed = parse(raw);
+            if (parsed && parsed.isStr && parsed.isStr()) return String(parsed.js == null ? "" : parsed.js);
+        } catch (ignored) {
+        }
+        return raw;
+    }
+
+    /* the machine's html is markup, not script: dangerous elements go, then event handlers and
+       script-bearing urls go, before any node reaches the page */
+    function markdownMountHtml(container, html) {
+        const template = document.createElement("template");
+        if (template && "content" in template) {
+            template.innerHTML = html;
+            const content = template.content;
+            content.querySelectorAll("script,style,iframe,object,embed,link,meta,form,button,textarea,select,base")
+                .forEach((el) => el.remove());
+            content.querySelectorAll("input").forEach((el) => {
+                if (String(el.getAttribute("type") || "").toLowerCase() !== "checkbox") el.remove();
+            });
+            content.querySelectorAll("*").forEach((el) => {
+                [...el.attributes].forEach((attr) => {
+                    const name = attr.name.toLowerCase();
+                    const value = String(attr.value || "").trim();
+                    if (name.startsWith("on") || name === "style" || name === "srcdoc") {
+                        el.removeAttribute(attr.name);
+                    } else if ((name === "href" || name === "src" || name === "xlink:href")
+                            && /^(?:javascript:|vbscript:|data:text\/html|data:image\/svg\+xml)/i.test(value)) {
+                        el.removeAttribute(attr.name);
+                    }
+                });
+            });
+            while (content.firstChild) container.appendChild(content.firstChild);
+        } else {
+            container.innerHTML = html;
+        }
+    }
+
+    function highlightMarkdownCode(root) {
+        const hljs = typeof window !== "undefined" ? window.hljs : null;
+        if (!hljs || !hljs.getLanguage || !root || !root.querySelectorAll) return;
+        root.querySelectorAll("pre code").forEach((code) => {
+            if (!code.classList || code.classList.contains("hljs")) return;
+            const match = /(?:^|\s)language-([A-Za-z0-9_+-]+)/.exec(String(code.className || ""));
+            if (!match) return;
+            const language = match[1].toLowerCase();
+            if (language === "none" || language === "text" || !hljs.getLanguage(language)) return;
+            try {
+                code.innerHTML = hljs.highlight(code.textContent, {language, ignoreIllegals: true}).value;
+                code.classList.add("hljs");
+            } catch (ignored) {
+            }
+        });
+        root.querySelectorAll("code:not([class])").forEach((code) => {
+            if (code.parentElement && code.parentElement.tagName === "PRE") return;
+            if (!hljs.getLanguage("mtron") || (code.classList && code.classList.contains("hljs"))) return;
+            try {
+                code.innerHTML = hljs.highlight(code.textContent, {language: "mtron", ignoreIllegals: true}).value;
+                code.classList.add("hljs");
+            } catch (ignored) {
+            }
+        });
+    }
+
+    async function markdownPanel(env, api) {
+        const box = node("div", "mpanel md-panel");
+        const text = await markdownText(env, api);
+        const parsed = markdownFrontMatter(text);
+        const heading = parsed.title
+            || (env && env.shortTid ? String(env.shortTid) : "")
+            || markdownFirstHeading(parsed.body);
+        if (heading || parsed.description) {
+            const head = node("div", "md-head");
+            if (heading) head.appendChild(node("h2", "md-title", heading));
+            if (parsed.description) head.appendChild(node("p", "md-desc", parsed.description));
+            box.appendChild(head);
+        }
+        if (!parsed.body.trim()) {
+            if (!box.childElementCount) box.appendChild(node("div", "mpanel-empty", "empty markdown document"));
+            return box;
+        }
+        const body = node("div", "md-body");
+        box.appendChild(body);
+        let html = "";
+        try {
+            const answer = String((await api.mtron(quote(parsed.body)
+                + ".as(markdown::T).as(html::T)")) || "");
+            const value = parse(answer);
+            if (value && value.isStr && value.isStr()) html = String(value.js == null ? "" : value.js);
+        } catch (ignored) {
+        }
+        if (html) {
+            const fragment = /^\s*<html>\s*<body>([\s\S]*)<\/body>\s*<\/html>\s*$/.exec(html);
+            markdownMountHtml(body, fragment ? fragment[1] : html);
+            typesetMath(body, parsed.body);
+            const paintCode = () => highlightMarkdownCode(body);
+            paintCode();
+            if (api && api.signal && typeof document.addEventListener === "function")
+                document.addEventListener("metatron:highlighter", paintCode, {once: true, signal: api.signal});
+        } else {
+            body.appendChild(node("pre", "md-plain", parsed.body));
+        }
+        return box;
+    }
+
+    register("/m/web/mime/markdown", markdownPanel, "markdown");
 
     async function tblespacePanel(env, api) {
         const box = node("div", "mpanel tblespace");

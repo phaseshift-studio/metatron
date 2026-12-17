@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { register, registered, resolve, pollPanel, transportEndpoint, SERVER_TRANSPORTS } from '../ui/mtron-obj-panels.js';
 import { f } from '../sdk/furi.js';
-import { parse as parseMtron } from '../sdk/obj_mtron_serializer.js';
+import { parse as parseMtron, quote } from '../sdk/obj_mtron_serializer.js';
 import { toJSON } from '../sdk/mtron-obj.js';
 
 /* the panels read document.hidden; node has no document, so the test stands one in */
@@ -48,6 +48,11 @@ test('panels — the network card grows a [topology] tab: its panel declares the
 test('panels — mcp_client has one panel, whichever way its tid is spelled', () => {
     assert.ok(resolve('/m/web/mcp/mcp_client'));
     assert.equal(resolve('mcp_client'), resolve('/m/web/mcp/mcp_client'));
+});
+
+test('panels — markdown::T has its own card', () => {
+    assert.ok(resolve('/m/web/mime/markdown'));
+    assert.equal(resolve('markdown'), resolve('/m/web/mime/markdown'));
 });
 
 test('panels — a tid with no panel of its own wears its nearest parent\'s', () => {
@@ -536,9 +541,62 @@ test('mcp_client panel — a resource row opens its content in the obj modal', a
         assert.ok(seen.includes('/usr/ai/mcp/mtron/resources/read(uri=><SKILL.md>)'),
             'the resource is read through the client\'s resources/read');
         assert.equal(opened.length, 1, 'the click opens one modal card');
-        assert.equal(opened[0].view, 'mtron', 'the card opens on the content view');
+        assert.equal(opened[0].tid, '/m/web/mime/markdown', 'a markdown resource opens its markdown card');
+        assert.equal(opened[0].view, 'panel', 'the card opens on the rendered markdown panel');
         assert.equal(opened[0].shortTid, 'metatron skill', 'the card is named by the resource');
         assert.ok(/one\ntwo/.test(opened[0].raw), 'the card carries the resource content');
+        assert.equal(opened[0].value.js, 'one\ntwo', 'the card carries the markdown value');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('markdown panel — front matter names it and the body comes from the machine converter', async () => {
+    withFakeDocument();
+    try {
+        const markdown = "---\nname: Fascinations\ndescription: |\n  First line\n  second line\n---\n\n"
+            + "# Heading\n\nBody text.";
+        const calls = [];
+        const panel = await resolve('/m/web/mime/markdown')({
+            tid: '/m/web/mime/markdown', raw: quote(markdown), value: parseMtron(quote(markdown)),
+            shortTid: 'fascinations'
+        }, {
+            mtron: (expr) => {
+                calls.push(expr);
+                return Promise.resolve(quote('<h1>Heading</h1><p>Body text.</p>'));
+            }
+        });
+        const parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.className === 'md-title' && el.textContent === 'Fascinations'),
+            'the front matter names the document');
+        assert.ok(parts.some((el) => el.className === 'md-desc'
+            && el.textContent === 'First line\nsecond line'),
+            'the description is distinct from the body');
+        assert.ok(calls.some((expr) => expr.includes('.as(markdown::T).as(html::T)')),
+            'the body is converted by the machine');
+        assert.ok(!calls.some((expr) => expr.includes('First line')), 'the front matter is not in the body');
+        assert.ok(parts.some((el) => el.className === 'md-body'
+            && /<h1>Heading<\/h1>/.test(el.innerHTML || '')),
+            'the converted body is mounted');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('markdown panel — a document without front matter takes its title from the card label', async () => {
+    withFakeDocument();
+    try {
+        const panel = await resolve('/m/web/mime/markdown')({
+            tid: '/m/web/mime/markdown', raw: quote('Just body.'), shortTid: 'loose.md'
+        }, {
+            mtron: () => Promise.resolve(quote('<p>Just body.</p>'))
+        });
+        const parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.className === 'md-title' && el.textContent === 'loose.md'),
+            'a document without a name falls back to its card label');
+        assert.ok(parts.some((el) => el.className === 'md-body'
+            && /<p>Just body\.<\/p>/.test(el.innerHTML || '')),
+            'the body is still rendered');
     } finally {
         globalThis.document = savedDocument;
     }

@@ -4856,6 +4856,167 @@ dialog.save-as.cluster textarea {
     opacity: .8;
 }
 
+/* ── markdown::T panel — the title and description above the rendered body ── */
+.md-panel {
+    gap: .55rem;
+}
+
+.md-head {
+    padding-bottom: .5rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.md-title {
+    margin: 0;
+    color: var(--fg);
+    font: 600 15px/1.35 var(--mono);
+    overflow-wrap: anywhere;
+}
+
+.md-desc {
+    margin: .35rem 0 0;
+    color: var(--dim);
+    font: 11.5px/1.55 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.md-body {
+    color: var(--fg);
+    font: 12px/1.65 var(--mono);
+    overflow-wrap: anywhere;
+}
+
+.md-body > :first-child {
+    margin-top: 0;
+}
+
+.md-body > :last-child {
+    margin-bottom: 0;
+}
+
+.md-body h1,
+.md-body h2,
+.md-body h3,
+.md-body h4,
+.md-body h5,
+.md-body h6 {
+    margin: .9rem 0 .35rem;
+    color: var(--fg);
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.md-body h1 {
+    font-size: 15px;
+}
+
+.md-body h2 {
+    font-size: 14px;
+}
+
+.md-body h3 {
+    font-size: 13px;
+}
+
+.md-body h4,
+.md-body h5,
+.md-body h6 {
+    font-size: 12.5px;
+}
+
+.md-body p {
+    margin: .5rem 0;
+}
+
+.md-body a {
+    color: var(--link);
+    text-decoration: none;
+}
+
+.md-body a:hover {
+    text-decoration: underline;
+}
+
+.md-body code {
+    padding: .1em .3em;
+    border-radius: 3px;
+    background: var(--panel-hi);
+    font-family: var(--mono);
+    font-variant-ligatures: none;
+    font-size: .95em;
+}
+
+.md-body pre {
+    margin: .55rem 0;
+    padding: .5rem .65rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    overflow: auto;
+}
+
+.md-body pre code {
+    display: block;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    white-space: pre;
+    overflow-wrap: normal;
+}
+
+.md-body ul,
+.md-body ol {
+    margin: .45rem 0;
+    padding-left: 1.35rem;
+}
+
+.md-body li {
+    margin: .15rem 0;
+}
+
+.md-body blockquote {
+    margin: .55rem 0;
+    padding: .1rem .7rem;
+    border-left: 3px solid var(--line-hi);
+    color: var(--dim);
+}
+
+.md-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: .6rem 0;
+    font-size: 11px;
+}
+
+.md-body th,
+.md-body td {
+    padding: .25rem .45rem;
+    border: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.md-body th {
+    background: var(--panel-hi);
+    color: var(--fg);
+}
+
+.md-body hr {
+    margin: .8rem 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+}
+
+.md-body img {
+    max-width: 100%;
+}
+
+.md-body input[type="checkbox"] {
+    margin: 0 .3rem 0 0;
+    vertical-align: middle;
+}
+
 /* ── the tblespace pager: one window of a table's rows ──────────────────── */
 .tble-pager {
     display: flex;

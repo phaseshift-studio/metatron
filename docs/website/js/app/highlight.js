@@ -51,6 +51,8 @@ export function highlighterReady() {
         if (HL) $$(".line", instance.out).forEach(retint);
     });
     if (HL && modalObjCard.views.mtron) renderObjCard(modalObjCard, modalHost);
+    /* panels that highlight code blocks (the markdown card) hear when the grammars arrive */
+    document.dispatchEvent(new CustomEvent("metatron:highlighter", {detail: HL}));
 }
 
 export function loadScript(src) {
@@ -68,8 +70,9 @@ export async function loadHighlighter() {
     try {
         if (!(await loadScript(hlBase + "highlight.min.js"))) return;
         if (!(await loadScript(hlBase + "languages/mtron.min.js"))) return;
-        await loadScript(hlBase + "languages/json.min.js");   // the JSON views, when present
-        await loadScript(hlBase + "languages/javascript.min.js");   // the panel registry's code
+        /* the grammars the docs' code fences use, beside the portal's JSON and JavaScript views */
+        for (const language of ["json", "javascript", "java", "bash", "sql"])
+            await loadScript(hlBase + "languages/" + language + ".min.js");
     } finally {
         highlighterReady();
     }
