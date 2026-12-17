@@ -3594,7 +3594,7 @@ button.machine-tile:focus-visible {
 
 .wire-row {
     display: grid;
-    grid-template-columns: 4.4rem 5.4rem 5.4rem minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: 4.4rem 6rem auto minmax(0, 1fr) minmax(0, 1fr);
     gap: .35rem;
     align-items: baseline;
     padding: .08rem 0;

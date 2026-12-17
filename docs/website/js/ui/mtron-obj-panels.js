@@ -1065,9 +1065,8 @@ const { from_, move_ } = StartLess;
            codec's answer (the x-mtron machine form). a failure names the address, never null. */
         /* a card opened directly on a view other than its panel (a topology node's network
            card opens on [topology]) mounts this panel first: those reads are the node's own
-           queries too. they catch their fail to noobj: the WS handler traces every fail or
-           caught-fail reply, so only a non-fail answer keeps the log quiet. */
-        const catchQuery = (env && env.view && env.view !== "panel") ? (expr) => expr + ".catch(noobj())" : (expr) => expr;
+           queries too, so they catch their fail the same way the topology view's reads do. */
+        const catchQuery = (env && env.view && env.view !== "panel") ? (expr) => expr + ".catch(_)" : (expr) => expr;
         const readValue = async (expr, label) => {
             const query = catchQuery(expr);
             const text = String((await (evalData ? evalData(query) : evalMtron(query))) || "").trim();
@@ -1690,12 +1689,11 @@ const { from_, move_ } = StartLess;
             api.open({tid: "/m/mach/component/network", vid, raw: "", shortTid: "network", view: "topology"});
         } : null;
         /* a read where the console stands: from here, it moves to the console's frame, as the panel's reads do.
-           the query catches its own fail to noobj: the WS handler emits a trace for every fail reply,
-           including a caught fail, so only a non-fail answer keeps the log quiet. */
+           the query catches its own fail, so the panel receives the caught fail and handles it as before. */
         const read = (at) => {
             const frame = (api && api.currentFrame) ? api.currentFrame() : null;
             const chain = here && frame ? move_(f(frame)).from_(at) : from_(at);
-            return api.mtron(write(chain) + ".catch(noobj())").then((text) => {
+            return api.mtron(write(chain) + ".catch(_)").then((text) => {
                 const answer = String(text == null ? "" : text).trim();
                 return answer ? parse(answer) : noobj;
             });
@@ -1985,18 +1983,18 @@ const { from_, move_ } = StartLess;
                 const amount = elapsed && typeof elapsed === "object" ? elapsed.value : elapsed;
                 row.appendChild(node("span", "wire-ms",
                     received ? "" : (amount != null ? amount : 0) + " " + unit));
-                row.appendChild(node("span", "wire-tag", entry.tag ? brief(entry.tag, 30) : ""));
+                if (entry.tag) row.appendChild(node("span", "wire-tag", brief(entry.tag, 30)));
                 /* DIRECTION, marked per cell as the analysis panel does: ↑ what this machine
                    SENT (a round trip's request), ↓ what it RECEIVED (the reply, or the frame
                    an inbound session was handed — a push carries its text in `reply`) */
                 const request = node("span", "wire-req");
                 if (entry.request) request.appendChild(node("span", "wire-arrow wire-sent", "\u2191"));
-                request.appendChild(document.createTextNode(String(entry.request || "")));
+                request.appendChild(document.createTextNode(brief(entry.request, 70)));
                 request.title = String(entry.request || "");
                 row.appendChild(request);
                 const reply = node("span", "wire-reply");
                 if (entry.reply) reply.appendChild(node("span", "wire-arrow wire-recv", "\u2193"));
-                reply.appendChild(document.createTextNode(String(entry.reply || "")));
+                reply.appendChild(document.createTextNode(brief(entry.reply, 70)));
                 reply.title = String(entry.reply || "");
                 row.appendChild(reply);
                 body.appendChild(row);
@@ -2485,19 +2483,18 @@ const { from_, move_ } = StartLess;
                     line.appendChild(node("span", "wire-outcome " + outcome, outcome));
                     /* a frame that ARRIVED was not timed here: its round trip is the far side's */
                     line.appendChild(node("span", "wire-ms", received ? "" : pick("elapsed")));
-                    line.appendChild(node("span", "wire-tag", pick("tag")));
                     /* DIRECTION, marked per cell: ↑ what this machine SENT (the request),
                        ↓ what it RECEIVED (the reply, or an unsolicited push's frame) */
                     const requestText = pick("request");
                     const request = node("span", "wire-req");
                     if (requestText) request.appendChild(node("span", "wire-arrow wire-sent", "↑"));
-                    request.appendChild(document.createTextNode(requestText));
+                    request.appendChild(document.createTextNode(requestText.slice(0, 70)));
                     request.title = requestText;
                     line.appendChild(request);
                     const replyText = pick("reply");
                     const reply = node("span", "wire-reply");
                     if (replyText) reply.appendChild(node("span", "wire-arrow wire-recv", "↓"));
-                    reply.appendChild(document.createTextNode(replyText));
+                    reply.appendChild(document.createTextNode(replyText.slice(0, 70)));
                     reply.title = replyText;
                     line.appendChild(reply);
                     body.appendChild(line);
