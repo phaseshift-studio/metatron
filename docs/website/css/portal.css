@@ -3594,13 +3594,27 @@ button.machine-tile:focus-visible {
 
 .wire-row {
     display: grid;
-    grid-template-columns: 4.4rem 6rem auto minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: 4.4rem 5.4rem 5.4rem minmax(0, 1fr) minmax(0, 1fr);
     gap: .35rem;
     align-items: baseline;
     padding: .08rem 0;
     font: 10.5px/1.5 var(--mono);
     border-top: 1px dashed var(--line);
 }
+
+/* a received frame has only its outcome and the frame itself: no elapsed, tag or sent
+   message to reserve space for — the message is the second column and takes all the rest */
+.wire-row.received {
+    grid-template-columns: 4.4rem minmax(0, 1fr);
+}
+
+.wire-row.received > .wire-ms,
+.wire-row.received > .wire-tag,
+.wire-row.received > .wire-req {
+    display: none;
+}
+
+.wire-row.received > .wire-reply { grid-column: 2; }
 
 .wire-outcome { color: var(--dim); }
 .wire-outcome.timeout { color: var(--mred); }

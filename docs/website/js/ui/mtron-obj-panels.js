@@ -1974,7 +1974,7 @@ const { from_, move_ } = StartLess;
                 const outcome = String(entry.outcome || "");
                 /* a received frame: this build spells its kind "recv", an older machine "push" */
                 const received = outcome === "recv" || outcome === "push";
-                const row = node("div", "wire-row");
+                const row = node("div", "wire-row" + (received ? " received" : ""));
                 row.appendChild(node("span", "wire-outcome " + outcome, outcome));
                 /* the elapsed is a time::T (`millis::3.0`), not a bare number; a frame that
                    ARRIVED was not timed here — the round trip it belongs to is the far side's */
@@ -1985,18 +1985,18 @@ const { from_, move_ } = StartLess;
                 const amount = elapsed && typeof elapsed === "object" ? elapsed.value : elapsed;
                 row.appendChild(node("span", "wire-ms",
                     received ? "" : (amount != null ? amount : 0) + " " + unit));
-                if (entry.tag) row.appendChild(node("span", "wire-tag", brief(entry.tag, 30)));
+                row.appendChild(node("span", "wire-tag", entry.tag ? brief(entry.tag, 30) : ""));
                 /* DIRECTION, marked per cell as the analysis panel does: ↑ what this machine
                    SENT (a round trip's request), ↓ what it RECEIVED (the reply, or the frame
                    an inbound session was handed — a push carries its text in `reply`) */
                 const request = node("span", "wire-req");
                 if (entry.request) request.appendChild(node("span", "wire-arrow wire-sent", "\u2191"));
-                request.appendChild(document.createTextNode(brief(entry.request, 70)));
+                request.appendChild(document.createTextNode(String(entry.request || "")));
                 request.title = String(entry.request || "");
                 row.appendChild(request);
                 const reply = node("span", "wire-reply");
                 if (entry.reply) reply.appendChild(node("span", "wire-arrow wire-recv", "\u2193"));
-                reply.appendChild(document.createTextNode(brief(entry.reply, 70)));
+                reply.appendChild(document.createTextNode(String(entry.reply || "")));
                 reply.title = String(entry.reply || "");
                 row.appendChild(reply);
                 body.appendChild(row);
@@ -2478,25 +2478,26 @@ const { from_, move_ } = StartLess;
                         const bare = new RegExp(name + "=>([^,\\]]+)").exec(rowText);
                         return bare ? bare[1].trim() : "";
                     };
-                    const line = node("div", "wire-row");
                     const outcome = pick("outcome");
                     /* a received frame: this build spells its kind "recv", an older machine "push" */
                     const received = outcome === "recv" || outcome === "push";
+                    const line = node("div", "wire-row" + (received ? " received" : ""));
                     line.appendChild(node("span", "wire-outcome " + outcome, outcome));
                     /* a frame that ARRIVED was not timed here: its round trip is the far side's */
                     line.appendChild(node("span", "wire-ms", received ? "" : pick("elapsed")));
+                    line.appendChild(node("span", "wire-tag", pick("tag")));
                     /* DIRECTION, marked per cell: ↑ what this machine SENT (the request),
                        ↓ what it RECEIVED (the reply, or an unsolicited push's frame) */
                     const requestText = pick("request");
                     const request = node("span", "wire-req");
                     if (requestText) request.appendChild(node("span", "wire-arrow wire-sent", "↑"));
-                    request.appendChild(document.createTextNode(requestText.slice(0, 70)));
+                    request.appendChild(document.createTextNode(requestText));
                     request.title = requestText;
                     line.appendChild(request);
                     const replyText = pick("reply");
                     const reply = node("span", "wire-reply");
                     if (replyText) reply.appendChild(node("span", "wire-arrow wire-recv", "↓"));
-                    reply.appendChild(document.createTextNode(replyText.slice(0, 70)));
+                    reply.appendChild(document.createTextNode(replyText));
                     reply.title = replyText;
                     line.appendChild(reply);
                     body.appendChild(line);

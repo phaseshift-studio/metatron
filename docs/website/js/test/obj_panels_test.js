@@ -968,6 +968,9 @@ test('wire panel — a frame that arrived on a served socket is a recv row', asy
         assert.ok(parts.some((el) => el.textContent === 'recv'), 'the row says how the frame arrived');
         assert.ok(parts.some((el) => el.textContent === '1.plus(1)'), 'the frame itself is shown');
         assert.ok(parts.some((el) => el.className === 'wire-arrow wire-recv'), 'marked as received');
+        const row = parts.find((el) => /(?:^|\s)wire-row(?:\s|$)/.test(el.className || ''));
+        assert.ok(row && /(?:^|\s)received(?:\s|$)/.test(row.className || ''),
+            'a received frame is laid out as outcome + message, with no empty sender columns');
         const ms = parts.find((el) => el.className === 'wire-ms');
         assert.equal(ms && ms.textContent, '', 'a frame that arrived was not timed here');
     } finally {
