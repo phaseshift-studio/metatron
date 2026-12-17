@@ -68,11 +68,15 @@ try {
     if (getComputedStyle(title).color !== "rgb(122, 37, 24)") return verdict("title color: " + getComputedStyle(title).color);
     if (!desc || !/One line\s+two line/.test(desc.textContent)) return verdict("desc: " + (desc && desc.textContent));
     if (!expression.startsWith("markdown::") || !expression.endsWith(".as(html::T)")
-        || expression.includes(".as(markdown::T)"))
-        return verdict("not the typed markdown literal converted to html: " + expression);
+        || expression.includes(".as(markdown::T)") || !expression.includes("# Heading\n\nSome **body**"))
+        return verdict("not the typed markdown literal with real newlines converted to html: " + expression);
     if (expression.includes("Fascinations")) return verdict("front matter went into the body");
     if (!body || !body.querySelector("h1") || body.querySelector("h1").textContent !== "Heading")
         return verdict("the rendered heading is missing");
+    if (!getComputedStyle(body).fontFamily.includes("IBM Plex Sans"))
+        return verdict("body font: " + getComputedStyle(body).fontFamily);
+    if (getComputedStyle(body.querySelector("h1")).color !== "rgb(122, 37, 24)")
+        return verdict("heading color: " + getComputedStyle(body.querySelector("h1")).color);
     if (!body.querySelector("strong") || body.querySelector("strong").textContent !== "body")
         return verdict("the rendered emphasis is missing");
     if (body.querySelector("script") || body.querySelector("img[onerror]") || window.__bad !== undefined)

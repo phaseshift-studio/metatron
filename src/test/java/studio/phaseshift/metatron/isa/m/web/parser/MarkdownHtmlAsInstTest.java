@@ -88,6 +88,21 @@ public class MarkdownHtmlAsInstTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void testTypedMarkdownLiteralUsesRealNewlines() {
+        // the portal's markdown card sends a typed literal made by quote(): triple quotes
+        // when the body has no """ run, otherwise a quoted literal with real newlines
+        final Obj triple = eval("markdown::\"\"\"# Heading\n\nBody text.\"\"\".as(html::T)");
+        assertEquals(HTML_TID, triple.tid(), "the typed literal must convert to html::T");
+        assertTrue(triple.strValue().contains("<h1>Heading</h1>"),
+                "triple-quoted markdown heading: " + triple.strValue());
+        assertTrue(triple.strValue().contains("<p>Body text.</p>"),
+                "triple-quoted markdown paragraph: " + triple.strValue());
+        final Obj quoted = eval("markdown::\"# Heading\n\nBody text.\".as(html::T)");
+        assertTrue(quoted.strValue().contains("<p>Body text.</p>"),
+                "raw-newline quoted markdown paragraph: " + quoted.strValue());
+    }
+
+    @Test
     public void testHtmlAsMarkdownReverse() {
         final Obj markdown = eval("\"<html><body><h1>Hello</h1></body></html>\".as(html::T).as(markdown::T)");
         assertTrue(markdown.isStr(), "html→md must yield a str");

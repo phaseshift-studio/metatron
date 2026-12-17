@@ -55,10 +55,10 @@
   ~    metatron:highlight  where highlight.min.js + languages/mtron.min.js live (/highlight/)
   ~    metatron:style      where portal.css lives (/css/portal.css)
   ~
-  ~ beyond its own origin the page fetches only MathJax (cdn.jsdelivr.net), and only
-  ~ when a panel shows LaTeX (js/ui/mathjax.js). the syntax colour is an optional
-  ~ two-script load from metatron:highlight — without it the console is plain text
-  ~ and still works.
+  ~ beyond its own origin the page fetches the docs fonts (IBM Plex Sans, JetBrains Mono,
+  ~ Oswald) for the markdown cards, and MathJax (cdn.jsdelivr.net) only when a panel shows
+  ~ LaTeX (js/ui/mathjax.js). the syntax colour is an optional two-script load from
+  ~ metatron:highlight — without it the console is plain text and still works.
   -->
 <html lang="en">
 <head>
@@ -75,6 +75,9 @@
           href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='11' r='7' fill='none' stroke='%23970207' stroke-width='2'/%3E%3Ccircle cx='12' cy='19' r='7' fill='none' stroke='%23c9d1d9' stroke-width='2'/%3E%3Ccircle cx='20' cy='19' r='7' fill='none' stroke='%238b949e' stroke-width='2'/%3E%3C/svg%3E">
     <meta name="metatron:style" content="/css/portal.css">
     <meta name="metatron:page" content="">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link id="metatron-style" rel="stylesheet" href="/css/portal.css">
     <script>
         /* one place for the design: docs/website/css/portal.css. ?css= or the meta

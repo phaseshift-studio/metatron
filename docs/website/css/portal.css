@@ -4883,7 +4883,7 @@ dialog.save-as.cluster textarea {
 
 .md-body {
     color: var(--fg);
-    font: 12px/1.65 var(--mono);
+    font: 14px/1.7 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     overflow-wrap: anywhere;
 }
 
@@ -4902,27 +4902,29 @@ dialog.save-as.cluster textarea {
 .md-body h5,
 .md-body h6 {
     margin: .9rem 0 .35rem;
-    color: var(--fg);
-    font-weight: 600;
+    color: var(--mred);
+    font-family: 'Oswald', 'IBM Plex Sans', sans-serif;
+    font-weight: 500;
+    letter-spacing: .02em;
     line-height: 1.35;
 }
 
 .md-body h1 {
-    font-size: 15px;
+    font-size: 16px;
 }
 
 .md-body h2 {
-    font-size: 14px;
+    font-size: 15px;
 }
 
 .md-body h3 {
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .md-body h4,
 .md-body h5,
 .md-body h6 {
-    font-size: 12.5px;
+    font-size: 13px;
 }
 
 .md-body p {
@@ -4942,7 +4944,7 @@ dialog.save-as.cluster textarea {
     padding: .1em .3em;
     border-radius: 3px;
     background: var(--panel-hi);
-    font-family: var(--mono);
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
     font-variant-ligatures: none;
     font-size: .95em;
 }
@@ -4953,6 +4955,7 @@ dialog.save-as.cluster textarea {
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
     overflow: auto;
 }
 
@@ -4986,7 +4989,7 @@ dialog.save-as.cluster textarea {
     width: 100%;
     border-collapse: collapse;
     margin: .6rem 0;
-    font-size: 11px;
+    font-size: .9em;
 }
 
 .md-body th,

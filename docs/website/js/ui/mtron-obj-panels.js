@@ -3962,8 +3962,9 @@ const { from_, move_ } = StartLess;
             description: fields.description || fields.desc || "", body: body};
     }
 
-    /* a str literal the mtron reader always reads back: escaping carries newlines and both quotes,
-       so a markdown document holding its own """ runs cannot close the literal early */
+    /* a str literal the portal's JS reader reads back: escaping carries newlines and both quotes,
+       so a markdown document holding its own """ runs cannot close the literal early. (The
+       machine's string reader does not decode \n escapes; conversion uses quote's real newlines.) */
     function mtronStringLiteral(text) {
         return "'" + String(text).replace(/\\/g, "\\\\").replace(/'/g, "\\'")
             .replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t") + "'";
@@ -4074,8 +4075,9 @@ const { from_, move_ } = StartLess;
             /* the lossless json answer, not x-mtron: a markdown doc carries its own """ runs and
                newlines, which the x-mtron reader may not read back. the body is a typed
                markdown literal, not .as(markdown::T): at a moved frame that cast also matches
-               the llm skill reader (markdown -> skill), leaving a skill rec with no html */
-            const value = await api.evalJson("markdown::" + mtronStringLiteral(parsed.body) + ".as(html::T)");
+               the llm skill reader (markdown -> skill), leaving a skill rec with no html.
+               quote() writes the body's real newlines: the machine's reader does not decode \n */
+            const value = await api.evalJson("markdown::" + quote(parsed.body) + ".as(html::T)");
             if (typeof value === "string") html = value;
             else if (value && value.isStr && value.isStr()) html = String(value.js == null ? "" : value.js);
         } catch (ignored) {
