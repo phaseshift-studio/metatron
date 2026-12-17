@@ -416,7 +416,10 @@ task loop (`createTask`, final) over an overridable `cycle()` and hands async wo
 `RawComputer` passes objs directly through a stateless scalar chain. `SingleComputer` advances one monad at a time
 and keeps local scatter continuations in encounter order. `BasicSwarmComputer` schedules monads together for gathers
 and reductions. `BasicSwarmProcessor` uses the swarm computer during profiled execution so monad flow and
-per-instruction probes are recorded. Prepared nested arguments can run inside the calling computer.
+per-instruction probes are recorded. Prepared nested arguments can run inside the calling computer. Within one
+evaluation, a call the compiler left unresolved reuses its runtime selection for later inputs of the same type ID
+when only that ID decides it: a mono or a rel of two monos, and candidates whose domains are base types or generics
+without a predicate, constructor or structural ID.
 `ThreadExecutor`'s `stop` list is a bounded history (`FIFOLst`, Marko 2026-11-25): the newest 100 ended threads whose
 vid was minted, and every named one (`AbstractThread.named()`: made with its vid). A minted thread dropped from it is
 deleted at its vid, and so is its doc, which holds the thread (`QCollection.docDrop`).

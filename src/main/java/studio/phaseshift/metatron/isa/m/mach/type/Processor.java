@@ -42,11 +42,13 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple.Triplet;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -141,6 +143,8 @@ public interface Processor extends Component {
             private final Typer typer;
             private final boolean codeResolve;
             private final Map<ArgumentKey, Optional<PreparedArgument>> calls = new HashMap<>();
+            private final Map<ArgumentKey, Optional<Inst>> selections = new HashMap<>();
+            private final Set<Inst> selectsPerInput = Collections.newSetFromMap(new IdentityHashMap<>());
 
             private PreparedArguments(final Selector selector, final Binder binder, final Rewriter rewriter,
                     final Typer typer, final boolean codeResolve) {
@@ -154,7 +158,7 @@ public interface Processor extends Component {
 
         private static final ScopedValue<Map<Machine, PreparedArguments>> PREPARED_ARGUMENTS = ScopedValue.newInstance();
 
-        private static Map<ArgumentKey, Optional<PreparedArgument>> preparedArguments(final Machine machine) {
+        private static PreparedArguments preparedArguments(final Machine machine) {
             final ProcessCompiler compiler = machine.compiler().process();
             final Resolver resolver = compiler.resolver();
             final Selector selector = resolver.selector();
@@ -169,7 +173,7 @@ public interface Processor extends Component {
                 prepared = new PreparedArguments(selector, binder, rewriter, typer, codeResolve);
                 machines.put(machine, prepared);
             }
-            return prepared.calls;
+            return prepared;
         }
 
         /** Share prepared arguments among the inputs of one evaluation. */
@@ -259,7 +263,7 @@ public interface Processor extends Component {
                 if (knownInput && code.c().isOne() && code.codeValue().size() > 1
                         && code.tid().qMap().keySet().stream().allMatch(key -> DOM.equals(key) || RNG.equals(key))) {
                     final Machine machine = Machine.current();
-                    final var arguments = preparedArguments(machine);
+                    final var arguments = preparedArguments(machine).calls;
                     final var key = new ArgumentKey(code, lhs.tid(), AbstractInstSet.isaVersion(), machine.memory().typeGraph().generation());
                     Optional<PreparedArgument> prepared = arguments.get(key);
                     if (null == prepared) {
@@ -294,7 +298,7 @@ public interface Processor extends Component {
             }
 
             final Machine machine = Machine.current();
-            final var arguments = preparedArguments(machine);
+            final var arguments = preparedArguments(machine).calls;
             final var key = new ArgumentKey(call, lhs.tid(), AbstractInstSet.isaVersion(), machine.memory().typeGraph().generation());
             Optional<PreparedArgument> prepared = arguments.get(key);
             if (null == prepared) {
@@ -362,7 +366,61 @@ public interface Processor extends Component {
                     && Obj.Helper.copies(lhs.objsValue().iterator().next()).isOne()
                     ? lhs.objsValue().iterator().next()
                     : lhs;
-            return invoke(subject, Selector.Helper.resolve(subject, inst), inst);
+            return invoke(subject, select(subject, inst), inst);
+        }
+
+        /**
+         * The instruction a call refers to on {@code lhs} ({@link Selector.Helper#resolve}). A call the compiler left
+         * unresolved selects again for every input. Within one evaluation, an input of a type already seen reuses that
+         * selection when its type id alone decides it: the receiver cannot supply its own instruction and every
+         * candidate is told apart by type id.
+         */
+        private static Inst select(final Obj lhs, final Inst inst) {
+            if (inst.hasf() || !PREPARED_ARGUMENTS.isBound() || !usesGlobalDispatch(lhs))
+                return Selector.Helper.resolve(lhs, inst);
+            final Machine machine = Machine.current();
+            final PreparedArguments known = PREPARED_ARGUMENTS.get().get(machine);
+            if (null != known && known.selectsPerInput.contains(inst))
+                return Selector.Helper.resolve(lhs, inst);
+            final PreparedArguments prepared = preparedArguments(machine);
+            final var key = new ArgumentKey(inst, lhs.tid(), AbstractInstSet.isaVersion(), machine.memory().typeGraph().generation());
+            final Optional<Inst> reused = prepared.selections.get(key);
+            if (null != reused) return reused.isPresent() ? reused.get() : Selector.Helper.resolve(lhs, inst);
+            prepared.selections.put(key, Optional.empty());
+            final Inst selected = Selector.Helper.resolve(lhs, inst);
+            if (prepared.selector.getClass() != SpecificitySelector.class || prepared.binder.getClass() != GenericBinder.class
+                    || !selectsByTypeId(inst))
+                prepared.selectsPerInput.add(inst);
+            else if (selected.hasf())
+                prepared.selections.put(key, Optional.of(selected));
+            return selected;
+        }
+
+        /** A unit value of a base type that cannot supply its own instruction: a mono, or a rel of two monos. */
+        private static boolean usesGlobalDispatch(final Obj lhs) {
+            return lhs.c().isOne() && BASE_TYPES.contains(lhs.tid()) && (lhs.isMono() || lhs.isRel()
+                    && lhs.asRel().firstDirect().isMono() && lhs.asRel().secondDirect().isMono());
+        }
+
+        /**
+         * Whether a call's selection depends on its input only through the input's type id: every candidate domain is a
+         * base type or a generic, without a predicate, constructor or structural id, and no candidate resolves a default
+         * argument against the input. A call argument is resolved against the same input, so it meets the same test.
+         * Reads and writes also consult stored data or the network when they bind.
+         */
+        private static boolean selectsByTypeId(final Inst call) {
+            if (call.hasf()) return true;
+            final fURI operation = call.tid().basePath();
+            if (FROM_INST_TID.equals(operation) || AT_INST_TID.equals(operation)
+                    || TO_INST_TID.equals(operation) || EVAL_INST_TID.equals(operation))
+                return false;
+            final List<Inst> family = Machine.read(operation).stream().filter(Obj::isObjInst).map(Obj::asInst).toList();
+            return !family.isEmpty() && family.stream().allMatch(candidate -> {
+                final Type dom = candidate.dom();
+                return (dom.isBaseType() || dom.isGeneric()) && !dom.hasPredicate() && !dom.hasConstructor()
+                        && !dom.typeId().hasPoly()
+                        && (!candidate.args().isLst() || candidate.args().lstValue().stream().noneMatch(Obj::isObjCall));
+            }) && call.args().elements().filter(Obj::isObjInst).allMatch(arg -> selectsByTypeId(arg.asInst()));
         }
 
         /**

@@ -1,0 +1,197 @@
+diff --git a/src/test/java/studio/phaseshift/metatron/isa/m/space/LocalRelationLoadTest.java b/src/test/java/studio/phaseshift/metatron/isa/m/space/LocalRelationLoadTest.java
+--- a/src/test/java/studio/phaseshift/metatron/isa/m/space/LocalRelationLoadTest.java
++++ b/src/test/java/studio/phaseshift/metatron/isa/m/space/LocalRelationLoadTest.java
+@@ -19,12 +19,15 @@
+ package studio.phaseshift.metatron.isa.m.space;
+ 
+ import org.junit.jupiter.api.BeforeAll;
++import org.junit.jupiter.api.Test;
+ import org.junit.jupiter.api.io.TempDir;
+ import org.junit.jupiter.params.ParameterizedTest;
+ import org.junit.jupiter.params.provider.CsvSource;
+ import studio.phaseshift.metatron.AbstractMetatronTest;
+ import studio.phaseshift.metatron.GraphQueryReport;
+ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
++import studio.phaseshift.metatron.isa.m.mach.type.Processor;
++import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+ import studio.phaseshift.metatron.isa.m.sys.space.fsSpace;
+ import studio.phaseshift.metatron.isa.m.type.Obj;
+ 
+@@ -37,12 +40,14 @@
+ 
+ import static org.junit.jupiter.api.Assertions.assertEquals;
+ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
++import static studio.phaseshift.metatron.Tokens.PROC;
+ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
+ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.rshift_;
+ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
++import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+ 
+ /** One local memspace, one page per address and two scans over the stored graph. */
+ public class LocalRelationLoadTest extends AbstractMetatronTest {
+@@ -112,6 +117,143 @@
+         }
+     }
+ 
++    @jdk.jfr.Name("metatron.GraphScan")
++    @jdk.jfr.Label("Local graph load")
++    static class LoadPhase extends jdk.jfr.Event {
++        String stage;
++        int round;
++    }
++
++    @Test
++    void profileLocalLoads() throws IOException {
++        assertEquals(EDGE_LIMIT, rows.size(), "fixture edge count");
++        final boolean record = Boolean.getBoolean("metatron.graph.recordLoad");
++        try (var recording = record ? new jdk.jfr.Recording() : null) {
++            if (recording != null) {
++                recording.enable("jdk.ExecutionSample").withPeriod(java.time.Duration.ofMillis(4)).withStackTrace();
++                recording.enable("jdk.ObjectAllocationSample").with("throttle", "150/s").withStackTrace();
++                recording.enable("jdk.GCPhasePause");
++                recording.enable(LoadPhase.class).withoutStackTrace();
++                recording.start();
++            }
++            final String[][] order = {{"java", "mtron-staged", "mtron-streaming"},
++                    {"mtron-streaming", "java", "mtron-staged"}, {"mtron-staged", "mtron-streaming", "java"}};
++            for (int i = 0; i < order.length; i++) {
++                for (final String variant : order[i]) {
++                    profileLoad(variant, i + 1, record);
++                }
++            }
++            if (recording != null) {
++                recording.stop();
++                recording.dump(Path.of("target", "local-graph-load.jfr"));
++            }
++        }
++        diagnoseLoad();
++    }
++
++    /** After timing: the compiled plans of one page and the Analyzer deltas of each form. */
++    private static void diagnoseLoad() {
++        try {
++            checked(Machine.evaluate("fsspace::[pattern=>graphinput:#,route=>[graphinput:=><" + directory + ">]]@" + INPUT_MOUNT));
++            checked(Machine.evaluate("memspace::[pattern=><" + ROOT + "/#>]@" + STORE_MOUNT));
++            final String convert = "-<[dom(),rng()].merge?hop=0([,])";
++            final String load = "from(<graphinput:p0.mtron>)." + convert + ".to(<" + ROOT + "/p0>).count()";
++            System.out.printf("LOAD_PLAN streaming%n%s%n", checked(Machine.evaluate(load + ".explain()>>format")).strValue());
++            final Obj read = checked(Machine.evaluate("from(<graphinput:p0.mtron>)"));
++            System.out.printf("LOAD_PLAN staged-convert input=%s%n%s%n", read.tid(),
++                    checked(Machine.evaluate(read, Machine.parse(convert + ".explain()>>format").asCode())).strValue());
++            loadDelta("streaming", () -> checked(Machine.evaluate(load)));
++            loadDelta("staged-convert", () -> checked(Machine.evaluate(read, Machine.parse(convert).asCode())));
++        } finally {
++            Machine.write(STORE_MOUNT, noobj());
++            Machine.write(INPUT_MOUNT, noobj());
++        }
++    }
++
++    private static void loadDelta(final String stage, final Runnable run) {
++        final Processor processor = (Processor) Machine.current().atDirect(uri(PROC));
++        final Analysis compilerBefore = Machine.current().compiler().analyzer().analysis();
++        final Analysis processorBefore = processor.analyzer().analysis();
++        run.run();
++        final Analysis compilerAfter = Machine.current().compiler().analyzer().analysis();
++        final Analysis processorAfter = processor.analyzer().analysis();
++        final StringBuilder line = new StringBuilder("LOAD_DELTA stage=" + stage);
++        for (final String probe : List.of("process/code/count", "process/inst/count", "process/rewrite/passes"))
++            line.append(' ').append(probe).append('=').append(counter(compilerAfter, probe) - counter(compilerBefore, probe));
++        for (final String probe : List.of("eval", "computer/raw_computer/count", "computer/single_computer/count", "computer/swarm_computer/count"))
++            line.append(" proc/").append(probe).append('=').append(counter(processorAfter, probe) - counter(processorBefore, probe));
++        System.out.println(line);
++    }
++
++    private static long counter(final Analysis analysis, final String path) {
++        final Obj value = analysis.at(path);
++        return value.isNoObj() ? 0L : value.intValue();
++    }
++
++    private static void profileLoad(final String variant, final int round, final boolean record) {
++        try {
++            checked(Machine.evaluate("fsspace::[pattern=>graphinput:#,route=>[graphinput:=><" + directory + ">]]@" + INPUT_MOUNT));
++            checked(Machine.evaluate("memspace::[pattern=><" + ROOT + "/#>]@" + STORE_MOUNT));
++            assertInstanceOf(fsSpace.class, Machine.read(INPUT_MOUNT));
++            final memSpace store = assertInstanceOf(memSpace.class, Machine.read(STORE_MOUNT));
++            assertEquals(noobj(), store.read(f(ROOT + "/+")), "fresh store");
++            long read = 0, convert = 0, write = 0, total = 0;
++            final boolean java = "java".equals(variant);
++            for (int page = 0; page < pages; page++) {
++                final String input = "graphinput:p" + page + ".mtron";
++                final String address = ROOT + "/p" + page;
++                if ("mtron-streaming".equals(variant)) {
++                    final long start = beginLoadPhase(record, round, variant, () ->
++                            checked(Machine.evaluate("from(<" + input + ">).-<[dom(),rng()].merge?hop=0([,]).to(<" + address + ">).count()")));
++                    total += start;
++                } else {
++                    final Obj[] value = new Obj[1];
++                    read += beginLoadPhase(record, round, variant + "/read", () ->
++                            value[0] = checked(java ? Machine.read(input) : Machine.evaluate("from(<" + input + ">)")));
++                    convert += beginLoadPhase(record, round, variant + "/convert", () -> {
++                        if (java) {
++                            value[0] = lst(value[0].stream().map(relation -> {
++                                final var arrow = relation.asRel();
++                                return (Obj) lst(arrow.first(), arrow.second());
++                            }).toList());
++                        } else {
++                            value[0] = checked(Machine.evaluate(value[0], Machine.parse("-<[dom(),rng()].merge?hop=0([,])").asCode()));
++                        }
++                    });
++                    write += beginLoadPhase(record, round, variant + "/write", () -> checked(java
++                            ? Machine.write(address, value[0])
++                            : Machine.evaluate(value[0], Machine.parse("to(<" + address + ">).count()").asCode())));
++                }
++            }
++            validateStored(store);
++            if (!"mtron-streaming".equals(variant)) total = read + convert + write;
++            System.out.printf(Locale.ROOT, "LOCAL_LOAD edges=%d pages=%d round=%d variant=%s read_ns=%d convert_ns=%d write_ns=%d total_ns=%d%n",
++                    rows.size(), pages, round, variant, read, convert, write, total);
++        } finally {
++            Machine.write(STORE_MOUNT, noobj());
++            Machine.write(INPUT_MOUNT, noobj());
++        }
++    }
++
++    private static long beginLoadPhase(final boolean record, final int round, final String stage, final Runnable run) {
++        final LoadPhase event = record ? new LoadPhase() : null;
++        if (event != null) {
++            event.round = round;
++            event.stage = stage;
++            event.begin();
++        }
++        final long start = System.nanoTime();
++        run.run();
++        final long elapsed = System.nanoTime() - start;
++        if (event != null) event.commit();
++        return elapsed;
++    }
++
++    private static Obj checked(final Obj result) {
++        if (result.isFail()) throw result.asFail().asException();
++        return result;
++    }
++
+     private static List<Long> neighbors(final GraphQueryReport queries, final boolean java, final int end, final long vertex) {
+         final String label = (end == 0 ? "outgoing vertex=" : "incoming vertex=") + vertex;
+         final Obj answer = java
+@@ -120,13 +262,17 @@
+         return answer.lstValue().stream().map(Obj::intValue).toList();
+     }
+ 
+-    private static void validate(final memSpace store, final List<Long> outgoing, final List<Long> incoming) {
++    private static void validateStored(final memSpace store) {
+         final List<String> stored = new ArrayList<>();
+         for (int page = 0; page < pages; page++) {
+             for (final Obj pair : store.read(f(ROOT + "/p" + page)).lstValue())
+                 stored.add(pair.lstValue().get(0).intValue() + "=>" + pair.lstValue().get(1).intValue());
+         }
+         assertEquals(rows.stream().sorted().toList(), stored.stream().sorted().toList(), "stored edge multiset");
++    }
++
++    private static void validate(final memSpace store, final List<Long> outgoing, final List<Long> incoming) {
++        validateStored(store);
+         final List<Long> expectedOut = new ArrayList<>();
+         final List<Long> expectedIn = new ArrayList<>();
+         for (final String row : rows) {

@@ -87,6 +87,55 @@ for edges in 1000 5000 10000; do
 done
 ```
 
+## Single-node load: runtime selection reuse
+
+Measured December 16, 2026 on `ginger.local` against baseline `6e428aff3`. The candidate reuses runtime selections in [Processor](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/Processor.java). Each run loaded the first 10,000 edges in ten 1,024-edge pages and checked the stored edge multiset after every workflow.
+
+**Why the original expression lost time.** The compiler types `from(<graphinput:p0.mtron>)` as `rel{*}`, but it leaves `-<[dom(),rng()]` unresolved because a stream that may be empty resolves at run time (`Inst.Helper.appliesPerObject`). Every rel therefore selected `split` again. The staged conversion starts from the materialized `rel{1024}`, so the compiler binds `split` before execution.
+
+| Where `split` runs | dom | rng | f |
+| --- | --- | --- | --- |
+| `from(<…>).-<[dom(),rng()].merge?hop=0([,])…` | `#` | `#` | `<?>` |
+| `-<[dom(),rng()].merge?hop=0([,])` on the staged `rel{1024}` | `rel` | `lst` | `<j>` |
+
+One page of the original expression compiled 4 codes and ran 1 evaluation in 1 swarm computer, so the repeated work stayed inside one run. A JFR recording at baseline took 5,275 execution samples in the original-expression windows, with a 4 ms period and 2,048-frame stacks. Each sample counts once, under the first row its stack matches.
+
+| Work in the original expression | Share of samples |
+| --- | ---: |
+| Run: selecting `split` again for each rel | 48.7% |
+| Run: instruction bodies (`split`, `merge`, `to`, `count`) | 11.0% |
+| Run: reading and decoding the page file | 9.9% |
+| Compile: reading and decoding the page while a rewrite rule probes types | 9.7% |
+| Compile: reading and decoding the page in the selector's `from` fast path | 9.7% |
+| Run: swarm scheduling | 8.4% |
+| Compile: everything else | 1.8% |
+| Other | 0.8% |
+
+**The change.** Within one evaluation, an unresolved call keeps the instruction its first selection made for an input's type ID and hands it to later inputs of that ID. It does so only when the type ID alone decides the selection. The receiver must be a mono or a rel of two monos, which cannot supply their own instructions. Every candidate domain must be a base type or a generic without a predicate, constructor or structural ID. Reads and writes, which bind against stored data or the network, select for each input as before. Selections are keyed by call, input type ID, instruction set version and type graph generation, and they live beside the prepared arguments, so replacing the selector, binder, rewriter or typer, or changing `code_resolve`, discards them.
+
+**Before and after.** Each side ran in a fresh test JVM, alternating sides, after the builder had no other build and a load below 14. Each run timed three rounds of Java, staged mtron and the original expression in rotated order. The Java and staged workflows are controls: neither reaches the reused path.
+
+| 10k load | Baseline median (range) | With reuse, median (range) |
+| --- | ---: | ---: |
+| Original expression | **6.39 s** (5.99–7.68) | **3.53 s** (3.02–4.38) |
+| Staged mtron (control) | 3.07 s (2.30–4.04) | 2.89 s (2.49–3.87) |
+| Java (control) | 0.76 s (0.57–1.29) | 0.69 s (0.59–1.06) |
+
+Two earlier pairs ran without the load gate while other builds shared the builder and showed the same direction. One run of the `LocalRelationLoadTest` command at 10k with the change measured a 5.03 s mtron load against 6.22 s for the baseline run earlier the same day, but another build shared the builder: the same run's Java load took 1.22 s against 0.73 s. Both runs validated the stored multiset and both neighbor lists.
+
+To reproduce, apply the [load replay patch](local-graph-load-replay.patch) in a disposable worktree, run each size, and reverse the patch. Each run prints nine `LOCAL_LOAD` rows, then `LOAD_PLAN` and `LOAD_DELTA` rows for one page. Add `-Dmetatron.graph.recordLoad=true` for a JFR recording at `.docker-target/local-graph-load.jfr`. For 2,048-frame stacks, run with a pom copy whose surefire `argLine` adds `-XX:FlightRecorderOptions=stackdepth=2048`.
+
+```bash
+set -e
+git -C "$PWD" apply docs/benchmark/local-graph-load-replay.patch
+bin/metatron-remote status
+bin/metatron-docker --harness claude --desc "Replay the 10k local graph load" \
+    build test '-Dtest=LocalRelationLoadTest#profileLocalLoads' \
+    -Dmetatron.graph.edges=10000 -Dmetatron.graph.pageSize=1024
+grep -E '^(LOCAL_LOAD|LOAD_DELTA) ' .docker-target/surefire-reports/*LocalRelationLoadTest-output.txt
+git -C "$PWD" apply --reverse docs/benchmark/local-graph-load-replay.patch
+```
+
 ## What the compiler Analyzer recorded
 
 A separate 1,000-edge run sampled the coordinator’s `*::compiler/analyzer/analysis` immediately before and after the loop that assigns members to partition buckets, before any bucket was submitted to a writer. The diagnostic read snapshots through the Java accessor and subtracted the cumulative counters. It also timed the selector call itself within that loop. Each layout occupied a single page and passed the same end-to-end validation.

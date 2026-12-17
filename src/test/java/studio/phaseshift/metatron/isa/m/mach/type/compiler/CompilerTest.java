@@ -185,6 +185,103 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testUnresolvedCallReusesItsSelectionForInputsOfOneType() {
+        final Inst split = Machine.parse("split()").asCall().insts().getFirst();
+        final List<Obj> inputs = List.of(rel(jnt(1), jnt(2)), uri("a"), rel(str("a"), str("b")), uri("b"));
+        final List<Obj> fresh = inputs.stream().map(input -> Processor.Helper.apply(input, split)).toList();
+        final Analyzer profile = new BasicAnalyzer();
+        final var selections = f("resolve/inst_resolve/count");
+        Processor.Helper.withPreparedArguments(() -> {
+            final List<Long> counts = new ArrayList<>();
+            for (int i = 0; i < inputs.size(); i++) {
+                final Obj answer;
+                Analyzer.PROFILE.set(profile);
+                try {
+                    answer = Processor.Helper.apply(inputs.get(i), split);
+                } finally {
+                    Analyzer.PROFILE.remove();
+                }
+                checkEquality(LOG, fresh.get(i), answer, true);
+                counts.add(profile.analysis().at(selections).intValue());
+            }
+            assertNotEquals(0L, counts.get(0), "a relation selects split: " + counts);
+            assertNotEquals(counts.get(0), counts.get(1), "a uri selects split again: " + counts);
+            assertEquals(counts.get(1), counts.get(3), "later inputs of either type reuse its selection: " + counts);
+            return noobj();
+        });
+    }
+
+    @Test
+    void testCallWithAStructuralCandidateSelectsForEachInput() {
+        final Inst merge = Machine.parse("merge([=>])").asCall().insts().getFirst();
+        final List<Obj> inputs = List.of(rel(jnt(1), jnt(2)), rel(jnt(3), jnt(4)), rel(jnt(5), jnt(6)));
+        final List<Obj> fresh = inputs.stream().map(input -> Processor.Helper.apply(input, merge)).toList();
+        final Analyzer profile = new BasicAnalyzer();
+        final var selections = f("resolve/inst_resolve/count");
+        Processor.Helper.withPreparedArguments(() -> {
+            final List<Long> counts = new ArrayList<>();
+            for (int i = 0; i < inputs.size(); i++) {
+                final Obj answer;
+                Analyzer.PROFILE.set(profile);
+                try {
+                    answer = Processor.Helper.apply(inputs.get(i), merge);
+                } finally {
+                    Analyzer.PROFILE.remove();
+                }
+                checkEquality(LOG, fresh.get(i), answer, true);
+                counts.add(profile.analysis().at(selections).intValue());
+            }
+            assertNotEquals(counts.get(1), counts.get(2), "merge's lst[A] domain keeps selecting per input: " + counts);
+            return noobj();
+        });
+    }
+
+    @Test
+    void testReusedSelectionLeavesReceiverInstructionsToTheReceiver() {
+        final Inst dom = Machine.parse("dom()").asCall().insts().getFirst();
+        final Inst local = instC(DOM_INST_TID.dom(REL_TID).rng(INT_TID), lst(), (lhs, inst) -> jnt(17));
+        final Obj receiver = rel(uri(DOM_INST_TID), auto_(local).tryToInst());
+        Processor.Helper.withPreparedArguments(() -> {
+            checkEquality(LOG, jnt(2), Processor.Helper.apply(rel(jnt(2), jnt(3)), dom), true);
+            checkEquality(LOG, jnt(17), Processor.Helper.apply(receiver, dom), true);
+            return noobj();
+        });
+    }
+
+    @Test
+    void testReusedSelectionFollowsSelectorReplacement() {
+        final var resolver = Machine.current().compiler().process().resolver();
+        final Selector original = resolver.selector();
+        final Inst dom = Machine.parse("dom()").asCall().insts().getFirst();
+        final Obj input = rel(jnt(2), jnt(3));
+        final var replacement = new FirstFindSelector() {
+            @Override
+            public Inst apply(final Obj lhs, final Inst user, final Binder binder) {
+                return instC(DOM_INST_TID.dom(REL_TID).rng(INT_TID), lst(), (value, inst) -> jnt(17));
+            }
+        };
+        Processor.Helper.withPreparedArguments(() -> {
+            checkEquality(LOG, jnt(2), Processor.Helper.apply(input, dom), true);
+            try {
+                resolver.at("selector", replacement, Poly.MUTABLE);
+                checkEquality(LOG, jnt(17), Processor.Helper.apply(input, dom), true);
+            } finally {
+                resolver.at("selector", original, Poly.MUTABLE);
+            }
+            return noobj();
+        });
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[(1=>2),('a'=>'b'),(3=>4)]>-.-<[dom(),rng()]   % {[1,2],['a','b'],[3,4]}",
+            "[(1=>2),<a>,(3=>4),<b>]>-.split()                % {(1=>2),<a>,(3=>4),<b>}"
+    })
+    void testStreamOfUntypedInputsSelectsPerType(final String source, final String expected) {
+        checkCodeParseApply(LOG, source, expected);
+    }
+
+    @Test
     void testUnresolvedExecutableSlotStillUsesItsCurrentInput() {
         final Obj slot = Machine.parse("dom()").asCall().insts().getFirst();
         final Analyzer profile = new BasicAnalyzer();
