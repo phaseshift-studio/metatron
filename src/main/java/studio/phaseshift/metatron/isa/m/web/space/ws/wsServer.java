@@ -282,6 +282,13 @@ public final class wsServer extends Listener {
      * the live sessions, by their sockets — held here, never at an address
      */
     private final Map<WebSocket, Session> sessions = Collections.synchronizedMap(new IdentityHashMap<>());
+    /**
+     * connections whose open callback has entered the lifecycle, and those whose close callback reached the server
+     * first; guarded by {@link #sessions}, so a close that runs before an open is remembered and a late open mints no
+     * record for a connection already gone
+     */
+    private final Set<WebSocket> opened = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<WebSocket> closedBeforeOpen = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /**
      * The threads currently evaluating one of this socket's frames, across its sessions — the set a hang-up
@@ -369,6 +376,14 @@ public final class wsServer extends Listener {
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+        // a stop that timed out before its close callbacks ran leaves records behind: the socket's release ends
+        // every session still standing (a closed server mints none, so the snapshot cannot gain one)
+        final List<Session> remaining;
+        synchronized (this.sessions) {
+            remaining = List.copyOf(this.sessions.values());
+        }
+        for (final Session session : remaining)
+            as(session.route().machine(), () -> Machine.write(session.address(), noobj()));
     }
 
     // ──────────────────────────────────────────────
@@ -377,36 +392,44 @@ public final class wsServer extends Listener {
 
     private void open(final WebSocket conn, final ClientHandshake handshake) {
         final fURI request = request(conn);
-        final Optional<Route> route = this.route(request);
-        if (route.isEmpty()) {
-            if ("/".equals(request.qLess().toString()))
-                this.banner(conn);
-            else {
-                LOG.debug("no route for %s on %s", request, this.origin());
-                conn.close(4004, "no route for " + request);
+        // THE OPEN AND CLOSE CALLBACKS RUN ON DIFFERENT SOCKET THREADS: one lifecycle lock (the session table's) makes
+        // a close either wait to delete the session or be seen here first and leave no session to mint; a server
+        // already released mints no session at all
+        synchronized (this.sessions) {
+            if (this.closed() || this.closedBeforeOpen.remove(conn))
+                return;
+            this.opened.add(conn);
+            final Optional<Route> route = this.route(request);
+            if (route.isEmpty()) {
+                if ("/".equals(request.qLess().toString()))
+                    this.banner(conn);
+                else {
+                    LOG.debug("no route for %s on %s", request, this.origin());
+                    conn.close(4004, "no route for " + request);
+                }
+                return;
             }
-            return;
+            final Route taken = route.get();
+            as(taken.machine(), () -> {
+                final WebSocketRec session = session(RouteLane.resolve(taken.target(), request), request, null);
+                session.setWebSocket(conn);
+                // ADOPTED BY THE SOCKET THAT SERVED IT: the session's frames are counted in this server's analyzer, at
+                // the wire address its route answers (the handshake path under the socket's origin)
+                session.servedBy(this, request.origin(this.origin()).qLess());
+                // ITS SESSION HAS AN ADDRESS: the record is minted in the route machine's network, standing where the
+                // route serves, and the connection references it rather than holding it
+                final fURI address = mintShortUUID(Network.Helper.levelKey(taken.level()).extend(SESSION), true, false, 5);
+                Machine.write(address, rec(uri(LOCATION), uri(Machine.current().vid())));
+                session.jvm().put(uri(SESSION), auto_from_(address).tryToInst());
+                final Set<Thread> evaluating = ConcurrentHashMap.newKeySet();
+                this.sessions.put(conn, new Session(taken, session, null, evaluating, address));
+                session.onOpen(conn, handshake);
+                final fURI peer = this.admit(taken, conn, session);
+                if (null != peer)
+                    this.sessions.put(conn, new Session(taken, session, peer, evaluating, address));
+                Analyzer.Helper.set(this.analyzer(), CONNECTIONS, this.sessions.size());
+            });
         }
-        final Route taken = route.get();
-        as(taken.machine(), () -> {
-            final WebSocketRec session = session(RouteLane.resolve(taken.target(), request), request, null);
-            session.setWebSocket(conn);
-            // ADOPTED BY THE SOCKET THAT SERVED IT: the session's frames are counted in this server's analyzer, at the
-            // wire address its route answers (the handshake path under the socket's origin)
-            session.servedBy(this, request.origin(this.origin()).qLess());
-            // ITS SESSION HAS AN ADDRESS: the record is minted in the route machine's network, standing where the
-            // route serves, and the connection references it rather than holding it
-            final fURI address = mintShortUUID(Network.Helper.levelKey(taken.level()).extend(SESSION), true, false, 5);
-            Machine.write(address, rec(uri(LOCATION), uri(Machine.current().vid())));
-            session.jvm().put(uri(SESSION), auto_from_(address).tryToInst());
-            final Set<Thread> evaluating = ConcurrentHashMap.newKeySet();
-            this.sessions.put(conn, new Session(taken, session, null, evaluating, address));
-            session.onOpen(conn, handshake);
-            final fURI peer = this.admit(taken, conn, session);
-            if (null != peer)
-                this.sessions.put(conn, new Session(taken, session, peer, evaluating, address));
-            Analyzer.Helper.set(this.analyzer(), CONNECTIONS, this.sessions.size());
-        });
     }
 
     private fURI admit(final Route route, final WebSocket conn, final WebSocketRec session) {
@@ -422,7 +445,13 @@ public final class wsServer extends Listener {
     }
 
     private void closed(final WebSocket conn, final int code, final String reason, final boolean remote) {
-        final Session session = this.sessions.remove(conn);
+        final Session session;
+        synchronized (this.sessions) {
+            final boolean wasOpened = this.opened.remove(conn);
+            session = this.sessions.remove(conn);
+            if (null == session && !wasOpened)
+                this.closedBeforeOpen.add(conn);
+        }
         if (null == session)
             return;
         // A HANG-UP ENDS THE EVALUATION OF ITS FRAMES (2026-11-16): nothing else ends an endless evaluation (an open

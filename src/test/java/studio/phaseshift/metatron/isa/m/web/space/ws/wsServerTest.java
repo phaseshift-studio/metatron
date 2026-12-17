@@ -757,6 +757,26 @@ public class wsServerTest extends AbstractMetatronTest {
     }
 
     /**
+     * A CONNECTION THAT HANGS UP AS IT OPENS LEAVES NO SESSION: the open and close callbacks run on different socket
+     * threads, so a close can reach the server before the open has registered its session, and a server released
+     * before a late open mints nothing. Either way no session record may outlive its connection.
+     */
+    @Test
+    void testAConnectionThatHangsUpAsItOpensLeavesNoSession() throws Exception {
+        wsServer.serve(this.socket, mtron("/mtron"));
+        for (int i = 0; i < 50; i++) {
+            final WebSocketClient session = this.client("/mtron", new LinkedBlockingQueue<>());
+            assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session dials the route");
+            session.closeConnection(CloseFrame.ABNORMAL_CLOSE, "gone");
+        }
+        Machine.current().network().unlisten(this.socket);
+        final long deadline = System.currentTimeMillis() + 5000;
+        while (!Machine.read(f("::net/session")).isNoObj() && System.currentTimeMillis() < deadline)
+            Thread.sleep(20);
+        checkEquality(LOG, Machine.read(f("::net/session")), noobj(), true);
+    }
+
+    /**
      * A SESSION WHOSE MACHINE IS GONE STANDS AT ITS ROUTE'S AGAIN: the place is a location, read as a move reads it, so
      * a frame after the pop starts at the route's machine instead of in a closed one.
      */
