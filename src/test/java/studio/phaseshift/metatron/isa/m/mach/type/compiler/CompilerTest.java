@@ -64,6 +64,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
@@ -96,6 +97,49 @@ public class CompilerTest extends AbstractMetatronTest {
         assertEquals(List.of(true, true),
                 split.arg(0).lstValue().stream().map(slot -> slot.asCall().isResolved(true)).toList());
         assertEquals(lst(jnt(2), jnt(3)), Machine.evaluate(ObjmtronSerializer.parse("(2=>3)"), compiled));
+    }
+
+    @Test
+    void testExecutableRelationEndsKeepTheirBoundFunctions() {
+        final var compiler = Machine.current().compiler().process();
+        final Code parsed = Machine.parse("-<(>>0 => >>1)").asCode();
+        final Code rewritten = compiler.rewriter().apply(parsed);
+        final Code compiled = compiler.typer().apply(compiler.resolver().apply(T(LST_TID), rewritten));
+        final var ends = compiled.insts().getFirst().arg(0).asRel();
+        assertTrue(ends.firstDirect().isResolved(true));
+        assertTrue(ends.secondDirect().isResolved(true));
+        assertEquals(ObjmtronSerializer.parse("(2=>3)"), Machine.evaluate(lst(jnt(2), jnt(3)), compiled));
+    }
+
+    @Test
+    void testUnresolvedRelationEndReusesItsSelectionAcrossLists() {
+        final Obj end = Machine.parse(">>1").asCall().insts().getFirst();
+        final Analyzer profile = new BasicAnalyzer();
+        final var selections = f("resolve/inst_resolve/count");
+        Processor.Helper.withPreparedArguments(() -> {
+            final Obj first;
+            Analyzer.PROFILE.set(profile);
+            try {
+                first = Processor.Helper.applyArgumentElement(lst(jnt(2), jnt(3)), end);
+            } finally {
+                Analyzer.PROFILE.remove();
+            }
+            assertEquals(jnt(3), first);
+            final long afterFirst = profile.analysis().at(selections).intValue();
+            assertFalse(afterFirst == 0, "the first list selects the executable relation end");
+
+            final Obj second;
+            Analyzer.PROFILE.set(profile);
+            try {
+                second = Processor.Helper.applyArgumentElement(lst(jnt(5), jnt(7)), end);
+            } finally {
+                Analyzer.PROFILE.remove();
+            }
+            assertEquals(jnt(7), second);
+            assertEquals(afterFirst, profile.analysis().at(selections).intValue(),
+                    "a compatible list reuses the selection");
+            return noobj();
+        });
     }
 
     @Test

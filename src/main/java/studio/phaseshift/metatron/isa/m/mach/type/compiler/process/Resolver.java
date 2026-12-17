@@ -46,6 +46,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.Tuple.Pair;
 
 /**
  * InstResolver — the resolution stage of {@code compiler::T}: lowers {@code code::T} to
@@ -198,22 +199,25 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
         private static Inst prepareArgumentElements(final Inst inst, final Obj carrier, final boolean unseen) {
             if (unseen || !inst.hasf() || !inst.f().appliesArgumentElements() || inst.isBlocking()
                     || inst.isBatching() || !inst.tid().s().isOne()
-                    || Obj.Helper.specificTypeId(carrier).hasBranches() || !inst.arg(0).isLst())
+                    || Obj.Helper.specificTypeId(carrier).hasBranches())
                 return inst;
+            final Obj argument = inst.arg(0);
+            final List<Obj> slots = Inst.Helper.argumentElements(argument);
+            if (slots.isEmpty()) return inst;
             final Obj input;
             if (carrier.c().isOne()) input = carrier;
             else if (Inst.Helper.appliesPerObject(carrier, inst.dom())) input = carrier.c(cInt.ONE());
             else return inst;
-            final Obj list = inst.arg(0);
-            final List<Obj> slots = list.lstValue();
             final List<Obj> prepared = slots.stream().map(slot -> {
-                if (!slot.isObjCall() || slot.isResolved(true)) return slot;
+                if (!slot.isObjCall() || slot.isResolved(true) || (argument.isRel() && slot.isAuto())) return slot;
                 final Obj resolved = slot.resolve(input);
                 return resolved.isObjCall() && resolved.isResolved(true) ? resolved : slot;
             }).toList();
             if (slots.equals(prepared)) return inst;
-            final Obj preparedList = list.jvm(prepared);
-            return inst.args(lst(preparedList));
+            final Obj preparedArgument = argument.isRel()
+                    ? argument.jvm(Pair.with(prepared.getFirst(), prepared.getLast()))
+                    : argument.jvm(prepared);
+            return inst.args(lst(preparedArgument));
         }
 
         /**

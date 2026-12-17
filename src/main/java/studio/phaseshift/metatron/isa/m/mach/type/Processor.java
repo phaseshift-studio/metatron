@@ -233,29 +233,46 @@ public interface Processor extends Component {
             return arg.apply(lhs);
         }
 
-        /** Apply a member of an argument list whose body evaluates each member against its lhs. */
+        /** Apply an argument element against the instruction's lhs. */
         public static Obj applyArgumentElement(final Obj lhs, final Obj element) {
             if (!PREPARED_ARGUMENTS.isBound() || !element.isObjInst() || element.asInst().hasf()
-                    || !element.asInst().args().isEmpty() || !element.tid().s().isOne()
-                    || !lhs.c().isOne() || !BASE_TYPES.contains(lhs.tid())
-                    || !(lhs.isMono() || lhs.isRel() && lhs.asRel().firstDirect().isMono()
-                            && lhs.asRel().secondDirect().isMono()))
+                    || !element.tid().s().isOne() || !lhs.c().isOne() || !BASE_TYPES.contains(lhs.tid()))
                 return element.apply(lhs);
 
             final Inst call = element.asInst();
+            final boolean list = LST_TID.equals(lhs.tid());
+            if (list) {
+                // Plain scalar slots cannot supply their own instruction to the selector. Literal arguments do
+                // not need lhs-dependent binding before the call runs.
+                if (call.hasDom() || !lhs.lstValue().stream().allMatch(Obj::isMono) || !call.args().isLst()
+                        || !call.args().lstValue().stream().allMatch(Helper::plainLiteral))
+                    return call.apply(lhs);
+            } else if (!call.args().isEmpty()
+                    || !(lhs.isMono() || lhs.isRel() && lhs.asRel().firstDirect().isMono()
+                            && lhs.asRel().secondDirect().isMono())) {
+                return call.apply(lhs);
+            }
+
             final Machine machine = Machine.current();
             final var arguments = PREPARED_ARGUMENTS.get().computeIfAbsent(machine, ignored -> new HashMap<>());
             final var key = new ArgumentKey(call, lhs.tid(), AbstractInstSet.isaVersion(), machine.memory().typeGraph().generation());
             Optional<PreparedArgument> prepared = arguments.get(key);
             if (null == prepared) {
                 arguments.put(key, Optional.empty());
-                prepared = prepareArgumentElement(machine, lhs, call);
+                prepared = prepareArgumentElement(machine, lhs, call, list);
                 arguments.put(key, prepared);
             }
             return prepared.isPresent() ? prepared.get().apply(lhs) : call.apply(lhs);
         }
 
-        private static Optional<PreparedArgument> prepareArgumentElement(final Machine machine, final Obj lhs, final Inst call) {
+        private static boolean plainLiteral(final Obj arg) {
+            // An address can affect resolution through the object it currently reads.
+            return arg.isMono() && BASE_TYPES.contains(arg.tid()) && !arg.hasVID() && !arg.isUri()
+                    && !(arg.isStr() && arg.asStr().hasTemplates());
+        }
+
+        private static Optional<PreparedArgument> prepareArgumentElement(final Machine machine, final Obj lhs, final Inst call,
+                final boolean list) {
             final var resolver = machine.compiler().process().resolver();
             if (Typer.Helper.codeResolve() || resolver.selector().getClass() != SpecificitySelector.class
                     || resolver.binder().getClass() != GenericBinder.class)
@@ -266,8 +283,12 @@ public interface Processor extends Component {
                     .filter(Obj::isObjInst).map(Obj::asInst).toList();
             if (family.isEmpty() || family.stream().anyMatch(candidate -> {
                 final Type dom = candidate.dom();
-                return !dom.isBaseType() || dom.isRootType() || dom.hasPredicate() || dom.hasConstructor()
-                        || dom.typeId().hasPoly();
+                if ((!dom.isBaseType() && !(list && dom.isGeneric())) || dom.isRootType()
+                        || dom.hasPredicate() || dom.hasConstructor() || dom.typeId().hasPoly())
+                    return true;
+                return list && (!candidate.args().isLst() || candidate.args().count() != call.args().count()
+                        || candidate.args().lstValue().stream().anyMatch(arg -> !arg.isType()
+                                || arg.asType().hasPredicate() || arg.asType().hasConstructor()));
             })) return Optional.empty();
             final Inst resolved = Selector.Helper.resolve(lhs, call);
             return resolved.hasf() ? Optional.of(new PreparedArgument(resolved, ComputerPlan.SINGLE)) : Optional.empty();

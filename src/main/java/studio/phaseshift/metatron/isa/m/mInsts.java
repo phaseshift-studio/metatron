@@ -1745,12 +1745,14 @@ public final class mInsts {
                         .dom(A, "the obj to split")
                         .rng(REL_TID, "the rel of the two results")
                         .argLst(T(REL_TID), "the rel of the two instructions applied to the lhs")
-                        .body((lhs, inst) -> rel(
-                                Tuple.Pair.with(
-                                        inst.arg(0).asRel().first().apply(lhs),
-                                        inst.arg(0).asRel().second().apply(lhs)),
-                                inst.arg(0).tid(),
-                                null))
+                        .appliesArgumentElements()
+                        .body((lhs, inst) -> {
+                            final Rel argument = inst.arg(0).asRel();
+                            return rel(Tuple.Pair.with(
+                                    Processor.Helper.applyArgumentElement(lhs, argument.first()),
+                                    Processor.Helper.applyArgumentElement(lhs, argument.second())),
+                                    argument.tid(), null);
+                        })
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()

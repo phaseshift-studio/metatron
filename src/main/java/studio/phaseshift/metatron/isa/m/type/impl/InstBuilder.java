@@ -259,7 +259,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         return this.form(Inst.Form.typer);
     }
 
-    /** Declare that the body applies the elements of its single list argument to the lhs. */
+    /** Declare that the body applies the elements of its single list or relation argument to the lhs. */
     public InstBuilder appliesArgumentElements() {
         this.appliesArgumentElements = true;
         return this;

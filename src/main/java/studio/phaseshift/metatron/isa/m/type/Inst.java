@@ -326,8 +326,8 @@ public interface Inst extends Call {
         final boolean resolved = this.hasf();
         if (!nested || !resolved || this.isBlocking()) return resolved;
         return this.args().elements().allMatch(c -> c.isResolved(true))
-                && (!this.f().appliesArgumentElements() || !this.arg(0).isLst()
-                        || this.arg(0).lstValue().stream().allMatch(slot -> slot.isResolved(true)));
+                && (!this.f().appliesArgumentElements()
+                        || Helper.argumentElements(this.arg(0)).stream().allMatch(slot -> slot.isResolved(true)));
     }
 
     default boolean isBlocking() {
@@ -626,6 +626,16 @@ public interface Inst extends Call {
     }
 
     final class Helper {
+
+        /** The elements as stored, before the container's coefficient or auto resolution is applied. */
+        public static List<Obj> argumentElements(final Obj argument) {
+            if (argument.isLst()) return argument.lstValue();
+            if (argument.isRel()) {
+                final var ends = argument.relValue();
+                return List.of(ends.get0(), ends.get1());
+            }
+            return List.of();
+        }
 
         public static final Set<fURI> BLOCKING_INST = new HashSet<>(List.of(BLOCK_INST_TID,
                                                                             // these store thunks (callables) as args and apply them lazily in their
@@ -1730,7 +1740,7 @@ public interface Inst extends Call {
             this.appliesArgumentElements = appliesArgumentElements;
         }
 
-        /** The body applies each element of its list argument to the same lhs. */
+        /** The body applies each element of its list or relation argument to the same lhs. */
         public boolean appliesArgumentElements() {
             return this.appliesArgumentElements;
         }
