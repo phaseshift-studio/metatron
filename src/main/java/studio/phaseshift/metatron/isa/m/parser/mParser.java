@@ -18,6 +18,41 @@
 
 package studio.phaseshift.metatron.isa.m.parser;
 
+import org.petitparser.context.Context;
+import org.petitparser.context.Failure;
+import org.petitparser.context.Result;
+import org.petitparser.context.Token;
+import org.petitparser.parser.Parser;
+import org.petitparser.parser.combinators.ChoiceParser;
+import org.petitparser.parser.combinators.OptionalParser;
+import org.petitparser.parser.combinators.SequenceParser;
+import org.petitparser.parser.combinators.SettableParser;
+import org.petitparser.parser.primitive.CharacterParser;
+import org.petitparser.utils.FailureJoiner;
+import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.Sugar;
+import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.math.cat.catInstSet;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.*;
+import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.Tuple;
+
+import java.nio.ByteBuffer;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import static org.petitparser.parser.primitive.CharacterParser.any;
 import static org.petitparser.parser.primitive.CharacterParser.anyOf;
 import static org.petitparser.parser.primitive.CharacterParser.digit;
@@ -46,41 +81,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableList;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import static studio.phaseshift.metatron.util.Tuple.Triplet;
-
-import java.nio.ByteBuffer;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-import org.petitparser.context.Context;
-import org.petitparser.context.Failure;
-import org.petitparser.context.Result;
-import org.petitparser.context.Token;
-import org.petitparser.parser.Parser;
-import org.petitparser.parser.combinators.ChoiceParser;
-import org.petitparser.parser.combinators.OptionalParser;
-import org.petitparser.parser.combinators.SequenceParser;
-import org.petitparser.parser.combinators.SettableParser;
-import org.petitparser.parser.primitive.CharacterParser;
-import org.petitparser.utils.FailureJoiner;
-import studio.phaseshift.metatron.Tokens;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.Sugar;
-import studio.phaseshift.metatron.isa.m.mInstSet;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.math.cat.catInstSet;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.*;
-import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.util.Tuple;
 
 public class mParser {
 
@@ -883,7 +883,7 @@ public class mParser {
         // ── Simplify the PetitParser message ───────────────────────────
         final String simplified = simplifyParseMessage(rawMsg, failure.getBuffer(), failure.getPosition(), snippet);
 
-        return String.format("parse error at line %d, col %d:\n  %s\n  %s\n  %s", lc[0], lc[1], snippet, caretLine,
+        return String.format("error at line %d, col %d:\n  %s\n  %s\n  %s", lc[0], lc[1], snippet, caretLine,
                              simplified);
     }
 
@@ -1094,7 +1094,7 @@ public class mParser {
 
     private static Obj parseFail(final Prepared prepared, final int position, final String message) {
         final int[] lc = Token.lineAndColumnOf(prepared.original(), position);
-        return parseFail(new ParseFault("parse error at line %d, col %d: %s".formatted(lc[0], lc[1], message),
+        return parseFail(new ParseFault("error at line %d, col %d: %s".formatted(lc[0], lc[1], message),
                                         prepared.original(), lc[0], lc[1], position));
     }
 
@@ -1375,10 +1375,10 @@ public class mParser {
         // that is no coefficient is a branch of slots, read as its quoted form is: rec[{left,right}{+}]::T is
         // rec[<{left,right}{+}>]::T, while a bare {a,b} outside a bracket stays a stream (m_furi_bare)
         return seq(of('[').trim(), of(',').trim(), of(']').trim()).map(t -> List.of(",")).or(seq(of('[').trim(),
-                   seq(opt(m_furi_coefficient(), cInt.ONE()), FuriRules.POLY_ELEMENT.or(FuriRules.POLY_SLOT),
-                       opt(seq(of("=>").trim(), FuriRules.POLY_ELEMENT), "")).flatten()
-                           .separatedBy(of(',').trim()), labeledCloser(of(']').trim(),
-                                                                       "']' to close the uri poly — a uri poly can not nest (an element is a type, not another poly)")).map(
+                                                                                                 seq(opt(m_furi_coefficient(), cInt.ONE()), FuriRules.POLY_ELEMENT.or(FuriRules.POLY_SLOT),
+                                                                                                     opt(seq(of("=>").trim(), FuriRules.POLY_ELEMENT), "")).flatten()
+                                                                                                         .separatedBy(of(',').trim()), labeledCloser(of(']').trim(),
+                                                                                                                                                     "']' to close the uri poly — a uri poly can not nest (an element is a type, not another poly)")).map(
                 t -> ((List) (pick(t, 1))).stream().filter(c -> !c.equals(',')).map(Object::toString).toList()));
     }
 
@@ -1816,7 +1816,7 @@ public class mParser {
         return seq(m_type_prefix(Tokens.URI_TID),
                    choice(seq(of('<').and(), FuriRules.VALUE, opt(m_furi_coefficient(), null)).map(
                                   t -> null == pick(t, 2) ? pick(t, 1) :
-                                       Uri.Helper.power(pick(t, 1), cInt.of(mParser.<String>pick(t, 2)))),
+                                          Uri.Helper.power(pick(t, 1), cInt.of(mParser.<String>pick(t, 2)))),
                           FuriRules.VALUE), FuriRules.VID_POSTFIX).map(
                 t -> mParser.<fURI>pick(t, 0).isZero() ? noobj() : new MUri(pick(t, 1), pick(t, 0), pick(t, 2)));
     }
@@ -1839,10 +1839,10 @@ public class mParser {
         // until (and if) we find how it incorporates algebraically into mtron")
         final Parser slot = seq(of('['), opt(m_obj(), null), of(']')).pick(1);
         final Parser declarations = seq(of('[').trim(), opt(m_inst_c().separatedBy(of(',').trim()), List.of()),
-                of(']').trim()).pick(1);
+                                        of(']').trim()).pick(1);
         // Each slot follows its predecessor. An absent constructor before declarations is written [].
         final Parser slots = seq(slot, opt(seq(slot, opt(declarations, List.of())),
-                Arrays.asList(null, List.of())));
+                                           Arrays.asList(null, List.of())));
         return seq(new TypeCoefficientParser(m_type_prefix(null)), of('T'),
                    opt(slots, Arrays.asList(null, Arrays.asList(null, List.of()))), FuriRules.VID_POSTFIX).map(t -> {
             final fURI tid = pick(t, 0).toString().equals("noobj") ? NOOBJ_TID : pick(t, 0);
@@ -1941,7 +1941,7 @@ public class mParser {
         if (endToken) return m_paren_wrap(obj_rel_back_parser);
         // the opener is '(' not followed by ')' — an empty group is no argument
         return choice(seq(seq(of("(").trim(), of(")").not()).pick(0), m_call_prefix(MAP_INST_TID),
-                           of(")").trim()).map(t -> pick(t, 1)),
+                          of(")").trim()).map(t -> pick(t, 1)),
                       obj_rel_back_parser2);
     }
 

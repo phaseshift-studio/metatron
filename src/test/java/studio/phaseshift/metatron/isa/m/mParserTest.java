@@ -1297,7 +1297,7 @@ public class mParserTest extends AbstractMetatronTest {
         assertEquals(code, fault.source(), () -> desc + ": the source as sent");
 
         final String message = fault.getMessage();
-        assertTrue(message.contains("parse error at"), () -> desc + ": header missing: " + message);
+        assertTrue(message.contains("error at"), () -> desc + ": header missing: " + message);
         assertTrue(message.contains("line ") && message.contains("col "),
                    () -> desc + ": position missing: " + message);
         assertTrue(message.contains("^"), () -> desc + ": caret missing: " + message);

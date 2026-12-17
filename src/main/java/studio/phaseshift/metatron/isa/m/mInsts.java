@@ -1959,6 +1959,14 @@ public final class mInsts {
                         .law(Law.involution, Law.pure)
                         .create(),
                 InstBuilder.build()
+                        .tid(SUM_INST_TID, "the sum of a stream of rel is a stream of rel")
+                        .dom(REL_TID.maybeSome(), "a stream of rel")
+                        .rng(REL_TID.maybeSome(), "the sum of rels with unique doms aggregating rng")
+                        .argLst()
+                        .body((lhs, _) -> Rel.Helper.sum(lhs))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build()
                         .tid(
                                 CONV_INST_TID,
                                 "the converse of the lhs rel: its ends swapped, each nested rel conversed through, its point kept and its type run backward, (a=>b) to (b=>a), a=>(b=>c) to (c=>b)=>a and created::(marko=>lop) to {-1}created::(lop=>marko), the transpose of its matrix")
