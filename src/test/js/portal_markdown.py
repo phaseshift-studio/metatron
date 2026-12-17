@@ -67,7 +67,9 @@ try {
     if (!title || title.textContent !== "Fascinations") return verdict("title: " + (title && title.textContent));
     if (getComputedStyle(title).color !== "rgb(122, 37, 24)") return verdict("title color: " + getComputedStyle(title).color);
     if (!desc || !/One line\s+two line/.test(desc.textContent)) return verdict("desc: " + (desc && desc.textContent));
-    if (!expression.includes(".as(markdown::T).as(html::T)")) return verdict("not converted by the machine: " + expression);
+    if (!expression.startsWith("markdown::") || !expression.endsWith(".as(html::T)")
+        || expression.includes(".as(markdown::T)"))
+        return verdict("not the typed markdown literal converted to html: " + expression);
     if (expression.includes("Fascinations")) return verdict("front matter went into the body");
     if (!body || !body.querySelector("h1") || body.querySelector("h1").textContent !== "Heading")
         return verdict("the rendered heading is missing");

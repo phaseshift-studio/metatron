@@ -4072,8 +4072,10 @@ const { from_, move_ } = StartLess;
         let html = "";
         try {
             /* the lossless json answer, not x-mtron: a markdown doc carries its own """ runs and
-               newlines, which the x-mtron reader may not read back */
-            const value = await api.evalJson(quote(parsed.body) + ".as(markdown::T).as(html::T)");
+               newlines, which the x-mtron reader may not read back. the body is a typed
+               markdown literal, not .as(markdown::T): at a moved frame that cast also matches
+               the llm skill reader (markdown -> skill), leaving a skill rec with no html */
+            const value = await api.evalJson("markdown::" + mtronStringLiteral(parsed.body) + ".as(html::T)");
             if (typeof value === "string") html = value;
             else if (value && value.isStr && value.isStr()) html = String(value.js == null ? "" : value.js);
         } catch (ignored) {

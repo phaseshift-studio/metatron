@@ -576,8 +576,9 @@ test('markdown panel — front matter names it and the body comes from the machi
         assert.ok(parts.some((el) => el.className === 'md-desc'
             && el.textContent === 'First line\nsecond line'),
             'the description is distinct from the body');
-        assert.ok(calls.some((expr) => expr.includes('.as(markdown::T).as(html::T)')),
-            'the body is converted by the machine');
+        assert.ok(calls.some((expr) => expr.startsWith("markdown::") && expr.endsWith(".as(html::T)")
+            && !expr.includes(".as(markdown::T)")),
+            'the body is a typed markdown literal converted to html');
         assert.ok(!calls.some((expr) => expr.includes('First line')), 'the front matter is not in the body');
         assert.ok(parts.some((el) => el.className === 'md-body'
             && /<h1>Heading<\/h1>/.test(el.innerHTML || '')),
