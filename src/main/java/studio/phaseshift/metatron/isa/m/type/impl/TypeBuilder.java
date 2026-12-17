@@ -762,7 +762,11 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * names the operation rather than copying it (the form {@code mTypes} uses).
      */
     private static Obj pointer(final Inst op) {
-        return instB(AUTO_FROM_INST_TID, lst(uri(op.tid())));
+        final fURI tid = op.tid();
+        // An unbound call with an empty operand list refers to the operation, with arity inferred at the read.
+        final fURI address = !op.hasf() && null != op.jvm().get0() && op.args().isEmpty()
+                && tid.hasArgs() && tid.args().isEmpty() ? Inst.Helper.operationTid(tid) : tid;
+        return instB(AUTO_FROM_INST_TID, lst(uri(address)));
     }
 
     // ============================ the recs a builder writes ============================
