@@ -1689,6 +1689,14 @@ public final class mInsts {
         // own (the free monoid): another type's converse is never pushed onto an end, so a lst or a rec end stays put
         final Obj[] conversedEnd = {isa_(T(REL_TID)).conv_(), is_(not_(isa_(T(REL_TID))))};
         return new LinkedHashSet<>(List.of(
+                InstBuilder.build().tid(MAPP_INST_TID, "apply arg to the tail and head of the rel")
+                        .dom(REL_TID, "the lhs rel containing elements to map")
+                        .rng(REL_TID, "the lhs rel with mapped elements")
+                        .argLst(ALL_TYPE, "a rel element to obj mapping")
+                        .body((lhs, inst) -> lhs.asRel().jvm(Tuple.Pair.with(lhs.asRel().first().apply(inst.arg(0)), lhs.asRel().second().apply(inst.arg(0)))))
+                        .law(Law.pure)
+                        .form(Inst.Form.mapper)
+                        .create(),
                 InstBuilder.build()
                         .tid(AS_INST_TID, "the lhs rel as the lst of its two ends")
                         .dom(REL_TID, "the rel to convert")
@@ -1933,7 +1941,7 @@ public final class mInsts {
                                             copies, factor);
                                 for (long i = 0; i < count && !product.isNoObj(); i++) {
                                     product = objs(product.stream().map(arrow ->
-                                            arrow.isFail() ? arrow : arrow.asRel().mult(factor)));
+                                                                                arrow.isFail() ? arrow : arrow.asRel().mult(factor)));
                                 }
                             }
                             return product;
@@ -2064,23 +2072,20 @@ public final class mInsts {
                         .argLst(T(LST_TID.any()), "the prefix to consume")
                         .body((lhs, inst) -> Lst.Helper.derivative(lhs.asLst(), inst.arg(0).asLst()))
                         .form(Inst.Form.mapper)
-                        .desc("Prefix words act by concatenation. The empty word leaves the list unchanged; "
-                                      + "a miss contributes [noobj]. The derivative distributes over both sums of words.")
+                        .desc("Prefix words act by concatenation. The empty word leaves the list unchanged; a miss contributes [noobj]. The derivative distributes over both sums of words.")
                         .example("[a,b,c].deriv([a,b])   [-- [c] --]")
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive)
                         .create(),
-                /* InstBuilder.build().tid(MAP_INST_TID, "apply arg to every element of lhs lst")
-                .dom(LST_TID, "the lhs lst containing elements to map")
-                .rng(LST_TID, "the lhs lst with mapped elements")
-                .argLst(ALL_TYPE, "a lst element mapping to obj")
-                .body((lhs, inst) -> lhs.jvm(lhs.lstValue().stream().map(e -> inst.arg(0).apply(e)).collect(CommonUtil.ListCollector.single())))
-                .law(Law.pure)
-                .form(Inst.Form.mapper)
-                .create(), */
+                InstBuilder.build().tid(MAPP_INST_TID, "apply arg to every element of lhs lst")
+                        .dom(LST_TID, "the lhs lst containing elements to map")
+                        .rng(LST_TID, "the lhs lst with mapped elements")
+                        .argLst(ALL_TYPE, "a lst element mapping to obj")
+                        .body((lhs, inst) -> lhs.jvm(lhs.lstValue().stream().map(e -> inst.arg(0).apply(e)).collect(CommonUtil.ListCollector.single())))
+                        .law(Law.pure)
+                        .form(Inst.Form.mapper)
+                        .create(),
                 InstBuilder.build()
-                        .tid(
-                                ZERO_INST_TID,
-                                "the zero of the lst word ring: [noobj], the lst of a hole, what a sum of cancelling lsts answers")
+                        .tid(ZERO_INST_TID, "the zero of the lst word ring: [noobj], the lst of a hole, what a sum of cancelling lsts answers")
                         .dom(LST_TID, "the lhs lst")
                         .rng(LST_TID, "the zero, [noobj]")
                         .argLst()
@@ -2088,9 +2093,7 @@ public final class mInsts {
                         .law(Law.unit, Law.idempotent, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                ONE_INST_TID,
-                                "the unity of the lst word ring: the empty lst [,], the identity of concatenation")
+                        .tid(ONE_INST_TID, "the unity of the lst word ring: the empty lst [,], the identity of concatenation")
                         .dom(LST_TID, "the lhs lst")
                         .rng(LST_TID, "the empty lst")
                         .argLst()
@@ -2098,9 +2101,7 @@ public final class mInsts {
                         .law(Law.unit, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                CYCLE_INST_TID,
-                                "how often the lhs lst's letter at [0] comes back in its word: [a,b,a] has one, and a brace sums its words' counts")
+                        .tid(CYCLE_INST_TID, "how often the lhs lst's letter at [0] comes back in its word: [a,b,a] has one, and a brace sums its words' counts")
                         .dom(LST_TID, "the lhs lst")
                         .rng(INT_TID, "the count, summed over the lst's words by their coefficients")
                         .argLst()
@@ -2111,21 +2112,16 @@ public final class mInsts {
                 // 11-17
                 // refusal of a bulked argument ("one lst appends one lst") is retired with the append it guarded
                 InstBuilder.build()
-                        .tid(
-                                PLUS_INST_TID,
-                                "add the argument lst to the lhs lst in the word ring: one lst, their shared prefix and suffix around a brace of what differs")
+                        .tid(PLUS_INST_TID)
                         .dom(LST_TID, "the lhs lst")
                         .rng(LST_TID, "the sum, the zero [noobj] when its words cancel")
                         .argLst(T(LST_TID.c(cInt.ANY())), "the lst to add, counted by its point")
                         .body((lhs, inst) -> lhs.asLst().plus(inst.arg(0).asLst()))
-                        .desc(
-                                "a branch function \\(f(x, y) \\mapsto x + y\\): two timelines as one lst, \\([a,b,c] + [a,d,c] = [a,\\{b,d\\},c]\\)")
+                        .desc("add the argument lst to the lhs lst in the word ring: one lst, their shared prefix and suffix around a brace of what differs; a branch function \\(f(x, y) \\mapsto x + y\\): two timelines as one lst, \\([a,b,c] + [a,d,c] = [a,\\{b,d\\},c]\\)")
                         .law(Law.monoidic, Law.commutative, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                NEG_INST_TID,
-                                "the additive inverse of the lhs lst: -1 on its first letter, a lst being multilinear in its letters")
+                        .tid(NEG_INST_TID, "the additive inverse of the lhs lst: -1 on its first letter, a lst being multilinear in its letters")
                         .dom(LST_TID, "a lst")
                         .rng(LST_TID, "the additive inverse")
                         .argLst()
@@ -2133,9 +2129,7 @@ public final class mInsts {
                         .law(Law.involution, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                MINUS_INST_TID,
-                                "subtract the argument lst from the lhs lst in the word ring: the lhs plus the argument's additive inverse")
+                        .tid(MINUS_INST_TID, "subtract the argument lst from the lhs lst in the word ring: the lhs plus the argument's additive inverse")
                         .dom(LST_TID, "the lhs lst")
                         .rng(LST_TID, "the difference, the zero [noobj] when its words cancel")
                         .argLst(T(LST_TID.c(cInt.ANY())), "the lst to subtract, counted by its point")
@@ -2143,19 +2137,12 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                MULT_INST_TID,
-                                "concatenate the argument lst onto the lhs lst: the word ring's product, with the unity [,]")
+                        .tid(MULT_INST_TID, "concatenate the argument lst onto the lhs lst: the word ring's product, with the unity [,]")
                         .dom(LST_TID, "the lhs lst")
-                        .rng(
-                                LST_TID.maybe(),
-                                "the concatenation, the zero [noobj] when either holds no word, noobj when either is noobj")
-                        .argLst(
-                                T(LST_TID.c(cInt.ANY())),
-                                "the lst to follow the lhs lst, its point on the product's first letter")
+                        .rng(LST_TID.maybe(), "the concatenation, the zero [noobj] when either holds no word, noobj when either is noobj")
+                        .argLst(T(LST_TID.c(cInt.ANY())), "the lst to follow the lhs lst, its point on the product's first letter")
                         .body((lhs, inst) -> lhs.asLst().mult(inst.arg(0).asLst()))
-                        .desc(
-                                "a product function \\(f(x, y) \\mapsto xy\\): one timeline after another, \\([1,2] \\cdot [3] = [1,2,3]\\)")
+                        .desc("a product function \\(f(x, y) \\mapsto xy\\): one timeline after another, \\([1,2] \\cdot [3] = [1,2,3]\\)")
                         .law(Law.monoidic, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2232,17 +2219,13 @@ public final class mInsts {
                         .dom(LST_TID, "the lst to work within")
                         .rng(LST_TID, "the lst of results")
                         .argLst(T(ALL_STAR), "the inst applied within the slots")
-                        .body((lhs, inst) ->
-                                      lst(inst.arg(0).apply(objs(lhs.elements().flatMap(Obj::elements))).stream()
-                                                  .toList()))
+                        .body((lhs, inst) -> lst(inst.arg(0).apply(objs(lhs.elements().flatMap(Obj::elements))).stream().toList()))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(SUM_INST_TID, "add a lst stream into a single lst in the word ring")
                         .dom(LST_TID.maybeSome(), "zero or more lsts")
-                        .rng(
-                                LST_TID,
-                                "a single plus reduced lst, the zero [noobj] when its words cancel or the stream is empty")
+                        .rng(LST_TID, "a single plus reduced lst, the zero [noobj] when its words cancel or the stream is empty")
                         .argLst()
                         .seed(lst(noobj()))
                         // the stream summed at once, its words expanded once (Lst.Helper.sum), as a uri stream is
@@ -2301,8 +2284,7 @@ public final class mInsts {
                         .dom(LST_TID, "the lst to select from")
                         .rng(B.maybeSome(), "the selected slots")
                         .argLst(T(A.some()), "the keys to select")
-                        .body((lhs, inst) ->
-                                      objs(inst.arg(0).stream().map(s -> lhs.asLst().at(s))))
+                        .body((lhs, inst) -> objs(inst.arg(0).stream().map(s -> lhs.asLst().at(s))))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2310,8 +2292,7 @@ public final class mInsts {
                         .dom(LST_TID, "the lst to select from")
                         .rng(LST_TID.maybe(), "the selected slots")
                         .argLst(LST_TYPE, "the lst of selection rules")
-                        .body((lhs, inst) -> Poly.Helper.selectLstLstRecursion(
-                                lhs.asLst(), inst.arg(0).asLst(), false))
+                        .body((lhs, inst) -> Poly.Helper.selectLstLstRecursion(lhs.asLst(), inst.arg(0).asLst(), false))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2319,8 +2300,7 @@ public final class mInsts {
                         .dom(LST_TID, "the lst to select from")
                         .rng(LST_TID, "the selected slots")
                         .argLst(REC_TYPE, "the rec of selection rules")
-                        .body((lhs, inst) -> Poly.Helper.selectLstRecRecursion(
-                                lhs.asLst(), inst.arg(0).asRec(), false))
+                        .body((lhs, inst) -> Poly.Helper.selectLstRecRecursion(lhs.asLst(), inst.arg(0).asRec(), false))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2340,16 +2320,11 @@ public final class mInsts {
                 // is
                 // the converse of a computed lst, which reverse() was
                 InstBuilder.build()
-                        .tid(
-                                POW_INST_TID,
-                                "concatenate the lhs lst onto itself the argument number of times, its converse for a negative number (the span [l]{n})")
+                        .tid(POW_INST_TID, "concatenate the lhs lst onto itself the argument number of times, its converse for a negative number (the span [l]{n})")
                         .dom(LST_TID, "the base lst")
                         .rng(LST_TID, "the lst's power")
-                        .argLst(
-                                T(INT_TID),
-                                "the power: zero is [,], and a negative number repeats the converse, the slots reversed")
-                        .body((lhs, inst) -> Lst.Helper.power(
-                                lhs.asLst(), cInt.of(inst.arg(0).intValue())))
+                        .argLst(T(INT_TID), "the power: zero is [,], and a negative number repeats the converse, the slots reversed")
+                        .body((lhs, inst) -> Lst.Helper.power(lhs.asLst(), cInt.of(inst.arg(0).intValue())))
                         .law(Law.pure)
                         .create(),
                 // THE PATH A LST OF ATOMS SPELLS, the word ring's embedding in the uri ring ([a,b,c].as(uri) is a/b/c):
@@ -2360,9 +2335,7 @@ public final class mInsts {
                 // the word it is ([a,[b,c],d] spelling a/b/c/d). The inverse of as?lst<=uri (Lst.Helper.asUri,
                 // Uri.Helper.asLst)
                 InstBuilder.build()
-                        .tid(
-                                AS_INST_TID,
-                                "spell the lhs lst as a uri: the uri sum of its words, each word the product of its letters")
+                        .tid(AS_INST_TID, "spell the lhs lst as a uri: the uri sum of its words, each word the product of its letters")
                         .dom(LST_TID, "the lst to spell")
                         .rng(URI_TID, "the uri sum of the lst's words")
                         .argLst(T(URI_TID), "the uri type")
@@ -2374,15 +2347,11 @@ public final class mInsts {
                         .dom(LST_TID, "the lst to read")
                         .rng(LST_TID, "the lhs lst as the argument's lst type")
                         .argLst(LST_TYPE, "the lst type the lhs is read as")
-                        .body((lhs, inst) -> lhs.tid(Lst.Helper.boundOrDeclared(
-                                        lhs.asLst(), inst.arg(0).vidOrTid()))
-                                .c(c -> c.mult(lhs.c())))
+                        .body((lhs, inst) -> lhs.tid(Lst.Helper.boundOrDeclared(lhs.asLst(), inst.arg(0).vidOrTid())).c(c -> c.mult(lhs.c())))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                AS_INST_TID,
-                                "read the lhs lst as code: each instruction it holds a step, and any other obj a map to it")
+                        .tid(AS_INST_TID, "read the lhs lst as code: each instruction it holds a step, and any other obj a map to it")
                         .dom(LST_TID, "the lst to read")
                         .rng(CODE_TID, "the code the lst's slots make")
                         .argLst(T(CODE_TID), "the code type")
@@ -2398,14 +2367,19 @@ public final class mInsts {
                 // a rec, but the round trip reorders and re-keys what it carries -- so neither direction declares
                 // an inverse.
                 InstBuilder.build()
+                        .tid(AS_INST_TID, "convert the lhs lst into the rel the argument rel type constructs")
+                        .dom(LST_TID, "the lst to convert")
+                        .rng(REL_TID, "the lhs lst as the argument's rel type")
+                        .argLst(REL_TYPE, "the rel type whose constructor is applied to the lhs")
+                        .body((lhs, inst) -> rel(Tuple.Pair.with(lhs.asLst().at(0), lhs.asLst().at(1)), inst.arg(0).vid(), null))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build()
                         .tid(AS_INST_TID, "convert the lhs lst into the rec the argument rec type constructs")
                         .dom(LST_TID, "the lst to convert")
                         .rng(REC_TID, "the lhs lst as the argument's rec type")
                         .argLst(REC_TYPE, "the rec type whose constructor is applied to the lhs")
-                        .body((lhs, inst) -> Rec.Helper.typeToRec(
-                                lhs,
-                                () -> Poly.Helper.transformLstToRec(
-                                        lhs.asLst(), inst.arg(0).vidOrTid(), null)))
+                        .body((lhs, inst) -> Rec.Helper.typeToRec(lhs, () -> Poly.Helper.transformLstToRec(lhs.asLst(), inst.arg(0).vidOrTid(), null)))
                         .law(Law.pure)
                         .create()));
     }
@@ -2433,10 +2407,16 @@ public final class mInsts {
                         })
                         .example("*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) [-- true --]")
                         .create(),
+                InstBuilder.build().tid(MAPP_INST_TID, "apply arg to the relations of a rec")
+                        .dom(REC_TID, "the lhs rec containing relations to map")
+                        .rng(REC_TID, "the lhs rec with mapped relations")
+                        .argLst(ALL_TYPE, "a rel to obj mapping")
+                        .body((lhs, inst) -> lhs.asRec().elements().map(inst.arg(0)::apply).map(o -> o.asRel()).collect(new CommonUtil.RecCollector(lhs.tid(), lhs.vid())))
+                        .law(Law.pure)
+                        .form(Inst.Form.mapper)
+                        .create(),
                 InstBuilder.build()
-                        .tid(
-                                CONV_INST_TID,
-                                "the converse of the lhs rec: each walk reversed, its multiplicity kept, the rec's span -1 for a rec a read returns")
+                        .tid(CONV_INST_TID, "the converse of the lhs rec: each walk reversed, its multiplicity kept, the rec's span -1 for a rec a read returns")
                         .dom(REC_TID, "a rec")
                         .rng(REC_TID, "the converse, [a=>{b,c}] to [b=>a,c=>a]")
                         .argLst()

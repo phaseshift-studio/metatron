@@ -21,11 +21,7 @@ package studio.phaseshift.metatron.isa.m.ai.llm.type.mcp;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.mcp.client.DefaultMcpClient;
-import dev.langchain4j.mcp.client.McpBlobResourceContents;
-import dev.langchain4j.mcp.client.McpClient;
-import dev.langchain4j.mcp.client.McpReadResourceResult;
-import dev.langchain4j.mcp.client.McpTextResourceContents;
+import dev.langchain4j.mcp.client.*;
 import dev.langchain4j.mcp.client.transport.McpTransport;
 import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
 import dev.langchain4j.mcp.client.transport.stdio.StdioMcpTransport;
@@ -133,20 +129,20 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                                 .collect(new CommonUtil.RecCollector())).orElse(rec());
                 //////////////////////////////////////////////////////////////////////////////////////
                 final Inst toolInst = instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()),
-                        evaluationArgs, (lhs2, inst2) -> {
+                                            evaluationArgs, (lhs2, inst2) -> {
                             final ToolExecutionResult result =
                                     this.client.executeTool(ToolExecutionRequest.builder()
-                                            .name(t.name())
-                                            .arguments(inst2.args().isEmpty() ?
-                                                    null :
-                                                    inst2.args().isRec() ?
-                                                            new String(ObjJSONSerializer.simple()
-                                                                    .outputBytes(inst2.args())
-                                                                    .array()) :
-                                                            new String(ObjJSONSerializer.simple()
-                                                                    .outputBytes(Inst.Helper.rectifyLstArgs(inst2.args().asLst(), evaluationArgs))
-                                                                    .array()))
-                                            .build());
+                                                                    .name(t.name())
+                                                                    .arguments(inst2.args().isEmpty() ?
+                                                                                       null :
+                                                                                       inst2.args().isRec() ?
+                                                                                               new String(ObjJSONSerializer.simple()
+                                                                                                                  .outputBytes(inst2.args())
+                                                                                                                  .array()) :
+                                                                                               new String(ObjJSONSerializer.simple()
+                                                                                                                  .outputBytes(Inst.Helper.rectifyLstArgs(inst2.args().asLst(), evaluationArgs))
+                                                                                                                  .array()))
+                                                                    .build());
                             if (result.isError())
                                 return fail(result.resultText());
                             else {
@@ -201,7 +197,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         // wanted, never when the catalog is listed.
         final Rec methods = rec();
         methods.jvm().put(uri("read"), instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()),
-                rec(uri(URI), str("the resource's uri")), (lhs, inst) -> {
+                                             rec(uri(URI), str("the resource's uri")), (lhs, inst) -> {
                     final Obj address = inst.arg(URI, 0);
                     return address.isUri() ? this.readResource(address.uriValue().toString())
                             : fail("resources/read takes the resource's uri");
@@ -241,13 +237,13 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         this.evalName = tools.at(f(evalName)).orElse(rec0()).at(uri(INST)).isObjInst() ? evalName : null;
         if (null != this.evalName) {
             final Obj eval = Network.Helper.override(EVAL_INST_TID,
-                    (lhs, inst) -> this.evalMtron(evalName, lhs));
+                                                     (lhs, inst) -> this.evalMtron(evalName, lhs));
             final Obj from = Network.Helper.override(FROM_INST_TID,
-                    (lhs, inst) -> this.evalMtron(evalName,
-                            from_(inst.arg(0).uriValue().localize().toUri()).tryToInst()));
+                                                     (lhs, inst) -> this.evalMtron(evalName,
+                                                                                   from_(inst.arg(0).uriValue().localize().toUri()).tryToInst()));
             final Obj to = Network.Helper.override(TO_INST_TID,
-                    (lhs, inst) -> this.evalMtron(evalName,
-                            Network.Helper.written(lhs, inst.arg(0).uriValue().localize())));
+                                                   (lhs, inst) -> this.evalMtron(evalName,
+                                                                                 Network.Helper.written(lhs, inst.arg(0).uriValue().localize())));
             if (eval.isObjInst())
                 overrides.jvm().putIfAbsent(uri(EVAL_INST_TID), eval);
             if (from.isObjInst())
@@ -294,11 +290,11 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
      */
     private Obj evalMtron(final String tool, final Obj code) {
         final ToolExecutionResult result = this.client.executeTool(ToolExecutionRequest.builder()
-                .name(tool)
-                .arguments(new String(ObjJSONSerializer.simple().outputBytes(rec(
-                        uri(CODE), str(ObjmtronSerializer.single().write(code)),
-                        uri(mcpMetatronBuilder.MIME_ARG), uri(MIME.MIMEType.APPLICATION_MTRON.value))).array()))
-                .build());
+                                                                           .name(tool)
+                                                                           .arguments(new String(ObjJSONSerializer.simple().outputBytes(rec(
+                                                                                   uri(CODE), str(ObjmtronSerializer.single().write(code)),
+                                                                                   uri(mcpMetatronBuilder.MIME_ARG), uri(MIME.MIMEType.APPLICATION_MTRON.value))).array()))
+                                                                           .build());
         if (result.isError())
             return fail(result.resultText());
         final JsonElement answer = JsonParser.parseString(result.resultText());
@@ -387,8 +383,8 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
 
     protected static McpTransport createTransport(final Obj transport, final Map<Obj, Obj> headers, final Obj host, final List<Obj> command) {
         final Map<String, String> stringHeaders = new LinkedHashMap<>(headers.entrySet().stream()
-                .map(e -> new AbstractMap.SimpleEntry<>(Str.Helper.cleanString(e.getKey()), Str.Helper.cleanString(e.getValue())))
-                .collect(Collectors.toMap(AbstractMap.SimpleEntry::getKey, AbstractMap.SimpleEntry::getValue)));
+                                                                              .map(e -> new AbstractMap.SimpleEntry<>(Str.Helper.cleanString(e.getKey()), Str.Helper.cleanString(e.getValue())))
+                                                                              .collect(Collectors.toMap(AbstractMap.SimpleEntry::getKey, AbstractMap.SimpleEntry::getValue)));
 
         if (null != transport && !transport.isNoObj() && f(STREAMABLE_HTTP).equals(transport.uriValue())) {
             final StreamableHttpMcpTransport.Builder builder = StreamableHttpMcpTransport.builder()

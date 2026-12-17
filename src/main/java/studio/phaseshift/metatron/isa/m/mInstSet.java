@@ -218,6 +218,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI MINUS_INST_TID = M_ISA_INST_TID.extend("minus");
     public static final fURI NAME_INST_TID = M_ISA_INST_TID.extend("name");
     public static final fURI MAP_INST_TID = M_ISA_INST_TID.extend("map");
+    public static final fURI MAPP_INST_TID = M_ISA_INST_TID.extend("mapp");
     public static final fURI FILTER_INST_TID = M_ISA_INST_TID.extend("filter");
     public static final fURI RANDOM_INST_TID = M_ISA_INST_TID.extend("random");
     public static final fURI SIDE_INST_TID = M_ISA_INST_TID.extend("side");
@@ -811,7 +812,7 @@ public class mInstSet extends AbstractInstSet {
                 final Obj product = op.args(lst(rhs)).apply(lhs);
                 final Obj bound = equalsLeft ? lhs : rhs;
                 return product.isFail() ? product : bool(product.equals(bound)
-                        || (REL_TID.equals(carrier.basePath()) && Rel.Helper.equalGraphs(product, bound)));
+                                                                 || (REL_TID.equals(carrier.basePath()) && Rel.Helper.equalGraphs(product, bound)));
             });
         });
     }
@@ -1233,7 +1234,7 @@ public class mInstSet extends AbstractInstSet {
                                                                  qproc behaviors are driven by a qprocs specified uri ?-query pattern.
                                                                  not all spaces have the same set of attached qprocs.
                                                                  qprocs must be attached to a space before use. a space's qprocs are accessible at
-
+                                                                 
                                                                       *space/vid/qProc — i.e. a space \\(\\mathcal{S}\\) exposes its qprocs as \\(\\mathrm{qprocs}(\\mathcal{S})\\)
                                                                  """),
                                                          /// ///////////////////////////////////
@@ -3327,38 +3328,55 @@ public class mInstSet extends AbstractInstSet {
 
     @Override
     public Set<Sugar> sugars() {
-        return new LinkedHashSet<>(List.of(Sugar.prefix("%==", List.of(GROUP_INST_TID), 1),
-                                           Sugar.prefix("==", List.of(SELECT_INST_TID), 1), Sugar.prefix("??", List.of(SORTA_INST_TID), 1),
-                                           Sugar.prefix("?~", List.of(IS_INST_TID, SORTA_INST_TID), 1),
-                                           Sugar.prefix("?=", List.of(IS_INST_TID, EQ_INST_TID), 1),
-                                           Sugar.prefix("?>=", List.of(IS_INST_TID, GTE_INST_TID), 1),
-                                           Sugar.prefix("?>", List.of(IS_INST_TID, GT_INST_TID), 1),
-                                           Sugar.prefix("?<=", List.of(IS_INST_TID, LTE_INST_TID), 1),
-                                           Sugar.prefix("?<", List.of(IS_INST_TID, LT_INST_TID), 1),
-                                           Sugar.prefix("?!=", List.of(IS_INST_TID, NEQ_INST_TID), 1), Sugar.prefix("?", List.of(ISA_INST_TID), 1),
-                                           Sugar.prefix("!@", List.of(AUTO_AT_INST_TID), 1), Sugar.prefix("@", List.of(AT_INST_TID), 1),
-                                           Sugar.prefix("|", List.of(BLOCK_INST_TID), 1),
-                                           Sugar.prefix("^", List.of(SWAP_INST_TID, BLOCK_INST_TID), 1),
-                                           Sugar.wrap("_/", "\\_", List.of(WITHIN_INST_TID), 1),
-                                           // Sugar.wrap("=", "=>", List.of(AS_INST_TID), 1),  // TODO: gut
-                                           Sugar.prefix("_", List.of(ID_INST_TID), 0), Sugar.prefix("* ", List.of(MULT_INST_TID), 1),
-                                           Sugar.prefix("*", List.of(FROM_INST_TID), 1), Sugar.prefix(">|", List.of(CASCADE_INST_TID), 1),
-                                           Sugar.prefix(">|", List.of(CASCADE_INST_TID), 0),
-                                           // Sugar.prefix(">|", List.of(BARRIER_INST_TID), 0),
-                                           Sugar.prefix(">-", List.of(MERGE_INST_TID), 1), Sugar.prefix(">-", List.of(MERGE_INST_TID), 0),
-                                           Sugar.prefix("-<|", List.of(CHOOSE_INST_TID), 1), Sugar.prefix("-<", List.of(SPLIT_INST_TID), 1),
-                                           Sugar.prefix("-<", List.of(SPLIT_INST_TID), 0), Sugar.prefix("->", List.of(REF_INST_TID), 1),
-                                           Sugar.prefix(">>=", List.of(UPDATE_INST_TID), 1), Sugar.prefix(">>", List.of(RSHIFT_INST_TID), 1),
-                                           Sugar.prefix(">>", List.of(RSHIFT_INST_TID), 0), Sugar.prefix("<<", List.of(LSHIFT_INST_TID), 1),
-                                           Sugar.prefix("<<", List.of(LSHIFT_INST_TID), 0), Sugar.prefix("+", List.of(PLUS_INST_TID), 1),
-                                           Sugar.prefix("-", List.of(MINUS_INST_TID), 1), Sugar.prefix(";", List.of(END_INST_TID), 0),
-                                           // Sugar.prefix("=", List.of(EQ_INST_TID), 1),
-                                           //  Sugar.wrap("(", ")", List.of(GET_INST_TID), 1),
-                                           // Sugar.prefix("./", List.of(GET_INST_TID), 1),
-                                           // Sugar.prefix("^*", List.of(M_ISA_INST_TID.extend("auto_to")), 0),
-                                           Sugar.prefix("!*", List.of(AUTO_FROM_INST_TID), 1), Sugar.prefix("!", List.of(AUTO_INST_TID), 1),
-                                           // Sugar.prefix("~", List.of(THREAD_INST_TID), 1),
-                                           Sugar.prefix("∂", List.of(DERIV_INST_TID), 1), Sugar.infix(" & ", List.of(AND_INST_TID)), Sugar.infix(" | ", List.of(OR_INST_TID))));
+        return new LinkedHashSet<>(List.of(
+                Sugar.prefix(">=<", List.of(MAPP_INST_TID), 1),
+                Sugar.prefix("%==", List.of(GROUP_INST_TID), 1),
+                Sugar.prefix("==", List.of(SELECT_INST_TID), 1),
+                Sugar.prefix("??", List.of(SORTA_INST_TID), 1),
+                Sugar.prefix("?~", List.of(IS_INST_TID, SORTA_INST_TID), 1),
+                Sugar.prefix("?=", List.of(IS_INST_TID, EQ_INST_TID), 1),
+                Sugar.prefix("?>=", List.of(IS_INST_TID, GTE_INST_TID), 1),
+                Sugar.prefix("?>", List.of(IS_INST_TID, GT_INST_TID), 1),
+                Sugar.prefix("?<=", List.of(IS_INST_TID, LTE_INST_TID), 1),
+                Sugar.prefix("?<", List.of(IS_INST_TID, LT_INST_TID), 1),
+                Sugar.prefix("?!=", List.of(IS_INST_TID, NEQ_INST_TID), 1),
+                Sugar.prefix("?", List.of(ISA_INST_TID), 1),
+                Sugar.prefix("!@", List.of(AUTO_AT_INST_TID), 1),
+                Sugar.prefix("@", List.of(AT_INST_TID), 1),
+                Sugar.prefix("|", List.of(BLOCK_INST_TID), 1),
+                Sugar.prefix("^", List.of(SWAP_INST_TID, BLOCK_INST_TID), 1),
+                Sugar.wrap("_/", "\\_", List.of(WITHIN_INST_TID), 1),
+                // Sugar.wrap("=", "=>", List.of(AS_INST_TID), 1),  // TODO: gut
+                Sugar.prefix("_", List.of(ID_INST_TID), 0),
+                Sugar.prefix("* ", List.of(MULT_INST_TID), 1),
+                Sugar.prefix("*", List.of(FROM_INST_TID), 1),
+                Sugar.prefix(">|", List.of(CASCADE_INST_TID), 1),
+                Sugar.prefix(">|", List.of(CASCADE_INST_TID), 0),
+                // Sugar.prefix(">|", List.of(BARRIER_INST_TID), 0),
+                Sugar.prefix(">-", List.of(MERGE_INST_TID), 1),
+                Sugar.prefix(">-", List.of(MERGE_INST_TID), 0),
+                Sugar.prefix("-<|", List.of(CHOOSE_INST_TID), 1),
+                Sugar.prefix("-<", List.of(SPLIT_INST_TID), 1),
+                Sugar.prefix("-<", List.of(SPLIT_INST_TID), 0),
+                Sugar.prefix("->", List.of(REF_INST_TID), 1),
+                Sugar.prefix(">>=", List.of(UPDATE_INST_TID), 1),
+                Sugar.prefix(">>", List.of(RSHIFT_INST_TID), 1),
+                Sugar.prefix(">>", List.of(RSHIFT_INST_TID), 0),
+                Sugar.prefix("<<", List.of(LSHIFT_INST_TID), 1),
+                Sugar.prefix("<<", List.of(LSHIFT_INST_TID), 0),
+                Sugar.prefix("+", List.of(PLUS_INST_TID), 1),
+                Sugar.prefix("-", List.of(MINUS_INST_TID), 1),
+                Sugar.prefix(";", List.of(END_INST_TID), 0),
+                // Sugar.prefix("=", List.of(EQ_INST_TID), 1),
+                //  Sugar.wrap("(", ")", List.of(GET_INST_TID), 1),
+                // Sugar.prefix("./", List.of(GET_INST_TID), 1),
+                // Sugar.prefix("^*", List.of(M_ISA_INST_TID.extend("auto_to")), 0),
+                Sugar.prefix("!*", List.of(AUTO_FROM_INST_TID), 1),
+                Sugar.prefix("!", List.of(AUTO_INST_TID), 1),
+                // Sugar.prefix("~", List.of(THREAD_INST_TID), 1),
+                Sugar.prefix("∂", List.of(DERIV_INST_TID), 1),
+                Sugar.infix(" & ", List.of(AND_INST_TID)),
+                Sugar.infix(" | ", List.of(OR_INST_TID))));
     }
 
     static {

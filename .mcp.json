@@ -22,6 +22,10 @@
       "type": "stdio",
       "command": "${METATRON_MCP_COMMAND:-/opt/dsh-tools/websocat}",
       "args": [
+        "--ping-interval",
+        "15",
+        "--ping-timeout",
+        "30",
         "-B10000000",
         "${METATRON_MCP_WS:-ws://localhost:8555/mcp}"
       ]

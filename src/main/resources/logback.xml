@@ -32,4 +32,5 @@
     <logger name="java.net.http" level="WARN"/>
     <logger name="org.mongodb.driver" level="WARN"/>
     <logger name="dev.langchain4j.skills" level="OFF"/>
+    <logger name="dev.langchain4j.mcp" level="OFF"/>
 </configuration>
