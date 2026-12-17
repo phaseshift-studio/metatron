@@ -694,7 +694,7 @@ converse is the transpose \(\mathbf{A}^{\top}\) of <a href="#references">[8]</a>
 <pre><code class="language-mtron">mtron&gt; *uri?decq
 ==&gt;decs::[obj=&gt;uri::T,
           theory=&gt;[
-           rig=&gt;rig_theory::[
+           ring=&gt;ring_theory::[
             add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
             mul=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
             zero=&gt;&lt;noobj&gt;,
@@ -718,7 +718,7 @@ converse is the transpose \(\mathbf{A}^{\top}\) of <a href="#references">[8]</a>
             scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
             zero=&gt;&lt;noobj&gt;,
             one=&gt;[{*}id()]],
-           shuffle_rig=&gt;rig_theory::[
+           shuffle_ring=&gt;ring_theory::[
             add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
             mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
             zero=&gt;&lt;noobj&gt;,
@@ -851,7 +851,7 @@ mtron&gt; [a=&gt;{b,c}].conv()
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
             one=&gt;id(),
             monoid=&gt;mul_monoid],
-           shuffle_rig=&gt;rig_theory::[
+           shuffle_ring=&gt;ring_theory::[
             add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{?}&gt;,
             mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
@@ -1457,7 +1457,7 @@ read of a copy at every place names no place, so each lane reads <code>/data/a</
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
 mtron&gt; */data/g * */data/a.to(/data/g2);
-==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/4
+==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/6
 mtron&gt; *//1/data/g2
 mtron&gt; */data/g2
 mtron&gt; *modern * *modern

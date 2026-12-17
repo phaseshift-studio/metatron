@@ -781,8 +781,7 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
     josh=&gt;marko,
     ripple=&gt;josh]
 ==&gt;v3=&gt;[name=&gt;'josh']
-==&gt;&lt;2&gt;=&gt;mult?rec&lt;=rec([lop=&gt;{marko,josh,peter},ripple=&gt;josh]){&lt;j&gt;}
-==&gt;&lt;1&gt;=&gt;plus?int&lt;=int(1){&lt;j&gt;}
+==&gt;&lt;1&gt;=&gt;1?int&lt;=(){1}
 ==&gt;harvest=&gt;harvest?rec&lt;=int{*}(#{?}::T){
      spawn?uri&lt;=int(&lt;//localhost:${_ + 1111}/${_}&gt;,&lt;//${_}&gt;,*args.rshift(0)).split([host=&gt;id()]).
      as(ws_client::T).barrier().rshift(host).merge([,]).as(rec::T) }

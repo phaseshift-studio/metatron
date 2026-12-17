@@ -578,10 +578,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="instset-desc">the machine instruction set for nesting machines and their components instset, compiler, memory, network, processor</p>
     </div>
     <div class="instset-masthead-meta">
-        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">58</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">25</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">rewrites</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">defined elsewhere</span></div></div>
+        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">60</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">25</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">rewrites</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/mach-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/mach-instset-mtron.md">md</a></div>
-            <span class="instset-built">built December 16, 2026</span>
+            <span class="instset-built">built December 17, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -642,6 +642,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               computer::T[?[{?}cache=&gt;[{?}halted=&gt;&lt;#{*}&gt;::T,
                                        {?}run=&gt;&lt;#{*}&gt;::T,
                                        {?}barrier=&gt;lst::T]]][ctor?swarm_computer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/processor/computer/swarm_computer,
+              computer::T[][ctor?single_computer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/processor/computer/single_computer,
+              computer::T[][ctor?raw_computer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/processor/computer/raw_computer,
               component::T[?[
                {?}stack=&gt;[
                 {?}mtron_stack=&gt;bool::T,
@@ -1084,7 +1086,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </a><a href="#__m__mach__component__structure__validator" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">validator</span>
     <span class="pill-label badge bg-primary ms-2">T</span>
-</a></div></div><div class="d-flex align-items-start mb-1"><div style="min-width:6rem;max-width:6rem;text-align:right;padding-right:0.6rem;flex-shrink:0;" style="min-width:6rem;max-width:6rem;text-align:right;padding-right:0.6rem;flex-shrink:0;line-height:1.25;" class="micro-label"><div style="font-size:0.6rem;opacity:0.45;font-family:monospace;white-space:nowrap;">component/processor&thinsp;/</div><div><small class="mini-label fw-bold text-secondary" style="font-family:monospace;">computer</small></div></div><div class="d-flex flex-wrap"><a href="#__m__mach__component__processor__computer__swarm_computer" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
+</a></div></div><div class="d-flex align-items-start mb-1"><div style="min-width:6rem;max-width:6rem;text-align:right;padding-right:0.6rem;flex-shrink:0;" style="min-width:6rem;max-width:6rem;text-align:right;padding-right:0.6rem;flex-shrink:0;line-height:1.25;" class="micro-label"><div style="font-size:0.6rem;opacity:0.45;font-family:monospace;white-space:nowrap;">component/processor&thinsp;/</div><div><small class="mini-label fw-bold text-secondary" style="font-family:monospace;">computer</small></div></div><div class="d-flex flex-wrap"><a href="#__m__mach__component__processor__computer__raw_computer" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
+    <span class="code" style="font-size:1.2rem;">raw_computer</span>
+    <span class="pill-label badge bg-primary ms-2">T</span>
+</a><a href="#__m__mach__component__processor__computer__single_computer" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
+    <span class="code" style="font-size:1.2rem;">single_computer</span>
+    <span class="pill-label badge bg-primary ms-2">T</span>
+</a><a href="#__m__mach__component__processor__computer__swarm_computer" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">swarm_computer</span>
     <span class="pill-label badge bg-primary ms-2">T</span>
 </a></div></div><div class="d-flex align-items-start mb-1"><div style="min-width:6rem;max-width:6rem;text-align:right;padding-right:0.6rem;flex-shrink:0;" style="min-width:6rem;max-width:6rem;text-align:right;padding-right:0.6rem;flex-shrink:0;line-height:1.25;" class="micro-label"><div style="font-size:0.6rem;opacity:0.45;font-family:monospace;white-space:nowrap;">component/structure&thinsp;/</div><div><small class="mini-label fw-bold text-secondary" style="font-family:monospace;">assigner</small></div></div><div class="d-flex flex-wrap"><a href="#__m__mach__component__structure__assigner__route_assigner" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
@@ -1187,7 +1195,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div></div>
     </div>
 </div><div class="container-xxl mb-4" id="types">
-    <h3 class="text-primary mb-3">types <span class="pill-label badge bg-primary">58</span></h3>
+    <h3 class="text-primary mb-3">types <span class="pill-label badge bg-primary">60</span></h3>
     <div class="card mb-3" id="__m__mach__component__structure__partitioner__address_partitioner">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
@@ -1551,14 +1559,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> a component&#39;s statistics, at ~::&lt;component&gt;/analyzer: its analysis (what it has measured, derived as it is read), the step it publishes that analysis at to ~::+/analyzer/analysis?subq subscribers, and whether the component&#39;s costly instrumentation is on. The producer records in java, where the thing it counts happens, and never through a write. Off is noobj: written at the analyzer, it removes it (a rec written later installs a new one); written at analysis/&lt;probe&gt;, it mutes that probe and its subtree, and any other value written there lifts the mute.</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}format" class="text-light">{?}format</a> <span class="text-light">=&gt;</span> <a href="#"a table of this analyzer's current meter readings"" class="text-info">&quot;a table of this analyzer&#39;s current meter readings&quot;</a>
-  <a href="#{?}profile" class="text-light">{?}profile</a> <span class="text-light">=&gt;</span> <a href="#"whether the component's costly instrumentation is on (default false): the processor's per-monad timings"" class="text-info">&quot;whether the component&#39;s costly instrumentation is on (default false): the processor&#39;s per-monad timings&quot;</a>
-  <a href="#{?}mute" class="text-light">{?}mute</a> <span class="text-light">=&gt;</span> <a href="#"the probes muted (written noobj at analysis__<probe>), a lst of uris read as they stand; an analyzer built from another's rec, as a pushed machine's is, starts with its mutes"" class="text-info">&lt;probe&gt;), a lst of uris read as they stand; an analyzer built from another&#39;s rec, as a pushed machine&#39;s is, starts with its mutes&quot;</a>
-  <a href="#{?}step" class="text-light">{?}step</a> <span class="text-light">=&gt;</span> <a href="#'the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step'" class="text-info">&#39;the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step&#39;</a>
-  <a href="#{?}analysis" class="text-light">{?}analysis</a> <span class="text-light">=&gt;</span> <a href="#'the analysis::T the component has measured, built from its meters each time it is read'" class="text-info">&#39;the analysis::T the component has measured, built from its meters each time it is read&#39;</a>
-  <a href="#{?}request" class="text-light">{?}request</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: the addresses that asked to be measured, each => the analysis::[event=>meter::T] it asked for; their readings are under analysis__addr__<labels>__<path>"" class="text-info">&lt;path&gt;&quot;</a>
-  <a href="#{?}state" class="text-light">{?}state</a> <span class="text-light">=&gt;</span> <a href="#'active records measurements (default); inactive pauses and preserves the readings'" class="text-info">&#39;active records measurements (default); inactive pauses and preserves the readings&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}profile" class="text-light">{?}profile</a> <span class="text-light">=&gt;</span> <a href="#"whether the component's costly instrumentation is on (default false): the processor's per-monad timings"" class="text-info">&quot;whether the component&#39;s costly instrumentation is on (default false): the processor&#39;s per-monad timings&quot;</a>
+  <a href="#{?}format" class="text-light">{?}format</a> <span class="text-light">=&gt;</span> <a href="#"a table of this analyzer's current meter readings"" class="text-info">&quot;a table of this analyzer&#39;s current meter readings&quot;</a>
   <a href="#{?}cap" class="text-light">{?}cap</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: the cap its space declared, analq::[event=>meter::T, max=>int::T], the widest request an address may make"" class="text-info">&quot;an analq&#39;s analyzer only: the cap its space declared, analq::[event=&gt;meter::T, max=&gt;int::T], the widest request an address may make&quot;</a>
+  <a href="#{?}state" class="text-light">{?}state</a> <span class="text-light">=&gt;</span> <a href="#'active records measurements (default); inactive pauses and preserves the readings'" class="text-info">&#39;active records measurements (default); inactive pauses and preserves the readings&#39;</a>
+  <a href="#{?}request" class="text-light">{?}request</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: the addresses that asked to be measured, each => the analysis::[event=>meter::T] it asked for; their readings are under analysis__addr__<labels>__<path>"" class="text-info">&lt;path&gt;&quot;</a>
+  <a href="#{?}analysis" class="text-light">{?}analysis</a> <span class="text-light">=&gt;</span> <a href="#'the analysis::T the component has measured, built from its meters each time it is read'" class="text-info">&#39;the analysis::T the component has measured, built from its meters each time it is read&#39;</a>
+  <a href="#{?}step" class="text-light">{?}step</a> <span class="text-light">=&gt;</span> <a href="#'the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step'" class="text-info">&#39;the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step&#39;</a>
+  <a href="#{?}mute" class="text-light">{?}mute</a> <span class="text-light">=&gt;</span> <a href="#"the probes muted (written noobj at analysis__<probe>), a lst of uris read as they stand; an analyzer built from another's rec, as a pushed machine's is, starts with its mutes"" class="text-info">&lt;probe&gt;), a lst of uris read as they stand; an analyzer built from another&#39;s rec, as a pushed machine&#39;s is, starts with its mutes&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -1967,9 +1975,9 @@ compiler::[process=&gt;process::[rewriter=&gt;identity_rewriter::[=&gt;]]]</code
     <p class="mb-0 text-light"> the computing instance a processor mints for one evaluation: a thread::T (Marko, 2026-12-09: a computer lines up with a thread, and anything else is its extension) whose one cycle is a run of its code and whose cache is the state of the run; the computer that ran answers with its rhs (the address ~::proc/comp/&lt;n&gt; holds the re-coded copy a run files as it starts). It pauses between monad steps, and it runs once: loop is refused</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}cache" class="text-light">{?}cache</a> <span class="text-light">=&gt;</span> <a href="#'the state of the run'" class="text-info">&#39;the state of the run&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}analyzer" class="text-light">{?}analyzer</a> <span class="text-light">=&gt;</span> <a href="#"the evaluation's profile (analyzer::T), when it was profiled: by a processor whose analyzer has profile=>true, or by a profile() it ran -- the first computer minted under a profile holds it"" class="text-info">&quot;the evaluation&#39;s profile (analyzer::T), when it was profiled: by a processor whose analyzer has profile=&gt;true, or by a profile() it ran -- the first computer minted under a profile holds it&quot;</a>
   <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code::T the computer runs'" class="text-info">&#39;the code::T the computer runs&#39;</a>
-  <a href="#{?}analyzer" class="text-light">{?}analyzer</a> <span class="text-light">=&gt;</span> <a href="#"the evaluation's profile (analyzer::T), when it was profiled: by a processor whose analyzer has profile=>true, or by a profile() it ran -- the first computer minted under a profile holds it"" class="text-info">&quot;the evaluation&#39;s profile (analyzer::T), when it was profiled: by a processor whose analyzer has profile=&gt;true, or by a profile() it ran -- the first computer minted under a profile holds it&quot;</a>
+  <a href="#{?}cache" class="text-light">{?}cache</a> <span class="text-light">=&gt;</span> <a href="#'the state of the run'" class="text-info">&#39;the state of the run&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__thread__core">
@@ -2843,10 +2851,10 @@ the local read.
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#inst" class="text-light">inst</a> <span class="text-light">=&gt;</span> <a href="#"the identity mini-instset: { eval, from, to } — the instructions a wire client serves; eval runs the shipped program at the RECEIVER's root and leaves the caller where it stood, from__to answer as the local read__write"" class="text-info">write&quot;</a>
-  <a href="#close" class="text-light">close</a> <span class="text-light">=&gt;</span> <a href="#'nothing to hang up'" class="text-info">&#39;nothing to hang up&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'true: the far side is this machine, live as long as the client exists'" class="text-info">&#39;true: the far side is this machine, live as long as the client exists&#39;</a>
   <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'the dialed uri (identity: the local machine answers)'" class="text-info">&#39;the dialed uri (identity: the local machine answers)&#39;</a>
-  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'true: the far side is this machine, live as long as the client exists'" class="text-info">&#39;true: the far side is this machine, live as long as the client exists&#39;</a>
+  <a href="#close" class="text-light">close</a> <span class="text-light">=&gt;</span> <a href="#'nothing to hang up'" class="text-info">&#39;nothing to hang up&#39;</a>
+  <a href="#inst" class="text-light">inst</a> <span class="text-light">=&gt;</span> <a href="#"the identity mini-instset: { eval, from, to } — the instructions a wire client serves; eval runs the shipped program at the RECEIVER's root and leaves the caller where it stood, from__to answer as the local read__write"" class="text-info">write&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -3160,10 +3168,10 @@ machine sharing the socket, and the peer it makes joins that machine&#39;s netwo
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the socket's service uri as spelled, scheme:____host:port — the map key is its path encoding (`ws__localhost__8555`): one socket per authority on a physical machine"" class="text-info">8555`): one socket per authority on a physical machine&quot;</a>
-  <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#"each serving level's own routing table on the socket, <level> => <path> => target; a connection is answered as the machine whose row holds the matched route"" class="text-info">&quot;each serving level&#39;s own routing table on the socket, &lt;level&gt; =&gt; &lt;path&gt; =&gt; target; a connection is answered as the machine whose row holds the matched route&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'whether the socket is still served — live until it is released'" class="text-info">&#39;whether the socket is still served — live until it is released&#39;</a>
   <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#"the one flat routing table on the socket, <path> => target; the union of every sharing machine's routes, answered by the most specific key across every machine sharing the socket"" class="text-info">&quot;the one flat routing table on the socket, &lt;path&gt; =&gt; target; the union of every sharing machine&#39;s routes, answered by the most specific key across every machine sharing the socket&quot;</a>
-  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'whether the socket is still served — live until it is released'" class="text-info">&#39;whether the socket is still served — live until it is released&#39;</a>
+  <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#"each serving level's own routing table on the socket, <level> => <path> => target; a connection is answered as the machine whose row holds the matched route"" class="text-info">&quot;each serving level&#39;s own routing table on the socket, &lt;level&gt; =&gt; &lt;path&gt; =&gt; target; a connection is answered as the machine whose row holds the matched route&quot;</a>
+  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the socket's service uri as spelled, scheme:____host:port — the map key is its path encoding (`ws__localhost__8555`): one socket per authority on a physical machine"" class="text-info">8555`): one socket per authority on a physical machine&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -4173,8 +4181,8 @@ reference that crossed a wire, known here and not reachable from here.
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#client" class="text-light">client</a> <span class="text-light">=&gt;</span> <a href="#'the protocol client the dial constructed: its inst is what the peer is talked to with, its status whether it is live — held so drop can hang it up'" class="text-info">&#39;the protocol client the dial constructed: its inst is what the peer is talked to with, its status whether it is live — held so drop can hang it up&#39;</a>
-  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'where to dial it from here, route included: ws:____host:port__mtron'" class="text-info">mtron&#39;</a>
   <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the service this peer reaches, scheme:____host:port — the map key is the dial's path encoding, this is the service, and the one field a peer cannot do without"" class="text-info">host:port — the map key is the dial&#39;s path encoding, this is the service, and the one field a peer cannot do without&quot;</a>
+  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'where to dial it from here, route included: ws:____host:port__mtron'" class="text-info">mtron&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -4338,10 +4346,10 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> a rewrite rule as a first-class plan — the morphism of the rewrite category (path → path)</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}result" class="text-light">{?}result</a> <span class="text-light">=&gt;</span> <a href="#'only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T'" class="text-info">&#39;only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T&#39;</a>
-  <a href="#{?}where" class="text-light">{?}where</a> <span class="text-light">=&gt;</span> <a href="#"the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client's inst names them)"" class="text-info">&quot;the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client&#39;s inst names them)&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#"the plan's name — the rewrite rule it embodies"" class="text-info">&quot;the plan&#39;s name — the rewrite rule it embodies&quot;</a>
   <a href="#{?}cut" class="text-light">{?}cut</a> <span class="text-light">=&gt;</span> <a href="#'the cut selector: the morphism classes (form + laws + theory) the plan anchors on'" class="text-info">&#39;the cut selector: the morphism classes (form + laws + theory) the plan anchors on&#39;</a>
-  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#"the plan's name — the rewrite rule it embodies"" class="text-info">&quot;the plan&#39;s name — the rewrite rule it embodies&quot;</a>
+  <a href="#{?}where" class="text-light">{?}where</a> <span class="text-light">=&gt;</span> <a href="#"the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client's inst names them)"" class="text-info">&quot;the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client&#39;s inst names them)&quot;</a>
+  <a href="#{?}result" class="text-light">{?}result</a> <span class="text-light">=&gt;</span> <a href="#'only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T'" class="text-info">&#39;only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__process">
@@ -4493,6 +4501,78 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
 </dialog>
     <div class="card-body p-2 inherited-fields"><hr class="my-1" style="opacity:0.3;"><div class="mb-1 inherited-row"><span class="text-muted instset-doc-small-code me-1">↳</span><a href="#__m__mach__component" class="code inherited-link">component::T</a> <code class="language-mtron inherited-code" style="white-space:pre-wrap">?[{?}machine=&gt;machine::T]</code></div></div>
     
+</div><div class="card mb-3" id="__m__mach__component__processor__computer__raw_computer">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <span>
+            <span class="code text-primary fw-bold">raw_computer::T</span>
+            <span class="ms-2">refines <a href="#__m__mach__component__processor__computer" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/mach/component/processor/computer::T</code></pre></a></span><span class="theory-chip theory-commutative_monoid">commutative_monoid<span class="chip-tip"><span class="chip-tip-name">commutative_monoid</span><span class="chip-tip-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-group">group<span class="chip-tip"><span class="chip-tip-name">group</span><span class="chip-tip-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;], inv = neg</span></span></span><span class="theory-chip theory-lattice">lattice<span class="chip-tip"><span class="chip-tip-name">lattice</span><span class="chip-tip-desc">a lattice has a meet and a join, each associative, commutative and idempotent, with both absorption identities</span><span class="chip-tip-roles">meet = meet, join = join, bottom = [=&gt;]</span></span></span><span class="theory-chip theory-monoid">monoid<span class="chip-tip"><span class="chip-tip-name">monoid</span><span class="chip-tip-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-ring">ring<span class="chip-tip"><span class="chip-tip-name">ring</span><span class="chip-tip-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span><span class="chip-tip-roles">add = plus, mul = mult, zero = [=&gt;], one = [id()=&gt;id()]</span></span></span><span class="theory-chip theory-tensor">tensor<span class="chip-tip"><span class="chip-tip-name">tensor</span><span class="chip-tip-desc">the theory of walk tensors \(\langle T, +, \cdot, 0, 1, {}^{\top} \rangle\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a relation&#39;s keeps only their ends; \(+\) the union, \(1\) the diagonal, and \({}^{\top}\) the converse, which reverses every walk, \(T^{\top\top} = T\) and \((S \cdot T)^{\top} = T^{\top} \cdot S^{\top}\)</span><span class="chip-tip-roles">add = plus, mul = mult, zero = [=&gt;], one = [id()=&gt;id()], converse = conv</span></span></span>
+        </span>
+        <small class="text-muted code">/m/mach/component/processor/computer/raw_computer</small>
+    </div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">computer::T[][ctor?raw_computer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/processor/computer/raw_computer</code></pre></div>
+    <div class="card-body py-2">
+    <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__mach__component__processor__computer__raw_computer').showModal();" title="show the whole algebra">algebra</button>
+</div>
+<dialog class="algebra-dialog" id="algebra-__m__mach__component__processor__computer__raw_computer" aria-label="raw_computer::T algebra" onclick="if (event.target === this) this.close();">
+    <div class="algebra-dialog-head">
+        <span class="code text-primary">raw_computer::T algebra</span>
+        <button type="button" class="btn-close btn-close-white" onclick="this.closest('dialog').close();" aria-label="close"></button>
+    </div>
+    <div class="algebra-tabs">
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="algebra-__m__mach__component__processor__computer__raw_computer-theories-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__mach__component__processor__computer__raw_computer-theories" type="button" role="tab" aria-controls="algebra-__m__mach__component__processor__computer__raw_computer-theories" aria-selected="true">theory</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="algebra-__m__mach__component__processor__computer__raw_computer-mtron-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__mach__component__processor__computer__raw_computer-mtron" type="button" role="tab" aria-controls="algebra-__m__mach__component__processor__computer__raw_computer-mtron" aria-selected="false">mtron</button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="algebra-__m__mach__component__processor__computer__raw_computer-theories" role="tabpanel" aria-labelledby="algebra-__m__mach__component__processor__computer__raw_computer-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-ring">ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__group_theory"><span class="theory-chip theory-add_group">add_group</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__group_theory">group_theory</a><span class="algebra-theory-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">inv</th><td><a class="text-decoration-none" href="m.html#__m__inst__neg"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-add_commutative_monoid">add_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__lattice_theory"><span class="theory-chip theory-lattice">lattice</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__lattice_theory">lattice_theory</a><span class="algebra-theory-desc">a lattice has a meet and a join, each associative, commutative and idempotent, with both absorption identities</span></div><table class="algebra-roles"><tr><th class="algebra-role">meet</th><td><a class="text-decoration-none" href="m.html#__m__inst__meet"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">meet()</code></pre></a></td></tr><tr><th class="algebra-role">join</th><td><a class="text-decoration-none" href="m.html#__m__inst__join"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">join()</code></pre></a></td></tr><tr><th class="algebra-role">bottom</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__tensor_theory"><span class="theory-chip theory-tensor">tensor</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__tensor_theory">tensor_theory</a><span class="algebra-theory-desc">the theory of walk tensors \(\langle T, +, \cdot, 0, 1, {}^{\top} \rangle\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a relation&#39;s keeps only their ends; \(+\) the union, \(1\) the diagonal, and \({}^{\top}\) the converse, which reverses every walk, \(T^{\top\top} = T\) and \((S \cdot T)^{\top} = T^{\top} \cdot S^{\top}\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr><tr><th class="algebra-role">converse</th><td><a class="text-decoration-none" href="m.html#__m__inst__conv"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">conv()</code></pre></a></td></tr></table></div></div></div>
+        <div class="tab-pane fade" id="algebra-__m__mach__component__processor__computer__raw_computer-mtron" role="tabpanel" aria-labelledby="algebra-__m__mach__component__processor__computer__raw_computer-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[raw_computer]::[obj=&gt;computer::T[][ctor?raw_computer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/processor/computer/raw_computer,
+                       theory=&gt;[
+                        ring=&gt;ring_theory::[
+                         add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                         mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+                         zero=&gt;[=&gt;],
+                         one=&gt;[id()=&gt;id()]],
+                        add_group=&gt;group_theory::[
+                         op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                         id=&gt;[=&gt;],
+                         inv=&gt;!*&lt;/m/inst/neg?rng=/m/rec&amp;dom=/m/rec&gt;],
+                        add_monoid=&gt;monoid_theory::[
+                         op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                         id=&gt;[=&gt;]],
+                        add_commutative_monoid=&gt;commutative_monoid_theory::[
+                         op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                         id=&gt;[=&gt;]],
+                        mul_monoid=&gt;monoid_theory::[
+                         op=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+                         id=&gt;[id()=&gt;id()]],
+                        lattice=&gt;lattice_theory::[
+                         meet=&gt;!*&lt;/m/inst/meet?rng=/m/rec&amp;dom=/m/rec&gt;,
+                         join=&gt;!*&lt;/m/inst/join?rng=/m/rec&amp;dom=/m/rec&gt;,
+                         bottom=&gt;[=&gt;]],
+                        tensor=&gt;tensor_theory::[
+                         add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                         mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+                         zero=&gt;[=&gt;],
+                         one=&gt;[id()=&gt;id()],
+                         converse=&gt;!*&lt;/m/inst/conv?rng=/m/rec&amp;dom=/m/rec&gt;]],
+                       morphed_to=&gt;!λ(){&lt;j&gt;},
+                       morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
+    </div>
+</div>
+</dialog>
+    <div class="card-body p-2 inherited-fields"><hr class="my-1" style="opacity:0.3;"><div class="mb-1 inherited-row"><span class="text-muted instset-doc-small-code me-1">↳</span><a href="#__m__mach__component__processor__computer" class="code inherited-link">computer::T</a> <code class="language-mtron inherited-code" style="white-space:pre-wrap">?[code=&gt;&lt;#&gt;::T,
+ {?}cache=&gt;rec::T,
+ {?}analyzer=&gt;analyzer::T]</code></div><div class="mb-1 inherited-row"><span class="text-muted instset-doc-small-code me-1">↳</span><a href="#__m__mach__thread" class="code inherited-link">thread::T</a> <code class="language-mtron inherited-code" style="white-space:pre-wrap">?[code=&gt;&lt;#&gt;::T,
+ {?}source=&gt;uri::T,
+ {?}loop=&gt;real::T@/m/math/time,
+ {?}rhs=&gt;&lt;#{*}&gt;::T]</code></div></div>
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> advances a single value through a stateless instruction chain</p>
+</div>
 </div><div class="card mb-3" id="__m__mach__component__structure__referencer">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
@@ -4907,6 +4987,79 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
 </dialog>
     <div class="card-body p-2 inherited-fields"><hr class="my-1" style="opacity:0.3;"><div class="mb-1 inherited-row"><span class="text-muted instset-doc-small-code me-1">↳</span><a href="#__m__mach__component" class="code inherited-link">component::T</a> <code class="language-mtron inherited-code" style="white-space:pre-wrap">?[{?}machine=&gt;machine::T]</code></div></div>
     
+</div><div class="card mb-3" id="__m__mach__component__processor__computer__single_computer">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <span>
+            <span class="code text-primary fw-bold">single_computer::T</span>
+            <span class="ms-2">refines <a href="#__m__mach__component__processor__computer" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/mach/component/processor/computer::T</code></pre></a></span><span class="theory-chip theory-commutative_monoid">commutative_monoid<span class="chip-tip"><span class="chip-tip-name">commutative_monoid</span><span class="chip-tip-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-group">group<span class="chip-tip"><span class="chip-tip-name">group</span><span class="chip-tip-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;], inv = neg</span></span></span><span class="theory-chip theory-lattice">lattice<span class="chip-tip"><span class="chip-tip-name">lattice</span><span class="chip-tip-desc">a lattice has a meet and a join, each associative, commutative and idempotent, with both absorption identities</span><span class="chip-tip-roles">meet = meet, join = join, bottom = [=&gt;]</span></span></span><span class="theory-chip theory-monoid">monoid<span class="chip-tip"><span class="chip-tip-name">monoid</span><span class="chip-tip-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-ring">ring<span class="chip-tip"><span class="chip-tip-name">ring</span><span class="chip-tip-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span><span class="chip-tip-roles">add = plus, mul = mult, zero = [=&gt;], one = [id()=&gt;id()]</span></span></span><span class="theory-chip theory-tensor">tensor<span class="chip-tip"><span class="chip-tip-name">tensor</span><span class="chip-tip-desc">the theory of walk tensors \(\langle T, +, \cdot, 0, 1, {}^{\top} \rangle\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a relation&#39;s keeps only their ends; \(+\) the union, \(1\) the diagonal, and \({}^{\top}\) the converse, which reverses every walk, \(T^{\top\top} = T\) and \((S \cdot T)^{\top} = T^{\top} \cdot S^{\top}\)</span><span class="chip-tip-roles">add = plus, mul = mult, zero = [=&gt;], one = [id()=&gt;id()], converse = conv</span></span></span>
+        </span>
+        <small class="text-muted code">/m/mach/component/processor/computer/single_computer</small>
+    </div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">computer::T[][ctor?single_computer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/processor/computer/single_computer</code></pre></div>
+    <div class="card-body py-2">
+    <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__mach__component__processor__computer__single_computer').showModal();" title="show the whole algebra">algebra</button>
+</div>
+<dialog class="algebra-dialog" id="algebra-__m__mach__component__processor__computer__single_computer" aria-label="single_computer::T algebra" onclick="if (event.target === this) this.close();">
+    <div class="algebra-dialog-head">
+        <span class="code text-primary">single_computer::T algebra</span>
+        <button type="button" class="btn-close btn-close-white" onclick="this.closest('dialog').close();" aria-label="close"></button>
+    </div>
+    <div class="algebra-tabs">
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="algebra-__m__mach__component__processor__computer__single_computer-theories-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__mach__component__processor__computer__single_computer-theories" type="button" role="tab" aria-controls="algebra-__m__mach__component__processor__computer__single_computer-theories" aria-selected="true">theory</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="algebra-__m__mach__component__processor__computer__single_computer-mtron-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__mach__component__processor__computer__single_computer-mtron" type="button" role="tab" aria-controls="algebra-__m__mach__component__processor__computer__single_computer-mtron" aria-selected="false">mtron</button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="algebra-__m__mach__component__processor__computer__single_computer-theories" role="tabpanel" aria-labelledby="algebra-__m__mach__component__processor__computer__single_computer-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-ring">ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__group_theory"><span class="theory-chip theory-add_group">add_group</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__group_theory">group_theory</a><span class="algebra-theory-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">inv</th><td><a class="text-decoration-none" href="m.html#__m__inst__neg"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-add_commutative_monoid">add_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__lattice_theory"><span class="theory-chip theory-lattice">lattice</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__lattice_theory">lattice_theory</a><span class="algebra-theory-desc">a lattice has a meet and a join, each associative, commutative and idempotent, with both absorption identities</span></div><table class="algebra-roles"><tr><th class="algebra-role">meet</th><td><a class="text-decoration-none" href="m.html#__m__inst__meet"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">meet()</code></pre></a></td></tr><tr><th class="algebra-role">join</th><td><a class="text-decoration-none" href="m.html#__m__inst__join"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">join()</code></pre></a></td></tr><tr><th class="algebra-role">bottom</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__tensor_theory"><span class="theory-chip theory-tensor">tensor</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__tensor_theory">tensor_theory</a><span class="algebra-theory-desc">the theory of walk tensors \(\langle T, +, \cdot, 0, 1, {}^{\top} \rangle\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a relation&#39;s keeps only their ends; \(+\) the union, \(1\) the diagonal, and \({}^{\top}\) the converse, which reverses every walk, \(T^{\top\top} = T\) and \((S \cdot T)^{\top} = T^{\top} \cdot S^{\top}\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr><tr><th class="algebra-role">converse</th><td><a class="text-decoration-none" href="m.html#__m__inst__conv"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">conv()</code></pre></a></td></tr></table></div></div></div>
+        <div class="tab-pane fade" id="algebra-__m__mach__component__processor__computer__single_computer-mtron" role="tabpanel" aria-labelledby="algebra-__m__mach__component__processor__computer__single_computer-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[single_computer]::[
+ obj=&gt;computer::T[][ctor?single_computer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/processor/computer/single_computer,
+ theory=&gt;[
+  ring=&gt;ring_theory::[
+   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+   mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+   zero=&gt;[=&gt;],
+   one=&gt;[id()=&gt;id()]],
+  add_group=&gt;group_theory::[
+   op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+   id=&gt;[=&gt;],
+   inv=&gt;!*&lt;/m/inst/neg?rng=/m/rec&amp;dom=/m/rec&gt;],
+  add_monoid=&gt;monoid_theory::[
+   op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+   id=&gt;[=&gt;]],
+  add_commutative_monoid=&gt;commutative_monoid_theory::[
+   op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+   id=&gt;[=&gt;]],
+  mul_monoid=&gt;monoid_theory::[
+   op=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+   id=&gt;[id()=&gt;id()]],
+  lattice=&gt;lattice_theory::[
+   meet=&gt;!*&lt;/m/inst/meet?rng=/m/rec&amp;dom=/m/rec&gt;,
+   join=&gt;!*&lt;/m/inst/join?rng=/m/rec&amp;dom=/m/rec&gt;,
+   bottom=&gt;[=&gt;]],
+  tensor=&gt;tensor_theory::[
+   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+   mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+   zero=&gt;[=&gt;],
+   one=&gt;[id()=&gt;id()],
+   converse=&gt;!*&lt;/m/inst/conv?rng=/m/rec&amp;dom=/m/rec&gt;]],
+ morphed_to=&gt;!λ(){&lt;j&gt;},
+ morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
+    </div>
+</div>
+</dialog>
+    <div class="card-body p-2 inherited-fields"><hr class="my-1" style="opacity:0.3;"><div class="mb-1 inherited-row"><span class="text-muted instset-doc-small-code me-1">↳</span><a href="#__m__mach__component__processor__computer" class="code inherited-link">computer::T</a> <code class="language-mtron inherited-code" style="white-space:pre-wrap">?[code=&gt;&lt;#&gt;::T,
+ {?}cache=&gt;rec::T,
+ {?}analyzer=&gt;analyzer::T]</code></div><div class="mb-1 inherited-row"><span class="text-muted instset-doc-small-code me-1">↳</span><a href="#__m__mach__thread" class="code inherited-link">thread::T</a> <code class="language-mtron inherited-code" style="white-space:pre-wrap">?[code=&gt;&lt;#&gt;::T,
+ {?}source=&gt;uri::T,
+ {?}loop=&gt;real::T@/m/math/time,
+ {?}rhs=&gt;&lt;#{*}&gt;::T]</code></div></div>
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> advances a single monad through resolved code</p>
+</div>
 </div><div class="card mb-3" id="__m__mach__component__selector__specificity_selector">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
@@ -5132,10 +5285,10 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> the swarm processor&#39;s computer: monads move along the instruction chain independently, a barrier gathers them, and the halted monads are the result</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}cache__barrier" class="text-light">barrier</a> <span class="text-light">=&gt;</span> <a href="#'the ordered barriers of the code, a lst[monad]'" class="text-info">&#39;the ordered barriers of the code, a lst[monad]&#39;</a>
-  <a href="#{?}cache__halted" class="text-light">halted</a> <span class="text-light">=&gt;</span> <a href="#'the monads that halted, the result (inst0 x obj)'" class="text-info">&#39;the monads that halted, the result (inst0 x obj)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}cache__run" class="text-light">run</a> <span class="text-light">=&gt;</span> <a href="#'the monads still computing (inst x obj)'" class="text-info">&#39;the monads still computing (inst x obj)&#39;</a>
   <a href="#{?}cache" class="text-light">{?}cache</a> <span class="text-light">=&gt;</span> <a href="#'the three monad streams that are the state of the computation'" class="text-info">&#39;the three monad streams that are the state of the computation&#39;</a>
-  <a href="#{?}cache__run" class="text-light">run</a> <span class="text-light">=&gt;</span> <a href="#'the monads still computing (inst x obj)'" class="text-info">&#39;the monads still computing (inst x obj)&#39;</a>
+  <a href="#{?}cache__halted" class="text-light">halted</a> <span class="text-light">=&gt;</span> <a href="#'the monads that halted, the result (inst0 x obj)'" class="text-info">&#39;the monads that halted, the result (inst0 x obj)&#39;</a>
+  <a href="#{?}cache__barrier" class="text-light">barrier</a> <span class="text-light">=&gt;</span> <a href="#'the ordered barriers of the code, a lst[monad]'" class="text-info">&#39;the ordered barriers of the code, a lst[monad]&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__processor__swarm_processor">
@@ -5351,9 +5504,9 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#total" class="text-light">total</a> <span class="text-light">=&gt;</span> <a href="#'their sum, in nanoseconds (total__count is the mean)'" class="text-info">count is the mean)&#39;</a>
-  <a href="#count" class="text-light">count</a> <span class="text-light">=&gt;</span> <a href="#'how many durations were observed'" class="text-info">&#39;how many durations were observed&#39;</a>
-  <a href="#min" class="text-light">min</a> <span class="text-light">=&gt;</span> <a href="#'the shortest, in nanoseconds'" class="text-info">&#39;the shortest, in nanoseconds&#39;</a>
   <a href="#max" class="text-light">max</a> <span class="text-light">=&gt;</span> <a href="#'the longest, in nanoseconds'" class="text-info">&#39;the longest, in nanoseconds&#39;</a>
+  <a href="#min" class="text-light">min</a> <span class="text-light">=&gt;</span> <a href="#'the shortest, in nanoseconds'" class="text-info">&#39;the shortest, in nanoseconds&#39;</a>
+  <a href="#count" class="text-light">count</a> <span class="text-light">=&gt;</span> <a href="#'how many durations were observed'" class="text-info">&#39;how many durations were observed&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__processor__tracer">
@@ -5431,8 +5584,8 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> the processor&#39;s diagnostics, in the form of the compiler&#39;s typer: stack traces on an uncaught fail::T (mtron&#39;s and java&#39;s), computational tracing (in development), and control of the processor&#39;s stack. Its stages surface the java state an mtron instruction triggers but cannot introspect. The state is its stack field, at ~::proc/tracer/stack, and the boot default is every point off.</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}stack" class="text-light">{?}stack</a> <span class="text-light">=&gt;</span> <a href="#'the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)'" class="text-info">&#39;the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)&#39;</a>
-  <a href="#{?}timeout" class="text-light">{?}timeout</a> <span class="text-light">=&gt;</span> <a href="#'various processor timeout checkpoints'" class="text-info">&#39;various processor timeout checkpoints&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}timeout" class="text-light">{?}timeout</a> <span class="text-light">=&gt;</span> <a href="#'various processor timeout checkpoints'" class="text-info">&#39;various processor timeout checkpoints&#39;</a>
+  <a href="#{?}stack" class="text-light">{?}stack</a> <span class="text-light">=&gt;</span> <a href="#'the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)'" class="text-info">&#39;the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__typer">

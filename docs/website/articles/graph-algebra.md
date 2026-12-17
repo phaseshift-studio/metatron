@@ -401,7 +401,7 @@ mtron> *rel?decq
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>id(),
             monoid=>mul_monoid],
-           shuffle_rig=>rig_theory::[
+           shuffle_ring=>ring_theory::[
             add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
             mul=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,

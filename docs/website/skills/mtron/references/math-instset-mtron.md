@@ -75,7 +75,7 @@ under `/m/math/+` and available via the standard type resolution system.
 
 ```mtron
 mtron> datetime_now()
-==>datetime::<//2026.12:16/04/44/44/518?tz=-0700>
+==>datetime::<//2026.12:17/16/10/35/406?tz=-0700>
 mtron> [host=><2024.12>,port=>25,path=>[<>,<09>,<00>,<00>,<000>],
         c=>[min=>1,max=>1],q=>[tz=>'-0500']].as(uri::T).as(datetime::T)
 ==>datetime::<//2024.12:25/09/00/00/000?tz=-0500>
@@ -237,16 +237,16 @@ Time units require a real-backed value — an int-backed time is a type violatio
 
 ```mtron
 mtron> day::2.as(millis::T)         [-- int-backed time (bad) --]
-==>fail::[parse error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/day<=(<#{*}>::T)]@day
+==>fail::[error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/day<=(<#{*}>::T)]@day
    	while parsing: day::2.as(millis::T)]
 mtron> hour::2.as(minute::T)        [-- int-backed time (bad) --]
-==>fail::[parse error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour
+==>fail::[error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour
    	while parsing: hour::2.as(minute::T)]
 mtron> nanos::2.as(millis::T)       [-- int-backed time (bad) --]
-==>fail::[parse error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/nanos<=(<#{*}>::T)]@nanos
+==>fail::[error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/nanos<=(<#{*}>::T)]@nanos
    	while parsing: nanos::2.as(millis::T)]
 mtron> micros::2.as(millis::T)      [-- int-backed time (bad) --]
-==>fail::[parse error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/micros<=(<#{*}>::T)]@micros
+==>fail::[error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/micros<=(<#{*}>::T)]@micros
    	while parsing: micros::2.as(millis::T)]
 ```
 #### relational operators

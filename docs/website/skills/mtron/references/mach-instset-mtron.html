@@ -940,8 +940,8 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
      {?}tracer=&gt;tracer::T,
      {?}analyzer=&gt;analyzer::T]]@/m/mach/component/processor,
           args=&gt;[
-           {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
            {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
+           {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
            comp=&gt;'the computers this processor minted, one per evaluation, by...',
            fail=&gt;&quot;the machine's fail stack: an uncaught fail raised outside a...&quot;],
           desc=&gt;&quot;the processor contract of machine::T — a machine's executio...&quot;]
@@ -955,11 +955,17 @@ separate axes of a machine.</p>
 <tbody>
 <tr><td><code>processor::T</code></td><td>the runtime contract: executes a <code>code::T</code>, each evaluation in a computer it mints</td></tr>
 <tr><td><code>swarm_processor::T</code></td><td>the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result</td></tr>
-<tr><td><code>computer::T</code>, <code>swarm_computer::T</code></td><td>the computer an evaluation runs in, a <code>thread::T</code>: its code, the state of the run (<code>cache</code>) and, on the computer that ran, its <code>rhs</code> (<code>~::proc/comp/&lt;n&gt;</code> holds the re-coded copy a run files)</td></tr>
+<tr><td><code>computer::T</code></td><td>a <code>thread::T</code> for one evaluation, with its code, run state (<code>cache</code>) and result (<code>rhs</code>)</td></tr>
+<tr><td><code>raw_computer::T</code></td><td>applies a stateless scalar chain directly to its objs</td></tr>
+<tr><td><code>single_computer::T</code></td><td>advances one monad at a time and keeps local scatter continuations in encounter order</td></tr>
+<tr><td><code>swarm_computer::T</code></td><td>schedules monads together when evaluation needs gather, reduction or shared state</td></tr>
 <tr><td><code>tracer::T</code></td><td>the processor's diagnostics, in the typer's form: trace points at <code>~::proc/tracer/stack</code> (<code>mtron_stack</code>, <code>java_stack</code>), all off by default, overridden by a boot profile's <code>tracer/stack =&gt; […]</code>, and timeouts at <code>~::proc/tracer/timeout</code> (<code>future</code>, how many milliseconds a future waits for its result, 5000 by default; inside a timed cut's run, the time the cut has left); a pushed machine's processor carries a copy of its parent's</td></tr>
 <tr><td><code>analyzer::T</code></td><td>any component's statistics at <code>~::&lt;component&gt;/analyzer</code>: a live <code>analysis::T</code> of <code>counter::T</code> (a <code>nat</code>, non-negative), <code>gauge::T</code> and <code>timer::T</code> meters, plus the settings <code>step</code>/<code>profile</code>; <code>noobj</code> written at it switches it off, at <code>analysis/&lt;probe&gt;</code> mutes that probe; producers record in Java (<code>incr</code>/<code>record</code>/<code>set</code>); a derived <code>!</code> field (a custom aggregate) may be attached beside the analysis (see <em>analyzer</em>)</td></tr>
 </tbody>
 </table>
+<p>The process compiler selects the computer from the resolved instruction forms, domain and range coefficients,
+and monad access. Profiled evaluations use the swarm computer to collect monad flow and per-instruction probes.
+Prepared nested arguments can execute inside their caller's computer.</p>
 <p>Each evaluation runs in a computer the processor mints at <code>~::proc/comp/&lt;n&gt;</code>; the processor keeps every running
 computer and the newest 100 of the rest (one minted and not yet started among them), so an older computer, its fails and
 profile with it, reads <code>noobj</code>. The processor holds the fail stacks: an evaluation's uncaught fail is filed at <code>~::proc/comp/&lt;n&gt;/fail/&lt;k&gt;</code>, a fail raised outside any
@@ -983,7 +989,8 @@ other value written at that probe lifts the mute; <code>*~::proc/analyzer/mute</
 starts with its parent's mutes, as with its settings.</p>
 <p><strong>The processor counts the machine's evaluations</strong>, always on: <code>eval</code> (each computer's run, nested evaluations
 included), <code>time</code> (a timer over each run) and <code>fail</code> (each uncaught fail a run halts with) at
-<code>*~::proc/analyzer/analysis</code>. With
+<code>*~::proc/analyzer/analysis</code>. New computers increment <code>computer/&lt;name&gt;/count</code> there, using the name from
+the computer's type ID, such as <code>computer/raw_computer/count</code>. With
 <code>~::proc/analyzer/profile -&gt; true</code>, each evaluation is also profiled into an analyzer of its own, held by the
 computer that ran it: <code>*~::proc/comp/&lt;n&gt;/analyzer/analysis</code> (the monad flow, per-instruction counts and stage
 timings), written as a component's analyzer is (<code>…/comp/&lt;n&gt;/analyzer/analysis/flow -&gt; noobj</code>). A <code>profile()</code>'s
@@ -1034,10 +1041,10 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
      {?}loop=&gt;real::T@/m/math/time,
      {?}rhs=&gt;&lt;#{*}&gt;::T]]@/m/mach/thread,
           args=&gt;[
-           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
-           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
+           code=&gt;&quot;the thread's executing code&quot;,
            {?}time=&gt;'the datetime::T when the thread was started',
-           code=&gt;&quot;the thread's executing code&quot;],
+           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
+           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1104,14 +1111,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
      {?}topology=&gt;inst::T,
      ...(1 more)]][ctor?network&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/network,
           args=&gt;[
-           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...',
-           {?}topology=&gt;'the directed topology visible from this frame, read at ~::n...',
            {?}pattern=&gt;'the branch this network answers as a space: &lt;location&gt;net/#...',
-           {?}status=&gt;'the health method — an auto inst closing over this network,...',
-           {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
-           {?}listener=&gt;'the sockets this machine serves through, one per authority:...',
+           {?}topology=&gt;'the directed topology visible from this frame, read at ~::n...',
+           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...',
+           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
            {?}session=&gt;&quot;the sessions this machine's routes serve, one per live conn...&quot;,
-           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;],
+           {?}listener=&gt;'the sockets this machine serves through, one per authority:...',
+           {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
+           {?}status=&gt;'the health method — an auto inst closing over this network,...'],
           desc=&gt;&quot;a machine's network: the endpoints the system knows about, ...&quot;,
           example=&gt;[
            'network::[roster=&gt;[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.16...',
@@ -1464,7 +1471,7 @@ service authority.</p>
 <tr><th>under</th><th>types (<code>::T</code>)</th></tr>
 </thead>
 <tbody>
-<tr><td><code>/m/mach/component</code></td><td><code>compiler</code>, <code>parser</code>, <code>mtron_parser</code>, <code>rewriter</code>, <code>fixpoint_rewriter</code>, <code>identity_rewriter</code>, <code>resolver</code>, <code>scoring_resolver</code>, <code>firstfind_resolver</code>, <code>identity_resolver</code>, <code>selector</code>, <code>specificity_selector</code>, <code>firstfind_selector</code>, <code>binder</code>, <code>generic_binder</code>, <code>typer</code>, <code>memory</code>, <code>network</code>, <code>network/discovery</code>, <code>processor</code>, <code>processor/swarm_processor</code>, <code>processor/computer</code>, <code>processor/computer/swarm_computer</code>, <code>processor/tracer</code>, <code>analyzer</code></td></tr>
+<tr><td><code>/m/mach/component</code></td><td><code>compiler</code>, <code>parser</code>, <code>mtron_parser</code>, <code>rewriter</code>, <code>fixpoint_rewriter</code>, <code>identity_rewriter</code>, <code>resolver</code>, <code>scoring_resolver</code>, <code>firstfind_resolver</code>, <code>identity_resolver</code>, <code>selector</code>, <code>specificity_selector</code>, <code>firstfind_selector</code>, <code>binder</code>, <code>generic_binder</code>, <code>typer</code>, <code>memory</code>, <code>network</code>, <code>network/discovery</code>, <code>processor</code>, <code>processor/swarm_processor</code>, <code>processor/computer</code>, <code>processor/computer/swarm_computer</code>, <code>processor/computer/single_computer</code>, <code>processor/computer/raw_computer</code>, <code>processor/tracer</code>, <code>analyzer</code></td></tr>
 <tr><td><code>/m/mach</code></td><td><code>machine</code>, <code>component</code>, <code>thread</code>, <code>thread/core</code>, <code>thread/virtual</code>, <code>thread_executor</code>, <code>peer</code>, <code>listener</code>, <code>id_client</code>, <code>network_supervisor</code>, <code>monad</code>, <code>plan</code> (a rewrite rule as a value), <code>factory</code>, <code>analysis</code>, <code>analysis/counter</code>, <code>analysis/gauge</code>, <code>analysis/timer</code></td></tr>
 <tr><td><code>/m/uri</code></td><td><code>origin</code>, <code>path_encoding</code>, <code>authority</code></td></tr>
 </tbody>

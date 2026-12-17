@@ -578,6 +578,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-3"><a href="#sec-the-structure" onclick="var t=document.getElementById('sec-the-structure');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Structure</a></li>
 <li class="legend-lvl-3"><a href="#sec-the-process" onclick="var t=document.getElementById('sec-the-process');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Process</a></li>
 <li class="legend-lvl-3"><a href="#sec-the-console" onclick="var t=document.getElementById('sec-the-console');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Console</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-simple-distributed-computation" onclick="var t=document.getElementById('sec-a-simple-distributed-computation');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">A Simple Distributed Computation</a></li>
 <li class="legend-lvl-3"><a href="#sec-references" onclick="var t=document.getElementById('sec-references');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">References</a></li>
 </ul>
 </div>
@@ -1023,6 +1024,62 @@ The heavily sugar&#8217;d final expression abuses sugars.
 Typically, mtron code will move between using sugars and their corresponding functional-form.
 However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <code>-&lt;</code> <code>|</code> stop looking like cuneiform and start looking like hieroglyphics.
 </td>
+</tr>
+</table>
+</div>
+<h3 id="sec-a-simple-distributed-computation" class="discrete">A Simple Distributed Computation</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; push(::a::)
+mtron&gt; {0,1}.harvest()     ​1​
+==&gt;[//0=&gt;ws://localhost:1111/mtron,
+    //1=&gt;ws://localhost:1112/mtron]
+mtron&gt; move(&lt;//{0,1}&gt;)..memspace::[pattern=&gt;/data/#]@::mem/space/data;     ​2​
+mtron&gt; memspace::[pattern=&gt; /data/#,
+                  route  =&gt; [/data/g =&gt; hash(&lt;//{0,1}/data/g&gt;)]]@::mem/space/data     ​3​
+mtron&gt; [marko=&gt;josh,marko=&gt;lop,marko=&gt;vadas,
+        josh=&gt;lop,josh=&gt;ripple,peter=&gt;lop].to(/data/g/)     ​4​
+==&gt;[marko=&gt;{josh,lop,vadas},
+    josh=&gt;{lop,ripple},
+    peter=&gt;lop]
+mtron&gt; *//0/data/g     ​5​
+==&gt;[peter=&gt;lop,josh=&gt;{lop,ripple}]
+mtron&gt; *//1/data/g     ​6​
+==&gt;[marko=&gt;{josh,lop,vadas}]
+mtron&gt; */data/g * */data/g     ​7​
+==&gt;fail::[asRec onto a fail: inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]
+mtron&gt; pop(::a::)</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>spawn two metatron nodes on the current physical machine</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>move to each node and mount an in-memory space</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>on the current machine, create the same space, but define a route</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>write a rec of relations to /data/g</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td>the current machine&#8217;s route table distributes the rec across the nodes</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td>each node has some subset of the original rec</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="7"></i><b>7</b></td>
+<td>multiply the rec against itself to yield the \(A \cdot A = A^2\)</td>
 </tr>
 </table>
 </div>

@@ -111,7 +111,7 @@ like:
 
 ```mtron
 mtron> human::[name=>'marko']
-==>fail::[parse error at line 1, col 1: obj does not match human::T
+==>fail::[error at line 1, col 1: obj does not match human::T
      [[name=>'marko']
          X=>
      rec::T[?[age=>int::T,
@@ -201,7 +201,7 @@ Built through a type, the same pattern refuses the field no key takes, and the r
 ```mtron
 mtron> rec::T[?[name=>str::T,{*}uri::T=>int::T]]@vitals
 mtron> vitals::[name=>'a b',age=>150,nick=>'ab']
-==>fail::[parse error at line 1, col 1: obj does not match vitals::T
+==>fail::[error at line 1, col 1: obj does not match vitals::T
      [[name=>'a b',age=>150,nick=>'ab']
          X=>
      rec::T[?[name=>str::T,{*}uri::T=>int::T]]@vitals
@@ -296,7 +296,7 @@ mtron> outlier::150                        [-- admitted by the second branch --]
 mtron> outlier::-3                         [-- admitted by the first --]
 ==>outlier::-3
 mtron> outlier::50                 [-- neither branch admits it --]
-==>fail::[parse error at line 1, col 1: 50 is not a int::T[/m/inst/branch(/m/inst/is(/m/inst/lt(0)),/m/inst/is(/m/inst/gt(100)))]@outlier
+==>fail::[error at line 1, col 1: 50 is not a int::T[/m/inst/branch(/m/inst/is(/m/inst/lt(0)),/m/inst/is(/m/inst/gt(100)))]@outlier
    	while parsing: outlier::50]
 ```
 Keep the branches disjoint. A value that two branches admit is answered twice, and construction refuses that
@@ -312,11 +312,11 @@ mtron> /m/math/nat::T[?<120]@/farm/age
 mtron> /farm/age::29                       [-- admitted at both levels --]
 ==>/farm/age::29
 mtron> /farm/age::-21              [-- refused by nat's predicate, not by age's own --]
-==>fail::[parse error at line 1, col 1: -21 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+==>fail::[error at line 1, col 1: -21 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
    	rejected at the nat level of the predicate stack (int::T[/m/inst/is(/m/inst/gte(0))]@nat)
    	while parsing: /farm/age::-21]
 mtron> /farm/age::121              [-- refused by age's own --]
-==>fail::[parse error at line 1, col 1: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+==>fail::[error at line 1, col 1: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
    	while parsing: /farm/age::121]
 ```
 ### coefficients
@@ -396,7 +396,7 @@ mtron> int::T[?>10][plus(1)]@cnat
 mtron> cnat::10                            [-- cnat::11 --]
 ==>cnat::11
 mtron> cnat::2                     [-- refused: 2 builds 3, and 3 is not ?>10 --]
-==>fail::[parse error at line 1, col 1: 3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat
+==>fail::[error at line 1, col 1: 3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat
    	while parsing: cnat::2]
 ```
 A constructor is a **normalization** when it maps every value to a normal form and leaves a normal form as it is. The
@@ -507,7 +507,7 @@ Their roles and laws are tabled in the [category graph](cat-instset-mtron.md) (*
 several operations is keyed by its own name (`ring`), a theory with one by the family its operation binds (`add_monoid`
 for `plus`, `mul_group` for `mult`), a graph theory by `graph`, the tensor theory by `tensor`, the action theory by
 `action`, the monoid action theory by `monoid_action`, and a second structure over one sum by its operation's family and
-its theory's name (`shuffle_rig`, `shuffle_commutative_monoid`). A declaration keyed by anything else is refused.
+its theory's name (`shuffle_ring`, `shuffle_commutative_monoid`). A declaration keyed by anything else is refused.
 
 Reading `*monoid_theory` shows its `rule` record. The `unit` entry holds two mtron code objects,
 `*$a.$op(*$id).eq(*$a)` and `*$id.$op(*$a).eq(*$a)`. Each returns a boolean for the sample bound to `$a`.
@@ -794,7 +794,7 @@ mtron> rel[int,{2}wayfarer]::(1=>{wayfarer::[name=>'bob'],wayfarer::[name=>'mark
 mtron> rel[int,wayfarer{2}]::(1=>(wayfarer::[name=>'bob']=>wayfarer::[name=>'marko']))   [-- wayfarer{2} is a run: two wayfarer vertices --]
 ==>rel[int,wayfarer{2}]::(1=>(wayfarer::[name=>'bob']=>wayfarer::[name=>'marko']))
 mtron> lst[{2}int,str]::[1,'a']          [-- one int is an int{1}: too few for a position holding two --]
-==>fail::[parse error at line 1, col 1: obj does not match /m/lst[{2}/m/int,/m/str]::T
+==>fail::[error at line 1, col 1: obj does not match /m/lst[{2}/m/int,/m/str]::T
      [[1,'a']
          X=>
      lst[{2}int,str]::T
@@ -803,7 +803,7 @@ mtron> lst[{2}int,str]::[1,'a']          [-- one int is an int{1}: too few for a
      predicate apply failed on poly
    	while parsing: lst[{2}int,str]::[1,'a']]
 mtron> lst[int{2},str]::[{1,2},'a']      [-- two ints at one position are no run of two positions --]
-==>fail::[parse error at line 1, col 1: obj does not match /m/lst[/m/int{2},/m/str]::T
+==>fail::[error at line 1, col 1: obj does not match /m/lst[/m/int{2},/m/str]::T
      [[{1,2},'a']
          X=>
      lst[int{2},str]::T
@@ -812,7 +812,7 @@ mtron> lst[int{2},str]::[{1,2},'a']      [-- two ints at one position are no run
      predicate apply failed on poly
    	while parsing: lst[int{2},str]::[{1,2},'a']]
 mtron> rel[int,{2}wayfarer]::(1=>wayfarer::[name=>'bob'])   [-- one wayfarer is too few for a vertex holding two --]
-==>fail::[parse error at line 1, col 1: obj does not match /m/rel[/m/int,{2}wayfarer]::T
+==>fail::[error at line 1, col 1: obj does not match /m/rel[/m/int,{2}wayfarer]::T
      [1=>wayfarer::[name=>'bob']
          X=>
      rel[int,{2}wayfarer]::T
@@ -1139,7 +1139,7 @@ mtron> person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>ninja::T
                            role=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja,
                            position=>rec::T@position]]@person
 mtron> marko -> person[role,position]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin'],position=>position::[title=>'sniper',rank=>5]]@marko
-==>fail::[parse error at line 1, col 1: obj does not match ninja::T
+==>fail::[error at line 1, col 1: obj does not match ninja::T
      [[name=>'dark_assassin']
          X=>
      rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja

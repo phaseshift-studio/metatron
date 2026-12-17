@@ -233,6 +233,32 @@ Typically, mtron code will move between using sugars and their corresponding fun
 However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and start looking like hieroglyphics.
 
 [discrete]
+=== A Simple Distributed Computation
+
+[mtron]
+----
+push(::a::)
+{0,1}.harvest()                                                             [-- <1> --]
+move(<//{0,1}>)..memspace::[pattern=>/data/#]@::mem/space/data;             [-- <2> --]
+memspace::[pattern=> /data/#,         /
+           route  => [/data/g => hash(<//{0,1}/data/g>)]]@::mem/space/data  [-- <3> --]
+[marko=>josh,marko=>lop,marko=>vadas, /
+ josh=>lop,josh=>ripple,peter=>lop].to(/data/g/)                            [-- <4> --]
+*//0/data/g                                                                 [-- <5> --]
+*//1/data/g                                                                 [-- <6> --]
+*/data/g * */data/g                                                         [-- <7> --]
+pop(::a::)
+----
+
+<1> spawn two metatron nodes on the current physical machine
+<2> move to each node and mount an in-memory space
+<3> on the current machine, create the same space, but define a route
+<4> write a rec of relations to /data/g
+<5> the current machine's route table distributes the rec across the nodes
+<6> each node has some subset of the original rec
+<7> multiply the rec against itself to yield the latexmath:[A \cdot A = A^2]
+
+[discrete]
 === References
 
 .theoretical articles

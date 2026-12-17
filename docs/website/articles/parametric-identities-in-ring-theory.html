@@ -756,6 +756,14 @@ mtron&gt; [id()=&gt;id()].mult([a=&gt;b])
 mtron&gt; [a=&gt;1].mult([1=&gt;1])
 ==&gt;[a=&gt;1=&gt;1]
 </code></pre>
+<p>The collapse is not the unity's alone: \(1 \Rightarrow b\) is the graph of \(b\), so composing with it evaluates \(b\) at the
+one object the arrow meets, \((x \Rightarrow y) \cdot (1 \Rightarrow b) = x \Rightarrow b (y)\). Where that object is
+still code, <code>&gt;|</code> applies the arrow's left end to its right end.</p>
+<pre><code class="language-mtron">mtron&gt; (a=&gt;5) * (id()=&gt;plus(10))
+==&gt;a=&gt;15
+mtron&gt; (2=&gt;plus(3)) * (id()=&gt;mult(4)) &gt;|
+==&gt;20
+</code></pre>
 <h2 id="sec-parametricity">Parametricity</h2>
 <p>The diagonal is large in two ways: a type may have infinitely many objects, and there are infinitely many types. The
 parametric unity compresses it twice. The first compression is the function. The diagonal of a type \(A\) is the graph
@@ -907,12 +915,6 @@ types: the identity rewrite of a term rewriting system, the always-true filter o
 of each object of a category.</p>
 <p><strong>NOTES</strong>:</p>
 <ul>
-<li>mtron composes only the identity arrow by evaluation. Any other arrow between instructions composes by <code>test</code>, as
-an arrow between values does. Read as Definition 2 reads \(1 \Rightarrow 1\), the arrow \(1 \Rightarrow b\) is the graph
-of \(b\), and the collapse in the proof of Theorem 2
-gives \((x \Rightarrow y) \cdot (1 \Rightarrow b) = x \Rightarrow b (y)\):
-composing with a graph evaluates its function at the one object the arrow meets. Should a rel between instructions
-compose as its graph?</li>
 <li>As a stream function of type \(\forall A.\, A \to A^*\), its free theorem, with the one-object type of Theorem 3,
 gives \(f_A (x) = \langle x, \ldots, x \rangle\), with the same number \(n\) of copies at every type. So the parametric
 stream functions are the points \(n1\) of the unity [2]. The zero is \(n = 0\), so both identities of the function ring

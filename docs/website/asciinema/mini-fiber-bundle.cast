@@ -1,4 +1,4 @@
-{"version":3,"term":{"cols":122,"rows":35,"type":"xterm-256color"}}
+{"version":3,"term":{"cols":116,"rows":35,"type":"xterm-256color"}}
 # generated from mini-tutorials.md — edit the source, not this recording
 [0.35,"o","       "]
 [0.05,"o","["]
@@ -464,7 +464,7 @@
 [0.05,"o","k"]
 [0.05,"o","o"]
 [0.12,"o","\r\n"]
-[0.3,"o","==>fail::[parse error at line 1, col 1: unable to determine type: /m/int names no slot of human, whose slots are hp,role\r\n   \twhile parsing: human[int,ninja]::[name=>'marko',hp=>100,role=>ninja::[weapon=>bulldozer]]@marko]\r\n"]
+[0.3,"o","==>fail::[error at line 1, col 1: unable to determine type: /m/int names no slot of human, whose slots are hp,role\r\n   \twhile parsing: human[int,ninja]::[name=>'marko',hp=>100,role=>ninja::[weapon=>bulldozer]]@marko]\r\n"]
 [0.2,"m","thunder is a human sumo (fibers typed)"]
 [0.2,"o","mtron> "]
 [0.05,"o","h"]
@@ -556,7 +556,7 @@
 [0.05,"o","e"]
 [0.05,"o","r"]
 [0.12,"o","\r\n"]
-[0.3,"o","==>fail::[parse error at line 1, col 1: unable to determine type: /m/int names no slot of human, whose slots are hp,role\r\n   \twhile parsing: human[int,sumo]::[name=>'thunder down under',hp=>100,role=>sumo::[weapon=>self]]@thunder]\r\n"]
+[0.3,"o","==>fail::[error at line 1, col 1: unable to determine type: /m/int names no slot of human, whose slots are hp,role\r\n   \twhile parsing: human[int,sumo]::[name=>'thunder down under',hp=>100,role=>sumo::[weapon=>self]]@thunder]\r\n"]
 [0.2,"m","thunder's hp fiber is modulated even though damage has an int dom"]
 [0.2,"o","mtron> "]
 [0.05,"o","@"]

@@ -945,8 +945,16 @@ and the acknowledged state in Java fields, never in its rec, and the thread chan
 asked, at a cycle boundary or in the rest between cycles. <code>await(millis)</code> waits for the acknowledged stop and answers
 the <code>rhs</code>, the rec's one result field (projected as <code>thread&gt;&gt;rhs</code>; no Java accessor). <code>AbstractThread</code> runs the one
 task loop (<code>createTask</code>, final) over an overridable <code>cycle()</code> and hands async work to <code>ThreadExecutor</code>;
-<code>VirtualThread</code> and <code>CoreThread</code> are the two concrete platform strategies, and <code>BasicSwarmComputer</code>'s cycle is its
-monadic run (computer::T refines thread::T). A worker publishes where it ended via <code>landedPerspective()</code>.
+<code>VirtualThread</code> and <code>CoreThread</code> are the two concrete platform strategies. A worker publishes where it ended via
+<code>landedPerspective()</code>.</p>
+<p><code>ComputerPlan</code> reads resolved instruction forms, domain and range coefficients, and monad access.
+<code>RawComputer</code> passes objs directly through a stateless scalar chain. <code>SingleComputer</code> advances one monad at a time
+and keeps local scatter continuations in encounter order. <code>BasicSwarmComputer</code> schedules monads together for gathers
+and reductions. <code>BasicSwarmProcessor</code> uses the swarm computer during profiled execution so monad flow and
+per-instruction probes are recorded. Prepared nested arguments can run inside the calling computer. Within one
+evaluation, a call the compiler left unresolved reuses its runtime selection for later inputs of the same type ID
+when only that ID decides it: a mono or a rel of two monos, and candidates whose domains are base types or generics
+without a predicate, constructor or structural ID.
 <code>ThreadExecutor</code>'s <code>stop</code> list is a bounded history (<code>FIFOLst</code>, Marko 2026-11-25): the newest 100 ended threads whose
 vid was minted, and every named one (<code>AbstractThread.named()</code>: made with its vid). A minted thread dropped from it is
 deleted at its vid, and so is its doc, which holds the thread (<code>QCollection.docDrop</code>).</p>
@@ -1010,7 +1018,8 @@ computer that ran it. The processor indexes its computers by number (<code>comp 
 computer is written at <code>~::proc/comp/&lt;n&gt;</code> when it is minted, and that write is the indexing. So the
 processor is per machine: <code>push()</code> mints the child's own, of its parent's architecture, beside its memory, ISA and
 network levels. The index is a bounded history (<code>FIFORec</code>, Marko 2026-11-25): every running computer and the newest
-100 of the rest, a computer minted and not yet started among them.</li>
+100 of the rest, a computer minted and not yet started among them. Every newly minted computer increments its
+type's counter at <code>~::proc/analyzer/analysis/computer/&lt;name&gt;/count</code>.</li>
 </ul>
 <h3>Migration state (why it reads as two systems at once)</h3>
 <p>The Router→Machine migration is <strong>not finished</strong>. <code>Router.java</code> is deleted, but its scaffolding remains:</p>

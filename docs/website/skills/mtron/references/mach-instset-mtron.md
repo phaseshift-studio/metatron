@@ -395,8 +395,8 @@ mtron> */m/mach/component/processor?docq
      {?}tracer=>tracer::T,
      {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
           args=>[
-           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
+           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            comp=>'the computers this processor minted, one per evaluation, by...',
            fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
@@ -408,9 +408,16 @@ separate axes of a machine.
 |------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `processor::T`                     | the runtime contract: executes a `code::T`, each evaluation in a computer it mints                                                                                                                                                                                                                                                                    |
 | `swarm_processor::T`               | the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result                                                                                                                                                                                                        |
-| `computer::T`, `swarm_computer::T` | the computer an evaluation runs in, a `thread::T`: its code, the state of the run (`cache`) and, on the computer that ran, its `rhs` (`~::proc/comp/<n>` holds the re-coded copy a run files)                                                                                                                                                         |
+| `computer::T`                      | a `thread::T` for one evaluation, with its code, run state (`cache`) and result (`rhs`) |
+| `raw_computer::T`                  | applies a stateless scalar chain directly to its objs |
+| `single_computer::T`               | advances one monad at a time and keeps local scatter continuations in encounter order |
+| `swarm_computer::T`                | schedules monads together when evaluation needs gather, reduction or shared state |
 | `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`, and timeouts at `~::proc/tracer/timeout` (`future`, how many milliseconds a future waits for its result, 5000 by default; inside a timed cut's run, the time the cut has left); a pushed machine's processor carries a copy of its parent's |
 | `analyzer::T`                      | any component's statistics at `~::<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`/`profile`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
+
+The process compiler selects the computer from the resolved instruction forms, domain and range coefficients,
+and monad access. Profiled evaluations use the swarm computer to collect monad flow and per-instruction probes.
+Prepared nested arguments can execute inside their caller's computer.
 
 Each evaluation runs in a computer the processor mints at `~::proc/comp/<n>`; the processor keeps every running
 computer and the newest 100 of the rest (one minted and not yet started among them), so an older computer, its fails and
@@ -441,7 +448,8 @@ starts with its parent's mutes, as with its settings.
 
 **The processor counts the machine's evaluations**, always on: `eval` (each computer's run, nested evaluations
 included), `time` (a timer over each run) and `fail` (each uncaught fail a run halts with) at
-`*~::proc/analyzer/analysis`. With
+`*~::proc/analyzer/analysis`. New computers increment `computer/<name>/count` there, using the name from
+the computer's type ID, such as `computer/raw_computer/count`. With
 `~::proc/analyzer/profile -> true`, each evaluation is also profiled into an analyzer of its own, held by the
 computer that ran it: `*~::proc/comp/<n>/analyzer/analysis` (the monad flow, per-instruction counts and stage
 timings), written as a component's analyzer is (`…/comp/<n>/analyzer/analysis/flow -> noobj`). A `profile()`'s
@@ -502,10 +510,10 @@ mtron> */m/mach/thread?docq
      {?}loop=>real::T@/m/math/time,
      {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
-           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
-           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
+           code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread was started',
-           code=>"the thread's executing code"],
+           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
+           {?}rhs=>'the right-hand side: the last result the thread produced, p...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -577,14 +585,14 @@ mtron> */m/mach/component/network?docq
      {?}topology=>inst::T,
      ...(1 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
-           {?}roster=>'what the system knows, connectionless, one listing at the r...',
-           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
            {?}pattern=>'the branch this network answers as a space: <location>net/#...',
-           {?}status=>'the health method — an auto inst closing over this network,...',
-           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
-           {?}listener=>'the sockets this machine serves through, one per authority:...',
+           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
+           {?}roster=>'what the system knows, connectionless, one listing at the r...',
+           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
            {?}session=>"the sessions this machine's routes serve, one per live conn...",
-           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/..."],
+           {?}listener=>'the sockets this machine serves through, one per authority:...',
+           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
+           {?}status=>'the health method — an auto inst closing over this network,...'],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
@@ -970,7 +978,7 @@ mtron> *~::net/host
 
 | under               | types (`::T`)                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `/m/mach/component` | `compiler`, `parser`, `mtron_parser`, `rewriter`, `fixpoint_rewriter`, `identity_rewriter`, `resolver`, `scoring_resolver`, `firstfind_resolver`, `identity_resolver`, `selector`, `specificity_selector`, `firstfind_selector`, `binder`, `generic_binder`, `typer`, `memory`, `network`, `network/discovery`, `processor`, `processor/swarm_processor`, `processor/computer`, `processor/computer/swarm_computer`, `processor/tracer`, `analyzer` |
+| `/m/mach/component` | `compiler`, `parser`, `mtron_parser`, `rewriter`, `fixpoint_rewriter`, `identity_rewriter`, `resolver`, `scoring_resolver`, `firstfind_resolver`, `identity_resolver`, `selector`, `specificity_selector`, `firstfind_selector`, `binder`, `generic_binder`, `typer`, `memory`, `network`, `network/discovery`, `processor`, `processor/swarm_processor`, `processor/computer`, `processor/computer/swarm_computer`, `processor/computer/single_computer`, `processor/computer/raw_computer`, `processor/tracer`, `analyzer` |
 | `/m/mach`           | `machine`, `component`, `thread`, `thread/core`, `thread/virtual`, `thread_executor`, `peer`, `listener`, `id_client`, `network_supervisor`, `monad`, `plan` (a rewrite rule as a value), `factory`, `analysis`, `analysis/counter`, `analysis/gauge`, `analysis/timer`                                                                                                                                                                             |
 | `/m/uri`            | `origin`, `path_encoding`, `authority`                                                                                                                                                                                                                                                                                                                                                                                                              |
 

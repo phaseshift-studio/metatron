@@ -699,7 +699,7 @@ mtron> int::T[is(gt(0))]@posint     [-- a new type: positive integers --]
 mtron> posint::2                    [-- posint::2  (admitted: the predicate lets it through) --]
 ==>posint::2
 mtron> posint::-1           [-- refused: a predicate-only type has no constructor to rescue the value --]
-==>fail::[parse error at line 1, col 1: -1 is not a int::T[/m/inst/is(/m/inst/gt(0))]@posint
+==>fail::[error at line 1, col 1: -1 is not a int::T[/m/inst/is(/m/inst/gt(0))]@posint
    	while parsing: posint::-1]
 ```
 ---
@@ -1115,7 +1115,7 @@ mtron> a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
 ### shuffle (the shuffle product)
 
 `u.shuffle(v)` sums every interleaving of the two uris' data, each keeping the order of its own segments. It is a
-second product over the path ring's sum, declared beside `mult`'s rig as `shuffle_rig`: it commutes and associates,
+second product over the path ring's sum, declared beside `mult`'s ring as `shuffle_ring`: it commutes and associates,
 `<>` is its one, and it is bilinear. The concatenation `a/b` is one interleaving of `a` and `b`, and `b/a` the other.
 The data interleaves at one place: a uri at no place (none, or the root alone) takes the other's, the root and the
 branch marker are kept if either has one, and two places (two hosts, two machines, two queries) interleave nothing:

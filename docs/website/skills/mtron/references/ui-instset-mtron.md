@@ -225,7 +225,7 @@ mtron> [,].repeat(code=>_ * ['.'],until=>loop()?>9)-<[_].repeat(code=>_ * (>>0.-
      '.',
    ...
 mtron> matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board
-==>fail::[parse error at line 1, col 1: unable to construct matrix_widget::T: fail::["""inst apply failure: obj does not match /m/sys/ui/widget/matrix_widget::T
+==>fail::[error at line 1, col 1: unable to construct matrix_widget::T: fail::["""inst apply failure: obj does not match /m/sys/ui/widget/matrix_widget::T
      [[grid=>!*/usr/uidoc/g10,
       style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board
          X=>

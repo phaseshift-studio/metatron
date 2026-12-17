@@ -673,7 +673,7 @@ like:</p>
 </table>
 <h4>construction</h4>
 <pre><code class="language-mtron">mtron&gt; human::[name=&gt;'marko']
-==&gt;fail::[parse error at line 1, col 1: obj does not match human::T
+==&gt;fail::[error at line 1, col 1: obj does not match human::T
      [[name=&gt;'marko']
          X=&gt;
      rec::T[?[age=&gt;int::T,
@@ -749,7 +749,7 @@ mtron&gt; [name=&gt;'a b',age=&gt;150,nick=&gt;'ab']?[name=&gt;str::T,{*}uri::T=
 <code>nick</code> is a uri, so its key fits (<code>/</code>), but <code>'ab'</code> is no int (<code>X</code>).</p>
 <pre><code class="language-mtron">mtron&gt; rec::T[?[name=&gt;str::T,{*}uri::T=&gt;int::T]]@vitals
 mtron&gt; vitals::[name=&gt;'a b',age=&gt;150,nick=&gt;'ab']
-==&gt;fail::[parse error at line 1, col 1: obj does not match vitals::T
+==&gt;fail::[error at line 1, col 1: obj does not match vitals::T
      [[name=&gt;'a b',age=&gt;150,nick=&gt;'ab']
          X=&gt;
      rec::T[?[name=&gt;str::T,{*}uri::T=&gt;int::T]]@vitals
@@ -835,7 +835,7 @@ mtron&gt; outlier::150                        [-- admitted by the second branch 
 mtron&gt; outlier::-3                         [-- admitted by the first --]
 ==&gt;outlier::-3
 mtron&gt; outlier::50                 [-- neither branch admits it --]
-==&gt;fail::[parse error at line 1, col 1: 50 is not a int::T[/m/inst/branch(/m/inst/is(/m/inst/lt(0)),/m/inst/is(/m/inst/gt(100)))]@outlier
+==&gt;fail::[error at line 1, col 1: 50 is not a int::T[/m/inst/branch(/m/inst/is(/m/inst/lt(0)),/m/inst/is(/m/inst/gt(100)))]@outlier
    	while parsing: outlier::50]
 </code></pre>
 <p>Keep the branches disjoint. A value that two branches admit is answered twice, and construction refuses that
@@ -847,11 +847,11 @@ multiplicity: under <code>int::T[branch(is(gt(0)),is(gt(100)))]</code>, 5 constr
 mtron&gt; /farm/age::29                       [-- admitted at both levels --]
 ==&gt;/farm/age::29
 mtron&gt; /farm/age::-21              [-- refused by nat's predicate, not by age's own --]
-==&gt;fail::[parse error at line 1, col 1: -21 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+==&gt;fail::[error at line 1, col 1: -21 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
    	rejected at the nat level of the predicate stack (int::T[/m/inst/is(/m/inst/gte(0))]@nat)
    	while parsing: /farm/age::-21]
 mtron&gt; /farm/age::121              [-- refused by age's own --]
-==&gt;fail::[parse error at line 1, col 1: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+==&gt;fail::[error at line 1, col 1: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
    	while parsing: /farm/age::121]
 </code></pre>
 <h4>coefficients</h4>
@@ -925,7 +925,7 @@ its own type. Under <code>?&gt;10</code> with a successor constructor, 10 is kep
 mtron&gt; cnat::10                            [-- cnat::11 --]
 ==&gt;cnat::11
 mtron&gt; cnat::2                     [-- refused: 2 builds 3, and 3 is not ?&gt;10 --]
-==&gt;fail::[parse error at line 1, col 1: 3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat
+==&gt;fail::[error at line 1, col 1: 3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat
    	while parsing: cnat::2]
 </code></pre>
 <p>A constructor is a <strong>normalization</strong> when it maps every value to a normal form and leaves a normal form as it is. The
@@ -1020,7 +1020,7 @@ Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category
 several operations is keyed by its own name (<code>ring</code>), a theory with one by the family its operation binds (<code>add_monoid</code>
 for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, the tensor theory by <code>tensor</code>, the action theory by
 <code>action</code>, the monoid action theory by <code>monoid_action</code>, and a second structure over one sum by its operation's family and
-its theory's name (<code>shuffle_rig</code>, <code>shuffle_commutative_monoid</code>). A declaration keyed by anything else is refused.</p>
+its theory's name (<code>shuffle_ring</code>, <code>shuffle_commutative_monoid</code>). A declaration keyed by anything else is refused.</p>
 <p>Reading <code>*monoid_theory</code> shows its <code>rule</code> record. The <code>unit</code> entry holds two mtron code objects,
 <code>*$a.$op(*$id).eq(*$a)</code> and <code>*$id.$op(*$a).eq(*$a)</code>. Each returns a boolean for the sample bound to <code>$a</code>.
 The selected monoid instance supplies the instruction bound to <code>$op</code> and the value bound to <code>$id</code>.</p>
@@ -1274,7 +1274,7 @@ mtron&gt; rel[int,{2}wayfarer]::(1=&gt;{wayfarer::[name=&gt;'bob'],wayfarer::[na
 mtron&gt; rel[int,wayfarer{2}]::(1=&gt;(wayfarer::[name=&gt;'bob']=&gt;wayfarer::[name=&gt;'marko']))   [-- wayfarer{2} is a run: two wayfarer vertices --]
 ==&gt;rel[int,wayfarer{2}]::(1=&gt;(wayfarer::[name=&gt;'bob']=&gt;wayfarer::[name=&gt;'marko']))
 mtron&gt; lst[{2}int,str]::[1,'a']          [-- one int is an int{1}: too few for a position holding two --]
-==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[{2}/m/int,/m/str]::T
+==&gt;fail::[error at line 1, col 1: obj does not match /m/lst[{2}/m/int,/m/str]::T
      [[1,'a']
          X=&gt;
      lst[{2}int,str]::T
@@ -1283,7 +1283,7 @@ mtron&gt; lst[{2}int,str]::[1,'a']          [-- one int is an int{1}: too few fo
      predicate apply failed on poly
    	while parsing: lst[{2}int,str]::[1,'a']]
 mtron&gt; lst[int{2},str]::[{1,2},'a']      [-- two ints at one position are no run of two positions --]
-==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[/m/int{2},/m/str]::T
+==&gt;fail::[error at line 1, col 1: obj does not match /m/lst[/m/int{2},/m/str]::T
      [[{1,2},'a']
          X=&gt;
      lst[int{2},str]::T
@@ -1292,7 +1292,7 @@ mtron&gt; lst[int{2},str]::[{1,2},'a']      [-- two ints at one position are no 
      predicate apply failed on poly
    	while parsing: lst[int{2},str]::[{1,2},'a']]
 mtron&gt; rel[int,{2}wayfarer]::(1=&gt;wayfarer::[name=&gt;'bob'])   [-- one wayfarer is too few for a vertex holding two --]
-==&gt;fail::[parse error at line 1, col 1: obj does not match /m/rel[/m/int,{2}wayfarer]::T
+==&gt;fail::[error at line 1, col 1: obj does not match /m/rel[/m/int,{2}wayfarer]::T
      [1=&gt;wayfarer::[name=&gt;'bob']
          X=&gt;
      rel[int,{2}wayfarer]::T
@@ -1605,7 +1605,7 @@ mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,ro
                            role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,
                            position=&gt;rec::T@position]]@person
 mtron&gt; marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
-==&gt;fail::[parse error at line 1, col 1: obj does not match ninja::T
+==&gt;fail::[error at line 1, col 1: obj does not match ninja::T
      [[name=&gt;'dark_assassin']
          X=&gt;
      rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
@@ -1673,7 +1673,7 @@ constructors, algebras and their inheritance.</li>
 <li><a href="math-instset-mtron.html">math instruction set</a> — the unit types and their constructors, and <code>datetime</code>'s declared
 order.</li>
 </ul>
-<div class="modal fade asciinema-modal" id="cast-mini-tensors" style="--cols: 100" tabindex="-1" aria-labelledby="cast-mini-tensors-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-tensors-title">tensors: rank and magnitude lst with coefficient polynomials</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-tensors.cast" data-cols="100" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-mini-fiber-bundle" style="--cols: 122" tabindex="-1" aria-labelledby="cast-mini-fiber-bundle-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-fiber-bundle-title">fiber bundles: typing recs with polynomial URIs</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-fiber-bundle.cast" data-cols="122" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div>
+<div class="modal fade asciinema-modal" id="cast-mini-tensors" style="--cols: 100" tabindex="-1" aria-labelledby="cast-mini-tensors-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-tensors-title">tensors: rank and magnitude lst with coefficient polynomials</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-tensors.cast" data-cols="100" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-mini-fiber-bundle" style="--cols: 116" tabindex="-1" aria-labelledby="cast-mini-fiber-bundle-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-fiber-bundle-title">fiber bundles: typing recs with polynomial URIs</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-fiber-bundle.cast" data-cols="116" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div>
     </div>
     <script src="../../../js/asciinema.js" defer></script>
 </main>

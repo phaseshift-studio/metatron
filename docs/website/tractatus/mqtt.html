@@ -641,17 +641,17 @@ Much like WebSockets, the distinction between client and server is thin; it&#821
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; mqtt_server::[origin =&gt; &lt;mqtt://0.0.0.0:1885&gt;,
-==&gt;fail::[parse error at line 1, col 47:
+==&gt;fail::[error at line 1, col 47:
      ...erver::[origin =&gt; &lt;mqtt://0.0.0.0:1885&gt;,
                                                 ^
      ']' to close the lst]
 mtron&gt; q      =&gt;[analq::[=&gt;],
-==&gt;fail::[parse error at line 1, col 8:
+==&gt;fail::[error at line 1, col 8:
      q      =&gt;[analq::[=&gt;],
             ^
      unexpected '=']
 mtron&gt; route  =&gt; [_ =&gt; _]]@~/net/listener/mqtt;
-==&gt;fail::[parse error at line 1, col 19:
+==&gt;fail::[error at line 1, col 19:
      route  =&gt; [_ =&gt; _]]@~/net/listener/mqtt;
                        ^
      unexpected ']']</code></pre>

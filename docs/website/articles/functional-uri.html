@@ -619,7 +619,7 @@ stands, renders the URI inert, waiting for something to resolve it. The <strong>
 new structural components as well as a multi-theory algebra aimed at their construction, manipulation, and use in
 deductive processes. This article explores preliminary realizations of the entailments of the fURI and its axioms.</p>
 <pre><code class="language-mtron">mtron&gt; *uri?decq&gt;&gt;theory/+.-&lt;[tid(),&gt;&gt;+]
-==&gt;[/m/theory/rig_theory,
+==&gt;[/m/theory/ring_theory,
     {plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},mult?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;noobj&gt;,&lt;&gt;}]
 ==&gt;[/m/theory/group_theory,
     {plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;noobj&gt;,neg?uri&lt;=uri(){&lt;j&gt;}}]
@@ -630,8 +630,8 @@ deductive processes. This article explores preliminary realizations of the entai
 ==&gt;[/m/theory/monoid_theory,
     {mult?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;&gt;}]
 ==&gt;[/m/theory/action_theory,
-    {select?uri&lt;=uri(rec::T){&lt;j&gt;},select?uri{?}&lt;=uri(lst::T){&lt;j&gt;},plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},plus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},&lt;noobj&gt;,[{*}id()]}]
-==&gt;[/m/theory/rig_theory,
+    {select?uri{?}&lt;=uri(lst::T){&lt;j&gt;},plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},plus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},&lt;noobj&gt;,[{*}id()]}]
+==&gt;[/m/theory/ring_theory,
     {plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},shuffle?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;noobj&gt;,&lt;&gt;}]
 ==&gt;[/m/theory/commutative_monoid_theory,
     {shuffle?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;&gt;}]
@@ -1466,7 +1466,7 @@ mtron&gt; &lt;io/europa&gt;.shuffle(&lt;ganymede/callisto&gt;).-&lt;
 mtron&gt; &lt;io/europa&gt;.shuffle(&lt;ganymede/callisto&gt;).-&lt;.count()
 ==&gt;6
 </code></pre>
-<p>The shuffle is a second product over the same sum, declared on uri as <code>shuffle_rig</code>. It commutes and associates, the
+<p>The shuffle is a second product over the same sum, declared on uri as <code>shuffle_ring</code>. It commutes and associates, the
 empty path is its one, and it distributes over the sum. Two interleavings that spell one word add, so Io shuffled with
 Io is <code>io/io</code> counted twice. The data interleaves at one place: a path at no place takes the other's, and two places
 interleave nothing.</p>

@@ -743,13 +743,13 @@ mtron&gt; nat::4     ​2​
 mtron&gt; int::-4     ​3​
 ==&gt;-4
 mtron&gt; nat::-4     ​4​
-==&gt;fail::[parse error at line 1, col 1: -4 is not a int::T[/m/inst/is(/m/inst/gt(0))]@nat
+==&gt;fail::[error at line 1, col 1: -4 is not a int::T[/m/inst/is(/m/inst/gt(0))]@nat
    	while parsing: nat::-4]
 mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;int::T]]@chicken     ​5​
 mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7]     ​6​
 ==&gt;chicken::[name=&gt;'snowbutt',age=&gt;7]
 mtron&gt; chicken::[name=&gt;'punky',age=&gt;'four']     ​7​
-==&gt;fail::[parse error at line 1, col 1: obj does not match chicken::T
+==&gt;fail::[error at line 1, col 1: obj does not match chicken::T
      [[name=&gt;'punky',age=&gt;'four']
          X=&gt;
      rec::T[?[name=&gt;str::T,age=&gt;int::T]]@chicken
@@ -828,7 +828,7 @@ mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;age::T]]@chicken     ​6​
 mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7]     ​7​
 ==&gt;chicken::[name=&gt;'snowbutt',age=&gt;7]
 mtron&gt; chicken::[name=&gt;'punky',age=&gt;444]     ​8​
-==&gt;fail::[parse error at line 1, col 1: obj does not match chicken::T
+==&gt;fail::[error at line 1, col 1: obj does not match chicken::T
      [[name=&gt;'punky',age=&gt;444]
          X=&gt;
      rec::T[?[name=&gt;str::T,
@@ -956,7 +956,7 @@ mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7].as(human::T)     ​5​
 mtron&gt; [name=&gt;'fuzzy feet',age=&gt;2].as(chicken::T)     ​6​
 ==&gt;chicken::[name=&gt;'fuzzy feet',age=&gt;2]
 mtron&gt; chicken::'punky'     ​7​
-==&gt;fail::[parse error at line 1, col 1: chicken::'punky' [string] is not a being::T[?[name=&gt;str::T,age=&gt;nat::T[/m/inst/is(/m/inst/lt(120))]@age]]@chicken
+==&gt;fail::[error at line 1, col 1: chicken::'punky' [string] is not a being::T[?[name=&gt;str::T,age=&gt;nat::T[/m/inst/is(/m/inst/lt(120))]@age]]@chicken
    	while parsing: chicken::'punky']</code></pre>
 </div>
 </div>
@@ -1146,7 +1146,7 @@ mtron&gt; minute::1.0.as(second::T)     ​3​
 <div class="paragraph">
 <p>While every <code>type</code> is an <code>obj</code>, not every <code>obj</code> is a <code>type</code>.
 Those <code>objs</code> that are not <code>types</code> are <em>instances</em> of some <code>type</code>.
-This is the foundation for all other <code>objs</code> in {{r}}M{{y}}e{{m}}T{{r}}A{{r}}T{{g}}R{{m}}O{{c}}N{{X}}.</p>
+This is the foundation for all other <code>objs</code> in {{y}}M{{m}}e{{m}}T{{r}}a{{b}}t{{y}}R{{y}}o{{y}}N{{X}}.</p>
 </div>
 <h3 id="sec-algebras" class="discrete">Algebras</h3>
 <div class="paragraph">
@@ -1233,9 +1233,9 @@ mtron&gt; fuzzy_laid    -&gt; datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;
 mtron&gt; *snowbutt_laid.lt(*punky_laid)     ​4​
 ==&gt;true
 mtron&gt; {datetime::&lt;//2026.12:2/9/30/00/000?tz=+0000&gt;,datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;}.order()     ​5​
-==&gt;fail::[inst apply failure: datetime::T declares no order (at /m/inst/order@1)]@::proc/fail/8
+==&gt;fail::[inst apply failure: datetime::T declares no order (at /m/inst/order@1)]@::proc/fail/12
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()     ​6​
-==&gt;fail::[inst apply failure: str::T and datetime::T share no order (at /m/inst/order@1)]@::proc/fail/10</code></pre>
+==&gt;fail::[inst apply failure: str::T and datetime::T share no order (at /m/inst/order@1)]@::proc/fail/14</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1287,7 +1287,7 @@ mtron&gt; */m/math/time/hour?decq.eq(*/m/real?decq)     ​5​
 mtron&gt; {hour::27.0,hour::26.0}.order()     ​6​
 ==&gt;fail::[lhs range does not match inst domain: fail::T =&gt; lst[{*}A{*}]{*}::T [/m/inst/kmerge?/m/lst[{*}/m/math/time{*}]&lt;=/m/lst[{*}A{*}]{*}(noobj)@&lt;1&gt;]]
 mtron&gt; {hour::26.0,minute::90.0}.order()     ​7​
-==&gt;fail::[inst apply failure: minute::T and hour::T share no order (at /m/inst/order@1)]@::proc/fail/16
+==&gt;fail::[inst apply failure: minute::T and hour::T share no order (at /m/inst/order@1)]@::proc/fail/20
 mtron&gt; hour::26.0.gt(minute::90.0)     ​8​
 ==&gt;true</code></pre>
 </div>
@@ -1338,7 +1338,7 @@ A structural type that declares nothing therefore reads its parent&#8217;s algeb
 mtron&gt; */farm/age?decq.eq(*/m/math/nat?decq)     ​2​
 ==&gt;true
 mtron&gt; {/farm/age::29,/farm/age::7}.order()     ​3​
-==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/18
+==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/22
 mtron&gt; /farm/age::100 + 30     ​4​
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron&gt; */m/math/nat?decq     ​5​
@@ -1619,7 +1619,7 @@ mtron&gt; lst[{2}str,str]::[{'snowbutt','punky'},'fuzzy feet']     ​2​
 ==&gt;lst[{2}str,str]::[{'snowbutt','punky'},
                      'fuzzy feet']
 mtron&gt; lst[{2}str,str]::['snowbutt','fuzzy feet']     ​3​
-==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[{2}/m/str,/m/str]::T
+==&gt;fail::[error at line 1, col 1: obj does not match /m/lst[{2}/m/str,/m/str]::T
      [['snowbutt','fuzzy feet']
          X=&gt;
      lst[{2}str,str]::T
@@ -1630,7 +1630,7 @@ mtron&gt; lst[{2}str,str]::['snowbutt','fuzzy feet']     ​3​
 mtron&gt; lst[str,{?}int]::['snowbutt']     ​4​
 ==&gt;lst[str,{?}int]::['snowbutt']
 mtron&gt; lst[str,{?}int]::['snowbutt','seven']     ​5​
-==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[/m/str,{?}/m/int]::T
+==&gt;fail::[error at line 1, col 1: obj does not match /m/lst[/m/str,{?}/m/int]::T
      [['snowbutt','seven']
          X=&gt;
      lst[str,{?}int]::T
@@ -1641,7 +1641,7 @@ mtron&gt; lst[str,{?}int]::['snowbutt','seven']     ​5​
 mtron&gt; lst[str{2}]::['snowbutt','punky',7]     ​6​
 ==&gt;lst[str{2}]::['snowbutt','punky',7]
 mtron&gt; lst[str{*}]::['snowbutt','punky',7]     ​7​
-==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[/m/str{*}]::T
+==&gt;fail::[error at line 1, col 1: obj does not match /m/lst[/m/str{*}]::T
      [['snowbutt','punky',7]
          X=&gt;
      lst[str{*}]::T
@@ -1701,7 +1701,7 @@ mtron&gt; coop::[snowbutt=&gt;7,punky=&gt;2]     ​3​
 mtron&gt; coop::[=&gt;]     ​4​
 ==&gt;coop::[=&gt;]
 mtron&gt; coop::[snowbutt=&gt;7,punky=&gt;'two']     ​5​
-==&gt;fail::[parse error at line 1, col 1: obj does not match coop::T
+==&gt;fail::[error at line 1, col 1: obj does not match coop::T
      [[snowbutt=&gt;7,punky=&gt;'two']
          X=&gt;
      rec::T[?[{*}uri::T=&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat]]@coop
@@ -1711,7 +1711,7 @@ mtron&gt; coop::[snowbutt=&gt;7,punky=&gt;'two']     ​5​
      predicate apply failed on execution
    	while parsing: coop::[snowbutt=&gt;7,punky=&gt;'two']]
 mtron&gt; coop::[snowbutt=&gt;7,445=&gt;2]     ​6​
-==&gt;fail::[parse error at line 1, col 1: obj does not match coop::T
+==&gt;fail::[error at line 1, col 1: obj does not match coop::T
      [[snowbutt=&gt;7,445=&gt;2]
          X=&gt;
      rec::T[?[{*}uri::T=&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat]]@coop
@@ -1726,7 +1726,7 @@ mtron&gt; tally::[name=&gt;'coop a',snowbutt=&gt;7,punky=&gt;2]     ​8​
            snowbutt=&gt;7,
            punky=&gt;2]
 mtron&gt; tally::[name=&gt;'coop a',punky=&gt;'two']     ​9​
-==&gt;fail::[parse error at line 1, col 1: obj does not match tally::T
+==&gt;fail::[error at line 1, col 1: obj does not match tally::T
      [[name=&gt;'coop a',punky=&gt;'two']
          X=&gt;
      rec::T[?[name=&gt;str::T,
@@ -1829,7 +1829,7 @@ mtron&gt; lst[str{2},{0}#{*}]::['snowbutt','punky']     ​3​
 ==&gt;lst[str{2},{0}#{*}]::['snowbutt',
                          'punky']
 mtron&gt; lst[str{2},{0}#{*}]::['snowbutt','punky','fuzzy feet']     ​4​
-==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[/m/str{2},{0}#{*}]::T
+==&gt;fail::[error at line 1, col 1: obj does not match /m/lst[/m/str{2},{0}#{*}]::T
      [['snowbutt','punky','fuzzy feet']
          X=&gt;
      lst[str{2},{0}#{*}]::T
@@ -1908,7 +1908,7 @@ To ask for two fields, a key says so with its span.</p>
 mtron&gt; labeled::[name=&gt;'snowbutt',age=&gt;7]     ​2​
 ==&gt;labeled::[name=&gt;'snowbutt',age=&gt;7]
 mtron&gt; labeled::[age=&gt;7]     ​3​
-==&gt;fail::[parse error at line 1, col 1: obj does not match labeled::T
+==&gt;fail::[error at line 1, col 1: obj does not match labeled::T
      [[age=&gt;7]
          X=&gt;
      rec::T[?[uri::T=&gt;str::T]]@labeled
@@ -1922,7 +1922,7 @@ mtron&gt; hen::[name=&gt;'snowbutt']     ​5​
 mtron&gt; [name=&gt;'snowbutt'].isa([uri::T=&gt;str::T,name=&gt;str::T])     ​6​
 ==&gt;[name=&gt;'snowbutt']
 mtron&gt; hen::[nick=&gt;'snowy',age=&gt;7]     ​7​
-==&gt;fail::[parse error at line 1, col 1: obj does not match hen::T
+==&gt;fail::[error at line 1, col 1: obj does not match hen::T
      [[nick=&gt;'snowy',age=&gt;7]
          X=&gt;
      labeled::T[?[name=&gt;str::T]]@hen

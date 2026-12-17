@@ -107,7 +107,7 @@ instance at declaration, a `theory_form::T`: a theory with several op roles is k
 theory with one `op` role by the instruction family that op binds, `add_` for `plus` and `mul_` for `mult`
 (`add_group`, `mul_monoid`). A second structure over the same sum is keyed by its operation's family and its
 theory's name: uri's shuffle product (the interleavings of two uris' data, not the planner's shuffle between
-places) is a second rig beside `mult`'s, `shuffle_rig`, and a commutative monoid, `shuffle_commutative_monoid`, and
+places) is a second ring beside `mult`'s, `shuffle_ring`, and a commutative monoid, `shuffle_commutative_monoid`, and
 each is judged in its own block. A theory refines no other, so a carrier declares
 each structure it models, and a `?decq` declaration keyed by anything else is refused. Each role holds a `!*` (`auto_from`) pointer to the *live* operation rather than a copy:
 the graph holds the references, and a role dereferences transparently on `>>` (`...>>theory>>ring>>add` yields the
@@ -757,7 +757,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:44195/mtron
+==>ws://localhost:37271/mtron
 mtron> *::net
 ==>network::[pattern=>::net/#,
              analyzer=>analyzer::[
@@ -807,18 +807,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:44195?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:37271?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:44195=>1]]]]
+           where=>[[span=>at]=>[//localhost:37271=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:44195?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:37271?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:44195=>1]]]]
+           where=>[[span=>at]=>[//localhost:37271=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -855,7 +855,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:44195],
+           authority=>[ws://localhost:37271],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

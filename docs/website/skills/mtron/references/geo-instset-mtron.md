@@ -79,7 +79,7 @@ mtron> geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-
 ```
 ```mtron
 mtron> geo:point::[-123.13]                        [-- fail: not enough coordinates --]
-==>fail::[parse error at line 1, col 1: obj does not match /m/math/geo/point::T
+==>fail::[error at line 1, col 1: obj does not match /m/math/geo/point::T
      [[-123.13]
          X=>
      geometry::T[?[real::T,real::T,real{?}::T]][ctor?point<=(#{*}::T){<j>}]@/m/math/geo/point
@@ -88,7 +88,7 @@ mtron> geo:point::[-123.13]                        [-- fail: not enough coordina
      predicate apply failed on execution
    	while parsing: geo:point::[-123.13]]
 mtron> geo:point::[1,2]                            [-- fail: mtron's int is not a real --]
-==>fail::[parse error at line 1, col 1: obj does not match /m/math/geo/point::T
+==>fail::[error at line 1, col 1: obj does not match /m/math/geo/point::T
      [[1,2]
          X=>
      geometry::T[?[real::T,real::T,real{?}::T]][ctor?point<=(#{*}::T){<j>}]@/m/math/geo/point
@@ -97,7 +97,7 @@ mtron> geo:point::[1,2]                            [-- fail: mtron's int is not 
      predicate apply failed on execution
    	while parsing: geo:point::[1,2]]
 mtron> geo:line::[-123.13,44.47]                   [-- fail: a line is a list of POINTS --]
-==>fail::[parse error at line 1, col 1: obj does not match /m/math/geo/line::T
+==>fail::[error at line 1, col 1: obj does not match /m/math/geo/line::T
      [[-123.13,44.47]
          X=>
      geometry::T[?[geometry{+}::T[?[real::T,real::T,real{?}::T]][ctor?point<=(#{*}::T){<j>}]@/m/math/geo/point]][ctor?line<=(#{*}::T){<j>}]@/m/math/geo/line

@@ -110,7 +110,7 @@ $(r\,s)^{\smile} = s^{\smile}\,r^{\smile}$ [[3]](./span-and-point-coefficient-al
 mtron> *uri?decq
 ==>decs::[obj=>uri::T,
           theory=>[
-           rig=>rig_theory::[
+           ring=>ring_theory::[
             add=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
             mul=>!*</m/inst/mult?rng=/m/uri&dom=/m/uri>,
             zero=><noobj>,
@@ -134,7 +134,7 @@ mtron> *uri?decq
             scalar_add=>!*</m/inst/plus?rng=/m/lst&dom=/m/lst>,
             zero=><noobj>,
             one=>[{*}id()]],
-           shuffle_rig=>rig_theory::[
+           shuffle_ring=>ring_theory::[
             add=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
             mul=>!*</m/inst/shuffle?rng=/m/uri&dom=/m/uri>,
             zero=><noobj>,
@@ -279,7 +279,7 @@ mtron> *rel?decq
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>id(),
             monoid=>mul_monoid],
-           shuffle_rig=>rig_theory::[
+           shuffle_ring=>ring_theory::[
             add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
             mul=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
@@ -962,7 +962,7 @@ mtron> */data/g * */data/a.explain()>>format
     g·a = Σₚ (Δₚg)·a
    """
 mtron> */data/g * */data/a.to(/data/g2);
-==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/4
+==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/6
 mtron> *//1/data/g2
 mtron> */data/g2
 mtron> *modern * *modern

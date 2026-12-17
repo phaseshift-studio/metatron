@@ -1192,7 +1192,7 @@ mtron&gt; [a,b].as(rec::T)          [-- [0=&gt;a,1=&gt;b] --]
 mtron&gt; posint::2                    [-- posint::2  (admitted: the predicate lets it through) --]
 ==&gt;posint::2
 mtron&gt; posint::-1           [-- refused: a predicate-only type has no constructor to rescue the value --]
-==&gt;fail::[parse error at line 1, col 1: -1 is not a int::T[/m/inst/is(/m/inst/gt(0))]@posint
+==&gt;fail::[error at line 1, col 1: -1 is not a int::T[/m/inst/is(/m/inst/gt(0))]@posint
    	while parsing: posint::-1]
 </code></pre>
 <hr />
@@ -1533,7 +1533,7 @@ mtron&gt; a/b/c.split(/).merge(/).mult(&lt;.&gt;)  [-- a/b/c  (identity) --]
 </code></pre>
 <h4>shuffle (the shuffle product)</h4>
 <p><code>u.shuffle(v)</code> sums every interleaving of the two uris' data, each keeping the order of its own segments. It is a
-second product over the path ring's sum, declared beside <code>mult</code>'s rig as <code>shuffle_rig</code>: it commutes and associates,
+second product over the path ring's sum, declared beside <code>mult</code>'s ring as <code>shuffle_ring</code>: it commutes and associates,
 <code>&lt;&gt;</code> is its one, and it is bilinear. The concatenation <code>a/b</code> is one interleaving of <code>a</code> and <code>b</code>, and <code>b/a</code> the other.
 The data interleaves at one place: a uri at no place (none, or the root alone) takes the other's, the root and the
 branch marker are kept if either has one, and two places (two hosts, two machines, two queries) interleave nothing:</p>

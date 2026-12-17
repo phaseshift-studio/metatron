@@ -30,7 +30,7 @@ deductive processes. This article explores preliminary realizations of the entai
 
 ```mtron
 mtron> *uri?decq>>theory/+.-<[tid(),>>+]
-==>[/m/theory/rig_theory,
+==>[/m/theory/ring_theory,
     {plus?uri{?}<=uri(uri{**}::T){<j>},mult?uri{?}<=uri(uri{**}::T){<j>},<noobj>,<>}]
 ==>[/m/theory/group_theory,
     {plus?uri{?}<=uri(uri{**}::T){<j>},<noobj>,neg?uri<=uri(){<j>}}]
@@ -41,8 +41,8 @@ mtron> *uri?decq>>theory/+.-<[tid(),>>+]
 ==>[/m/theory/monoid_theory,
     {mult?uri{?}<=uri(uri{**}::T){<j>},<>}]
 ==>[/m/theory/action_theory,
-    {select?uri<=uri(rec::T){<j>},select?uri{?}<=uri(lst::T){<j>},plus?uri{?}<=uri(uri{**}::T){<j>},plus?lst<=lst(lst{**}::T){<j>},<noobj>,[{*}id()]}]
-==>[/m/theory/rig_theory,
+    {select?uri{?}<=uri(lst::T){<j>},plus?uri{?}<=uri(uri{**}::T){<j>},plus?lst<=lst(lst{**}::T){<j>},<noobj>,[{*}id()]}]
+==>[/m/theory/ring_theory,
     {plus?uri{?}<=uri(uri{**}::T){<j>},shuffle?uri{?}<=uri(uri{**}::T){<j>},<noobj>,<>}]
 ==>[/m/theory/commutative_monoid_theory,
     {shuffle?uri{?}<=uri(uri{**}::T){<j>},<>}]
@@ -1004,7 +1004,7 @@ mtron> <io/europa>.shuffle(<ganymede/callisto>).-<
 mtron> <io/europa>.shuffle(<ganymede/callisto>).-<.count()
 ==>6
 ```
-The shuffle is a second product over the same sum, declared on uri as `shuffle_rig`. It commutes and associates, the
+The shuffle is a second product over the same sum, declared on uri as `shuffle_ring`. It commutes and associates, the
 empty path is its one, and it distributes over the sum. Two interleavings that spell one word add, so Io shuffled with
 Io is `io/io` counted twice. The data interleaves at one place: a path at no place takes the other's, and two places
 interleave nothing.

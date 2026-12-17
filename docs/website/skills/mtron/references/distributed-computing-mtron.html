@@ -817,7 +817,7 @@ the pattern and keep its letter in parentheses, as in <em>the generative run (V)
 <tr><td><strong>T</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-move" aria-label="watch T"><i class="bi bi-play-fill" aria-hidden="true"></i><span>T</span></button></div></td><td>reference frame migration</td><td>\(\mathrm{move}(a) \ldots \mathrm{move}(b) \ldots\)</td><td>the frame moves, not the data: the tail ships as a program and the value snakes back</td></tr>
 <tr><td><strong>U</strong></td><td> </td><td>profile collation</td><td>\(\hat{p}(a \uplus b) = \hat{p}(a) \oplus \hat{p}(b)\)</td><td>each lane's profile ships home and nests under the master's, timed around the branch</td></tr>
 <tr><td><strong>V</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-run" aria-label="watch V"><i class="bi bi-play-fill" aria-hidden="true"></i><span>V</span></button></div></td><td>generative run</td><td>\(a^{[m,n]} = \sum_{k=m}^{n} a^k\)</td><td>a span range or a point is an index set: the lanes split the unrolls by WORK, or the copies evenly</td></tr>
-<tr><td><strong>W</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-parallel" aria-label="watch W"><i class="bi bi-play-fill" aria-hidden="true"></i><span>W</span></button></div></td><td>embarrassingly parallel</td><td>\((a + b) \cdot f = a \cdot f + b \cdot f\)</td><td>no cut: each place runs the floatable run on its share, and the branch's merge brings it all home</td></tr>
+<tr><td><strong>W</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-parallel" aria-label="watch W"><i class="bi bi-play-fill" aria-hidden="true"></i><span>W</span></button></div></td><td>embarrassingly parallel</td><td>\((a + b) \cdot f = a \cdot f + b \cdot f\)</td><td>no cut: each place runs the floatable run on its share, and the branch's merge brings it all home; a paged fold (<code>sum?&lt;=int{2}</code>) runs there too, each place paging its own share</td></tr>
 <tr><td><strong>X</strong></td><td> </td><td>partition by key</td><td>\(\mathrm{partition}(p \Rightarrow \{k_i \Rightarrow c_i\}) = \sum_i \mathrm{filter}(p = k_i)\,c_i\)</td><td>each obj to the lane its key names; a hosted key is a place, so each place is sent its share alone</td></tr>
 </tbody>
 </table>
@@ -893,7 +893,12 @@ derivations that hold at any carrier. At the owner, the lane is compiled there, 
 take the fold natively (C's <code>native_count</code>). Pinned by the B and C rows of <code>AbstractDistributedComputingTest</code>.
 <code>B</code> over a PLACED DATA SET (<code>::compiler/structure/partitioner</code> and <code>::compiler/structure/assigner</code>): a rooted read of an address a function route places
 (<code>route=&gt;[/data/g=&gt;hash(&lt;//{0,1}/data/g&gt;)]</code>, the same route mounted at every place, a prefix mapper) is the sum of the parts its places hold,
-so <code>*/data/g * */data/g.sum()</code> plans as an addressed seed does, one lane per place the route names. A lane reads its
+so <code>*/data/g * */data/g.sum()</code> plans as an addressed seed does, one lane per place the route names. The route runs on
+the access (Marko, 2026-12-17): a key is kept where the route answers for its entry (<code>/data/g/marko</code>), and the set's
+parts are where it answers for the set's every entry (<code>/data/g/+</code>), as <code>hash()</code> answers a pattern with every place, so
+<code>hash(&lt;//{0,1}&gt;) * /data/g</code> places and plans as <code>hash(&lt;//{0,1}/data/g&gt;)</code> does. Any code that answers a uri is a route
+(<code>code?uri&lt;=uri()</code>), and answers every place for <code>/data/g/+</code>; a planner runs only a pure one, and a read through any
+other is planned whole. A lane reads its
 part marked placed, <code>*&lt;/data/g?hop=0&gt;</code>, so the place serves it from its own store: an unmarked read there is the whole
 routed data set again, and each walk would count once per place. An argument that reads it binds to <code>pure_from</code> of
 its parts, so the run floats. A key branch (<code>/data/g/{marko,josh}</code>) is split before it is placed, each key at its own
@@ -1385,7 +1390,11 @@ and, in <code>/m</code>'s own rank, after the local laws and before the capture 
 wherever it moves the code. Every machine has it, the category imported or not.</li>
 <li><strong>The emitter lowers it.</strong> <code>Shard.apply</code> — the body <code>PlanInterpreter</code> delegates to — walks the chain cut by cut,
 <code>[initial, {+}[{*}home, {*}floatable, blocked(reducer ∧ laws)], {*}tail]</code>. Each cut is a fold that recombines, the
-floatable run before it (never reaching back past the cut before) ships, and what lies between stays home. Each run
+floatable run before it (never reaching back past the cut before) ships, and what lies between stays home. A PAGED
+FOLD, a pure fold whose call states a bounded domain (<code>sum?&lt;=int{1,2}()</code>, pages of at most two), is no cut: it
+floats with the run, each place paging its own share, and home adds only the branch's merge, <code>a·r{n} + b·r{n}</code>,
+never <code>r{n}</code> again over the partials (Marko, 2026-12-17), so which members share a page is the deal's. A fold after
+it is untyped, as a pager answers <code>#{*}</code>, so it runs at home. Each run
 emits one branch keyed by place: seeded lanes under <code>branch?&lt;={0}</code> for a literal seed;
 <code>&lt;prefix&gt;.branch?&lt;=T{*}&amp;split=part(&lt;p_i&gt; =&gt; &lt;run&gt;.&lt;fold&gt;, …).&lt;combiner&gt;</code> for a computed bag, which the branch deals
 when it runs (a stated dom coefficient pages the shipment); and the <strong>run partition</strong> when the seed is one obj and
