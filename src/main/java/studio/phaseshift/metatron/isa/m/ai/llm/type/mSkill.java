@@ -125,7 +125,7 @@ public class mSkill extends MRec {
     public static mSkill of(final Str skillStr) {
 
         final Map<String, List<String>> frontMatter = parseFrontMatter(skillStr.strValue());
-        skillStr.logger().info("front matter loaded: %s", frontMatter);
+        skillStr.logger().debug("front matter loaded: %s", frontMatter);
         return new mSkill(Skill.builder()
                 .name(frontMatter.getOrDefault("name", List.of(skillStr.hasVID() ? skillStr.vid().toString() : "unnamed")).getFirst())
                 .description(frontMatter.getOrDefault("description", List.of("no description")).getFirst())
