@@ -2729,9 +2729,9 @@ public final class mInsts {
                         .dom(REC_TID.maybeSome(), "zero or more recs")
                         .rng(REC_TID, "the deep merge of the stream, the zero [=>] when it is empty")
                         .argLst()
-                        //.seed(rec())
+                        .seed(rec())
                         .body((lhs, inst) -> lhs.stream().map(Obj::asRec).reduce(rec(), Rec::plus))
-                        .law(Law.pure, Law.semi_right_distributive)
+                        .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
                 // >| ON A REC (Marko, 2026-12-14): every key applied to its corresponding value. Pure, as the rel's
                 InstBuilder.build()

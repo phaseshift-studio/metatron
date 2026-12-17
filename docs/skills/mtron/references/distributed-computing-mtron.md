@@ -266,7 +266,7 @@ the pattern and keep its letter in parentheses, as in *the generative run (V)*.
 | **T** | <!-- cast: dist-move title="T" speed_rates="0.5,1,1.5,2" speed_default="1" place="inline" -->        | reference frame migration   | $\mathrm{move}(a) \ldots \mathrm{move}(b) \ldots$                                                                                  | the frame moves, not the data: the tail ships as a program and the value snakes back              |
 | **U** |                                                                                                      | profile collation           | $\hat{p}(a \uplus b) = \hat{p}(a) \oplus \hat{p}(b)$                                                                               | each lane's profile ships home and nests under the master's, timed around the branch              |
 | **V** | <!-- cast: dist-run title="V" speed_rates="0.5,1,1.5,2" speed_default="1" place="inline" -->         | generative run              | $a^{[m,n]} = \sum_{k=m}^{n} a^k$                                                                                                   | a span range or a point is an index set: the lanes split the unrolls by WORK, or the copies evenly |
-| **W** | <!-- cast: dist-parallel title="W" speed_rates="0.5,1,1.5,2" speed_default="1" place="inline" -->    | embarrassingly parallel     | $(a + b) \cdot f = a \cdot f + b \cdot f$                                                                                          | no cut: each place runs the floatable run on its share, and the branch's merge brings it all home |
+| **W** | <!-- cast: dist-parallel title="W" speed_rates="0.5,1,1.5,2" speed_default="1" place="inline" -->    | embarrassingly parallel     | $(a + b) \cdot f = a \cdot f + b \cdot f$                                                                                          | no cut: each place runs the floatable run on its share, and the branch's merge brings it all home; a paged fold (`sum?<=int{2}`) runs there too, each place paging its own share |
 | **X** |                                                                                                      | partition by key            | $\mathrm{partition}(p \Rightarrow \{k_i \Rightarrow c_i\}) = \sum_i \mathrm{filter}(p = k_i)\,c_i$                                             | each obj to the lane its key names; a hosted key is a place, so each place is sent its share alone |
 
 ### the mtron motif rewrites
@@ -862,7 +862,11 @@ A pattern is a declaration, not a new subsystem. The recipe, in the order the ma
    wherever it moves the code. Every machine has it, the category imported or not.
 5. **The emitter lowers it.** `Shard.apply` — the body `PlanInterpreter` delegates to — walks the chain cut by cut,
    `[initial, {+}[{*}home, {*}floatable, blocked(reducer ∧ laws)], {*}tail]`. Each cut is a fold that recombines, the
-   floatable run before it (never reaching back past the cut before) ships, and what lies between stays home. Each run
+   floatable run before it (never reaching back past the cut before) ships, and what lies between stays home. A PAGED
+   FOLD, a pure fold whose call states a bounded domain (`sum?<=int{1,2}()`, pages of at most two), is no cut: it
+   floats with the run, each place paging its own share, and home adds only the branch's merge, `a·r{n} + b·r{n}`,
+   never `r{n}` again over the partials (Marko, 2026-12-17), so which members share a page is the deal's. A fold after
+   it is untyped, as a pager answers `#{*}`, so it runs at home. Each run
    emits one branch keyed by place: seeded lanes under `branch?<={0}` for a literal seed;
    `<prefix>.branch?<=T{*}&split=part(<p_i> => <run>.<fold>, …).<combiner>` for a computed bag, which the branch deals
    when it runs (a stated dom coefficient pages the shipment); and the **run partition** when the seed is one obj and

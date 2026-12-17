@@ -97,6 +97,11 @@ public final class Shard {
 
     private static final Logger log = LoggerFactory.getLogger(Shard.class);
 
+    /**
+     * the floatable form, of which a run is made (Thm 6)
+     */
+    private static final InstPattern FLOATS = InstPattern.law(Law.floatable);
+
     private Shard() {
         // do nothing
     }
@@ -259,7 +264,17 @@ public final class Shard {
         final List<Inst> typed = IntStream.range(0, insts.size())
                 .mapToObj(i -> 0 == i ? insts.getFirst() : retype(insts.get(i), carriers.get(i)))
                 .toList();
-        final Chain chain = new Chain(insts, typed, contracts, carriers, plan.cut().laws().toArray(Law[]::new), route, env, owners);
+        // A PAGED FOLD FLOATS (Marko, 2026-12-17): a fold whose call states a bounded domain folds a page at a time and
+        // answers one partial per page, so it contracts nothing to one. Distributed, each place pages its own share and
+        // home adds only the branch's merge, a·r{n} + b·r{n}, never r{n} again over the partials: Marko's ruling on what
+        // a paged answer is, not a law (a reducer is not right distributive, Law.right_distributive), so which members
+        // share a page is the deal's. It ships in the run, whatever laws its op declares, where an unbounded fold, a cut,
+        // recombines through its combiner. Its bound is the one the call states: the typed copy is the op's contract,
+        // whose domain is the whole stream
+        final List<Boolean> paged = IntStream.range(0, insts.size())
+                .mapToObj(i -> 0 < i && paged(insts.get(i), typed.get(i)))
+                .toList();
+        final Chain chain = new Chain(insts, typed, contracts, carriers, plan.cut().laws().toArray(Law[]::new), route, env, owners, paged);
         // EVERY CUT PLANS THE RUN BEFORE IT. A cut is a fold whose partials recombine through a fold declaring the cut's
         // laws: its run ships, and its combiner brings the computation home, where the next run starts. A run states its
         // own axes; one that states none keeps the axes the run before it resolved, else the plan's, so a budget or a
@@ -272,7 +287,6 @@ public final class Shard {
         // an effect included, so a write keeps its results at the places that answer them, as law_parts runs a capped
         // join's chain. The cap ships too, so a lane answers nothing and nothing it wrote travels home to be dropped
         final InstPattern recombines = InstPattern.law(Law.blocked).combinedBy(chain.laws());
-        final InstPattern floats = InstPattern.law(Law.floatable);
         final boolean capped = END_INST_TID.equals(insts.getLast().tid().basePath());
         Axes axes = new Axes(plan.where().stream()
                                      .filter(placement -> Placement.Shape.TREE == placement.shape())
@@ -283,8 +297,8 @@ public final class Shard {
         int from = 0;
         while (from < insts.size()) {
             final int start = Math.max(1, from);
-            final int cut = IntStream.range(start, insts.size()).filter(i -> recombines.matches(typed.get(i))).findFirst().orElse(-1);
-            final int run = 0 <= cut ? -1 : IntStream.range(start, insts.size()).filter(i -> floats.matches(typed.get(i))).findFirst().orElse(-1);
+            final int cut = IntStream.range(start, insts.size()).filter(i -> !paged.get(i) && recombines.matches(typed.get(i))).findFirst().orElse(-1);
+            final int run = 0 <= cut ? -1 : IntStream.range(start, insts.size()).filter(chain::floats).findFirst().orElse(-1);
             if (0 > cut && 0 > run)
                 break;
             // PROFILING IS AN END CAP, NOT A TAIL: when the instruction after the cut is profile(), each lane answers a
@@ -297,7 +311,7 @@ public final class Shard {
             // first k of the merge, so combiner(r·t) = combiner(r)·t -- computed from the combiner's law, never declared
             final boolean absorbs = 0 <= cut && !profiling && insts.size() > cut + 1
                     && keepsPrefix(insts.get(cut + 1)) && causalCombiner(typed.get(cut), chain.laws());
-            final int end = 0 > cut ? (capped ? insts.size() : runEnd(insts, typed, floats, run))
+            final int end = 0 > cut ? (capped ? insts.size() : runEnd(chain, run))
                     : profiling ? insts.size() : absorbs ? cut + 2 : cut + 1;
             final List<Inst> own = insts.subList(from, end);
             axes = new Axes(hopAxis(own, axes.hop()), split(own, axes.split()), place(own, axes.place()));
@@ -345,10 +359,9 @@ public final class Shard {
         // THE RUN is the floatable stretch right before the cut (past the last cut, the stretch's first floatable
         // instruction up to end), never reaching back past its first instruction: the one after the seed at the head, the
         // one after the cut before it elsewhere. Whatever lies between that instruction and the run stays home.
-        final InstPattern floats = InstPattern.law(Law.floatable);
         final int first = Math.max(1, from);
-        int runIndex = 0 <= cut ? cut : IntStream.range(first, end).filter(i -> floats.matches(typed.get(i))).findFirst().orElse(end);
-        while (runIndex > first && floats.matches(typed.get(runIndex - 1)))
+        int runIndex = 0 <= cut ? cut : IntStream.range(first, end).filter(chain::floats).findFirst().orElse(end);
+        while (runIndex > first && chain.floats(runIndex - 1))
             runIndex--;
         runIndex = expanded(chain, from, cut, runIndex);
         // a self-combining fold re-applies the chain's own instruction; a fold defined by derivation recombines through
@@ -408,10 +421,10 @@ public final class Shard {
         // other bag by the partition when it runs), and nothing recombines but the layout's own merge -- (a+b)f = af + bf,
         // right distributivity alone.
         final boolean cutless = 0 > cut && null == range && !one;
-        final int runEnd = null != range ? (0 <= cut ? cut : runEnd(insts, typed, floats, range.index()))
+        final int runEnd = null != range ? (0 <= cut ? cut : runEnd(chain, range.index()))
                 : cutless && runIndex < end ? end : -1;
-        final boolean runAxis = null != range && (0 <= cut || (1 == runStart(typed, floats, range.index())
-                && range.index() < runEnd && floats.matches(typed.get(range.index()))));
+        final boolean runAxis = null != range && (0 <= cut || (1 == runStart(chain, range.index())
+                && range.index() < runEnd && chain.floats(range.index())));
         if (!runAxis && (one || (0 > cut && !(cutless && runIndex < runEnd))))
             return null;
         // a copy has no fold to absorb the duplicates, so with no cut every member would come home once per lane
@@ -542,7 +555,8 @@ public final class Shard {
             master.addAll(insts.subList(cut + 2, end));
         } else {
             // ... and the lanes' parts of a placed set's product join at home into the one rec it is, as a sum after the
-            // product joined them when it was written (a capped run answers nothing, and a cut recombines its own)
+            // product joined them when it was written (a capped run answers nothing, and a cut recombines its own). A
+            // paged fold over a lane's part pages one value, the part itself, so the join rebuilds the set as home reads it
             if (folded && 0 > cut && !END_INST_TID.equals(insts.getLast().tid().basePath())
                     && null != lane && REC_TID.basePath().equals(lane.basePath()))
                 master.add(instB(SUM_INST_TID.dom(lane.maybeSome()).rng(lane), lst()));
@@ -624,8 +638,9 @@ public final class Shard {
             if (null == contract)
                 return false;
             // a fold answers one obj, at most: so does a contract of any op whose declared form is reducer (InstBuilder
-            // records one form per op, its first contract's), sup and inf among them, whose range admits none (A{?})
-            if (contract.isReducing() || Inst.Form.reducer == Inst.Form.of(contract))
+            // records one form per op, its first contract's), sup and inf among them, whose range admits none (A{?}).
+            // A paged fold answers one obj per page, a bag of unknown size
+            if (!chain.paged().get(i) && (contract.isReducing() || Inst.Form.reducer == Inst.Form.of(contract)))
                 return true;
             if (!handsOnOne(contract, chain.insts().get(i)))
                 return false;
@@ -679,9 +694,9 @@ public final class Shard {
      * non-floatable instruction before the span keeps the run from the seed, and this run partition declines — its
      * prefix would have to be broadcast (the next chunk's copy case).
      */
-    private static int runStart(final List<Inst> typed, final InstPattern floats, final int spanIndex) {
+    private static int runStart(final Chain chain, final int spanIndex) {
         int start = spanIndex;
-        while (start > 1 && floats.matches(typed.get(start - 1)))
+        while (start > 1 && chain.floats(start - 1))
             start--;
         return start;
     }
@@ -690,9 +705,9 @@ public final class Shard {
      * THE RUN'S END: the first instruction after the span that does not float. From there the chain runs at home over
      * the branch's bag — a reducer folds the union in the lanes' order, which is the serial unroll's order.
      */
-    private static int runEnd(final List<Inst> insts, final List<Inst> typed, final InstPattern floats, final int spanIndex) {
+    private static int runEnd(final Chain chain, final int spanIndex) {
         int end = spanIndex + 1;
-        while (end < insts.size() && floats.matches(typed.get(end)))
+        while (end < chain.insts().size() && chain.floats(end))
             end++;
         return end;
     }
@@ -729,11 +744,30 @@ public final class Shard {
 
     /**
      * THE CHAIN a walk plans over, read once: its instructions, each one typed at the carrier flowing into it, the
-     * contract each resolved to, the carriers, the cut's laws, the plan's distributing route, the snapshot, and the
-     * owner reads of an addressed seed, empty for any other head.
+     * contract each resolved to, the carriers, the cut's laws, the plan's distributing route, the snapshot, the owner
+     * reads of an addressed seed, empty for any other head, and which instructions are paged folds ({@link #paged}).
      */
     private record Chain(List<Inst> insts, List<Inst> typed, List<Inst> contracts, List<Type> carriers, Law[] laws,
-                         Placement route, Env env, Lst owners) {
+                         Placement route, Env env, Lst owners, List<Boolean> paged) {
+
+        /**
+         * whether the instruction at {@code i} floats: its form is floatable, or it is a paged fold, which recombines
+         * nothing
+         */
+        boolean floats(final int i) {
+            return FLOATS.matches(this.typed.get(i)) || this.paged.get(i);
+        }
+    }
+
+    /**
+     * WHETHER A FOLD IS PAGED: a reducer whose call states a domain with a bound, a page of at most that many objs
+     * (Marko, 2026-12-11: the domain coefficient is the window, {@code {n}} a tumbling page, {@code {*}} the whole
+     * barrier). The call is read as written, since its typed copy states the op's contract, the whole stream. A pager
+     * ships as a floatable step does, so it must be pure as one must ({@link InstPattern}): spawn's first contract reads
+     * as a reducer, and spawn?uri<=int states a bound, but it forks a process, so it stays home.
+     */
+    private static boolean paged(final Inst written, final Inst typed) {
+        return written.tid().hasDom() && !written.isGather() && Inst.Form.reducer == Inst.Form.of(typed) && typed.isPure();
     }
 
     /**

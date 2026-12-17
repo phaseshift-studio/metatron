@@ -87,7 +87,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *       {@link ParallelFanOutTest}), which read them through {@link Reduction} and
  *       {@link DistributedSweep#layout};</li>
  *   <li><b>expectedResult</b> — the value, which must be identical whether the chain ran sharded or whole
- *       (that equality <em>is</em> Thm 19 for the row's law).</li>
+ *       (that equality <em>is</em> Thm 19 for the row's law). A W row's paged fold is the exception: its pages are
+ *       the deal's, by Marko's ruling, not by a law ({@link #test_W_a_paged_fold_floats}).</li>
  * </ol>
  *
  * <p>{@code checkCodeRewrite} evaluates three programs and demands one answer: the original, the expected
@@ -683,6 +684,54 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "5.{0,3}plus(1).{0,2}sum()                   % start().plus().sum()                                          % {5,6,7,8,26,26}",
     }, delimiter = '%')
     void test_H_redundant_shards(final String code, final String expectedRewriteForm, final String expectedResult) {
+        named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
+    }
+
+    /**
+     * W, A PAGED FOLD FLOATS (Marko, 2026-12-17): a fold whose call states a bounded domain answers one partial per page,
+     * so it contracts nothing to one. Each lane pages its own share as written, and home adds only the branch's merge,
+     * {@code a·r{n} + b·r{n}}, never {@code r{n}} again over the partials, whatever laws the op declares. That is Marko's
+     * ruling on what a paged answer is, not a law, as a reducer is not right distributive: which members share a page is
+     * the deal's, so a row's answer is the distributed one, the rows binding the places' names, where the whole chain
+     * answers otherwise ({@code {1,2,3,4,5,6}.sum?<=int{1,2}()} is {3,7,11} on one machine). A fold after a pager is
+     * untyped today, as a pager's contract answers #{*}, so it is no cut and runs at home over what the lanes answer. A
+     * placed set is one value, so a pager over a place's part pages the part whole, and home joins the parts into the set,
+     * as it reads at home. Each row: the expression % its plan % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            // each place pages its share of the deal: 1+4, 2+3 and 5+6, pages of at most two, 21 in all
+            "{1,2,3,4,5,6}.sum?<=int{1,2}()                    % branch(start().sum(),start().sum())                                  % {{2}5,11}",
+            // an exact page refuses a short one (Marko, 2026-12-11), and a lane's share need not be a multiple of the page:
+            // the lane dealt {2,3} has a page of two where home, paging all six by three, has none. So it should work
+            // (Marko, 2026-12-17): a fold that takes any deal states a range, sum?<=int{1,3}
+            "{1,2,3,4,5,6}.sum?<=int{3}()                      % branch(start().sum(),start().sum())                                  % <ERROR>",
+            // any pure fold pages so: a count and a mean of each page, and a str sum, which no combiner recombines
+            "{1,2,3,4,5,6}.count?<=int{1,2}()                  % branch(start().count(),start().count())                              % {3}2",
+            "{1,2,3,4,5,6}.mean?<=int{1,2}()                   % branch(start().mean(),start().mean())                                % {{2}2.5,5.5}",
+            "{'a','b','c','d','e','f'}.sum?<=str{1,2}()        % branch(start().sum(),start().sum())                                  % {'ab','ce','f','d'}",
+            // a pager that stays home, before a step that does not float, hands on its pages, a bag the count after it
+            // deals: three pages, counted at the places
+            "{1,2,3,4,5,6}.sum?<=int{1,2}().as(int::T).count() % start().sum().as().partition().sum()                              % 3",
+            // one obj and a span range after a pager: the pager floats, so the run starts at the seed and the lanes split
+            // the unrolls, each paging the one obj it holds
+            "5.sum?<=int{1,2}().{0,3}plus(1)                   % branch()                                                             % {5,6,7,8}",
+            // a placed set is one value: each place pages its own part of c's square whole, josh's rows at one place and
+            // marko's at the other, and home joins the parts into the one rec, as home reads it
+            "*/d/c * */d/c.sum?<=rec{1,2}()                    % branch(from(</d/c?hop=0>).mult().sum(),from(</d/c?hop=0>).mult().sum()).sum() % [marko=>(josh=>{lop,ripple}),josh=>(ripple=>marko),ripple=>(marko=>{lop,vadas,josh})]",
+            // a read is untyped here, so a pager straight on it stays home, paging the one rec the read folds
+            "*/d/g.sum?<=rec{1,2}()                            % from().sum()                                                         % [marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop]",
+            // OPEN, the cross-monad lazy barrier: a page forms only inside one monad's bag, and after a mapper each obj is
+            // its own monad, so nothing pages, here as at home ({1,2,3,4,5,6}.plus(1).sum?<=int{1,2}&hop=0())
+            "{1,2,3,4,5,6}.plus(1).sum?<=int{1,2}()            % branch(start().plus().sum(),start().plus().sum())                    % {2,3,4,5,6,7}",
+            // whatever the pages, twice their total is twice 21. A pager answers #{*}, so the fold after it, untyped, is no
+            // cut: the run ships to its end and home folds what every lane answers
+            "{1,2,3,4,5,6}.sum?<=int{1,2}().mult(2).sum()      % branch(start().sum().mult(),start().sum().mult()).sum()              % 42",
+            "{[a=>2],[a=>4],[b=>4],[c=>5]}.sum?<=rec{1,2}()    % branch(start().sum(),start().sum())                                  % {[b=>4],[a=>{2,4}],[c=>5]}",
+            "{(a=>2),(a=>4),(b=>4),(c=>5)}.sum?<=rel{1,2}()    % branch(start().sum(),start().sum())                                  % {a=>{2,4},b=>4,c=>5}",
+            "{[a=>2],[a=>4],[b=>4],[c=>5]}.sum()               % branch(start().sum(),start().sum()).sum()                            % [a=>{2,4},b=>4,c=>5]",
+    }, delimiter = '%')
+    void test_W_a_paged_fold_floats(final String code, final String expectedRewriteForm, final String expectedResult) {
         named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
     }
 

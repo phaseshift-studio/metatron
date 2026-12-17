@@ -947,6 +947,10 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,2,3,4,5,6}.sum?int<=int{2}().count()                                % 3",
             // a pager answers one page at a time, so the cut after it gathers every page's answer: it states no dom
             "{1,2,3,4,5,6}.sum?int<=int{2}().move(<::>).count()                        % 3",
+            // a rec or rel sum pages as an int sum does (Marko, 2026-12-17): eight rels in pages of two fold to five,
+            // as c=>5 and a=>567 share a page and keep their two heads
+            "{[a=>2],[a=>4],[b=>4],[c=>5]}.sum?<=rec{2}()                           % {[a=>{2,4}],[b=>4,c=>5]}",
+            "{(a=>2),(a=>4),(b=>4),(b=>5),(c=>5),(a=>567),(a=>3),(a=>7)}.sum?<=rel{2}().count()   % 5",
             "{1,2,3,4}.sum?int<=int{+}()                                            % 10",
             "{1,2,3,4}.count?int<=int()                                             % int{4}::1",
             //  "{1,2,3,4}.count?int<=int{2}()                                          % int{2}::2",
