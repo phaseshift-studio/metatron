@@ -256,6 +256,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,id=>true].verify(carriers=>[bool::T],samples=>[[false,true]]) % false",
         "action_theory::[action=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,zero=>0,one=>1,scalar_add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,monoid=>mul_monoid].verify(carriers=>[int::T,int::T],samples=>[[1,2],[0,2,3]]) % true",
         "*uri?decq.>>theory/monoid_action.verify(carriers=>[uri::T,int::T],samples=>[[<a/b>,<c/d>],[0,1]]) % true",
+        // uri is a ring: its sum is a group, <a/b/c> - <a/b/c> being the hole, and so is its shuffle ring
+        "*uri?decq.>>theory/ring.verify(carriers=>[uri::T],samples=>[[</a/b>,</c/d>]]) % true",
+        "*uri?decq.>>theory/shuffle_ring.verify(carriers=>[uri::T],samples=>[[</a/b>,</c/d>]]) % true",
         "*bool?decq.>>theory/boolean.verify(carriers=>[bool::T],samples=>[[false,true]]) % true",
         "*int?decq.>>theory/ring.verify(carriers=>[int::T],samples=>[[-2,0,3]]) % true",
         "rig_theory::[add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,zero=>0,one=>1].verify(carriers=>[nat::T],samples=>[[0,1,2]]) % true",
@@ -1543,9 +1546,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * URI'S SHUFFLE IS A SECOND RING OVER ITS SUM (Marko, 2026-12-11): shuffle_rig and shuffle_commutative_monoid declare
-     * it beside mult's rig, and each of its laws is judged in its own block, its distributivity over the sum its
-     * shuffle_rig names. It associates, has the path ring's one, distributes on both sides and commutes, against the
+     * URI'S SHUFFLE IS A SECOND RING OVER ITS SUM (Marko, 2026-12-11): shuffle_ring and shuffle_commutative_monoid declare
+     * it beside mult's ring, and each of its laws is judged in its own block, its distributivity over the sum its
+     * shuffle_ring names. It associates, has the path ring's one, distributes on both sides and commutes, against the
      * rooted /c/d: on /a/b, on the route form mInstSetTest registers, whose data interleaves at the route, on the
      * relative a/b, whose place is bare and takes the root, and on a variable under a machine, ::m:::a/b, which the root
      * makes rooted data. No side of its laws is a fail or the zero, either of which would hold of itself.

@@ -1299,7 +1299,7 @@ Callisto: the shuffle is every merged timeline that keeps both orders, $\binom{4
 <io/europa>.shuffle(<ganymede/callisto>).-<.count()
 ```
 
-The shuffle is a second product over the same sum, declared on uri as `shuffle_rig`. It commutes and associates, the
+The shuffle is a second product over the same sum, declared on uri as `shuffle_ring`. It commutes and associates, the
 empty path is its one, and it distributes over the sum. Two interleavings that spell one word add, so Io shuffled with
 Io is `io/io` counted twice. The data interleaves at one place: a path at no place takes the other's, and two places
 interleave nothing.

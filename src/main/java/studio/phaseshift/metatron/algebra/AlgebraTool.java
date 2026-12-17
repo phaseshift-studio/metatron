@@ -1408,7 +1408,7 @@ public final class AlgebraTool {
      * The three distributivity laws are about the MULTIPLICATIVE operation distributing over the additive one, so
      * both roles must resolve and the analyzed operation must be the multiplicative one. A block that names the
      * operation its {@code mul} states the sum it distributes over (Marko, 2026-12-11: uri's shuffle is a second
-     * product over the path ring's sum, in {@code shuffle_rig}); an operation no block names so is held to the
+     * product over the path ring's sum, in {@code shuffle_ring}); an operation no block names so is held to the
      * type's. {@code semi_right} is the reducer's law (Thm 19): the right side re-applies the operation.
      */
     private static List<Result> distributive(final Operands operands, final Op op, final Roles roles, final Law law) {

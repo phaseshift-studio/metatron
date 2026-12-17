@@ -1275,7 +1275,7 @@ public final class mInsts {
                         .create(),
                 // THE SHUFFLE PRODUCT (Marko, 2026-12-11): a second product over the path ring's sum, the sum of every
                 // interleaving of the two uris' data at one place (Uri.Helper.shuffle). uri declares it beside mult's
-                // rig, as shuffle_rig and as a commutative monoid (mTypes), and each law of it is judged in those
+                // ring, as shuffle_ring and as a commutative monoid (mTypes), and each law of it is judged in those
                 // blocks. The argument's point is the ring's scalar, as mult's is
                 InstBuilder.build()
                         .tid(SHUFFLE_INST_TID, "interleave the data of the argument uri with the data of the lhs uri, every way at once")

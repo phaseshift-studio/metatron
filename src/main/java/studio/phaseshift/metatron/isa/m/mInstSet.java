@@ -120,7 +120,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI THEORY_FORM_TID = M_ISA_TID.extend("theory_form");
     // THE THEORY FORMS (theory_form::T), the keys of a type's theory block: a theory's own name, or add_/mul_ and a
     // one-op theory's name. A second structure over the same sum is keyed by its operation's family and its theory's
-    // name (Marko, 2026-12-11): uri's shuffle is a second product beside mult, its rig shuffle_rig. Every declaration
+    // name (Marko, 2026-12-11): uri's shuffle is a second product beside mult, its ring shuffle_ring. Every declaration
     // and every reader keys by these, never by a string literal
     public static final fURI RING_FORM = f("ring");
     public static final fURI FIELD_FORM = f("field");
@@ -943,8 +943,8 @@ public class mInstSet extends AbstractInstSet {
      * the only thing that tells two instances of one theory apart (int's {@code add_monoid} and {@code mul_monoid}), so
      * it is stated in the theory's vocabulary, never in what an instruction does on a carrier. A second structure over
      * the same sum is keyed by its operation's family and its theory's name (Marko, 2026-12-11): uri's shuffle product
-     * is a second rig beside mult's, {@code shuffle_rig}, and a commutative monoid, {@code shuffle_commutative_monoid}.
-     * rel's sum is a group, so its shuffle is a second ring, {@code shuffle_ring}.
+     * is a second ring beside mult's, {@code shuffle_ring}, and a commutative monoid, {@code shuffle_commutative_monoid}.
+     * rel's shuffle, over its group sum, is a {@code shuffle_ring} too.
      * Each is judged in its own block ({@code AlgebraTool}), so the first structure's verdicts do not move.
      * {@code free_groupoid} is the machine's frame groupoid, until the category instruction set has a groupoid
      * theory. The union IS the predicate, as it is {@code law::T}'s, and a {@code ?decq} write keyed by anything else

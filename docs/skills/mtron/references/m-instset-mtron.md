@@ -830,7 +830,7 @@ a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
 ### shuffle (the shuffle product)
 
 `u.shuffle(v)` sums every interleaving of the two uris' data, each keeping the order of its own segments. It is a
-second product over the path ring's sum, declared beside `mult`'s rig as `shuffle_rig`: it commutes and associates,
+second product over the path ring's sum, declared beside `mult`'s ring as `shuffle_ring`: it commutes and associates,
 `<>` is its one, and it is bilinear. The concatenation `a/b` is one interleaving of `a` and `b`, and `b/a` the other.
 The data interleaves at one place: a uri at no place (none, or the root alone) takes the other's, the root and the
 branch marker are kept if either has one, and two places (two hosts, two machines, two queries) interleave nothing:

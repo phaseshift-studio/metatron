@@ -275,14 +275,15 @@ public final class mTypes {
         // uri: the PATH RING. PLUS is the sum, a branch of addresses ({a/b,c/d}), MULT is extension (a/b·c/d is
         // a/b/c/d), the empty uri <> is the one, and the zero is {1}noobj, the uri of a hole (Uri.ZERO): it adds nothing
         // to a sum, a sum whose terms cancel answers it, and it absorbs an extension. It cannot be noobj, a zero
-        // address: a rec drops a noobj value (this declaration would lose it) and a noobj operand flows nothing
+        // address: a rec drops a noobj value (this declaration would lose it) and a noobj operand flows nothing. A
+        // RING (Marko, 2026-12-16): the sum is a group, <a/b/c> - <a/b/c> being the hole <noobj>
         declare(URI_TYPE, rec(mutableMap(
-                uri(RIG_FORM), rec(mutableMap(
+                uri(RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(Tokens.ZERO), Uri.ZERO,
                                 uri(Tokens.ONE), uri()),
-                        RIG_THEORY_TID, null),
+                        RING_THEORY_TID, null),
                 uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), Uri.ZERO,
@@ -316,12 +317,12 @@ public final class mTypes {
                 // THE SHUFFLE RING (Marko, 2026-12-11): a second product over the same sum, every interleaving of two
                 // uris' data. It has the path ring's zero and one, commutes and associates, and is keyed by its
                 // family, as a second structure over one sum is, so each of its laws is judged in its own block
-                uri(SHUFFLE_RIG_FORM), rec(mutableMap(
+                uri(SHUFFLE_RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(MUL), auto_from_(SHUFFLE_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(Tokens.ZERO), Uri.ZERO,
                                 uri(Tokens.ONE), uri()),
-                        RIG_THEORY_TID, null),
+                        RING_THEORY_TID, null),
                 uri(SHUFFLE_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(SHUFFLE_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), uri()),
@@ -592,7 +593,7 @@ public final class mTypes {
                                 uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ONE), id_().tryToInst(), uri(MONOID), uri(MUL_MONOID_FORM)),
                         MONOID_ACTION_THEORY_TID, null),
-                // rel's sum is a group (add_group), so the shuffle over it is a ring, where uri's is a rig
+                // rel's sum is a group (add_group), so the shuffle over it is a ring, as uri's is
                 uri(SHUFFLE_RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.maybe()).rng(REL_TID.maybeSome())).tryToInst(),
                                 uri(MUL), auto_from_(SHUFFLE_INST_TID.dom(REL_TID.maybeSome()).rng(REL_TID.maybeSome())).tryToInst(),
