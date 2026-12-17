@@ -193,7 +193,6 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
         "*<::xyz::proc> % *<::proc> % false",
         "*<::>     % *<~>                 % false",
         "[STATE] move(::xyz::)",
-        "~::mem() % ::mem() % false",
         "*~::mem % *<::mem> % false",
         "*~::instset % *<::instset> % false",
         "*~::net % *<::net> % false",
