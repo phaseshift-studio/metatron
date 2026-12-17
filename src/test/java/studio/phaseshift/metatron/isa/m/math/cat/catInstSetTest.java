@@ -1038,10 +1038,10 @@ public class catInstSetTest extends AbstractInstSetTest {
     @CsvSource(
             value = {
                     "int::T.as(object::T)>>theory>>mul_group   % noobj",
-                    "int::T.as(object::T)>>theory>>mul_monoid % /m/theory/monoid_theory::[op=>!*/m/inst/mult?rng=/m/int&dom=/m/int&args=[/m/int],id=>1]",
+                    "int::T.as(object::T)>>theory>>mul_monoid % /m/theory/monoid_theory::[op=>!*/m/inst/mult?rng=/m/int&dom=/m/int,id=>1]",
                     // a theory refines no other: bool's rig and lattice do not make it a monoid, its own instances do
-                    "bool::T.as(object::T)>>theory>>add_monoid  % /m/theory/monoid_theory::[op=>!*/m/inst/plus?rng=/m/bool&dom=/m/bool&args=[/m/bool],id=>false]",
-                    "bool::T.as(object::T)>>theory>>mul_monoid % /m/theory/monoid_theory::[op=>!*/m/inst/mult?rng=/m/bool&dom=/m/bool&args=[/m/bool],id=>true]",
+                    "bool::T.as(object::T)>>theory>>add_monoid  % /m/theory/monoid_theory::[op=>!*/m/inst/plus?rng=/m/bool&dom=/m/bool,id=>false]",
+                    "bool::T.as(object::T)>>theory>>mul_monoid % /m/theory/monoid_theory::[op=>!*/m/inst/mult?rng=/m/bool&dom=/m/bool,id=>true]",
                     "bool::T.as(object::T)>>theory>>add_group   % noobj",
             },
             delimiter = '%')
@@ -1063,8 +1063,8 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "nat::T.as(object::T)>>theory>>add_monoid  % /m/theory/monoid_theory::[op=>!*/m/inst/plus?rng=/m/int&dom=/m/int,id=>0]",
                     // "nat::T.as(object::T)>>theory>>add_group   % noobj",
                     //  "nat::T.as(object::T)>>theory>>ring        % noobj",
-                    "int::T.as(object::T)>>theory>>ring        % /m/theory/ring_theory::[add=>!*/m/inst/plus?rng=/m/int&dom=/m/int&args=[/m/int],mul=>!*/m/inst/mult?rng=/m/int&dom=/m/int&args=[/m/int],zero=>0,one=>1]",
-                    "int::T.as(object::T)>>theory>>add_group   % /m/theory/group_theory::[op=>!*/m/inst/plus?rng=/m/int&dom=/m/int&args=[/m/int],id=>0,inv=>!*/m/inst/neg?rng=/m/int&dom=/m/int]",
+                    "int::T.as(object::T)>>theory>>ring        % /m/theory/ring_theory::[add=>!*/m/inst/plus?rng=/m/int&dom=/m/int,mul=>!*/m/inst/mult?rng=/m/int&dom=/m/int,zero=>0,one=>1]",
+                    "int::T.as(object::T)>>theory>>add_group   % /m/theory/group_theory::[op=>!*/m/inst/plus?rng=/m/int&dom=/m/int,id=>0,inv=>!*/m/inst/neg?rng=/m/int&dom=/m/int]",
             },
             delimiter = '%')
     void testNatVsInt(final String expr, final String expected) {
