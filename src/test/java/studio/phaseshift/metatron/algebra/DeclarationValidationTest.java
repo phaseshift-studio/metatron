@@ -164,6 +164,7 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             "monoid_action           % true",
             // a second structure over one sum is keyed by its operation's family and its theory's name
             "shuffle_rig             % true",
+            "shuffle_ring            % true",
             "shuffle_monoid          % true",
             "shuffle_commutative_monoid % true",
             // a one-op theory's bare name says nothing of the instruction its op binds

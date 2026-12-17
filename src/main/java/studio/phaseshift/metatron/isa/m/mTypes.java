@@ -592,12 +592,13 @@ public final class mTypes {
                                 uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ONE), id_().tryToInst(), uri(MONOID), uri(MUL_MONOID_FORM)),
                         MONOID_ACTION_THEORY_TID, null),
-                uri(SHUFFLE_RIG_FORM), rec(mutableMap(
+                // rel's sum is a group (add_group), so the shuffle over it is a ring, where uri's is a rig
+                uri(SHUFFLE_RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.maybe()).rng(REL_TID.maybeSome())).tryToInst(),
                                 uri(MUL), auto_from_(SHUFFLE_INST_TID.dom(REL_TID.maybeSome()).rng(REL_TID.maybeSome())).tryToInst(),
                                 uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ONE), rel0().one()),
-                        RIG_THEORY_TID, null),
+                        RING_THEORY_TID, null),
                 uri(SHUFFLE_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(SHUFFLE_INST_TID.dom(REL_TID.maybeSome()).rng(REL_TID.maybeSome())).tryToInst(),
                                 uri(ID), rel0().one()),

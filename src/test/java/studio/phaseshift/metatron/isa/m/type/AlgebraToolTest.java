@@ -261,6 +261,11 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "rig_theory::[add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,zero=>0,one=>1].verify(carriers=>[nat::T],samples=>[[0,1,2]]) % true",
         "rig_theory::[add=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,mul=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,zero=>false,one=>false].verify(carriers=>[bool::T],samples=>[[false,true]]) % false",
         "*rec?decq.>>theory/tensor.verify(carriers=>[rec::T],samples=>[[[a=>b],[b=>c]]]) % true",
+        "*rel?decq.>>theory/shuffle_monoid.verify(carriers=>[rel{**}::T],samples=>[[(a=>b),(c=>d)]]) % true",
+        // rel's shuffle_ring: the shuffle associates, has its one and absorbs the zero, but the distributive rules add a
+        // shuffle, a bag of walks, on PLUS's left, and PLUS still adds its argument once per rel there (mTypes,
+        // 2026-12-01): (a=>b).shuffle((c=>d)).plus(x) holds x twice. This row turns true when PLUS takes the bag whole
+        "*rel?decq.>>theory/shuffle_ring.verify(carriers=>[rel{**}::T],samples=>[[(a=>b),(c=>d)]]) % false",
         "*real?decq.>>theory/field.verify(carriers=>[real::T[is(gte(1.0))]],samples=>[[2.0]]) % false",
         "*real?decq.>>theory/field.verify(carriers=>[real::T],samples=>[[0.0,0.5,4.0]]) % true",
         "field_theory::[add=>!*</m/inst/plus?rng=/m/real&dom=/m/real>,mul=>!*</m/inst/mult?rng=/m/real&dom=/m/real>,zero=>0.0,one=>1.0,inv=>!*</m/inst/neg?rng=/m/real&dom=/m/real>].verify(carriers=>[real::T],samples=>[[2.0]]) % false",

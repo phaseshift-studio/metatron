@@ -144,6 +144,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI MONOID_ACTION_FORM = f("monoid_action");
     public static final fURI MONOID_ACTION_FORM_B = f("monoid_action_b");
     public static final fURI SHUFFLE_RIG_FORM = f("shuffle_rig");
+    public static final fURI SHUFFLE_RING_FORM = f("shuffle_ring");
     public static final fURI SHUFFLE_MONOID_FORM = f("shuffle_monoid");
     public static final fURI SHUFFLE_COMMUTATIVE_MONOID_FORM = f("shuffle_commutative_monoid");
 
@@ -943,6 +944,7 @@ public class mInstSet extends AbstractInstSet {
      * it is stated in the theory's vocabulary, never in what an instruction does on a carrier. A second structure over
      * the same sum is keyed by its operation's family and its theory's name (Marko, 2026-12-11): uri's shuffle product
      * is a second rig beside mult's, {@code shuffle_rig}, and a commutative monoid, {@code shuffle_commutative_monoid}.
+     * rel's sum is a group, so its shuffle is a second ring, {@code shuffle_ring}.
      * Each is judged in its own block ({@code AlgebraTool}), so the first structure's verdicts do not move.
      * {@code free_groupoid} is the machine's frame groupoid, until the category instruction set has a groupoid
      * theory. The union IS the predicate, as it is {@code law::T}'s, and a {@code ?decq} write keyed by anything else
@@ -953,7 +955,7 @@ public class mInstSet extends AbstractInstSet {
                              ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
                              MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
                              GRAPH_FORM, TENSOR_FORM, ACTION_FORM, MONOID_ACTION_FORM, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
-                             SHUFFLE_MONOID_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM)
+                             SHUFFLE_RING_FORM, SHUFFLE_MONOID_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM)
                            .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
 
     // THE MONOID ACTION THEORY (2026-12-11; the name the article session chose, Marko delegating) is the action theory
