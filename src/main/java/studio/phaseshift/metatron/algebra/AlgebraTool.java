@@ -997,7 +997,11 @@ public final class AlgebraTool {
     private static Op op(final Type type, final Inst inst) {
         if (null == inst || null == inst.tid() || null == inst.tid().basePath())
             return null;
-        final Op bound = bind(type, inst.tid());
+        final fURI address = inst.tid();
+        final Op named = bind(type, address);
+        // An unbound call with no operands can still be a probe for a binary operation.
+        final Op bound = null == named && !inst.hasf() && inst.args().isEmpty() && address.hasArgs() && address.args().isEmpty()
+                ? bind(type, Inst.Helper.operationTid(address)) : named;
         return null != bound ? bound
                 : new Op(inst.tid(), inst, OP, null, MRec.rec0(), inst.tid().basePath().name(),
                          1 == inst.args().count());

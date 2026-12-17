@@ -164,7 +164,8 @@ public class MInst extends MObj implements Inst {
     }
 
     public static Inst instB(final fURI tid, final Poly args) {
-        final fURI keyed = keyed(tid, args);
+        // An unbound reference can name a declaration without supplying its operands yet.
+        final fURI keyed = null != tid && tid.hasArgs() && (null == args || args.isEmpty()) ? tid : keyed(tid, args);
         return new MInst(Triplet.with(args, null, NoObj.noobj()), keyed, null);
     }
 
