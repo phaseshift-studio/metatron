@@ -2878,6 +2878,13 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(args, reparsed.args());
     }
 
+    @Test
+    void testArgsWithBracketedType() {
+        final List<fURI> args = List.of(f("/m/lst[/m/real,/m/int]"), f("A{2,3}"));
+        final fURI signature = f("/m/inst").args(args);
+        assertEquals(args, f(signature.toString()).args());
+    }
+
     /**
      * A poly argument is a TYPE, not a string: {@code A} stays generic through the component, and the coefficient
      * spelling of a generic ({@code A{*}}) survives beside it.

@@ -1749,7 +1749,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         /**
          * Reads the {@code args} query value back into argument types. Absent (null), empty and {@code []} all
          * answer an empty list, so they are indistinguishable to a caller. The body splits on TOP-LEVEL commas
-         * only: a coefficient ({@code A{2,3}}) or a nested branch keeps its own commas, which is why this does not
+         * only: a coefficient ({@code A{2,3}}), a nested branch, or a type with brackets keeps its own commas. This does not
          * wait on a {@code isa.m} lst parse. An element is read by {@link Singleton#f(String)}, the same string
          * route every other query component takes.
          */
@@ -1763,8 +1763,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             int start = 0;
             for (int i = 0; i < body.length(); i++) {
                 final char ch = body.charAt(i);
-                if ('{' == ch) depth++;
-                else if ('}' == ch) depth = Math.max(0, depth - 1);
+                if ('{' == ch || '[' == ch) depth++;
+                else if ('}' == ch || ']' == ch) depth = Math.max(0, depth - 1);
                 else if (',' == ch && 0 == depth) {
                     args.add(Singleton.f(body.substring(start, i).trim()));
                     start = i + 1;
