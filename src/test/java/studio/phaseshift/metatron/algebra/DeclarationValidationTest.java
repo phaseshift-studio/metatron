@@ -105,6 +105,8 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             "[commutative,pure]  %                     %                                  % true",
             "[not_a_law]         %                     %                                  % false",
             "[pure,'pure']       %                     %                                  % false",
+            // a label's verdict is kept for the boot: a label admitted above does not admit one beside it
+            "[pure,not_a_law]    %                     %                                  % false",
             // law::T's own address claims every law; a lone label is no lst of laws
             "</m/law>            %                     %                                  % true",
             "pure                %                     %                                  % false",

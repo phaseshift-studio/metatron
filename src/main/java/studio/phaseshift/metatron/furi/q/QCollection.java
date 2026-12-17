@@ -1146,6 +1146,16 @@ public final class QCollection {
     public static volatile java.util.function.Function<Rec, Obj> VALIDATE = declaration -> noobj();
 
     /**
+     * THE CLAIMS ADMITTED IN THIS JVM, BY ADDRESS — a TEST VM's memo across its boots (Marko, 2026-12-16: "when testing,
+     * and not for a standard reboot of the VM in production"), installed by the boot when {@code BootLoader.TESTING} and
+     * null otherwise. Each boot publishes the same staged declarations into a fresh store, and testing every one against
+     * {@code decs::T} and {@link #VALIDATE} again was over 40% of a test's boot; a claim equal to one admitted at its
+     * address passed those tests when it landed, as the store's own equal claim did. A production reboot keeps
+     * {@code BootLoader.resetMemos}' rule: a fresh VM answers from no previous boot's memo.
+     */
+    public static volatile Map<fURI, Obj> ADMITTED = null;
+
+    /**
      * THE METRIC RECORDER: every read and write handed to the declaring source through {@link QProc.Layer} lands in a
      * held {@code analyzer::T}, read flat at the space's {@code ?analq}:
      * <pre>
@@ -1576,14 +1586,19 @@ public final class QCollection {
                             && declarations.read(address).isNoObj()
                             && !address.basePath().equals(named.asType().vid().basePath())
                             && obj.equals(Machine.read(vidBig))) return obj;
-                    // a declaration is about an obj: only a decs::T is stored (noobj, the override, clears it)
-                    if (!obj.isNoObj() && !obj.test(DECS_TYPE))
-                        return fail(MTronException.of("%s is not a decs::T declaration", obj));
-                    // ... and a new claim is stored only when it is sound: a law outside law::T, or an equation that
-                    // cannot
-                    // run both ways, is refused (a claim the store holds was admitted when it landed)
-                    final Obj refused = obj.isNoObj() ? noobj() : VALIDATE.apply(obj.asRec());
-                    if (refused.isFail()) return refused;
+                    // a claim a test VM admitted at this address in an earlier boot passed the tests below then
+                    final Map<fURI, Obj> admitted = ADMITTED;
+                    if (null == admitted || obj.isNoObj() || !obj.equals(admitted.get(address))) {
+                        // a declaration is about an obj: only a decs::T is stored (noobj, the override, clears it)
+                        if (!obj.isNoObj() && !obj.test(DECS_TYPE))
+                            return fail(MTronException.of("%s is not a decs::T declaration", obj));
+                        // ... and a new claim is stored only when it is sound: a law outside law::T, or an equation that
+                        // cannot
+                        // run both ways, is refused (a claim the store holds was admitted when it landed)
+                        final Obj refused = obj.isNoObj() ? noobj() : VALIDATE.apply(obj.asRec());
+                        if (refused.isFail()) return refused;
+                        if (null != admitted && !obj.isNoObj()) admitted.put(address, obj);
+                    }
                     declarations.write(address, obj);
                     EVICT.accept(address, obj);
                     return obj;

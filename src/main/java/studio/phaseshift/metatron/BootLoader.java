@@ -165,6 +165,11 @@ public class BootLoader implements Rec, Feature.SelfClone {
      *   <li>{@code QCollection.LAZY_PUBLISH} — the reader hook, reinstalled by {@link PendingWrites#install()}.</li>
      * </ul>
      *
+     * <p><b>A test VM keeps one memo across its boots</b> (Marko, 2026-12-16): {@code QCollection.ADMITTED}, the
+     * {@code ?decq} claims its boots admitted, so a boot that publishes an equal claim at the same address skips the
+     * tests it passed (over 40% of a test's boot). It is installed only when {@link #TESTING}, so a production reboot is
+     * still a fresh world, and {@link #resetCaches()} drops it with the source data.
+     *
      * <p><b>It does NOT touch the staged-write log or the build-time indices.</b> Those are written once, at CLASS
      * INITIALIZATION ({@code InstBuilder.create()}/{@code TypeBuilder.create()} compose them into
      * {@link PendingWrites}, {@code InstBuilder.DECLARED_FORMS}, {@code TypeBuilder.INSTS}), and a later boot never
@@ -189,6 +194,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
      */
     public static void resetCaches() {
         resetMemos();
+        QCollection.ADMITTED = null;
         PendingWrites.reset();
         InstBuilder.reset();
         TypeBuilder.reset();
@@ -436,9 +442,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
     private static void printHelp() {
         final String help = """
                 Usage: metatron [OPTIONS]
-                
+
                 A distributed data-oriented computing language and virtual machine.
-                
+
                 Options:
                   -b, --boot <file>       Boot configuration file (env: $METATRON_BOOT)
                   -w, --ws <uri>          Boot, then point the console's lines at a running metatron (prefix //0)
@@ -451,16 +457,16 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   -q, --quiet             Suppress diagnostic output (for piping)
                   -v, --version           Print version and exit
                   -h, --help              Show this help message
-                
+
                   A bare positional argument is treated as an -e expression.
-                
+
                 Examples:
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
                   metatron -f bomb.mtron
                   metatron -b boot/boot.mtron
                   METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
-                
+
                 """;
         System.out.print(help);
     }
@@ -667,10 +673,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::compiler/process/typer
             ROOT_MACHINE.processor().at(uri(TRACER), tracer, MUTABLE);
             Machine.write(f("/sys/tmp"), str("""
-                                                     
+
                                                      use /sys/tmp as a temporary location for objs.
                                                      note that /sys/tmp can be automatically garbage collected at any time.
-                                                     
+
                                                      """));
             Machine.write(
                     f("/sys/emoji"),
@@ -714,6 +720,8 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // algebras, Law.Helper's derivations) must not carry a previous boot's answers.
             resetMemos();
             PendingWrites.install();
+            if (TESTING && null == QCollection.ADMITTED)
+                QCollection.ADMITTED = new java.util.concurrent.ConcurrentHashMap<>();
             // InstSet.mount is the ONE door: an ISA is registered for address AND referred into the machine's own
             // instset. Hand-registering these three with addSpace alone is why `instset()` could not answer for
             // /m — the base language — while it answered for every ISA imported later through `import`.

@@ -25,6 +25,8 @@ import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -38,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -50,6 +53,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MOD_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gte_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
@@ -149,6 +153,37 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
 
     private static Set<Obj> instances(final fURI type) {
         return TheoryHelper.instances(T(type)).jvm().keySet();
+    }
+
+    /**
+     * A TEST VM REMEMBERS THE CLAIMS ITS BOOTS ADMITTED (Marko, 2026-12-16), and a production one, whose memo is null, does
+     * not: a claim equal to one admitted at its address lands without the tests it passed. Under a validator that refuses
+     * every claim, the remembered claim lands again once the store forgot it, while an unequal claim is refused, as the
+     * remembered one is where nothing is remembered.
+     */
+    @Test
+    public void aTestVmRemembersTheClaimsItsBootsAdmitted() {
+        final fURI ledger = f("/ledgerwick/ledger").addQ(DECQ);
+        final Obj claim = rec(mutableMap(uri(OBJ), str("ledgerwick")), DECS_TID, null);
+        final Map<fURI, Obj> admitted = QCollection.ADMITTED;
+        final Function<Rec, Obj> validate = QCollection.VALIDATE;
+        assertNotNull(admitted, "a test VM remembers the claims its boots admit");
+        try {
+            assertFalse(Machine.write(ledger, claim).isFail(), "the claim is admitted");
+            Machine.write(ledger, noobj());
+            QCollection.VALIDATE = declaration -> fail(MTronException.of("this validator refuses every claim"));
+            assertFalse(Machine.write(ledger, claim).isFail(), "the remembered claim lands without the tests it passed");
+            assertEquals(claim, Machine.read(ledger), "and the store holds it");
+            Machine.write(ledger, noobj());
+            assertTrue(Machine.write(ledger, rec(mutableMap(uri(OBJ), str("quillon")), DECS_TID, null)).isFail(),
+                    "an unequal claim is tested");
+            QCollection.ADMITTED = null;
+            assertTrue(Machine.write(ledger, claim).isFail(), "where nothing is remembered, every claim is tested");
+        } finally {
+            QCollection.VALIDATE = validate;
+            QCollection.ADMITTED = admitted;
+            Machine.write(ledger, noobj());
+        }
     }
 
     @Test

@@ -520,6 +520,7 @@ public enum Law {
                 EVICTED.clear();
                 CLAIMED.clear();
             }
+            ADMITS.clear();
         }
 
         /**
@@ -817,7 +818,7 @@ public enum Law {
                 if (!laws.isLst())
                     return fail(MTronException.of("the laws a declaration claims are a lst of law::T, not %s", laws));
                 for (final Obj law : laws.lstValue())
-                    if (!law.test(LAW_TYPE))
+                    if (!admits(LAW_TYPE, law))
                         return fail(MTronException.of("%s is no law::T, the union of the declared labels", law));
             }
             final Obj theories = declaration.atDirect(uri(THEORY));
@@ -825,7 +826,7 @@ public enum Law {
                 if (!theories.isRec())
                     return fail(MTronException.of("the theories a declaration models are a rec keyed by theory_form::T, not %s", theories));
                 for (final Obj form : theories.asRec().jvm().keySet())
-                    if (!form.test(THEORY_FORM_TYPE))
+                    if (!admits(THEORY_FORM_TYPE, form))
                         return fail(MTronException.of("%s is no theory_form::T, the union of the theory forms", form));
             }
             final Obj derivation = declaration.atDirect(uri(DERIVATION));
@@ -847,6 +848,24 @@ public enum Law {
                 return fail(MTronException.of("a derivation declares one generic as two types: %s", derivation));
             return lhsNames.equals(rhsNames) ? noobj() :
                     fail(MTronException.of("a derivation's sides declare the same names, so it runs both ways: %s against %s", lhsNames, rhsNames));
+        }
+
+        /**
+         * THE LABELS' VERDICTS, BY BOOT: {@code law::T} and {@code theory_form::T} are closed unions (ruling 2026-10-21),
+         * so a label tests the same way all boot, and a boot's declarations asked some forty labels about two thousand
+         * times. Cleared by {@link #reset()}, with the boot's other memos.
+         */
+        private static final Map<List<Object>, Boolean> ADMITS = new ConcurrentHashMap<>();
+
+        private static boolean admits(final Type union, final Obj label) {
+            final List<Object> key = List.of(union.vid(), label);
+            Boolean admits = ADMITS.get(key);
+            if (null == admits) {
+                // never computeIfAbsent: a test runs mtron, which can publish a declaration and ask this again
+                admits = label.test(union);
+                ADMITS.put(key, admits);
+            }
+            return admits;
         }
 
         /**
