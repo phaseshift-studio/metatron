@@ -339,7 +339,12 @@ derivations that hold at any carrier. At the owner, the lane is compiled there, 
 take the fold natively (C's `native_count`). Pinned by the B and C rows of `AbstractDistributedComputingTest`.
 `B` over a PLACED DATA SET (`::compiler/structure/partitioner` and `::compiler/structure/assigner`): a rooted read of an address a function route places
 (`route=>[/data/g=>hash(<//{0,1}/data/g>)]`, the same route mounted at every place, a prefix mapper) is the sum of the parts its places hold,
-so `*/data/g * */data/g.sum()` plans as an addressed seed does, one lane per place the route names. A lane reads its
+so `*/data/g * */data/g.sum()` plans as an addressed seed does, one lane per place the route names. The route runs on
+the access (Marko, 2026-12-17): a key is kept where the route answers for its entry (`/data/g/marko`), and the set's
+parts are where it answers for the set's every entry (`/data/g/+`), as `hash()` answers a pattern with every place, so
+`hash(<//{0,1}>) * /data/g` places and plans as `hash(<//{0,1}/data/g>)` does. Any code that answers a uri is a route
+(`code?uri<=uri()`), and answers every place for `/data/g/+`; a planner runs only a pure one, and a read through any
+other is planned whole. A lane reads its
 part marked placed, `*</data/g?hop=0>`, so the place serves it from its own store: an unmarked read there is the whole
 routed data set again, and each walk would count once per place. An argument that reads it binds to `pure_from` of
 its parts, so the run floats. A key branch (`/data/g/{marko,josh}`) is split before it is placed, each key at its own

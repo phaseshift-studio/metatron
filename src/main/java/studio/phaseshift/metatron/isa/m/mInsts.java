@@ -4022,7 +4022,7 @@ public final class mInsts {
                                 InstBuilder.build()
                                         .tid(HASH_INST_TID, "the place among the argument places the lhs hashes to")
                                         .dom(ALL, "the obj to place")
-                                        .rng(URI_TID, "one of the argument places")
+                                        .rng(URI_TID, "one of the argument places, or every one for a pattern")
                                         .argLst(
                                                 T(ALL),
                                                 "the places: a sum of addresses (<//{0,1}>), each weighing one, or a lst of places weighted by their counts ([{2}<//a>,<//b>], //a twice //b's share); a term may be a new prefix at its place (<//{0,1}/data/+>), scored by its place alone")
@@ -4032,6 +4032,8 @@ public final class mInsts {
                                                 "metatron.hash(<//{0,1}>)         [-- //0 or //1: the same on every call and on every machine --]")
                                         .example(
                                                 "marko.hash([{2}<//0>,<//1>])     [-- //0 for two of every three objs: a weight is a place's share --]")
+                                        .example(
+                                                "</data/g/+>.hash(<//{0,1}>)      [-- <//{0,1}>: a pattern names every key, so it is at every place --]")
                                         .body((lhs, inst) -> {
                                             // A PLACE AND ITS WEIGHT: a sum's terms weigh one, and a lst's entries
                                             // weigh their counts, the
@@ -4042,6 +4044,13 @@ public final class mInsts {
                                             if (places.stream().anyMatch(place -> place.getValue() < 1L))
                                                 throw MTronException.of(
                                                         "hash weighs each place by a count of at least one: %s", arg);
+                                            // A PATTERN NAMES EVERY KEY BELOW ITS PREFIX (Marko, 2026-12-17), so it
+                                            // is at every place, their sum: a route run on a data set's every entry
+                                            // (/data/g/+) answers each place that holds a part of the set
+                                            if (lhs.isUri() && fURI.isPattern(lhs.uriValue().name()))
+                                                return arg.isUri()
+                                                        ? uri(arg.uriValue())
+                                                        : uri(fURI.Helper.sum(places.stream().map(Map.Entry::getKey)));
                                             // A URI IS PLACED BY ITS NAME (Marko, 2026-11-30), its last segment, so a
                                             // key lands at one
                                             // place in every data set a route places by it (/data/g/marko and

@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Hop;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
@@ -1604,11 +1605,13 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * the parts, each served from its place's own store. A place-qualified read is that place's part wherever the place
      * is, the network marking an access a function route places before it ships it (a write too), so *<//{1,2}/r/g> is the sum of
      * the parts and *</r/g> answers it too. A peer sent an access without the mark routes it again; the peers name no //1 or
-     * //2, so here a lost mark is a refusal, never a loop.
+     * //2, so here a lost mark is a refusal, never a loop. A ROUTE RUNS ON THE ACCESS (Marko, 2026-12-17), so the route
+     * spelled hash(<//{1,2}>) * /r/g, the places times the set's path, keeps the same parts: the set, run on its every
+     * entry, is at every place, where its text once named only /r/g, this machine's, and the whole was written here.
      */
-    @Test
-    void test_X_a_routed_space_keeps_each_part_at_its_place() {
-        final String route = "hash(<//{1,2}/r/g>)";
+    @ParameterizedTest
+    @ValueSource(strings = {"hash(<//{1,2}/r/g>)", "hash(<//{1,2}>) * /r/g"})
+    void test_X_a_routed_space_keeps_each_part_at_its_place(final String route) {
         final List<String> keys = List.of("marko", "josh", "peter", "vadas", "lop", "ripple");
         named(NUMBERS, () -> {
             // ONE SPACE AT EVERY PLACE: constructed here in Java (this machine's compiler takes no source), and sent to each

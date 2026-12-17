@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -254,17 +255,20 @@ public interface Assigner extends Component, Compiler.Stage<Rec> {
         }
 
         /**
-         * Inspect only literal copies and hash routes whose key-to-place calculation is known.
+         * WHETHER A PLANNER MAY RUN A ROUTE (Marko, 2026-12-17: a route runs on the access it places): a route to places
+         * answers itself, and a call that is pure ({@link Call#isPure()}) answers a planner as it answers the access. Any
+         * other call may answer otherwise when it runs, so only the access runs it.
+         */
+        public static boolean pure(final Obj route) {
+            return route.isUri() || route.isCall() && route.<Call>as().isPure();
+        }
+
+        /**
+         * The parts of a routed read, where a route a planner may run ({@link #pure}) sends it. A read through any other
+         * route is planned whole.
          */
         public static List<fURI> routedParts(final fURI address, final Obj route) {
-            if (route.isUri())
-                return Space.Helper.places(address);
-            final Obj places = hashPlaces(route);
-            if (places.isNoObj())
-                return List.of();
-            final List<Map.Entry<fURI, Long>> weighted = Space.Helper.weighted(places);
-            return weighted.isEmpty() || weighted.stream().anyMatch(place -> place.getValue() < 1L)
-                    ? List.of() : Space.Helper.places(address);
+            return pure(route) ? Space.Helper.places(address) : List.of();
         }
 
         /**

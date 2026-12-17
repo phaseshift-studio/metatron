@@ -97,7 +97,9 @@ public final class AddressReferencer extends Component.Base implements Reference
                 final fURI source = logicalArm(logical, address, arm);
                 if (source == null || source.firstTag() == null || source.hasPattern() || source.hasTemplates()) continue;
                 final fURI path = Space.Helper.readArmPath(arm);
-                final List<fURI> targets = owner.hasHost() || path.hasHost() ? List.of() : Space.Helper.places(path);
+                // only a route a planner may run places the arm here (Assigner.Helper.pure): any other is run by the read
+                final List<fURI> targets = owner.hasHost() || path.hasHost() || !Assigner.Helper.pure(Space.Helper.placement(path))
+                        ? List.of() : Space.Helper.places(path);
                 for (final fURI target : targets.isEmpty() ? List.of(path) : targets) {
                     final fURI at = Machine.Helper.align(Machine.current(), target);
                     references.add(rec(SOURCE, uri(source), PLACE, uri(at.hasHost() ? at.origin() : owner),

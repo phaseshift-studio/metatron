@@ -32,6 +32,8 @@ import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -68,7 +70,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
         CommonUtil.sleepThread(500);
         Machine.current().network().registerPrefix(f("me"), f("ws://localhost:" + port));
         Machine.current().network().registerPrefix(f("notme"), f("ws://localhost:" + generatePort()));
-        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me/r/g>),/r/h=>hash(<//{me,notme}/r/h>),/r/w/+=>hash(<//me/r/w/+>),/r/n=>hash(<//me/r/m>),/r/a=><//{me,notme}/r/a>,/r/b=><//me/r/b>,/r/z=>hash(<//me>)]]@::mem/space/r");
+        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me/r/g>),/r/h=>hash(<//{me,notme}/r/h>),/r/w/+=>hash(<//me/r/w/+>),/r/n=>hash(<//me/r/m>),/r/a=><//{me,notme}/r/a>,/r/b=><//me/r/b>,/r/z=>hash(<//me>),/r/c=>hash(<//{me,notme}>) * /r/c]]@::mem/space/r");
         Machine.evaluate("memspace::[pattern=>g:#,route=>[g:+=>hash(<//me>)]]@::mem/space/g");
     }
 
@@ -158,6 +160,47 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testARouteOverAnUnservedPlaceRefusesItsKeys(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * A ROUTE RUNS ON THE ACCESS (Marko, 2026-12-17: {@code route.at(incomingURI).apply() => routedUri}): /r/c =>
+     * hash(<//{me,notme}>) * /r/c places as /r/h => hash(<//{me,notme}/r/h>) does, a key at the place it answers for the
+     * key's entry, and the set, run on its every entry (/r/c/+), at every place. So a write of the set is split by its
+     * keys, a key placed at notme refused there while me keeps its own share, and a read of the set reaches every part,
+     * notme refusing it. A write at an entry's branch (/r/h/lop/) is placed by the entry's key, with the entry, where its
+     * trailing / once named no key. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.to(</r/c/lop>).map(*/r/c/lop)                                   % 5",
+            "5.to(</r/c/lop>).map(*</r/c/lop?hop=0>)                           % 5",
+            "5.to(</r/c/lop>).map(*//me/r/c)                                   % [lop=>5]",
+            "5.to(</r/c/peter>)                                                % <ERROR>",
+            "5.to(</r/c/lop>).map(*/r/c)                                       % <ERROR>",
+            "[lop=>1,kuppitz=>2].to(</r/c/>).map(*//me/r/c)                    % [lop=>1,kuppitz=>2]",
+            "[lop=>1,peter=>2].to(</r/c/>)                                     % <ERROR>",
+            "[lop=>1,peter=>2].to(</r/c/>).catch(0).map(*//me/r/c)             % [lop=>1]",
+            "[lop=>1,kuppitz=>2].to(</r/c>)                                    % <ERROR>",
+            "[age=>29].to(</r/h/lop/>).map(*/r/h/lop/age)                      % 29",
+            "[age=>29].to(</r/c/lop/>).map(*//me/r/c/lop)                      % [age=>29]",
+    }, delimiter = '%')
+    void testARouteRunsOnTheAccess(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * BOTH SPELLINGS OF A HASH ROUTE PLACE ALIKE: hash(<//{me,notme}>) * /r/c answers, for the set, its branch, a pattern
+     * below it, a key, a field and a key's branch, the places hash(<//{me,notme}/r/h>) answers, each at its own prefix,
+     * and the set's are every place, in the route's order.
+     */
+    @Test
+    void testBothSpellingsOfAHashRoutePlaceAlike() {
+        final Space space = (Space) Machine.read(f("::mem/space/r"));
+        assertEquals(List.of("//me/r/c?hop=0", "//notme/r/c?hop=0"),
+                Space.Helper.places(space.routes(), f("/r/c"), true).stream().map(Object::toString).toList());
+        for (final String below : List.of("", "/", "/+", "/#", "/+/age", "/lop", "/peter", "/lop/age", "/lop/"))
+            assertEquals(Space.Helper.places(space.routes(), f("/r/h" + below), true).stream().map(target -> target.toString().replace("/r/h", "/r/c")).toList(),
+                    Space.Helper.places(space.routes(), f("/r/c" + below), true).stream().map(Object::toString).toList(), below);
     }
 
     /**

@@ -450,13 +450,14 @@ public interface Space extends Addressable, Rec, Closeable {
         /**
          * WHERE A ROUTE SENDS AN ACCESS (Marko, 2026-11-28; a prefix mapper, 2026-12-02): a route maps prefix/postfix =>
          * new_prefix/postfix, the same route mounted at every place, and its value names the new prefixes, a term at each
-         * place ({@link #mapped}). A ROUTE TO PLACES ({@link #copies}, {@code /data/a=><//{0,1}/data/a>}) keeps the whole
-         * data set at every term. A ROUTE THAT IS A CALL ({@code /data/+=>hash(<//{0,1}/data/+>)}) places each KEYED
-         * address, below the prefix, at the term the call answers for its entry (the address one segment below the
-         * prefix, so an entry and the fields under it are placed together); the prefix itself and a pattern below it are
-         * read at every term the call names in its first argument (a uri sum's terms, a lst's entries), one part each. A
-         * target is marked PLACED ({@code ?hop=0}) so its place serves it from its own store. No target: no route covers
-         * the address, or the address is already placed.
+         * place ({@link #mapped}). THE VALUE RUNS ON THE ACCESS ({@link #routed}, Marko, 2026-12-17), as every obj is a
+         * function. A ROUTE TO PLACES ({@link #copies}, {@code /data/a=><//{0,1}/data/a>}) answers itself, and keeps the
+         * whole data set at every term. A ROUTE THAT IS A CALL ({@code /data/g=>hash(<//{0,1}/data/g>)}, or
+         * {@code /data/g=>hash(<//{0,1}>) * /data/g}) places each KEYED address, below the prefix, at the term it answers
+         * for the address's entry (the address one segment below the prefix, so an entry and the fields under it are placed
+         * together), and the prefix itself, or a pattern below it, at every term it answers for the prefix's every entry
+         * ({@code /data/g/+}), read one part each. A target is marked PLACED ({@code ?hop=0}) so its place serves it from
+         * its own store. No target: no route covers the address, or the address is already placed.
          * <p>
          * Copies are written all and read one: a write reaches every term, and a read is served by one, this machine's
          * own copy when it is a place, read from its own store and never through the door, else the first, as the sum
@@ -470,21 +471,31 @@ public interface Space extends Addressable, Rec, Closeable {
             return placing(routes, vid)
                     .map(route -> {
                         final fURI key = route.getKey().uriValue();
-                        final int depth = key.segmentLength();
-                        final fURI entry = vid.qLess().head(depth + 1);
-                        final Obj value = route.getValue();
-                        final boolean copied = copies(value);
-                        final Obj named = copied ? value : (value.isInst() ? value.<Inst>as() : value.asCode().jvm().getLast()).arg(0);
-                        final Stream<fURI> prefixes = !copied && vid.segmentLength() > depth && !entry.hasPattern()
-                                ? Stream.of(value.apply(uri(fURI.Helper.literalTagPath(entry, false))).uriValue())
-                                : named.isLst() ? named.asLst().lstValue().stream().map(Obj::uriValue)
-                                : named.uriValue().hasBranches() ? named.uriValue().branches() : Stream.of(named.uriValue());
-                        final List<fURI> targets = prefixes.distinct().map(prefix -> mapped(key, prefix, vid).q(Tokens.HOP, 0))
+                        final boolean copied = copies(route.getValue());
+                        final List<fURI> targets = routed(route, vid).map(prefix -> mapped(key, prefix, vid).q(Tokens.HOP, 0))
                                 .map(target -> copied && Network.Helper.reachesSelf(Machine.Helper.align(Machine.current(), target).origin()) ? target.localize() : target)
                                 .toList();
                         return !copied || write ? targets : List.of(targets.stream().filter(target -> !target.hasHost()).findFirst().orElse(targets.getFirst()));
                     })
                     .orElse(List.of());
+        }
+
+        /**
+         * THE PREFIXES A ROUTE ANSWERS FOR AN ACCESS (Marko, 2026-12-17: {@code route.at(incomingURI).apply() =>
+         * routedUri}): its value run on the entry the access is placed by, the address one segment below the route's
+         * prefix, its own key whatever is written below it ({@code /data/g/marko/} is marko's), or, for the prefix itself,
+         * its every entry ({@code /data/g/+}), which a call answers with every place a key below the prefix is kept at, as
+         * hash() answers a pattern. A route answers a uri, any code that does ({@code code?uri<=uri()}), and each of its
+         * terms is a new prefix.
+         */
+        private static Stream<fURI> routed(final Map.Entry<Uri, Obj> route, final fURI vid) {
+            final int depth = route.getKey().uriValue().segmentLength();
+            final fURI entry = vid.segmentLength() > depth ? vid.qLess().head(depth + 1).asNode() : vid.qLess().extend("+");
+            final Obj prefixes = route.getValue().apply(uri(fURI.Helper.literalTagPath(entry, false)));
+            if (!prefixes.isUri())
+                throw MTronException.of("the route %s => %s answers %s for %s, where a route answers the address of its places",
+                        route.getKey(), route.getValue(), prefixes, entry);
+            return prefixes.uriValue().branches().distinct();
         }
 
         /**
@@ -517,16 +528,18 @@ public interface Space extends Addressable, Rec, Closeable {
             // place is written a part of it
             final List<fURI> keys = members.stream().map(member -> placedKey(member.asRel().first(), vid)).toList();
             final Map<fURI, List<Obj>> placed = new LinkedHashMap<>();
+            targets.forEach(target -> placed.put(target.qLess(), new ArrayList<>()));
             for (int i = 0; i < members.size(); i++) {
                 final fURI key = keys.get(i);
                 placed.computeIfAbsent(places(routes, vid.extend(key), true).getFirst().qLess().retract(key.segmentLength()),
                         at -> new ArrayList<>()).add(members.get(i));
             }
-            // ... and a merge leaves a place it writes no key to as it is
-            targets.forEach(target -> {
-                final List<Obj> share = placed.getOrDefault(target.qLess(), List.of());
+            // ... THE MEMBERS ARE WRITTEN IN GROUPS (Marko, 2026-12-17), each place its members in one write, at the place
+            // the route answers for their keys, and a merge leaves a place it writes no key to as it is
+            final Map<String, String> q = targets.getFirst().qMap();
+            placed.forEach((at, share) -> {
                 if (!merges || !share.isEmpty())
-                    shares.put(written.apply(target), share.isEmpty() ? noobj() : obj.isRec() ? rec(share.stream().map(Obj::asRel)) : objs(share));
+                    shares.put(written.apply(at.q(q)), share.isEmpty() ? noobj() : obj.isRec() ? rec(share.stream().map(Obj::asRel)) : objs(share));
             });
             return shares;
         }

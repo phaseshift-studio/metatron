@@ -137,9 +137,8 @@ public final class RouteAssigner extends Component.Base implements Assigner {
     }
 
     private static fURI writeTarget(final fURI logical) {
-        final Obj route = Space.Helper.placement(logical);
-        // A known hash yields its placed target. An opaque route is evaluated by the write.
-        if (!route.isUri() && Assigner.Helper.hashPlaces(route).isNoObj())
+        // A route a planner may run yields its placed target, as the write would. Any other route is run by the write.
+        if (!Assigner.Helper.pure(Space.Helper.placement(logical)))
             return logical;
         final List<fURI> targets = Space.Helper.places(logical, true);
         return targets.isEmpty() ? logical : fURI.Helper.sum(targets.stream());

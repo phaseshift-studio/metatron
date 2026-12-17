@@ -33,7 +33,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * HASH, THE PLACEMENT FUNCTION (Marko, 2026-11-28): rendezvous hashing over a sum of places, law_shard's default
  * partition function and a space route's placement. A write placed by it and a read that looks for it agree only if it
  * answers one place per obj, always among its places, the same on every call and on every machine, whatever the obj's
- * mass, spread evenly, and moved only where a place is added or removed. The pinned places were computed by an
+ * mass, spread evenly, and moved only where a place is added or removed; a pattern, every key below its prefix, answers
+ * every place (Marko, 2026-12-17). The pinned places were computed by an
  * independent murmur3_x64_128 (seed 0, checked against the published test vector) under the weighted rendezvous score
  * w / -ln(u), every weight one, so they pin the algorithm, not only this implementation's answers.
  */
@@ -69,6 +70,14 @@ public class HashInstTest extends AbstractMetatronTest {
             // the same obj answers the same place on every call, whatever its type
             "\"marko\".hash(<//{0,1,2}>).eq(\"marko\".hash(<//{0,1,2}>))   % true",
             "[a=>1].hash(<//{0,1,2}>).eq([a=>1].hash(<//{0,1,2}>))         % true",
+            // a pattern names every key below its prefix (Marko, 2026-12-17), so it is at every place, their sum: a route
+            // run on a data set's every entry answers its parts. A name places, so a pattern above the name moves nothing
+            "</data/g/+>.hash(<//{0,1}>)                                  % <//{0,1}>",
+            "</data/g/#>.hash(<//{0,1,2}/data/g>)                         % <//{0,1,2}/data/g>",
+            "</data/g/+>.hash([{2}<//0>,<//1>])                           % <//{0,1}>",
+            "</data/g/+>.hash(<//0>)                                      % <//0>",
+            "</data/g/+>.hash(<//{0,1}>).mult(</data/g>)                  % <//{0,1}/data/g>",
+            "</data/+/marko>.hash(<//{0,1,2}>)                            % <//2>",
     }, delimiter = '%')
     void testAnObjIsPlacedByItsHash(final String code, final String expected) {
         checkCodeParseApply(LOG, code.trim(), expected.trim());

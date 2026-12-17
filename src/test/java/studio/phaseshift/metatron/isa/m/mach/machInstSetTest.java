@@ -156,7 +156,9 @@ public class machInstSetTest extends AbstractInstSetTest {
                 /placement/right=>hash(<//{0,1}/placement/right>),
                 /placement/weighted=>hash([{2}<//0/placement/weighted>,<//1/placement/weighted>]),
                 /placement/duplicate=>hash([<//0/placement/first>,<//0/placement/second>,<//1/placement/third>]),
-                /placement/copy=><//{0,1}/placement/copy>
+                /placement/copy=><//{0,1}/placement/copy>,
+                /placement/composed=>hash(<//{0,1}>) * /placement/composed,
+                /placement/impure=>hash(<//{0,1}/placement/impure>).to(</placement/log>)
             ]]@::mem/space/placement
             """, "memspace::[pattern=><structscheme:#>]@::mem/space/structscheme"})
     @ParameterizedTest
@@ -175,6 +177,13 @@ public class machInstSetTest extends AbstractInstSetTest {
             "(*::compiler/structure).owners(</g/{b,c}>) % [<~>=></g/{b,c}>]",
             "(*::compiler/structure).owners(<ws://undialed.invalid:9777/g/{b,c}>) % [<ws://undialed.invalid:9777>=></g/{b,c}>]",
             "(*::compiler/structure).owners(</placement/left>) % [//0=></placement/left?hop=0>,//1=></placement/left?hop=0>]",
+            // a pure route is run for its parts as the read runs it (Marko, 2026-12-17), and co-placed only by a bare
+            // hash's places; a route that writes is run by the read alone, so it is planned whole and writes nothing here
+            "~::compiler/structure/assigner/placement(</placement/composed>)>>parts.merge().count() % 2",
+            "(*::compiler/structure).owners(</placement/composed>) % [//0=></placement/composed?hop=0>,//1=></placement/composed?hop=0>]",
+            "~::compiler/structure/assigner/same_placement(</placement/left>,</placement/composed>) % false",
+            "~::compiler/structure/assigner/placement(</placement/impure>)>>parts.merge().count() % 0",
+            "~::compiler/structure/assigner/placement(</placement/impure>).map(*/placement/log) % noobj",
     }, delimiter = '%')
     void testStructureCompilerRoutesAndReferences(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
