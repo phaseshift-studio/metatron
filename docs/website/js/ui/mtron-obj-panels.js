@@ -1667,16 +1667,51 @@ const { from_, move_ } = StartLess;
            network (//0::net) names its peers in its own prefix table, so there a name opens by the
            endpoint that table gives it (ws://localhost:8555::net); an origin names itself anywhere. A
            name the table does not hold opens nothing, never a machine this one happens to call by it. */
-        const open = (api && typeof api.open === "function") ? (name) => {
+        const networkVidOf = (name) => {
             let at = f(name);
             if (network.host()) {
                 const endpoint = endpointOf(name, prefixes);
-                if (!endpoint) return;
+                if (!endpoint) return null;
                 at = f(endpoint).origin();
             }
-            api.open({tid: "/m/mach/component/network", vid: at.mult(f("::net")).toString(),
-                raw: "", shortTid: "network", view: "topology"});
+            return at.mult(f("::net")).toString();
+        };
+        const open = (api && typeof api.open === "function") ? (name) => {
+            const vid = networkVidOf(name);
+            if (!vid) return;
+            api.open({tid: "/m/mach/component/network", vid, raw: "", shortTid: "network", view: "topology"});
         } : null;
+        /* A DASHED (heard-only) NODE IS CHECKED BEFORE ITS CARD OPENS: the panel reads its
+           network's topology first, as the card would. a read failure (or a network with no
+           topology) becomes the page's temporary message instead of an erroring empty card; a
+           network that actually reads still opens its topology view. */
+        async function explainHeard(name) {
+            const vid = networkVidOf(name);
+            if (!vid) {
+                toast("no endpoint names " + name);
+                return;
+            }
+            const target = f(vid);
+            const frame = (api && api.currentFrame) ? api.currentFrame() : null;
+            const hereTarget = target.machine()[0] === "~";
+            const at = target.extend("topology");
+            try {
+                const value = await (hereTarget && frame ? move_(f(frame)).from_(at) : from_(at)).apply(api);
+                if (value && value.isFail && value.isFail()) {
+                    toast(write(value));
+                    return;
+                }
+                const targetGraph = topologyGraph(value);
+                if (targetGraph && targetGraph.nodes.length) {
+                    if (open) open(name);
+                    else toast("no topology at " + at);
+                    return;
+                }
+                toast("no topology at " + at);
+            } catch (problem) {
+                toast(String(problem && problem.message ? problem.message : problem));
+            }
+        }
         /* a read where the console stands: from here, it moves to the console's frame, as the panel's reads do */
         const read = (at) => {
             const frame = (api && api.currentFrame) ? api.currentFrame() : null;
@@ -1891,7 +1926,7 @@ const { from_, move_ } = StartLess;
                 const note = hostPortOf(endpointOf(n.name, table));
                 if (note) notes[n.name] = note;
             });
-            stage.appendChild(topologyElement(topologyLayout(graph, labels, notes), open, prefixes));
+            stage.appendChild(topologyElement(topologyLayout(graph, labels, notes), open, prefixes, explainHeard));
         }
 
         if (here) {

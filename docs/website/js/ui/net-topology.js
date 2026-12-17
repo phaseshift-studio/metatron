@@ -369,10 +369,12 @@ function headPath(x, y, dir) {
 /**
  * The layout drawn, with a key beneath: boxes, connectors and arrows. Hovering a machine lights its
  * links and its neighbors; hovering an arrow shows the prefix row of the machine it points into, and
- * the arrow wears that row's transport. `prefixes` is the answering machine's prefix table, and
- * `open(name)`, when given, is what a click on a machine other than the root does.
+ * the arrow wears that row's transport. `prefixes` is the answering machine's prefix table,
+ * `open(name)` is what a click on a source machine other than the root does, and `notice(name)`
+ * is what a click on a heard-only (dashed) machine does when the caller wants to check its
+ * network before opening it.
  */
-function topologyElement(layout, open, prefixes) {
+function topologyElement(layout, open, prefixes, notice) {
     const g = GEOMETRY;
     const figure = document.createElement('div');
     figure.className = 'ntopo-figure';
@@ -408,6 +410,8 @@ function topologyElement(layout, open, prefixes) {
     const boxOf = new Map();
     layout.nodes.forEach((n) => {
         const door = open && !n.root;
+        const heard = !n.source;
+        const checkHeard = heard && typeof notice === 'function';
         const box = svg('g', {transform: 'translate(' + n.x + ',' + n.y + ')'},
             'ntopo-node' + (n.root ? ' root' : '') + (n.source ? '' : ' heard') + (door ? ' door' : ''));
         box.appendChild(svg('rect', {width: n.w, height: n.h, rx: 6}));
@@ -439,7 +443,7 @@ function topologyElement(layout, open, prefixes) {
             drawing.classList.remove('focus');
             drawing.querySelectorAll('.on').forEach((el) => el.classList.remove('on'));
         });
-        if (door) box.addEventListener('click', () => open(n.name));
+        if (door) box.addEventListener('click', () => (checkHeard ? notice(n.name) : open(n.name)));
         boxOf.set(n.name, box);
         nodes.appendChild(box);
     });

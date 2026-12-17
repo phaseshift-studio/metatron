@@ -1518,6 +1518,44 @@ test('network panel — the topology view labels its home node with the host nam
     }
 });
 
+test('network topology view — a dashed heard node reports its unreadable network in the temporary message instead of the modal', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const opened = [];
+        const failure = "fail::['inst apply failure: /m/inst/from is not reachable from ::: no peer is dialed at ws://ginger:8555::net (at /m/inst/map@0)']@<ws://booger:8555::proc/fail/293>";
+        const factory = resolve('/m/mach/component/network');
+        const panel = await factory.views.topology({tid: '/m/mach/component/network', vid: '~::net'}, {
+            mtron: (expr) => {
+                if (/ws:\/\/ginger:8555::net\/topology/.test(expr)) return Promise.resolve(failure);
+                if (/\/topology$/.test(expr)) return Promise.resolve('[::=>{ws://ginger:8555}]');
+                if (/\/host$/.test(expr)) return Promise.resolve('booger');
+                return Promise.resolve('');
+            },
+            currentFrame: () => '::',
+            signal: life.signal,
+            open: (card) => opened.push(card)
+        });
+        await pause(30);
+        const heard = elementsIn(panel).find((el) => /ntopo-node/.test(el.attrs.class || '')
+            && /heard/.test(el.attrs.class || ''));
+        assert.ok(heard, 'the heard machine is drawn dashed');
+        heard.click();
+        let message = null;
+        for (let i = 0; i < 100 && !message; i += 1) {
+            message = elementsIn(document.body).find((el) => el.className === 'portal-toast');
+            if (!message) await pause(10);
+        }
+        assert.ok(message, 'the failure is shown in the temporary message panel');
+        assert.ok(message.textContent.includes('no peer is dialed at ws://ginger:8555::net'),
+            'the message is the read failure: ' + message.textContent);
+        assert.equal(opened.length, 0, 'no network card opens for the unreadable network');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
 test('network topology view — the roster lists machines, opens their endpoints, and picks one by dialing and naming its prefix', async () => {
     withFakeDocument();
     const life = new AbortController();

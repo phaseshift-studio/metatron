@@ -3662,6 +3662,9 @@ button.machine-tile:focus-visible {
     border-radius: var(--r);
     background: var(--panel);
     color: var(--fg);
+    max-width: min(90vw, 60rem);
+    overflow-wrap: anywhere;
+    text-align: center;
     font: 12px/1.4 var(--mono);
     pointer-events: none;
     box-shadow: 0 8px 28px rgba(0, 0, 0, .55);
