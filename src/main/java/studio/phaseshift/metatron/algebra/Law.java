@@ -1150,7 +1150,7 @@ public enum Law {
          */
         public static Call combiner(final Inst keyed, final Law... laws) {
             final Rec entry = lawsOf(keyed.tid());
-            if (entry.isNoObj() || !keyed.isReducing()) // Inst.Form.reducer != Inst.Form.of(keyed))
+            if (entry.isNoObj() || Inst.Form.reducer != Inst.Form.of(keyed))
                 return null;
             // a self-combining fold re-applies its own arguments at home, so a key among them must be blind to mass:
             // kmerge(cc()) would merge each lane's runs by partial masses and home's by whole ones
