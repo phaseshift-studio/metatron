@@ -24,9 +24,14 @@ PAGE = r"""<!DOCTYPE html>
 <body>
 <div id="host"></div>
 <script>
+window.MathJax = {startup: {typeset: false}, typesetPromise: () => {
+    window.__typeset = (window.__typeset || 0) + 1;
+    return Promise.resolve();
+}};
 window.addEventListener("error", (event) => {
     if (!document.body.dataset.markdownCard)
-        document.body.dataset.markdownCard = "error: " + (event.message || event.error || "unknown");
+        document.body.dataset.markdownCard = "error: " + (event.message || event.error
+            || (event.target && (event.target.src || event.target.href)) || "unknown");
 }, true);
 window.addEventListener("unhandledrejection", (event) => {
     if (!document.body.dataset.markdownCard)
@@ -43,22 +48,24 @@ const verdict = (text) => { if (!document.body.dataset.markdownCard) document.bo
 const run = async () => {
 try {
     const markdown = "---\nname: Fascinations\ndescription: |\n  One line\n  two line\n---\n\n"
-        + "# Heading\n\nSome **body**.\n\n```mtron\n1.plus(2)\n```\n";
-    const html = '<h1>Heading</h1><p>Some <strong>body</strong>.</p>'
+        + "# Heading\n\nSome **body** and \\(x\\).\n\n```mtron\n1.plus(2)\n```\n";
+    const html = '<h1>Heading</h1><p>Some <strong>body</strong> and \\(x\\).</p>'
         + '<pre><code class="language-mtron">1.plus(2)</code></pre>'
-        + '<script>window.__bad = 1<\/script><img src="x" onerror="window.__bad = 2">';
+        + '<script>window.__bad = 1<\/script><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" onerror="window.__bad = 2">';
     let expression = "";
     const panel = await resolve("/m/web/mime/markdown")({
         tid: "/m/web/mime/markdown", raw: quote(markdown), value: parse(quote(markdown)),
         shortTid: "fascinations"
     }, {
-        mtron: (expr) => { expression = expr; return Promise.resolve(quote(html)); }
+        evalJson: (expr) => { expression = expr; return Promise.resolve(html); }
     });
     document.querySelector("#host").appendChild(panel);
+    await new Promise((resolve) => setTimeout(resolve, 50));
     const title = document.querySelector(".md-title");
     const desc = document.querySelector(".md-desc");
     const body = document.querySelector(".md-body");
     if (!title || title.textContent !== "Fascinations") return verdict("title: " + (title && title.textContent));
+    if (getComputedStyle(title).color !== "rgb(122, 37, 24)") return verdict("title color: " + getComputedStyle(title).color);
     if (!desc || !/One line\s+two line/.test(desc.textContent)) return verdict("desc: " + (desc && desc.textContent));
     if (!expression.includes(".as(markdown::T).as(html::T)")) return verdict("not converted by the machine: " + expression);
     if (expression.includes("Fascinations")) return verdict("front matter went into the body");
@@ -71,6 +78,7 @@ try {
     const code = body.querySelector("pre code");
     if (!code || !code.classList.contains("hljs")) return verdict("the code block was not highlighted");
     if (!code.querySelector("span")) return verdict("the code block has no highlight spans");
+    if (!window.__typeset) return verdict("the latex typesetter was not run");
     verdict("ok");
 } catch (error) {
     verdict("threw: " + (error && error.message ? error.message : error));

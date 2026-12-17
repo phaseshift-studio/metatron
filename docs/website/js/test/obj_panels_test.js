@@ -520,9 +520,13 @@ test('mcp_client panel — a resource row opens its content in the obj modal', a
             mtron: (expr) => {
                 seen.push(expr);
                 if (expr === '*</usr/ai/mcp/mtron>') return Promise.resolve(clientText);
-                if (expr === '/usr/ai/mcp/mtron/resources/read(uri=><SKILL.md>)')
-                    return Promise.resolve("[uri=><SKILL.md>,name=>'metatron skill',text=>\"\"\"one\ntwo\"\"\"]");
                 return Promise.resolve("");
+            },
+            evalJson: (expr) => {
+                seen.push(expr);
+                if (expr === '/usr/ai/mcp/mtron/resources/read(uri=><SKILL.md>)')
+                    return Promise.resolve({text: 'one\ntwo', mimeType: 'text/markdown'});
+                return Promise.resolve(null);
             },
             open: (env) => opened.push(env)
         });
@@ -544,7 +548,7 @@ test('mcp_client panel — a resource row opens its content in the obj modal', a
         assert.equal(opened[0].tid, '/m/web/mime/markdown', 'a markdown resource opens its markdown card');
         assert.equal(opened[0].view, 'panel', 'the card opens on the rendered markdown panel');
         assert.equal(opened[0].shortTid, 'metatron skill', 'the card is named by the resource');
-        assert.ok(/one\ntwo/.test(opened[0].raw), 'the card carries the resource content');
+        assert.equal(opened[0].raw, "'one\\ntwo'", 'the raw reads back as a str literal');
         assert.equal(opened[0].value.js, 'one\ntwo', 'the card carries the markdown value');
     } finally {
         globalThis.document = savedDocument;
@@ -561,9 +565,9 @@ test('markdown panel — front matter names it and the body comes from the machi
             tid: '/m/web/mime/markdown', raw: quote(markdown), value: parseMtron(quote(markdown)),
             shortTid: 'fascinations'
         }, {
-            mtron: (expr) => {
+            evalJson: (expr) => {
                 calls.push(expr);
-                return Promise.resolve(quote('<h1>Heading</h1><p>Body text.</p>'));
+                return Promise.resolve('<h1>Heading</h1><p>Body text.</p>');
             }
         });
         const parts = elementsIn(panel);
@@ -589,7 +593,7 @@ test('markdown panel — a document without front matter takes its title from th
         const panel = await resolve('/m/web/mime/markdown')({
             tid: '/m/web/mime/markdown', raw: quote('Just body.'), shortTid: 'loose.md'
         }, {
-            mtron: () => Promise.resolve(quote('<p>Just body.</p>'))
+            evalJson: () => Promise.resolve('<p>Just body.</p>')
         });
         const parts = elementsIn(panel);
         assert.ok(parts.some((el) => el.className === 'md-title' && el.textContent === 'loose.md'),

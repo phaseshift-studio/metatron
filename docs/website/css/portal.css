@@ -4868,7 +4868,7 @@ dialog.save-as.cluster textarea {
 
 .md-title {
     margin: 0;
-    color: var(--fg);
+    color: var(--mred);
     font: 600 15px/1.35 var(--mono);
     overflow-wrap: anywhere;
 }

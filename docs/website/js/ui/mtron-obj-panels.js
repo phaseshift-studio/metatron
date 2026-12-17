@@ -25,7 +25,7 @@ import { typesetMath } from './mathjax.js';
 import { explanationModel, explainExtension, explainBadge } from './explain-flow.js';
 import { topologyGraph, topologyLayout, topologyElement, endpointOf, hostPortOf } from './net-topology.js';
 import { StartLess } from '../sdk/mfluent.js';
-import { Inst, fromJSON } from '../sdk/mtron-obj.js';
+import { Inst, Str, fromJSON } from '../sdk/mtron-obj.js';
 
 const { from_, move_ } = StartLess;
 
@@ -3851,15 +3851,22 @@ const { from_, move_ } = StartLess;
                        description and the body (converted to html by the machine) */
                     const where = await connect();
                     const expr = where + "/resources/read(uri=>" + angleQuoted(uri) + ")";
-                    const text = String((await api.mtron(expr)) || "").trim();
-                    const value = text ? parse(text) : null;
-                    const content = value && value.isRec && value.isRec() ? field(value, "text") : null;
-                    const mime = value && value.isRec && value.isRec() ? field(value, "mimeType") : null;
+                    /* the resource read answers as the lossless json, so a markdown body's own
+                       """ runs and newlines do not have to survive the x-mtron reader */
+                    let value = null;
+                    try {
+                        value = await api.evalJson(expr);
+                    } catch (ignored) {
+                    }
+                    const content = value && typeof value === "object" ? value.text : null;
+                    const mime = value && typeof value === "object" ? value.mimeType : null;
                     const markdownish = !mime || /markdown/i.test(String(mime)) || /\.md$/i.test(uri);
-                    if (content && content.isStr && content.isStr() && markdownish) {
-                        api.open({tid: "/m/web/mime/markdown", raw: write(content), value: content,
+                    if (typeof content === "string" && markdownish) {
+                        api.open({tid: "/m/web/mime/markdown", raw: mtronStringLiteral(content),
+                            value: new Str(content, f("str"), null),
                             shortTid: label, expr, view: "panel"});
                     } else {
+                        const text = String((await api.mtron(expr)) || "").trim();
                         api.open({raw: text || "no content", shortTid: label, expr, view: "mtron"});
                     }
                 } catch (problem) {
@@ -3953,6 +3960,13 @@ const { from_, move_ } = StartLess;
         }
         return {title: fields.name || fields.title || "",
             description: fields.description || fields.desc || "", body: body};
+    }
+
+    /* a str literal the mtron reader always reads back: escaping carries newlines and both quotes,
+       so a markdown document holding its own """ runs cannot close the literal early */
+    function mtronStringLiteral(text) {
+        return "'" + String(text).replace(/\\/g, "\\\\").replace(/'/g, "\\'")
+            .replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t") + "'";
     }
 
     function markdownFirstHeading(body) {
@@ -4057,16 +4071,17 @@ const { from_, move_ } = StartLess;
         box.appendChild(body);
         let html = "";
         try {
-            const answer = String((await api.mtron(quote(parsed.body)
-                + ".as(markdown::T).as(html::T)")) || "");
-            const value = parse(answer);
-            if (value && value.isStr && value.isStr()) html = String(value.js == null ? "" : value.js);
+            /* the lossless json answer, not x-mtron: a markdown doc carries its own """ runs and
+               newlines, which the x-mtron reader may not read back */
+            const value = await api.evalJson(quote(parsed.body) + ".as(markdown::T).as(html::T)");
+            if (typeof value === "string") html = value;
+            else if (value && value.isStr && value.isStr()) html = String(value.js == null ? "" : value.js);
         } catch (ignored) {
         }
         if (html) {
             const fragment = /^\s*<html>\s*<body>([\s\S]*)<\/body>\s*<\/html>\s*$/.exec(html);
             markdownMountHtml(body, fragment ? fragment[1] : html);
-            typesetMath(body, parsed.body);
+            typesetMath(body, html);
             const paintCode = () => highlightMarkdownCode(body);
             paintCode();
             if (api && api.signal && typeof document.addEventListener === "function")
