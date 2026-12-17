@@ -493,7 +493,8 @@ public interface Space extends Addressable, Rec, Closeable {
          * written, replacing the part it held. A keyed address, or a set kept at one place, is written whole, and a copy
          * at every place is each place's whole, each its own clone. A set written at its address over several places is
          * split by its members' keys, a rec's entries by key and a bag's arrows, or a rel, by tail, each member at the
-         * place its entry's address is placed, and a place with none is written noobj, which clears its old part. A value
+         * place its entry's address is placed, the address its key spells ({@link #placedKey}: a key that spells no one
+         * address refuses the whole write), and a place with none is written noobj, which clears its old part. A value
          * with no keyed member (a number, noobj) and a pattern reach every place, each its own copy. No share: no route
          * places the address.
          * <p>
@@ -508,15 +509,18 @@ public interface Space extends Addressable, Rec, Closeable {
             final UnaryOperator<fURI> written = target -> merges ? target.qLess().asBranch().q(target.qMap()) : target;
             final List<Obj> members = obj.isRec() ? obj.asRec().elements().map(Obj.class::cast).toList() : obj.stream().toList();
             if (targets.size() < 2 || vid.hasPattern() || placing(routes, vid).map(route -> copies(route.getValue())).orElse(false)
-                    || members.isEmpty() || !members.stream().allMatch(member -> member.isRel() && member.asRel().first().isUri())) {
+                    || members.isEmpty() || !members.stream().allMatch(Obj::isRel)) {
                 targets.forEach(target -> shares.put(written.apply(target), targets.size() < 2 || obj.isNoObj() ? obj : Obj.Helper.deepClone(obj)));
                 return shares;
             }
+            // EVERY KEY IS SPELLED BEFORE ANY IS PLACED, so a key that names no address refuses the whole write, and no
+            // place is written a part of it
+            final List<fURI> keys = members.stream().map(member -> placedKey(member.asRel().first(), vid)).toList();
             final Map<fURI, List<Obj>> placed = new LinkedHashMap<>();
-            for (final Obj member : members) {
-                final fURI key = member.asRel().first().uriValue();
+            for (int i = 0; i < members.size(); i++) {
+                final fURI key = keys.get(i);
                 placed.computeIfAbsent(places(routes, vid.extend(key), true).getFirst().qLess().retract(key.segmentLength()),
-                        at -> new ArrayList<>()).add(member);
+                        at -> new ArrayList<>()).add(members.get(i));
             }
             // ... and a merge leaves a place it writes no key to as it is
             targets.forEach(target -> {
@@ -1236,6 +1240,35 @@ public interface Space extends Addressable, Rec, Closeable {
          */
         private static fURI keyPath(final Obj key) {
             return key.isUri() ? key.uriValue() : f(key.jvm().toString());
+        }
+
+        /**
+         * THE ADDRESS A KEY PLACES ITS MEMBER AT (Marko, 2026-12-17): a set written at its address over several places is
+         * split by its members' keys, each member placed where its address below the set is, so a key must spell exactly
+         * one address. An int, str or bool key spells its jvm value ({@link #keyPath}), never the obj's text, which would
+         * carry mtron syntax and type data (a str's quotes): the int key 0 is placed as the uri 0 is, so a set written whole
+         * is placed as its entries written one at a time are. A uri key is its own spelling. A key of any other type, or
+         * one whose spelling is no plain path below the set (empty, a scheme, a host or a machine, a query, a template, a
+         * dot segment, a branch, a trailing /, a pattern), names no one address, and it refuses the write.
+         * <p>
+         * A BYTES KEY WAITS ON A SPELLING: its jvm is a ByteBuffer, whose text names the buffer (its position, limit and
+         * capacity), not its bytes, so every bytes key of one length would spell one address.
+         * <p>
+         * A PATTERN KEY IS REFUSED, FOR NOW (Marko, 2026-12-17). {@code <+>} names every child of the set, not one of them,
+         * so no one place holds it. A key that names a family could still be placed once its address is resolved, as
+         * {@code to(/data/_?incrq)} mints the next address of a set before it writes; until such a rule exists, a pattern
+         * key fails rather than land at whichever place its first term reaches.
+         */
+        private static fURI placedKey(final Obj key, final fURI vid) {
+            if (!key.isInt() && !key.isStr() && !key.isUri() && !key.isBool())
+                throw MTronException.of("the key %s spells no address below %s: a placed key is an int, str, uri or bool",
+                        key, vid.qLess());
+            final fURI path = keyPath(key);
+            if (path.toString().isEmpty() || path.hasScheme() || path.hasHost() || path.hasMachine() || path.hasQ()
+                    || path.hasTemplates() || path.hasDotSegments() || path.hasBranches() || path.isBranch() || path.hasPattern())
+                throw MTronException.of("the key %s spells %s, which names no one address below %s: a placed key spells a path of plain segments",
+                        key, path, vid.qLess());
+            return path;
         }
 
         /**

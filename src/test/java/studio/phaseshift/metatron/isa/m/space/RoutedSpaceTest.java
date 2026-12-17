@@ -37,7 +37,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler.WS_MTRON_HANDLER_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
@@ -154,6 +158,78 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testARouteOverAnUnservedPlaceRefusesItsKeys(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * A KEY PLACES ITS MEMBER BY THE ADDRESS IT SPELLS (Marko, 2026-12-17): an int, str or bool key spells its jvm value,
+     * so 0=>a written at /r/h/ is placed where a written at /r/h/0 is, and a set of such keys splits by its keys as a set of
+     * uri keys does. The ints 0 and 1 hash to //me and 5 to //notme, and true and lop to //me. A set written at the branch
+     * is a merge, so a place given no key is not written, and a key placed at notme is refused there while me keeps its
+     * own share, never the whole. The store lays each key out at the address it spells, so a read of the place answers
+     * the address (the int 0 as the uri 0), and a read through the route by that address answers the value. Each row:
+     * the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "</r/h/0>.hash(<//{me,notme}>)                                     % <//me>",
+            "</r/h/1>.hash(<//{me,notme}>)                                     % <//me>",
+            "</r/h/5>.hash(<//{me,notme}>)                                     % <//notme>",
+            "</r/h/true>.hash(<//{me,notme}>)                                  % <//me>",
+            "[0=>a,1=>b].to(</r/h/>).map(*//me/r/h)                            % [<0>=>a,<1>=>b]",
+            "[0=>a,1=>b].to(</r/h/>).map(*/r/h/1)                              % b",
+            "(0=>a).to(</r/h/>).map(*//me/r/h)                                 % [<0>=>a]",
+            "(0=>a).to(</r/h/>).map(*/r/h/0)                                   % a",
+            "[true=>1].to(</r/h/>).map(*/r/h/true)                             % 1",
+            "['lop'=>1].to(</r/h/>).map(*//me/r/h)                             % [lop=>1]",
+            "['lop'=>1].to(</r/h/>).map(*/r/h/lop)                             % 1",
+            "[0=>a,5=>b].to(</r/h/>)                                           % <ERROR>",
+            "[0=>a,5=>b].to(</r/h/>).catch(0).map(*//me/r/h)                   % [<0>=>a]",
+    }, delimiter = '%')
+    void testASetIsPlacedByTheAddressesItsKeysSpell(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * A KEY THAT SPELLS NO ONE ADDRESS REFUSES THE WRITE BEFORE ANY PLACE IS WRITTEN (Marko, 2026-12-17): a placed key is
+     * an int, str, uri or bool whose spelling is a path of plain segments. A real or a rec key, and a spelling that is
+     * empty, a dot segment, a pattern (a str's or a uri's), a branch, a trailing /, a scheme, a host or a query, fail the
+     * set, so //me, where 0 is placed, keeps nothing. Each row: the expression % this place's part after the write.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[0=>a,1.5=>b].to(</r/h/>).catch(0).map(*//me/r/h)                 % noobj",
+            "[0=>a,[x=>1]=>b].to(</r/h/>).catch(0).map(*//me/r/h)              % noobj",
+            "[0=>a,''=>b].to(</r/h/>).catch(0).map(*//me/r/h)                  % noobj",
+            "[0=>a,'.'=>b].to(</r/h/>).catch(0).map(*//me/r/h)                 % noobj",
+            "[0=>a,'..'=>b].to(</r/h/>).catch(0).map(*//me/r/h)                % noobj",
+            "[0=>a,'+'=>b].to(</r/h/>).catch(0).map(*//me/r/h)                 % noobj",
+            "[0=>a,'#'=>b].to(</r/h/>).catch(0).map(*//me/r/h)                 % noobj",
+            "[0=>a,<+>=>b].to(</r/h/>).catch(0).map(*//me/r/h)                 % noobj",
+            "[0=>a,'{x,y}'=>b].to(</r/h/>).catch(0).map(*//me/r/h)             % noobj",
+            "[0=>a,'x/'=>b].to(</r/h/>).catch(0).map(*//me/r/h)                % noobj",
+            "[0=>a,'x:y'=>b].to(</r/h/>).catch(0).map(*//me/r/h)               % noobj",
+            "[0=>a,'//x'=>b].to(</r/h/>).catch(0).map(*//me/r/h)               % noobj",
+            "[0=>a,'x?y=z'=>b].to(</r/h/>).catch(0).map(*//me/r/h)             % noobj",
+    }, delimiter = '%')
+    void testAKeyThatSpellsNoAddressRefusesTheWrite(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * A REFUSED KEY IS NAMED, with the set it was written to. A bytes key is refused until bytes have a spelling: a
+     * ByteBuffer's text names the buffer, not its bytes, so two bytes keys of one length would spell one address.
+     */
+    @Test
+    void testARefusedKeyIsNamed() {
+        final Space space = (Space) Machine.read(f("::mem/space/r"));
+        final MTronException real = assertThrows(MTronException.class,
+                () -> Space.Helper.shares(space.routes(), f("/r/h/"), rec(jnt(0), str("a"), real(1.5), str("b"))));
+        assertTrue(real.getMessage().contains("1.5") && real.getMessage().contains("/r/h"), real::getMessage);
+        final MTronException pattern = assertThrows(MTronException.class,
+                () -> Space.Helper.shares(space.routes(), f("/r/h/"), rec(jnt(0), str("a"), uri("+"), str("b"))));
+        assertTrue(pattern.getMessage().contains("+") && pattern.getMessage().contains("/r/h"), pattern::getMessage);
+        assertThrows(MTronException.class,
+                () -> Space.Helper.shares(space.routes(), f("/r/h/"), rec(jnt(0), str("a"), bytes(new byte[]{1, 2}), str("b"))));
     }
 
     /**
