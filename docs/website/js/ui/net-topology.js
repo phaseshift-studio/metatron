@@ -356,9 +356,6 @@ function svg(tag, attrs, cls) {
     return el;
 }
 
-/* the transports a key names, in their fixed color order; an arrow none of them names keeps the plain color */
-const TRANSPORTS = ['ws', 'http', 'mcp', 'mqtt'];
-
 /* an arrowhead with its tip at (x, y), pointing right or left */
 function headPath(x, y, dir) {
     const back = dir === 'right' ? -GEOMETRY.arrow : GEOMETRY.arrow;
@@ -384,22 +381,22 @@ function topologyElement(layout, open, prefixes, notice) {
     const arrows = svg('g', {}, 'ntopo-arrows');
     const nodes = svg('g', {}, 'ntopo-nodes');
     const touching = new Map(layout.nodes.map((n) => [n.name, []]));
-    const worn = new Set();
     layout.links.forEach((link) => {
         const parts = [svg('path', {d: link.d}, 'ntopo-link')];
         links.appendChild(parts[0]);
         link.arrows.forEach((arrow) => {
             const endpoint = endpointOf(arrow.into, prefixes);
             const transport = transportOf(endpoint);
-            worn.add(transport);
             const head = svg('g', {}, 'ntopo-head' + (transport ? ' t-' + transport : ''));
             /* the mark is small, so the hover takes a circle around it */
             head.appendChild(svg('circle', {cx: arrow.x + (arrow.dir === 'right' ? -g.arrow : g.arrow) / 2,
                 cy: arrow.y, r: g.arrow}, 'ntopo-hit'));
             head.appendChild(svg('path', {d: headPath(arrow.x, arrow.y, arrow.dir)}, 'ntopo-arrow'));
             const title = svg('title');
-            title.textContent = !endpoint ? arrow.into + ' · no prefix names it'
+            const where = !endpoint ? arrow.into + ' · no prefix names it'
                 : endpoint === arrow.into ? endpoint : arrow.into + ' => ' + endpoint;
+            /* the arrow's title carries what the old key said: the target row and its transport */
+            title.textContent = where + (endpoint ? ' · ' + (transport || 'other') : '');
             head.appendChild(title);
             parts.push(head);
             arrows.appendChild(head);
@@ -451,24 +448,6 @@ function topologyElement(layout, open, prefixes, notice) {
     drawing.appendChild(arrows);
     drawing.appendChild(nodes);
     figure.appendChild(drawing);
-    /* THE KEY names only what the drawing wears: each transport an arrow is colored by, then what an
-       arrow and a dashed box mean */
-    const key = document.createElement('div');
-    key.className = 'ntopo-legend';
-    if (!layout.links.length) key.appendChild(document.createTextNode('no live connections'));
-    [...TRANSPORTS, null].filter((transport) => worn.has(transport)).forEach((transport) => {
-        const item = document.createElement('span');
-        item.className = 'ntopo-key';
-        const swatch = svg('svg', {width: g.arrow, height: g.arrow, viewBox: '0 0 ' + g.arrow + ' ' + g.arrow},
-            'ntopo-swatch' + (transport ? ' t-' + transport : ''));
-        swatch.appendChild(svg('path', {d: headPath(g.arrow, g.arrow / 2, 'right')}, 'ntopo-arrow'));
-        item.appendChild(swatch);
-        item.appendChild(document.createTextNode(transport || 'other'));
-        key.appendChild(item);
-    });
-    if (layout.links.length) key.appendChild(document.createTextNode('an arrow points at the machine dialed'
-        + (layout.nodes.some((n) => !n.source) ? ' · dashed: its own connections are not in this answer' : '')));
-    figure.appendChild(key);
     return figure;
 }
 

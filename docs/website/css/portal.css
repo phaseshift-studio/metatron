@@ -3725,7 +3725,10 @@ dialog.portal-ask::backdrop {
 
 /* the network's [topology] tab: a flow chart of who holds a live connection to whom. It is laid
    out once per answer (net-topology.js), so nothing here moves a box; hover only fades. */
-.ntopo-stage { overflow: auto; padding: .45rem 0 .15rem; }
+/* the topology panel owns the body's height: the drawing takes the space and the roster
+   pills sit on the panel's bottom edge, not halfway up a taller card. */
+.ntopo-panel { flex: 1 1 auto; min-height: 0; }
+.ntopo-stage { flex: 1 1 auto; min-height: 0; overflow: auto; padding: .45rem 0 .15rem; }
 .ntopo { display: block; max-width: 100%; height: auto; font: 11px var(--mono); }
 .ntopo-link { fill: none; stroke: var(--faint); stroke-width: 1.3; }
 .ntopo-arrow { fill: var(--dim); }
@@ -3756,23 +3759,12 @@ dialog.portal-ask::backdrop {
 .ntopo.focus .ntopo-link, .ntopo.focus .ntopo-head, .ntopo.focus .ntopo-node { opacity: .28; }
 .ntopo.focus .on { opacity: 1; }
 .ntopo.focus .ntopo-link.on { stroke: var(--fg); }
-.ntopo-legend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .15rem .7rem;
-    color: var(--faint);
-    font-size: 10.5px;
-    padding-top: .35rem;
-}
-.ntopo-key { display: inline-flex; align-items: center; gap: .3rem; color: var(--dim); }
-.ntopo-swatch { flex: none; overflow: visible; }
 
 /* THE TOPOLOGY'S ROSTER: the machines it knows as compact pills at the bottom; clicking
    one slides an endpoint picker up over the drawing, above the pills. */
 .ntopo-roster {
     position: relative;
-    margin-top: .35rem;
+    margin-top: auto;
     padding-top: .35rem;
     border-top: 1px solid var(--line);
 }
@@ -4023,7 +4015,8 @@ dialog.popup[open] .popup-out.panel-view {
 }
 
 dialog.popup[open] .popup-out.panel-view:has(> .console-panel),
-dialog.popup[open] .popup-out.panel-view:has(> .tblespace) {
+dialog.popup[open] .popup-out.panel-view:has(> .tblespace),
+dialog.popup[open] .popup-out.panel-view:has(> .ntopo-panel) {
     display: flex;
     overflow: hidden;
 }

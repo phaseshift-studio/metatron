@@ -1072,18 +1072,18 @@ test('network topology view — an arrow wears the transport its machine is dial
         const heads = parts.filter((el) => /^ntopo-head/.test(el.attrs.class || ''))
             .map((el) => el.attrs.class + ' | ' + el.children.find((child) => child.tag === 'title').textContent).sort();
         assert.deepEqual(heads, [
-            'ntopo-head t-http | //2 => http://localhost:1113/mtron',
-            'ntopo-head t-mcp | //1 => ws://localhost:1112/mcp',
-            'ntopo-head t-mqtt | //0 => mqtt://localhost:1883',
-            'ntopo-head t-ws | //3 => ws://localhost:1114/mtron',
+            'ntopo-head t-http | //2 => http://localhost:1113/mtron · http',
+            'ntopo-head t-mcp | //1 => ws://localhost:1112/mcp · mcp',
+            'ntopo-head t-mqtt | //0 => mqtt://localhost:1883 · mqtt',
+            'ntopo-head t-ws | //3 => ws://localhost:1114/mtron · ws',
             /* //0 dials back: that arrow points into the coordinator */
-            'ntopo-head t-ws | //coordinator => ws://localhost:8555/mtron',
+            'ntopo-head t-ws | //coordinator => ws://localhost:8555/mtron · ws',
             /* a machine the table does not name keeps the plain color and says so */
             'ntopo-head | //4 · no prefix names it'
         ]);
-        /* the key names only what the drawing wears, in the fixed order */
-        assert.deepEqual(parts.filter((el) => el.className === 'ntopo-key')
-            .map((el) => el.children.at(-1).textContent), ['ws', 'http', 'mcp', 'mqtt', 'other']);
+        /* no key beneath the drawing: each arrowhead's title names its target row and transport */
+        assert.equal(parts.filter((el) => el.className === 'ntopo-legend' || el.className === 'ntopo-key').length, 0,
+            'the arrowhead key is gone');
     } finally {
         life.abort();
         globalThis.document = savedDocument;
