@@ -1065,8 +1065,9 @@ const { from_, move_ } = StartLess;
            codec's answer (the x-mtron machine form). a failure names the address, never null. */
         /* a card opened directly on a view other than its panel (a topology node's network
            card opens on [topology]) mounts this panel first: those reads are the node's own
-           queries too, so they catch their fail the same way the topology view's reads do. */
-        const catchQuery = (env && env.view && env.view !== "panel") ? (expr) => expr + ".catch(_)" : (expr) => expr;
+           queries too. they catch their fail to noobj: the WS handler traces every fail or
+           caught-fail reply, so only a non-fail answer keeps the log quiet. */
+        const catchQuery = (env && env.view && env.view !== "panel") ? (expr) => expr + ".catch(noobj())" : (expr) => expr;
         const readValue = async (expr, label) => {
             const query = catchQuery(expr);
             const text = String((await (evalData ? evalData(query) : evalMtron(query))) || "").trim();
@@ -1689,12 +1690,12 @@ const { from_, move_ } = StartLess;
             api.open({tid: "/m/mach/component/network", vid, raw: "", shortTid: "network", view: "topology"});
         } : null;
         /* a read where the console stands: from here, it moves to the console's frame, as the panel's reads do.
-           the query catches its own fail, so the wire carries a caught fail (no mtron trace to log) while
-           the panel still receives a fail and handles it as before. */
+           the query catches its own fail to noobj: the WS handler emits a trace for every fail reply,
+           including a caught fail, so only a non-fail answer keeps the log quiet. */
         const read = (at) => {
             const frame = (api && api.currentFrame) ? api.currentFrame() : null;
             const chain = here && frame ? move_(f(frame)).from_(at) : from_(at);
-            return api.mtron(write(chain) + ".catch(_)").then((text) => {
+            return api.mtron(write(chain) + ".catch(noobj())").then((text) => {
                 const answer = String(text == null ? "" : text).trim();
                 return answer ? parse(answer) : noobj;
             });

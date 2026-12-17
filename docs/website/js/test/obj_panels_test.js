@@ -1045,7 +1045,7 @@ test('network panel — a network card opened on another view catches its reads'
         });
         await pause(20);
         assert.ok(calls.length > 0, 'the panel reads its network');
-        assert.ok(calls.every((expr) => /\.catch\(_\)$/.test(expr)),
+        assert.ok(calls.every((expr) => /\.catch\(noobj\(\)\)$/.test(expr)),
             'every read catches its fail: ' + JSON.stringify(calls));
     } finally {
         life.abort();
@@ -1512,9 +1512,9 @@ test('network panel — the topology view labels its home node with the host nam
         const panel = await factory.views.topology({tid: '/m/mach/component/network', vid: '~::net'}, {
             mtron: (expr) => {
                 calls.push(expr);
-                if (/topology\.catch\(_\)$/.test(expr)) return Promise.resolve(topology);
-                if (/\/host\.catch\(_\)$/.test(expr)) return Promise.resolve('booger');
-                if (/\/prefix\.catch\(_\)$/.test(expr)) return Promise.resolve('[//0=>ws://localhost:1111/mtron]');
+                if (/topology\.catch\(noobj\(\)\)$/.test(expr)) return Promise.resolve(topology);
+                if (/\/host\.catch\(noobj\(\)\)$/.test(expr)) return Promise.resolve('booger');
+                if (/\/prefix\.catch\(noobj\(\)\)$/.test(expr)) return Promise.resolve('[//0=>ws://localhost:1111/mtron]');
                 return Promise.resolve('');
             },
             currentFrame: () => '::',
@@ -1522,7 +1522,7 @@ test('network panel — the topology view labels its home node with the host nam
             open: () => { }
         });
         await pause(20);
-        assert.ok(calls.includes('/m/mach/inst/move(::).*~::net/host.catch(_)'), 'the host is read at ::net/host');
+        assert.ok(calls.includes('/m/mach/inst/move(::).*~::net/host.catch(noobj())'), 'the host is read at ::net/host');
         const texts = elementsIn(panel).filter((el) => el.tag === 'text').map((el) => el.textContent);
         assert.ok(texts.includes('booger'), 'the home node wears the host name: ' + JSON.stringify(texts));
         assert.ok(texts.includes('//0'), 'a peer node keeps its name');
@@ -1533,7 +1533,7 @@ test('network panel — the topology view labels its home node with the host nam
             'only the peer node has the small line — never the home node');
         /* a host that will not read leaves the name the answer gave the machine */
         const second = await factory.views.topology({tid: '/m/mach/component/network', vid: '~::net'}, {
-            mtron: (expr) => Promise.resolve(/topology\.catch\(_\)$/.test(expr) ? topology : ''),
+            mtron: (expr) => Promise.resolve(/topology\.catch\(noobj\(\)\)$/.test(expr) ? topology : ''),
             currentFrame: () => '::',
             signal: life.signal,
             open: () => { }
@@ -1559,8 +1559,8 @@ test('network topology view — a machine that is not a peer of the root reports
             mtron: (expr) => {
                 calls.push(expr);
                 if (/ws:\/\/ginger:8555::net\/topology/.test(expr)) return Promise.resolve(failure);
-                if (/\/topology\.catch\(_\)$/.test(expr)) return Promise.resolve('[::=>{//2},//2=>{ws://ginger:8555}]');
-                if (/\/host\.catch\(_\)$/.test(expr)) return Promise.resolve('booger');
+                if (/\/topology\.catch\(noobj\(\)\)$/.test(expr)) return Promise.resolve('[::=>{//2},//2=>{ws://ginger:8555}]');
+                if (/\/host\.catch\(noobj\(\)\)$/.test(expr)) return Promise.resolve('booger');
                 return Promise.resolve('');
             },
             currentFrame: () => '::',
@@ -1611,11 +1611,11 @@ test('network topology view — the roster lists machines, opens their endpoints
         const panel = await factory.views.topology({tid: '/m/mach/component/network', vid: '~::net'}, {
             mtron: (expr) => {
                 calls.push(expr);
-                if (/\/topology\.catch\(_\)$/.test(expr)) return Promise.resolve(topology);
-                if (/\/roster\.catch\(_\)$/.test(expr)) return Promise.resolve(roster);
-                if (/\/host\.catch\(_\)$/.test(expr)) return Promise.resolve('booger');
-                if (/\/prefix\.catch\(_\)$/.test(expr)) return Promise.resolve(prefixTable);
-                if (/\/peer\/.*\/origin\.catch\(_\)$/.test(expr)) return Promise.resolve('noobj');
+                if (/\/topology\.catch\(noobj\(\)\)$/.test(expr)) return Promise.resolve(topology);
+                if (/\/roster\.catch\(noobj\(\)\)$/.test(expr)) return Promise.resolve(roster);
+                if (/\/host\.catch\(noobj\(\)\)$/.test(expr)) return Promise.resolve('booger');
+                if (/\/prefix\.catch\(noobj\(\)\)$/.test(expr)) return Promise.resolve(prefixTable);
+                if (/\/peer\/.*\/origin\.catch\(noobj\(\)\)$/.test(expr)) return Promise.resolve('noobj');
                 return Promise.resolve('');
             },
             eval: (expr) => {
@@ -1655,7 +1655,7 @@ test('network topology view — the roster lists machines, opens their endpoints
         assert.ok(await waitFor(() => elementsIn(document.body).some((el) => el.className === 'portal-ask')),
             'an endpoint with no prefix asks for one');
         const ask = elementsIn(document.body).find((el) => el.className === 'portal-ask');
-        assert.ok(calls.some((expr) => /\/peer\/ws\/ginger\/8555\/mtron\/origin\.catch\(_\)$/.test(expr)),
+        assert.ok(calls.some((expr) => /\/peer\/ws\/ginger\/8555\/mtron\/origin\.catch\(noobj\(\)\)$/.test(expr)),
             'the peer is checked at its own origin before dialing: ' + JSON.stringify(calls));
         assert.ok(writes.includes('map([host=><ws://ginger:8555/mtron>].as(ws_client::T))'),
             'the endpoint is dialed first: ' + JSON.stringify(writes));
@@ -1682,8 +1682,8 @@ test('network topology view — the roster is pickable even when the topology ha
         const factory = resolve('/m/mach/component/network');
         const roster = '[machine=>[<ginger.local>=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}]]]]';
         const panel = await factory.views.topology({tid: '/m/mach/component/network', vid: '~::net'}, {
-            mtron: (expr) => Promise.resolve(/\/roster\.catch\(_\)$/.test(expr) ? roster
-                : /\/topology\.catch\(_\)$/.test(expr) ? '[]' : ''),
+            mtron: (expr) => Promise.resolve(/\/roster\.catch\(noobj\(\)\)$/.test(expr) ? roster
+                : /\/topology\.catch\(noobj\(\)\)$/.test(expr) ? '[]' : ''),
             currentFrame: () => '::',
             signal: life.signal,
             open: () => { }
