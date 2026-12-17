@@ -3765,6 +3765,36 @@ dialog.portal-ask::backdrop {
 .ntopo-key { display: inline-flex; align-items: center; gap: .3rem; color: var(--dim); }
 .ntopo-swatch { flex: none; overflow: visible; }
 
+/* THE TOPOLOGY'S ROSTER: the machines it knows as keys; clicking one opens its endpoints,
+   each a door that dials the peer and asks for its // prefix. */
+.ntopo-roster { margin-top: .55rem; }
+.ntopo-roster .network-section { padding-top: .45rem; }
+.ntopo-roster-hint { color: var(--faint); font-size: 10.5px; padding: .25rem 0 .15rem; }
+.ntopo-roster-list { display: flex; flex-direction: column; gap: .05rem; padding: .15rem 0 .1rem; }
+.ntopo-roster-machine { min-width: 0; }
+.ntopo-roster-key {
+    display: flex;
+    align-items: baseline;
+    gap: .3rem;
+    width: 100%;
+    padding: .25rem .3rem;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--dim);
+    font: 11px/1.4 var(--mono);
+    text-align: left;
+    cursor: pointer;
+}
+.ntopo-roster-key:hover { background: rgba(255, 255, 255, .035); color: var(--fg); }
+.ntopo-roster-key.on { color: var(--fg); }
+.ntopo-roster-key:focus-visible { outline: 2px solid var(--red-hi); outline-offset: 2px; }
+.ntopo-roster-chevron { flex: none; width: .75rem; color: var(--faint); font-size: 9px; }
+.ntopo-roster-key.on .ntopo-roster-chevron { color: var(--mred); }
+.ntopo-roster-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ntopo-roster-machine .network-endpoints { margin: .05rem 0 .3rem 1.1rem; }
+.ntopo-roster .mpanel-empty { padding: .2rem .3rem; }
+
 /* a pinned card: the same object view, without the dialog's chrome */
 .obj-card {
     position: relative;

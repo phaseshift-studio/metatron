@@ -1518,6 +1518,113 @@ test('network panel — the topology view labels its home node with the host nam
     }
 });
 
+test('network topology view — the roster lists machines, opens their endpoints, and picks one by dialing and naming its prefix', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const waitFor = async (ready) => {
+            for (let i = 0; i < 100; i += 1) {
+                if (ready()) return true;
+                await pause(10);
+            }
+            return false;
+        };
+        let prefixTable = '[//0=>ws://other:8555/mtron]';
+        const calls = [];
+        const writes = [];
+        const topology = '[::=>{//0},//0=>{::}]';
+        const roster = '[machine=>[<ginger.local>=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}]]]]';
+        const factory = resolve('/m/mach/component/network');
+        const panel = await factory.views.topology({tid: '/m/mach/component/network', vid: '~::net'}, {
+            mtron: (expr) => {
+                calls.push(expr);
+                if (/\/topology$/.test(expr)) return Promise.resolve(topology);
+                if (/\/roster$/.test(expr)) return Promise.resolve(roster);
+                if (/\/host$/.test(expr)) return Promise.resolve('booger');
+                if (/\/prefix$/.test(expr)) return Promise.resolve(prefixTable);
+                if (/\/peer\/.*\/origin$/.test(expr)) return Promise.resolve('noobj');
+                return Promise.resolve('');
+            },
+            eval: (expr) => {
+                calls.push(expr);
+                if (/^map\(\[host=>/.test(expr)) {
+                    writes.push(expr);
+                    return Promise.resolve('[ws/ginger/8555/mtron=>peer::[]]');
+                }
+                if (expr === '@~::net/prefix >>= +[//3 => <ws://ginger:8555/mtron>]') {
+                    writes.push(expr);
+                    prefixTable = '[//0=>ws://other:8555/mtron,//3=>ws://ginger:8555/mtron]';
+                    return Promise.resolve(prefixTable);
+                }
+                return Promise.resolve('');
+            },
+            currentFrame: () => '::',
+            signal: life.signal,
+            open: () => { }
+        });
+        await pause(40);
+        const before = elementsIn(panel);
+        const keys = before.filter((el) => /ntopo-roster-key/.test(el.className));
+        assert.equal(keys.length, 1, 'the topology roster lists one known machine key');
+        const name = elementsIn(keys[0]).find((el) => el.className === 'ntopo-roster-name');
+        assert.ok(name && name.textContent.includes('ginger.local'),
+            'the roster shows the machine key, not its endpoints: ' + (name && name.textContent));
+        assert.ok(!before.some((el) => el.className === 'network-uri'),
+            'the endpoint values wait for a machine click');
+        keys[0].click();
+        await pause(20);
+        const after = elementsIn(panel);
+        const endpoint = after.find((el) => el.className === 'network-uri' && el.classList.contains('door'));
+        assert.ok(endpoint, 'the opened machine lists its endpoint as a door');
+        assert.equal(endpoint.textContent, 'ws://ginger:8555/mtron');
+        endpoint.click();
+        assert.ok(await waitFor(() => elementsIn(document.body).some((el) => el.className === 'portal-ask')),
+            'an endpoint with no prefix asks for one');
+        const ask = elementsIn(document.body).find((el) => el.className === 'portal-ask');
+        assert.ok(calls.some((expr) => /\/peer\/ws\/ginger\/8555\/mtron\/origin$/.test(expr)),
+            'the peer is checked at its own origin before dialing: ' + JSON.stringify(calls));
+        assert.ok(writes.includes('map([host=><ws://ginger:8555/mtron>].as(ws_client::T))'),
+            'the endpoint is dialed first: ' + JSON.stringify(writes));
+        const input = elementsIn(ask).find((el) => el.className === 'portal-ask-input');
+        input.value = '//3';
+        elementsIn(ask).find((el) => el.tag === 'form')
+            .listeners.submit.forEach((fn) => fn({ preventDefault() { }, stopPropagation() { } }));
+        assert.ok(await waitFor(() => writes.includes('@~::net/prefix >>= +[//3 => <ws://ginger:8555/mtron>]')),
+            'the chosen endpoint is written into the prefix table: ' + JSON.stringify(writes));
+        await pause(20);
+        const toast = elementsIn(document.body).find((el) => el.className === 'portal-toast');
+        assert.equal(toast && toast.textContent, '//3 => ws://ginger:8555/mtron',
+            'the new prefix row is announced');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
+test('network topology view — the roster is pickable even when the topology has no machines', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const factory = resolve('/m/mach/component/network');
+        const roster = '[machine=>[<ginger.local>=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}]]]]';
+        const panel = await factory.views.topology({tid: '/m/mach/component/network', vid: '~::net'}, {
+            mtron: (expr) => Promise.resolve(/\/roster$/.test(expr) ? roster
+                : /\/topology$/.test(expr) ? '[]' : ''),
+            currentFrame: () => '::',
+            signal: life.signal,
+            open: () => { }
+        });
+        await pause(30);
+        const keys = elementsIn(panel).filter((el) => /ntopo-roster-key/.test(el.className));
+        assert.equal(keys.length, 1, 'a known machine is pickable even with no topology drawn');
+        assert.ok(elementsIn(panel).some((el) => el.className === 'mpanel-empty'),
+            'the empty drawing still says so');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
 test('instset panel — five tables, sugar among them: a sugar row is its token and the instruction it stands for', async () => {
     withFakeDocument();
     try {

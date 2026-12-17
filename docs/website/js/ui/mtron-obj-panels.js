@@ -804,6 +804,240 @@ const { from_, move_ } = StartLess;
        (the roster: discovery sources plus the machine authorities and the
        endpoints each reaches) and what it is connected to (the peers: origin,
        client and tools; the `#` route templates are rendered dimmed). */
+    /* ── network helpers shared by the panel and the topology view ────────── */
+
+    let toastEl = null;
+    function toast(text) {
+        if (toastEl && typeof toastEl.remove === "function") toastEl.remove();
+        toastEl = node("div", "portal-toast");
+        toastEl.setAttribute("role", "status");
+        toastEl.textContent = text;
+        if (document.body) document.body.appendChild(toastEl);
+        /* it dissolves via its own animation; the node goes when the fade ends */
+        toastEl.addEventListener("animationend", () => {
+            if (toastEl && typeof toastEl.remove === "function") toastEl.remove();
+            toastEl = null;
+        });
+        return toastEl;
+    }
+
+    /* THE PEER KEY A DIAL MINTS: the uri's authority as path segments —
+         ws://ginger:8555/mtron  →  ws/ginger/8555/mtron
+       (the host's dots become separators, the port keeps its place). the peer table's
+       keys are this spelling. */
+    function peerKeyOf(uri) {
+        const text = String(uri || "").trim().replace(/^</, "").replace(/>$/, "");
+        const match = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]+)(.*)$/i.exec(text);
+        if (!match) return null;
+        const scheme = match[1].toLowerCase();
+        const authority = match[2];
+        const path = match[3].replace(/^\/+/, "");
+        const cut = authority.lastIndexOf(":");
+        const host = cut > 0 ? authority.slice(0, cut) : authority;
+        const port = cut > 0 ? authority.slice(cut + 1) : "";
+        return [scheme, host.split(".").join("/"), port, path].filter((part) => part !== "").join("/");
+    }
+
+    /* THE PREFIX WHOSE URI IS `uri`, FROM THE TABLE'S RANGE SIDE; null when none */
+    async function prefixAt(uri, readTable) {
+        try {
+            const table = await readTable();
+            if (!table || typeof table !== "object") return null;
+            const hit = Object.entries(table).find(([, value]) => String(value).trim() === uri);
+            return hit ? String(hit[0]) : null;
+        } catch (ignored) {
+            return null;
+        }
+    }
+
+    /* A PEER ALREADY AT AN ENDPOINT — a TARGETED read, never the whole peer table (an mcp
+       peer carries its resources, so the table is megabytes): the peer's key is the uri's
+       path spelling, and a peer that exists answers its origin — the row the toast shows
+       (`ws/ginger/8555/mtron => ws://ginger:8555`). */
+    async function peerAt(uri, readOrigin) {
+        const key = peerKeyOf(uri);
+        if (!key) return null;
+        try {
+            const origin = await readOrigin(key);
+            const where = origin == null ? "" : String(origin).trim();
+            if (!where || where === "noobj") return null;
+            return {key, where};
+        } catch (ignored) {
+            return null;
+        }
+    }
+
+    /* WRITE THE PREFIX — ONE EXPRESSION ON EVERY MACHINE, the console's own:
+         @~::net/prefix >>= +[//3 => ws://…]
+       `~::net` is the frame the card reads in, so the write lands wherever the console
+       stands; the caller passes the evaluator (api.eval on the console's session, api.mtron
+       as the fallback). */
+    async function addPrefixAt(prefix, uri, send) {
+        /* the uri is ALWAYS angle-quoted: a . or a space in it would otherwise change
+           what the bare token parses as */
+        const expr = "@~::net/prefix >>= +[" + prefix + " => " + angleQuoted(uri) + "]";
+        const text = String((await send(expr)) || "").trim();
+        if (/^fail::/.test(text)) throw new Error(text);
+        return text;
+    }
+
+    /* ASK FOR THE // PREFIX when a uri has none: a one-field modal. enter answers,
+       escape (or a click outside) gives up. the answer is the `//`-prefixed key. */
+    function askPrefix(uri) {
+        return new Promise((resolve) => {
+            const ask = node("dialog", "portal-ask");
+            const form = node("form", "portal-ask-form");
+            form.appendChild(node("div", "portal-ask-label", "no prefix for " + uri));
+            /* THE // IS IN THE FIELD AND ALWAYS THERE: the text starts as //, the user
+               types to the right of it, and the prefix cannot be deleted or replaced
+               away — whatever is typed is the prefix's name */
+            const input = node("input", "portal-ask-input");
+            input.type = "text";
+            input.autocomplete = "off";
+            input.spellcheck = false;
+            input.value = "//";
+            const keepPrefix = () => {
+                let value = String(input.value || "");
+                if (value.startsWith("//")) return;
+                value = "//" + value.replace(/^\/+/, "");
+                input.value = value;
+                if (typeof input.setSelectionRange === "function") input.setSelectionRange(value.length, value.length);
+            };
+            input.addEventListener("input", keepPrefix);
+            input.addEventListener("keydown", (ev) => {
+                /* the caret never eats into the prefix: backspace/delete at its edge is refused */
+                const at = typeof input.selectionStart === "number" ? input.selectionStart : null;
+                if (at == null || input.selectionStart !== input.selectionEnd) return;
+                if (ev.key === "Backspace" && at <= 2) ev.preventDefault();
+                if (ev.key === "Delete" && at < 2) ev.preventDefault();
+            });
+            form.appendChild(input);
+            const hint = node("div", "portal-ask-hint", "enter adds the prefix · esc cancels");
+            form.appendChild(hint);
+            ask.appendChild(form);
+            if (document.body) document.body.appendChild(ask);
+            const done = (answer) => {
+                try {
+                    if (typeof ask.close === "function") ask.close();
+                } catch (ignored) {
+                }
+                if (typeof ask.remove === "function") ask.remove();
+                resolve(answer);
+            };
+            form.addEventListener("submit", (ev) => {
+                ev.preventDefault();
+                /* the // lives outside the field: strip one the user pasted (or typed)
+                   so the key is always exactly one // + the name */
+                const raw = String(input.value || "").trim().replace(/\s+/g, "").replace(/^\/\//, "");
+                if (!raw) {
+                    hint.textContent = "a prefix name is required — esc cancels";
+                    return;
+                }
+                done("//" + raw);
+            });
+            ask.addEventListener("cancel", (ev) => {
+                ev.preventDefault();
+                done(null);
+            });
+            ask.addEventListener("click", (ev) => {
+                if (ev.target === ask) done(null);
+            });
+            if (typeof ask.showModal === "function") ask.showModal();
+            else ask.setAttribute("open", "");
+            if (typeof input.focus === "function") input.focus();
+            if (typeof input.setSelectionRange === "function") input.setSelectionRange(2, 2);
+        });
+    }
+
+    /* THE TRANSPORT SAYS WHICH CLIENT THE ADDRESS IS FOR: a `mcp` endpoint is
+       reached by mcp_client, a `ws` one by ws_client, and the modal shows the
+       rec the machine builds for that host — mcp_client::[host=><ws://…>]. */
+    const clientTypeOf = (transport, uri) => {
+        const t = String(transport || "").toLowerCase();
+        if (t === "mcp") return "mcp_client";
+        if (t === "ws" || t === "wss") return "ws_client";
+        const scheme = /^([a-z]+):\/\//i.exec(String(uri || ""));
+        return (scheme ? scheme[1].toLowerCase() : "http") + "_client";
+    };
+
+    /* THE CLICK SHOWS: a red glow around the endpoint's text for a moment — the user
+       knows the click was taken, whether it dials or answers an existing peer. the glow
+       is a CSS animation; the class comes off when it ends (and re-runs on a re-click). */
+    function flashUri(el) {
+        if (!el || !el.classList) return;
+        el.classList.remove("clicked");
+        void el.offsetWidth;
+        el.classList.add("clicked");
+        el.addEventListener("animationend", () => el.classList.remove("clicked"), {once: true});
+    }
+
+    /* A MACHINE'S REACH IS NESTED: a protocol (mtron, mcp), each reachable over
+       transports (ws, http, https), each transport at one or more uris. render that
+       nesting — protocol, transport, uri — instead of flattening it into one line:
+       "mtron / ws => ws://host:8555/mtron, mcp => https://…, ws://…, http://…". */
+    function endpointRows(value, options) {
+        options = options || {};
+        const table = node("div", "network-endpoints");
+        const line = (protocol, transport, uri) => {
+            const el = node("div", "network-endpoint");
+            el.appendChild(node("span", "network-protocol", protocol || ""));
+            el.appendChild(node("span", "network-transport", transport || ""));
+            const shown = uri == null ? "" : String(uri);
+            const uriEl = node("span", "network-uri", shown);
+            uriEl.title = shown;
+            if (options.door && /^[a-z]+:\/\//i.test(shown) && !/[#{}]/.test(shown)) {
+                const client = clientTypeOf(transport, shown);
+                uriEl.classList.add("door");
+                uriEl.title = options.title != null ? String(options.title)
+                    : "open " + client + " for this address";
+                uriEl.addEventListener("click", async (ev) => {
+                    ev.stopPropagation();
+                    flashUri(uriEl);
+                    if (options.onPick) await options.onPick(shown, transport, uriEl);
+                });
+            }
+            el.appendChild(uriEl);
+            table.appendChild(el);
+        };
+        const uris = (target) => (Array.isArray(target) ? target : [target]).filter((uri) => uri != null);
+        const isRec = (v) => v != null && typeof v === "object" && !Array.isArray(v);
+        if (value == null) {
+            line("", "", "");
+            return table;
+        }
+        if (typeof value === "string") {
+            line("", "", value);
+            return table;
+        }
+        if (isRec(value)) {
+            const entries = Object.entries(value);
+            const protocols = entries.filter(([, transports]) => isRec(transports));
+            if (protocols.length) {
+                /* the protocol is written ONCE, beside its first transport: every
+                   further line of that protocol leaves the cell blank, so the group
+                   reads as "mtron: ws at …, mcp at …, …, …" */
+                protocols.forEach(([protocol, transports]) => {
+                    let named = false;
+                    Object.entries(transports).forEach(([transport, target]) => {
+                        let carried = false;
+                        uris(target).forEach((uri) => {
+                            line(named ? "" : protocol, carried ? "" : transport, uri);
+                            named = true;
+                            carried = true;
+                        });
+                    });
+                });
+                return table;
+            }
+            entries.forEach(([transport, target]) => {
+                uris(target).forEach((uri) => line("", transport, uri));
+            });
+            return table;
+        }
+        uris(value).forEach((uri) => line("", "", uri));
+        return table;
+    }
+
     function networkPanel(env, api) {
         const box = node("div", "mpanel network-panel");
         /* THE CONSOLE'S EVALUATOR IS THE BOUND SESSION: evaluateThen frames every expression
@@ -850,148 +1084,17 @@ const { from_, move_ } = StartLess;
            searches the table's RANGE side for the peer's own uri. a hit is reported as
            the row it is — `//0 => ws://…` — in a message that dissolves; a miss asks for
            a prefix and writes it in with the console's own update. */
-        let toastEl = null;
-        function toast(text) {
-            if (toastEl && typeof toastEl.remove === "function") toastEl.remove();
-            toastEl = node("div", "portal-toast");
-            toastEl.setAttribute("role", "status");
-            toastEl.textContent = text;
-            if (document.body) document.body.appendChild(toastEl);
-            /* it dissolves via its own animation; the node goes when the fade ends */
-            toastEl.addEventListener("animationend", () => {
-                if (toastEl && typeof toastEl.remove === "function") toastEl.remove();
-                toastEl = null;
-            });
-            return toastEl;
-        }
-
-        /* the prefix whose URI is `uri`, from the table's range side; null when none */
+        /* the network panel's read/find/dial helpers, shared with the topology view: its reads
+           use the console's data session and its writes the console's bound evaluator */
         async function prefixFor(uri) {
-            try {
-                const table = await readFresh(base + "/prefix");
-                if (!table || typeof table !== "object") return null;
-                const hit = Object.entries(table).find(([, value]) => String(value).trim() === uri);
-                return hit ? String(hit[0]) : null;
-            } catch (ignored) {
-                return null;
-            }
+            return prefixAt(uri, () => readFresh(base + "/prefix"));
         }
-
-        /* THE PEER KEY A DIAL MINTS: the uri's authority as path segments —
-             ws://ginger:8555/mtron  →  ws/ginger/8555/mtron
-           (the host's dots become separators, the port keeps its place). the peer table's
-           keys are this spelling. */
-        function peerKeyOf(uri) {
-            const text = String(uri || "").trim().replace(/^</, "").replace(/>$/, "");
-            const match = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]+)(.*)$/i.exec(text);
-            if (!match) return null;
-            const scheme = match[1].toLowerCase();
-            const authority = match[2];
-            const path = match[3].replace(/^\/+/, "");
-            const cut = authority.lastIndexOf(":");
-            const host = cut > 0 ? authority.slice(0, cut) : authority;
-            const port = cut > 0 ? authority.slice(cut + 1) : "";
-            return [scheme, host.split(".").join("/"), port, path].filter((part) => part !== "").join("/");
-        }
-
-        /* THE PEER ALREADY AT AN ENDPOINT — a TARGETED read, never the whole peer table
-           (an mcp peer carries its resources, so the table is megabytes): the peer's key is
-           the uri's path spelling, and a peer that exists answers its origin — the row the
-           toast shows (`ws/ginger/8555/mtron => ws://ginger:8555`). */
         async function peerFor(uri) {
-            const key = peerKeyOf(uri);
-            if (!key) return null;
-            try {
-                const origin = await readFresh(base + "/peer/" + key + "/origin");
-                const where = origin == null ? "" : String(origin).trim();
-                if (!where || where === "noobj") return null;
-                return {key, where};
-            } catch (ignored) {
-                return null;
-            }
+            return peerAt(uri, (key) => readFresh(base + "/peer/" + key + "/origin"));
         }
-
-        /* ASK FOR THE // PREFIX when a uri has none: a one-field modal. enter answers,
-           escape (or a click outside) gives up. the answer is the `//`-prefixed key. */
-        function askPrefix(uri) {
-            return new Promise((resolve) => {
-                const ask = node("dialog", "portal-ask");
-                const form = node("form", "portal-ask-form");
-                form.appendChild(node("div", "portal-ask-label", "no prefix for " + uri));
-                /* THE // IS IN THE FIELD AND ALWAYS THERE: the text starts as //, the user
-                   types to the right of it, and the prefix cannot be deleted or replaced
-                   away — whatever is typed is the prefix's name */
-                const input = node("input", "portal-ask-input");
-                input.type = "text";
-                input.autocomplete = "off";
-                input.spellcheck = false;
-                input.value = "//";
-                const keepPrefix = () => {
-                    let value = String(input.value || "");
-                    if (value.startsWith("//")) return;
-                    value = "//" + value.replace(/^\/+/, "");
-                    input.value = value;
-                    if (typeof input.setSelectionRange === "function") input.setSelectionRange(value.length, value.length);
-                };
-                input.addEventListener("input", keepPrefix);
-                input.addEventListener("keydown", (ev) => {
-                    /* the caret never eats into the prefix: backspace/delete at its edge is refused */
-                    const at = typeof input.selectionStart === "number" ? input.selectionStart : null;
-                    if (at == null || input.selectionStart !== input.selectionEnd) return;
-                    if (ev.key === "Backspace" && at <= 2) ev.preventDefault();
-                    if (ev.key === "Delete" && at < 2) ev.preventDefault();
-                });
-                form.appendChild(input);
-                const hint = node("div", "portal-ask-hint", "enter adds the prefix · esc cancels");
-                form.appendChild(hint);
-                ask.appendChild(form);
-                if (document.body) document.body.appendChild(ask);
-                const done = (answer) => {
-                    try {
-                        if (typeof ask.close === "function") ask.close();
-                    } catch (ignored) {
-                    }
-                    if (typeof ask.remove === "function") ask.remove();
-                    resolve(answer);
-                };
-                form.addEventListener("submit", (ev) => {
-                    ev.preventDefault();
-                    /* the // lives outside the field: strip one the user pasted (or typed)
-                       so the key is always exactly one // + the name */
-                    const raw = String(input.value || "").trim().replace(/\s+/g, "").replace(/^\/\//, "");
-                    if (!raw) {
-                        hint.textContent = "a prefix name is required — esc cancels";
-                        return;
-                    }
-                    done("//" + raw);
-                });
-                ask.addEventListener("cancel", (ev) => {
-                    ev.preventDefault();
-                    done(null);
-                });
-                ask.addEventListener("click", (ev) => {
-                    if (ev.target === ask) done(null);
-                });
-                if (typeof ask.showModal === "function") ask.showModal();
-                else ask.setAttribute("open", "");
-                if (typeof input.focus === "function") input.focus();
-                if (typeof input.setSelectionRange === "function") input.setSelectionRange(2, 2);
-            });
-        }
-
-        /* WRITE THE PREFIX — ONE EXPRESSION ON EVERY MACHINE, the console's own:
-             @~::net/prefix >>= +[//3 => ws://…]
-           `~::net` is the frame the card reads in, so the write lands wherever the console
-           stands; api.eval evaluates it on the console's session (which moves to that
-           frame), api.mtron is the fallback for a panel mounted without a console. */
         async function addPrefix(prefix, uri) {
-            /* the uri is ALWAYS angle-quoted: a . or a space in it would otherwise change
-               what the bare token parses as */
-            const expr = "@~::net/prefix >>= +[" + prefix + " => " + angleQuoted(uri) + "]";
             const send = (api && typeof api.eval === "function") ? api.eval : evalMtron;
-            const text = String((await send(expr)) || "").trim();
-            if (/^fail::/.test(text)) throw new Error(text);
-            return text;
+            return addPrefixAt(prefix, uri, send);
         }
 
         let token = 0;
@@ -1053,123 +1156,48 @@ const { from_, move_ } = StartLess;
             return el;
         }
 
-        /* THE CLICK SHOWS: a red glow around the endpoint's text for a moment — the user
-           knows the click was taken, whether it dials or answers an existing peer. the glow
-           is a CSS animation; the class comes off when it ends (and re-runs on a re-click). */
-        function flashUri(el) {
-            if (!el || !el.classList) return;
-            el.classList.remove("clicked");
-            void el.offsetWidth;
-            el.classList.add("clicked");
-            el.addEventListener("animationend", () => el.classList.remove("clicked"), {once: true});
+        /* the roster rows: the shared endpoint nesting, with the network panel's dial as the
+           door's click (a peer that is already there is reported, not dialed again) */
+        function endpointsOf(value) {
+            return endpointRows(value, {
+                door: !!(api && typeof api.open === "function"),
+                onPick: dialEndpoint
+            });
         }
 
-        /* A MACHINE'S REACH IS NESTED: a protocol (mtron, mcp), each reachable over
-           transports (ws, http, https), each transport at one or more uris. render that
-           nesting — protocol, transport, uri — instead of flattening it into one line:
-           "mtron / ws => ws://host:8555/mtron, mcp => https://…, ws://…, http://…". */
-        function endpointsOf(value) {
-            const table = node("div", "network-endpoints");
-            /* THE TRANSPORT SAYS WHICH CLIENT THE ADDRESS IS FOR: a `mcp` endpoint is
-               reached by mcp_client, a `ws` one by ws_client, and the modal shows the
-               rec the machine builds for that host — mcp_client::[host=><ws://…>]. */
-            const clientTypeOf = (transport, uri) => {
-                const t = String(transport || "").toLowerCase();
-                if (t === "mcp") return "mcp_client";
-                if (t === "ws" || t === "wss") return "ws_client";
-                const scheme = /^([a-z]+):\/\//i.exec(String(uri || ""));
-                return (scheme ? scheme[1].toLowerCase() : "http") + "_client";
-            };
-            const line = (protocol, transport, uri) => {
-                const el = node("div", "network-endpoint");
-                el.appendChild(node("span", "network-protocol", protocol || ""));
-                el.appendChild(node("span", "network-transport", transport || ""));
-                const shown = uri == null ? "" : String(uri);
-                const uriEl = node("span", "network-uri", shown);
-                uriEl.title = shown;
-                if (/^[a-z]+:\/\//i.test(shown) && !/[#{}]/.test(shown)
-                    && api && typeof api.open === "function") {
-                    const client = clientTypeOf(transport, shown);
-                    uriEl.classList.add("door");
-                    uriEl.title = "open " + client + " for this address";
-                    uriEl.addEventListener("click", async (ev) => {
-                        ev.stopPropagation();
-                        flashUri(uriEl);
-                        /* A PEER THAT IS ALREADY THERE IS ANSWERED, NOT DIALED AGAIN — the same
-                           dissolving message the peer→prefix answer uses, showing the relation
-                           it already is: the peer's key and its origin
-                             ws/ginger/8555/mtron => ws://ginger:8555 */
-                        const existing = await peerFor(shown);
-                        if (existing) {
-                            toast(existing.key + " => " + existing.where);
-                            return;
-                        }
-                        /* THE CONSOLE'S OWN IDIOM, verbatim:
-                             map([host=><ws://…>].as(ws_client::T))
-                           `map` APPLIES the construction — that is what dials and mints the
-                           peer at the session's machine (`~::net/peer`). the bare literal
-                           `ws_client::[host=><…>]` only annotates: it answered the same rec
-                           and registered nothing (the difference Marko pointed at). NO MOVE:
-                           the JS session is bound to the machine the console moved to. */
-                        const code = "map([host=><" + shown + ">].as(" + client + "::T))";
-                        const expr = code;
-                        /* A DOOR DIALS — it does not open a modal: the construction
-                           registers the peer, then the panel re-reads so the new member
-                           shows up under `peer` straight away. */
-                        uriEl.classList.add("busy");
-                        try {
-                            /* THE ANSWER IS READ: a fail the machine answers is reported as a
-                               toast instead of vanishing (the old catch-ignored swallowed it) */
-                            const answer = String((await evalMtron(expr)) || "").trim();
-                            if (/^fail::/.test(answer)) toast("dial failed: " + answer);
-                        } catch (problem) {
-                            toast("dial failed: " + (problem && problem.message ? problem.message : problem));
-                        }
-                        uriEl.classList.remove("busy");
-                        await load();
-                        document.dispatchEvent(new CustomEvent("metatron:network-changed"));
-                    });
-                }
-                el.appendChild(uriEl);
-                table.appendChild(el);
-            };
-            const uris = (target) => (Array.isArray(target) ? target : [target]).filter((uri) => uri != null);
-            const isRec = (v) => v != null && typeof v === "object" && !Array.isArray(v);
-            if (value == null) {
-                line("", "", "");
-                return table;
+        async function dialEndpoint(shown, transport, uriEl) {
+            /* A PEER THAT IS ALREADY THERE IS ANSWERED, NOT DIALED AGAIN — the same
+               dissolving message the peer→prefix answer uses, showing the relation it
+               already is: the peer's key and its origin
+                 ws/ginger/8555/mtron => ws://ginger:8555 */
+            const existing = await peerFor(shown);
+            if (existing) {
+                toast(existing.key + " => " + existing.where);
+                return;
             }
-            if (typeof value === "string") {
-                line("", "", value);
-                return table;
+            /* THE CONSOLE'S OWN IDIOM, verbatim:
+                 map([host=><ws://…>].as(ws_client::T))
+               `map` APPLIES the construction — that is what dials and mints the peer at the
+               session's machine (`~::net/peer`). the bare literal
+               `ws_client::[host=><…>]` only annotates: it answered the same rec and
+               registered nothing (the difference Marko pointed at). NO MOVE: the JS session
+               is bound to the machine the console moved to. */
+            const client = clientTypeOf(transport, shown);
+            const expr = "map([host=><" + shown + ">].as(" + client + "::T))";
+            /* A DOOR DIALS — it does not open a modal: the construction registers the peer,
+               then the panel re-reads so the new member shows up under `peer` straight away. */
+            uriEl.classList.add("busy");
+            try {
+                /* THE ANSWER IS READ: a fail the machine answers is reported as a toast
+                   instead of vanishing (the old catch-ignored swallowed it) */
+                const answer = String((await evalMtron(expr)) || "").trim();
+                if (/^fail::/.test(answer)) toast("dial failed: " + answer);
+            } catch (problem) {
+                toast("dial failed: " + (problem && problem.message ? problem.message : problem));
             }
-            if (isRec(value)) {
-                const entries = Object.entries(value);
-                const protocols = entries.filter(([, transports]) => isRec(transports));
-                if (protocols.length) {
-                    /* the protocol is written ONCE, beside its first transport: every
-                       further line of that protocol leaves the cell blank, so the group
-                       reads as "mtron: ws at …, mcp at …, …, …" */
-                    protocols.forEach(([protocol, transports]) => {
-                        let named = false;
-                        Object.entries(transports).forEach(([transport, target]) => {
-                            let carried = false;
-                            uris(target).forEach((uri) => {
-                                line(named ? "" : protocol, carried ? "" : transport, uri);
-                                named = true;
-                                carried = true;
-                            });
-                        });
-                    });
-                    return table;
-                }
-                entries.forEach(([transport, target]) => {
-                    uris(target).forEach((uri) => line("", transport, uri));
-                });
-                return table;
-            }
-            uris(value).forEach((uri) => line("", "", uri));
-            return table;
+            uriEl.classList.remove("busy");
+            await load();
+            document.dispatchEvent(new CustomEvent("metatron:network-changed"));
         }
 
         /* a row whose value is the endpoint nesting, not a one-line summary */
@@ -1617,6 +1645,12 @@ const { from_, move_ } = StartLess;
         box.appendChild(head);
         const stage = node("div", "ntopo-stage");
         box.appendChild(stage);
+        /* THE ROSTER BELOW THE DRAWING: the machines this network knows, as keys. clicking a
+           key opens its known endpoints; clicking an endpoint dials it and then asks for the
+           // prefix that names it in the table — the network panel's two behaviors in one
+           place, easier to reach while wiring machines together. */
+        const rosterBox = node("div", "ntopo-roster");
+        box.appendChild(rosterBox);
         /* the table the drawing on screen was read with: the names it shows are its names */
         let prefixes = null;
         /* A CLICK OPENS THE MACHINE'S NETWORK on its own [topology] view, at its location's net part
@@ -1639,19 +1673,149 @@ const { from_, move_ } = StartLess;
             const frame = (api && api.currentFrame) ? api.currentFrame() : null;
             return (here && frame ? move_(f(frame)).from_(at) : from_(at)).apply(api);
         };
+        /* dialing and prefix writes go through the console's session when it is bound, as the
+           network panel's do; the reader socket's mtron is the fallback */
+        const evalMtron = (api && typeof api.eval === "function" ? api.eval : null)
+            || (api && api.mtron) || (() => Promise.resolve(""));
+        const readFresh = async (at) => {
+            const value = await read(at);
+            return value == null || (value.isNoObj && value.isNoObj()) ? null : plain(value);
+        };
+        const peerFor = (uri) => peerAt(uri, (key) => readFresh(
+            f(network.toString() + "/peer/" + key + "/origin")));
+        const prefixFor = (uri) => prefixAt(uri, () => readFresh(network.extend("prefix")));
+        const addPrefix = (prefix, uri) => addPrefixAt(prefix, uri, evalMtron);
         let drawn = null;
         let token = 0;
+        let rosterTable = null;
+        let rosterSignature = null;
+        let selectedMachine = null;
+
+        /* AN ENDPOINT PICK: make it a peer (dial it if it is not already there), then find or
+           ask for the // prefix that names it in the prefix table. canceling the prefix prompt
+           leaves the connection made. */
+        async function pickEndpoint(uri, transport, uriEl) {
+            try {
+                const existing = await peerFor(uri);
+                if (!existing) {
+                    const client = clientTypeOf(transport, uri);
+                    const expr = "map([host=><" + uri + ">].as(" + client + "::T))";
+                    uriEl.classList.add("busy");
+                    let refused = false;
+                    try {
+                        const answer = String((await evalMtron(expr)) || "").trim();
+                        if (/^fail::/.test(answer)) {
+                            toast("dial failed: " + answer);
+                            refused = true;
+                        }
+                    } catch (problem) {
+                        toast("dial failed: " + (problem && problem.message ? problem.message : problem));
+                        refused = true;
+                    } finally {
+                        uriEl.classList.remove("busy");
+                    }
+                    if (refused) return;
+                    await load();
+                    document.dispatchEvent(new CustomEvent("metatron:network-changed"));
+                }
+                const prefix = await prefixFor(uri);
+                if (prefix) {
+                    toast(prefix + " => " + uri);
+                    return;
+                }
+                const entered = await askPrefix(uri);
+                if (!entered) return;
+                await addPrefix(entered, uri);
+                toast(entered + " => " + uri);
+                /* a prefix colors an arrow and names a node even when the graph itself did not
+                   change, so the drawing is read again from the new table */
+                drawn = null;
+                await load();
+                document.dispatchEvent(new CustomEvent("metatron:network-changed"));
+            } catch (problem) {
+                toast("prefix failed: " + (problem && problem.message ? problem.message : problem));
+            }
+        }
+
+        /* THE ROSTER: keys only; a clicked key opens the endpoint values it knows. the open key
+           and the list survive a poll; a key that left the roster closes. */
+        function renderRoster(table) {
+            rosterTable = table || {};
+            const keys = Object.keys(rosterTable).sort();
+            if (selectedMachine && !Object.prototype.hasOwnProperty.call(rosterTable, selectedMachine)) {
+                selectedMachine = null;
+            }
+            const signature = JSON.stringify({keys, selected: selectedMachine, table: rosterTable});
+            if (signature === rosterSignature) return;
+            rosterSignature = signature;
+            rosterBox.textContent = "";
+            const section = node("div", "network-section");
+            section.appendChild(node("span", "network-title", "roster"));
+            section.appendChild(node("span", "network-sub", "known"));
+            section.appendChild(node("span", "network-count", String(keys.length)));
+            rosterBox.appendChild(section);
+            if (!keys.length) {
+                rosterBox.appendChild(node("div", "mpanel-empty", "no roster"));
+                return;
+            }
+            rosterBox.appendChild(node("div", "ntopo-roster-hint",
+                "click a machine for its endpoints · an endpoint dials it and asks for its // prefix"));
+            const list = node("div", "ntopo-roster-list");
+            keys.forEach((key) => {
+                const machine = node("div", "ntopo-roster-machine");
+                const open = selectedMachine === key;
+                const button = node("button", "ntopo-roster-key" + (open ? " on" : ""));
+                button.type = "button";
+                button.title = (open ? "hide " : "show ") + key + "'s endpoints";
+                button.setAttribute("aria-expanded", String(open));
+                button.appendChild(node("span", "ntopo-roster-chevron", open ? "▾" : "▸"));
+                button.appendChild(node("span", "ntopo-roster-name", key));
+                button.addEventListener("click", () => {
+                    selectedMachine = selectedMachine === key ? null : key;
+                    renderRoster(rosterTable);
+                });
+                machine.appendChild(button);
+                if (open) {
+                    const endpoints = endpointRows(rosterTable[key], {
+                        door: !!api,
+                        title: "connect to this endpoint and set its // prefix",
+                        onPick: pickEndpoint
+                    });
+                    endpoints.classList.add("ntopo-roster-endpoints");
+                    machine.appendChild(endpoints);
+                }
+                list.appendChild(machine);
+            });
+            rosterBox.appendChild(list);
+        }
 
         async function load() {
             const my = ++token;
-            let value;
+            let value = null;
+            let topologyProblem = null;
             try {
                 value = await read(address);
             } catch (problem) {
-                if (my === token) summary.textContent = "not read: " + (problem && problem.message ? problem.message : problem);
-                return;
+                topologyProblem = problem;
             }
             if (my !== token) return;
+            /* the roster is read for the picker whether the topology has machines or not: an
+               empty drawing still lets a known endpoint be dialed and named. a failed roster
+               read keeps the list already on screen. */
+            try {
+                const roster = await read(network.extend("roster"));
+                if (my !== token) return;
+                const rec = roster && roster.isRec && roster.isRec() ? roster : null;
+                const machineRec = rec ? rec.at("machine") : null;
+                const table = machineRec && machineRec.isRec && machineRec.isRec() ? plain(machineRec) : {};
+                renderRoster(table);
+            } catch (ignored) {
+                if (my !== token) return;
+            }
+            if (topologyProblem) {
+                summary.textContent = "not read: " + (topologyProblem && topologyProblem.message ? topologyProblem.message : topologyProblem);
+                return;
+            }
             const graph = topologyGraph(value);
             const machines = graph ? graph.nodes.length : 0;
             const dials = graph ? graph.links.reduce((sum, link) => sum + link.ab + link.ba, 0) : 0;
@@ -1707,7 +1871,12 @@ const { from_, move_ } = StartLess;
             }, {signal: api.signal});
         }
         document.addEventListener("metatron:network-changed", () => {
-            if (box.isConnected) load();
+            if (box.isConnected) {
+                /* a prefix table or peer change redraws even when the topology answer itself
+                   is the same (the arrow's transport and a node's note come from the table) */
+                drawn = null;
+                load();
+            }
         }, {signal: api.signal});
         load();
         pollPanel(box, () => load(), 12000, api.signal);
