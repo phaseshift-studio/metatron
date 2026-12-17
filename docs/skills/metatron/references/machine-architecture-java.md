@@ -409,8 +409,14 @@ and the acknowledged state in Java fields, never in its rec, and the thread chan
 asked, at a cycle boundary or in the rest between cycles. `await(millis)` waits for the acknowledged stop and answers
 the `rhs`, the rec's one result field (projected as `thread>>rhs`; no Java accessor). `AbstractThread` runs the one
 task loop (`createTask`, final) over an overridable `cycle()` and hands async work to `ThreadExecutor`;
-`VirtualThread` and `CoreThread` are the two concrete platform strategies, and `BasicSwarmComputer`'s cycle is its
-monadic run (computer::T refines thread::T). A worker publishes where it ended via `landedPerspective()`.
+`VirtualThread` and `CoreThread` are the two concrete platform strategies. A worker publishes where it ended via
+`landedPerspective()`.
+
+`ComputerPlan` reads resolved instruction forms, domain and range coefficients, and monad access.
+`RawComputer` passes objs directly through a stateless scalar chain. `SingleComputer` advances one monad at a time
+and keeps local scatter continuations in encounter order. `BasicSwarmComputer` schedules monads together for gathers
+and reductions. `BasicSwarmProcessor` uses the swarm computer during profiled execution so monad flow and
+per-instruction probes are recorded. Prepared nested arguments can run inside the calling computer.
 `ThreadExecutor`'s `stop` list is a bounded history (`FIFOLst`, Marko 2026-11-25): the newest 100 ended threads whose
 vid was minted, and every named one (`AbstractThread.named()`: made with its vid). A minted thread dropped from it is
 deleted at its vid, and so is its doc, which holds the thread (`QCollection.docDrop`).
@@ -477,7 +483,8 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   computer is written at `~::proc/comp/<n>` when it is minted, and that write is the indexing. So the
   processor is per machine: `push()` mints the child's own, of its parent's architecture, beside its memory, ISA and
   network levels. The index is a bounded history (`FIFORec`, Marko 2026-11-25): every running computer and the newest
-  100 of the rest, a computer minted and not yet started among them.
+  100 of the rest, a computer minted and not yet started among them. Every newly minted computer increments its
+  type's counter at `~::proc/analyzer/analysis/computer/<name>/count`.
 
 ## Migration state (why it reads as two systems at once)
 
