@@ -121,10 +121,10 @@ public class SpecificitySelector extends Component.Base implements Selector {
                     }
                     if (!fromOrAtObj.isNothing() && !fromOrAtObj.isCall()) {
                         userInst.logger().debug("fast from/at() resolution: %s", fromOrAt.get());
-                        return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(userInst.tid()).asInst()).args(lst(address)).rng(T(fromOrAtObj.typeId().maybeSome())));
+                        return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(Inst.Helper.operationTid(userInst.tid())).asInst()).args(lst(address)).rng(T(fromOrAtObj.typeId().maybeSome())));
                     }
                 }
-                return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(userInst.tid()).asInst()).args(lst(address)).rng(T(ALL.maybeSome())));
+                return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(Inst.Helper.operationTid(userInst.tid())).asInst()).args(lst(address)).rng(T(ALL.maybeSome())));
             }
         }
         // a cast names its target type in its own argument, and the binder rebinds the resolved

@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
@@ -316,8 +317,12 @@ public interface Typer extends Component, Compiler.Stage<Code> {
             // neither carries another constraint, so a queried B binds the declared A (and a queried A binds a
             // declared B) — the read answers the declaration with its variables renamed, nothing cycles because
             // only the READ path admits generics (a call's contract selection never does)
+            final Stream<Inst> family = family(insts, pattern);
+            final List<fURI> requestedArgs = bindGeneric && pattern.hasArgs() ? pattern.args() : null;
+            final Stream<Inst> contracts = null == requestedArgs ? family
+                    : family.filter(inst -> argumentRank(requestedArgs, inst) < Integer.MAX_VALUE);
             final Stream<Inst> candidates = genericDom || genericRng
-                    ? family(insts, pattern)
+                    ? contracts
                     .filter(i -> genericDom
                             || null == queriedDom
                             || queriedDom.pathIncludes(i.dom())
@@ -328,7 +333,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
                             || i.rng().vidOrTid().test(pattern.rng()))
                             : (queriedRng.pathIncludes(i.rng())
                             || i.rng().isGeneric())))
-                    : family(insts, pattern)
+                    : contracts
                     .filter(i -> null == queriedDom || queriedDom.pathIncludes(i.dom()))
                     .filter(i -> null == queriedRng
                             ? (!pattern.hasRng() || i.rng().vidOrTid().test(pattern.rng()))
@@ -337,7 +342,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
                             && !i.rng().isGeneric()));
             return genericDom || null == queriedDom
                     ? candidates
-                    : candidates.sorted(rank(pattern, queriedDom, queriedRng));
+                    : candidates.sorted(rank(bindGeneric ? pattern : Inst.Helper.operationTid(pattern), queriedDom, queriedRng));
         }
 
         /**
@@ -374,14 +379,32 @@ public interface Typer extends Component, Compiler.Stage<Code> {
         }
 
         /**
-         * THE RANKING of a contract read with a concrete dom: an exact rng match first (that is what {@code ?rng=} asks
-         * for), then closest-to-the-token on the dom axis, then on the rng axis.
+         * THE RANKING of a contract read with a concrete dom: the closest argument contracts if the address qualifies
+         * them, then an exact rng match, then closest-to-the-token on the dom and rng axes.
          */
         private static Comparator<Inst> rank(final fURI pattern, final Type queriedDom, final Type queriedRng) {
-            return Comparator.comparingInt(
-                            (Inst i) -> pattern.hasRng() && i.rng().vidOrTid().test(pattern.rng()) ? 0 : 1)
+            final List<fURI> requestedArgs = pattern.hasArgs() ? pattern.args() : null;
+            final Comparator<Inst> arguments = null == requestedArgs ? (a, b) -> 0
+                    : Comparator.comparingInt(i -> argumentRank(requestedArgs, i));
+            return arguments.thenComparingInt(i -> pattern.hasRng() && i.rng().vidOrTid().test(pattern.rng()) ? 0 : 1)
                     .thenComparingInt(i -> queriedDom.pathTo(i.dom()))
                     .thenComparingInt(i -> null == queriedRng ? 0 : queriedRng.pathTo(i.rng()));
+        }
+
+        /** A declaration read prefers the written signature over a wider coefficient of the same argument type. */
+        private static int argumentRank(final List<fURI> requested, final Inst inst) {
+            final fURI signature = MInst.signature(inst.tid().removeQ(ARGS), inst.args());
+            if (!signature.hasArgs()) return Integer.MAX_VALUE;
+            final List<fURI> declared = signature.args();
+            if (requested.size() != declared.size()) return Integer.MAX_VALUE;
+            int rank = 0;
+            for (int index = 0; index < requested.size(); index++) {
+                final fURI query = requested.get(index);
+                final fURI slot = declared.get(index);
+                if (!query.one().bimatches(slot.one()) || !query.c().within(slot.c())) return Integer.MAX_VALUE;
+                if (!query.c().equals(slot.c())) rank++;
+            }
+            return rank;
         }
 
         /**

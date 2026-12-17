@@ -19,6 +19,8 @@
 package studio.phaseshift.metatron.isa.m;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -60,6 +62,21 @@ public class LatticeReadTest extends AbstractInstSetTest {
         super(mathInstSet::new);
     }
 
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/m/inst/select?dom=/m/uri&args=[/m/rec] % /m/rec",
+            "/m/inst/select?dom=/m/uri&args=[/m/lst] % /m/lst",
+            "/m/inst/select?dom=/m/uri&args=[/m/int] % none",
+            "/m/inst/select?dom=/m/uri&args % none",
+            "/m/inst/plus?dom=/m/uri&args=[/m/uri] % /m/uri{**}"
+    })
+    void testDeclarationReadAdmitsOnlyTheRequestedArguments(final String address, final String expected) {
+        final var requested = f(address);
+        final List<fURI> args = admitted(Machine.read(requested)).stream()
+                .map(candidate -> candidate.arg(0).asType().vid()).toList();
+        assertEquals("none".equals(expected) ? List.of() : List.of(f(expected)), args);
+    }
 
     @Test
     public void patternDomShape() {

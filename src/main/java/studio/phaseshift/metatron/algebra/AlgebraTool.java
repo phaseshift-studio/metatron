@@ -898,13 +898,10 @@ public final class AlgebraTool {
             // one dom, which dispatch by dom and rng does not tell apart, so the contract whose args the address states
             // answers first
             if (address.hasArgs()) {
-                final Inst stated = Typer.Helper.admitted(Machine.current().instset().insts(address).stream(), address,
-                                                          type, address.hasRng() ? T(address.rng()) : null)
-                        .filter(inst -> address.args().equals(inst.tid().args()))
+                return Typer.Helper.admitted(Machine.current().instset().insts(address).stream(), address,
+                                             type, address.hasRng() ? T(address.rng()) : null, true)
                         .findFirst()
                         .orElse(null);
-                if (null != stated)
-                    return stated;
             }
             return Typer.Helper.deduceTypeInst(type, address);
         } catch (final Throwable e) {

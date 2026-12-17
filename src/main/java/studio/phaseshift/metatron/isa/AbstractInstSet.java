@@ -534,10 +534,11 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
             // a branch read keys each arrow by its path below the pattern's head (Space.Helper.rest)
             final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
             final Function<fURI, Uri> key = at -> uri(Space.Helper.rest(head, at));
+            final fURI userQueries = pattern.hasArgs() ? pattern.removeQ(ARGS) : pattern;
             final Obj result = objs(admitted(pattern, queriedDom, queriedRng)
-                                            // copy any user qs to api inst
-                                            .map(i -> pattern.hasNonDomRngQ()
-                                                    ? i.clone().selfTID(i.tid().copyQ(pattern))
+                                            // The args qualifier matches the declaration. It never replaces the declaration.
+                                            .map(i -> userQueries.hasNonDomRngQ()
+                                                    ? i.clone().selfTID(i.tid().copyQ(userQueries))
                                                     : i)
                                             .map(i -> pattern.isNode() ? i : rel(key.apply(i.tid()), i)))
                     .append(readTable(TYPE_TABLE, pattern, key))

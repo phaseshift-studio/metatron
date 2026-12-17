@@ -437,7 +437,8 @@ public interface Inst extends Call {
         }
         // find all other insts of the same name: a domain coefficient they all share can be hard coded into the
         // compilation (ONE GRAIN, STATED, below)
-        Obj resolved2 = Machine.read(this.tid());
+        // A call's args query describes its supplied values. This fallback still needs to find the declaration.
+        Obj resolved2 = Machine.read(Helper.operationTid(this.tid()));
         // re-typed and re-argued below: an unaddressed copy, or the re-typed definition writes itself back
         if (resolved2.isObjInst()) {
             resolved2 = Helper.unaddressed(resolved2.asInst());
