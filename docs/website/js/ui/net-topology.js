@@ -117,6 +117,7 @@ const GEOMETRY = {
     rowGap: 14,      // between two boxes of a column
     padX: 11,        // the label's inset
     charW: 6.6,      // one character of the 11px monospace label
+    noteCharW: 4.8,  // one character of the 8px monospace note
     minW: 56,
     channel: 64,     // the least gap between two columns
     lead: 10,        // from a column to its first bracket, and from the brackets to the trunks
@@ -176,8 +177,8 @@ function elbows(points, radius) {
  * A node is named by its `name` (the machine's key in the answer, what its links and clicks
  * speak) and drawn with its `label` — `labels[name]` when the caller names one, the name
  * otherwise — with an optional small `note` underneath it (notes[name]: the hostname:port the
- * machine is reached at). The box is sized by the label it shows, never by a name it does not
- * draw; a node with a note is tall enough for two lines.
+ * machine is reached at). The box is sized by the wider of the label and the note it shows,
+ * never by a name it does not draw; a node with a note is tall enough for two lines.
  */
 function topologyLayout(graph, labels, notes) {
     const g = GEOMETRY;
@@ -219,7 +220,12 @@ function topologyLayout(graph, labels, notes) {
     bands.forEach((layers) => {
         /* the boxes: one width per column, each box as tall as its busier side's ports */
         const cols = layers.map((names) => {
-            const w = Math.max(g.minW, ...names.map((name) => Math.ceil(labelOf(name).length * g.charW) + 2 * g.padX));
+            const textW = (text, charW) => (text == null || text === "")
+                ? 0 : Math.ceil(String(text).length * charW) + 2 * g.padX;
+            const w = Math.max(g.minW, ...names.map((name) => Math.max(
+                textW(labelOf(name), g.charW),
+                textW(noteOf(name), g.noteCharW)
+            )));
             const items = names.map((name) => {
                 const hop = hopOf.get(name);
                 const left = near.get(name).filter((n) => hopOf.get(n) === hop - 1);

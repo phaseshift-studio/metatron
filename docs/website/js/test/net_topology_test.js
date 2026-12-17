@@ -152,9 +152,21 @@ test('topology layout — a note sits under the label, the box grows for it, and
     assert.equal(peer.label, '//0');
     assert.equal(peer.note, 'localhost:1111');
     assert.ok(peer.h >= GEOMETRY.noteH, 'the box is tall enough for the note');
+    assert.ok(peer.w >= Math.ceil('localhost:1111'.length * GEOMETRY.noteCharW) + 2 * GEOMETRY.padX,
+        'the box holds the note it draws');
     assert.equal(node(layout, '::').note, null, 'a node with no note carries none');
     assert.equal(layoutOf('[::=>{//0},//0=>{::}]').nodes.find((n) => n.name === '//0').h, GEOMETRY.nodeH,
         'no note: the plain box height');
+});
+
+test('topology layout — a long note widens the box to hold the text', () => {
+    const graph = graphOf('[::=>{//0},//0=>{::}]');
+    const layout = topologyLayout(graph, null, {'//0': 'localhost::1234'});
+    const peer = node(layout, '//0');
+    assert.equal(peer.note, 'localhost::1234');
+    assert.ok(peer.w >= Math.ceil('localhost::1234'.length * GEOMETRY.noteCharW) + 2 * GEOMETRY.padX,
+        'the box holds the long note it draws');
+    assert.ok(peer.w > GEOMETRY.minW, 'the note widens the box past the minimum');
 });
 
 test('topology layout — the live coordinator: every peer dials back, so each link has two arrows and no box is dashed', () => {
