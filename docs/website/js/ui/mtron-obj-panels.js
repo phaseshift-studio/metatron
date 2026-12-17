@@ -25,7 +25,7 @@ import { typesetMath } from './mathjax.js';
 import { explanationModel, explainExtension, explainBadge } from './explain-flow.js';
 import { topologyGraph, topologyLayout, topologyElement, endpointOf, hostPortOf } from './net-topology.js';
 import { StartLess } from '../sdk/mfluent.js';
-import { Inst, Str, fromJSON } from '../sdk/mtron-obj.js';
+import { Inst, Str, fromJSON, noobj } from '../sdk/mtron-obj.js';
 
 const { from_, move_ } = StartLess;
 
@@ -1063,8 +1063,13 @@ const { from_, move_ } = StartLess;
            kept), decoded by the JS serializer's fromJSON — never mtron text, so no codec's
            string quoting is in the way. a panel mounted without that session parses the text
            codec's answer (the x-mtron machine form). a failure names the address, never null. */
+        /* a card opened directly on a view other than its panel (a topology node's network
+           card opens on [topology]) mounts this panel first: those reads are the node's own
+           queries too, so they catch their fail the same way the topology view's reads do. */
+        const catchQuery = (env && env.view && env.view !== "panel") ? (expr) => expr + ".catch(_)" : (expr) => expr;
         const readValue = async (expr, label) => {
-            const text = String((await (evalData ? evalData(expr) : evalMtron(expr))) || "").trim();
+            const query = catchQuery(expr);
+            const text = String((await (evalData ? evalData(query) : evalMtron(query))) || "").trim();
             if (!text || text === "noobj" || text === "null") return null;
             if (!evalData) return parse(text);
             try {
@@ -1683,10 +1688,16 @@ const { from_, move_ } = StartLess;
             if (!vid) return;
             api.open({tid: "/m/mach/component/network", vid, raw: "", shortTid: "network", view: "topology"});
         } : null;
-        /* a read where the console stands: from here, it moves to the console's frame, as the panel's reads do */
+        /* a read where the console stands: from here, it moves to the console's frame, as the panel's reads do.
+           the query catches its own fail, so the wire carries a caught fail (no mtron trace to log) while
+           the panel still receives a fail and handles it as before. */
         const read = (at) => {
             const frame = (api && api.currentFrame) ? api.currentFrame() : null;
-            return (here && frame ? move_(f(frame)).from_(at) : from_(at)).apply(api);
+            const chain = here && frame ? move_(f(frame)).from_(at) : from_(at);
+            return api.mtron(write(chain) + ".catch(_)").then((text) => {
+                const answer = String(text == null ? "" : text).trim();
+                return answer ? parse(answer) : noobj;
+            });
         };
         /* dialing and prefix writes go through the console's session when it is bound, as the
            network panel's do; the reader socket's mtron is the fallback */
