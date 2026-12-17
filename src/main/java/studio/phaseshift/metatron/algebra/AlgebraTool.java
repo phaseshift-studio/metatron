@@ -25,6 +25,8 @@ import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
@@ -38,6 +40,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -428,26 +431,37 @@ public final class AlgebraTool {
                 graphSorts(pools, predicate, samples, "va", "ea");
                 graphSorts(pools, predicate, pools.get("b"), "vb", "eb");
             }
-            for (final Map.Entry<Obj, Obj> law : rules.jvm().entrySet()) {
-                if (!law.getValue().isLst() || law.getValue().lstValue().isEmpty())
-                    throw MTronException.of("no motifs for %s", law.getKey());
-                for (final Obj motif : law.getValue().lstValue()) {
-                    if (!motif.isCall()) throw MTronException.of("invalid motif for %s: %s", law.getKey(), motif);
-                    final Set<String> slots = new LinkedHashSet<>();
-                    verifySlots(motif, slots);
-                    final List<String> variables = new ArrayList<>();
-                    for (final String name : slots) {
-                        if (pools.containsKey(name)) {
-                            if (pools.get(name).isEmpty()) throw MTronException.of("no verify sample for $%s", name);
-                            variables.add(name);
-                        } else if (!carrierSlots.contains(name) && !theoryInstance.jvm().containsKey(uri(name)))
-                            throw MTronException.of("missing verify role $%s for %s", name, law.getKey());
+            // A MOTIF IS COMPILED ONCE PER VERIFY (2026-12-16): it runs for every assignment of its pools, and its compile
+            // was most of each run. The compiler types *$a by the type of the value the slot holds, so where every pool
+            // holds scalars of one type the code compiled for one assignment is the code of each, and its arguments are
+            // prepared once (Processor.Helper.withPreparedArguments). A pool of recs, or of mixed types, compiles every run
+            final Map<Obj, Code> compiled = pools.values().stream()
+                    .allMatch(pool -> pool.stream().allMatch(sample -> sample.isMono() && sample.tid().equals(pool.getFirst().tid())))
+                    ? new IdentityHashMap<>() : null;
+            final boolean streams = streamEquality;
+            final Supplier<Obj> motifs = () -> {
+                for (final Map.Entry<Obj, Obj> law : rules.jvm().entrySet()) {
+                    if (!law.getValue().isLst() || law.getValue().lstValue().isEmpty())
+                        throw MTronException.of("no motifs for %s", law.getKey());
+                    for (final Obj motif : law.getValue().lstValue()) {
+                        if (!motif.isCall()) throw MTronException.of("invalid motif for %s: %s", law.getKey(), motif);
+                        final Set<String> slots = new LinkedHashSet<>();
+                        verifySlots(motif, slots);
+                        final List<String> variables = new ArrayList<>();
+                        for (final String name : slots) {
+                            if (pools.containsKey(name)) {
+                                if (pools.get(name).isEmpty()) throw MTronException.of("no verify sample for $%s", name);
+                                variables.add(name);
+                            } else if (!carrierSlots.contains(name) && !theoryInstance.jvm().containsKey(uri(name)))
+                                throw MTronException.of("missing verify role $%s for %s", name, law.getKey());
+                        }
+                        final Obj bound = signedSlots.isEmpty() ? motif : qualifyReads(motif, signedSlots, theoryInstance);
+                        if (!verifyAssignments(bound, variables, pools, 0, witness, streams, compiled)) return bool(false);
                     }
-                    final Obj bound = signedSlots.isEmpty() ? motif : qualifyReads(motif, signedSlots, theoryInstance);
-                    if (!verifyAssignments(bound, variables, pools, 0, witness, streamEquality)) return false;
                 }
-            }
-            return true;
+                return bool(true);
+            };
+            return (null == compiled ? motifs.get() : Processor.Helper.withPreparedArguments(motifs)).boolValue();
         } finally {
             frame.pop();
         }
@@ -503,10 +517,11 @@ public final class AlgebraTool {
 
     private static boolean verifyAssignments(final Obj motif, final List<String> variables,
                                         final Map<String, List<Obj>> pools, final int index,
-                                             final EquationWitness witness, final boolean streamEquality) {
+                                             final EquationWitness witness, final boolean streamEquality,
+                                             final Map<Obj, Code> compiled) {
         if (index == variables.size()) {
-            final Obj result = witness == null ? (streamEquality ? streamTerm(motif) : motif.apply())
-                    : witness.apply(motif, streamEquality);
+            final Obj result = witness == null ? (streamEquality ? streamTerm(motif, compiled) : run(motif, compiled))
+                    : witness.apply(motif, streamEquality, compiled);
             if (!result.isBool() || !result.c().isOne())
                 throw MTronException.of("verify expected one boolean from %s, got %s", motif, result);
             return result.boolValue();
@@ -514,22 +529,43 @@ public final class AlgebraTool {
         final String name = variables.get(index);
         for (final Obj sample : pools.get(name)) {
             slot("$" + name, sample);
-            if (!verifyAssignments(motif, variables, pools, index + 1, witness, streamEquality)) return false;
+            if (!verifyAssignments(motif, variables, pools, index + 1, witness, streamEquality, compiled)) return false;
         }
         return true;
     }
 
+    /**
+     * Apply a term as {@link Machine#evaluate(Obj, Code)} does, with its compile kept in {@code compiled} for the next
+     * assignment of the same verify; a null map compiles it every time.
+     */
+    private static Obj run(final Obj term, final Map<Obj, Code> compiled) {
+        final Call call = null == compiled || !term.isCode() || null != ReplicaHistory.probe(term.tid())
+                ? null : term.asCode().tryToInst();
+        if (null == call || !call.isCode())
+            return term.apply();
+        final Machine machine = Machine.current();
+        Code code = compiled.get(term);
+        if (null == code) {
+            final Obj made = machine.compiler().process().apply(call);
+            if (!made.isCode())
+                return term.apply();
+            code = made.asCode();
+            compiled.put(term, code);
+        }
+        return machine.processor().apply(code, machine.compiler().process().plan(code)).apply(noobj());
+    }
+
     /** A closed equation on streams compares both complete sides, including the empty stream. */
-    private static Obj streamTerm(final Obj term) {
+    private static Obj streamTerm(final Obj term, final Map<Obj, Code> compiled) {
         if (term.isObjCall()) {
             final List<Inst> steps = term.asCall().insts();
             if (steps.size() > 1 && closedEquality(steps.getLast())) {
-                final Obj left = streamTerm(Call.from(steps.subList(0, steps.size() - 1)));
-                final Obj right = streamTerm(steps.getLast().arg(0));
+                final Obj left = streamTerm(Call.from(steps.subList(0, steps.size() - 1)), compiled);
+                final Obj right = streamTerm(steps.getLast().arg(0), compiled);
                 return equalTerms(left, right);
             }
         }
-        return term.apply();
+        return run(term, compiled);
     }
 
     private static boolean closedEquality(final Inst step) {
@@ -1254,7 +1290,7 @@ public final class AlgebraTool {
             this.display = display;
         }
 
-        Obj apply(final Obj motif, final boolean streamEquality) {
+        Obj apply(final Obj motif, final boolean streamEquality, final Map<Obj, Code> compiled) {
             if (this.motif != motif) {
                 this.motif = motif;
                 final List<Inst> terms = new ArrayList<>(motif.asCall().insts());
@@ -1277,10 +1313,10 @@ public final class AlgebraTool {
             }
             final Obj verdict;
             if ((streamEquality || this.gather) && this.lhs != motif && closedEquality(motif.asCall().insts().getLast())) {
-                this.left = streamTerm(this.lhs);
-                this.right = streamTerm(this.rhs);
+                this.left = streamTerm(this.lhs, compiled);
+                this.right = streamTerm(this.rhs, compiled);
                 verdict = equalTerms(this.left, this.right);
-            } else verdict = this.observed.apply();
+            } else verdict = run(this.observed, compiled);
             if (verdict.isBool() && verdict.c().isOne() && (this.result == null || !verdict.boolValue())) {
                 this.result = new Result(this.law, this.role, verdict.boolValue() ? Verdict.holds : Verdict.failed,
                                          this.display.apply(this.lhs), this.display.apply(this.rhs),

@@ -269,6 +269,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel::T],samples=>[[(a=>b),(c=>d)]]) % false",
         "magma_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % true",
         "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carriers=>[nat::T],samples=>[[1,2]]) % false",
+        // a pool of one scalar type runs each motif compiled once: the first assignments hold and a later one fails,
+        // so code that kept a sample would hold, as the pool with one sample retyped (compiled every run) does not
+        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carriers=>[nat::T],samples=>[[2,1,3]]) % false",
+        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carriers=>[nat::T],samples=>[[2,nat::1,3]]) % false",
+        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carriers=>[nat::T],samples=>[[3,2,1]]) % false",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0].verify(carriers=>[int::T],samples=>[[-3,0,4,9]]) % true",
         "*rec?decq.>>theory/mul_monoid.verify(carriers=>[rec::T],samples=>[[[a=>b],[b=>d]]]) % true",
         "*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) % true",
         "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) % true",
