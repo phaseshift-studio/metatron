@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
+import studio.phaseshift.metatron.util.IteratorUtil;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -129,9 +130,21 @@ public class SingleComputer extends AbstractComputer {
 
     private static Obj apply(final Code code, final Obj input, final Obj source, final BooleanSupplier advance) {
         final Code pathCode = Code.Helper.computesPath(code) ? code.tid(code.tid().addQ(PATH)) : code;
-        StatefulMonad monad = statefulMonad(input, pathCode.codeValue().getFirst(),
+        final StatefulMonad first = statefulMonad(input, pathCode.codeValue().getFirst(),
                 source.isMonad() ? source.asMonad().state() : rec0(), pathCode);
+        return run(first, new ArrayDeque<>(), advance);
+    }
+
+    /** Continue a raw chain from the values emitted by a code result. */
+    static Obj continueWith(final Code code, final int index, final Iterator<Obj> values, final BooleanSupplier advance) {
+        if (index == code.codeValue().size()) return objs(values);
         final Deque<Iterator<StatefulMonad>> pending = new ArrayDeque<>();
+        pending.addLast(IteratorUtil.map(values, value -> statefulMonad(value, code.codeValue().get(index), rec0(), code)));
+        return run(next(pending), pending, advance);
+    }
+
+    private static Obj run(final StatefulMonad first, final Deque<Iterator<StatefulMonad>> pending, final BooleanSupplier advance) {
+        StatefulMonad monad = first;
         final List<Obj> answers = new ArrayList<>();
         while (null != monad) {
             if (!advance.getAsBoolean()) return interrupted();
@@ -154,8 +167,8 @@ public class SingleComputer extends AbstractComputer {
                     pending.addLast(List.of(continuation).iterator());
             } else if (continuation.halted()) {
                 result.iterator().forEachRemaining(answers::add);
-            } else if (result.isObjs()) {
-                pending.addLast(result.stream().map(continuation::obj).iterator());
+            } else if (result.isObjs() || result.isCode() && !result.tid().hasQ(BLOCK)) {
+                pending.addLast(IteratorUtil.map(result.iterator(), continuation::obj));
             } else if (pending.isEmpty()) {
                 monad = continuation;
                 continue;

@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
+import static studio.phaseshift.metatron.Tokens.BLOCK;
 import static studio.phaseshift.metatron.Tokens.CODE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_RAW_COMPUTER_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -71,6 +72,9 @@ public final class RawComputer extends SingleComputer {
             if (index > 0 && value.isNoObj() && !step.dom().c().isZeroable()) return value;
             value = step.apply(value);
             if (value.isFail()) return value;
+            // Iterating unblocked code runs it. Continue from its answers without replaying this step.
+            if (value.isCode() && !value.tid().hasQ(BLOCK))
+                return continueWith(code, index + 1, value.iterator(), advance);
         }
         return value;
     }

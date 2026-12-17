@@ -19,6 +19,13 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import static studio.phaseshift.metatron.Tokens.BINDER;
+import static studio.phaseshift.metatron.Tokens.BOOL_TID;
+import static studio.phaseshift.metatron.Tokens.BYTES_TID;
+import static studio.phaseshift.metatron.Tokens.INT_TID;
+import static studio.phaseshift.metatron.Tokens.LST_TID;
+import static studio.phaseshift.metatron.Tokens.REAL_TID;
+import static studio.phaseshift.metatron.Tokens.STR_TID;
+import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.Tokens.SELECTOR;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -46,6 +53,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.Tuple.Pair;
 
 /**
@@ -196,6 +204,25 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             return noobj();
         }
 
+        /** A type can stand in for each receiver only if it cannot supply its own instruction. */
+        private static boolean usesGlobalDispatch(final Obj input, final Call call) {
+            Obj receiver = input;
+            for (final Inst step : call.insts()) {
+                if (!usesGlobalDispatch(receiver, step)) return false;
+                receiver = step.rng();
+            }
+            return true;
+        }
+
+        private static boolean usesGlobalDispatch(final Obj input, final Inst step) {
+            final fURI type = Obj.Helper.specificType(input).baseTypeID().one();
+            if (INT_TID.equals(type) || REAL_TID.equals(type) || BOOL_TID.equals(type)
+                    || STR_TID.equals(type) || BYTES_TID.equals(type) || URI_TID.equals(type)) return true;
+            final fURI address = step.tid().basePath();
+            return LST_TID.equals(type) && !address.hasPattern() && !address.isBranch()
+                    && !address.path().isEmpty() && !CommonUtil.isInt(address.path().getFirst());
+        }
+
         private static Inst prepareArgumentElements(final Inst inst, final Obj carrier, final boolean unseen) {
             if (unseen || !inst.hasf() || !inst.f().appliesArgumentElements() || inst.isBlocking()
                     || inst.isBatching() || !inst.tid().s().isOne()
@@ -209,9 +236,11 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             else if (Inst.Helper.appliesPerObject(carrier, inst.dom())) input = carrier.c(cInt.ONE());
             else return inst;
             final List<Obj> prepared = slots.stream().map(slot -> {
-                if (!slot.isObjCall() || slot.isResolved(true) || (argument.isRel() && slot.isAuto())) return slot;
+                if (!slot.isObjCall() || slot.isResolved(true) || (argument.isRel() && slot.isAuto())
+                        || !usesGlobalDispatch(input, slot.asCall().insts().getFirst())) return slot;
                 final Obj resolved = slot.resolve(input);
-                return resolved.isObjCall() && resolved.isResolved(true) ? resolved : slot;
+                return resolved.isObjCall() && resolved.isResolved(true) && usesGlobalDispatch(input, resolved.asCall())
+                        ? resolved : slot;
             }).toList();
             if (slots.equals(prepared)) return inst;
             final Obj preparedArgument = argument.isRel()

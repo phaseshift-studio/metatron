@@ -22,7 +22,11 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ComputerPlan;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.GenericBinder;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
@@ -130,7 +134,43 @@ public interface Processor extends Component {
 
         private record ArgumentKey(Call call, fURI input, long isaVersion, long typeGeneration) { }
 
-        private static final ScopedValue<Map<Machine, Map<ArgumentKey, Optional<PreparedArgument>>>> PREPARED_ARGUMENTS = ScopedValue.newInstance();
+        private static final class PreparedArguments {
+            private final Selector selector;
+            private final Binder binder;
+            private final Rewriter rewriter;
+            private final Typer typer;
+            private final boolean codeResolve;
+            private final Map<ArgumentKey, Optional<PreparedArgument>> calls = new HashMap<>();
+
+            private PreparedArguments(final Selector selector, final Binder binder, final Rewriter rewriter,
+                    final Typer typer, final boolean codeResolve) {
+                this.selector = selector;
+                this.binder = binder;
+                this.rewriter = rewriter;
+                this.typer = typer;
+                this.codeResolve = codeResolve;
+            }
+        }
+
+        private static final ScopedValue<Map<Machine, PreparedArguments>> PREPARED_ARGUMENTS = ScopedValue.newInstance();
+
+        private static Map<ArgumentKey, Optional<PreparedArgument>> preparedArguments(final Machine machine) {
+            final ProcessCompiler compiler = machine.compiler().process();
+            final Resolver resolver = compiler.resolver();
+            final Selector selector = resolver.selector();
+            final Binder binder = resolver.binder();
+            final Rewriter rewriter = compiler.rewriter();
+            final Typer typer = compiler.typer();
+            final boolean codeResolve = Typer.Helper.codeResolve();
+            final var machines = PREPARED_ARGUMENTS.get();
+            PreparedArguments prepared = machines.get(machine);
+            if (null == prepared || prepared.selector != selector || prepared.binder != binder
+                    || prepared.rewriter != rewriter || prepared.typer != typer || prepared.codeResolve != codeResolve) {
+                prepared = new PreparedArguments(selector, binder, rewriter, typer, codeResolve);
+                machines.put(machine, prepared);
+            }
+            return prepared.calls;
+        }
 
         /** Share prepared arguments among the inputs of one evaluation. */
         public static Obj withPreparedArguments(final Supplier<Obj> run) {
@@ -219,7 +259,7 @@ public interface Processor extends Component {
                 if (knownInput && code.c().isOne() && code.codeValue().size() > 1
                         && code.tid().qMap().keySet().stream().allMatch(key -> DOM.equals(key) || RNG.equals(key))) {
                     final Machine machine = Machine.current();
-                    final var arguments = PREPARED_ARGUMENTS.get().computeIfAbsent(machine, ignored -> new HashMap<>());
+                    final var arguments = preparedArguments(machine);
                     final var key = new ArgumentKey(code, lhs.tid(), AbstractInstSet.isaVersion(), machine.memory().typeGraph().generation());
                     Optional<PreparedArgument> prepared = arguments.get(key);
                     if (null == prepared) {
@@ -254,7 +294,7 @@ public interface Processor extends Component {
             }
 
             final Machine machine = Machine.current();
-            final var arguments = PREPARED_ARGUMENTS.get().computeIfAbsent(machine, ignored -> new HashMap<>());
+            final var arguments = preparedArguments(machine);
             final var key = new ArgumentKey(call, lhs.tid(), AbstractInstSet.isaVersion(), machine.memory().typeGraph().generation());
             Optional<PreparedArgument> prepared = arguments.get(key);
             if (null == prepared) {

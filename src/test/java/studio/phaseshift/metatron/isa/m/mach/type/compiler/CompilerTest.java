@@ -56,7 +56,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionRepo
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import static studio.phaseshift.metatron.isa.m.mach.type.processor.monad.BasicStatefulMonad.statefulMonad;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -64,6 +66,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.INT_TID;
 import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
@@ -76,6 +79,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -90,13 +94,13 @@ public class CompilerTest extends AbstractMetatronTest {
     @Test
     void testExecutableListSlotsKeepTheirBoundFunctions() {
         final var compiler = Machine.current().compiler().process();
-        final Code parsed = Machine.parse("-<[dom(),rng()]").asCode();
+        final Code parsed = Machine.parse("-<[plus(1),mult(2)]").asCode();
         final Code rewritten = compiler.rewriter().apply(parsed);
-        final Code compiled = compiler.typer().apply(compiler.resolver().apply(T(REL_TID), rewritten));
+        final Code compiled = compiler.typer().apply(compiler.resolver().apply(T(INT_TID), rewritten));
         final Inst split = compiled.insts().getFirst();
         assertEquals(List.of(true, true),
                 split.arg(0).lstValue().stream().map(slot -> slot.asCall().isResolved(true)).toList());
-        assertEquals(lst(jnt(2), jnt(3)), Machine.evaluate(ObjmtronSerializer.parse("(2=>3)"), compiled));
+        assertEquals(lst(jnt(4), jnt(6)), Machine.evaluate(jnt(3), compiled));
     }
 
     @Test
@@ -109,6 +113,44 @@ public class CompilerTest extends AbstractMetatronTest {
         assertTrue(ends.firstDirect().isResolved(true));
         assertTrue(ends.secondDirect().isResolved(true));
         assertEquals(ObjmtronSerializer.parse("(2=>3)"), Machine.evaluate(lst(jnt(2), jnt(3)), compiled));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "-<[dom()] % [17]",
+            "-<(dom()=>42) % (17=>42)"
+    })
+    void testExecutableSlotsCanUseReceiverInstructions(final String source, final String expected) {
+        final var compiler = Machine.current().compiler().process();
+        final Inst local = instC(DOM_INST_TID.dom(REL_TID).rng(INT_TID), lst(), (lhs, inst) -> jnt(17));
+        final Obj input = rel(uri(DOM_INST_TID), auto_(local).tryToInst());
+        final Code rewritten = compiler.rewriter().apply(Machine.parse(source).asCode());
+        final Code compiled = compiler.typer().apply(compiler.resolver().apply(T(REL_TID), rewritten));
+        checkEquality(LOG, ObjmtronSerializer.parse(expected), Machine.evaluate(input, compiled), true);
+    }
+
+    @Test
+    void testPreparedArgumentsFollowSelectorReplacement() {
+        final var resolver = Machine.current().compiler().process().resolver();
+        final Selector original = resolver.selector();
+        final Inst dom = Machine.parse("dom()").asCall().insts().getFirst();
+        final Obj input = rel(jnt(2), jnt(3));
+        final var replacement = new FirstFindSelector() {
+            @Override
+            public Inst apply(final Obj lhs, final Inst user, final Binder binder) {
+                return instC(DOM_INST_TID.dom(REL_TID).rng(INT_TID), lst(), (value, inst) -> jnt(17));
+            }
+        };
+        Processor.Helper.withPreparedArguments(() -> {
+            checkEquality(LOG, jnt(2), Processor.Helper.applyArgumentElement(input, dom), true);
+            try {
+                resolver.at("selector", replacement, Poly.MUTABLE);
+                checkEquality(LOG, jnt(17), Processor.Helper.applyArgumentElement(input, dom), true);
+            } finally {
+                resolver.at("selector", original, Poly.MUTABLE);
+            }
+            return noobj();
+        });
     }
 
     @Test
@@ -216,6 +258,22 @@ public class CompilerTest extends AbstractMetatronTest {
         checkEquality(LOG, jnt(20), async.applyAsync(noobj()).get(), true);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"RAW % false", "RAW % true", "SINGLE % true"})
+    void testComputersContinueFromCodeResults(final ComputerPlan plan, final boolean continueChain) {
+        final Machine machine = Machine.current();
+        final var compiler = machine.compiler().process();
+        final Code cast = compiler.typer().apply(compiler.resolver().apply(T(LST_TID), Parser.Helper.toCode(Machine.parse("as(code::T)"))));
+        final Code add = compiler.typer().apply(compiler.resolver().apply(T(INT_TID), Parser.Helper.toCode(Machine.parse("plus(1)"))));
+        final Code chain = continueChain
+                ? MCode.code(List.of(cast.insts().getFirst(), add.insts().getFirst().selfVID(f(1)).asInst()))
+                : cast;
+        final Obj input = lst(jnt(42));
+        final Obj swarm = machine.processor().apply(chain).apply(input);
+        checkEquality(LOG, jnt(continueChain ? 43 : 42), swarm, true);
+        checkEquality(LOG, swarm, machine.processor().apply(chain, plan).apply(input), true);
+    }
+
     @Test
     void testSingleComputerPassesMonadStateAndSwarmKeepsBarriers() {
         final Machine machine = Machine.current();
@@ -279,6 +337,7 @@ public class CompilerTest extends AbstractMetatronTest {
         final long before = analyzer.analysis().at(probe).orElse(jnt(0)).intValue();
         final var computer = machine.processor().apply(code, compiler.plan(code));
         assertEquals(tidName, computer.tid().name());
+        assertEquals(tidName, Machine.read(f("~::proc/comp").extend(computer.vid().name())).tid().name());
         assertEquals(before + 1L, analyzer.analysis().at(probe).intValue());
         checkEquality(LOG, jnt(expected), computer.apply(noobj()), true);
         assertEquals(before + 1L, analyzer.analysis().at(probe).intValue());
