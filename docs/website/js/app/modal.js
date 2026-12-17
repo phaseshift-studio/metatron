@@ -3,7 +3,7 @@ import { f } from '../sdk/furi.js';
 import { deref } from '../sdk/obj_mtron_serializer.js';
 import { line } from './console.js';
 import { $, setDot } from './dom.js';
-import { backObjCard, emptyObjCard, inspectObjCard, nestedObjCard, objCardTabTo, renderObjCard, syncObjCardTabs, updateBack } from './obj-card.js';
+import { backObjCard, emptyObjCard, inspectObjCard, nestedObjCard, objCardTabTo, renderObjCard, resetObjCard, setObjCardChrome, setObjCardView, syncObjCardTabs, updateBack } from './obj-card.js';
 import { mountPinnedObjCard } from './pinned.js';
 import { active } from './state.js';
 
@@ -201,6 +201,28 @@ export function renderModalTabs() {
 export function refreshModalTabs() {
     saveModalChrome();
     renderModalTabs();
+}
+
+/* the page's + launcher opens the modal without an object: if no card is open it shows a
+   plain starting state (the trail stays reachable); otherwise it brings the active tab
+   back with its panel and tab set intact */
+export function openObjModal() {
+    if (!modalHost || !modalHost.dialog) return;
+    const active = activeModalTab();
+    if (!active || !active.card.env) {
+        const filled = modalTabs.find((candidate) => candidate.card && candidate.card.env);
+        if (filled) {
+            setActiveModalTab(filled);
+        } else {
+            resetObjCard(modalObjCard, modalHost, false);
+            setObjCardChrome(modalObjCard, modalHost, {title: "obj", at: "", expr: ""});
+            setObjCardView(modalObjCard, modalHost, "mtron",
+                "no object open — pick one from the trail or click an object on the page", "sys");
+            renderObjCard(modalObjCard, modalHost);
+            renderModalTabs();
+        }
+    }
+    if (!modalHost.dialog.open) modalHost.dialog.showModal();
 }
 
 export function loadTrail() {
@@ -610,5 +632,7 @@ export function initModal() {
     wireModalTrail();
     wireModalChrome();
     wirePopupResize();
+    const launcher = $("#modal-launcher");
+    if (launcher) launcher.addEventListener("click", openObjModal);
     renderModalTabs();
 }

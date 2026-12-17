@@ -206,6 +206,23 @@ const FLOWS = {
                 const items = () => [...document.querySelectorAll("#popup-card-tabs .popup-card-item")];
                 const activeInput = () => document.querySelector("#popup-out .tabs-state-panel input");
                 const env = (name) => ({tid: "/test/tabs/" + name, vid: null, raw: name, shortTid: name});
+                const launcher = () => document.querySelector("#modal-launcher");
+                check(!!launcher(), "the obj modal launcher is missing from the page");
+                check(getComputedStyle(launcher()).position === "fixed", "the obj modal launcher is not fixed");
+                check(launcher().getBoundingClientRect().right > window.innerWidth * 0.75,
+                    "the obj modal launcher is not on the right margin");
+                const launcherBox = launcher().getBoundingClientRect();
+                const hit = document.elementFromPoint(launcherBox.left + launcherBox.width / 2,
+                    launcherBox.top + launcherBox.height / 2);
+                check(hit && (hit === launcher() || launcher().contains(hit)),
+                    "the obj modal launcher is covered: " + (hit && hit.className));
+                /* the + opens the modal with no object yet */
+                launcher().click();
+                await wait(() => popup().open);
+                check(document.querySelector("#popup-out").textContent.includes("no object open"),
+                    "the empty modal did not say how to start: " + document.querySelector("#popup-out").textContent);
+                document.querySelector("#popup-close").click();
+                await wait(() => !popup().open);
 
                 modal.inspectReference(env("one"));
                 await wait(() => popup().open && activeInput());
@@ -276,6 +293,15 @@ const FLOWS = {
                 check(items().length === 0, "the strip kept " + items().length + " tabs");
                 check(document.querySelector("#popup-title").textContent === "three",
                     "the remaining card is " + document.querySelector("#popup-title").textContent);
+                /* the + brings the modal back with the active tab and its panel state */
+                document.querySelector("#popup-close").click();
+                await wait(() => !popup().open);
+                launcher().click();
+                await wait(() => popup().open);
+                check(document.querySelector("#popup-title").textContent === "three",
+                    "the launcher lost the active card: " + document.querySelector("#popup-title").textContent);
+                check(activeInput() && activeInput().value === "initial",
+                    "the launcher lost the panel state");
                 verdict("ok");
             } catch (error) {
                 verdict(String(error && error.message ? error.message : error));

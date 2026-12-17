@@ -230,6 +230,11 @@
     <pre id="page-encoding-out"></pre>
 </section>
 
+<!-- the obj modal's launcher: a fixed + on the right margin, so a clicked-off modal can
+     come back without clicking an object (the tab set and panel state come with it) -->
+<button type="button" class="modal-launcher" id="modal-launcher"
+        title="open the obj modal" aria-label="open the obj modal">+</button>
+
 <dialog class="popup" id="popup" aria-labelledby="popup-title">
     <div class="popup-card-tabs" id="popup-card-tabs" role="tablist" aria-label="open cards" hidden></div>
     <header>
