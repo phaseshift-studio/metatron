@@ -4021,6 +4021,14 @@ dialog.popup[open] .popup-out.panel-view:has(> .ntopo-panel) {
     overflow: hidden;
 }
 
+/* THE TOPOLOGY PANEL OWNS THE BODY'S HEIGHT in any host — a card or the dialog: the stage
+   takes the slack and the roster pills sit on the body's bottom edge. */
+.popup-out.panel-view:has(> .ntopo-panel) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
 /* a card with an explicit row span pins its height to that many rows and lets
    the body scroll (the slim red scrollbar) instead of stretching the grid row */
 .obj-card[data-row] {
