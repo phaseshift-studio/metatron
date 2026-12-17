@@ -1120,8 +1120,13 @@ dialog.panel-source .actions {
     display: flex;
     align-items: flex-end;
     gap: .2rem;
+    /* the dialog is a flex column; a tall panel must shrink the output, never this row
+       (with overflow-x auto the automatic min-height is 0, so it would be squeezed and
+       clip the tabs against the dialog's top edge) */
+    flex: 0 0 auto;
     padding: .38rem .7rem 0;
     overflow-x: auto;
+    overflow-y: hidden;
     border-bottom: 1px solid var(--line);
     scrollbar-width: none;
 }

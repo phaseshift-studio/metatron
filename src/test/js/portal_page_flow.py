@@ -184,13 +184,18 @@ const FLOWS = {
                 const registry = (state.active && state.active.panelLibrary
                     && typeof state.active.panelLibrary.register === "function")
                     ? state.active.panelLibrary : panels;
-                const statePanel = () => {
+                const statePanel = (env) => {
                     const box = document.createElement("div");
                     box.className = "tabs-state-panel";
                     const input = document.createElement("input");
                     input.type = "text";
                     input.value = "initial";
                     box.appendChild(input);
+                    if (env && env.raw === "three") {
+                        const tall = document.createElement("div");
+                        tall.style.height = "1600px";
+                        box.appendChild(tall);
+                    }
                     return box;
                 };
                 ["one", "two", "three"].forEach((name) => {
@@ -247,10 +252,18 @@ const FLOWS = {
                 check(items().length === 2, "reopening the same card added or lost a tab");
                 check(activeInput().value === "kept-two",
                     "reopening the same card lost the panel input: " + activeInput().value);
-                /* a standard open replaces the current tab; the other tab keeps its state */
+                /* a standard open replaces the current tab; the other tab keeps its state.
+                   the dialog is resized and this card is tall: the tab strip must stay its
+                   own height instead of being squeezed by the dialog's flex column. */
+                popup().classList.add("sized");
                 modal.inspectReference(env("three"));
                 await wait(() => activeInput() && activeInput().value === "initial");
                 check(items().length === 2, "a standard open left " + items().length + " tabs");
+                const stripBox = strip().getBoundingClientRect();
+                const tabBox = items()[0].querySelector(".popup-card-tab").getBoundingClientRect();
+                check(getComputedStyle(strip()).flexShrink === "0", "the tab strip can shrink");
+                check(stripBox.height >= 24, "the tab strip was squeezed to " + stripBox.height + "px");
+                check(tabBox.top >= stripBox.top, "a tab is clipped above the strip: " + (tabBox.top - stripBox.top));
                 items()[0].querySelector(".popup-card-tab").click();
                 await wait(() => activeInput() && activeInput().value === "kept");
                 items()[1].querySelector(".popup-card-tab").click();
