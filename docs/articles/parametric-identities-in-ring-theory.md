@@ -189,6 +189,15 @@ $[1 \Rightarrow 1]$ is the diagonal as one finite record, the unity of the recor
 [a=>1].mult([1=>1])
 ```
 
+The collapse is not the unity's alone: $1 \Rightarrow b$ is the graph of $b$, so composing with it evaluates $b$ at the
+one object the arrow meets, $(x \Rightarrow y) \cdot (1 \Rightarrow b) = x \Rightarrow b (y)$. Where that object is
+still code, `>|` applies the arrow's left end to its right end.
+
+```mtron_pre
+(a=>5) * (id()=>plus(10))
+(2=>plus(3)) * (id()=>mult(4)) >|
+```
+
 # Parametricity
 
 The diagonal is large in two ways: a type may have infinitely many objects, and there are infinitely many types. The
@@ -354,12 +363,6 @@ of each object of a category.
 
 **NOTES**:
 
-- mtron composes only the identity arrow by evaluation. Any other arrow between instructions composes by `test`, as
-  an arrow between values does. Read as Definition 2 reads $1 \Rightarrow 1$, the arrow $1 \Rightarrow b$ is the graph
-  of $b$, and the collapse in the proof of Theorem 2
-  gives $(x \Rightarrow y) \cdot (1 \Rightarrow b) = x \Rightarrow b (y)$:
-  composing with a graph evaluates its function at the one object the arrow meets. Should a rel between instructions
-  compose as its graph?
 - As a stream function of type $\forall A.\, A \to A^*$, its free theorem, with the one-object type of Theorem 3,
   gives $f_A (x) = \langle x, \ldots, x \rangle$, with the same number $n$ of copies at every type. So the parametric
   stream functions are the points $n1$ of the unity [2]. The zero is $n = 0$, so both identities of the function ring
