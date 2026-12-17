@@ -367,9 +367,8 @@ function headPath(x, y, dir) {
  * The layout drawn, with a key beneath: boxes, connectors and arrows. Hovering a machine lights its
  * links and its neighbors; hovering an arrow shows the prefix row of the machine it points into, and
  * the arrow wears that row's transport. `prefixes` is the answering machine's prefix table,
- * `open(name)` is what a click on a source machine other than the root does, and `notice(name)`
- * is what a click on a heard-only (dashed) machine does when the caller wants to check its
- * network before opening it.
+ * `open(name)` is what a click on a peer of the root does, and `notice(name)` is what a click
+ * on any other machine does when the caller wants to explain why it is not a door.
  */
 function topologyElement(layout, open, prefixes, notice) {
     const g = GEOMETRY;
@@ -405,10 +404,19 @@ function topologyElement(layout, open, prefixes, notice) {
         touching.get(link.b).push({parts, other: link.a});
     });
     const boxOf = new Map();
+    /* A MACHINE IS A DOOR ONLY WHEN THE ROOT HAS IT AS A PEER: a node known only through
+       another peer is not reachable from this machine, so clicking it must not read its
+       network (a failing read logs an mtron trace); it gets the caller's notice instead. */
+    const rootName = (layout.nodes.find((n) => n.root) || {}).name;
+    const rootPeers = new Set();
+    layout.links.forEach((link) => {
+        if (link.a === rootName) rootPeers.add(link.b);
+        if (link.b === rootName) rootPeers.add(link.a);
+    });
     layout.nodes.forEach((n) => {
-        const door = open && !n.root;
-        const heard = !n.source;
-        const checkHeard = heard && typeof notice === 'function';
+        const peer = rootPeers.has(n.name);
+        const door = open && !n.root && peer;
+        const noticeClick = !n.root && !peer && typeof notice === 'function';
         const box = svg('g', {transform: 'translate(' + n.x + ',' + n.y + ')'},
             'ntopo-node' + (n.root ? ' root' : '') + (n.source ? '' : ' heard') + (door ? ' door' : ''));
         box.appendChild(svg('rect', {width: n.w, height: n.h, rx: 6}));
@@ -440,7 +448,8 @@ function topologyElement(layout, open, prefixes, notice) {
             drawing.classList.remove('focus');
             drawing.querySelectorAll('.on').forEach((el) => el.classList.remove('on'));
         });
-        if (door) box.addEventListener('click', () => (checkHeard ? notice(n.name) : open(n.name)));
+        if (door) box.addEventListener('click', () => open(n.name));
+        else if (noticeClick) box.addEventListener('click', () => notice(n.name));
         boxOf.set(n.name, box);
         nodes.appendChild(box);
     });

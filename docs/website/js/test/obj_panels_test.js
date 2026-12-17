@@ -1044,13 +1044,14 @@ test('network topology view — a click opens the machine\'s network on its topo
             ? '[//32=>ws://localhost:1143/mtron,//35=>ws://localhost:1146/mtron,//36=>ws://localhost:1147/mtron]'
             : '[//32=>{//35,//36},//35=>{//32,//36},//36=>{//32,//35}]'),
             ['//35::net topology', '//36::net topology']);
-        /* a peer's door: an origin opens by itself, a name by the endpoint the peer's prefix table gives it */
+        /* only a peer of the root opens: //coordinator is its peer and opens by the endpoint the
+           answerer's prefix table gives it; the peers of //coordinator are not root peers */
         assert.deepEqual(await clicked('//1::net', (expr) => /prefix/.test(expr) ? '[//coordinator=><ws://localhost:1112>]'
             : '[::=>//coordinator,//coordinator=>{ws://localhost:1111,::,ws://localhost:1113}]'),
-            ['ws://localhost:1111::net topology', 'ws://localhost:1112::net topology', 'ws://localhost:1113::net topology']);
-        /* no prefix table: a peer's names open nothing, never a machine this one calls by the same name */
+            ['ws://localhost:1112::net topology']);
+        /* no prefix table: the root peer's name opens nothing, never a machine this one calls by the same name */
         assert.deepEqual(await clicked('//1::net', (expr) => /prefix/.test(expr) ? 'noobj'
-            : '[::=>//coordinator,//coordinator=>{ws://localhost:1111,::}]'), ['ws://localhost:1111::net topology']);
+            : '[::=>//coordinator,//coordinator=>{ws://localhost:1111,::}]'), []);
     } finally {
         life.abort();
         globalThis.document = savedDocument;
@@ -1518,17 +1519,19 @@ test('network panel — the topology view labels its home node with the host nam
     }
 });
 
-test('network topology view — a dashed heard node reports its unreadable network in the temporary message instead of the modal', async () => {
+test('network topology view — a machine that is not a peer of the root reports itself without probing', async () => {
     withFakeDocument();
     const life = new AbortController();
     try {
         const opened = [];
+        const calls = [];
         const failure = "fail::['inst apply failure: /m/inst/from is not reachable from ::: no peer is dialed at ws://ginger:8555::net (at /m/inst/map@0)']@<ws://booger:8555::proc/fail/293>";
         const factory = resolve('/m/mach/component/network');
         const panel = await factory.views.topology({tid: '/m/mach/component/network', vid: '~::net'}, {
             mtron: (expr) => {
+                calls.push(expr);
                 if (/ws:\/\/ginger:8555::net\/topology/.test(expr)) return Promise.resolve(failure);
-                if (/\/topology$/.test(expr)) return Promise.resolve('[::=>{ws://ginger:8555}]');
+                if (/\/topology$/.test(expr)) return Promise.resolve('[::=>{//2},//2=>{ws://ginger:8555}]');
                 if (/\/host$/.test(expr)) return Promise.resolve('booger');
                 return Promise.resolve('');
             },
@@ -1546,10 +1549,14 @@ test('network topology view — a dashed heard node reports its unreadable netwo
             message = elementsIn(document.body).find((el) => el.className === 'portal-toast');
             if (!message) await pause(10);
         }
-        assert.ok(message, 'the failure is shown in the temporary message panel');
-        assert.ok(message.textContent.includes('no peer is dialed at ws://ginger:8555::net'),
-            'the message is the read failure: ' + message.textContent);
-        assert.equal(opened.length, 0, 'no network card opens for the unreadable network');
+        assert.ok(message, 'the refusal is shown in the temporary message panel');
+        assert.ok(message.textContent.includes('not a peer of booger'),
+            'the message names the root the node is not a peer of: ' + message.textContent);
+        assert.ok(message.textContent.includes('its own connections are not in this answer'),
+            'the message keeps the dashed-node explanation: ' + message.textContent);
+        assert.ok(!calls.some((expr) => /ws:\/\/ginger:8555::net\/topology/.test(expr)),
+            'the click does not send a read to the machine: ' + JSON.stringify(calls));
+        assert.equal(opened.length, 0, 'no network card opens for the machine that is not a peer');
     } finally {
         life.abort();
         globalThis.document = savedDocument;
