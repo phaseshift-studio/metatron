@@ -82,7 +82,9 @@ public enum Law {
      * an annihilator: {@code a·x = a} for every {@code x} (absorbing element of the operation)
      */
     absorbing,
-    /** A meet absorbs a join with the same operand, and dually for join. */
+    /**
+     * A meet absorbs a join with the same operand, and dually for join.
+     */
     absorption,
     /**
      * the reflexive-transitive iterate — {@code aⁿ} over the operation (a Kleene closure)
@@ -120,13 +122,21 @@ public enum Law {
      * a monoid/group acting on a carrier — {@code f(gh)x = f(g)f(h)x}
      */
     action,
-    /** Each incidence is reciprocal and adjacency reverses with the opposite direction, including multiplicity. */
+    /**
+     * Each incidence is reciprocal and adjacency reverses with the opposite direction, including multiplicity.
+     */
     incidence,
-    /** Each edge has one endpoint in each direction and adjacency is the composition of incidence steps. */
+    /**
+     * Each edge has one endpoint in each direction and adjacency is the composition of incidence steps.
+     */
     binary_incidence,
-    /** Incidence and adjacency restricted to an edge label. */
+    /**
+     * Incidence and adjacency restricted to an edge label.
+     */
     labeled_incidence,
-    /** At most one edge connects each ordered pair of vertices. */
+    /**
+     * At most one edge connects each ordered pair of vertices.
+     */
     boolean_adjacency,
     /**
      * an atomic/indecomposable element — no nontrivial factorization
@@ -185,7 +195,9 @@ public enum Law {
      * select that keeps them into every lane of a cut whose combiner is causal (menu entry K, top-k)
      */
     causal,
-    /** With its arguments fixed, the map sends distinct inputs to distinct outputs. */
+    /**
+     * With its arguments fixed, the map sends distinct inputs to distinct outputs.
+     */
     injective,
     /**
      * the carrier is partially ordered, and these insts are its comparisons
@@ -326,8 +338,10 @@ public enum Law {
             case nomadic -> "the machine axis: applying it changes the current machine, so what follows it runs, and "
                     + "is compiled, in another machine — a compilation boundary no stage crosses";
             case incidence -> "outI and inI are each self-converse, and outA and inA are converses with multiplicity";
-            case labeled_incidence -> "incidence restricted to one label composes with endpoint incidence to give labeled adjacency";
-            case binary_incidence -> "each edge has one tail and one head, and adjacency composes the two incidences in vertex or edge order";
+            case labeled_incidence ->
+                    "incidence restricted to one label composes with endpoint incidence to give labeled adjacency";
+            case binary_incidence ->
+                    "each edge has one tail and one head, and adjacency composes the two incidences in vertex or edge order";
             case boolean_adjacency -> "each ordered pair of vertices has at most one edge";
             case action -> "a monoid/group acting on a carrier — f(gh)x = f(g)f(h)x";
             case prime -> "an atomic/indecomposable element — no nontrivial factorization";
@@ -1136,7 +1150,7 @@ public enum Law {
          */
         public static Call combiner(final Inst keyed, final Law... laws) {
             final Rec entry = lawsOf(keyed.tid());
-            if (entry.isNoObj() || Inst.Form.reducer != Inst.Form.of(keyed))
+            if (entry.isNoObj() || !keyed.isReducing()) // Inst.Form.reducer != Inst.Form.of(keyed))
                 return null;
             // a self-combining fold re-applies its own arguments at home, so a key among them must be blind to mass:
             // kmerge(cc()) would merge each lane's runs by partial masses and home's by whole ones

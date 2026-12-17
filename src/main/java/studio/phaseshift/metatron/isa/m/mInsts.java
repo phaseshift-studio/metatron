@@ -1949,9 +1949,7 @@ public final class mInsts {
                         .law(Law.monoidic, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                NEG_INST_TID,
-                                "the additive inverse of the lhs rel: -1 on its point, so a rel and its inverse cancel in a sum")
+                        .tid(NEG_INST_TID, "the additive inverse of the lhs rel: -1 on its point, so a rel and its inverse cancel in a sum")
                         .dom(REL_TID, "a rel")
                         .rng(REL_TID.c(cInt.ANTIONE()), "the additive inverse, its point negated: {-1}<={1}")
                         .argLst()
@@ -1967,9 +1965,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                CONV_INST_TID,
-                                "the converse of the lhs rel: its ends swapped, each nested rel conversed through, its point kept and its type run backward, (a=>b) to (b=>a), a=>(b=>c) to (c=>b)=>a and created::(marko=>lop) to {-1}created::(lop=>marko), the transpose of its matrix")
+                        .tid(CONV_INST_TID, "the converse of the lhs rel: its ends swapped, each nested rel conversed through, its point kept and its type run backward, (a=>b) to (b=>a), a=>(b=>c) to (c=>b)=>a and created::(marko=>lop) to {-1}created::(lop=>marko), the transpose of its matrix")
                         .dom(REL_TID, "a rel")
                         .rng(REL_TID, "the converse, the inverse under composition at ends that are no rels")
                         .argLst()
@@ -2432,9 +2428,7 @@ public final class mInsts {
                         .law(Law.involution, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                CYCLE_INST_TID,
-                                "how often each walk of the lhs rec comes back to its key, summed over the walks: [a=>b=>a] has one, [a=>b,b=>a] none")
+                        .tid(CYCLE_INST_TID, "how often each walk of the lhs rec comes back to its key, summed over the walks: [a=>b=>a] has one, [a=>b,b=>a] none")
                         .dom(REC_TID, "a rec")
                         .rng(INT_TID, "the count, each walk weighted by its multiplicity")
                         .argLst()
@@ -2553,9 +2547,7 @@ public final class mInsts {
                         .law(Law.unit, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                ONE_INST_TID,
-                                "the unity of the rec ring, [_=>_]: the identity arrow, the walk of length zero at every object")
+                        .tid(ONE_INST_TID, "the unity of the rec ring, [_=>_]: the identity arrow, the walk of length zero at every object")
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the rec of the identity arrow")
                         .argLst()
@@ -2573,9 +2565,7 @@ public final class mInsts {
                         .law(Law.involution, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                HAS_INST_TID,
-                                "check whether the lhs rec holds the argument key, applying the argument code to its value")
+                        .tid(HAS_INST_TID, "check whether the lhs rec holds the argument key, applying the argument code to its value")
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID.maybe(), "the lhs rec when the key is held and the check passes, otherwise noobj")
                         .argLst(ALL_TYPE, ALL_TYPE)
@@ -2653,9 +2643,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                NEG_INST_TID,
-                                "a negation function \\(f(x) \\mapsto -x\\): the additive inverse of the lhs rec, -1 on each value")
+                        .tid(NEG_INST_TID, "a negation function \\(f(x) \\mapsto -x\\): the additive inverse of the lhs rec, -1 on each value")
                         .dom(REC_TID, "a rec")
                         .rng(REC_TID, "the additive inverse")
                         .argLst()
@@ -2663,9 +2651,7 @@ public final class mInsts {
                         .law(Law.involution, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                MULT_INST_TID,
-                                "join the lhs rec's walks to the argument rec's arrows, keeping the middle: [a=>b]·[b=>c] is [a=>(b=>c)]")
+                        .tid(MULT_INST_TID, "join the lhs rec's walks to the argument rec's arrows, keeping the middle: [a=>b]·[b=>c] is [a=>(b=>c)]")
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the walks the join builds")
                         .argLst(
@@ -2683,9 +2669,7 @@ public final class mInsts {
                         .law(Law.monoidic, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                MEET_INST_TID,
-                                "the meet of the lhs rec and the argument rec: the walks both hold, each at the lesser of its two masses")
+                        .tid(MEET_INST_TID, "the meet of the lhs rec and the argument rec: the walks both hold, each at the lesser of its two masses")
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the walks common to both recs")
                         .argLst(T(REC_TID.some()), "the rec to meet the lhs, or the blocks whose sum it is")
@@ -2701,9 +2685,7 @@ public final class mInsts {
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(
-                                JOIN_INST_TID,
-                                "the join of the lhs rec and the argument rec: the walks either holds, each at the greater of its two masses")
+                        .tid(JOIN_INST_TID, "the join of the lhs rec and the argument rec: the walks either holds, each at the greater of its two masses")
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the walks of either rec")
                         .argLst(T(REC_TID.some()), "the rec to join the lhs, or the blocks whose sum it is")
@@ -2715,8 +2697,7 @@ public final class mInsts {
                                         .orElse(rec0()),
                                 false))
                         .example("[a=>{{2}b,c}].join([a=>{b,d}])   [-- [a=>{{2}b,c,d}] --]")
-                        .example(
-                                "[a=>1].join([a=>1])              [-- [a=>1]: idempotent, where plus gives [a=>{2}1] --]")
+                        .example("[a=>1].join([a=>1])              [-- [a=>1]: idempotent, where plus gives [a=>{2}1] --]")
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.unit, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2724,8 +2705,7 @@ public final class mInsts {
                         .dom(REC_TID, "the lhs rec")
                         .rng(B.maybeSome(), "the value at each key")
                         .argLst(T(A.some()), "the keys to read")
-                        .body((lhs, inst) ->
-                                      objs(inst.arg(0).stream().map(s -> lhs.asRec().at(s))))
+                        .body((lhs, inst) -> objs(inst.arg(0).stream().map(s -> lhs.asRec().at(s))))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2733,8 +2713,7 @@ public final class mInsts {
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID.maybe(), "the selected entries as a rec")
                         .argLst(REC_TYPE, "the pattern rec that selects the lhs's entries")
-                        .body((lhs, inst) -> Poly.Helper.selectPolyRecursion(
-                                lhs.asRec(), inst.arg(0).asRec(), false))
+                        .body((lhs, inst) -> Poly.Helper.selectPolyRecursion(lhs.asRec(), inst.arg(0).asRec(), false))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2742,8 +2721,7 @@ public final class mInsts {
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the rec of transformed entries")
                         .argLst(T(ALL_STAR), "the code applied to each entry")
-                        .body((lhs, inst) ->
-                                      rec(lhs.elements().map(r -> inst.arg(0).apply(r).<Rel>as())))
+                        .body((lhs, inst) -> rec(lhs.elements().map(r -> inst.arg(0).apply(r).<Rel>as())))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2751,9 +2729,9 @@ public final class mInsts {
                         .dom(REC_TID.maybeSome(), "zero or more recs")
                         .rng(REC_TID, "the deep merge of the stream, the zero [=>] when it is empty")
                         .argLst()
-                        .seed(rec())
+                        //.seed(rec())
                         .body((lhs, inst) -> lhs.stream().map(Obj::asRec).reduce(rec(), Rec::plus))
-                        .law(Law.monoidic, Law.commutative, Law.pure)
+                        .law(Law.pure, Law.semi_right_distributive)
                         .create(),
                 // >| ON A REC (Marko, 2026-12-14): every key applied to its corresponding value. Pure, as the rel's
                 InstBuilder.build()
@@ -2762,9 +2740,9 @@ public final class mInsts {
                         .rng(ALL.maybeSome(), "each key applied to its value")
                         .argLst()
                         .body((lhs, _) -> Rec.Helper.cascade(lhs.asRec()))
-                        .example("[a=>[b=>c,d=>e]].>|                  [-- [b=>c,d=>e]      --]")
+                        .example("[a=>[b=>c,d=>e]].>|                      [-- [b=>c,d=>e]      --]")
                         .example("[1=>[plus(1)=>neg(),mult(5)=>neg()]].>|  [-- [2=>neg(),5=>neg()] --]")
-                        .example("[1=>plus(1),2=>mult(5)].>|           [-- {2,10}           --]")
+                        .example("[1=>plus(1),2=>mult(5)].>|               [-- {2,10}           --]")
                         .law(Law.pure)
                         .create()));
     }
