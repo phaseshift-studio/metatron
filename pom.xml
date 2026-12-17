@@ -119,7 +119,7 @@
         <commons.text.version>1.15.0</commons.text.version>
         <commons.lang3.version>3.22.0</commons.lang3.version>
         <netty.version>4.2.22.Final</netty.version>
-        <jackson3.version>3.3.0</jackson3.version>
+        <jackson3.version>3.3.1</jackson3.version>
         <guava.version>33.8.0-jre</guava.version>
         <jproc.version>2.8.2</jproc.version>
         <!-- LOGBACK PROPERTIES -->
