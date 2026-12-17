@@ -28,7 +28,7 @@ export function mountPinnedObjCard(env, options) {
         '<button type="button" class="popup-tab" data-tab="mtron">mtron</button>' +
         '<button type="button" class="popup-tab" data-tab="json" disabled>json</button></div>' +
         '<span class="obj-card-vid"></span>' +
-        '<button type="button" class="obj-card-expand" title="open in the obj modal" aria-label="expand">⛶</button>' +
+        '<button type="button" class="obj-card-expand" title="open in the obj modal · shift-click for a new tab" aria-label="expand">⛶</button>' +
         '<button type="button" class="obj-card-unpin" title="unpin">×</button></header>' +
         '<div class="popup-out"></div>' +
         '<button type="button" class="obj-card-resize" title="drag to resize" aria-label="resize">◢</button>';
@@ -42,13 +42,13 @@ export function mountPinnedObjCard(env, options) {
         out: root.querySelector(".popup-out"),
         dot: null,
         back: null,
-        openObject: (obj) => inspectReference({
+        openObject: (obj, options) => inspectReference({
             tid: obj.tid,
             vid: obj.vid,
             raw: obj.raw,
             shortTid: obj.shortTid,
             isType: obj.isType
-        })
+        }, options)
     };
     const objCard = emptyObjCard();
     CARDS.set(root, objCard);
@@ -88,7 +88,7 @@ export function mountPinnedObjCard(env, options) {
             vid: env.vid || null,
             raw: env.vid ? String(env.vid) : String(env.tid || ""),
             shortTid: opts.label || env.shortTid || "value"
-        });
+        }, {newTab: ev.shiftKey});
     });
     root.querySelector(".obj-card-unpin").addEventListener("click", () => {
         const parent = root.parentElement;

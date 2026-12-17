@@ -28,7 +28,10 @@ export function emptyObjCard() {
         viewLoaded: {},
         /* the mounted panel's lifetime: its polls and listeners end when this aborts */
         life: null,
-        history: []
+        history: [],
+        /* the chrome a card shows in its host (a tab switch restores it) */
+        chrome: {title: "", at: "", expr: ""},
+        dot: ""
     };
 }
 
@@ -46,8 +49,30 @@ export function instOf(host) {
     return (host && host.instance) || active;
 }
 
-export function objCardDot(host, state) {
-    if (host.dot) setDot(host.dot, state);
+/* the shared modal host frames only the active tab; a background card keeps its own state
+   silently. pinned cards have no dialog, so their host is always their own. */
+function hostActive(objCard, host) {
+    return !host || !host.dialog || objCard === modalObjCard;
+}
+
+/* the title/at/expr a card shows are its own data: the host paints them only for the active
+   modal tab, and a tab switch restores them from the card instead of the shared chrome */
+export function setObjCardChrome(objCard, host, chrome) {
+    if (!objCard) return;
+    if (!objCard.chrome) objCard.chrome = {title: "", at: "", expr: ""};
+    if (chrome && chrome.title !== undefined) objCard.chrome.title = chrome.title;
+    if (chrome && chrome.at !== undefined) objCard.chrome.at = chrome.at;
+    if (chrome && chrome.expr !== undefined) objCard.chrome.expr = chrome.expr;
+    if (!host || !hostActive(objCard, host)) return;
+    if (chrome && chrome.title !== undefined && host.title) host.title.textContent = chrome.title;
+    if (chrome && chrome.at !== undefined && host.at) host.at.textContent = chrome.at;
+    if (chrome && chrome.expr !== undefined && host.expr) host.expr.textContent = chrome.expr;
+}
+
+export function objCardDot(host, state, objCard) {
+    const card = objCard || (host && host.dialog ? modalObjCard : null);
+    if (card) card.dot = state || "";
+    if (host.dot && (!card || hostActive(card, host))) setDot(host.dot, state);
 }
 
 export function resetObjCard(objCard, host, keepHistory) {
@@ -67,7 +92,10 @@ export function resetObjCard(objCard, host, keepHistory) {
     objCard.panelViews = null;
     objCard.panelApi = null;
     objCard.viewLoaded = {};
+    objCard.chrome = {title: "", at: "", expr: ""};
+    objCard.dot = "";
     if (!keepHistory) objCard.history = [];
+    if (!hostActive(objCard, host)) return;
     host.tabs.querySelectorAll(".popup-tab").forEach((button) => {
         /* a panel's own view tabs (a space's graph) are hidden until a panel declares them */
         const own = button.dataset.tab === "panel" || button.dataset.tab === "mtron" || button.dataset.tab === "json";
@@ -82,6 +110,7 @@ export function resetObjCard(objCard, host, keepHistory) {
 }
 
 export function renderObjCard(objCard, host) {
+    if (!hostActive(objCard, host)) return;
     const view = objCard.views[objCard.tab];
     host.tabs.querySelectorAll(".popup-tab").forEach((button) => {
         button.setAttribute("aria-selected", String(button.dataset.tab === objCard.tab));
@@ -104,6 +133,7 @@ export function renderObjCard(objCard, host) {
 export function setObjCardView(objCard, host, tab, value, kind) {
     if (kind === "dom") objCard.views[tab] = {node: value, kind: "dom"};
     else objCard.views[tab] = {text: value, kind: kind || "sys"};
+    if (!hostActive(objCard, host)) return;
     const button = objCardButton(host, tab);
     if (button) {
         button.disabled = false;
@@ -128,13 +158,13 @@ export function ensurePretty(objCard, host) {
     if (objCard.prettyLoaded) return;
     objCard.prettyLoaded = true;
     setObjCardView(objCard, host, "mtron", "pretty-printing…", "sys");
-    objCardDot(host, "busy");
+    objCardDot(host, "busy", objCard);
     readPrettyOn(instOf(host), env.vid).then((text) => {
         if (objCard.sessionRaw != null) return;
-        objCardDot(host, "up");
+        objCardDot(host, "up", objCard);
         setObjCardView(objCard, host, "mtron", text, "res");
     }).catch(() => {
-        objCardDot(host, "bad");
+        objCardDot(host, "bad", objCard);
         setObjCardView(objCard, host, "mtron", env.raw, "res");
     });
 }
@@ -145,15 +175,15 @@ export function ensureJson(objCard, host) {
     if (objCard.jsonLoaded) return;
     objCard.jsonLoaded = true;
     setObjCardView(objCard, host, "json", "reading " + env.vid + " as json…", "sys");
-    objCardDot(host, "busy");
+    objCardDot(host, "busy", objCard);
     readJsonOn(instOf(host), env.vid).then((value) => {
-        objCardDot(host, "up");
+        objCardDot(host, "up", objCard);
         if (objCard.sessionRaw != null) return;
         if (value === null) setObjCardView(objCard, host, "json", "noobj", "sys");
         else if (typeof value === "string") setObjCardView(objCard, host, "json", value, "res");
         else setObjCardView(objCard, host, "json", JSON.stringify(value, null, 2), "json");
     }).catch((error) => {
-        objCardDot(host, "bad");
+        objCardDot(host, "bad", objCard);
         setObjCardView(objCard, host, "json", String(error && error.message ? error.message : error), "err");
     });
 }
@@ -171,6 +201,7 @@ export function hidePanelTabs(host) {
 }
 
 export function enablePanelTabs(host, objCard) {
+    if (!hostActive(objCard, host)) return;
     const views = objCard.objPanel && objCard.objPanel.views;
     if (!views) return;
     Object.keys(views).forEach((view) => {
@@ -186,6 +217,34 @@ export function enablePanelTabs(host, objCard) {
         }
         button.hidden = false;
         button.disabled = false;
+    });
+}
+
+/* a tab switch rebuilds the shared view-tab row for the active card: the static
+   panel/mtron/json tabs stay, the active panel's own views are created anew (their listeners
+   capture this card) */
+export function syncObjCardTabs(host, objCard) {
+    if (!host || !host.tabs || !hostActive(objCard, host)) return;
+    const tabs = host.tabs;
+    tabs.querySelectorAll(".popup-tab").forEach((button) => {
+        const own = button.dataset.tab === "panel" || button.dataset.tab === "mtron" || button.dataset.tab === "json";
+        if (!own) button.remove();
+    });
+    const panel = objCardButton(host, "panel");
+    if (panel) {
+        panel.hidden = !objCard.objPanel;
+        panel.disabled = !objCard.objPanel;
+    }
+    const json = objCardButton(host, "json");
+    if (json) json.disabled = !(objCard.env && objCard.env.vid);
+    const mtron = objCardButton(host, "mtron");
+    if (mtron) {
+        mtron.hidden = false;
+        mtron.disabled = false;
+    }
+    if (objCard.objPanel) enablePanelTabs(host, objCard);
+    tabs.querySelectorAll(".popup-tab").forEach((button) => {
+        button.setAttribute("aria-selected", String(button.dataset.tab === objCard.tab));
     });
 }
 
@@ -246,10 +305,8 @@ export function mountObjPanel(objCard, host, env) {
         /* a panel's long call (a chat) rides its own lane and its own wait: `timeoutMs`
            0 means no timer — the answer comes when the machine's model is done */
         mtronApart: (expr, lane, timeoutMs) => evalMtronOn(owner, expr, apartReaders(owner, lane), timeoutMs),
-        open: (env) => inspectReference(env || {}),
-        at: (text) => {
-            if (host.at) host.at.textContent = text;
-        },
+        open: (env, options) => inspectReference(env || {}, options),
+        at: (text) => setObjCardChrome(objCard, host, {at: text}),
         frame: (vid) => {
             const next = (!vid || vid === "::") ? null : String(vid);
             if (next !== owner.console.frame) {
@@ -276,7 +333,8 @@ export function mountObjPanel(objCard, host, env) {
 /* a dot under every nested object in the mtron view; `open` names the host */
 /* make every address in the mtron view clickable: each object (a typed rec/lst,
    a type reference, or a bare <uri>) is wrapped in a transparent button — the
-   text keeps its look, only the cursor changes. shift-click opens its ?docq. */
+   text keeps its look, only the cursor changes. shift-click opens it in a new modal
+   tab; alt-click opens its ?docq. */
 export function annotateObjects(root, text, open) {
     const clean = root && root._text ? root._text : String(text == null ? "" : text);
     const objects = MtronEnvelope.objects(clean);
@@ -318,11 +376,14 @@ export function annotateObjects(root, text, open) {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "obj-link";
-            btn.title = (obj.vid ? obj.vid : obj.raw) + (obj.vid ? " · shift-click for ?docq" : "");
+            btn.title = (obj.vid ? obj.vid : obj.raw)
+                + (obj.vid ? " · shift-click for a new tab · alt-click for ?docq" : " · shift-click for a new tab");
             btn.addEventListener("click", (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
-                if (ev.shiftKey && obj.vid) {
+                if (ev.shiftKey) {
+                    open(obj, {newTab: true});
+                } else if (ev.altKey && obj.vid) {
                     const docq = f(obj.vid).q("docq", "");
                     open({tid: null, vid: docq.toString(), raw: "!" + deref(docq), shortTid: "docs"});
                 } else {
@@ -345,14 +406,15 @@ export function annotateObjects(root, text, open) {
 }
 
 export function updateBack(objCard, host) {
-    if (host.back) host.back.hidden = objCard.history.length === 0;
+    if (hostActive(objCard, host) && host.back) host.back.hidden = objCard.history.length === 0;
 }
 
 export function inspectObjCard(objCard, host, env, options) {
+    const active = hostActive(objCard, host);
     resetObjCard(objCard, host, options && options.keepHistory);
     objCard.env = env;
     if (env.vid && !env.value && f(env.vid).hasQ("subq")) {
-        if (host.at) host.at.textContent = env.vid;
+        setObjCardChrome(objCard, host, {at: env.vid});
         setObjCardView(objCard, host, "mtron", "Waiting for a publication", "sys");
         renderObjCard(objCard, host);
         return;
@@ -360,26 +422,24 @@ export function inspectObjCard(objCard, host, env, options) {
     /* a type obj serializes as tid::T[…]@vid — route it to the type panel
        regardless of which tid (base type) it refines */
     objCard.objPanel = (instOf(host)?.panelLibrary || MtronObjPanels).resolve(env.isType ? "type" : env.tid, env.base, instOf(host)?.renderers);
-    if (objCard.objPanel) {
+    if (objCard.objPanel && active) {
         const button = objCardButton(host, "panel");
-        button.hidden = false;
-        button.disabled = false;
+        if (button) {
+            button.hidden = false;
+            button.disabled = false;
+        }
         enablePanelTabs(host, objCard);
     }
     /* a type's label is its vid's last segment (its name), not its tid */
-    if (host.title) {
-        const label = (env.isType && env.vid)
-            ? f(env.vid).name()
-            : (env.shortTid || "value");
-        host.title.textContent = label;
-    }
-    if (host.at) host.at.textContent = env.vid || "no vid";
-    if (host.expr) {
-        if (options && options.expr) host.expr.textContent = options.expr;
-        else host.expr.textContent = env.expr ? "mtron> " + env.expr : "";
-    }
+    const label = (env.isType && env.vid)
+        ? f(env.vid).name()
+        : (env.shortTid || "value");
+    const expr = (options && options.expr)
+        ? options.expr
+        : (env.expr ? "mtron> " + env.expr : "");
+    setObjCardChrome(objCard, host, {title: label, at: env.vid || "no vid", expr});
     setObjCardView(objCard, host, "mtron", env.vid ? "pretty-printing…" : env.raw, env.vid ? "sys" : "res");
-    if (env.vid) enableJson(host);
+    if (env.vid && active) enableJson(host);
     objCard.tab = objCard.objPanel ? "panel" : "mtron";
     if (objCard.objPanel) mountObjPanel(objCard, host, env);
     else probeRecPanel(objCard, host, env);
@@ -389,7 +449,7 @@ export function inspectObjCard(objCard, host, env, options) {
        [topology] tab); a view the card does not have leaves it where it opened */
     if (env.view) objCardTabTo(objCard, host, env.view);
     updateBack(objCard, host);
-    if (options && options.open && host.dialog && !host.dialog.open) host.dialog.showModal();
+    if (options && options.open && active && host.dialog && !host.dialog.open) host.dialog.showModal();
 }
 
 /* AN UNREGISTERED TID MAY STILL BE A REC: the envelope names a value's base when the text is
@@ -415,23 +475,19 @@ export function probeRecPanel(objCard, host, env) {
         if (!value || !value.isRec || !value.isRec()) return;
         objCard.objPanel = (instOf(host)?.panelLibrary || MtronObjPanels).resolve("rec");
         if (!objCard.objPanel) return;
-        const button = objCardButton(host, "panel");
-        if (button) {
-            button.hidden = false;
-            button.disabled = false;
-        }
-        enablePanelTabs(host, objCard);
         objCard.tab = "panel";
+        syncObjCardTabs(host, objCard);
         mountObjPanel(objCard, host, env);
         renderObjCard(objCard, host);
     }).catch(() => { /* no answer: the default card stands */ });
 }
 
 export function nestedObjCard(objCard, host, obj) {
+    const chrome = objCard.chrome || {};
     objCard.history.push({
-        title: host.title ? host.title.textContent : "",
-        at: host.at ? host.at.textContent : "",
-        expr: host.expr ? host.expr.textContent : "",
+        title: chrome.title !== undefined ? chrome.title : (host.title ? host.title.textContent : ""),
+        at: chrome.at !== undefined ? chrome.at : (host.at ? host.at.textContent : ""),
+        expr: chrome.expr !== undefined ? chrome.expr : (host.expr ? host.expr.textContent : ""),
         views: objCard.views,
         tab: objCard.tab,
         env: objCard.env,
@@ -472,9 +528,7 @@ export function backObjCard(objCard, host) {
     objCard.viewLoaded = state.viewLoaded || {};
     hidePanelTabs(host);
     enablePanelTabs(host, objCard);
-    if (host.title) host.title.textContent = state.title;
-    if (host.at) host.at.textContent = state.at;
-    if (host.expr) host.expr.textContent = state.expr;
+    setObjCardChrome(objCard, host, {title: state.title, at: state.at, expr: state.expr});
     renderObjCard(objCard, host);
     updateBack(objCard, host);
 }

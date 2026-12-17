@@ -155,7 +155,7 @@ export function createPage(instance) {
             return;
         }
         paint(out, text, "res");
-        annotateObjects(out, text, (obj) => openNested(obj));
+        annotateObjects(out, text, (obj, options) => openNested(obj, options));
     }
 
     /* the page view: [panel][mtron][json] — the session's page as the machine writes it. the tabs and the encoding

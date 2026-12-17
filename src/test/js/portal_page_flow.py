@@ -29,6 +29,7 @@ FLOWS = {
     "reconnect": "?page=/pages/other&flow=reconnect",
     "restart": "?flow=restart",
     "mtron": "?flow=mtron",
+    "tabs": "?flow=tabs",
 }
 PAGE = ("portal_page::[title=>'home',layout=>[obj_card::[tid=>/m/sys/ui/console,vid=>/sys/console,view=>panel,"
         "span=>[col=>4,row=>2]]]]")
@@ -159,6 +160,115 @@ const FLOWS = {
                 verdict("ok");
             });
         });
+    },
+    tabs() {
+        const check = (condition, message) => { if (!condition) throw new Error(message); };
+        const wait = (ready, limit = 300) => new Promise((resolve, reject) => {
+            let tries = 0;
+            const step = () => {
+                if (ready()) return resolve();
+                if (++tries > limit) return reject(new Error("timeout waiting for the modal"));
+                setTimeout(step, 20);
+            };
+            step();
+        });
+        const run = async () => {
+            try {
+                await wait(() => grid().length >= 1);
+                const [modal, panels, cards, state] = await Promise.all([
+                    import("/js/app/modal.js"),
+                    import("/js/ui/mtron-obj-panels.js"),
+                    import("/js/app/obj-card.js"),
+                    import("/js/app/state.js")
+                ]);
+                const registry = (state.active && state.active.panelLibrary
+                    && typeof state.active.panelLibrary.register === "function")
+                    ? state.active.panelLibrary : panels;
+                const statePanel = () => {
+                    const box = document.createElement("div");
+                    box.className = "tabs-state-panel";
+                    const input = document.createElement("input");
+                    input.type = "text";
+                    input.value = "initial";
+                    box.appendChild(input);
+                    return box;
+                };
+                ["one", "two", "three"].forEach((name) => {
+                    try { registry.register("/test/tabs/" + name, statePanel); } catch (ignored) {}
+                });
+                const popup = () => document.querySelector("#popup");
+                const strip = () => document.querySelector("#popup-card-tabs");
+                const items = () => [...document.querySelectorAll("#popup-card-tabs .popup-card-item")];
+                const activeInput = () => document.querySelector("#popup-out .tabs-state-panel input");
+                const env = (name) => ({tid: "/test/tabs/" + name, vid: null, raw: name, shortTid: name});
+
+                modal.inspectReference(env("one"));
+                await wait(() => popup().open && activeInput());
+                check(items().length === 0, "a one-card modal drew tabs: " + items().length);
+                check(strip().hidden, "the tab strip is visible with one card");
+                activeInput().value = "kept";
+
+                /* a real shift-click on an object link reaches the modal as a new-tab open */
+                const root = document.createElement("div");
+                cards.annotateObjects(root, "see <::> now", (obj, options) => {
+                    modal.openNested(env("two"), options);
+                });
+                document.body.appendChild(root);
+                const link = root.querySelector(".obj-link");
+                check(!!link, "the sample object link was not rendered");
+                link.dispatchEvent(new MouseEvent("click", {bubbles: true, shiftKey: true}));
+                root.remove();
+                await wait(() => items().length === 2 && activeInput());
+                check(!strip().hidden, "the tab strip stays hidden with two cards");
+                let tabs = items();
+                check(tabs.length === 2, "expected two tabs, saw " + tabs.length);
+                check(tabs[0].querySelector(".popup-card-tab").textContent === "one",
+                    "first tab is named " + tabs[0].querySelector(".popup-card-tab").textContent);
+                check(tabs[1].querySelector(".popup-card-tab").textContent === "two",
+                    "second tab is named " + tabs[1].querySelector(".popup-card-tab").textContent);
+                tabs[0].querySelector(".popup-card-tab").click();
+                await wait(() => activeInput() && activeInput().value === "kept");
+                tabs[1].querySelector(".popup-card-tab").click();
+                await wait(() => activeInput() && activeInput().value === "initial");
+                activeInput().value = "kept-two";
+
+                /* click the backdrop: the dialog closes and the tabs stay in memory */
+                const rect = popup().getBoundingClientRect();
+                popup().dispatchEvent(new MouseEvent("click", {
+                    bubbles: true,
+                    clientX: Math.max(1, rect.left - 30),
+                    clientY: Math.max(1, rect.top - 30)
+                }));
+                await wait(() => !popup().open);
+                check(items().length === 2, "closing the dialog lost its tabs");
+                /* opening the same card again brings the same panel state back */
+                modal.inspectReference(env("two"));
+                await wait(() => popup().open && activeInput());
+                check(items().length === 2, "reopening the same card added or lost a tab");
+                check(activeInput().value === "kept-two",
+                    "reopening the same card lost the panel input: " + activeInput().value);
+                /* a standard open replaces the current tab; the other tab keeps its state */
+                modal.inspectReference(env("three"));
+                await wait(() => activeInput() && activeInput().value === "initial");
+                check(items().length === 2, "a standard open left " + items().length + " tabs");
+                items()[0].querySelector(".popup-card-tab").click();
+                await wait(() => activeInput() && activeInput().value === "kept");
+                items()[1].querySelector(".popup-card-tab").click();
+                await wait(() => activeInput() && activeInput().value === "initial");
+                /* closing an inactive tab leaves one card and hides the strip */
+                const before = items();
+                before[0].querySelector(".popup-card-close").click();
+                await wait(() => strip().hidden);
+                check(popup().open, "closing an inactive tab closed the dialog");
+                check(items().length === 0, "the strip kept " + items().length + " tabs");
+                check(document.querySelector("#popup-title").textContent === "three",
+                    "the remaining card is " + document.querySelector("#popup-title").textContent);
+                verdict("ok");
+            } catch (error) {
+                verdict(String(error && error.message ? error.message : error));
+            }
+        };
+        run();
     }
 };
 addEventListener("load", () => setTimeout(FLOWS[flow], 0));
@@ -201,4 +311,5 @@ if __name__ == "__main__":
         sys.exit("The page flow failed: " + "; ".join(f"{name}: {verdict}" for name, verdict in failed.items()))
     print("The opened page lives in the session, is named in the bar and saves where it is told; a page that is not "
           "there leaves the session's own; a reconnect keeps the person's page and the console's lines; the mtron tab "
-          "lays the page out as the machine does.")
+          "lays the page out as the machine does; the obj modal tabs keep their panels, switch, close off and reopen "
+          "with the tab set and state intact.")

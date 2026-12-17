@@ -2761,7 +2761,7 @@ const { from_, move_ } = StartLess;
         if (!entries.length) box.appendChild(node("div", "mpanel-empty", "no routes"));
 
         /* click a route's target -> resolve it: read the object at that address
-           and wear it as the standard card (shift-click opens its ?docq) */
+           and wear it as the standard card (shift-click opens it in a new tab) */
         const openTarget = (uri) => {
             const at = uri.toString();
             if (api && api.open) api.open({vid: at, raw: at, shortTid: uri.name() || at.split("/").pop() || at});
@@ -3494,14 +3494,15 @@ const { from_, move_ } = StartLess;
         };
 
         /* EVERY URI IS CLICKABLE: a rule and an instruction are named by uri, so their
-           names open like the table's uri cells do (shift-click goes to ?docq) */
+           names open like the table's uri cells do (shift-click goes to a new tab, alt-click
+           to ?docq) */
         const uriLink = (text, vid) => {
             const label = String(text == null ? "" : text);
             const button = node("button", "prof-ref", label);
             button.type = "button";
-            button.title = vid + " · click to open · shift-click for ?docq";
+            button.title = vid + " · click to open · shift-click for a new tab · alt-click for ?docq";
             button.addEventListener("click", (ev) => {
-                if (ev.shiftKey) api.open({vid: vid + "?docq", shortTid: "docs"});
+                if (ev.altKey) api.open({vid: vid + "?docq", shortTid: "docs"});
                 else api.open({vid: vid, raw: vid});
             });
             return button;
@@ -3843,7 +3844,8 @@ const { from_, move_ } = StartLess;
             button.title = "open " + uri;
             button.appendChild(node("span", "mcp-tool-name", label));
             if (desc) button.appendChild(node("span", "mcp-tool-desc", String(desc)));
-            button.addEventListener("click", async () => {
+            button.addEventListener("click", async (ev) => {
+                const newTab = !!ev.shiftKey;
                 button.disabled = true;
                 try {
                     /* the client answers MCP resources/read by the resource's uri; a markdown
@@ -3864,14 +3866,14 @@ const { from_, move_ } = StartLess;
                     if (typeof content === "string" && markdownish) {
                         api.open({tid: "/m/web/mime/markdown", raw: mtronStringLiteral(content),
                             value: new Str(content, f("str"), null),
-                            shortTid: label, expr, view: "panel"});
+                            shortTid: label, expr, view: "panel"}, {newTab});
                     } else {
                         const text = String((await api.mtron(expr)) || "").trim();
-                        api.open({raw: text || "no content", shortTid: label, expr, view: "mtron"});
+                        api.open({raw: text || "no content", shortTid: label, expr, view: "mtron"}, {newTab});
                     }
                 } catch (problem) {
                     api.open({raw: "fail: " + (problem && problem.message ? problem.message : problem),
-                        shortTid: label, view: "mtron"});
+                        shortTid: label, view: "mtron"}, {newTab});
                 } finally {
                     button.disabled = false;
                 }
@@ -4245,9 +4247,9 @@ const { from_, move_ } = StartLess;
                 }
                 const b = node("button", "tble-ref", label);
                 b.type = "button";
-                b.title = title + " · click to open · shift-click for ?docq";
+                b.title = title + " · click to open · shift-click for a new tab · alt-click for ?docq";
                 b.addEventListener("click", (ev) => {
-                    if (ev.shiftKey) {
+                    if (ev.altKey) {
                         api.open({ vid: vid + "?docq", shortTid: "docs" });
                     } else {
                         api.open({ vid: vid, raw: write(obj) });

@@ -2,8 +2,8 @@
 import * as MtronEnvelope from '../sdk/mtron-envelope.js';
 import { evaluateThen, line, run } from './console.js';
 import { $ } from './dom.js';
-import { modalHost, modalObjCard } from './modal.js';
-import { inspectObjCard, objCardDot, resetObjCard, setObjCardView } from './obj-card.js';
+import { beginModalCard, clickOpensNewTab, modalHost, refreshModalTabs } from './modal.js';
+import { inspectObjCard, objCardDot, resetObjCard, setObjCardChrome, setObjCardView } from './obj-card.js';
 import { active } from './state.js';
 
 /* ── actions: an expression and the surface it lands on ──────────────────
@@ -47,20 +47,26 @@ export function actionLink(label, expr, at, cls) {
 
 export function showPopup(action) {
     const host = modalHost;
-    resetObjCard(modalObjCard, host, false);
-    if (host.title) host.title.textContent = "result";
-    if (host.at) host.at.textContent = "at=" + action.at;
-    if (host.expr) host.expr.textContent = "mtron> " + action.expr;
-    setObjCardView(modalObjCard, host, "mtron", "evaluating…", "sys");
-    objCardDot(host, "busy");
+    const card = beginModalCard(clickOpensNewTab());
+    resetObjCard(card, host, false);
+    setObjCardChrome(card, host, {
+        title: "result",
+        at: "at=" + action.at,
+        expr: "mtron> " + action.expr
+    });
+    setObjCardView(card, host, "mtron", "evaluating…", "sys");
+    objCardDot(host, "busy", card);
     if (!host.dialog.open) host.dialog.showModal();
+    refreshModalTabs();
     evaluateThen(action.expr).then((result) => {
         const env = MtronEnvelope.parse(result);
-        objCardDot(host, "up");
-        inspectObjCard(modalObjCard, host, env || {raw: result}, {open: true, expr: "mtron> " + action.expr});
+        objCardDot(host, "up", card);
+        inspectObjCard(card, host, env || {raw: result}, {open: true, expr: "mtron> " + action.expr});
+        refreshModalTabs();
     }).catch((error) => {
-        objCardDot(host, "bad");
-        setObjCardView(modalObjCard, host, "mtron", "!!! " + (error && error.message ? error.message : String(error)), "err");
+        objCardDot(host, "bad", card);
+        setObjCardView(card, host, "mtron", "!!! " + (error && error.message ? error.message : String(error)), "err");
+        refreshModalTabs();
     });
 }
 

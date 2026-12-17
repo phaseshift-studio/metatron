@@ -84,7 +84,7 @@ export function createConsole(instance) {
         if (kind === "raw") graffiti(el, text);
         else paint(el, text, kind);
         if (kind === "res")
-            annotateObjects(el, text, (obj) => openNested(obj));
+            annotateObjects(el, text, (obj, options) => openNested(obj, options));
         out.appendChild(el);
         while (out.childElementCount > 500) out.removeChild(out.firstElementChild);
         out.scrollTop = out.scrollHeight;
@@ -193,7 +193,7 @@ export function createConsole(instance) {
             chip.appendChild(tid);
             chip.appendChild(vid);
             chip.title = [env.tid, env.vid].filter(Boolean).join(" @ ");
-            chip.addEventListener("click", () => inspectReference(env));
+            chip.addEventListener("click", (ev) => inspectReference(env, {newTab: ev.shiftKey}));
             row.appendChild(chip);
         });
     }

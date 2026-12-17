@@ -3,20 +3,57 @@ import { f } from '../sdk/furi.js';
 import { deref } from '../sdk/obj_mtron_serializer.js';
 import { line } from './console.js';
 import { $, setDot } from './dom.js';
-import { backObjCard, emptyObjCard, inspectObjCard, nestedObjCard, objCardTabTo, updateBack } from './obj-card.js';
+import { backObjCard, emptyObjCard, inspectObjCard, nestedObjCard, objCardTabTo, renderObjCard, syncObjCardTabs, updateBack } from './obj-card.js';
 import { mountPinnedObjCard } from './pinned.js';
 import { active } from './state.js';
 
 export let modalHost = null;
-export const modalObjCard = emptyObjCard();
+export let modalObjCard = emptyObjCard();
 
 /* ── the obj modal's trail: ‹ [pick] › ────────────────────────────────────
-   every object the modal shows is pushed onto a trail; the marks walk it and the pick
-   jumps anywhere in it, so a chain of uri clicks can be retreated. it sits at the
-   dialog's bottom LEFT (the actions row's far end) because history is navigation, not
-   an action on the object in front of you. */
-export const modalTrail = [];
+   each tab has its own trail; the marks walk the active tab's trail and the pick jumps
+   anywhere in it, so a chain of uri clicks can be retreated. it sits at the dialog's
+   bottom LEFT (the actions row's far end) because history is navigation, not an action
+   on the object in front of you. modalTrail/modalAt are the active tab's trail/where. */
+export let modalTrail = [];
 export let modalAt = -1;
+
+/* ── the modal's open cards: one browser-like tab per card ────────────────
+   one tab is the old single-card modal; a second one shows the strip at the dialog's top.
+   the active tab's card is modalObjCard, its trail is modalTrail, and its chrome is the
+   shared host's. switching tabs only swaps state: each card's DOM node and AbortController
+   stay alive. a closed dialog keeps its tabs (click off, come back). tabs live only in
+   this page session; each is a plain {id, card, trail, at} record, so persisting them to a
+   space later is just serialising those records and rehydrating the cards. */
+export const modalTabs = [];
+let nextModalTabId = 1;
+let activeModalTabId = 0;
+let clickShift = false;
+let clickModifiersInstalled = false;
+const firstTab = {id: nextModalTabId++, card: modalObjCard, trail: modalTrail, at: modalAt};
+modalTabs.push(firstTab);
+activeModalTabId = firstTab.id;
+
+export function activeModalTab() {
+    return modalTabs.find((tab) => tab.id === activeModalTabId) || modalTabs[0];
+}
+
+/* a click's modifiers are read in the capture phase, before any handler opens a card; the
+   flag clears after the dispatch so a programmatic open is never treated as shift-clicked */
+export function installModalClickModifiers() {
+    if (clickModifiersInstalled) return;
+    clickModifiersInstalled = true;
+    document.addEventListener("click", (ev) => {
+        clickShift = !!ev.shiftKey;
+        setTimeout(() => {
+            clickShift = false;
+        }, 0);
+    }, true);
+}
+
+export function clickOpensNewTab() {
+    return clickShift;
+}
 
 /* THE TRAIL OUTLIVES A REFRESH: the entries are addresses, not payloads (no raw is kept),
    so the whole history is a few hundred bytes in the browser's local store — the same
@@ -26,6 +63,145 @@ export const MODAL_TRAIL_MAX = 60;
 /* the trail stores an address normalized (absent -> null), while a card's env may carry
    undefined: compare what the two spell, not the raw fields */
 export const trailKey = (value) => (value == null || value === "" ? null : String(value));
+
+function syncActiveTabAt() {
+    const tab = activeModalTab();
+    if (tab) tab.at = modalAt;
+}
+
+/* the shared dialog's title/at/expr belongs to the active card: save it into that card's
+   chrome before a switch, restore it when the tab comes back */
+export function saveModalChrome() {
+    if (!modalHost) return;
+    const tab = activeModalTab();
+    if (!tab) return;
+    const card = tab.card;
+    if (!card.chrome) card.chrome = {title: "", at: "", expr: ""};
+    if (modalHost.title) card.chrome.title = modalHost.title.textContent || "";
+    if (modalHost.at) card.chrome.at = modalHost.at.textContent || "";
+    if (modalHost.expr) card.chrome.expr = modalHost.expr.textContent || "";
+    tab.at = modalAt;
+}
+
+function restoreModalChrome(tab) {
+    if (!modalHost) return;
+    const card = tab.card || {};
+    const chrome = card.chrome || {};
+    if (modalHost.title) modalHost.title.textContent = chrome.title || "";
+    if (modalHost.at) modalHost.at.textContent = chrome.at || "";
+    if (modalHost.expr) modalHost.expr.textContent = chrome.expr || "";
+    if (modalHost.dot) setDot(modalHost.dot, card.dot || "");
+}
+
+function newModalTab() {
+    const tab = {id: nextModalTabId++, card: emptyObjCard(), trail: [], at: -1};
+    modalTabs.push(tab);
+    return tab;
+}
+
+function setActiveModalTab(tab) {
+    activeModalTabId = tab.id;
+    modalObjCard = tab.card;
+    modalTrail = tab.trail;
+    modalAt = tab.at;
+    restoreModalChrome(tab);
+    if (modalHost) {
+        syncObjCardTabs(modalHost, modalObjCard);
+        renderObjCard(modalObjCard, modalHost);
+        updateBack(modalObjCard, modalHost);
+        paintTrail();
+    }
+    renderModalTabs();
+}
+
+export function activateModalTab(tab) {
+    if (!tab) return tab;
+    if (tab.id !== activeModalTabId) {
+        saveModalView();
+        saveModalChrome();
+        setActiveModalTab(tab);
+    }
+    return tab;
+}
+
+/* open a card in the active tab or, when asked, a fresh tab; the caller inspects into the
+   returned (now active) card */
+export function beginModalCard(newTab) {
+    saveModalView();
+    saveModalChrome();
+    const active = activeModalTab();
+    if (newTab && active && active.card.env) {
+        const tab = newModalTab();
+        setActiveModalTab(tab);
+    }
+    return modalObjCard;
+}
+
+export function closeModalTab(tab) {
+    const index = modalTabs.indexOf(tab);
+    if (index < 0 || modalTabs.length <= 1) return;
+    const wasActive = tab.id === activeModalTabId;
+    if (tab.card.life) tab.card.life.abort();
+    tab.card.history.forEach((state) => state.life && state.life.abort());
+    tab.card.history = [];
+    if (!wasActive) {
+        modalTabs.splice(index, 1);
+        renderModalTabs();
+        return;
+    }
+    const next = modalTabs[index + 1] || modalTabs[index - 1];
+    modalTabs.splice(index, 1);
+    setActiveModalTab(next);
+}
+
+function tabLabel(tab) {
+    const card = tab.card || {};
+    const env = card.env;
+    const chrome = card.chrome || {};
+    return (env && (env.shortTid || env.tid)) || chrome.title || "value";
+}
+
+export function renderModalTabs() {
+    if (!modalHost || !modalHost.cardTabs) return;
+    const strip = modalHost.cardTabs;
+    const shown = modalTabs.length > 1;
+    strip.hidden = !shown;
+    strip.textContent = "";
+    if (!shown) return;
+    modalTabs.forEach((tab) => {
+        const active = tab.id === activeModalTabId;
+        const item = document.createElement("div");
+        item.className = "popup-card-item" + (active ? " on" : "");
+        item.setAttribute("role", "presentation");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "popup-card-tab";
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-selected", String(active));
+        button.textContent = tabLabel(tab);
+        button.title = (tab.card && tab.card.chrome && tab.card.chrome.at)
+            || (tab.card && tab.card.env && tab.card.env.vid) || tabLabel(tab);
+        button.addEventListener("click", () => activateModalTab(tab));
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "popup-card-close";
+        close.title = "close tab";
+        close.setAttribute("aria-label", "close " + tabLabel(tab));
+        close.textContent = "×";
+        close.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            closeModalTab(tab);
+        });
+        item.appendChild(button);
+        item.appendChild(close);
+        strip.appendChild(item);
+    });
+}
+
+export function refreshModalTabs() {
+    saveModalChrome();
+    renderModalTabs();
+}
 
 export function loadTrail() {
     try {
@@ -46,6 +222,7 @@ export function loadTrail() {
         modalAt = Number.isInteger(saved.at) && saved.at >= 0 && saved.at < modalTrail.length
             ? saved.at
             : modalTrail.length - 1;
+        syncActiveTabAt();
     } catch (ignored) {
     }
 }
@@ -140,15 +317,18 @@ export function rememberModal(env) {
     modalTrail.push({tid: env.tid || null, vid: env.vid || null, raw: env.raw || "", shortTid: env.shortTid || null, expr: env.expr || null, view: env.view || null});
     if (modalTrail.length > MODAL_TRAIL_MAX) modalTrail.splice(0, modalTrail.length - MODAL_TRAIL_MAX);
     modalAt = modalTrail.length - 1;
+    syncActiveTabAt();
     paintTrail();
 }
 export function goModal(index) {
     if (index < 0 || index >= modalTrail.length) return;
     saveModalView();
     modalAt = index;
+    syncActiveTabAt();
     paintTrail();
     /* the entry IS the env, its `view` included: the card opens on the tab it was left on */
     inspectObjCard(modalObjCard, modalHost, modalTrail[index], {open: true});
+    refreshModalTabs();
 }
 export function wireModalTrail() {
     const dialog = $("#popup");
@@ -183,24 +363,72 @@ export function wireModalTrail() {
     paintTrail();
 }
 
-export function inspectReference(env) {
-    saveModalView();
+function sameModalEnv(a, b) {
+    return !!a && !!b
+        && trailKey(a.tid) === trailKey(b.tid)
+        && trailKey(a.vid) === trailKey(b.vid)
+        && trailKey(a.expr) === trailKey(b.expr);
+}
+
+export function inspectReference(env, options) {
+    const wantNew = options && options.newTab !== undefined ? !!options.newTab : clickOpensNewTab();
+    const active = activeModalTab();
+    /* clicking the card already on screen again just brings it back (a click-off must not
+       throw away the panel it left behind) */
+    if (!wantNew && active && active.card.env && sameModalEnv(active.card.env, env)) {
+        saveModalView();
+        rememberModal(env);
+        const view = (options && options.view) || env.view;
+        if (view) objCardTabTo(modalObjCard, modalHost, view);
+        if (modalHost && modalHost.dialog && !modalHost.dialog.open) modalHost.dialog.showModal();
+        refreshModalTabs();
+        return;
+    }
+    beginModalCard(wantNew);
     rememberModal(env);
     /* the entry remembers the view it was left in: a reopen lands on it unless the caller
        names a view (a [topology] door asks for its tab explicitly) */
     const entry = modalTrail[modalAt];
-    const view = env.view || (entry && entry.view) || null;
-    inspectObjCard(modalObjCard, modalHost, Object.assign({}, env, {view}), {open: true});
+    const view = (options && options.view) || env.view || (entry && entry.view) || null;
+    inspectObjCard(modalObjCard, modalHost, Object.assign({}, env, {view}), {
+        open: true,
+        expr: options && options.expr
+    });
+    refreshModalTabs();
 }
 
-export function openNested(obj) {
+function modalObjectEnv(obj) {
+    return {
+        tid: obj.tid,
+        vid: obj.vid,
+        raw: obj.raw,
+        shortTid: obj.shortTid,
+        isType: obj.isType,
+        /* the envelope's read of the value's base rides along: it is what hands an
+           unregistered rec type to the default rec panel */
+        base: obj.base
+    };
+}
+
+export function openNested(obj, options) {
+    const env = modalObjectEnv(obj);
+    if (options && options.newTab) {
+        inspectReference(env, {newTab: true, expr: "nested " + obj.tid});
+        return;
+    }
+    if (!modalObjCard.env) {
+        inspectReference(env, {expr: "nested " + obj.tid});
+        return;
+    }
     /* leaving the card for a nested object: the trail keeps the tab it was left on */
     saveModalView();
     nestedObjCard(modalObjCard, modalHost, obj);
+    refreshModalTabs();
 }
 
 export function popupBack() {
     backObjCard(modalObjCard, modalHost);
+    refreshModalTabs();
 }
 
 export function pinObjCard() {
@@ -322,13 +550,12 @@ export function wireModalChrome() {
             && ev.clientY >= rect.top - collar && ev.clientY <= rect.bottom + collar) return;
         el.close();
     });
+    /* CLICKING OFF HIDES THE MODAL, IT DOES NOT TEAR DOWN ITS TABS: the active panel keeps
+       its DOM and its AbortController, and the tab set comes back when any card is opened */
     $("#popup").addEventListener("close", () => {
-        setDot($("#popup-dot"), "");
-        /* a closed dialog is still in the document, so its panel would poll on unseen */
-        if (modalObjCard.life) modalObjCard.life.abort();
-        modalObjCard.history.forEach((state) => state.life && state.life.abort());
-        modalObjCard.history = [];
-        updateBack(modalObjCard, modalHost);
+        saveModalView();
+        saveModalChrome();
+        renderModalTabs();
     });
     /* COPY THE DATA, NOT THE PIXELS: a panel view is rendered nodes, and its textContent
        has no separators between cells (a table came out as `stagesrewrite1.9…`). So a
@@ -373,12 +600,15 @@ export function initModal() {
         at: $("#popup-at"),
         expr: $("#popup-expr"),
         tabs: $("#popup .popup-tabs"),
+        cardTabs: $("#popup-card-tabs"),
         out: $("#popup-out"),
         dot: $("#popup-dot"),
         back: $("#popup-back"),
-        openObject: (obj) => openNested(obj)
+        openObject: (obj, options) => openNested(obj, options)
     };
+    installModalClickModifiers();
     wireModalTrail();
     wireModalChrome();
     wirePopupResize();
+    renderModalTabs();
 }

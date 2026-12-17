@@ -1114,6 +1114,74 @@ dialog.panel-source .actions {
     border-top: 1px solid var(--line);
 }
 
+/* the modal's open cards: a browser-like row, shown only when a second card is open.
+   the dialog's shared chrome stays below it; one card looks exactly as before. */
+.popup-card-tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: .2rem;
+    padding: .38rem .7rem 0;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+}
+
+.popup-card-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.popup-card-tabs[hidden] {
+    display: none;
+}
+
+.popup-card-item {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+}
+
+.popup-card-item.on {
+    margin-bottom: -1px;
+    padding-bottom: 1px;
+    border-color: var(--line);
+    background: var(--panel-hi);
+}
+
+.popup-card-tab {
+    max-width: 15rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: .3rem .45rem .3rem .6rem;
+    border: 0;
+    background: none;
+    color: var(--dim);
+    font: 11px/1.35 var(--mono);
+    cursor: pointer;
+}
+
+.popup-card-tab:hover,
+.popup-card-item.on .popup-card-tab {
+    color: var(--fg);
+}
+
+.popup-card-close {
+    padding: .25rem .35rem;
+    border: 0;
+    background: none;
+    color: var(--faint);
+    font: 13px/1 var(--mono);
+    cursor: pointer;
+}
+
+.popup-card-close:hover {
+    color: var(--red-hi);
+}
+
 /* the card's view switch: a hairline row, not chrome. the widget is the subject;
    these are just the encodings it can be read in. */
 .popup-tabs {
