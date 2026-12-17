@@ -107,6 +107,10 @@ public class AddressableQProcTest extends AbstractMetatronTest {
         assertEquals(after, ledger.hasQ(f(q)), description);
         assertEquals(1, ledger.qs().lstValue().size(), description + " (the declaration is the rec's ?qproc entry)");
         assertTrue(ledger.at(uri(QPROC)).isLst(), description + " (reflected as a value, not a Java field)");
+        // qs() asks every source with one shared key, which no rec may hold: a change to a stored key changes it for all
+        assertTrue(ledger.jvm().keySet().stream().noneMatch(key -> key == Addressable.QPROC_KEY),
+                description + " (the shared lookup key is never stored)");
+        assertEquals(before, new Ledger(f("/t/other/@")).hasQ(f(q)), description + " (another source declares its own)");
     }
 
     /**

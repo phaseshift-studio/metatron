@@ -60,6 +60,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 public interface Addressable {
 
+    // a lookup key, never stored: an instruction set's read asks for its q-procs twice, and a uri built per ask (a
+    // type-checked obj) was most of that ask
+    Obj QPROC_KEY = uri(QPROC);
+
     /**
      * The JURISDICTION: the abstract pattern of addresses this source answers for. A {@link Space}'s is a path
      * (`/usr/#`), an instruction set's is its tid prefix (`/m/math/cat/#`), a network's is the authorities it can
@@ -80,7 +84,7 @@ public interface Addressable {
     default Lst qs() {
         // a q that is no list -- one q-proc written without its brackets -- is read as the list it should have been, so a
         // slip in it cannot break every access that reads it
-        final Obj q = this instanceof Rec rec ? rec.at(uri(QPROC)) : lst0();
+        final Obj q = this instanceof Rec rec ? rec.at(QPROC_KEY) : lst0();
         return q.isLst() ? q.asLst() : q instanceof QProc ? lst(List.of(q)) : lst0();
     }
 
