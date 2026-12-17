@@ -25,6 +25,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.algebra.rewrite.plan.TopologyTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
@@ -71,7 +72,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
      * A SEED OF SIXTY-FOUR, as the literal a branch deals. A literal seed is dealt by HASH at plan time (Marko,
      * 2026-11-28), and the forked peers' ports — a fact of the run — decide where each member lands. A seed this large
      * makes every lane of the tree open (a lane opens only where a member hashes, and a place dealt none opens none),
-     * so the drawing and the profile pin the tree's SHAPE, and read a lane's count as {@code [0-9]+}.
+     * so the topology and the profile pin the tree's SHAPE, and no row reads a lane's share.
      */
     private static final String SIXTY_FOUR = java.util.stream.IntStream.rangeClosed(1, 64)
             .mapToObj(String::valueOf).collect(java.util.stream.Collectors.joining(",", "{", "}"));
@@ -152,34 +153,55 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE TREE IS DRAWN BY ITS NODES (Marko, 2026-11-20): explain()>>ext/topology draws the root's fan, and a lane
+     * THE TREE IS DRAWN BY ITS NODES (Marko, 2026-11-20): explain()>>ext/topology holds the root's fan, and a lane
      * that still carries a budget is explained by its own peer, whose compiler plans its subtree. Its flow comes back
-     * as data and is drawn inside the lane, its merge at the peer's own place, running out to the root's join. The root
-     * deals its sixty-four over the three peers it knows, and peer 1, which dialed peers 2 and 3, re-plans its share
-     * over them. A LITERAL SEED IS DEALT BY HASH AT PLAN TIME (Marko, 2026-11-28), so the peers' ports — a fact of the
-     * run — decide how many members each lane draws; the seed is large enough that every lane opens, and a lane's COUNT
-     * is read as {@code [0-9]+} because the hash, not the drawing, decides it. The root names peers 2 and 3 two and
-     * three, and peer 1 names them nothing, so the subtree reads the root's names: each name twice, once at the root
-     * and once inside peer 1's lane. {@code has} keeps the drawing when the pattern is found in it, so each row is a
-     * pattern of the drawing % 1 when the drawing holds it.
+     * as data, the lane's topology, and is drawn inside the lane, its merge at the peer's own place. The root deals its
+     * sixty-four over the three peers it knows, and peer 1, which dialed peers 2 and 3, re-plans its share over them. A
+     * LITERAL SEED IS DEALT BY HASH AT PLAN TIME (Marko, 2026-11-28), so the peers' ports — a fact of the run — decide
+     * how many members each lane draws and the order the flow lists the lanes in; the seed is large enough that every
+     * lane opens, and the rows read a fan's lanes as a bag ({@code >-}) and never a lane's share. Each row: a path into
+     * the flow % what it reads.
+     */
+    @Training.SkipTraining(reason = "the rows run over a tree of forked peers; the topology is the subject")
+    @ParameterizedTest
+    @CsvSource(value = {
+            // the root deals the sixty-four over its three peers, and each lane starts, maps and folds its share to one ...
+            ">>0                                     % ['{64}']",
+            ">>1>-.count()                           % 3",
+            ">>1>-.>>stage>>2                        % {3}'{1}'",
+            // ... peer 1 alone re-plans its share, over its two peers, each folding to one, merged at peer 1 ...
+            ">>1>-.>>topology.count()                % 1",
+            ">>1>-.>>topology>>flow>>1>-.count()     % 2",
+            ">>1>-.>>topology>>flow>>1>-.>>stage>>2  % {2}'{1}'",
+            ">>1>-.>>topology>>flow>>2               % ['{2}','{1}']",
+            // ... and the root merges its three partials at home and folds them to one
+            ">>2                                     % ['{3}','{1}']",
+    }, delimiter = '%')
+    void testTheTreeIsDrawnByItsNodes(final String path, final String expected) {
+        checkCodeParseApply(LOG, SIXTY_FOUR + ".plus(1).sum?hop=2().explain()>>ext/topology/flow" + path, expected);
+    }
+
+    /**
+     * A CHILD'S LANES READ BY THE ASKER'S NAMES (Topology): the root names peers 2 and 3 two and three, and peer 1 names
+     * them nothing, so the drawing names each twice, once at the root and once inside peer 1's lane. The drawing is read
+     * as its tokens ({@link TopologyTest#tokens}), never by its glyphs. Each row: a name % how many times the drawing
+     * names it.
      */
     @Training.SkipTraining(reason = "the rows run over a tree of forked peers; the drawing is the subject")
     @ParameterizedTest
     @CsvSource(value = {
-            "[{]64[}]──┼                                               % 1",
-            "[{][0-9]+[}]──┤                                           % 1",
-            "[┌└]─►//(two|three)─+[{][0-9]+[}]─+[{][0-9]+[}]─+[{]1[}]─+[┐┘] % 1",
-            "─►//local─[{]3[}]─[{]1[}]                                 % 1",
-            "//two─[^@]*//two─                                          % 1",
-            "//three─[^@]*//three─                                      % 1",
+            "//two   % 2",
+            "//three % 2",
     }, delimiter = '%')
-    void testTheTreeIsDrawnByItsNodes(final String pattern, final int expected) {
+    void testAChildsLanesReadByTheAskersNames(final String name, final long expected) {
         final Network network = Machine.current().network();
         network.registerPrefix(f("two"), f(endpoint(2)));
         network.registerPrefix(f("three"), f(endpoint(3)));
         try {
-            checkCodeParseApply(LOG, SIXTY_FOUR + ".plus(1).sum?hop=2().explain()>>ext/topology/format.has('"
-                    + pattern + "').count()", String.valueOf(expected));
+            final String drawing = Machine.evaluate(Machine.parse(SIXTY_FOUR + ".plus(1).sum?hop=2().explain()>>ext/topology/format")
+                                                            .asCode()).strValue();
+            checkEquality(LOG, jnt(expected), jnt(Stream.of(TopologyTest.tokens(drawing).split(" "))
+                                                          .filter(name::equals).count()), true);
         } finally {
             network.unregisterPrefix(f("two"));
             network.unregisterPrefix(f("three"));
@@ -194,29 +216,29 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
      * of one. A home lane is explained by this machine's compiler and network, as BranchInst#lane runs it: its sixteen
      * are dealt by hash over the three peers this machine holds (a branch whose one lane is home is that lane's code,
      * compiled here, so the row gives it a second lane). A lane at peer 1 is dealt over peers 2 and 3. A head budget
-     * that cannot be read and a path that names no machine are drawn as their messages; a later budget the planner
-     * declines runs, and is drawn, unplanned. A literal seed is dealt by hash at plan time, so a seed is large enough
-     * that every lane opens and a COUNT the hash decides is read as {@code [0-9]+} or, where the peer's share may take
-     * two children or three, as {@code [┤┼]}. Each row: the branch, P1 standing for peer 1's endpoint % a pattern of its
-     * drawing % 1 when the drawing holds it.
+     * that cannot be read and a path that names no machine are kept as their messages, the lane's topology; a later
+     * budget the planner declines runs, and is drawn, unplanned, so its lane holds no topology. A literal seed is dealt
+     * by hash at plan time, so a seed is large enough that every lane opens, and a row reads the seed a lane's machine
+     * deals and how many lanes it deals it to, never a share the hash decides; the home lane's share may open two
+     * children or three, so its row reads more than one. Each row: the branch, P1 standing for peer 1's endpoint % a
+     * path into its flow % what it reads.
      */
-    @Training.SkipTraining(reason = "the rows run over a tree of forked peers; the drawing is the subject")
+    @Training.SkipTraining(reason = "the rows run over a tree of forked peers; the topology is the subject")
     @ParameterizedTest
     @CsvSource(value = {
-            "branch?<={0}(<~> => start?hop=1({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum(), <::> => start(5)) % ─►//local─[{]16[}]──[┤┼] % 1",
-            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum())       % [{]16[}]──┤                 % 1",
-            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum?hop=1()) % [{]16[}]──┤                 % 1",
-            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum().plus(1).sum?hop=0()) % [{]16[}]──┤ % 1",
-            "branch?<={0}(<P1> => start?hop=0({1,2,3,4,5}).plus(1).sum().{0,3}plus?hop=1(1).sum()) % [{]1[}]──┤ % 1",
-            "branch?<={0}(<P1> => start?hop=0({1,2,3,4,5}).plus(1).sum().{0,3}plus?hops=1(1).sum()) % [{]1[}]──┤ % 1",
-            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus?hop=1(1).sum?hop=-1()) % [{]16[}]──┤ % 1",
-            "branch?<={0}(<P1> => start?hop=-1({1,2}).plus(1).sum())            % cannot be read as a hop    % 1",
-            "branch?<={0}(<P1> => start({1,2}).plus(1).sum?hop=-1())            % cannot be read as a hop    % 0",
-            "branch?<={0}(<::nowhere::> => start({1,2,3,4}).plus(1).sum(), <~> => start(5)) % found no machine % 1",
+            "branch?<={0}(<~> => start?hop=1({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum(), <::> => start(5)) % >>1>-.>>topology>>flow.-<[>>0,>>1>-.count().gt(1)] % [['{16}'],true]",
+            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum())       % >>1>-.>>topology>>flow.-<[>>0,>>1>-.count()] % [['{16}'],2]",
+            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum?hop=1()) % >>1>-.>>topology>>flow.-<[>>0,>>1>-.count()] % [['{16}'],2]",
+            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum().plus(1).sum?hop=0()) % >>1>-.>>topology>>flow.-<[>>0,>>1>-.count()] % [['{16}'],2]",
+            "branch?<={0}(<P1> => start?hop=0({1,2,3,4,5}).plus(1).sum().{0,3}plus?hop=1(1).sum()) % >>1>-.>>topology>>flow.-<[>>0,>>1>-.count()] % [['{5}','{5}','{1}'],2]",
+            "branch?<={0}(<P1> => start?hop=0({1,2,3,4,5}).plus(1).sum().{0,3}plus?hops=1(1).sum()) % >>1>-.>>topology>>flow.-<[>>0,>>1>-.count()] % [['{5}','{5}','{1}'],2]",
+            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus?hop=1(1).sum?hop=-1()) % >>1>-.>>topology>>flow.-<[>>0,>>1>-.count()] % [['{16}'],2]",
+            "branch?<={0}(<P1> => start?hop=-1({1,2}).plus(1).sum())            % >>1>-.>>topology.has('cannot be read as a hop').count() % 1",
+            "branch?<={0}(<P1> => start({1,2}).plus(1).sum?hop=-1())            % .-<[>>1>-.count(),>>1>-.>>topology.count()]             % [1,0]",
+            "branch?<={0}(<::nowhere::> => start({1,2,3,4}).plus(1).sum(), <~> => start(5)) % >>1>-.>>topology.has('found no machine').count() % 1",
     }, delimiter = '%')
-    void testAHandWrittenLaneIsExplainedWhereItRuns(final String branch, final String pattern, final int expected) {
-        checkCodeParseApply(LOG, branch.replace("P1", endpoint(1)) + ".explain()>>ext/topology/format.has('"
-                + pattern + "').count()", String.valueOf(expected));
+    void testAHandWrittenLaneIsExplainedWhereItRuns(final String branch, final String path, final String expected) {
+        checkCodeParseApply(LOG, branch.replace("P1", endpoint(1)) + ".explain()>>ext/topology/flow" + path, expected);
     }
 
     /**
@@ -332,7 +354,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         // even fan of two, its sixteen members dealt by hash; a lane opens only where a member hashes, so sixteen
         // make both children all but certain)
         checkCodeParseApply(LOG, "branch?<={0}(<" + endpoint(1) + "> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus?hop=1(1))"
-                + ".explain()>>ext/topology/format.has('[{]16[}]──┤').count()", "1");
+                + ".explain()>>ext/topology/flow>>1>-.>>topology>>flow.-<[>>0,>>1>-.count()]", "[['{16}'],2]");
         checkCodeRewrite(LOG, source, "start().repeat(partition(),loop().is())",
                          "{5,6,7,8,9,10,11,12}", true);
     }

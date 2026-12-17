@@ -26,8 +26,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Hop;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
+import studio.phaseshift.metatron.algebra.rewrite.plan.TopologyTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.CompilerSweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -894,46 +896,73 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     // ================================================================================================
-    // THE TOPOLOGY VIEW (Marko, 2026-11-20): explain()>>ext/topology/format draws a sharded chain's point coefficients
-    // alone: the seed, each lane's share and what its instructions leave, the merge at //local and what the master's
-    // instructions leave. A coefficient is the product of the contracts' coefficients read left to right. The lanes
-    // carry the network's names for their peers, so these rows read the coefficients and the joints, not the places.
+    // THE TOPOLOGY VIEW (Marko, 2026-11-20): explain()>>ext/topology holds a sharded chain's point coefficients alone,
+    // as data at flow: the seed, each lane's share and what its instructions leave (its stage), the merge at home and
+    // what the master's instructions leave. A coefficient is the product of the contracts' coefficients read left to
+    // right. The drawing at format is derived from the flow, so these rows read the flow, segment by segment: >>0 the
+    // seed, >>1 the fan, its lanes unrolled by >-, and >>2 the merge at home. How the drawing lays a flow out (a stage
+    // column padded to its widest coefficient, a fan's corners) is Topology's, and no test counts it (Marko,
+    // 2026-12-17): test_topology_drawing reads what it names. A lane's place is a forked peer's address, so these rows
+    // read the coefficients, not the places.
     // ================================================================================================
 
     @ParameterizedTest
     @CsvSource(value = {
             // fifteen dealt to two lanes by hash, each summed to one; the two merge at home and sum to one. How many members
-            // each lane holds is the hash's over the forked peers' ports, a fact of the run, so a lane's share is any count,
-            // and the drawing pads a lane's stage column to the widest, so the pattern takes the padding as ─+
-            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/format.has('[{]15[}]──┤').count()                    % 1",
-            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/format.has('─[{][0-9]+[}]─+[{]1[}]─┐').count()    % 1",
-            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/format.has('─[{][0-9]+[}]─+[{]1[}]─┘').count()    % 1",
-            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/format.has('├─►//local─[{]2[}]─[{]1[}]').count() % 1",
-            // the drawing is appended to the explanation's own table
-            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>format.has('├─►//local─[{]2[}]─[{]1[}]').count()             % 1",
+            // each lane holds is the hash's over the forked peers' ports, a fact of the run, so no row reads a lane's share,
+            // only that it is a count the plan seeded, where a partition's lane would be dealt a bound ({0,15})
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/flow>>0                              % ['{15}']",
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/flow>>1>-.count()                    % 2",
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/flow>>1>-.>>stage>>0.has('^[{][0-9]+[}]').count() % 2",
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/flow>>1>-.>>stage>>1                 % {2}'{1}'",
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/flow>>2                              % ['{2}','{1}']",
             // a map keeps its lane's count and the fold leaves one: start, plus and sum in each lane (the count is the hash's,
             // and the run-axis rows below pin a map keeping an exact one)
-            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.plus(1).sum().explain()>>ext/topology/format.has('─[{][0-9]+[}]─[{][0-9]+[}]─[{]1[}]─').count() % 1",
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.plus(1).sum().explain()>>ext/topology/flow>>1>-.>>stage>-.count() % 6",
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.plus(1).sum().explain()>>ext/topology/flow>>1>-.>>stage>>2        % {2}'{1}'",
             // a span range is a sum of terms, one per exponent: each lane holds the one seed and turns it into its share of
-            // the sixteen unrolls. Marko's three-peer run (11-20) drew the seed as {3} and every stage as {1}
-            "0.{0,15}plus(1).mult(10).sum().explain()>>ext/topology/format.has('[{]1[}]──┤').count()                                     % 1",
-            "0.{0,15}plus(1).mult(10).sum().explain()>>ext/topology/format.has('─[{]1[}]─[{]11[}]─[{]11[}]─[{]1[}]─┐').count()     % 1",
-            "0.{0,15}plus(1).mult(10).sum().explain()>>ext/topology/format.has('─[{]1[}]─[{]5[}]──[{]5[}]──[{]1[}]─┘').count()     % 1",
-            "0.{0,15}plus(1).mult(10).sum().explain()>>ext/topology/format.has('[{]1[}]─[{]1[}]─[{]1[}]─[{]1[}]').count()           % 0",
-            "0.{0,15}plus(1).mult(10).sum().explain()>>ext/topology/format.has('├─►//local─[{]2[}]─[{]1[}]').count()                % 1",
+            // the sixteen unrolls by their work, the first lane eleven and the second five, where Marko's three-peer run
+            // (11-20) drew the seed as {3} and every stage as {1}
+            "0.{0,15}plus(1).mult(10).sum().explain()>>ext/topology/flow>>0               % ['{1}']",
+            "0.{0,15}plus(1).mult(10).sum().explain()>>ext/topology/flow>>1>>0>>stage     % ['{1}','{11}','{11}','{1}']",
+            "0.{0,15}plus(1).mult(10).sum().explain()>>ext/topology/flow>>1>>1>>stage     % ['{1}','{5}','{5}','{1}']",
+            "0.{0,15}plus(1).mult(10).sum().explain()>>ext/topology/flow>>2               % ['{2}','{1}']",
             // the branch states what its lanes answer, a lst per lane and never #{*}, so the kmerge after it binds its own
             // dom (lst[{*}A{*}]{*}) and answers one lst
             "{2,1,4,3}.order().explain()>>per_inst>>1>>c_rng                                                                % 1",
-            "{16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1}.order().explain()>>ext/topology/format.has('//local─[{]2[}]─[{]1[}]').count() % 1",
+            "{16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1}.order().explain()>>ext/topology/flow>>2                              % ['{2}','{1}']",
             // ...and after an absorbed top-k: the select keeps a prefix of the cut's lst, so the branch states the cut's type
             "{2,1,4,3}.order()==[_]{2}.explain()>>per_inst>>1>>c_rng                                                         % 1",
             // a run with no cut states what its last instruction answers: lanes that end in gt(3) answer bools
             "{1,2,3,4,5,6,7,8}.plus(1).gt(3).explain()>>format.has('branch .*bool[{][*][}]::T').count()                   % 1",
-            // two top-ks in one job draw two fans, and the second is dealt what the merge left, a bag of unknown size
-            "{1,2,3,4,5}.order(neg())==[_]{4}==[mult(-1)]{4}>-.order(neg())==[_]{2}.explain()>>ext/topology/format.has('[{][*][}]──┤').count() % 1",
+            // two top-ks in one job lay out two fans, and each lane of the second is dealt what the merge left, a bag of
+            // unknown size
+            "{1,2,3,4,5}.order(neg())==[_]{4}==[mult(-1)]{4}>-.order(neg())==[_]{2}.explain()>>ext/topology/flow>>3>-.>>stage>>0 % {2}'{*}'",
     }, delimiter = '%')
     void test_topology_explain_extension(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE DRAWING IS THE FLOW'S (Topology): read as its tokens ({@link TopologyTest#tokens}), it names each lane's place
+     * and stages, the seed and the merge at home, and the explanation's own table carries it after its instructions. A
+     * partition's lanes are its routes in the order they are written, each dealt at most all of what flows in (a bound,
+     * which explain reads without running anything), and the places are named by number ({@link #NUMBERS}), so the
+     * drawing is the same on every run. Each row: the chain % the drawing's tokens, read row by row.
+     */
+    @Training.SkipTraining(reason = "a Java-side reading of the drawing's tokens, not an mtron expression's value")
+    @ParameterizedTest
+    @CsvSource(value = {
+            // //1's lane, the seed and the merge at home on the main row, then //2's lane
+            "{1,2,3,4}.partition?<=int{*}(<//${mod(2).plus(1)}> => {//1 => sum(), //2 => sum()}) % //1 {0,4} {1} {4} //local {2} //2 {0,4} {1}",
+    }, delimiter = '%')
+    void test_topology_drawing(final String code, final String expected) {
+        named(NUMBERS, () -> {
+            final Rec explanation = Machine.evaluate(Machine.parse(code + ".explain()").asCode()).asRec();
+            final String drawing = explanation.at(uri(f(EXT).extend(TOPOLOGY).extend(FORMAT))).strValue();
+            checkEquality(LOG, str(expected), str(TopologyTest.tokens(drawing)), true);
+            checkEquality(LOG, bool(true), bool(explanation.at(uri(FORMAT)).strValue().contains(drawing)), true);
+        });
     }
 
     // ================================================================================================
@@ -1116,10 +1145,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // them apart: each reply is matched by the tag on its rels' last elements (Marko's live trace, 2026-11-28)
             "{a=>b, x=>y}.partition(rshift() => {b => //1 => mult({b=>c, b=>d}), y => //1 => mult({y=>z, y=>w})})                    % {a=>c,a=>d,x=>z,x=>w}",
             // THE TOPOLOGY: each place is dealt a share of the four, at most all of them, and the partials merge at home
-            "{1,2,3,4}.partition?<=int{*}(<//${mod(2).plus(1)}> => {//1 => sum(), //2 => sum()}).explain()>>ext/topology/format.has('[{]4[}]──┤').count()                % 1",
-            "{1,2,3,4}.partition?<=int{*}(<//${mod(2).plus(1)}> => {//1 => sum(), //2 => sum()}).explain()>>ext/topology/format.has('─►//1─[{]0,4[}]─[{]1[}]─┐').count() % 1",
-            "{1,2,3,4}.partition?<=int{*}(<//${mod(2).plus(1)}> => {//1 => sum(), //2 => sum()}).explain()>>ext/topology/format.has('─►//2─[{]0,4[}]─[{]1[}]─┘').count() % 1",
-            "{1,2,3,4}.partition?<=int{*}(<//${mod(2).plus(1)}> => {//1 => sum(), //2 => sum()}).explain()>>ext/topology/format.has('├─►//local─[{]2[}]').count()        % 1",
+            "{1,2,3,4}.partition?<=int{*}(<//${mod(2).plus(1)}> => {//1 => sum(), //2 => sum()}).explain()>>ext/topology/flow % [['{4}'],[[place=><//1>,stage=>['{0,4}','{1}']],[place=><//2>,stage=>['{0,4}','{1}']]],['{2}']]",
     }, delimiter = '%')
     void test_X_partition_by_key(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
