@@ -248,9 +248,15 @@ public class fURIPerformanceTest extends AbstractMetatronTest {
             final String coldString = cold.toString();
             final int coldHash = cold.hashCode();
             final fURI coldBase = cold.basePath();
+            final boolean coldPattern = cold.hasPattern();
+            final boolean coldBranches = cold.hasBranches();
             assertEquals(coldString, warm.toString());
             assertEquals(coldHash, warm.hashCode());
             assertEquals(coldBase, warm.basePath());
+            assertEquals(coldPattern, warm.hasPattern(), "hasPattern must agree for %s".formatted(furi));
+            assertEquals(coldBranches, warm.hasBranches(), "hasBranches must agree for %s".formatted(furi));
+            assertEquals(coldPattern, cold.hasPattern(), "a memoized hasPattern must be stable");
+            assertEquals(coldBranches, cold.hasBranches(), "a memoized hasBranches must be stable");
             assertSame(warm.toString(), warm.toString(), "toString must be memoized to one value");
             assertSame(warm.basePath(), warm.basePath(), "basePath must be memoized to one instance");
             assertEquals(coldHash, warm.hashCode(), "a memoized hashCode must be stable");

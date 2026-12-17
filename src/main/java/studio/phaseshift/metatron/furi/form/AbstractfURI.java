@@ -217,6 +217,8 @@ public abstract class AbstractfURI implements fURI {
     private transient volatile cInt count;
     private transient volatile fURI base;
     private transient volatile Boolean generic;
+    private transient volatile Boolean branched;
+    private transient volatile Boolean patterned;
 
     /**
      * THE NORMAL FORM, made only on request: the dot segments folded and the branches summed into their one spelling
@@ -295,6 +297,18 @@ public abstract class AbstractfURI implements fURI {
             return cached;
         final boolean computed = fURI.super.isGeneric();
         this.generic = computed;
+        return computed;
+    }
+
+    @Override
+    public boolean hasBranches() {
+        // Asked of both sides of every test(), so an instset read asks it of every key its tables hold, and pure in the
+        // host, machine, path and templates: the character scan is done once per uri
+        final Boolean cached = this.branched;
+        if (null != cached)
+            return cached;
+        final boolean computed = fURI.super.hasBranches();
+        this.branched = computed;
         return computed;
     }
 
@@ -487,24 +501,20 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public boolean hasPattern() {
-        if (Objects.equals(this.scheme(), "#") || Objects.equals(this.scheme(), "+"))
-            return true;
-        if (Objects.equals(this.host(), "#") || Objects.equals(this.host(), "+"))
-            return true;
-        for (int i = 0; i < this.machine().size(); i++) {
-            if (this.machine().get(i).equals("#") || this.machine().get(i).equals("+"))
-                return true;
-        }
-        for (String segment : this.path()) {
-            if (segment.equals("#") || segment.equals("+"))
-                return true;
-        }
+        // Asked of both sides of every test(), as hasBranches() is, and pure in this instance's components: the walk of
+        // its segments and its query is done once per uri
+        final Boolean cached = this.patterned;
+        if (null != cached)
+            return cached;
+        boolean computed = Objects.equals(this.scheme(), "#") || Objects.equals(this.scheme(), "+")
+                || Objects.equals(this.host(), "#") || Objects.equals(this.host(), "+")
+                || this.machine().contains("#") || this.machine().contains("+")
+                || this.path().contains("#") || this.path().contains("+");
         // plain loop over the query (a stream allocates a pipeline per call)
-        for (final Map.Entry<String, String> kv : this.qMap().entrySet()) {
-            if (kv.getValue().equals("#") || kv.getValue().equals("+") || kv.getKey().equals("#") || kv.getKey().equals("+"))
-                return true;
-        }
-        return false;
+        for (final Map.Entry<String, String> kv : this.qMap().entrySet())
+            computed |= kv.getValue().equals("#") || kv.getValue().equals("+") || kv.getKey().equals("#") || kv.getKey().equals("+");
+        this.patterned = computed;
+        return computed;
     }
 
     @Override

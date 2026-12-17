@@ -2800,10 +2800,35 @@ public class fURITest extends AbstractMetatronTest {
             "#{0}                    |true",
             "#{1}                    |true",
             "a/b/c{+}                |false",
-            "a/b/c{?}                |false"
+            "a/b/c{?}                |false",
+            "//+/a                   |true",
+            "/m/inst?dom=+           |true",
+            "/m/inst?dom=#&rng=/m/int|true",
+            "/m/inst?dom=/m/int      |false"
     }, delimiter = '|')
     void testHasPattern(final String furi, final boolean pattern) {
-        assertEquals(pattern, idem(furi).hasPattern());
+        final fURI uri = idem(furi);
+        assertEquals(pattern, uri.hasPattern());
+        // the answer is memoized on the uri: asked again, it answers the same
+        assertEquals(pattern, uri.hasPattern());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "a/b/c                   |false",
+            "a/b/c{2}                |false",
+            "+                       |false",
+            "/m/inst?dom=/m/int      |false",
+            "<a/{b,c}/d>             |true",
+            "<a{,/b}>                |true",
+            "<loop://{other,self}/a> |true",
+            "</api/${version}/users> |false"
+    }, delimiter = '|')
+    void testHasBranches(final String furi, final boolean branched) {
+        final fURI uri = idem(furi);
+        assertEquals(branched, uri.hasBranches());
+        // the answer is memoized on the uri: asked again, it answers the same
+        assertEquals(branched, uri.hasBranches());
     }
 
     @ParameterizedTest
