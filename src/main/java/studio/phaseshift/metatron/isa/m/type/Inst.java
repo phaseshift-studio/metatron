@@ -478,7 +478,9 @@ public interface Inst extends Call {
                 && !ALL.equals(Obj.Helper.specificTypeId(resolved2.asInst().dom()).basePath())
                 && ALL.equals(Obj.Helper.specificTypeId(lhs).basePath());
         final Type stated = kept ? resolved2.asInst().dom() : lhs.type();
-        final Inst domainInst = null == grain ? this : grain.equals(count) ? this.dom(stated) :
+        // ... and a dom the call states is never replaced: sum?<=int{1,3} over a read pages by three, where a read is #{*}
+        // and int sum's grain {*} equals its count
+        final Inst domainInst = null == grain || this.hasDom() ? this : grain.equals(count) ? this.dom(stated) :
                 !this.hasDom() && !count.isZero() && grain.contains(count) ? this.dom(stated.c(grain).asType()) :
                         this;
         this.logger().trace("performing runtime resolution of %s => %s", lhs, domainInst);

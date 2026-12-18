@@ -1136,8 +1136,10 @@ public interface Machine extends Rec, AutoCloseable {
          * memory has already answered the family, without letting instruction memory shadow an ordinary data read.
          */
         private static Obj withInstructionDeclarations(final Machine machine, final fURI name, final Obj answer) {
-            if (!name.isNode() || name.hasPattern() || name.hasNonDomRngQ() ||
-                    !answer.stream().allMatch(Obj::isObjInst)) return answer;
+            // a stream of unknown count ({*}, a LazyObjs) is no contract and is never read to ask: a member looked at
+            // is a member taken
+            if (!name.isNode() || name.hasPattern() || name.hasNonDomRngQ() || answer.isObjs() && null == answer.c().max()
+                    || !answer.stream().allMatch(Obj::isObjInst)) return answer;
             final fURI family = machine.memory().redirect(name, true);
             final List<Obj> contracts = answer.stream().toList();
             if (contracts.stream().anyMatch(contract -> !family.basePath().equals(contract.tid().basePath())))

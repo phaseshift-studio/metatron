@@ -224,7 +224,11 @@ public class MObjs implements Objs, AutoCloseable {
     @Override
     public Obj append(final Obj obj) {
         if (obj.isNoObj()) return this;
-
+        // A STREAM OF UNKNOWN COUNT ({*}, a LazyObjs) is drained into the bag, counted by what it hands over
+        if (obj instanceof Objs && this != obj && null == obj.c().max()) {
+            obj.iterator().forEachRemaining(this::append);
+            return tryToShrink();
+        }
         this.internalC = this.computeC().internalC.plus(obj.c());
         if (obj instanceof Objs) {
             if (this != obj) IteratorUtil.fill(((Iterable<Obj>) obj.jvm()).iterator(), this.jvm);

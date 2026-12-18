@@ -266,6 +266,11 @@ public class BasicSwarmComputer extends AbstractComputer {
                                 }
                                 Processor.Helper.apply(no, this.onHalt());
                             });
+                        } else if (n.obj().isObjs() && null == n.obj().c().max()) {
+                            // a stream of unknown count runs on as one monad, its next instruction taking a member at a
+                            // time (split), never every member at once
+                            LOG.trace("{{g}}====>{{/g}} propagating stream %s", n);
+                            this.running().append(n);
                         } else {
                             LOG.trace("{{g}}====>{{/g}} propagating monad %s", n);
                             n.obj().iterator().forEachRemaining(no -> {
@@ -360,13 +365,15 @@ public class BasicSwarmComputer extends AbstractComputer {
      * page and {@code {1,n}} a page of at most n). The objs that reach it wait in its page, each in its own monad after
      * a mapper, until the page holds the dom's most, which then runs as one monad, and what is left when the run drains
      * runs as its last page. Each instruction pages apart, found by its vid as {@link Code#nextInst} finds it. A monad
-     * holding nothing, or one no page waits for, runs as it came.
+     * holding nothing, one no page waits for, or a stream of unknown count, which the split pages from its front, runs
+     * as it came.
      */
     private void page(final StatefulMonad monad) {
         final LinkedList<StatefulMonad> barriers = this.barriers().jvmAs();
         final Inst inst = monad.inst();
+        final boolean stream = monad.obj().isObjs() && null == monad.obj().c().max();
         int at = -1;
-        for (int i = 0; !monad.dead() && 0 > at && i < barriers.size(); i++)
+        for (int i = 0; !monad.dead() && !stream && 0 > at && i < barriers.size(); i++)
             if (same(barriers.get(i).inst(), inst))
                 at = i;
         if (0 > at) {
@@ -399,8 +406,9 @@ public class BasicSwarmComputer extends AbstractComputer {
                     "\n\t%s [{%s} X=> {%s}] %s", monad.obj(), monad.obj().c(), monad.inst().dom().c(), monad.inst());
         final Analyzer profile = Analyzer.PROFILE.get();
         final long t0 = null == profile ? 0L : System.nanoTime();
+        // A STREAM OF UNKNOWN COUNT ({*}, a LazyObjs) is taken a dom's most at a time, as a bag that holds the dom is
         final Tuple.Pair<Obj, Obj> pair =
-                monad.obj().c().gte(monad.inst().dom().c()) ?
+                null == monad.obj().c().max() || monad.obj().c().gte(monad.inst().dom().c()) ?
                         monad.obj().take(monad.inst().dom().c().most()) :
                         monad.obj().take(monad.obj().c().most());
         if (!pair.get1().isNoObj())

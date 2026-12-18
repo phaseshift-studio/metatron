@@ -55,6 +55,8 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.ModuleSource;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
+import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -187,10 +189,147 @@ public class fsSpace extends AbstractSpace<FileSystem> {
             return str(new String(fileBytes)); // case 2: defer to mimeQ
         if (mimeType.isMtron() && ModuleSource.isModule(f(file.getName())))
             return ModuleSource.readInstaller(f(file.getPath()), new String(fileBytes, StandardCharsets.UTF_8));
+        // A FILE WHOSE TOP LEVEL IS A BAG READS AS A STREAM (Marko, 2026-12-17): its members are parsed as they are taken,
+        // so a file of a hundred thousand arrows holds the members in hand, and what the space refuses (reject=>…) is a
+        // caught fail in its place. Anything else is parsed whole, and a read of it the space refuses fails
+        if (MIME.MIMEType.APPLICATION_MTRON == mimeType) {
+            final String text = new String(fileBytes, StandardCharsets.UTF_8);
+            final Obj reject = this.rejected();
+            final int close = bagClose(text);
+            if (0 <= close)
+                return LazyObjs.lazyObjs(members(text, close, reject));
+            // ... tested as written, before it is read: the serializer reads mtron by evaluating it (ObjmtronSerializer.read)
+            if (!reject.isNoObj() && ObjmtronSerializer.parse(text).test(reject))
+                throw MTronException.of("the space %s refuses %s: it is %s", this.vid(), file.getPath(), reject);
+            return mimeType.serializer().inputBytes(fileBytes);
+        }
         final fURI contentTid = mimeType.toTid();
         if (null != contentTid) return str(new String(fileBytes), contentTid, /*vid*/ null); // case 1
         if (mimeType.hasSerializer()) return mimeType.serializer().inputBytes(fileBytes); // cases 3 & 4
         return str(new String(fileBytes));
+    }
+
+    /**
+     * WHAT THE SPACE REFUSES TO READ (Marko, 2026-12-17: {@code reject=>code::T}): a file read whole, or a member of one
+     * read as a stream, that tests as the value is refused, so a space of data never runs what it reads (a boot file
+     * read here would boot again). What the value is, the user says. None by default.
+     */
+    private Obj rejected() {
+        final Obj reject = this.atDirect(REJECT);
+        return null == reject ? noobj() : reject;
+    }
+
+    /**
+     * Where the bag a text opens with closes: the index of its closing brace when nothing but whitespace follows it,
+     * else -1, as the text is no bag, or a bag and more ({@code {1,2}.sum()}).
+     */
+    private static int bagClose(final String text) {
+        int at = 0;
+        while (at < text.length() && Character.isWhitespace(text.charAt(at)))
+            at++;
+        if (at >= text.length() || '{' != text.charAt(at))
+            return -1;
+        at++;
+        while (at < text.length()) {
+            final int stop = scan(text, at, text.length());
+            if (stop >= text.length())
+                return -1;
+            if (',' != text.charAt(stop))
+                return '}' == text.charAt(stop) && text.substring(stop + 1).isBlank() ? stop : -1;
+            at = stop + 1;
+        }
+        return -1;
+    }
+
+    /**
+     * The members of the bag a text opens with, each parsed as it is taken: a member that does not parse, or that tests
+     * as what the space refuses, is a caught fail in its place.
+     */
+    private static Iterator<Obj> members(final String text, final int close, final Obj reject) {
+        return new Iterator<>() {
+            private int at = text.indexOf('{') + 1;
+            private String member = null;
+
+            @Override
+            public boolean hasNext() {
+                while (null == this.member && this.at < close) {
+                    final int stop = scan(text, this.at, close);
+                    final String next = text.substring(this.at, stop).strip();
+                    this.at = stop + 1;
+                    if (!next.isEmpty())
+                        this.member = next;
+                }
+                return null != this.member;
+            }
+
+            @Override
+            public Obj next() {
+                if (!this.hasNext())
+                    throw new NoSuchElementException("the bag is read");
+                final String next = this.member;
+                this.member = null;
+                final Obj obj;
+                try {
+                    obj = ObjmtronSerializer.parse(next);
+                } catch (final RuntimeException e) {
+                    return MFail.fail(e, "unable to read %s", next).caught();
+                }
+                // the parser answers what does not parse as a fail value
+                final Obj failed = obj.stream().filter(Obj::isFail).findFirst().orElse(null);
+                if (null != failed)
+                    return failed.asFail().caught();
+                return reject.isNoObj() || !obj.test(reject) ? obj
+                        : MFail.fail("the space refuses %s: it is %s", next, reject).caught();
+            }
+        };
+    }
+
+    /**
+     * The index of the first comma or closing bracket at the depth the scan starts at, from {@code from}, else
+     * {@code end}: a nested bracket, a quoted string and a {@code [-- --]} comment are passed over whole.
+     */
+    private static int scan(final String text, final int from, final int end) {
+        int depth = 0;
+        int at = from;
+        while (at < end) {
+            final char c = text.charAt(at);
+            if ('\'' == c || '"' == c) {
+                at = quoted(text, at, end);
+            } else if ('[' == c && text.startsWith("--", at + 1)) {
+                final int stop = text.indexOf("--]", at + 3);
+                at = 0 > stop ? end : stop + 3;
+            } else {
+                if ('{' == c || '[' == c || '(' == c)
+                    depth++;
+                else if ('}' == c || ']' == c || ')' == c) {
+                    if (0 == depth)
+                        return at;
+                    depth--;
+                } else if (',' == c && 0 == depth)
+                    return at;
+                at++;
+            }
+        }
+        return end;
+    }
+
+    /**
+     * the index past the string quoted at {@code at}, its escapes passed over, or past a triple-quoted block
+     */
+    private static int quoted(final String text, final int at, final int end) {
+        if (text.startsWith("\"\"\"", at)) {
+            final int stop = text.indexOf("\"\"\"", at + 3);
+            return 0 > stop ? end : stop + 3;
+        }
+        final char quote = text.charAt(at);
+        for (int i = at + 1; i < end; i++) {
+            final char c = text.charAt(i);
+            if ('\\' == c)
+                i++;
+            else if (quote == c)
+                return i + 1;
+        }
+        return end;
     }
 
     @Override

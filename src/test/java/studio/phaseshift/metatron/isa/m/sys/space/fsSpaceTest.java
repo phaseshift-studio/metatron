@@ -42,6 +42,7 @@ import java.nio.file.FileSystems;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -629,6 +630,49 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
     }, delimiter = '%')
     public void testFileAsInstruction(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A FILE WHOSE TOP LEVEL IS A BAG READS AS A STREAM (Marko, 2026-12-17): its members are parsed as they are taken,
+     * so a fold pages it from its front (after a mapper too), a gather drains it, and a take reads no further than it
+     * takes. A comma inside a string or a comment splits no member, and a member that does not parse is a caught fail
+     * where it stands, never met by a take that stops before it. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "*<test:data/ints.mtron>.count()                         % 7",
+            "*<test:data/ints.mtron>.sum()                           % 28",
+            "*<test:data/ints.mtron>.sum?<=int{1,3}()                % {6,15,7}",
+            "*<test:data/ints.mtron>.plus(1).sum?<=int{1,3}()        % {9,18,8}",
+            "*<test:data/ints.mtron>.take(2)                         % {1,2}",
+            "*<test:data/pairs.mtron>.sum?<=rel{2}().count()         % 3",
+            "*<test:data/quoted.mtron>                               % {'a,b',3}",
+            "*<test:data/broken.mtron>.take(1)                       % 1",
+    }, delimiter = '%')
+    public void testABagFileIsReadAsAStream(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * WHAT A SPACE REFUSES IT NEVER READS (Marko, 2026-12-17: reject=>code::T, a member read is refused when it tests as
+     * the value): a member of a streamed bag that tests as it is a caught fail in its place, the rest read on, and a read
+     * of a file whole that tests as it fails, where the plain space reads the code as it is written, never running it.
+     */
+    @Test
+    public void testAMemberTheSpaceRejectsIsACaughtFail() {
+        Machine.evaluate("fsspace::[pattern=>rj:#,route=>[rj:=></tmp/fsspace_test>],reject=>code::T]@::mem/space/rj");
+        try {
+            final List<Obj> refused = Machine.read(f("rj:data/mixed.mtron")).stream().toList();
+            assertEquals(3, refused.size(), refused::toString);
+            assertEquals(ObjmtronSerializer.parse("1"), refused.get(0));
+            assertTrue(refused.get(1).isCaughtFail(), refused::toString);
+            assertEquals(ObjmtronSerializer.parse("3"), refused.get(2));
+            assertTrue(assertThrows(MTronException.class, () -> Machine.read(f("rj:data/code.mtron"))).getMessage().contains("refuses"));
+            final List<Obj> plain = Machine.read(f("test:data/mixed.mtron")).stream().toList();
+            assertTrue(plain.get(1).isCode(), plain::toString);
+        } finally {
+            Machine.current().memory().removeSpace(f("::mem/space/rj"));
+        }
     }
 
     /**
