@@ -76,6 +76,39 @@ h2[id], h3[id], h4[id], h5[id], h6[id] {
     scroll-margin-top: 65px;
 }
 
+.story-passage {
+    display: flow-root;
+}
+
+.imageblock.story-illustration {
+    width: min(38%, 26rem);
+    margin: 0.25rem 0 1rem;
+}
+
+.story-illustration img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.story-illustration.left {
+    float: left;
+    margin-right: 1.5rem;
+}
+
+.story-illustration.right {
+    float: right;
+    margin-left: 1.5rem;
+}
+
+@media (max-width: 767px) {
+    .imageblock.story-illustration {
+        float: none;
+        width: min(100%, 26rem);
+        margin: 1rem auto;
+    }
+}
+
 .float-left-code {
     float: left;
     background-color: transparent;
