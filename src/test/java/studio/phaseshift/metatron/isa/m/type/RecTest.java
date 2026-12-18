@@ -610,6 +610,18 @@ public class RecTest extends AbstractObjTest {
             "[a=>b] * {2}[b=>c]                                         % [a=>{2}(b=>c)]",
             "{2}[a=>b] * [b=>c]                                         % {2}[a=>(b=>c)]",
             "[a=>{2}b].mult([b=>{3}c]).plus([a=>{2}b].mult([b=>{3}c]).neg())  % [=>]",
+            // a counted key is a sum of one term, its point carried onto the range as each term's is, so a point counts
+            // wherever it is written, as rel's composition counts it, (a=>b)·({2}b=>c)·(c=>d) = {2}(a=>d) (Marko,
+            // 2026-12-18: [a=>b]·[{2}b=>c]·[c=>d] answered [a=>b=>c=>d])
+            "[a=>b] * [{2}b=>c]                                         % [a=>{2}(b=>c)]",
+            "[a=>b].mult([{2}b=>c]).mult([c=>d])                        % [a=>{2}(b=>(c=>d))]",
+            "[a=>{2}b].mult([b=>c]).mult([c=>d])                        % [a=>{2}(b=>(c=>d))]",
+            "[a=>b].mult([b=>c]).mult([{2}c=>d])                        % [a=>{2}(b=>(c=>d))]",
+            "{2}[a=>b].mult({2}[b=>c]).mult([c=>d])                     % {2}[a=>{2}(b=>(c=>d))]",
+            // and a polynomial's coefficient is each monomial's, {c}[x=>y,w=>z] = [{c}x=>y,{c}w=>z] (Marko, 2026-12-18)
+            "[a=>{4}(b=>(c=>d))].eq({2}[a=>{2}(b=>(c=>d))])             % true",
+            "[a=>{2}b,c=>{2}d].eq({2}[a=>b,c=>d])                       % true",
+            "[a=>{2}b,c=>d].eq({2}[a=>b,c=>d])                          % false",
             // a bulked lhs of the merge is the stream's over the whole sum, so the product counts both walks twice,
             // where the summands' products, merged, count one of them twice
             "[a=>b].mult({2}[b=>c].plus([b=>d]))                        % [a=>(b=>{{2}c,{2}d})]",

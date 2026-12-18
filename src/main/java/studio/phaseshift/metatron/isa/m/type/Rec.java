@@ -705,8 +705,10 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 final Obj key = next.firstDirect();
                 // A SUM OF KEYS IS A SUM OF ARROWS (Marko, 2026-12-18): (b+c)=>d is b=>d + c=>d, as the rec's expand reads
                 // it, so a walk ending at b meets {b,c}=>d through its term b, each term's point carried onto the range,
-                // since a multiplicity never sits on a key
-                if (key.isObjs())
+                // since a multiplicity never sits on a key. A lone counted key is a sum of one term: [a=>b]·[{2}b=>c] is
+                // [a=>{2}(b=>c)], as (a=>b)·({2}b=>c) is {2}(a=>c), where the join dropped the 2
+                final cInt point = key.tid().p();
+                if (key.isObjs() || (!point.isOne() && point.isExact() && null != point.min() && !point.isVariable()))
                     return key.stream().flatMap(term -> steps(List.of(rel(term.p(cInt.ONE()),
                                                                           Inst.Helper.pointed(next.secondDirect(), term.tid().p()))), end));
                 if (key.isObjCall() || key.isType())
