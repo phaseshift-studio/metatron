@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
@@ -75,22 +74,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 // and no slot holds, so the declaration names it by the operation that answers it, zero(), and the analyzer reads it as
 // the probe's own zero (*a.zero()).
 //
-// THE RING IS DECLARED AHEAD OF ITS SUM (mTypes, Marko 2026-12-01), and each skip names the gap it waits on; none
-// relaxes a law. (1) Nothing can be asked of the zero, its one or a missed composition's (testRelZeroSink). A zero the
-// expression states, on the left of a sum, is the argument since PLUS takes one rel or none (plus?rel<=rel{?},
-// 2026-12-04), but a zero computed at run time (*x.zero()) is an empty stream no plus is applied to. (2) A pointed rel
-// on the left weights a computed argument by its point: {-1}(a=>1).plus(*a) is {-2}(a=>1), and so does a difference's
-// or a neg's negative point, (a=>b).neg().plus((a=>b)) is {-2}(a=>b) under neg's old REL_TID.any() range as under {-1},
-// as testRelRingWithCoefficients' {5}(a=>b).plus((c=>d)) weights a literal argument by 5. (3) A bag on the left of a
-// sum adds the argument once per rel. (2) and (3) close with the bag carrier and the gather-args rule, commented out in
-// mInsts and Processor. The shared algebra sweep exercises right distributivity and still defers monoidic
-// and the individual templates listed in the rel registration.
-@SkipRegexTest({
-        @SkipRegexTest.Skip(method = "testRelSumAndComposition", params = {"\\.plus\\(\\(c=>d\\)\\)\\.plus\\(", "^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus\\("}),
-        @SkipRegexTest.Skip(method = "testRelSumOfAComputedArgument", params = {"^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus", "^\\{2\\}\\(a=>b\\)\\.plus", "\\.neg\\(\\)\\.plus\\(\\*x\\)"}),
-        @SkipRegexTest.Skip(method = "testRelPlus", params = {"\\.minus\\(\\(a=>\\{2\\}b\\)\\)\\.plus\\("}),
-        @SkipRegexTest.Skip(method = "testRelNegation", params = {"^\\(a=>b\\)\\.neg\\(\\)\\.plus\\("})
-})
+// THE SUM TAKES THE BAG WHOLE (mTypes, Marko 2026-12-01, returned 2026-12-18): plus adds its argument once to the lhs
+// bag of rels, each rel's coefficient its own monomial's, so a pointed rel weights no argument ({-1}(a=>1).plus(*a) is
+// noobj), (x+y)+z is {x,y,z}, and a zero computed at run time (*x.zero()), an empty bag, is the argument. Nothing can be
+// asked of a zero's one or of a missed composition's (testRelZeroSink), the templates the rel registration waits on.
 public class RelTest extends AbstractObjTest {
 
 ///////////////////////////////////////////////////////////////////////////
@@ -303,9 +290,8 @@ public class RelTest extends AbstractObjTest {
     }
 
     /**
-     * A relation is a bag of arrows (Marko, 2026-12-01): the sum adds its argument once and is meant to take the lhs bag
-     * whole (the two rows that need it wait, skipped, with the bag carrier), arrows and their inverses cancel to no
-     * arrow, and composition is bilinear in the middle, while arrows that do not meet compose to the zero, no arrow.
+     * A relation is a bag of arrows (Marko, 2026-12-01): the sum adds its argument once and takes the lhs bag whole,
+     * arrows and their inverses cancel to no arrow, and composition is bilinear in the middle, while arrows that do not meet compose to the zero, no arrow.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -333,8 +319,7 @@ public class RelTest extends AbstractObjTest {
 
     /**
      * The argument of a sum is added once, whatever the lhs carries: a computed argument (*x, a read) is not weighted
-     * by the lhs stream's size or by its point. Three rows wait, skipped, on the bag carrier and a pointed lhs; a zero
-     * the expression states, on the left, is the argument.
+     * by the lhs stream's size or by its point, and a zero on the left, stated or computed, is the argument.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -452,11 +437,11 @@ public class RelTest extends AbstractObjTest {
             "(a=>b).minus((a=>{2}b)).plus((a=>b))                          % noobj",
             "(a=>(b=>{c,d})).minus((a=>(b=>c)))                            % (a=>(b=>d))",
             "(a=>(b=>c)).plus((a=>(b=>d)).plus((a=>(b=>e))))               % (a=>(b=>{c,d,e}))",
-            "{2}(a=>b).plus((a=>c))                                        % {2}(a=>{b,c})",
-            // a later addend is added per rel of the lhs (the bag carrier), so how often depends on the coupling
+            // a coefficient is its own monomial's (Marko, 2026-12-18), so the argument's arrow is added once
+            "{2}(a=>b).plus((a=>c))                                        % (a=>{{2}b,c})",
+            // a later addend is added once to the lhs bag taken whole, however the bag couples
             "(a=>b).plus((a=>c)).plus((e=>f))                              % {(a=>{b,c}),(e=>f)}",
-            // plus takes one rel on its left, so a stream there is mapped: the third arrow joins each of the first two
-            "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),{2}(e=>f),(c=>d)}",
+            "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),(c=>d),(e=>f)}",
     }, delimiter = '%')
     public void testRelPlus(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -980,8 +965,8 @@ public class RelTest extends AbstractObjTest {
     @CsvSource(value = {
             "(a=>b).plus((c=>d))                                           % {(a=>b),(c=>d)}",
             "(1=>2).plus((3=>4))                                           % {(1=>2),(3=>4)}",
-            // plus takes one rel on its left, so a stream there is mapped: the third arrow joins each of the first two
-            "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),{2}(e=>f),(c=>d)}",
+            // plus takes the bag on its left whole, so the third arrow is added once
+            "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),(c=>d),(e=>f)}",
             // Adding zero
             "(a=>b).plus((noobj=>noobj))                                   % {(a=>b),(noobj=>noobj)}",
     }, delimiter = '%')
@@ -1480,11 +1465,13 @@ public class RelTest extends AbstractObjTest {
             "{3}(1=>2).mult({(2=>3),{4}(2=>4)})                            % {{3}(1=>3),{12}(1=>4)}",
             "{2}(a=>b).conv()                                          % {2}(b=>a)",
             "{2}(a=>b).conv().conv()                               % {2}(a=>b)",
-            // a coefficient on the lhs scales the whole sum: {5}(x + y) is {5}x + {5}y, and an argument's points ride
-            // its arrows onto their tails, its rels of one head one rel
-            "{5}(a=>b).plus((c=>d))                                        % {{5}(a=>b),{5}(c=>d)}",
-            "{5}(a=>b).plus({(c=>d),{6}({7}c=>{2}e)})                      % {{5}(a=>b),{5}(c=>{d,{84}e})}",
-            "{5}(a=>b).plus({3}(c=>d))                                     % {{5}(a=>b),{15}(c=>d)}",
+            // a coefficient is its own monomial's, never the sum's (Marko, 2026-12-18: the polynomial coefficient
+            // distributes across its monomials): {5}x + y is {5}x + y, and an argument's points ride its arrows onto
+            // their tails, its rels of one head one rel
+            "{5}(a=>b).plus((c=>d))                                        % {{5}(a=>b),(c=>d)}",
+            "{5}(a=>b).plus({(c=>d),{6}({7}c=>{2}e)})                      % {{5}(a=>b),(c=>{d,{84}e})}",
+            "{5}(a=>b).plus({3}(c=>d))                                     % {{5}(a=>b),{3}(c=>d)}",
+            "{5}(a=>b).minus({3}(a=>b))                                    % {2}(a=>b)",
     }, delimiter = '%')
     public void testRelRingWithCoefficients(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -2046,18 +2033,14 @@ public class RelTest extends AbstractObjTest {
     }
 
     /**
-     * rel's declared algebra, over two of its arrows. rel's ring is declared ahead of its sum (mTypes, 2026-12-01), so
-     * the claims its sum breaks (monoidic and right_distributive) and the templates that meet a zero or a negation on the
-     * left of a sum, or ask the one of a zero or of a product, wait on that gap; its other claims are judged (2026-12-09).
-     * PLUS takes a zero the expression states (plus?rel<=rel{?}, 2026-12-04), but the templates' zero is computed from a
-     * read, *a.zero(): an empty stream at run time, so no plus is applied to it and the sum is noobj
+     * rel's declared algebra, over two of its arrows. Its sum takes the lhs bag whole (mTypes, 2026-12-18), so a zero or
+     * a negation on the left of a sum is judged; the templates that ask the one of a zero or of a product wait: the
+     * templates' zero is computed from a read, *a.zero(), an empty stream at run time, which has no one
      */
     @Override
     protected AlgebraTester algebra() {
         return new AlgebraTester().register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
-                                            "the ring is declared ahead of its sum: a zero computed at run time is an empty stream no plus is applied to, "
-                                                    + "and PLUS takes one rel on the left, its point weighting a computed argument",
-                                            "\\?decq monoidic", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
-                                            "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)");
+                                            "a zero computed at run time is an empty stream, which has no one",
+                                            "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)");
     }
 }

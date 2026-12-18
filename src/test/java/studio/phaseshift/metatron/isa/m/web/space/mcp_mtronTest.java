@@ -644,8 +644,8 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     @CsvSource(delimiter = '%', value = {
             "http % {[a=>1],[b=>2]}",
             "ws   % {[a=>1],[b=>2]}",
-            "http % {[a=>1],[c=>3]}.plus([z=>9])",
-            "ws   % {[a=>1],[c=>3]}.plus([z=>9])",
+            "http % {[a=>1],[c=>3]}.neg()",
+            "ws   % {[a=>1],[c=>3]}.neg()",
             "http % {[a=>1],[b=>2]}.is(false).sum()",
             "ws   % {[a=>1],[b=>2]}.is(false).sum()",
             "http % {1,2}.is(false).sum()",

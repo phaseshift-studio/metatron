@@ -623,9 +623,9 @@ public class RecTest extends AbstractObjTest {
             "[a=>{4}(b=>(c=>d))].eq({2}[a=>{2}(b=>(c=>d))])             % true",
             "[a=>{2}b,c=>{2}d].eq({2}[a=>b,c=>d])                       % true",
             "[a=>{2}b,c=>d].eq({2}[a=>b,c=>d])                          % false",
-            // a bulked lhs of the merge is the stream's over the whole sum, so the product counts both walks twice,
-            // where the summands' products, merged, count one of them twice
-            "[a=>b].mult({2}[b=>c].plus([b=>d]))                        % [a=>(b=>{{2}c,{2}d})]",
+            // a bulked rec's coefficient is its monomials' (Marko, 2026-12-18), so the product of a sum is the sum of
+            // the summands' products
+            "[a=>b].mult({2}[b=>c].plus([b=>d]))                        % [a=>(b=>{{2}c,d})]",
             "[a=>{2}(b=>c)] + [a=>(b=>d)]                               % [a=>(b=>{{2}c,d})]",
             // a span is the object's, never the walk's (Marko, 2026-11-24, the free algebra). A uri's is its power, one
             // object: b⁵ is not b, so only an equal key or a matching pattern meets it. An int's stays on it, so 5{3} is
@@ -1728,9 +1728,14 @@ public class RecTest extends AbstractObjTest {
             "[a=>[b=>[c=>1]]] + [a=>[b=>[c=>2]]]                % [a=>[b=>[c=>{1,2}]]]",
             "[a=>[b=>1,c=>2]] + [a=>[b=>3,d=>4]]               % [a=>[b=>{1,3},c=>2,d=>4]]",
             "[a=>[b=>1]] + [a=>[b=>+2]]                         % [a=>[b=>{1,plus(2)}]]",
-            // ── coefficients ── the lhs's is the stream's, so it stays on the result; a coefficient the merge
-            // multiplies is read into what it holds; a value nothing multiplies is kept as it is, from either side
-            "[a=>1]-<[_,_]>-.plus([b=>2])                       % {2}[a=>1,b=>2]",
+            // ── coefficients ── a rec's is its monomials', {c}[x=>y,w=>z] = [x=>{c}y,w=>{c}z] (Marko, 2026-12-18), so
+            // a bulked lhs adds the argument once, as the stream of its copies does; a coefficient the merge multiplies
+            // is read into what it holds; a value nothing multiplies is kept as it is, from either side
+            "[a=>1]-<[_,_]>-.plus([b=>2])                       % [a=>{2}1,b=>2]",
+            "{2}[a=>b].plus([b=>c]).plus([c=>d])                % [a=>{2}b,b=>c,c=>d]",
+            "{[a=>b],[a=>b]}.plus([b=>c])                       % [a=>{2}b,b=>c]",
+            "{[a=>1],[b=>2]}.plus([c=>3])                       % [a=>1,b=>2,c=>3]",
+            "{3}[a=>1].minus([a=>1])                            % [a=>{2}1]",
             "[a=>{2}1] + [a=>1]                                 % [a=>{3}1]",
             "[a=>1] + [a=>{2}1]                                 % [a=>{3}1]",
             "[a=>{2}[b=>1]] + [a=>[b=>2]]                       % [a=>[b=>{1,1,2}]]",

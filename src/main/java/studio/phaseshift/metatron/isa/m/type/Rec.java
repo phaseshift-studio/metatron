@@ -230,9 +230,9 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
      * MULTIPLICITIES ARE POINTS, and they multiply onto the joined walk's outermost range, never onto a key. A rec's own
      * coefficient is read as the merge reads it: this rec's is the stream's and stays on the product, and the argument's
      * is its copies' and multiplies onto the walks it joins, so {@code [a=>1]·{2}[1=>c]} is {@code [a=>{2}(1=>c)]}. The
-     * product is bilinear and distributes over the merge of recs whose multiplicities sit on their values. A bulked lhs
-     * of the merge is the stream's over the whole sum ({@code {2}y + z} is {@code {2}(y + z)}), so a bulked summand
-     * counts both walks: {@code [a=>b]·({2}[b=>c] + [b=>d])} is {@code [a=>{{2}(b=>c),{2}(b=>d)}]}.
+     * product is bilinear and distributes over the sum of recs, which carries each rec's multiplicity onto its values
+     * ({@code {2}y + z} is {@code 2y + z}, never {@code {2}(y + z)}, Marko 2026-12-18; {@link Helper#sum}), so a
+     * bulked summand counts its own walks alone: {@code [a=>b]·({2}[b=>c] + [b=>d])} is {@code [a=>(b=>{{2}c,d})]}.
      */
     default Rec mult(final Rec rhs) {
         // the argument at point one: its own coefficient is its copies, multiplied onto every walk it joins
@@ -311,6 +311,16 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
     final class Helper {
         public Helper() {
             // do nothing
+        }
+
+        /**
+         * THE SUM OF RECS (Marko, 2026-12-18): one rec, the deep merge of them all, each rec's coefficient carried onto
+         * its monomials before it merges, as the polynomial coefficient distributes across them, {c}[x=>y,w=>z] =
+         * [x=>{c}y,w=>{c}z] ({@link Poly.Helper#distributed}), so a counted rec and the copies it stands for sum alike:
+         * {2}[a=>b] + [b=>c] is [a=>{2}b,b=>c]. The first rec keeps its type and vid, and no rec at all is the empty rec.
+         */
+        public static Rec sum(final Stream<Obj> recs) {
+            return recs.map(Poly.Helper::distributed).map(Obj::asRec).reduce(Rec::plus).orElseGet(MRec::rec);
         }
 
         /**

@@ -567,15 +567,14 @@ public interface Processor extends Component {
                     }
                     final Inst cin1 = cinst;
                     final Obj clhs1 = clhs;
-                    // THE GATHER-ARGS RULE, PARKED WITH rel's BAG CARRIER (mInsts; Marko, 2026-12-01: kept, commented out).
-                    // A GATHER READS ITS ARGUMENTS ONCE: a barrier takes its lhs whole, so an argument computes against one
-                    // copy of it, never weighted by a lone obj's count. rel's bag sum would add *x once to {2}(a=>b), as it
-                    // adds it once to the stream {(a=>b),(c=>d)}; the body still reads the count. It returns with the bag
-                    // dom, and applyArgs below then reads argLhs where it reads clhs1:
-                    // final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() ? clhs1.c(cInt.ONE()) : clhs1;
+                    // THE GATHER-ARGS RULE (Marko, 2026-12-01, returned with rel's bag carrier 2026-12-18). A GATHER READS
+                    // ITS ARGUMENTS ONCE: a barrier takes its lhs whole, so an argument computes against one copy of it,
+                    // never weighted by a lone obj's count. rel's bag sum adds *x once to {2}(a=>b), as it adds it once to
+                    // the stream {(a=>b),(c=>d)}; the body still reads the count
+                    final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() ? clhs1.c(cInt.ONE()) : clhs1;
                     // the arguments read whole: a stream the processor asks a from() for is its own read's
                     // (Space.Helper.streamed), never its argument's
-                    cinst = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> Space.Helper.whole(() -> applyArgs(clhs1, cin1)));
+                    cinst = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> Space.Helper.whole(() -> applyArgs(argLhs, cin1)));
                     // an argument that failed to compute fails the inst, as a failed lhs already does: bound into an
                     // argument, the fail would be read as a plain value (false, nothing) and vanish
                     if (!cinst.isCatch() && !cinst.isBlocking()) {

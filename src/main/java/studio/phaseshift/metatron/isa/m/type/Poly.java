@@ -903,9 +903,10 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         /**
-         * The rhs's entries merged into the lhs's. The lhs's own coefficient is the stream's ({@code {2}[a=>1] + [b=>2]}
-         * is that merge twice), so it stays on the result. Each rhs entry is read through its rel —
-         * {@link Rel#secondDirect()}: the rhs's {@code c} multiplied in, nothing auto-resolved. What the union multiplies
+         * The rhs's entries merged into the lhs's. The lhs's own coefficient stays on the result, as copies of the
+         * merge, where rec's sum carries every operand's onto its monomials first ({@link Rec.Helper#sum}). Each rhs
+         * entry is read through its rel — {@link Rel#secondDirect()}: the rhs's {@code c} multiplied in, nothing
+         * auto-resolved. What the union multiplies
          * is {@link #distributed} — the values of a bulked rhs, which are its copies, and both values of a collision, so
          * no deeper merge is handed a coefficient — and a value it does not multiply is stored as it is, from either side.
          */
@@ -1045,9 +1046,10 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * and the copies it stands for merge to the same value. A rec pushes it into its entries, all the way down
          * ({@code {2}[b=>[c=>1]]} is {@code [b=>[c=>{2}1]]}), read through its rels so nothing is auto-resolved; anything
          * else keeps it — an atom of the merge, a lst included, whose coefficient already is its multiplicity in an objs
-         * set ({@code {2}1}, {@code {2}[1,2]}).
+         * set ({@code {2}1}, {@code {2}[1,2]}). It is the law that a polynomial's coefficient distributes across its
+         * monomials, {c}[x=>y,w=>z] = [x=>{c}y,w=>{c}z] (Marko, 2026-12-18), which rec's sum applies to every operand.
          */
-        private static Obj distributed(final Obj value) {
+        static Obj distributed(final Obj value) {
             if (value.c().isOne() || !value.isRec())
                 return value;
             final Map<Obj, Obj> none = new LinkedHashMap<>();

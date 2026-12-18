@@ -1841,62 +1841,36 @@ public final class mInsts {
                         .body((lhs, inst) -> Rel.Helper.derivative(lhs, inst.arg(0)))
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
-                // A RELATION IS A STREAM OF RELS, ITS HEADS COUPLED (Marko, 2026-11-28 and 2026-12-04): the sum joins
-                // the
-                // heads by rec's merge and unwraps the rec back into rels (Rel.Helper.sum), so rels of one head are one
-                // rel,
-                // their tails merged below it: (a=>b)+(c=>d) is {a=>b,c=>d}, (a=>b)+(a=>c) is a=>{b,c}, and
-                // (a=>(b=>c))+(a=>(b=>d)) is a=>(b=>{c,d}), each exact as => is bilinear. An argument stream is added
-                // once, x+(y+z) is one bag. The zero, an arrow with no object at either end, is no arrow, so it adds
-                // nothing, and arrows that cancel leave nothing. The dom is one rel or none (Marko, 2026-12-04:
-                // plus?rel<=rel{?}), so the zero on the left adds as noobj does, (a=>b).zero().plus(x) is x (a zero
-                // computed at run time is an empty stream, which no instruction is applied to); the fallback vote reads
-                // {?} as one obj, so rec's and lst's plus still resolve. A gathering dom (rel{*}) would take (x+y)+z
-                // whole, but it split that vote (the bag carrier below)
+                // A RELATION IS A BAG OF RELS, ITS HEADS COUPLED (Marko, 2026-11-28, 2026-12-01 and 2026-12-04): the
+                // sum takes the lhs bag whole, a lone rel a bag of one, and adds the argument's rels once, joining the
+                // heads by rec's merge and unwrapping the rec back into rels (Rel.Helper.sum), so rels of one head are
+                // one rel, their tails merged below it: (a=>b)+(c=>d) is {a=>b,c=>d}, (a=>b)+(a=>c) is a=>{b,c}, and
+                // (a=>(b=>c))+(a=>(b=>d)) is a=>(b=>{c,d}), each exact as => is bilinear, and (x+y)+z and x+(y+z) are
+                // both {x,y,z}. A COEFFICIENT IS ITS MONOMIAL'S (Marko, 2026-12-18: "the polynomial coefficient
+                // distributes across all monomials multiplicatively"): a counted rel is that many of its arrows, their
+                // counts carried onto their tails, never copies of the sum, so {2}(a=>b)+(b=>c) is {{2}(a=>b),(b=>c)},
+                // as the stream {(a=>b),(a=>b)} adds (b=>c) once. The zero, an arrow with no object at either end, is
+                // no arrow, so it adds nothing, arrows that cancel leave nothing, and an empty bag on the left, a zero
+                // stated or computed, adds as noobj does: zero().plus(x) is x. Parked 2026-12-01 because a gathering
+                // dom split the fallback's grain vote for every plus, it returned when the lhs's own kind came to vote
+                // a mixed grain (Inst.resolve, 2026-12-18)
                 InstBuilder.build()
                         .tid(
                                 PLUS_INST_TID,
-                                "sum the lhs rel and the argument: one stream of their rels, rels of one head one rel")
-                        .dom(REL_TID.maybe(), "the lhs rel, the zero included")
+                                "sum the lhs bag of rels and the argument: one stream of their rels, the argument added once, rels of one head one rel")
+                        .dom(REL_TID.any(), "the lhs bag of rels, the zero included")
                         .rng(REL_TID.maybeSome(), "the sum, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to add")
-                        .body((lhs, inst) -> Rel.Helper.sum(objs(lhs, inst.arg(0))))
+                        .body((lhs, inst) -> Rel.Helper.sum(objs(Stream.concat(lhs.stream(), inst.arg(0).stream()))))
                         .law(Law.commutative, Law.pure)
                         .create(),
-                // THE BAG CARRIER, PARKED AND FAULTY (Marko, 2026-12-01: kept in main, commented out, until it
-                // resolves).
-                // The carrier is a bag of rels, a lone rel a bag of one: the sum takes the lhs bag whole and adds the
-                // argument's rels once, so (x+y)+z and x+(y+z) are both {x,y,z} and zero().plus(x) is x, the laws the
-                // ring
-                // declared in mTypes waits on. THE FAULT (traced 2026-12-01): a plus whose argument computes is bound
-                // at run
-                // time by Inst.resolve's fallback, which reads every definition of plus and gives the call the lhs's
-                // dom
-                // only when every definition's dom count equals the lhs's. A {*} here splits that vote for every plus,
-                // so
-                // rec's and lst's reached the executor unbound ("unable to determine inst function": 25 LstTest and 6
-                // RecTest rows); the selector is not on that path. Letting only the lhs's own kind vote cleared them
-                // but
-                // broke reductions (>-.sum() stopped reducing), since the fallback's lhs may be a type, a value or a
-                // gathered stream. It returns with the gather-args rule commented out in Processor, which keeps a
-                // pointed
-                // lhs from weighting a computed argument
-                // InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs bag of rels and the argument: one bag of their
-                // rels, the argument added once")
-                //         .dom(REL_TID.any(), "the lhs bag of rels").rng(REL_TID.maybeSome(), "the sum, its rels as a
-                // bag")
-                //         .argLst(T(REL_TID.any()), "the relation to add")
-                //         .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream())))
-                //         .law(Law.commutative, Law.pure)
-                //         .create(),
                 // the difference is the sum with the argument's additive inverse, x-y is x+(-y), its rels negated and
-                // added
-                // once. Its dom is one rel or none, as PLUS's is, until the bag carrier above resolves
+                // added once to the lhs bag taken whole, as PLUS takes it
                 InstBuilder.build()
                         .tid(
                                 MINUS_INST_TID,
-                                "subtract the argument relation from the lhs rel: the lhs plus the argument's additive inverse")
-                        .dom(REL_TID.maybe(), "the lhs rel, the zero included")
+                                "subtract the argument relation from the lhs bag of rels: the lhs plus the argument's additive inverse")
+                        .dom(REL_TID.any(), "the lhs bag of rels, the zero included")
                         .rng(REL_TID.any(), "the difference, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to subtract")
                         .body((lhs, inst) -> Rel.Helper.sum(objs(Stream.concat(
@@ -2688,20 +2662,24 @@ public final class mInsts {
                         .body((lhs, inst) -> objs(lhs.asRec().elements().map(Rel::second)))
                         .law(Law.pure)
                         .create(),
+                // THE SUM OF RECS TAKES THE STREAM WHOLE (Marko, 2026-12-18): a stream of recs is one polynomial, the
+                // sum of its recs, so the argument is added once, and a coefficient is its monomials', {c}[x=>y,w=>z]
+                // is [x=>{c}y,w=>{c}z] (Rec.Helper.sum): {2}[a=>b] + [b=>c] is [a=>{2}b,b=>c], as the stream
+                // {[a=>b],[a=>b]} adds [b=>c] once, where the copies of the merge counted it twice
                 InstBuilder.build()
-                        .tid(PLUS_INST_TID, "deep merge the argument rec into the lhs rec")
-                        .dom(REC_TID, "the lhs rec")
-                        .rng(REC_TID, "the deep merge of the two recs")
+                        .tid(PLUS_INST_TID, "deep merge the lhs recs and the argument rec into one rec")
+                        .dom(REC_TID.any(), "the lhs recs, a lone rec one of them")
+                        .rng(REC_TID, "the deep merge of the recs")
                         .argLst(T(REC_TID.maybeMaybe()), "the rec to merge into the lhs")
-                        .body((lhs, inst) -> lhs.asRec().plus(inst.arg(0).asRec()))
+                        .body((lhs, inst) -> Rec.Helper.sum(Stream.concat(lhs.stream(), inst.arg(0).stream())))
                         .law(Law.monoidic, Law.commutative, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(MINUS_INST_TID, "deep merge the inverted argument rec into the lhs rec")
-                        .dom(REC_TID, "the lhs rec")
+                        .tid(MINUS_INST_TID, "deep merge the inverted argument rec into the lhs recs")
+                        .dom(REC_TID.any(), "the lhs recs, a lone rec one of them")
                         .rng(REC_TID, "the deep merge of the two opposing sign recs")
                         .argLst(REC_TYPE, "the rec whose matching entries are inverted and merged")
-                        .body((lhs, inst) -> lhs.asRec().minus(inst.arg(0).asRec()))
+                        .body((lhs, inst) -> Rec.Helper.sum(Stream.concat(lhs.stream(), inst.arg(0).stream().map(Obj::asRec).map(Rec::neg))))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()

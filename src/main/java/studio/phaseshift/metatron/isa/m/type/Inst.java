@@ -456,19 +456,24 @@ public interface Inst extends Call {
         // A DOM OF ONE OR NONE VOTES ONE OBJ (2026-12-04): {?} is one obj at a time ({@link Helper#oneAtATime}), so
         // overloads that declare {1} and {?} share the grain {1}. Read as two grains, rel's plus?rel<=rel{?} (its zero
         // on the left) left every unbound plus untyped, and an untyped ex::[o=>12].plus(45) lifted into its int fiber.
-        // A lone {?} still votes itself: one declared grain is hard coded as declared, a mix has none to take
+        // A lone {?} still votes itself: one declared grain is hard coded as declared
+        // A MIX IS THE LHS'S OWN KIND'S VOTE (2026-12-18): plus takes one int and a whole bag of rels or recs, so its
+        // grains mix, and with no grain stated a plus whose argument computes reached the executor unbound for every
+        // lhs, an int's and a lst's too (the bag carrier, parked 2026-12-01). The definitions that admit the lhs vote
+        // then, by the same rules, and an lhs every definition admits, a type the compiler could not see (#), takes one
+        // obj at a time, as an unstated dom reads. An operation whose grains agree is voted as it always was, by all its
+        // definitions: an own-kind vote there stopped >-.sum() reducing (2026-12-01)
         final cInt count = lhs.tid().c();
+        final cInt agreed = Helper.grain(uniqueDomains);
         final cInt grain;
-        if (uniqueDomains.size() == 1) grain = uniqueDomains.getFirst();
-        else if (uniqueDomains.stream().allMatch(Helper::oneAtATime)) grain = cInt.ONE();
-        else if (uniqueDomains.stream().allMatch(Form::gathers)) {
-            // Gathers share the intersection of their domains. Their upper bounds are open, so the
-            // greatest lower bound among the candidates starts the common range. Counts outside it
-            // keep their unstated domain for runtime resolution, including typed converse arrows.
-            grain = uniqueDomains.stream()
-                    .max(Comparator.comparing(cInt::min, Comparator.nullsFirst(Comparator.naturalOrder())))
-                    .orElse(null);
-        } else grain = null;
+        if (null != agreed || resolved2.isObjInst()) grain = agreed;
+        else {
+            final List<Obj> definitions = resolved2.stream().filter(Obj::isObjInst).toList();
+            final List<cInt> own = definitions.stream()
+                    .filter(definition -> Helper.admitsIgnoringCoefficient(definition.asInst(), lhs))
+                    .map(definition -> definition.tid().dom().c()).toList();
+            grain = own.size() == definitions.size() ? cInt.ONE() : Helper.grain(own.stream().distinct().toList());
+        }
         // AN UNSEEN LHS NEVER RE-TYPES A DECLARED DOMAIN (2026-12-15): # is a type the compiler could not see, and
         // stated as the dom it re-typed one definition's named domain to any obj, so a bundle met at run time took the
         // call as its own (*kai.as(person[mount]::T).feed() ran feed's body on the person, never on its horse). There
@@ -973,6 +978,22 @@ public interface Inst extends Call {
          */
         public static boolean appliesPerObject(final Obj lhs, final Obj dom) {
             return oneAtATime(dom.c()) && lhs.c().gt(cInt.ONE());
+        }
+
+        /**
+         * THE GRAIN A RESOLUTION'S DEFINITIONS VOTE ({@link Inst#resolve}): their one domain coefficient, {1} when each
+         * takes one obj at a time, and for gathers the intersection of their domains: their upper bounds are open, so
+         * the greatest lower bound among them starts the common range, and counts outside it keep their unstated domain
+         * for runtime resolution, typed converse arrows included. Null for a mix of the two.
+         */
+        public static cInt grain(final List<cInt> domains) {
+            if (domains.size() == 1) return domains.getFirst();
+            if (domains.stream().allMatch(Helper::oneAtATime)) return cInt.ONE();
+            if (domains.stream().allMatch(Form::gathers))
+                return domains.stream()
+                        .max(Comparator.comparing(cInt::min, Comparator.nullsFirst(Comparator.naturalOrder())))
+                        .orElse(null);
+            return null;
         }
 
         /**
