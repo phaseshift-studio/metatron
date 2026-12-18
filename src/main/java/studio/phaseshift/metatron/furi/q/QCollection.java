@@ -95,6 +95,14 @@ public final class QCollection {
             .constructor(QCollection::lineQ)
             .create();
     //
+    public static final fURI PARTQ_PATTERN = f("partq");
+    public static final fURI PARTQ_TID = QPROC_TID.extend(PARTQ_PATTERN);
+    public static final Type PARTQ_TYPE = TypeBuilder.build()
+            .tid(QPROC_TID)
+            .vid(PARTQ_TID)
+            .constructor(QCollection::partQ)
+            .create();
+    //
     public static final fURI MIMEQ_PATTERN = f("mimeq");
     public static final fURI MIMEQ_TID = QPROC_TID.extend(MIMEQ_PATTERN);
     public static final Type MIMEQ_TYPE = TypeBuilder.build()
@@ -363,6 +371,14 @@ public final class QCollection {
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    /**
+     * A FILE IN PARTS (Marko, 2026-12-17): {@code ?partq} cuts a bag a space holds at its members' starts, which only the
+     * space that holds its bytes can do (fsSpace). The q-proc declares the query and processes nothing itself.
+     */
+    public static QProc partQ() {
+        return QProc.Helper.build(PARTQ_TID, PARTQ_PATTERN).create();
+    }
 
     public static QProc mimeQ() {
         return QProc.Helper.build(MIMEQ_TID, MIMEQ_PATTERN)

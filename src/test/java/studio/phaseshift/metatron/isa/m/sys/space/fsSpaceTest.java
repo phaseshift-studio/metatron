@@ -48,6 +48,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -651,6 +652,50 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
     }, delimiter = '%')
     public void testABagFileIsReadAsAStream(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A FILE IN PARTS (Marko, 2026-12-17: ?partq): output_1k.mtron's bag of a thousand arrows cut at its members' starts.
+     * A count cuts it in parts of equal bytes labeled 1 to n, each a lazy reference to the bytes it spans; a lst cuts it
+     * by its labels' points; a path takes a part and cuts it again; and a part's byte range reads its members alone.
+     * Every member is in one part, whole, and the parts in order are the file. The counts are the bytes' shares: an
+     * early arrow (0=>1) is shorter than a late one (512=>…), so the first quarter holds the most.
+     */
+    @Test
+    public void testAFileIsReadInParts() {
+        Machine.evaluate("fsspace::[pattern=>pq:#,q=>[partq::[=>]],route=>[pq:=><" + java.nio.file.Path.of("src/test/resources").toAbsolutePath() + ">]]@::mem/space/pq");
+        try {
+            final List<Obj> file = Machine.evaluate("*<pq:output_1k.mtron>").stream().toList();
+            assertEquals(1000, file.size());
+            final java.util.Map<Obj, Obj> four = Machine.evaluate("*<pq:output_1k.mtron?partq=4>").jvmAs();
+            assertEquals(List.of(jnt(1), jnt(2), jnt(3), jnt(4)), List.copyOf(four.keySet()));
+            final List<String> bytes = List.of("1-2179", "2179-4348", "4348-6513", "6513-8681");
+            final List<Obj> joined = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                final Obj reference = four.get(jnt(i + 1));
+                assertTrue(reference.isInst(), reference::toString);
+                final fURI part = reference.asInst().arg(0).uriValue();
+                assertEquals(bytes.get(i), part.q("partq"));
+                final List<Obj> members = Machine.read(part).stream().toList();
+                assertEquals(List.of(273, 243, 242, 242).get(i), members.size());
+                joined.addAll(members);
+            }
+            assertEquals(file, joined, "the parts in order are the file");
+            final java.util.Map<Obj, Obj> weighted = Machine.evaluate("*<pq:output_1k.mtron?partq=[{2}//0,//1]>").jvmAs();
+            assertEquals(678L, Machine.read(weighted.get(uri("//0")).asInst().arg(0).uriValue()).stream().count());
+            assertEquals(322L, Machine.read(weighted.get(uri("//1")).asInst().arg(0).uriValue()).stream().count());
+            final List<Obj> third = Machine.evaluate("*<pq:output_1k.mtron?partq=4/3>").stream().toList();
+            assertEquals(file.subList(516, 758), third);
+            final List<Obj> halves = new java.util.ArrayList<>(Machine.evaluate("*<pq:output_1k.mtron?partq=4/3/2/1>").stream().toList());
+            assertEquals(122, halves.size());
+            halves.addAll(Machine.evaluate("*<pq:output_1k.mtron?partq=4/3/2/2>").stream().toList());
+            assertEquals(third, halves);
+            assertEquals(third, Machine.evaluate("*<pq:output_1k.mtron?partq=4348-6513>").stream().toList());
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*<pq:output_1k.mtron?partq=0>", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*<pq:output_1k.mtron?partq=4/5>", "<ERROR>");
+        } finally {
+            Machine.current().memory().removeSpace(f("::mem/space/pq"));
+        }
     }
 
     /**
