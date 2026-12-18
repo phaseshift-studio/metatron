@@ -203,7 +203,8 @@ public class LazyObjsTest extends AbstractMetatronTest {
                 return jnt(this.at);
             }
         };
-        final List<Obj> members = lazyObjs(broken, closed::incrementAndGet).stream().toList();
+        // a bounded take, so a stream that read on past the throw fails here rather than reading forever
+        final List<Obj> members = lazyObjs(broken, closed::incrementAndGet).take(cInt.of(5)).get0().stream().toList();
         assertEquals(3, members.size(), "the source is read no further: " + members);
         assertEquals(List.of(jnt(1), jnt(2)), members.subList(0, 2));
         assertTrue(members.get(2).isCaughtFail(), "what it could not read is a caught fail in its place: " + members.get(2));

@@ -334,8 +334,9 @@ public interface Space extends Addressable, Rec, Closeable {
          * runs for a stream, which that from() hands on as a stream ({@link #detach(Obj, boolean)}), so what follows
          * reads only what it takes: take(n) reads about n, as a stream reads a member ahead to tell its end. The ask is
          * that from()'s alone ({@link #whole}). A read nested in it (its argument's, a template's, a q-proc's, a program
-         * the read starts) is read whole, as is a read the swarm does not run (Java's, the one-step *x's, a single
-         * computer's), as its caller may count it or walk it more than once.
+         * the read starts) is read whole, as is a from() the swarm does not run (a Java caller's apply, the one-step *x,
+         * a single computer's), as its caller may count it or walk it more than once. Java's Machine.read answers a
+         * stream as its source hands it over.
          */
         public static Obj streamed(final Supplier<Obj> run) {
             return ScopedValue.where(STREAMED, true).call(run::get);

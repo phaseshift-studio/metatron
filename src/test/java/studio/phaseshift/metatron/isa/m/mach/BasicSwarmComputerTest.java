@@ -23,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
@@ -37,6 +38,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -51,6 +53,7 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SWARM_COMPU
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_THREAD_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_THREAD_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.LazyObjs.lazyObjs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -334,6 +337,27 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
     /**
      * a stream of a hundred that counts the members it hands over and the times it is closed
      */
+    /**
+     * a source that hands over 1 and 2 and then throws, as a cursor whose connection broke
+     */
+    private static Iterator<Obj> breaking() {
+        return new Iterator<>() {
+            private int at = 0;
+
+            @Override
+            public boolean hasNext() {
+                return true;
+            }
+
+            @Override
+            public Obj next() {
+                if (++this.at > 2)
+                    throw MTronException.of("the cursor broke");
+                return jnt(this.at);
+            }
+        };
+    }
+
     private static Obj hundred(final AtomicInteger read, final AtomicInteger closed) {
         return lazyObjs(IntStream.rangeClosed(1, 100).mapToObj(i -> {
             read.incrementAndGet();
@@ -365,11 +389,12 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
     /**
      * A READ THE PROCESSOR TAKES AS IT COMES (2026-12-18): a stream a space holds is handed on by *x as a stream, so
      * *x.take(2) reads about two of a hundred and closes it, through the space's post-read too, which maps each member
-     * as it is taken. The stream is that read's alone: a read nested in it, as a template's, is read whole, so the
-     * template renders the names it read, never a stream. A read outside the processor, the one-step *x, answers the
-     * stream whole, as its caller may count it or walk it twice, and so does a walk that keeps its path, as its path
-     * keeps what each step answered. Each read opens a stream of its own, as a file or a cursor does, so the run's is
-     * the last opened, and every one opened, the compile's too, is closed.
+     * as it is taken. The stream is that read's alone: a read nested in it, as a template's or a program's the read
+     * starts, is read whole, so the template renders the names it read, never a stream. A read the swarm does not run,
+     * the one-step *x, answers the stream whole, as its caller may count it or walk it twice, and so does a walk that
+     * keeps its path, as its path keeps what each step answered. A source that throws ends its stream with a caught fail
+     * in its place, streamed or read whole. Each read opens a stream of its own, as a file or a cursor does, so the
+     * run's is the last opened, and every one opened, the compile's too, is closed.
      */
     @Test
     public void testAStreamReadIsTakenAsItComes() {
@@ -406,9 +431,30 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
             assertFalse(whole instanceof LazyObjs, "the one-step *x answers its stream whole");
             assertEquals(100, opened.getLast()[0].get(), "having read all of it");
             assertEquals(1, opened.getLast()[1].get(), "a read answered whole spends its stream, and closes it");
-            // a walk that keeps its path (a path() the compile binds tags its code ?path) reads whole
-            checkCodeParseApply(LOG, "1.path().*</streamed/x>.take(2)", "{1,2}");
-            assertEquals(100, opened.getLast()[0].get(), "a walk that keeps its path reads its stream whole");
+            // a program the read starts reads whole, a from() of its own: the ask is the outer read's alone
+            space.directWriter().apply(f("/streamed/via"), auto_(from_(f("/streamed/x")).tryToInst()).tryToInst());
+            checkCodeParseApply(LOG, "*</streamed/via>.take(2)", "{1,2}");
+            assertEquals(100, opened.getLast()[0].get(), "a program the read starts reads its stream whole");
+            // a walk that keeps its path reads whole: the read's step keeps the hundred, never a stream the steps after
+            // it spent ([*</streamed/x>, {1,…,100}, plus(1), 2])
+            final Obj walked = ObjmtronSerializer.parse("*</streamed/x>.plus(1).path().take(1)").apply();
+            final Obj kept = walked.lstValue().get(1);
+            assertFalse(kept instanceof LazyObjs, "the path keeps the read's answer whole: " + walked);
+            assertEquals(cInt.of(100L), kept.c(), "all of it");
+            // a source that throws ends its stream with a caught fail in its place, streamed and read whole alike
+            final AtomicInteger breaks = new AtomicInteger();
+            final AtomicInteger broken = new AtomicInteger();
+            space.directWriter().apply(f("/streamed/broken"), auto_(MInst.instC(M_ISA_INST_TID.rng(ALL_STAR), lst(), (lhs, inst) -> {
+                breaks.incrementAndGet();
+                return lazyObjs(breaking(), broken::incrementAndGet);
+            })).tryToInst());
+            for (final String code : List.of("*</streamed/broken>.take(5)", "*</streamed/broken>")) {
+                final List<Obj> members = ObjmtronSerializer.parse(code).apply().stream().toList();
+                assertEquals(List.of(jnt(1), jnt(2)), members.subList(0, 2), code);
+                assertEquals(3, members.size(), code + " reads its source no further: " + members);
+                assertTrue(members.get(2).isCaughtFail(), code + " ends with a caught fail: " + members.get(2));
+            }
+            assertEquals(breaks.get(), broken.get(), "every stream of a broken source is closed");
         } finally {
             Machine.current().memory().removeSpace(space.vid());
         }
