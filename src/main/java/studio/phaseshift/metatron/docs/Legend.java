@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -132,13 +133,17 @@ final class Legend {
         }
 
         final List<Heading> headings = new ArrayList<>();
+        final Set<String> used = new HashSet<>();
         final Matcher matcher = DISCRETE_HEADING.matcher(adocText);
+        // Reserve authored anchors even when their headings occur after a generated one.
+        matcher.results().map(match -> match.group(1)).filter(Objects::nonNull).forEach(used::add);
+        matcher.reset();
         final StringBuilder result = new StringBuilder();
         int afterTitle = -1;
         while (matcher.find()) {
             final String level = matcher.group(2);
             final String text = matcher.group(3).strip();
-            final String anchor = matcher.group(1) != null ? matcher.group(1) : DocsUtil.generateAnchorId(text);
+            final String anchor = matcher.group(1) != null ? matcher.group(1) : uniqueAnchor(text, used);
             matcher.appendReplacement(result, Matcher.quoteReplacement("[discrete]\n[[" + anchor + "]]\n" + level + " " + text));
             if (afterTitle < 0 && level.equals("==")) {
                 afterTitle = result.length();

@@ -52,6 +52,13 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
 
                 [discrete]
                 === Last
+
+                [discrete]
+                === Last
+
+                [discrete]
+                [[sec-last]]
+                === Authored
                 """);
         final Path website = tmp.resolve("website");
         final DocsRunnerProcess.Result result = DocsRunnerProcess.run(AsciiDocRunner.class, null,
@@ -60,9 +67,10 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
         final Document page = Jsoup.parse(Files.readString(website.resolve("guide.html")));
         final String nav = "main > h2#sec-guide + nav.legend-index.legend-right";
         assertEquals("Contents", page.select(nav + " > details:not([open]) > summary").text());
-        assertEquals(List.of("First & Second", "Last"), page.select(nav + " li.legend-lvl-2 > a").eachText());
+        assertEquals(List.of("First & Second", "Last", "Last", "Authored"), page.select(nav + " li.legend-lvl-2 > a").eachText());
         assertEquals(List.of("A detail"), page.select(nav + " li.legend-lvl-3 > a").eachText());
-        assertEquals(List.of("#custom-id", "#sec-a-detail", "#sec-last"), page.select(nav + " li a").eachAttr("href"));
+        assertEquals(List.of("#custom-id", "#sec-a-detail", "#sec-last-2", "#sec-last-3", "#sec-last"),
+                page.select(nav + " li a").eachAttr("href"));
         for (final var link : page.select(nav + " li a")) {
             assertEquals(link.text(), page.select(link.attr("href")).text());
         }
