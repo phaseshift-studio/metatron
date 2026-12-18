@@ -77,10 +77,11 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * its contract address, its docs at {@code ?docq}, its declaration at {@code ?decq} — in the retained staging log
  * ({@link PendingWrites}). The set that owns the address publishes the object when it mounts, and a declaration is
  * published on first read (the q-proc's lazy hook), so it is answerable the moment the instruction is created and
- * stays answerable after a re-mount. The ONE thing kept here is the declared FORM index
- * ({@link #DECLARED_FORMS}): a form is keyed by the OPERATION's address rather than the full n-tid, because a rewrite
- * reads the form off an instruction whose tid has been RETYPED to its declared contract, and the staging log — which
- * is keyed by that full n-tid — would miss exactly the reads that matter.
+ * stays answerable after a re-mount. The ONE thing kept here is the declared FORM index: an operation's form
+ * ({@link #DECLARED_FORMS}) and the form a contract states ({@link #CONTRACT_FORMS}), keyed by the operation's address
+ * and, for a contract, its dom and rng types with their coefficients aside, rather than the full n-tid, because a
+ * rewrite reads the form off an instruction whose tid has been RETYPED to its declared contract, and the staging log —
+ * which is keyed by that full n-tid — would miss exactly the reads that matter.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -264,9 +265,11 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     }
 
     /**
-     * Declare the instruction's {@link Inst.Form FORM} — the one facet an n-tid coefficient shape cannot derive.
-     * Today the declarable form is {@code typer}: an instruction whose subject is the OBJECT'S TYPE/IDENTITY rather
-     * than its value ({@code as}, {@code ::}, {@code type()}, {@code vid()}, {@code tid()}). Such an instruction is
+     * Declare the instruction's {@link Inst.Form FORM} — a facet an n-tid coefficient shape cannot derive, stated for
+     * this contract ({@link #CONTRACT_FORMS}), and for its operation unless another contract stated another first:
+     * rec's and rel's sums are gathers, where int's plus states mapper (Marko, 2026-12-18). The typer is the form
+     * declared for a whole operation ({@link #declareForm}): an instruction whose subject is the OBJECT'S TYPE/IDENTITY
+     * rather than its value ({@code as}, {@code ::}, {@code type()}, {@code vid()}, {@code tid()}). Such an instruction is
      * opaque to a wrapper's {@code {self} ∪ components} fan-out — {@code as} decides what the value IS, so it
      * cannot be distributed over the old basis — and the rewriter neither floats it across a coefficient change nor
      * merges two of them ({@link Inst.Form#isFloatable()} and {@link Inst.Form#isBlocked()} are both false).
@@ -318,8 +321,9 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     }
 
     /**
-     * The form an operation DECLARED, or null when it left its form to the n-tid shape — the hash read
-     * {@link Inst.Form#of} makes before it falls back to the structural derivations.
+     * The form a contract or its operation DECLARED, or null when it left its form to the n-tid shape — the hash read
+     * {@link Inst.Form#of} makes before it falls back to the structural derivations: the contract's own form first, for
+     * a tid that names its dom, then its operation's, and an operation declared as a whole only its own.
      */
     public static Inst.Form declaredForm(final fURI instTid) {
         if (null == instTid)
@@ -377,15 +381,16 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         final Rec claim = claimRec(inst, List.copyOf(this.laws), this.inverse, this.converse, this.derivation, null == this.form ? Inst.Form.of(inst) : this.form);
         if (!claim.isEmpty())
             PendingWrites.write(PendingWrites.decq(Inst.Helper.operationTid(inst.tid())), claim);
-        // a FORM is a declaration too, but one made per OPERATION: every specialization of the op is the same typer
+        // a FORM is a declaration too: the contract's own when it states one, its operation's when no other contract
+        // stated another first, and a contract that states none answers its operation's, as its shape derives it
         final fURI op = keyed.basePath();
         if (null != this.form) {
             CONTRACT_FORMS.put(contract(keyed), this.form);
-            // a stated form claims its operation unless another contract stated another first: that one keeps it
             if (!WHOLE_FORMS.contains(op) && (STATED_FORMS.add(op) || this.form == DECLARED_FORMS.get(op)))
                 DECLARED_FORMS.put(op, this.form);
         } else if (!WHOLE_FORMS.contains(op))
-            DECLARED_FORMS.put(op, Inst.Form.of(inst));
+            // never displacing one: a formless contract at a stated contract's dom and rng would read that form
+            DECLARED_FORMS.putIfAbsent(op, Inst.Form.of(inst));
         if (this.blocking)
             Inst.Helper.BLOCKING_INST.add(this.tid.basePath());
         return inst;

@@ -206,8 +206,10 @@ public class RelTest extends AbstractObjTest {
             // ... and only within one carrier (Marko, 2026-12-18): a rel is never a rec, nor a bag of rels a rec
             "(a=>b).eq([a=>b])                                             % false",
             "(a=>b).eq({[a=>b]})                                           % false",
-            // eq takes one obj at a time, so a bag on the left is compared member by member, never as its sum
-            "{(1=>1),(1=>2),(1=>3)}.eq((1=>{1,2,3}))                       % {3}false",
+            // equality is polynomial equality (Marko, 2026-12-18): a bag on the left is one polynomial, the sum of its rels
+            "{(1=>1),(1=>2),(1=>3)}.eq((1=>{1,2,3}))                       % true",
+            "{(1=>1),(1=>2),(1=>3)}.neq((1=>{1,2,3}))                      % false",
+            "{(1=>1),(1=>2)}.eq((1=>{1,2,3}))                              % false",
     }, delimiter = '%')
     public void testRelEquality(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -425,7 +427,7 @@ public class RelTest extends AbstractObjTest {
             // merged below it, at any depth (Marko, 2026-12-04)
             "(a=>1).plus((a=>2))                                           % (a=>{1,2})",
             "(a=>b).plus((a=>b))                                           % {2}(a=>b)",
-            // the sum of two copies is one pointed rel, and a pointed lhs adds the argument per copy (the pointed-lhs gap)
+            // the sum of two copies is one pointed rel, its point its own monomial's, so the argument is added once
             "(a=>b).plus((a=>b)).plus((a=>c))                              % (a=>{{2}b,c})",
             "(a=>(b=>c)).plus((a=>(b=>d)))                                 % (a=>(b=>{c,d}))",
             "(a=>(b=>c)).plus((a=>(e=>d)))                                 % (a=>{b=>c,e=>d})",

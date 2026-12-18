@@ -162,12 +162,14 @@ one-to-many (`flatmapper`) and `join` is the many-to-many merge (`gather`). On t
 through `mapper` / `filter` / `flatmapper` — the `floatable` run — and is anchored by `reducer` / `gather` — the
 `blocked` cut (see *the process laws*).
 
-`typer` is the one form that is **declared, not derived**: `as?dom=A&rng=B` is shaped like any mapper, but the
+`typer` is **declared for a whole operation, not derived**: `as?dom=A&rng=B` is shaped like any mapper, but the
 operation's subject is the object's type/identity rather than its value, so it is opaque to a wrapper's
 `{self} ∪ components` fan-out and lies outside the `F` projection — a coefficient neither floats through it nor is
 anchored by it. The membership is declared where the operations are registered (`InstBuilder.declareForm` beside
 `as`, `type()`, `vid()` and `tid()`), staged with an instruction's other declaration facets, and drained to
-`?lawq` beside them.
+`?lawq` beside them. A contract may state its own form, too: one operation can take another form on another carrier,
+so `plus` is a `mapper` on an int and a `gather` on a rec or a rel, which sums its stream whole and is never dealt to a
+lane in parts.
 
 ### the dual incidence
 

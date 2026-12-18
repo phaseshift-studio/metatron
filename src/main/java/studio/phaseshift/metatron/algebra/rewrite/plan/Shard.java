@@ -637,8 +637,8 @@ public final class Shard {
             final Inst contract = chain.contracts().get(i);
             if (null == contract)
                 return false;
-            // a fold answers one obj, at most: so does a contract of any op whose declared form is reducer (InstBuilder
-            // records one form per op, its first contract's), sup and inf among them, whose range admits none (A{?}).
+            // a fold answers one obj, at most: so does a contract whose declared form is reducer (InstBuilder records the
+            // form a contract states, else its operation's), sup and inf among them, whose range admits none (A{?}).
             // A paged fold answers one obj per page, a bag of unknown size
             if (!chain.paged().get(i) && (contract.isReducing() || Inst.Form.reducer == Inst.Form.of(contract)))
                 return true;

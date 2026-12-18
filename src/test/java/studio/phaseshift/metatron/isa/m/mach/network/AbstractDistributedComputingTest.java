@@ -36,6 +36,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
@@ -1038,6 +1039,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // ... and a sum is one rec wherever it moves, its stream summed whole before it ships (Marko, 2026-12-18)
             "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>).count() % 1",
             "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>)      % [a=>1,b=>2,c=>3,z=>9]",
+            "{[a=>1],[b=>2],[c=>3]}.minus([a=>1]).move(<//1>)     % [b=>2,c=>3]",
+            "{(a=>1),(b=>2),(c=>3)}.plus((z=>9)).move(<//1>)      % {a=>1,b=>2,c=>3,z=>9}",
             "{[a=>1],[b=>2],[c=>3]}.is(false).move(<//1>).sum()   % [=>]",
     })
     void test_T_a_moves_tail_ships_typed(final String code, final String expected) {
@@ -1420,7 +1423,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             final List<String> otherwise = new ArrayList<>();
             if (null == home.failure()) {
                 final Code planned = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(sweep.toString())).asCode();
-                if (!distributes(planned.insts()) && planned.insts().stream().noneMatch(inst -> Inst.Form.gather == Inst.Form.of(inst)))
+                // the step is read at the contract it resolves to: a chain law_shard declines comes back as written
+                if (!distributes(planned.insts()) && Rewriter.Helper.contracts(planned).stream()
+                        .noneMatch(contract -> null != contract && Inst.Form.gather == Inst.Form.of(contract)))
                     otherwise.add("as written, it does not distribute: " + planned);
             }
             for (final String form : List.of(sweep.toString(), sweep.chain(sweep.values(), ".move(<" + NUMBERS.getFirst() + ">)", fold))) {

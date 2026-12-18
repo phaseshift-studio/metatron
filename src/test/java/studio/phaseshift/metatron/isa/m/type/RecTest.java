@@ -1285,8 +1285,6 @@ public class RecTest extends AbstractObjTest {
             "{2}[a=>b].split().merge()                                                   % [a=>{2}b]",
             "{2}[a=>{b,c}].split().merge()                                               % [a=>{{2}b,{2}c}]",
             "{[a=>b],[a=>b],[c=>d]}>-                                                    % [a=>{2}b,c=>d]",
-            // a sum takes its stream whole too, so a member that is no rec fails it (Marko, 2026-12-18)
-            "{[a=>1],5}.plus([b=>2])                                                     % <ERROR>",
             "{2}[a=>b].split().merge().eq({2}[a=>b])                                     % true",
             // a control structure's answers collect into the function's one table
             "{-1,2,4}.-<[?>0 => 23, ?<=0 => 4]>-                                         % [-1=>4,2=>23,4=>23]",
@@ -2780,6 +2778,21 @@ public class RecTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A SUM OF SEVERAL RECS IS NONE OF THEM (2026-12-18): the sum keeps the first rec's type, and its vid only when that
+     * rec is the lhs's one, so an edit of a stored rec writes back to its place ({@code @x >>= +[y=>1]}) while the sum of
+     * several stored recs claims no place of theirs.
+     */
+    @Test
+    public void testASumKeepsALoneRecsVid() {
+        final Rec one = rec(uri("a"), jnt(1)).selfVID(f("/sum/1")).asRec();
+        final Rec two = rec(uri("b"), jnt(2)).selfVID(f("/sum/2")).asRec();
+        assertEquals(f("/sum/1"), Rec.Helper.sum(one, rec(uri("c"), jnt(3))).vid());
+        final Rec both = Rec.Helper.sum(objs(one, two), rec(uri("c"), jnt(3)));
+        assertNull(both.vid());
+        checkEquality(LOG, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3)), both, true);
+    }
+
     private static final String POINT_GAP = "a sum's coefficient is its monomials' while polynomial coefficients settle";
 
     private static final String POINT_RULE = "\\*a\\.id\\{3\\}\\(\\)\\.plus\\(\\*a\\)";
@@ -2830,6 +2843,9 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}(b=>c)].eq([a=>(b=>{4}c)])                                         % false",
             // ... and only within one carrier (Marko, 2026-12-18): a rec is never a rel
             "[a=>b].eq((a=>b))                                                         % false",
+            // a bag on the left is one polynomial too, the sum of its recs (Marko, 2026-12-18: equality is polynomial equality)
+            "{[a=>b],[a=>c]}.eq([a=>{b,c}])                                            % true",
+            "{[a=>b],[a=>c]}.neq([a=>b])                                               % true",
     }, delimiter = '%')
     public void testARecComparesByItsFacts(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

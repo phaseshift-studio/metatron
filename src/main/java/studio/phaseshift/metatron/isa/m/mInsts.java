@@ -123,6 +123,21 @@ public final class mInsts {
         return !left.isNoObj() && left.equals(Poly.Helper.normalForm(rhs));
     }
 
+    /**
+     * eq or neq over a stream of one polynomial carrier (rec, rel), taken whole: the stream is one polynomial
+     */
+    private static Inst polynomialEquality(final fURI op, final fURI carrier, final BiFunction<Obj, Inst, Obj> predicate, final String answer) {
+        return InstBuilder.build()
+                .tid(op)
+                .dom(carrier.any(), "the lhs stream, one polynomial")
+                .rng(BOOL_TID, answer)
+                .argLst(T(A), "the rhs obj")
+                .body(predicate)
+                .law(Law.pure)
+                .form(Inst.Form.gather)
+                .create();
+    }
+
     static boolean equalityComparison(final Inst contract) {
         return null != contract && contract.hasf() && (contract.f().func() == EQ_PREDICATE || contract.f().func() == NEQ_PREDICATE);
     }
@@ -3266,6 +3281,7 @@ public final class mInsts {
                                                 "an equality function \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{true} & \\quad \\text{if } \\mathtt{lhs} = \\mathtt{arg}_0 \\\\ \\mathtt{false} & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]")
                                         .body(EQ_PREDICATE)
                                         .law(Law.pure)
+                                        .form(Inst.Form.mapper)
                                         .create(),
                                 InstBuilder.build()
                                         .tid(NEQ_INST_TID)
@@ -3276,7 +3292,17 @@ public final class mInsts {
                                                 "an inequality function \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{true} & \\quad \\text{if } \\mathtt{lhs} \\neq \\mathtt{arg}_0 \\\\ \\mathtt{false} & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]")
                                         .body(NEQ_PREDICATE)
                                         .law(Law.pure)
+                                        .form(Inst.Form.mapper)
                                         .create(),
+                                // EQUALITY IS POLYNOMIAL EQUALITY (Marko, 2026-12-18: "that's the middle value true
+                                // solution"): a stream of recs, or of rels, is one polynomial, the sum of its members,
+                                // so eq and neq take it whole, as plus does, and compare its normal form:
+                                // {(1=>1),(1=>2),(1=>3)}.eq((1=>{1,2,3})) is true, where one member at a time answered
+                                // {3}false. A gather, as the sum is
+                                polynomialEquality(EQ_INST_TID, REC_TID, EQ_PREDICATE, "true if the lhs recs, one polynomial, equal the rhs"),
+                                polynomialEquality(NEQ_INST_TID, REC_TID, NEQ_PREDICATE, "true if the lhs recs, one polynomial, do not equal the rhs"),
+                                polynomialEquality(EQ_INST_TID, REL_TID, EQ_PREDICATE, "true if the lhs rels, one polynomial, equal the rhs"),
+                                polynomialEquality(NEQ_INST_TID, REL_TID, NEQ_PREDICATE, "true if the lhs rels, one polynomial, do not equal the rhs"),
                                 // THE ORDER A TYPE DECLARES (Marko, 2026-12-02): one comparison of each kind for every
                                 // type,
                                 // read through the order projection its poset states in its ?decq

@@ -567,15 +567,15 @@ public interface Processor extends Component {
                     }
                     final Inst cin1 = cinst;
                     final Obj clhs1 = clhs;
-                    // THE GATHER-ARGS RULE (Marko, 2026-12-01, returned with rel's bag carrier 2026-12-18). A GATHER READS
-                    // ITS ARGUMENTS ONCE: a barrier takes its lhs whole, so an argument computes against one copy of it,
-                    // never weighted by a lone obj's count. rel's bag sum adds *x once to {2}(a=>b), as it adds it once to
-                    // the stream {(a=>b),(c=>d)}; the body still reads the count. A bag keeps its members' counts: c(one)
-                    // on it would reset each of them, and count() over {2}1 and 2 would read {1,2}
-                    final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() && !clhs1.isObjs() ? clhs1.c(cInt.ONE()) : clhs1;
+                    // THE GATHER-ARGS RULE, STILL PARKED (Marko, 2026-12-01). It would compute a gather's arguments against
+                    // one copy of a lone counted lhs. rel's bag sum needs none of it: a closed argument (*x) computes once
+                    // without the lhs (applyArg), and one that reads the lhs reads the polynomial the lhs is, c·x, as a
+                    // coefficient distributes across the monomials (Marko, 2026-12-18): {2}(a=>b).plus(conv()) is
+                    // 2(a=>b) + 2(b=>a). Applied to every gather it read one copy for windows too: {3}5.take(count()) took 5
+                    // final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() ? clhs1.c(cInt.ONE()) : clhs1;
                     // the arguments read whole: a stream the processor asks a from() for is its own read's
                     // (Space.Helper.streamed), never its argument's
-                    cinst = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> Space.Helper.whole(() -> applyArgs(argLhs, cin1)));
+                    cinst = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> Space.Helper.whole(() -> applyArgs(clhs1, cin1)));
                     // an argument that failed to compute fails the inst, as a failed lhs already does: bound into an
                     // argument, the fail would be read as a plain value (false, nothing) and vanish
                     if (!cinst.isCatch() && !cinst.isBlocking()) {

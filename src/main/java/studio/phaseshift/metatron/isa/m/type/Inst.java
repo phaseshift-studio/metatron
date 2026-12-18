@@ -467,17 +467,7 @@ public interface Inst extends Call {
         // always was, by all its definitions: an own-kind vote there stopped >-.sum() reducing (2026-12-01)
         final cInt count = lhs.tid().c();
         final cInt agreed = Helper.grain(uniqueDomains);
-        final fURI lhsId = Obj.Helper.specificTypeId(lhs);
-        final cInt grain;
-        if (null != agreed) grain = agreed;
-        else if (lhsId.isGeneric() || ALL.basePath().equals(lhsId.basePath())) grain = cInt.ONE();
-        else {
-            final List<cInt> own = resolved2.stream()
-                    .filter(definition -> definition.isObjInst() && Helper.admitsIgnoringCoefficient(definition.asInst(), lhs)
-                            && Helper.literalArgsFit(definition.asInst(), this))
-                    .map(definition -> definition.tid().dom().c()).distinct().toList();
-            grain = own.isEmpty() ? null : Helper.grain(own);
-        }
+        final cInt grain = null != agreed ? agreed : Helper.ownGrain(resolved2, lhs, this);
         // AN UNSEEN LHS NEVER RE-TYPES A DECLARED DOMAIN (2026-12-15): # is a type the compiler could not see, and
         // stated as the dom it re-typed one definition's named domain to any obj, so a bundle met at run time took the
         // call as its own (*kai.as(person[mount]::T).feed() ran feed's body on the person, never on its horse). There
@@ -985,19 +975,35 @@ public interface Inst extends Call {
         }
 
         /**
-         * whether the call's literal arguments fill the definition's declared slots: a value of another type does not
-         * (3.5 in rec plus's rec slot), and a computed argument, a type or nothing is read where it runs
+         * THE LHS'S OWN KIND'S VOTE, the fallback's when an operation's grains mix ({@link Inst#resolve}): the grain the
+         * definitions vote that admit the lhs and whose slots the call's literal arguments fill, so 3.5 takes rec plus's
+         * vote away and a fibered rec's *marko + 3.5 lifts into its real fiber; one obj at a time for an lhs the compiler
+         * could not see (#), as an unstated dom reads; and none when no definition votes or their vote mixes.
          */
-        static boolean literalArgsFit(final Inst definition, final Inst call) {
+        public static cInt ownGrain(final Obj definitions, final Obj lhs, final Inst call) {
+            final fURI lhsId = Obj.Helper.specificTypeId(lhs);
+            if (lhsId.isGeneric() || ALL.basePath().equals(lhsId.basePath()))
+                return cInt.ONE();
+            final List<cInt> own = definitions.stream()
+                    .filter(definition -> definition.isObjInst() && admitsIgnoringCoefficient(definition.asInst(), lhs)
+                            && literalArgsFit(definition.asInst(), call))
+                    .map(definition -> definition.tid().dom().c()).distinct().toList();
+            return own.isEmpty() ? null : grain(own);
+        }
+
+        /**
+         * whether the call's literal arguments fill the definition's declared slots, each read as {@link #admitsArgs}
+         * reads a position: a value of another type does not (3.5 in rec plus's rec slot), and a computed argument or
+         * nothing is read where it runs
+         */
+        private static boolean literalArgsFit(final Inst definition, final Inst call) {
             if (!definition.args().isLst() || !call.args().isLst())
                 return true;
             final List<Obj> slots = definition.args().lstValue();
             final List<Obj> given = call.args().lstValue();
-            for (int i = 0; i < Math.min(slots.size(), given.size()); i++) {
-                final Obj arg = given.get(i);
-                if (slots.get(i).isType() && !arg.isObjCall() && !arg.isNoObj() && !arg.isType() && !arg.test(slots.get(i)))
+            for (int i = 0; i < Math.min(slots.size(), given.size()); i++)
+                if (slots.get(i).isType() && !given.get(i).isType() && !slotAdmits(Obj.Helper.specificTypeId(slots.get(i)), given.get(i)))
                     return false;
-            }
             return true;
         }
 
@@ -1328,26 +1334,31 @@ public interface Inst extends Call {
             // only the positions the caller actually supplies are held to the declaration. Supplying MORE than the
             // contract declares is still a refusal.
             if (values.size() > declared.size()) return false;
-            for (int i = 0; i < values.size(); i++) {
-                final fURI wanted = declared.get(i);
-                if (null == wanted || wanted.isGeneric()) continue; // a generic slot accepts anything
-                final String wantedName = baseName(wanted);
-                if (wantedName.isEmpty() || "#".equals(wantedName) || "+".equals(wantedName))
-                    continue; // an undeclared endpoint accepts anything
-                final Obj arg = values.get(i);
-                if (null == arg || arg.isNoObj() || arg.isObjCall())
-                    continue; // a nested call's type cannot be read here
-                final fURI actual = Obj.Helper.specificTypeId(arg);
-                if (null == actual || actual.isGeneric()) continue;
-                // A DECLARED SLOT ADMITS WHAT CONFORMS TO IT — the TYPE HIERARCHY, not the name. A name is the
-                // carrier's own spelling and says nothing about refinement: `plus(cmphx::[...])` must satisfy a slot
-                // declaring `cmplx` (cmphx IS a cmplx), a `datetime` must satisfy a slot declaring `time`, and a
-                // `meter` must satisfy one declaring `metric`. Comparing base names refused all of those and sent
-                // the call to the ancestor's operation (lst plus concatenated two cmplx values).
-                if (conforms(arg, wanted)) continue;
-                if (!wantedName.equals(baseName(actual))) return false;
-            }
+            for (int i = 0; i < values.size(); i++)
+                if (!slotAdmits(declared.get(i), values.get(i)))
+                    return false;
             return true;
+        }
+
+        /**
+         * Whether one declared slot admits one argument, as {@link #admitsArgs} and the fallback's vote
+         * ({@link #ownGrain}) read each position.
+         */
+        private static boolean slotAdmits(final fURI wanted, final Obj arg) {
+            if (null == wanted || wanted.isGeneric()) return true; // a generic slot accepts anything
+            final String wantedName = baseName(wanted);
+            if (wantedName.isEmpty() || "#".equals(wantedName) || "+".equals(wantedName))
+                return true; // an undeclared endpoint accepts anything
+            if (null == arg || arg.isNoObj() || arg.isObjCall())
+                return true; // a nested call's type cannot be read here
+            final fURI actual = Obj.Helper.specificTypeId(arg);
+            if (null == actual || actual.isGeneric()) return true;
+            // A DECLARED SLOT ADMITS WHAT CONFORMS TO IT — the TYPE HIERARCHY, not the name. A name is the
+            // carrier's own spelling and says nothing about refinement: `plus(cmphx::[...])` must satisfy a slot
+            // declaring `cmplx` (cmphx IS a cmplx), a `datetime` must satisfy a slot declaring `time`, and a
+            // `meter` must satisfy one declaring `metric`. Comparing base names refused all of those and sent
+            // the call to the ancestor's operation (lst plus concatenated two cmplx values).
+            return conforms(arg, wanted) || wantedName.equals(baseName(actual));
         }
 
         /**

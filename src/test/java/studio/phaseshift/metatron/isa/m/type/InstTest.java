@@ -39,6 +39,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.Tuple;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 
@@ -51,6 +52,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -1103,33 +1105,33 @@ public class InstTest extends AbstractObjTest {
     }
 
     /**
-     * A MIX IS THE LHS'S OWN KIND'S VOTE (2026-12-18): one operation takes an int one obj at a time and a stream of recs
-     * whole, as plus does, so the fallback votes the grain of the overloads that admit the lhs, and an lhs none admits
-     * states none. Each row: the operation % the lhs % the type and grain the fallback states (none when blank).
+     * THE LHS'S OWN KIND'S VOTE (2026-12-18), the fallback's when an operation's grains mix, as plus takes an int one obj
+     * at a time and a stream of recs whole ({@link Inst.Helper#ownGrain}): the overloads that admit the lhs, and whose
+     * slots the call's literal argument fills, vote their grain, and an lhs the compiler could not see (#) takes one obj
+     * at a time. Each row: the overloads, kind{grain} % the lhs % the call's argument % the grain voted (none when blank).
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "kind_vote_int  % 5       % /m/int",
-            "kind_vote_rec  % [a=>1]  % /m/rec{*}",
-            "kind_vote_str  % 'y'     % ",
+            "int{1},rec{*}  % 5       % 1    % 1",
+            "int{1},rec{*}  % [a=>1]  % 1    % *",
+            "int{1},rec{*}  % 'y'     % 1    % ",
+            "int{1},int{*}  % 5       % 1    % ",
+            "int{1},rec{*}  % [a=>1]  % 'x'  % ",
+            "int{1},rec{*}  % #       % 1    % 1",
     }, delimiter = '%')
-    public void testAMixedVoteIsTheLhsKinds(final String name, final String lhs, final String dom) {
-        for (final Inst overload : List.of(
-                InstBuilder.build().tid(f("/m/inst/" + name), "an int, one obj at a time")
-                        .dom(Tokens.INT_TID, "an int").rng(Tokens.INT_TID.any(), "the lhs")
-                        .argLst(T(Tokens.INT_TID), "an int").body((obj, inst) -> obj).create(),
-                InstBuilder.build().tid(f("/m/inst/" + name), "a stream of recs, whole")
-                        .dom(Tokens.REC_TID.maybeSome(), "the recs").rng(Tokens.REC_TID, "the lhs")
-                        .argLst(T(Tokens.INT_TID), "an int").body((obj, inst) -> obj).create()))
-            Machine.write(overload.tid(), overload);
-        final Obj resolved = ObjmtronSerializer.<Obj>parse(name + "('x')").asInst().resolve(ObjmtronSerializer.<Obj>parse(lhs.trim()));
-        assertTrue(resolved.isInst(), () -> "the fallback binds the call, got " + resolved);
-        if (null == dom)
-            assertFalse(resolved.asInst().hasDom(), () -> "no kind admits it, no dom: " + resolved);
-        else {
-            final fURI stated = resolved.asInst().tid().dom();
-            assertEquals(f(dom.trim()).one(), stated.one(), () -> "the dom is the lhs's type: " + resolved);
-            assertEquals(f(dom.trim()).c(), stated.c(), () -> "at its own kind's grain: " + resolved);
-        }
+    public void testTheLhsOwnKindVotesAMixedGrain(final String overloads, final String lhs, final String arg, final String grain) {
+        final Obj definitions = objs(Arrays.stream(overloads.trim().split(",")).map(overload -> {
+            final String kind = overload.substring(0, overload.indexOf('{'));
+            final cInt each = cInt.of(overload.substring(overload.indexOf('{') + 1, overload.indexOf('}')));
+            final fURI carrier = "rec".equals(kind) ? Tokens.REC_TID : Tokens.INT_TID;
+            return (Obj) InstBuilder.build().tid(f("/m/inst/own_kind_vote"), "an overload of the grain " + each)
+                    .dom(carrier.c(each), "the lhs").rng(carrier, "the lhs")
+                    .argLst(T(Tokens.INT_TID), "an int")
+                    .body((obj, inst) -> obj)
+                    .create();
+        }).toList());
+        final Obj voter = "#".equals(lhs.trim()) ? T(ALL) : ObjmtronSerializer.<Obj>parse(lhs.trim());
+        final cInt voted = Inst.Helper.ownGrain(definitions, voter, ObjmtronSerializer.<Obj>parse("own_kind_vote(" + arg.trim() + ")").asInst());
+        assertEquals(null == grain ? null : cInt.of(grain.trim()), voted, () -> overloads + " over " + lhs + " with " + arg);
     }
 }
