@@ -114,12 +114,12 @@
         <zt.version>1.13.0</zt.version>
         <lucene.version>10.6.1</lucene.version>
         <treesitter.version>1.12.0</treesitter.version>
-        <eclipsestore.version>4.3.0</eclipsestore.version>
+        <eclipsestore.version>4.4.0</eclipsestore.version>
         <janusgraph.version>1.2.0</janusgraph.version>
         <commons.text.version>1.15.0</commons.text.version>
         <commons.lang3.version>3.22.0</commons.lang3.version>
         <netty.version>4.2.22.Final</netty.version>
-        <jackson3.version>3.3.0</jackson3.version>
+        <jackson3.version>3.3.1</jackson3.version>
         <guava.version>33.8.0-jre</guava.version>
         <jproc.version>2.8.2</jproc.version>
         <!-- LOGBACK PROPERTIES -->
