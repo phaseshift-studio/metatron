@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class MarkdownLegendTest extends AbstractMetatronTest {
+public class LegendTest extends AbstractMetatronTest {
 
     private static final fURI NO_PARAMS = f("legend");
 
@@ -55,12 +55,12 @@ public class MarkdownLegendTest extends AbstractMetatronTest {
             "''%false%an empty body",
     }, delimiter = '%')
     public void testSpecPresence(final String markdown, final boolean present, final String desc) {
-        assertEquals(present, MarkdownLegend.spec(markdown) != null, desc);
+        assertEquals(present, Legend.spec(markdown) != null, desc);
     }
 
     @Test
     public void testSpecStripsTheFlagLine() {
-        final MarkdownLegend.Spec spec = MarkdownLegend.spec("## One\n[legend]\n## Two");
+        final Legend.Spec spec = Legend.spec("## One\n[legend]\n## Two");
         assertNotNull(spec);
         assertEquals("## One\n## Two", spec.markdown());
         assertFalse(spec.params().hasQ(), "a bare [legend] carries no query");
@@ -68,7 +68,7 @@ public class MarkdownLegendTest extends AbstractMetatronTest {
 
     @Test
     public void testSpecParsesTheQuery() {
-        final MarkdownLegend.Spec spec = MarkdownLegend.spec("## One\n[legend?align=right&right=10px]\n## Two");
+        final Legend.Spec spec = Legend.spec("## One\n[legend?align=right&right=10px]\n## Two");
         assertNotNull(spec);
         assertFalse(spec.markdown().contains("[legend]"), "the flag must be stripped: " + spec.markdown());
         assertTrue(spec.params().hasQ());
@@ -78,7 +78,7 @@ public class MarkdownLegendTest extends AbstractMetatronTest {
 
     @Test
     public void testInjectAnchorsHeadingsAndPrependsLegend() {
-        final String out = MarkdownLegend.inject("<h2>First</h2><p>x</p><h3>Second Thing</h3>", NO_PARAMS);
+        final String out = Legend.inject("<h2>First</h2><p>x</p><h3>Second Thing</h3>", NO_PARAMS);
         assertTrue(out.startsWith("<nav class=\"legend-index legend-right\" aria-label=\"Contents\">"), out);
         assertTrue(out.contains("<details>\n<summary>Contents</summary>\n<ul>\n"), out);
         assertTrue(out.contains("<li class=\"legend-lvl-2\"><a href=\"#sec-first\">First</a></li>"), out);
@@ -91,7 +91,7 @@ public class MarkdownLegendTest extends AbstractMetatronTest {
 
     @Test
     public void testInjectDedupesRepeatedHeadingText() {
-        final String out = MarkdownLegend.inject("<h2>Dup</h2><h2>Dup</h2><h2>Dup</h2>", NO_PARAMS);
+        final String out = Legend.inject("<h2>Dup</h2><h2>Dup</h2><h2>Dup</h2>", NO_PARAMS);
         assertTrue(out.contains("<h2 id=\"sec-dup\">Dup</h2>"), out);
         assertTrue(out.contains("<h2 id=\"sec-dup-2\">Dup</h2>"), out);
         assertTrue(out.contains("<h2 id=\"sec-dup-3\">Dup</h2>"), out);
@@ -99,7 +99,7 @@ public class MarkdownLegendTest extends AbstractMetatronTest {
 
     @Test
     public void testInjectHonorsAnExistingHeadingId() {
-        final String out = MarkdownLegend.inject("<h2 id=\"custom\">Keep</h2>", NO_PARAMS);
+        final String out = Legend.inject("<h2 id=\"custom\">Keep</h2>", NO_PARAMS);
         assertTrue(out.contains("<h2 id=\"custom\">Keep</h2>"), "an authored id must survive: " + out);
         assertTrue(out.contains("<a href=\"#custom\">Keep</a>"), out);
         assertFalse(out.contains("id=\"sec-keep\""), "no generated id when one is authored: " + out);
@@ -107,7 +107,7 @@ public class MarkdownLegendTest extends AbstractMetatronTest {
 
     @Test
     public void testInjectStripsInlineTagsFromTheSlug() {
-        final String out = MarkdownLegend.inject("<h2>A <code>thing</code> here</h2>", NO_PARAMS);
+        final String out = Legend.inject("<h2>A <code>thing</code> here</h2>", NO_PARAMS);
         assertTrue(out.contains("id=\"sec-a-thing-here\""), out);
     }
 
@@ -122,13 +122,13 @@ public class MarkdownLegendTest extends AbstractMetatronTest {
             "legend?left=1.8em%<nav class=\"legend-index legend-right\" aria-label=\"Contents\" style=\"margin-left:1.8em;\">",
     }, delimiter = '%')
     public void testInjectHonorsLegendParams(final String flag, final String nav) {
-        final String out = MarkdownLegend.inject("<h2>One</h2>", f(flag));
+        final String out = Legend.inject("<h2>One</h2>", f(flag));
         assertTrue(out.startsWith(nav), out);
     }
 
     @Test
     public void testInjectWithoutHeadingsIsIdentity() {
         final String html = "<p>no headings</p>";
-        assertEquals(html, MarkdownLegend.inject(html, NO_PARAMS));
+        assertEquals(html, Legend.inject(html, NO_PARAMS));
     }
 }

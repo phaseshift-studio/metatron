@@ -464,7 +464,7 @@ function featurePanel(id) {
     el.replaceWith(wrapper.firstElementChild);
 }
 
-// THE ARTICLE CONTENTS (MarkdownLegend, Marko 2026-12-11): the legend's details list opens as a rail where the margin
+// DOCUMENT CONTENTS (Legend): the legend's details list opens as a rail where the margin
 // is wide (metatron.css draws it beside the text column), and the rail marks the section being read, opening its
 // subsections only. Narrower, it stays the closed "Contents" line above the prose.
 (function () {

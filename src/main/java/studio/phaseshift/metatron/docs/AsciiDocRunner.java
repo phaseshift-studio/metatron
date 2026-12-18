@@ -200,7 +200,7 @@ public class AsciiDocRunner {
             final long t0 = System.nanoTime();
             final Path outFile = outputPath.resolve(file.getFileName());
             String content = Files.readString(file);
-            content = new LegendDocPreprocessor().process(content);   // inject legend + anchors
+            content = Legend.injectAsciiDoc(content);   // inject legend + anchors
             content = new MtronPreprocessor(MtronPreprocessor.ADOC_HEADER, true).process(content);    // evaluate [mtron] blocks
             if (htmlPath != null) {
                 final String fileName = file.getFileName().toString();

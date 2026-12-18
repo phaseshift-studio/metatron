@@ -18,21 +18,146 @@
 
 package studio.phaseshift.metatron.docs;
 
+import org.jsoup.nodes.Entities;
 import studio.phaseshift.metatron.furi.fURI;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/** The responsive contents shared by Markdown articles and AsciiDoc pages. */
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+
+/**
+ * The contents rail shared by Markdown articles and AsciiDoc pages.
+ * Markdown opts in with a standalone {@code [legend]} or {@code [legend?query]}.
+ * AsciiDoc uses its discrete headings and places the legend after the page title.
+ * Both render a native Contents disclosure that the site opens in a wide margin.
+ */
 final class Legend {
 
     private Legend() {
     }
 
-    record Heading(String anchor, String text, int level) {
+    /** A standalone {@code [legend]} line — optionally {@code [legend?query]} — is the opt-in flag. */
+    private static final Pattern FLAG = Pattern.compile("(?m)^[ \\t]*\\[legend([^\\]]*)][ \\t]*\\R?");
+
+    /** A rendered heading after {@code MarkdownRunner}'s heading shift: {@code h2}–{@code h6}. */
+    private static final Pattern HEADING = Pattern.compile("<h([2-6])([^>]*)>(.*?)</h\\1>", Pattern.DOTALL);
+
+    private static final Pattern DISCRETE_HEADING = Pattern.compile(
+            "\\[discrete]\\R(?:\\[\\[([^\\]]+)\\]\\]\\R)?(={1,6})[ \\t]+(.+)");
+
+    /** An existing {@code id="…"} inside a heading's attribute tail. */
+    private static final Pattern ID = Pattern.compile("\\sid\\s*=\\s*\"([^\"]+)\"");
+
+    /**
+     * A parsed {@code [legend]} directive: the body with its flag line(s) removed,
+     * and the directive parsed as {@code legend?…} — its query keys are the knobs
+     * {@link #inject(String, fURI)} turns into the box's inline style.
+     */
+    record Spec(String markdown, fURI params) {
     }
 
-    static String render(final List<Heading> headings, final fURI params) {
+    /**
+     * Parse the flag out of a markdown body; null when no {@code [legend]} line is
+     * present. The params fURI is {@code legend} with any authored query attached,
+     * so {@code params.hasQ()} is true exactly when the flag carried parameters.
+     */
+    static Spec spec(final String markdown) {
+        final Matcher m = FLAG.matcher(markdown);
+        if (!m.find()) return null;
+        final String query = m.group(1);
+        return new Spec(m.replaceAll(""), f("legend" + query));
+    }
+
+    /**
+     * Inject the legend into a rendered body fragment: every {@code h2}–{@code h6}
+     * that lacks an {@code id} gains one (deduplicated), and a
+     * {@code legend-index} nav linking them is prepended, its list inside a
+     * {@code details} whose summary reads "Contents". The nav carries the side
+     * class and inline style derived from {@code params}.
+     */
+    static String inject(final String html, final fURI params) {
+        final List<Heading> headings = new ArrayList<>();
+        final Set<String> used = new HashSet<>();
+        final Matcher matcher = HEADING.matcher(html);
+        final StringBuffer out = new StringBuffer();
+        while (matcher.find()) {
+            final String level = matcher.group(1);
+            final String attrs = matcher.group(2);
+            final String inner = matcher.group(3);
+            final String plain = inner.replaceAll("<[^>]+>", "").strip();
+            final String existing = existingId(attrs);
+            final String anchor = existing != null ? existing : uniqueAnchor(plain, used);
+            if (existing != null) {
+                used.add(anchor);
+                matcher.appendReplacement(out, Matcher.quoteReplacement(matcher.group(0)));
+            } else {
+                matcher.appendReplacement(out, Matcher.quoteReplacement(
+                        "<h" + level + " id=\"" + anchor + "\"" + attrs + ">" + inner + "</h" + level + ">"));
+            }
+            headings.add(new Heading(anchor, inner, Integer.parseInt(level)));
+        }
+        matcher.appendTail(out);
+
+        return render(headings, params) + out;
+    }
+
+    /**
+     * A {@code sec-*} anchor unique within the document: the slug of {@code text},
+     * with {@code -2}, {@code -3}, … appended when the slug is already taken.
+     */
+    private static String uniqueAnchor(final String text, final Set<String> used) {
+        final String base = DocsUtil.generateAnchorId(text);
+        String anchor = base;
+        for (int n = 2; !used.add(anchor); n++) {
+            anchor = base + "-" + n;
+        }
+        return anchor;
+    }
+
+    private static String existingId(final String attrs) {
+        final Matcher m = ID.matcher(attrs);
+        return m.find() ? m.group(1) : null;
+    }
+
+    /** Add discrete heading anchors and insert the shared legend as an AsciiDoc passthrough block. */
+    static String injectAsciiDoc(final String adocText) {
+        if (adocText.contains("legend-index")) {
+            return adocText;
+        }
+
+        final List<Heading> headings = new ArrayList<>();
+        final Matcher matcher = DISCRETE_HEADING.matcher(adocText);
+        final StringBuilder result = new StringBuilder();
+        int afterTitle = -1;
+        while (matcher.find()) {
+            final String level = matcher.group(2);
+            final String text = matcher.group(3).strip();
+            final String anchor = matcher.group(1) != null ? matcher.group(1) : DocsUtil.generateAnchorId(text);
+            matcher.appendReplacement(result, Matcher.quoteReplacement("[discrete]\n[[" + anchor + "]]\n" + level + " " + text));
+            if (afterTitle < 0 && level.equals("==")) {
+                afterTitle = result.length();
+            } else {
+                // The title is h2 in AsciiDoc, so its h3 sections are top-level entries in the legend.
+                headings.add(new Heading(anchor, Entities.escape(text), Math.max(2, level.length() - 1)));
+            }
+        }
+        matcher.appendTail(result);
+        if (afterTitle >= 0 && !headings.isEmpty()) {
+            result.insert(afterTitle, "\n\n++++\n" + render(headings, null) + "++++\n");
+        }
+        return result.toString();
+    }
+
+    private record Heading(String anchor, String text, int level) {
+    }
+
+    private static String render(final List<Heading> headings, final fURI params) {
         if (headings.isEmpty()) return "";
         final String side = null != params && params.hasQ("align") && "left".equals(
                 params.qValue("align", String.class)) ? "left" : "right";
@@ -78,5 +203,4 @@ final class Legend {
             default -> key;
         };
     }
-
 }

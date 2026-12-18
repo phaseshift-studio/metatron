@@ -393,7 +393,7 @@ public class MarkdownRunner {
         final String footer = SiteChrome.footer(depth);
 
         final String markdown = fm.body();
-        final MarkdownLegend.Spec legend = MarkdownLegend.spec(markdown);
+        final Legend.Spec legend = Legend.spec(markdown);
         final String source = legend == null ? markdown : legend.markdown();
         final String body = HTMLMarkdownSerializer.toHTML(
                 TikzPreprocessor.processMarkdown(source, mdFile).text());
@@ -401,7 +401,7 @@ public class MarkdownRunner {
                 "href=\"" + mr.group(1) + ".html" + (mr.group(2) == null ? "" : mr.group(2)) + "\"");
         final String bodyShifted = shiftHeadingsDown(bodyLinks);
         final String bodyCasts = castEmbeds(bodyShifted, websiteRoot, depth);
-        final String bodyFinal = legend == null ? bodyCasts : MarkdownLegend.inject(bodyCasts, legend.params());
+        final String bodyFinal = legend == null ? bodyCasts : Legend.inject(bodyCasts, legend.params());
         final String pre = depth == null || depth.isEmpty() ? "" : depth + "/";
 
         final StringBuilder page = new StringBuilder();
@@ -508,14 +508,14 @@ public class MarkdownRunner {
         final String footer = SiteChrome.footer(depth);
 
         final String markdown = fm.body();
-        final MarkdownLegend.Spec legend = MarkdownLegend.spec(markdown);
+        final Legend.Spec legend = Legend.spec(markdown);
         final String source = legend == null ? markdown : legend.markdown();
         final String body = HTMLMarkdownSerializer.toHTML(
                 TikzPreprocessor.processMarkdown(source, mdFile).text());
         final String bodyLinks = MD_HREF.matcher(body).replaceAll(mr ->
                 "href=\"" + mr.group(1) + ".html" + (mr.group(2) == null ? "" : mr.group(2)) + "\"");
         final String bodyShifted = shiftHeadingsDown(bodyLinks);
-        final String bodyFinal = legend == null ? bodyShifted : MarkdownLegend.inject(bodyShifted, legend.params());
+        final String bodyFinal = legend == null ? bodyShifted : Legend.inject(bodyShifted, legend.params());
 
         final StringBuilder page = new StringBuilder();
         page.append(header);

@@ -140,9 +140,7 @@ public final class DocsUtil {
     }
 
     /**
-     * Derive a clean heading anchor id from its text — the shared slug both
-     * legends prefix with {@code sec-} ({@link LegendDocPreprocessor} for adoc,
-     * {@link MarkdownLegend} for markdown):
+     * Derive a {@code sec-} heading anchor from its text for {@link Legend}:
      * {@code "type predicates (pred)" → "sec-type-predicates-pred"}.
      */
     public static String generateAnchorId(final String text) {

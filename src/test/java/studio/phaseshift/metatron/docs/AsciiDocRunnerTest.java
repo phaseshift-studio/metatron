@@ -71,7 +71,7 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
     @Test
     public void testTitleAloneKeepsItsAnchorWithoutAnEmptyLegend() {
         assertEquals("[discrete]\n[[sec-guide]]\n== Guide",
-                new LegendDocPreprocessor().process("[discrete]\n== Guide"));
+                Legend.injectAsciiDoc("[discrete]\n== Guide"));
     }
 
     @Test
