@@ -225,6 +225,13 @@ public enum Law {
      */
     complement,
     /**
+     * the summands are orthogonal — {@code πⱼ(ιₖ(x)) = δⱼₖx}: a polynomial's monomials never interfere, so a monomial is
+     * its own one summand and the summands of a sum are its parts' summands, like terms adding. A ring whose summands
+     * are orthogonal is a polynomial (Marko, 2026-12-18: "if you have a ring with orthogonal summands, then you have an
+     * instance of polynomial_theory")
+     */
+    orthogonal,
+    /**
      * {@code f(f(x)) = f(x)}
      */
     idempotent,
@@ -379,6 +386,8 @@ public enum Law {
                             + "is the other bound of the lattice (for a Boolean algebra, a∧¬a = ¬⊤ = ⊥ and a∨¬a = ¬⊥ = ⊤). It is "
                             + "written with the roles inverse already reads, so it needs no new role: the binary operation, its "
                             + "declared inverse, and the operation's bound identity";
+            case orthogonal -> "the summands are orthogonal — πⱼ(ιₖ(x)) = δⱼₖx: a monomial is its own one summand, and "
+                    + "the summands of a sum are its parts' summands, like terms adding";
             case idempotent -> "f(f(x)) = f(x)";
             case nilpotent -> "some power is zero — fⁿ = 0";
             case zero_divisor -> "nonzero a with a·b = 0 for some nonzero b";
@@ -432,6 +441,8 @@ public enum Law {
             case poset -> List.of(RELATION);
             case labeled_incidence -> List.of(f("inst?dom=A&rng=A{*}&args=[L]"));
             case incidence, binary_incidence, boolean_adjacency -> List.of(f("inst?dom=A&rng=A{*}"));
+            // the expansion of the carrier into its summands
+            case orthogonal -> List.of(f("inst?dom=A&rng=A{*}"));
             // the reducer's distributivity, and the closure it iterates: both are laws of an unbounded iterate
             case semi_right_distributive, kleene -> List.of(FOLD);
             // coefficient/form laws: read off the instruction's form, no operation on a carrier to state

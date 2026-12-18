@@ -501,7 +501,7 @@ The theories are mtron's own types under `/m/theory`: `ring_theory`, `field_theo
 `near_ring_theory`, `poset_theory`, the graph theories
 `graph_theory` with its incidence and adjacency roles, `binary_graph_theory` (`isa_edge` classifies objects, with one tail and head per edge),
 and `boolean_graph_theory` (at most one edge per ordered vertex pair), `tensor_theory` (a refinement of `rig_theory` whose walks keep their paths),
-`polynomial_theory` (a refinement of `rig_theory` whose sum is free on its monomials: `expand` multiplies a polynomial out
+`polynomial_theory` (a refinement of `ring_theory` whose summands are orthogonal: `expand` multiplies a polynomial out
 into its monomials and `factor`, its inverse, gathers them back, the `split` and `merge` instructions, for uri, rel and rec), `action_theory`
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
 its data), and `monoid_action_theory` (a monoid acting, with no sum of scalars: the integers rotating uri's data).

@@ -514,17 +514,18 @@ public class mInstSet extends AbstractInstSet {
                               uri(CONVERSE), INST_TYPE, uri(LAW).maybe(),
                               laws(Law.involution, Law.anti_distributive), uri(RULE).maybe(), tensorRules())).create();
     // THE POLYNOMIAL THEORY (Marko, 2026-12-17: "single_polynomial -< a 'sum' of monomials >- single_polynomial") is a
-    // rig whose sum is free on its monomials. Its roles take algebra's names, as add and mul do (Marko: "whatever the
-    // algebra names are"): expand, the split instruction (-<), multiplies a polynomial out into the stream of its
-    // monomials, and factor, the merge instruction (>-), its inverse ("The inverse of expansion is factoring"), gathers
-    // such a stream back into one polynomial, common factors pulled out (x/a + x/b is x/{a,b}) and like terms added,
-    // each in its own carrier, and nothing is lost either way. A monomial is what expand leaves as it is. Its laws
-    // are the rig's, inherited; the two that make the sum free, x-<>- = x and M>--< = M for a stream M of monomials, are
-    // AlgebraTester's templates, run on every type that declares an instance
-    public static final Type POLYNOMIAL_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID).vid(POLYNOMIAL_THEORY_TID,
-                                                                                                  "the theory of polynomials \\(\\langle P, +, \\cdot, 0, 1, \\mathrm{expand}, \\mathrm{factor} \\rangle\\): a rig whose sum is free on its monomials, expand multiplying a polynomial out into its monomials and factor, its inverse, gathering them into one polynomial, common factors pulled out, \\(\\mathrm{factor}(\\mathrm{expand}(p)) = p\\) and \\(\\mathrm{expand}(\\mathrm{factor}(m_1 + \\cdots + m_n)) = m_1 + \\cdots + m_n\\)")
+    // ring whose summands are orthogonal (Marko, 2026-12-18: "if you have a ring with orthogonal summands, then you have
+    // an instance of polynomial_theory"). Its roles take algebra's names, as add and mul do (Marko: "whatever the algebra
+    // names are"): expand, the split instruction (-<), multiplies a polynomial out into the stream of its monomials, and
+    // factor, the merge instruction (>-), its inverse ("The inverse of expansion is factoring"), gathers such a stream
+    // back into one polynomial, common factors pulled out (x/a + x/b is x/{a,b}) and like terms added, each in its own
+    // carrier. Its laws beyond the ring's are injective, as factor undoes expand, and orthogonal, as its summands never
+    // interfere, each stated in the theory's role names (polynomialRules) and judged by them (AlgebraTool.polynomial)
+    public static final Type POLYNOMIAL_THEORY_TYPE = TypeBuilder.build().tid(RING_THEORY_TID).vid(POLYNOMIAL_THEORY_TID,
+                                                                                                   "the theory of polynomials \\(\\langle P, +, \\cdot, 0, 1, \\mathrm{expand}, \\mathrm{factor} \\rangle\\): a ring whose summands are orthogonal, expand multiplying a polynomial out into its monomials and factor, its inverse, gathering them into one polynomial, common factors pulled out: \\(\\mathrm{factor}(\\mathrm{expand}(p)) = p\\), a monomial is its own one summand, and the summands of \\(p + q\\) are those of \\(p\\) and of \\(q\\), like terms adding")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
-                              uri(EXPAND), INST_TYPE, uri(FACTOR), INST_TYPE)).create();
+                              uri(EXPAND), INST_TYPE, uri(FACTOR), INST_TYPE, uri(LAW).maybe(),
+                              laws(Law.injective, Law.orthogonal), uri(RULE).maybe(), polynomialRules())).create();
     // THE ACTION THEORY (Marko, 2026-12-10) is two-sorted, the first theory that is: scalars with a sum of their own act
     // on a carrier by additive maps, as a semiring does on a semimodule (a monoid action keeps no sum of scalars, the
     // monoid action theory beside it). Its roles are the action, the carrier's
@@ -904,6 +905,25 @@ public class mInstSet extends AbstractInstSet {
         final Code reversed = from_(f("$b")).addInst(converse).addInst(instB(f("$mul"), lst(aConverse)));
         final Code antiDistributive = from_(f("$a")).addInst(instB(f("$mul"), lst(b))).addInst(converse).eq_(reversed);
         return rec(uri(Law.involution.name()), lst(involution), uri(Law.anti_distributive.name()), lst(antiDistributive));
+    }
+
+    /**
+     * THE POLYNOMIAL'S RULES, in its role names: expand loses nothing, as factor undoes it (injective), and its summands
+     * never interfere (orthogonal): a monomial is its own one summand, and the summands of a and of b, taken together,
+     * factor into a + b, like terms adding. A rule answers one boolean, so a stream of summands is gathered by factor or
+     * counted; a like term's count is the carrier's to carry (uri's {@code </a/b> + </a/b>} is {@code </{2}a/b>}, one
+     * summand), so a sum's summands are compared through factor, never counted
+     */
+    private static Rec polynomialRules() {
+        final Call a = from_(f("$a")).tryToInst();
+        final Inst expand = instB(f("$expand"), lst()), factor = instB(f("$factor"), lst());
+        final Inst sum = instB(f("$add"), lst(from_(f("$b")).tryToInst()));
+        return rec(uri(Law.injective.name()), lst(from_(f("$a")).addInst(expand).addInst(factor).eq_(a)),
+                   uri(Law.orthogonal.name()), lst(
+                           from_(f("$a")).addInst(expand).addInst(expand).count_()
+                                   .eq_(from_(f("$a")).addInst(expand).count_()),
+                           from_(f("$a")).branch_(expand, from_(f("$b")).addInst(expand)).addInst(factor)
+                                   .eq_(from_(f("$a")).addInst(sum))));
     }
 
     private static Inst ruleOp(final Obj argument) {

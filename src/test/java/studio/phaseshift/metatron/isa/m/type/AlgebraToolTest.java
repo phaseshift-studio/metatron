@@ -51,6 +51,10 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MUL_MONOID_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.NEG_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MERGE_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.POLYNOMIAL_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.POLYNOMIAL_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.SPLIT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gte_;
@@ -142,6 +146,37 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertFalse(AlgebraTool.verify(instance, List.of(type), List.of(List.of(a, b))));
         assertEquals(List.of("monoidic"), laws(report.failed()), () -> report.toRec().toString());
         assertEquals(List.of(bool(false), bool(true)), report.failed().lstValue().getFirst().asRec().atDirect(uri(GOT)).lstValue());
+    }
+
+    /**
+     * A POLYNOMIAL IS JUDGED BY ITS OWN RULES (Marko, 2026-12-18: "add a polynomial handler to AlgebraTool"): its laws,
+     * injective and orthogonal, are about its expand and factor, which no operation role names, so the tool runs the
+     * rules polynomial_theory states over the samples. A factor that gathers nothing (split again) answers a stream where
+     * one polynomial is due, over a sample of two monomials, so both laws, each read through factor, fail
+     */
+    @Test
+    void aPolynomialIsJudgedByItsOwnRules() {
+        final fURI namespace = f("/m/algebratool");
+        for (final boolean gathers : List.of(true, false)) {
+            final fURI id = namespace.extend(gathers ? "factored_uri" : "unfactored_uri");
+            final Call split = auto_from_(SPLIT_INST_TID.dom(URI_TID).rng(URI_TID.maybeSome())).tryToInst();
+            final Rec instance = rec(mutableMap(
+                    uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                    uri(MUL), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                    uri(ZERO), Uri.ZERO,
+                    uri(ONE), uri(),
+                    uri(EXPAND), split,
+                    uri(FACTOR), gathers ? auto_from_(MERGE_INST_TID.dom(URI_TID.maybeSome()).rng(URI_TID)).tryToInst() : split),
+                    POLYNOMIAL_THEORY_TID, null);
+            final Type type = TypeBuilder.build().tid(URI_TID).vid(id).law(rec(uri(POLYNOMIAL_FORM), instance)).create();
+            PendingWrites.drainUnder(namespace);
+            AlgebraTool.registerSample(id, uri(f("x/{a,b}")).tid(id), uri(f("c/d")).tid(id));
+            final AlgebraTool.Report report = AlgebraTool.analyzeType(type, List.of(Law.injective, Law.orthogonal));
+            assertEquals(gathers ? List.of("injective", "orthogonal") : List.of(), laws(report.holds()),
+                         () -> report.toRec().toString());
+            assertEquals(gathers ? List.of() : List.of("injective", "orthogonal"), laws(report.failed()),
+                         () -> report.toRec().toString());
+        }
     }
 
     @ParameterizedTest

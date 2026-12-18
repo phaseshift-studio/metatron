@@ -137,7 +137,7 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `labeled_binary_graph_theory` | the binary graph roles plus `outIL`, `inIL`, `outAL`, and `inAL` | Each added role takes an edge label. Vertex adjacency follows matching edges. From an edge, labeled incidence selects its endpoint when its label matches, and adjacency filters the next edge. Verification takes an element carrier and a label carrier, each with its own sample list. |
 | `boolean_graph_theory` | the five binary graph roles | Refines `binary_graph_theory`. Each ordered pair of vertices has at most one edge. |
 | `tensor_theory` | `add`, `mul`, `zero`, `one`, `converse` | refines `rig_theory`: walks that keep the vertices they compose, $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$, where a relation's product keeps only a walk's ends, under the laws of an involutive rig: its converse is an involution, $T^{\top\top} = T$, that reverses a product, $(S \cdot T)^{\top} = T^{\top} \cdot S^{\top}$. rec declares it under `tensor` |
-| `polynomial_theory` | `add`, `mul`, `zero`, `one`, `expand`, `factor` | refines `rig_theory`: a sum free on its monomials, $\mathrm{factor}(\mathrm{expand}(p)) = p$ and $\mathrm{expand}(\mathrm{factor}(M)) = M$ for a stream $M$ of monomials, each in its own carrier. `expand` is the `split` instruction (`-<`), which multiplies a polynomial out into its monomials, and `factor`, its inverse, is the `merge` instruction (`>-`), which gathers them into one polynomial, common factors pulled out (`{<x/a>,<x/b>}>-` is `<x/{a,b}>`) and like terms added. uri declares it (`<x/{a,b}>-<` is `{<x/a>,<x/b>}`), rel over `rel{*}` (a rel into its arrows, collected into rel's sum, one rel per head) and rec (a rec into recs of one arrow) |
+| `polynomial_theory` | `add`, `mul`, `zero`, `one`, `expand`, `factor` | refines `ring_theory`: a ring whose summands are orthogonal. Its laws beyond the ring's are `injective`, $\mathrm{factor}(\mathrm{expand}(p)) = p$, and `orthogonal`, a monomial its own one summand and the summands of $p + q$ those of $p$ and of $q$, like terms adding, each in its own carrier and judged by the theory's own rules. `expand` is the `split` instruction (`-<`), which multiplies a polynomial out into its monomials, and `factor`, its inverse, is the `merge` instruction (`>-`), which gathers them into one polynomial, common factors pulled out (`{<x/a>,<x/b>}>-` is `<x/{a,b}>`) and like terms added. uri declares it (`<x/{a,b}>-<` is `{<x/a>,<x/b>}`), rel over `rel{*}` (a rel into its arrows, collected into rel's sum, one rel per head) and rec (a rec into recs of one arrow) |
 | `action_theory` | `action`, `add`, `zero`, `one` | two-sorted, $\langle X, S, \cdot, +, 0, 1 \rangle$: scalars $S$, a monoid with a sum of its own, acting on $X$ by additive maps (a semimodule), $x \cdot 1 = x$, $(x \cdot s) \cdot t = x \cdot (st)$, $(x + y) \cdot s = x \cdot s + y \cdot s$, $x \cdot (s + t) = x \cdot s + x \cdot t$ and $0 \cdot s = 0$. uri declares it under `action`: its masks act on its data (`a/b/c ==[_,<>,_]` is `a/c`), `+` its sum, `<noobj>` its zero and `[{*}_]` the one |
 | `monoid_action_theory` | `action`, `add`, `zero`, `one`, `monoid` | two-sorted, $\langle X, S, \cdot, +, \circ, 0, 1 \rangle$ with no sum of scalars: a monoid $(S, \circ, 1)$ acting on $X$ by additive maps, $x \cdot 1 = x$, $(x \cdot s) \cdot t = x \cdot (s \circ t)$, $(x + y) \cdot s = x \cdot s + y \cdot s$ and $0 \cdot s = 0$. The `monoid` role names the acting monoid by its form, and $\circ$ is that monoid's `op`, read from the scalars' own algebra. uri declares it under `monoid_action`: the integers rotate its data through their `add_monoid` (`<a/b/c>.rot(1)` is `<c/a/b>`), `+` its sum, `<noobj>` its zero, and its one the identity function `id()`, a role of the carrier: the identity shift, `0`, is the named monoid's own `id`, and the unit law reads $x \cdot 0 = \mathrm{id}(x)$ |
 
@@ -311,6 +311,8 @@ mtron> |plus?int<=int(int::T).as(morphism::T)>>law
 | `inverse`                 | the inverse element — $a \cdot a^{-1} = a^{-1} \cdot a = e$, a group operation's law                                                                                                                                                                                                                                                                                                     |
 | `involution`              | self-inverse — $f(f(x)) = x$ (period two): an instruction's own law                                                                                                                                                                                                                                                                                                                      |
 | `idempotent`              | $f(f(x)) = f(x)$                                                                                                                                                                                                                                                                                                                                                                         |
+| `injective`               | with fixed arguments, equal outputs imply equal inputs: polynomial_theory's `factor` undoes its `expand`                                                                                                                                                                                                                                                                                 |
+| `orthogonal`              | the summands are orthogonal — $\pi_j(\iota_k(x)) = \delta_{jk}\,x$: a monomial is its own one summand, and the summands of a sum are its parts' summands                                                                                                                                                                                                                                 |
 | `nilpotent`               | some power is zero — $f^n = 0$                                                                                                                                                                                                                                                                                                                                                           |
 | `floatable`               | the coefficient commutes through the stream ring's parallel/serial structure                                                                                                                                                                                                                                                                                                             |
 | `blocked`                 | cannot float past a barrier — a reduce anchors the coefficient                                                                                                                                                                                                                                                                                                                           |
@@ -367,7 +369,7 @@ instruction that does not declare it is effectful (`to`, `print`, `side` stay wh
 are classification predicates, recorded for the
 rewriter's guards and for reasoning, with no rewrite of their own: `commutative`, `unit`, `magmadic`, `nilpotent`,
 `kleene`, `partial`, `prime`, `cyclic`, `zero_divisor`, `left_distributive`, `right_distributive`, `anti_distributive`,
-`modular`, `action`.
+`modular`, `action`, `injective`, `orthogonal`.
 `commutative` is the cleanest case: a canonical form for a commutative operand would be a no-op where it is legal — a
 stream (`{3,1,2}` already equals `{1,2,3}`) — while for an `lst` it would be unsound, its order being
 semantic. The law stays declared (it is what licenses the inverse-pair search) without a rewrite.
@@ -758,7 +760,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:45485/mtron
+==>ws://localhost:43653/mtron
 mtron> *::net
 ==>network::[pattern=>::net/#,
              analyzer=>analyzer::[
@@ -808,18 +810,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:45485?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:43653?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:45485=>1]]]]
+           where=>[[span=>at]=>[//localhost:43653=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:45485?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:43653?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:45485=>1]]]]
+           where=>[[span=>at]=>[//localhost:43653=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -856,7 +858,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:45485],
+           authority=>[ws://localhost:43653],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

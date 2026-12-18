@@ -608,7 +608,14 @@ public final class AlgebraTool {
         final List<Law> graph = claimed.stream().filter(GRAPH_LAWS::contains).toList();
         if (!graph.isEmpty())
             reports.add(report(type, null, graph, graph(type, graph, graphSamples)));
-        final List<Law> operational = claimed.stream().filter(law -> Law.poset != law && !GRAPH_LAWS.contains(law)).toList();
+        // THE SUMMANDS ARE THE TYPE'S, NOT AN OPERATION'S (Marko, 2026-12-18): a polynomial's laws are about its expand
+        // and factor, which no operation role names, so they are judged once, by the rules the polynomial theory states
+        final List<Law> summands = TheoryHelper.instance(type, mInstSet.POLYNOMIAL_FORM).isEmpty() ? List.of()
+                : claimed.stream().filter(POLYNOMIAL_LAWS::contains).toList();
+        if (!summands.isEmpty())
+            reports.add(report(type, null, summands, polynomial(type, summands, third)));
+        final List<Law> operational = claimed.stream()
+                .filter(law -> Law.poset != law && !GRAPH_LAWS.contains(law) && !summands.contains(law)).toList();
         final List<Op> ops = opsOf(type);
         if (ops.isEmpty()) {
             final List<Result> results = new ArrayList<>();
@@ -1894,6 +1901,42 @@ public final class AlgebraTool {
     }
 
     private static final List<Law> GRAPH_LAWS = List.of(Law.incidence, Law.binary_incidence, Law.labeled_incidence, Law.boolean_adjacency);
+
+    /**
+     * the laws polynomial_theory states of its expand and factor (Marko, 2026-12-18): a ring with orthogonal summands
+     */
+    private static final List<Law> POLYNOMIAL_LAWS = List.of(Law.injective, Law.orthogonal);
+
+    /**
+     * A POLYNOMIAL'S LAWS, JUDGED BY ITS OWN RULES: each claim runs the motifs the polynomial theory states for it, its
+     * roles bound from the type's instance, over the type's samples (the third among them when one is registered).
+     */
+    private static List<Result> polynomial(final Type type, final List<Law> claims, final Obj third) {
+        if (!Machine.loaded())
+            return claims.stream().map(law -> Result.uncheckable(law, "polynomial", "no machine to evaluate against")).toList();
+        final Rec instance = TheoryHelper.instance(type, mInstSet.POLYNOMIAL_FORM);
+        final Pair<Obj, Obj> pair = probe(type);
+        if (null == pair || Stream.of(pair.get0(), pair.get1()).anyMatch(x -> !isValue(type, x)))
+            return claims.stream().map(law -> Result.uncheckable(law, "polynomial", "no polynomial sample")).toList();
+        final List<Obj> samples = null == third ? List.of(pair.get0(), pair.get1()) : List.of(pair.get0(), pair.get1(), third);
+        final Rec stated = TheoryHelper.rules(instance.tid());
+        final List<Result> results = new ArrayList<>();
+        for (final Law law : claims) {
+            final Obj motifs = stated.atDirect(uri(law.name()));
+            if (!motifs.isLst() || motifs.isNoObj()) {
+                results.add(Result.unchecked(law, "polynomial", "the polynomial declares no " + law + " rule"));
+                continue;
+            }
+            try {
+                final boolean holds = verify(instance, type, samples, MRec.rec(uri(law.name()), motifs), null, false);
+                results.add(new Result(law, "polynomial", holds ? Verdict.holds : Verdict.failed, motifs.toString(), "true",
+                                       bool(holds), bool(true), null));
+            } catch (final RuntimeException e) {
+                results.add(new Result(law, "polynomial", Verdict.failed, law.name(), "true", null, null, message(e)));
+            }
+        }
+        return results;
+    }
 
     private static List<Result> graph(final Type type, final List<Law> claims, final GraphSamples supplied) {
         if (!Machine.loaded())
