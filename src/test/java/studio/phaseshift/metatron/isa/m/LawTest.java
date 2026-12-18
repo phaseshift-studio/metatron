@@ -69,25 +69,20 @@ public class LawTest extends AbstractMetatronTest {
             // a binary operation on the carrier — A × A → A: the laws that read an operand equation
             "anti_distributive      % inst?rng=A&dom=A&args=[A]",
             "complement             % inst?rng=A&dom=A&args=[A]",
-            "cyclic                 % inst?rng=A&dom=A&args=[A]",
             "inverse                % inst?rng=A&dom=A&args=[A]",
             "left_distributive      % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A&args=[S]",
             "modular                % inst?rng=A&dom=A&args=[A]",
-            "nilpotent              % inst?rng=A&dom=A&args=[A]",
             "right_distributive     % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A&args=[S]",
-            "zero_divisor           % inst?rng=A&dom=A&args=[A]",
             // the carrier to itself, the arity stated only by `args` — an ELEMENT law, or a law whose claims
             // span arities: no `args` key at all is the arity-agnostic spelling
             "absorbing              % inst?rng=A&dom=A",
             "idempotent             % inst?rng=A&dom=A",
             "involution             % inst?rng=A&dom=A",
-            "prime                  % inst?rng=A&dom=A",
             "unit                   % inst?rng=A&dom=A",
             // a relation on the carrier — A × A → bool
             "poset                  % inst?rng=bool&dom=A&args=[A]",
             // a fold — A{*} → A: the reducer's distributivity, and the closure it iterates
             "semi_right_distributive% inst?rng=A&dom=A{*}",
-            "kleene                 % inst?rng=A&dom=A{*}",
             // a form law — about an instruction's form, not an operation on a carrier
             "floatable              % inst",
             "blocked                % inst",
@@ -153,8 +148,6 @@ public class LawTest extends AbstractMetatronTest {
         assertEquals("A", Law.semi_right_distributive.wrt().getFirst().rng().toString());
         // the copies ARE the coefficient, so the argument list is empty
         assertEquals(List.<String>of(), argText(Law.semi_right_distributive.wrt().getFirst().args()));
-        assertEquals("A{*}", Law.kleene.wrt().getFirst().dom().toString());
-        assertEquals("A", Law.kleene.wrt().getFirst().rng().toString());
     }
 
     private static List<String> argText(final List<fURI> args) {

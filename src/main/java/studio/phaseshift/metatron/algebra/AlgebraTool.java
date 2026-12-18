@@ -1731,12 +1731,7 @@ public final class AlgebraTool {
                     "an order is the type's, judged over its declared order by analyzeType, not over one instruction";
             case action -> "an action needs a monoid acting on the carrier, which no role declares";
             case causal -> "a prefix property over every truncation length, not a finite operand test";
-            case kleene -> "an unbounded iterate, not a finite operand test";
-            case nilpotent -> "an unbounded iterate to a zero power, not a finite operand test";
             case partial -> "the zeroable lift of a value, not an equation";
-            case prime -> "an element property, not an equation between operands";
-            case zero_divisor -> "an existential over distinct elements";
-            case cyclic -> "an existential over a generated subalgebra";
             default -> "no runnable test for this law";
         };
     }
