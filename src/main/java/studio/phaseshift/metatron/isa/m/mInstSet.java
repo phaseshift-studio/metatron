@@ -36,7 +36,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MDoc;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MPckg;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MTest;
