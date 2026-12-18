@@ -63,6 +63,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
 
 public class LstTest extends AbstractObjTest {
 
@@ -2071,5 +2072,14 @@ public class LstTest extends AbstractObjTest {
         assertTrue(
                 l.at(uri("1")).stream().anyMatch(o -> o.equals(jnt(7))),
                 "at(1) should reach the plain element, got: " + l.at(uri("1")));
+    }
+
+    /**
+     * lst's declared algebra, over three of its words: disjoint words exercise distribution without combining a word
+     * with another copy of itself
+     */
+    @Override
+    protected AlgebraTester algebra() {
+        return new AlgebraTester().register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)), lst(jnt(7), jnt(8), jnt(9)));
     }
 }

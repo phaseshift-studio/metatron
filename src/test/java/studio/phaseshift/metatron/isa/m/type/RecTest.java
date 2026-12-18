@@ -61,6 +61,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
 
 public class RecTest extends AbstractObjTest {
 
@@ -82,7 +83,7 @@ public class RecTest extends AbstractObjTest {
     }
 
     // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks and the
-    // multiplicative rows compare walks, not [=>] with [=>] (mInstSetTest registers rec with this sample too)
+    // multiplicative rows compare walks, not [=>] with [=>] (algebra() registers rec with this sample too)
     private Obj sample() {
         return rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a"));
     }
@@ -508,7 +509,7 @@ public class RecTest extends AbstractObjTest {
      * the first ends at an object the second's key meets, KEEPING the middle, so a walk is a right-nested rel. A range
      * is a value and is never run, code included; only a key acts. A rec range is a walk through each of its keys. The
      * identity arrow {@code [_=>_]} is the unity, term by term, and the empty rec is the zero. The ring laws themselves
-     * are verified by the {@code AlgebraTester} that mInstSetTest registers rec with. Each row: the product % its walks.
+     * are verified by the {@code AlgebraTester} this test registers rec with (algebra()). Each row: the product % its walks.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -2737,5 +2738,58 @@ public class RecTest extends AbstractObjTest {
     }, delimiter = '%', quoteCharacter = '~')
     public void testASubRefinementTakesItsParentsOverload(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * rec's declared algebra, over two of its recs: one of the sample's ends is its own key (1=>a meets a=>1), so its
+     * products with itself hold walks, and the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]
+     */
+    @Override
+    protected AlgebraTester algebra() {
+        return new AlgebraTester().register(REC_TYPE, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a")),
+                                            rec(jnt(1), uri("a"), jnt(2), uri("c")));
+    }
+
+    /**
+     * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of walks, so meet keeps the walks both recs hold at the
+     * lesser mass and join the walks either holds at the greater, whatever layout spells a walk; the empty rec is the
+     * bottom. The last rows are one step of the simple-walk recurrence: the 3-walks whose prefix and suffix are both
+     * simple are the meet of the left and right products, so a walk that repeats a vertex inside (a=>b=>c=>b,
+     * c=>b=>c=>a) is gone and only the closed ones, head = tail, are left to drop.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[a=>{{2}b,c}].meet([a=>{b,d}])                                           % [a=>b]",
+            "[a=>{{2}b,c}].join([a=>{b,d}])                                           % [a=>{{2}b,c,d}]",
+            "[a=>{2}b].meet([a=>{3}b])                                                % [a=>{2}b]",
+            "[a=>{2}b].join([a=>{3}b])                                                % [a=>{3}b]",
+            "[a=>1].meet([a=>5])                                                      % [=>]",
+            "[a=>1].join([a=>1])                                                      % [a=>1]",
+            "[a=>1].plus([a=>1])                                                      % [a=>{2}1]",
+            "[a=>b].meet([=>])                                                        % [=>]",
+            "[a=>b].join([=>])                                                        % [a=>b]",
+            "[a=>[b=>c]].meet([a=>(b=>c)])                                            % [a=>[b=>c]]",
+            "[a=>(b=>c)].meet([a=>(b=>d)])                                            % [=>]",
+            "[a/b=>c,a/d=>e].meet([a/b=>c])                                           % [a/b=>c]",
+            "[a=>{2}b].meet([a=>{2}b].join([a=>c]))                                   % [a=>{2}b]",
+            "[a=>{2}b].join([a=>{2}b].meet([a=>c]))                                   % [a=>{2}b]",
+            "[a=>[b=>c]].meet([a=>[b=>c]])                                            % [a=>[b=>c]]",
+            "[a=>[b=>c]].join([=>])                                                   % [a=>[b=>c]]",
+            "[=>].join([a=>[b=>c]])                                                   % [a=>[b=>c]]",
+            "[a=>[b=>c],d=>e].meet([a=>[b=>c]])                                       % [a=>[b=>c]]",
+            "[a=>[b=>c],d=>e].meet([a=>[b=>c],f=>g])                                  % [a=>(b=>c)]",
+            "{2}[a=>b].meet({2}[a=>b])                                                % {2}[a=>b]",
+            "[a=>b].join({2}[a=>b])                                                   % [a=>{2}b]",
+            "{2}[a=>b].meet([a=>{3}b,c=>d])                                           % {2}[a=>b]",
+            "{3}[a=>b,c=>d].meet([a=>{2}b,c=>{5}d])                                   % {3}[a=>b,c=>d]",
+            "[a=>{1,5}b].meet([a=>{2,3}b])                                            % [a=>{1,3}b]",
+            "[a=>{1,5}b].join([a=>{2,3}b])                                            % [a=>{2,5}b]",
+            "[a=>b,c=>d].meet({[a=>b],[c=>e]})                                        % [a=>b]",
+            "[a=>(b=>c),b=>c].meet([b=>c,a=>(b=>c)])                                  % [a=>(b=>c),b=>c]",
+            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b]).meet([a=>b,b=>c,c=>a,c=>b].mult([a=>(b=>c),b=>(c=>a),c=>(a=>b)])) % [a=>(b=>(c=>a)),b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
+            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b])                                                                 % [a=>(b=>(c=>{a,b})),b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testTheLatticeOfWalks(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
     }
 }

@@ -28,6 +28,8 @@ import studio.phaseshift.metatron.isa.AbstractObjTest;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
+import static studio.phaseshift.metatron.isa.m.mTypes.STR_TYPE;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -282,4 +284,11 @@ public class StrTest extends AbstractObjTest {
         assertEquals(expected, Str.Helper.cleanString(str(code), strip));
     }
 
+    /**
+     * str's declared algebra, over two of its strs
+     */
+    @Override
+    protected AlgebraTester algebra() {
+        return new AlgebraTester().register(STR_TYPE, str("abc"), str("xyz"));
+    }
 }

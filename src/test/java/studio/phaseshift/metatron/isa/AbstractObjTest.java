@@ -18,7 +18,10 @@
 
 package studio.phaseshift.metatron.isa;
 
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -33,6 +36,26 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public abstract class AbstractObjTest extends AbstractMetatronTest {
+
+    /**
+     * THE TYPE'S DECLARED ALGEBRA, registered by its own test (Marko, 2026-12-18: "have AbstractObjTest call
+     * AlgebraTester on its subclass's mtron type"): the type with two or three of its elements, and the gaps its claims
+     * wait on. A test of an obj that declares no algebra answers null.
+     */
+    protected AlgebraTester algebra() {
+        return null;
+    }
+
+    /**
+     * A TYPE HOLDS THE ALGEBRA IT DECLARES (Marko, 2026-12-02): registered with its elements ({@link #algebra()}), the
+     * tester holds it to its ?decq and runs the templates about it.
+     */
+    @Test
+    public void testTheTypeHoldsItsDeclaredAlgebra() {
+        final AlgebraTester algebra = this.algebra();
+        Assumptions.assumeTrue(null != algebra, "the obj declares no algebra");
+        algebra.verify();
+    }
 
     public void testTake(final String current, final String remove, final String retrieved, final String remaining) {
         final Obj currentF = mParser.m_obj().parse(current).get();

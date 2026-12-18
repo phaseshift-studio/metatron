@@ -1360,7 +1360,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         } finally {
             AlgebraTool.registerSample(
                     INT_TID, jnt(23),
-                    null); // int's real sample (as mInstSetTest registers it), restored for any test order
+                    null); // int's real sample (as IntTest registers it), restored for any test order
         }
         assertTrue(degenerate.ok(), "a degenerate probe is uncheckable, not a failure, got " + degenerate.toRec());
         assertTrue(
@@ -1481,7 +1481,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * over two sorts: the carrier's two elements, and the two masks AlgebraTool holds for an action of lst on uri (Marko,
      * 2026-12-11). {@code [e,{plus(f),?(b),<>}]} replaces and then sums code, a match and a deletion;
      * {@code [g,{*}_]} replaces and keeps the rest with a run. Every law of the theory holds over them, on {@code /a/b}
-     * and on the route form mInstSetTest registers too, {@code //0//1/a/b}, whose hops ride along. No side of a law is
+     * and on the route form UriTest registers too, {@code //0//1/a/b}, whose hops ride along. No side of a law is
      * a fail, nor the zero but absorbing's, as either would hold of itself. {@code (x·s)·t = x·(st)} composes the masks
      * slot by slot to {@code [g,{plus(f),?(b),<>}]}, and both of its sides are the row's terms summed. The negative
      * controls: the sum is no action and absorbs nothing, and neither claim fails on it, as the select declares both and
@@ -1584,7 +1584,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * URI'S SHUFFLE IS A SECOND RING OVER ITS SUM (Marko, 2026-12-11): shuffle_ring and shuffle_commutative_monoid declare
      * it beside mult's ring, and each of its laws is judged in its own block, its distributivity over the sum its
      * shuffle_ring names. It associates, has the path ring's one, distributes on both sides and commutes, against the
-     * rooted /c/d: on /a/b, on the route form mInstSetTest registers, whose data interleaves at the route, on the
+     * rooted /c/d: on /a/b, on the route form UriTest registers, whose data interleaves at the route, on the
      * relative a/b, whose place is bare and takes the root, and on a variable under a machine, ::m:::a/b, which the root
      * makes rooted data. No side of its laws is a fail or the zero, either of which would hold of itself.
      */

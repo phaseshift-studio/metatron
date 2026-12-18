@@ -62,6 +62,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -2024,5 +2026,21 @@ public class RelTest extends AbstractObjTest {
         checkEquality(LOG, noobj(), walk.atDirect(uri("a/z/c")), true);
         checkEquality(LOG, noobj(), walk.at(uri(f("?hop=0"))), true);
         checkEquality(LOG, noobj(), walk.atDirect(uri(f("?hop=0"))), true);
+    }
+
+    /**
+     * rel's declared algebra, over two of its arrows. rel's ring is declared ahead of its sum (mTypes, 2026-12-01), so
+     * the claims its sum breaks (monoidic and right_distributive) and the templates that meet a zero or a negation on the
+     * left of a sum, or ask the one of a zero or of a product, wait on that gap; its other claims are judged (2026-12-09).
+     * PLUS takes a zero the expression states (plus?rel<=rel{?}, 2026-12-04), but the templates' zero is computed from a
+     * read, *a.zero(): an empty stream at run time, so no plus is applied to it and the sum is noobj
+     */
+    @Override
+    protected AlgebraTester algebra() {
+        return new AlgebraTester().register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
+                                            "the ring is declared ahead of its sum: a zero computed at run time is an empty stream no plus is applied to, "
+                                                    + "and PLUS takes one rel on the left, its point weighting a computed argument",
+                                            "\\?decq monoidic", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
+                                            "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)");
     }
 }

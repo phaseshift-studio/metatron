@@ -21,17 +21,23 @@ package studio.phaseshift.metatron.isa.m.type;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
+import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mFluent;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mTypes.CODE_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.id_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
@@ -41,7 +47,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class CodeTest extends AbstractMetatronTest {
+public class CodeTest extends AbstractObjTest {
 
     @Training.SkipTraining(reason = "the second column states whether the code fully RESOLVES (a static-analysis result), not what the code evaluates to; e.g. 1.plus(2) is asserted resolved=true while it evaluates to 3")
     @ParameterizedTest
@@ -356,5 +362,56 @@ public class CodeTest extends AbstractMetatronTest {
         final mFluent fluent = id_();
         fluent.addInst(code.inst(1));
         assertEquals(code.inst(1).tid().rng(), fluent.tid().rng(), "an appended tail gives the rng");
+    }
+
+    /**
+     * code's declared algebra, over two of its codes. A code is an operation, and the tool probes with values alone, so
+     * its claims and templates all wait on that gap, and its registration holds its roles to the instructions they name,
+     * the check that caught code's lost neg, end and id
+     */
+    @Override
+    protected AlgebraTester algebra() {
+        return new AlgebraTester().register(CODE_TYPE, code(ObjmtronSerializer.<Call>parse("plus(1)")), code(ObjmtronSerializer.<Call>parse("mult(2)")),
+                                            "a code is an operation, and the tool probes with values alone (the probe is not a value of the carrier), "
+                                                    + "so no ring or group claim can be judged; and *a answers the code, but a step after it answers noobj "
+                                                    + "(*a.id{1}() and *a.*a are noobj), so no template compares two codes",
+                                            "\\?decq", "\\*a");
+    }
+
+    /**
+     * THE BRANCH'S OWN LAW — the additive operation: monoidic (associative, {@code noobj} its identity) and pure;
+     * NOT commutative. Commutativity is a property of a FOLD's combiner (the shard's cut), never of the branch: its
+     * keys route by place, its lanes merge in order, and its lanes may have effects. The lanes' laws do not promote
+     * the branch's.
+     */
+    @Test
+    public void testTheBranchDeclaresMonoidicAndPureAndNotCommutative() {
+        final Inst branch = Machine.current().instset().insts().stream()
+                .filter(inst -> BRANCH_INST_TID.equals(inst.tid().basePath()))
+                .findFirst().orElseThrow(() -> new AssertionError("the branch is not in the machine's instset"));
+        assertTrue(Law.Helper.declares(branch.tid(), Law.monoidic), "the branch is the additive monoid: " + branch);
+        assertTrue(Law.Helper.declares(branch.tid(), Law.pure), "the branch act is pure: " + branch);
+        assertFalse(Law.Helper.declares(branch.tid(), Law.commutative),
+                    "a branch routes and deals in order; its lanes' laws do not make it commutative: " + branch);
+    }
+
+    /**
+     * A LAW WRITTEN ON THE INSTRUCTION IS ITS CLAIM (Marko, 2026-12-03): inst?law=[involution](…){…} declares the laws its
+     * code cannot state. Purity it can: an instruction made of instructions is pure when they all are, deduced and never
+     * declared, so a body that writes is not pure whatever it claims (and a body that reads *x is not either: from() is
+     * read where it runs). A java instruction's claims are its ?decq's, so a
+     * law query on one claims nothing, and a name that is no law is refused.
+     */
+    @Test
+    public void testALawWrittenOnTheInstructionIsItsClaim() {
+        final Inst writes = ObjmtronSerializer.parse("inst?law=[pure,involution](x=>int::T){ *x.to(/sys/tmp/law) }").asCode().insts().getFirst();
+        final Inst computes = ObjmtronSerializer.parse("inst?law=[involution](){ plus(1).mult(2) }").asCode().insts().getFirst();
+        final Inst java = ObjmtronSerializer.parse("to?law=[pure](/sys/tmp/law)").asCode().insts().getFirst();
+        checkEquality(LOG, bool(false), bool(writes.isPure()), true);
+        checkEquality(LOG, bool(true), bool(computes.isPure()), true);
+        checkEquality(LOG, bool(true), bool(Law.Helper.declares(writes.tid(), Law.involution)), true);
+        checkEquality(LOG, bool(false), bool(Law.Helper.declares(writes.tid(), Law.idempotent)), true);
+        checkEquality(LOG, bool(false), bool(java.isPure()), true);
+        assertThrows(RuntimeException.class, () -> Law.Helper.lawsOf(ObjmtronSerializer.parse("inst?law=[pur](){ _ }").asCode().insts().getFirst().tid()));
     }
 }

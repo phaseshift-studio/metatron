@@ -23,6 +23,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
+import static studio.phaseshift.metatron.isa.m.mTypes.INT_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 public class IntTest extends AbstractObjTest {
 
@@ -224,5 +227,13 @@ public class IntTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testSum(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * int's declared algebra, over two of its ints
+     */
+    @Override
+    protected AlgebraTester algebra() {
+        return new AlgebraTester().register(INT_TYPE, jnt(23), jnt(12));
     }
 }

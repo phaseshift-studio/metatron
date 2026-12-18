@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -22,6 +22,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
+import static studio.phaseshift.metatron.isa.m.mTypes.BOOL_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -87,4 +90,24 @@ public class BoolTest extends AbstractObjTest {
    AbstractMetatronTest.checkCodeParseApply(LOG,code,expected);
     }
 
+    /**
+     * bool's declared algebra, over both of its values
+     */
+    @Override
+    protected AlgebraTester algebra() {
+        return new AlgebraTester().register(BOOL_TYPE, bool(true), bool(false));
+    }
+
+    /**
+     * bool's lattice is its and/or: meet is and, join is or
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "true.meet(false)                                                         % false",
+            "true.join(false)                                                         % true",
+            "false.join(false)                                                        % false",
+    }, delimiter = '%')
+    public void testItsLatticeIsItsAndAndOr(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
 }

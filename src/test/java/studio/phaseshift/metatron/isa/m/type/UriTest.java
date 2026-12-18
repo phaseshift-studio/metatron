@@ -50,6 +50,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -1753,5 +1754,15 @@ public class UriTest extends AbstractObjTest {
     }, delimiter = '%')
     void testBasicAlgebra(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * uri's declared algebra, over two of its words, registered twice: its route form too
+     */
+    @Override
+    protected AlgebraTester algebra() {
+        return new AlgebraTester()
+                .register(URI_TYPE, idem(f("/a/b")), idem(f("/c/d")))
+                .register(URI_TYPE, idem(f("//0//1/a/b")), idem(f("/c/d")));
     }
 }

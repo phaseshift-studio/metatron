@@ -29,8 +29,6 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.TestReport;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.algebra.AlgebraTester;
-import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.q.DocQTest;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
@@ -42,28 +40,20 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.Tuple;
 
-import java.nio.ByteBuffer;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.MONAD_OUT;
 import static studio.phaseshift.metatron.Tokens.PER_INST;
-import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mTypes.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
-import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 
 @TestReport
 public class mInstSetTest extends AbstractInstSetTest {
@@ -214,91 +204,6 @@ public class mInstSetTest extends AbstractInstSetTest {
     }, delimiter = '%', quoteCharacter = '~')
     public void testADeclaredOrderComparesAndSorts(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-    /**
-     * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of walks, so meet keeps the walks both recs hold at the
-     * lesser mass and join the walks either holds at the greater, whatever layout spells a walk; the empty rec is the
-     * bottom. bool's lattice is its and/or. The last rows are one step of the simple-walk recurrence: the 3-walks whose
-     * prefix and suffix are both simple are the meet of the left and right products, so a walk that repeats a vertex
-     * inside (a=>b=>c=>b, c=>b=>c=>a) is gone and only the closed ones, head = tail, are left to drop.
-     */
-    @ParameterizedTest
-    @CsvSource(value = {
-            "true.meet(false)                                                         % false",
-            "true.join(false)                                                         % true",
-            "false.join(false)                                                        % false",
-            "[a=>{{2}b,c}].meet([a=>{b,d}])                                           % [a=>b]",
-            "[a=>{{2}b,c}].join([a=>{b,d}])                                           % [a=>{{2}b,c,d}]",
-            "[a=>{2}b].meet([a=>{3}b])                                                % [a=>{2}b]",
-            "[a=>{2}b].join([a=>{3}b])                                                % [a=>{3}b]",
-            "[a=>1].meet([a=>5])                                                      % [=>]",
-            "[a=>1].join([a=>1])                                                      % [a=>1]",
-            "[a=>1].plus([a=>1])                                                      % [a=>{2}1]",
-            "[a=>b].meet([=>])                                                        % [=>]",
-            "[a=>b].join([=>])                                                        % [a=>b]",
-            "[a=>[b=>c]].meet([a=>(b=>c)])                                            % [a=>[b=>c]]",
-            "[a=>(b=>c)].meet([a=>(b=>d)])                                            % [=>]",
-            "[a/b=>c,a/d=>e].meet([a/b=>c])                                           % [a/b=>c]",
-            "[a=>{2}b].meet([a=>{2}b].join([a=>c]))                                   % [a=>{2}b]",
-            "[a=>{2}b].join([a=>{2}b].meet([a=>c]))                                   % [a=>{2}b]",
-            "[a=>[b=>c]].meet([a=>[b=>c]])                                            % [a=>[b=>c]]",
-            "[a=>[b=>c]].join([=>])                                                   % [a=>[b=>c]]",
-            "[=>].join([a=>[b=>c]])                                                   % [a=>[b=>c]]",
-            "[a=>[b=>c],d=>e].meet([a=>[b=>c]])                                       % [a=>[b=>c]]",
-            "[a=>[b=>c],d=>e].meet([a=>[b=>c],f=>g])                                  % [a=>(b=>c)]",
-            "{2}[a=>b].meet({2}[a=>b])                                                % {2}[a=>b]",
-            "[a=>b].join({2}[a=>b])                                                   % [a=>{2}b]",
-            "{2}[a=>b].meet([a=>{3}b,c=>d])                                           % {2}[a=>b]",
-            "{3}[a=>b,c=>d].meet([a=>{2}b,c=>{5}d])                                   % {3}[a=>b,c=>d]",
-            "[a=>{1,5}b].meet([a=>{2,3}b])                                            % [a=>{1,3}b]",
-            "[a=>{1,5}b].join([a=>{2,3}b])                                            % [a=>{2,5}b]",
-            "[a=>b,c=>d].meet({[a=>b],[c=>e]})                                        % [a=>b]",
-            "[a=>(b=>c),b=>c].meet([b=>c,a=>(b=>c)])                                  % [a=>(b=>c),b=>c]",
-            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b]).meet([a=>b,b=>c,c=>a,c=>b].mult([a=>(b=>c),b=>(c=>a),c=>(a=>b)])) % [a=>(b=>(c=>a)),b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
-            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b])                                                                 % [a=>(b=>(c=>{a,b})),b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
-    }, delimiter = '%', quoteCharacter = '~')
-    public void testTheLatticeOfWalks(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-    /**
-     * /m's TYPES HOLD THE ALGEBRAS THEY DECLARE (Marko, 2026-12-02): each is registered with two of its elements, and
-     * the tester holds it to its ?decq and runs the templates about it. uri is registered twice, its route form too.
-     * rel's ring is declared ahead of its sum (mTypes, 2026-12-01), so the claims its sum breaks (monoidic and
-     * right_distributive) and the templates that meet a zero or a negation on the left of a sum, or ask the one of a
-     * zero or of a product, wait on that gap (the rows RelTest skipped when it inherited them); its other claims are
-     * judged (2026-12-09). PLUS takes a zero the expression states (plus?rel<=rel{?}, 2026-12-04), but the templates'
-     * zero is computed from a read, *a.zero(): an empty stream at run time, so no plus is applied to it and the sum is
-     * noobj. code's claims and templates all wait on its gap, so its registration holds its roles to the instructions
-     * they name, the check that caught code's lost neg, end and id.
-     */
-    @Test
-    public void testTheTypesHoldTheirDeclaredAlgebras() {
-        new AlgebraTester()
-                .register(INT_TYPE, jnt(23), jnt(12))
-                .register(REAL_TYPE, real(23.5), real(12.5))
-                .register(BOOL_TYPE, bool(true), bool(false))
-                .register(STR_TYPE, str("abc"), str("xyz"))
-                .register(BYTES_TYPE, bytes(ByteBuffer.wrap(new byte[]{1, 2, 3})), bytes(ByteBuffer.wrap(new byte[]{4, 5, 6})))
-                .register(URI_TYPE, UriTest.idem(f("/a/b")), UriTest.idem(f("/c/d")))
-                .register(URI_TYPE, UriTest.idem(f("//0//1/a/b")), UriTest.idem(f("/c/d")))
-                .register(CODE_TYPE, code(ObjmtronSerializer.<Call>parse("plus(1)")), code(ObjmtronSerializer.<Call>parse("mult(2)")),
-                          "a code is an operation, and the tool probes with values alone (the probe is not a value of the carrier), "
-                                  + "so no ring or group claim can be judged; and *a answers the code, but a step after it answers noobj "
-                                  + "(*a.id{1}() and *a.*a are noobj), so no template compares two codes",
-                          "\\?decq", "\\*a")
-                // Disjoint words exercise distribution without combining a word with another copy of itself.
-                .register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)), lst(jnt(7), jnt(8), jnt(9)))
-                // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks, and
-                // the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]
-                .register(REC_TYPE, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a")), rec(jnt(1), uri("a"), jnt(2), uri("c")))
-                .register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
-                          "the ring is declared ahead of its sum: a zero computed at run time is an empty stream no plus is applied to, "
-                                  + "and PLUS takes one rel on the left, its point weighting a computed argument",
-                          "\\?decq monoidic", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
-                          "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
-                .verify();
     }
 
 
@@ -749,23 +654,6 @@ public class mInstSetTest extends AbstractInstSetTest {
     }, delimiter = '%')
     public void testBranchGrain(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-    /**
-     * THE BRANCH'S OWN LAW — the additive operation: monoidic (associative, {@code noobj} its identity) and pure;
-     * NOT commutative. Commutativity is a property of a FOLD's combiner (the shard's cut), never of the branch: its
-     * keys route by place, its lanes merge in order, and its lanes may have effects. The lanes' laws do not promote
-     * the branch's.
-     */
-    @Test
-    public void testTheBranchDeclaresMonoidicAndPureAndNotCommutative() {
-        final Inst branch = Machine.current().instset().insts().stream()
-                .filter(inst -> mInstSet.BRANCH_INST_TID.equals(inst.tid().basePath()))
-                .findFirst().orElseThrow(() -> new AssertionError("the branch is not in the machine's instset"));
-        assertTrue(Law.Helper.declares(branch.tid(), Law.monoidic), "the branch is the additive monoid: " + branch);
-        assertTrue(Law.Helper.declares(branch.tid(), Law.pure), "the branch act is pure: " + branch);
-        assertFalse(Law.Helper.declares(branch.tid(), Law.commutative),
-                    "a branch routes and deals in order; its lanes' laws do not make it commutative: " + branch);
     }
 
     /**
@@ -1355,26 +1243,6 @@ public class mInstSetTest extends AbstractInstSetTest {
     }, delimiter = '%')
     public void testSignatureContract(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-    /**
-     * A LAW WRITTEN ON THE INSTRUCTION IS ITS CLAIM (Marko, 2026-12-03): inst?law=[involution](…){…} declares the laws its
-     * code cannot state. Purity it can: an instruction made of instructions is pure when they all are, deduced and never
-     * declared, so a body that writes is not pure whatever it claims (and a body that reads *x is not either: from() is
-     * read where it runs). A java instruction's claims are its ?decq's, so a
-     * law query on one claims nothing, and a name that is no law is refused.
-     */
-    @Test
-    public void testALawWrittenOnTheInstructionIsItsClaim() {
-        final Inst writes = ObjmtronSerializer.parse("inst?law=[pure,involution](x=>int::T){ *x.to(/sys/tmp/law) }").asCode().insts().getFirst();
-        final Inst computes = ObjmtronSerializer.parse("inst?law=[involution](){ plus(1).mult(2) }").asCode().insts().getFirst();
-        final Inst java = ObjmtronSerializer.parse("to?law=[pure](/sys/tmp/law)").asCode().insts().getFirst();
-        AbstractMetatronTest.checkEquality(LOG, bool(false), bool(writes.isPure()), true);
-        AbstractMetatronTest.checkEquality(LOG, bool(true), bool(computes.isPure()), true);
-        AbstractMetatronTest.checkEquality(LOG, bool(true), bool(Law.Helper.declares(writes.tid(), Law.involution)), true);
-        AbstractMetatronTest.checkEquality(LOG, bool(false), bool(Law.Helper.declares(writes.tid(), Law.idempotent)), true);
-        AbstractMetatronTest.checkEquality(LOG, bool(false), bool(java.isPure()), true);
-        assertThrows(RuntimeException.class, () -> Law.Helper.lawsOf(ObjmtronSerializer.parse("inst?law=[pur](){ _ }").asCode().insts().getFirst().tid()));
     }
 
 

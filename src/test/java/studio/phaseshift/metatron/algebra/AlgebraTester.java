@@ -49,9 +49,10 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 /**
- * THE ALGEBRA TESTER (Marko, 2026-12-02) — what a type's own declaration says about it, tested. An instruction set's
- * test registers the types it declares, each with two of its elements ({@link #register}), and {@link #verify}s them:
- * no type needs a test class of its own, a refinement included ({@code nat}, {@code datetime}).
+ * THE ALGEBRA TESTER (Marko, 2026-12-02) — what a type's own declaration says about it, tested. A type's own test
+ * registers it (AbstractObjTest#algebra, Marko 2026-12-18: UriTest registers uri::T), with two or three of its elements
+ * ({@link #register}), and {@link #verify}s it; an instruction set's test registers the types it declares that have no
+ * test class of their own, a refinement included ({@code nat}, {@code datetime}).
  *
  * <p>THE DECLARATION IS THE TRUTH. A type models a set of theory instances ({@code ?decq}: {@code ring => {add, mul,
  * zero, one}, …}); each instance names its theory (the instance rec's tid), each theory states its LAW BATTERY in its

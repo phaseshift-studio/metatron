@@ -23,6 +23,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
+import static studio.phaseshift.metatron.isa.m.mTypes.REAL_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -186,5 +189,13 @@ public class RealTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testProd(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * real's declared algebra, over two of its reals
+     */
+    @Override
+    protected AlgebraTester algebra() {
+        return new AlgebraTester().register(REAL_TYPE, real(23.5), real(12.5));
     }
 }
