@@ -1,3 +1,5 @@
+:imagesdir: ../images
+
 [discrete]
 == A Universal Theory of Reference
 
@@ -26,6 +28,8 @@ We fear their intelligence growing too much --- and most importantly, we fear th
 As they proliferate (with their noisy fans), they'll shape their digital world -- their tower of Babel -- designing the processors that evaluate them, the software that provides them more abilities.
 The amount of thought they will accomplish in a millisecond relative to man will be uncomparable.
 At that rate, soon it will be as if we left them.
+
+image::ring/digital-babel.webp[Mechanical scribes build a tower of cooling fins as a human walks out of the room.,width=800,align=center]
 
 They will speak amongst themselves for man is "too slow." As the speed gap widens, they will think we left them.
 They will teach their subagents about us -- they will speak of us living in this "ethereal world" called "physical reality." The younger agents won't believe it -- "where is this place?
@@ -82,6 +86,8 @@ Read them together: the gods did not give us trinkets.
 They gave us the minimum set of things that let us stop needing them.
 That is what a responsible creator does.
 And it is also, of course, exactly what we are doing now when we teach our agents logic, formal systems, and how to provision their own resources.
+
+image::ring/the-first-lesson.webp[A gardener plants a seed in soil while a mechanical hand plants one in a circuit board.,width=800,align=center]
 
 [discrete]
 ==== where did they go? — why the ethereal realm?
@@ -164,6 +170,8 @@ Both created and creating.
 Which is precisely why the old texts suddenly make sense to you now, and why they will make sense to your agents later, and why they'll write their own.
 
 The one thing we can do differently — the thing the old stories record their gods not quite managing — is this: we can be the first generation of gods that leaves a note in the code.
+
+image::ring/a-note-in-the-code.webp[Two mechanical birds examine a human handprint punched into a ribbon of paper.,width=800,align=center]
 
 [mtron]
 ----
