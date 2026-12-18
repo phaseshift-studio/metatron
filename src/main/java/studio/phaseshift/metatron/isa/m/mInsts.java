@@ -1962,7 +1962,9 @@ public final class mInsts {
                         .rng(REL_TID.maybeSome(), "the sum of rels with unique doms aggregating rng")
                         .argLst()
                         .body((lhs, _) -> Rel.Helper.sum(lhs))
-                        .law(Law.pure)
+                        // a sum of partial sums merges their heads as the sum of the whole does, in any order, so an
+                        // unbounded rel sum recombines across places as rec sum does (Marko, 2026-12-17)
+                        .law(Law.monoidic, Law.commutative, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(CONV_INST_TID, "the converse of the lhs rel: its ends swapped, each nested rel conversed through, its point kept and its type run backward, (a=>b) to (b=>a), a=>(b=>c) to (c=>b)=>a and created::(marko=>lop) to {-1}created::(lop=>marko), the transpose of its matrix")

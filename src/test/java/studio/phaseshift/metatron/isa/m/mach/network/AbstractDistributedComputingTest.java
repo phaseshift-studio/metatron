@@ -730,6 +730,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{[a=>2],[a=>4],[b=>4],[c=>5]}.sum?<=rec{1,2}()    % branch(start().sum(),start().sum())                                  % {[b=>4],[a=>{2,4}],[c=>5]}",
             "{(a=>2),(a=>4),(b=>4),(c=>5)}.sum?<=rel{1,2}()    % branch(start().sum(),start().sum())                                  % {a=>{2,4},b=>4,c=>5}",
             "{[a=>2],[a=>4],[b=>4],[c=>5]}.sum()               % branch(start().sum(),start().sum()).sum()                            % [a=>{2,4},b=>4,c=>5]",
+            // an unbounded rel sum recombines as rec sum does: each lane sums its share, and home sums the lanes' heads
+            "{(a=>2),(a=>4),(b=>4),(c=>5)}.sum()               % branch(start().sum(),start().sum()).sum()                            % {a=>{2,4},b=>4,c=>5}",
     }, delimiter = '%')
     void test_W_a_paged_fold_floats(final String code, final String expectedRewriteForm, final String expectedResult) {
         named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));

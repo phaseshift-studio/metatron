@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -44,8 +45,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.rshift_;
@@ -53,14 +57,17 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 
-/** Four WebSocket peers. Set metatron.graph.edges to 10000 for the scale run or 108818 for the full fixture. */
+/**
+ * Four WebSocket peers over an edge list, output_1k.mtron (a bag of a thousand int arrows; output.mtron holds the full
+ * fixture, 108818). Set metatron.graph.edges to read fewer of its arrows.
+ */
 public class DistributedRelationLayoutTest extends AbstractMetatronTest {
     private static final int PEERS = 4;
     private static final int PAGE_SIZE = Integer.getInteger("metatron.graph.pageSize", 1024);
     private static final int EDGE_LIMIT = Integer.getInteger("metatron.graph.edges", 2048);
     private static final int PEER_TIMEOUT_MS = 180_000;
     private int previousTimeout;
-    private static final Path INPUT = Path.of("src/test/resources/bio-HS-CX.mtron");
+    private static final Path INPUT = Path.of("src/test/resources/output_1k.mtron");
     @TempDir
     static Path directory;
     private static int pages;
@@ -70,7 +77,7 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
     static void connect() throws IOException {
         if (EDGE_LIMIT <= 0 || PAGE_SIZE <= 0) throw new IllegalArgumentException("graph edge limit and page size must be positive");
         // Each reader gets disjoint input rows. The split is independent of both endpoints and every layout.
-        try (var source = Files.lines(INPUT)) {
+        try (var source = rows(INPUT)) {
             final var rows = source.limit(EDGE_LIMIT).iterator();
             while (rows.hasNext()) {
                 final List<String> page = new ArrayList<>();
@@ -92,6 +99,14 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
         // Preserve the literal arrows and their order. Braces and commas delimit a native mtron stream.
         Files.writeString(directory.resolve(side + pages + ".mtron"),
                 rows.isEmpty() ? "{,}" : "{(" + String.join("),(", rows) + ")}");
+    }
+
+    /**
+     * the arrows of an edge list, a bag of int arrows written on one line ({0=>1,0=>2,…}), one row an arrow
+     */
+    private static Stream<String> rows(final Path file) throws IOException {
+        final String bag = Files.readString(file).strip();
+        return Arrays.stream(bag.substring(1, bag.length() - 1).split(",")).map(String::strip).filter(row -> !row.isEmpty());
     }
 
     @BeforeEach
@@ -145,8 +160,8 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
     @Timeout(value = 2, unit = TimeUnit.HOURS)
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "dom().mod(4) % 1 % 0 % 0 % 1 % 515 % 4",
-            "rng().mod(4) % 0 % 1 % 0 % 4 % 515 % 1"
+            "dom().mod(4) % 1 % 0 % 0 % 1 % 25 % 3",
+            "rng().mod(4) % 0 % 1 % 0 % 4 % 25 % 1"
     })
     void testLayouts(final String layout, final int domWeight, final int rngWeight,
                      final long dom, final int domOwners, final long rng, final int rngOwners) throws IOException {
@@ -237,11 +252,74 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
         return neighbors;
     }
 
+    /**
+     * AN EDGE LIST LOADED INTO A ROUTED SET (Marko, 2026-12-17): every place mounts the set, home mounts it routed by
+     * hash(<//{0,1,2,3}/data/g>), and home reads the file as a stream (a .mtron bag, LazyObjs). A fold of it is written at
+     * the set's branch, split by its keys and written one group a place: sum() writes the whole set once. Each source's
+     * arrows must stand at the one place the hash names for it, all of them, and the time each load takes is reported
+     * (GRAPH_LOAD). Each row: the file % the fold.
+     */
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "output_100.mtron % sum()",
+            "output_1k.mtron  % sum()",
+    })
+    void testAnEdgeListLoadsIntoARoutedSet(final String file, final String fold) throws IOException {
+        final Map<Long, Set<Long>> expected = new HashMap<>();
+        try (var arrows = rows(Path.of("src/test/resources", file))) {
+            arrows.map(Edge::parse).forEach(edge -> expected.computeIfAbsent(edge.dom(), source -> new HashSet<>()).add(edge.rng()));
+        }
+        final long edges = expected.values().stream().mapToLong(Set::size).sum();
+        for (final var peer : peers.nodes()) peer.script("memspace::[pattern=>/data/#]@::mem/space/data");
+        Machine.evaluate("memspace::[pattern=>/data/#,route=>[/data/g=>hash(<//{0,1,2,3}/data/g>)]]@::mem/space/data");
+        Machine.evaluate("fsspace::[pattern=>res:#,route=>[res:=><" + Path.of("src/test/resources").toAbsolutePath() + ">]]@::mem/space/res");
+        try {
+            final long start = System.nanoTime();
+            final Obj written = Machine.evaluate("*<res:" + file + ">." + fold + ".to(/data/g/).count()");
+            final long millis = (System.nanoTime() - start) / 1_000_000;
+            assertFalse(written.isFail(), written::toString);
+            // each place's part, by source: a source stands at one place, the one the hash names
+            final Map<Long, Set<Long>> stored = new HashMap<>();
+            final Map<Long, Integer> placed = new HashMap<>();
+            final List<String> misplaced = new ArrayList<>();
+            for (int i = 0; i < PEERS; i++) {
+                final Obj part = peers.node(i + 1).from(f("/data/g"));
+                final Stream<Obj> arrows = part.isRec() ? part.asRec().elements().map(Obj.class::cast) : part.stream();
+                final int place = i;
+                arrows.forEach(arrow -> {
+                    final long source = Long.parseLong(arrow.asRel().first().uriValue().name());
+                    final Integer before = placed.put(source, place);
+                    if (null != before && before != place) misplaced.add(source + " at //" + before + " and //" + place);
+                    arrow.asRel().second().stream().forEach(target -> stored.computeIfAbsent(source, key -> new HashSet<>()).add(target.intValue()));
+                });
+            }
+            for (final long source : expected.keySet()) {
+                final String hashed = Machine.evaluate("</data/g/" + source + ">.hash(<//{0,1,2,3}/data/g>)").uriValue().origin().toString();
+                if (!hashed.equals("//" + placed.get(source))) misplaced.add(source + " at //" + placed.get(source) + ", hashed to " + hashed);
+            }
+            final long kept = stored.values().stream().mapToLong(Set::size).sum();
+            final List<String> lost = expected.entrySet().stream()
+                    .filter(source -> !source.getValue().equals(stored.getOrDefault(source.getKey(), Set.of())))
+                    .map(source -> source.getKey() + ": " + stored.getOrDefault(source.getKey(), Set.of()).size() + " of " + source.getValue().size())
+                    .toList();
+            System.out.printf("GRAPH_LOAD file=%s fold=%s edges=%d sources=%d kept=%d millis=%d edges/s=%d%n",
+                    file, fold, edges, expected.size(), kept, millis, 0 == millis ? edges : edges * 1000 / millis);
+            assertTrue(misplaced.isEmpty(), () -> file + " " + fold + ": misplaced sources " + misplaced);
+            assertEquals(expected.keySet(), stored.keySet(), () -> file + " " + fold + ": sources");
+            assertTrue(lost.isEmpty(), () -> file + " " + fold + ": " + kept + " of " + edges + " arrows kept, sources short " + lost);
+        } finally {
+            for (final var peer : peers.nodes()) peer.script("::mem/space/data -> noobj");
+            Machine.current().memory().removeSpace(f("::mem/space/data"));
+            Machine.current().memory().removeSpace(f("::mem/space/res"));
+        }
+    }
+
     private static void validate(final String root, final Map<Lookup, List<Long>> results, final int domWeight, final int rngWeight,
                                  final List<Lookup> lookups) throws IOException {
         assertEquals(Set.copyOf(lookups), results.keySet(), "requested lookup directions");
         final List<Edge> source;
-        try (var lines = Files.lines(INPUT)) {
+        try (var lines = rows(INPUT)) {
             source = lines.limit(EDGE_LIMIT).map(Edge::parse).toList();
         }
         final Map<Edge, Integer> remaining = new HashMap<>();
