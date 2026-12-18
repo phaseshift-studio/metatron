@@ -18,6 +18,8 @@
 
 package studio.phaseshift.metatron.docs;
 
+import org.jsoup.nodes.Entities;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -26,8 +28,7 @@ import java.util.regex.Pattern;
 /**
  * Scans an adoc file for {@code [discrete]} section headings, auto-generates
  * {@code [[sec-*]]} anchors for headings that lack them, and injects a
- * {@code [.legend-index]} sidebar block — a compact, floating table-of-contents
- * box — after the first {@code ==} heading.
+ * responsive contents after the first {@code ==} heading.
  *
  * <p>Runs BEFORE {@link MtronPreprocessor} so it operates on raw adoc.</p>
  *
@@ -58,7 +59,7 @@ public final class LegendDocPreprocessor {
      * Group 3 = heading text.
      */
     private static final Pattern HEADING = Pattern.compile(
-            "\\[discrete]\\R(?:\\[\\[([^\\]]+)\\]\\]\\R)?(=+)\\s+(.+)");
+            "\\[discrete]\\R(?:\\[\\[([^\\]]+)\\]\\]\\R)?(={1,6})[ \\t]+(.+)");
 
     /** Detects an existing legend block (AsciiDoc or HTML) — skip if present. */
     private static final Pattern EXISTING_LEGEND = Pattern.compile(
@@ -76,71 +77,26 @@ public final class LegendDocPreprocessor {
             return adocText;
         }
 
-        // ── 1. Collect headings ───────────────────────────────────────
-        final List<Heading> headings = new ArrayList<>();
-        final Matcher collectMatcher = HEADING.matcher(adocText);
-        while (collectMatcher.find()) {
-            final String existingAnchor = collectMatcher.group(1);
-            final String level = collectMatcher.group(2);
-            final String text = collectMatcher.group(3).strip();
-            final String anchor = existingAnchor != null
-                    ? existingAnchor
-                    : DocsUtil.generateAnchorId(text);
-            headings.add(new Heading(anchor, text, level,
-                    existingAnchor == null));
-        }
-
-        if (headings.isEmpty()) return adocText;
-
-        // ── 2. Build legend as raw HTML passthrough block ──────────────
-        // Skip the first == (document title); include everything else.
-        final StringBuilder legend = new StringBuilder();
-        legend.append("\n++++\n<div class=\"legend-index\">\n<ul>\n");
-        boolean skippedTitle = false;
-        for (final Heading h : headings) {
-            if (!skippedTitle && h.level.equals("==")) {
-                skippedTitle = true;
-                continue;
-            }
-            legend.append("<li class=\"legend-lvl-").append(h.level.length())
-                    .append("\"><a href=\"#").append(h.anchor)
-                    .append("\" onclick=\"var t=document.getElementById('")
-                    .append(h.anchor)
-                    .append("');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;\">")
-                    .append(h.text).append("</a></li>\n");
-        }
-        legend.append("</ul>\n</div>\n++++\n");
-
-        // ── 3. Single-pass rewrite via appendReplacement (no offset bugs) ──
-        final Matcher rewriteMatcher = HEADING.matcher(adocText);
+        final List<Legend.Heading> headings = new ArrayList<>();
+        final Matcher matcher = HEADING.matcher(adocText);
         final StringBuilder result = new StringBuilder();
-        int headingIdx = 0;
-        boolean legendInjected = false;
-
-        while (rewriteMatcher.find()) {
-            final Heading h = headings.get(headingIdx++);
-
-            // Reconstruct the heading block
-            final StringBuilder replacement = new StringBuilder();
-            replacement.append("[discrete]\n[[").append(h.anchor).append("]]\n")
-                    .append(h.level).append(' ').append(h.text);
-
-            // Inject legend after the first == heading
-            if (!legendInjected && h.level.equals("==")) {
-                replacement.append('\n').append(legend);
-                legendInjected = true;
+        int afterTitle = -1;
+        while (matcher.find()) {
+            final String level = matcher.group(2);
+            final String text = matcher.group(3).strip();
+            final String anchor = matcher.group(1) != null ? matcher.group(1) : DocsUtil.generateAnchorId(text);
+            matcher.appendReplacement(result, Matcher.quoteReplacement("[discrete]\n[[" + anchor + "]]\n" + level + " " + text));
+            if (afterTitle < 0 && level.equals("==")) {
+                afterTitle = result.length();
+            } else {
+                // The title is h2 in AsciiDoc, so its h3 sections are top-level entries in the legend.
+                headings.add(new Legend.Heading(anchor, Entities.escape(text), Math.max(2, level.length() - 1)));
             }
-
-            rewriteMatcher.appendReplacement(result,
-                    Matcher.quoteReplacement(replacement.toString()));
         }
-        rewriteMatcher.appendTail(result);
-
+        matcher.appendTail(result);
+        if (afterTitle >= 0 && !headings.isEmpty()) {
+            result.insert(afterTitle, "\n\n++++\n" + Legend.render(headings, null) + "++++\n");
+        }
         return result.toString();
     }
-
-    // ── Internal data class ──────────────────────────────────────────
-
-    private record Heading(String anchor, String text, String level,
-                           boolean needsAnchor) {}
 }

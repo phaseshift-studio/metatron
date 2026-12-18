@@ -1984,75 +1984,7 @@ strong {
     color: #797979;
 }
 
-/* ── Legend index (inset table-of-contents box): the adoc legend (LegendDocPreprocessor) ── */
-div.legend-index {
-    float: left;
-    position: relative;
-    max-width: 220px;
-    /* as wide as the longest entry, never wider than max-width: a short index leaves the prose its room */
-    width: fit-content;
-    margin: 0.6em 1.8em 1.2em 0.2em;
-    padding: 0.35em 0 0.35em 0;
-    border: 1px solid var(--primarycolor);
-    background: var(--sidebarbackground);
-    font-size: 0.78rem;
-    line-height: 1.35;
-}
-
-div.legend-index::before {
-    content: "toc";
-    position: absolute;
-    top: -0.55em;
-    left: 0.75em;
-    background: var(--sidebarbackground);
-    padding: 0 0.4em;
-    color: var(--primarycolor);
-    font-size: 0.7rem;
-    letter-spacing: 0.04em;
-}
-
-div.legend-index ul {
-    list-style: none;
-    padding: 0.35em 0.65em 0.1em 0.65em;
-    margin: 0;
-}
-
-div.legend-index li {
-    padding: 0 0;
-}
-
-div.legend-index .legend-lvl-3 {
-    padding-left: 0.75rem;
-}
-
-div.legend-index .legend-lvl-4 {
-    padding-left: 1.5rem;
-}
-
-div.legend-index .legend-lvl-5 {
-    padding-left: 2.25rem;
-}
-
-div.legend-index a {
-    color: var(--white);
-    text-decoration: none;
-}
-
-div.legend-index a:hover {
-    color: var(--primarycolor);
-}
-
-/* ── Legend flush for narrow screens ── */
-@media (max-width: 768px) {
-    div.legend-index {
-        float: none;
-        max-width: 100%;
-        width: 100%;
-        margin: 0.6em 0 1em 0;
-    }
-}
-
-/* ── Article contents (MarkdownLegend, Marko 2026-12-11): out of the prose ──────────
+/* ── Document contents ─────────────────────────────────────────────────────
  * Below the rail breakpoint, a closed "Contents" line above the prose (a native details).
  * Above it, a sticky rail in the margin beside the text column: a full-height track
  * positioned off the column's edge, its list sticky inside, the section being read
@@ -2145,6 +2077,11 @@ nav.legend-index li.legend-active > a {
 }
 
 @media (min-width: 1400px) {
+    /* AsciiDoc renders directly inside main. Leave the same margin as an article for its rail. */
+    main.container:has(> nav.legend-index) {
+        max-width: 100ch;
+    }
+
     .article-body {
         position: relative;
     }

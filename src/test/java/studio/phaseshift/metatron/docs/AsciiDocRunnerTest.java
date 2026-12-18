@@ -18,6 +18,8 @@
 
 package studio.phaseshift.metatron.docs;
 
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -25,12 +27,52 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** AsciiDocRunner compiles {@code [tikzd]} blocks to page-local SVG sidecars. */
 public class AsciiDocRunnerTest extends AbstractMetatronTest {
+
+    @Test
+    public void testLegendUsesArticleContentsAndLinksToDiscreteHeadings(@TempDir final Path tmp)
+            throws IOException, InterruptedException {
+        final Path source = tmp.resolve("guide.adoc");
+        Files.writeString(source, """
+                [discrete]
+                == Guide
+
+                [discrete]
+                [[custom-id]]
+                === First & Second
+
+                [discrete]
+                ==== A detail
+
+                [discrete]
+                === Last
+                """);
+        final Path website = tmp.resolve("website");
+        final DocsRunnerProcess.Result result = DocsRunnerProcess.run(AsciiDocRunner.class, null,
+                source.toString(), "-o", tmp.resolve("out").toString(), "--html", website.toString());
+        assertEquals(0, result.exitCode(), result::output);
+        final Document page = Jsoup.parse(Files.readString(website.resolve("guide.html")));
+        final String nav = "main > h2#sec-guide + nav.legend-index.legend-right";
+        assertEquals("Contents", page.select(nav + " > details:not([open]) > summary").text());
+        assertEquals(List.of("First & Second", "Last"), page.select(nav + " li.legend-lvl-2 > a").eachText());
+        assertEquals(List.of("A detail"), page.select(nav + " li.legend-lvl-3 > a").eachText());
+        assertEquals(List.of("#custom-id", "#sec-a-detail", "#sec-last"), page.select(nav + " li a").eachAttr("href"));
+        for (final var link : page.select(nav + " li a")) {
+            assertEquals(link.text(), page.select(link.attr("href")).text());
+        }
+    }
+
+    @Test
+    public void testTitleAloneKeepsItsAnchorWithoutAnEmptyLegend() {
+        assertEquals("[discrete]\n[[sec-guide]]\n== Guide",
+                new LegendDocPreprocessor().process("[discrete]\n== Guide"));
+    }
 
     @Test
     public void testBookPagesCompileTikzBlocksToDistinctFigures(@TempDir final Path tmp)

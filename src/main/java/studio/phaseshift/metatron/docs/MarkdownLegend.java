@@ -23,7 +23,6 @@ import studio.phaseshift.metatron.furi.fURI;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -109,12 +108,11 @@ public final class MarkdownLegend {
      * that lacks an {@code id} gains one (deduplicated), and a
      * {@code legend-index} nav linking them is prepended, its list inside a
      * {@code details} whose summary reads "Contents". The nav carries the side
-     * class and the inline style derived from {@code params} (see
-     * {@link #style(fURI)}). Returns the body unchanged when it holds no such
+     * class and the inline style derived from {@code params}. Returns the body unchanged when it holds no such
      * headings.
      */
     public static String inject(final String html, final fURI params) {
-        final List<Heading> headings = new ArrayList<>();
+        final List<Legend.Heading> headings = new ArrayList<>();
         final Set<String> used = new HashSet<>();
         final Matcher matcher = HEADING.matcher(html);
         final StringBuffer out = new StringBuffer();
@@ -132,55 +130,11 @@ public final class MarkdownLegend {
                 matcher.appendReplacement(out, Matcher.quoteReplacement(
                         "<h" + level + " id=\"" + anchor + "\"" + attrs + ">" + inner + "</h" + level + ">"));
             }
-            headings.add(new Heading(anchor, inner, level));
+            headings.add(new Legend.Heading(anchor, inner, Integer.parseInt(level)));
         }
         matcher.appendTail(out);
 
-        if (headings.isEmpty()) return html;
-
-        final String side = null != params && params.hasQ("align") && "left".equals(
-                params.qValue("align", String.class)) ? "left" : "right";
-        final String style = style(params);
-        final StringBuilder legend = new StringBuilder("<nav class=\"legend-index legend-").append(side)
-                .append("\" aria-label=\"Contents\"");
-        if (!style.isEmpty()) legend.append(" style=\"").append(style).append('"');
-        legend.append(">\n<details>\n<summary>Contents</summary>\n<ul>\n");
-        for (final Heading h : headings) {
-            legend.append("<li class=\"legend-lvl-").append(h.level)
-                    .append("\"><a href=\"#").append(h.anchor).append("\">")
-                    .append(h.text).append("</a></li>\n");
-        }
-        legend.append("</ul>\n</details>\n</nav>\n").append(out);
-        return legend.toString();
-    }
-
-    /**
-     * The nav's inline style from a flag's query. {@code align} is the side class,
-     * not a declaration; {@code width} is the rail's width, {@code --legend-width},
-     * so the closed line below the rail keeps the column's width; the four edges
-     * name margins, and every other key is a raw CSS declaration.
-     */
-    private static String style(final fURI params) {
-        if (params == null || !params.hasQ()) return "";
-        final StringBuilder style = new StringBuilder();
-        for (final Map.Entry<String, String> kv : params.qMap().entrySet()) {
-            if ("align".equals(kv.getKey())) continue;
-            style.append(property(kv.getKey())).append(':').append(kv.getValue()).append(';');
-        }
-        return style.toString();
-    }
-
-    /**
-     * The CSS property a flag key names: {@code width} is the rail's width
-     * variable, and the four edges are margins (spacing), never the positional
-     * offsets {@code right} etc. would be.
-     */
-    private static String property(final String key) {
-        return switch (key) {
-            case "width" -> "--legend-width";
-            case "top", "right", "bottom", "left" -> "margin-" + key;
-            default -> key;
-        };
+        return Legend.render(headings, params) + out;
     }
 
     /**
@@ -199,8 +153,5 @@ public final class MarkdownLegend {
     private static String existingId(final String attrs) {
         final Matcher m = ID.matcher(attrs);
         return m.find() ? m.group(1) : null;
-    }
-
-    private record Heading(String anchor, String text, String level) {
     }
 }
