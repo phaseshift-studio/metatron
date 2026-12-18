@@ -279,6 +279,28 @@ bash('printf "the metatron docs pipeline\nevaluates this block\nand inlines the 
 *<scratch:lines.txt>                                  [-- the file after the write --]
 ```
 
+## a bag file is a stream
+
+A `.mtron` file whose top level is one bag reads as a **stream**: its members are parsed as they are taken, so a fold
+that pages it holds a page in hand, never the file, and a gather drains it. An edge list, written by `bash`, paged
+two edges at a time:
+
+```mtron_pre
+bash('printf "{marko=>lop,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop}" > /tmp/mtron-docs-scratch/edges.mtron')
+*<scratch:edges.mtron>.count()            [-- a gather drains the stream --]
+*<scratch:edges.mtron>.sum?<=rel{1,2}()   [-- each page of two summed, the last one short --]
+```
+
+A space states what it refuses to read with `reject`. A streamed member that tests as the value is a caught fail in
+its place, the rest read on, and a file read whole that tests as it, as written, fails before it is read (a `.mtron`
+file read whole is evaluated, so a boot file read there would boot again). A mount of data that never reads code:
+
+```
+fsspace::[pattern=><data:#>, route=>[data: => /tmp/data], reject=>code::T]@~::mem/space/data
+*<data:mixed.mtron>    [-- {1,plus(1).mult(2),3} reads 1, a caught fail (it is code::T), 3 --]
+*<data:boot.mtron>     [-- a file of code fails: the space refuses it --]
+```
+
 ## the file family — `read_file`, `edit_file`
 
 The same lines, as instructions, when the shape of the answer matters. A uri with a
