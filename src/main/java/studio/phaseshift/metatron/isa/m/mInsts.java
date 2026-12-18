@@ -119,8 +119,8 @@ public final class mInsts {
     private static boolean equal(final Obj lhs, final Obj rhs) {
         if (Inst.Helper.alignLHSType(lhs, rhs).map(l -> Objects.equals(l, rhs)).orElse(false))
             return true;
-        final Optional<Obj> left = Poly.Helper.normalForm(lhs);
-        return left.isPresent() && left.equals(Poly.Helper.normalForm(rhs));
+        final Obj left = Poly.Helper.normalForm(lhs);
+        return !left.isNoObj() && left.equals(Poly.Helper.normalForm(rhs));
     }
 
     static boolean equalityComparison(final Inst contract) {

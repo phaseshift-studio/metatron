@@ -171,32 +171,40 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         /**
          * THE MIDDLE TRUE (Marko, 2026-12-18): a polynomial's one rendering among all of them, the round trip of its
          * expansion, as values compare by their facts. A rel's arrows, or a bag of rels', are summed one rel per head
-         * ({@link Rel.Helper#sum}); a rec's arrows, or a bag of recs', are merged into one rec ({@link Rel.Helper#merge}),
-         * a bulked member's count carried onto each of its arrows. Every rendering of one polynomial, factored, expanded
-         * or mixed, has this one: {@code (1=>{1,2,3})} and {@code {(1=>1),(1=>2),(1=>3)}}, {@code [{b,c}=>d]} and
-         * {@code [b=>d,c=>d]}. Empty for anything else, a bag of mixed carriers too. Whatever must stay associated shares
-         * a reference, so co-occurrence in a value is no fact: two records with no key are the sum of their arrows.
+         * ({@link Rel.Helper#sum}); a rec's arrows, or a bag of recs' of one type, are merged into one rec of that type
+         * ({@link Rel.Helper#merge}), each member's count on its arrows once, as {@link Rec#elements()} reads them.
+         * Every rendering of one polynomial, factored, expanded or mixed, has this one: {@code (1=>{1,2,3})} and
+         * {@code {(1=>1),(1=>2),(1=>3)}}, {@code [{b,c}=>d]} and {@code [b=>d,c=>d]}. Nothing (noobj) for anything else:
+         * a scalar, which pays nothing, a bag of mixed carriers or of recs of other types, and a live rec, an atom read
+         * where it lives. Whatever must stay associated shares a reference, so co-occurrence in a value is no fact: two
+         * records with no key are the sum of their arrows.
          */
-        public static Optional<Obj> normalForm(final Obj obj) {
+        public static Obj normalForm(final Obj obj) {
+            if (!obj.isRec() && !obj.isRel() && !obj.isObjs())
+                return noobj();
             final List<Obj> members = obj.stream().toList();
             if (members.isEmpty())
-                return Optional.empty();
+                return noobj();
             if (members.stream().allMatch(Obj::isRel))
-                return Optional.of(Rel.Helper.sum(objs(members.stream().flatMap(member -> walks(member.asRel())).map(Obj::as))));
-            if (members.stream().allMatch(Obj::isRec))
-                return Optional.of(Rel.Helper.merge(objs(members.stream().flatMap(member -> member.asRec().<Rel>elements()
-                        .flatMap(Helper::walks).map(arrow -> arrow.c(c -> c.mult(member.c()))))), rec()));
-            return Optional.empty();
+                return Rel.Helper.sum(objs(members.stream().flatMap(member -> walks(member.asRel())).map(Obj::as)));
+            final fURI type = members.getFirst().tid().one();
+            if (!members.stream().allMatch(member -> Rec.Helper.holdsWalks(member) && type.equals(member.tid().one())))
+                return noobj();
+            final Map<Obj, Obj> none = new LinkedHashMap<>();
+            return Rel.Helper.merge(objs(members.stream().flatMap(member -> member.asRec().<Rel>elements()
+                    .flatMap(Helper::walks).map(Obj::as))), rec(none).self(none, type, null));
         }
 
         /**
          * a walk's monomials, each step one obj: a rel's arrows ({@link Rel.Helper#arrows}), and a rel at an arrow's end
          * expanded too, as b·(c+d) is b·c + b·d: {@code a=>({b,c}=>d)} is {@code a=>(b=>d) + a=>(c=>d)}, the walk join's
-         * free form. A monomial's count goes onto its outermost arrow, so every rendering lands on one
+         * free form. A monomial's count goes onto its outermost arrow, so every rendering lands on one. The ends are read
+         * raw, as arrows() leaves them: firstDirect() and secondDirect() would scale them by the arrow's point a second
+         * time, and [a=>{2}(b=>c)] read as {8}.
          */
         private static Stream<Rel> walks(final Rel rel) {
-            return Rel.Helper.arrows(rel).flatMap(arrow -> arrow.secondDirect().isRel()
-                    ? walks(arrow.secondDirect().asRel()).map(step -> rel(arrow.firstDirect(), step.c(cInt.ONE()), arrow.tid().c(c -> c.mult(step.c())), null))
+            return Rel.Helper.arrows(rel).flatMap(arrow -> arrow.jvm().get1().isRel()
+                    ? walks(arrow.jvm().get1().asRel()).map(step -> rel(arrow.jvm().get0(), step.c(cInt.ONE()), arrow.tid().c(c -> c.mult(step.c())), null))
                     : Stream.of(arrow));
         }
 

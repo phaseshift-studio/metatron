@@ -1740,8 +1740,9 @@ public final class AlgebraTool {
 
     private static final double EPSILON = 1.0e-9d;
 
-    /** Structural equality with a relative tolerance for numeric samples and the Java algebra test fixtures.
-     * Executable theory rules use the comparison instruction written in the motif. */
+    /** Structural equality, then the middle true (two renderings of one polynomial are equal, as their normal forms
+     * are), then a relative tolerance for numeric samples and the Java algebra test fixtures. Executable theory rules
+     * use the comparison instruction written in the motif. */
     public static boolean equal(final Obj lhs, final Obj rhs) {
         if (null == lhs || null == rhs)
             return lhs == rhs;
@@ -1749,8 +1750,8 @@ public final class AlgebraTool {
             return true;
         // THE MIDDLE TRUE (Marko, 2026-12-18): two renderings of one polynomial are one element of its algebra, as eq
         // reads them (Poly.Helper.normalForm)
-        final Optional<Obj> facts = Poly.Helper.normalForm(lhs);
-        if (facts.isPresent() && facts.equals(Poly.Helper.normalForm(rhs)))
+        final Obj facts = Poly.Helper.normalForm(lhs);
+        if (!facts.isNoObj() && facts.equals(Poly.Helper.normalForm(rhs)))
             return true;
         final Double left = numeric(lhs);
         final Double right = numeric(rhs);

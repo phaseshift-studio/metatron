@@ -213,6 +213,13 @@ public class RelTest extends AbstractObjTest {
             "(a=>({b,c}=>d)).eq((a=>{(b=>d),(c=>d)}))                      % true",
             "(1=>{1,2,3}).eq({(1=>1),(1=>2)})                              % false",
             "(1=>{1,2,3}).eq({(1=>1),(1=>2),(1=>4)})                       % false",
+            // a point counts once wherever it sits, on the rel or on a step of its walk
+            "(a=>{2}(b=>c)).eq((a=>(b=>{2}c)))                             % true",
+            // ... and only within one carrier (Marko, 2026-12-18): a rel is never a rec, nor a bag of rels a rec
+            "(a=>b).eq([a=>b])                                             % false",
+            "(a=>b).eq({[a=>b]})                                           % false",
+            // eq takes one obj at a time, so a bag on the left is compared member by member, never as its sum
+            "{(1=>1),(1=>2),(1=>3)}.eq((1=>{1,2,3}))                       % {3}false",
     }, delimiter = '%')
     public void testRelEquality(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

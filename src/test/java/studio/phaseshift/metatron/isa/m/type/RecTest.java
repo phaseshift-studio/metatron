@@ -2804,6 +2804,12 @@ public class RecTest extends AbstractObjTest {
             "[a=>({b,c}=>d)].eq([a=>({b,c}=>e)])                                       % false",
             "[a=>b].eq([a=>c])                                                         % false",
             "{[t1=>[from=>a,to=>b]],[t2=>[from=>c,to=>d]]}.sum().eq({[t1=>[from=>a,to=>d]],[t2=>[from=>c,to=>b]]}.sum()) % false",
+            // a point counts once wherever it sits: on the rec, on an arrow, on a step of a walk, on a key
+            "[a=>{2}(b=>c)].eq([a=>(b=>{2}c)])                                         % true",
+            "[a=>b].mult([{2}b=>c]).eq([a=>(b=>{2}c)])                                 % true",
+            "[a=>{2}(b=>c)].eq([a=>(b=>{4}c)])                                         % false",
+            // ... and only within one carrier (Marko, 2026-12-18): a rec is never a rel
+            "[a=>b].eq((a=>b))                                                         % false",
     }, delimiter = '%')
     public void testARecComparesByItsFacts(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
