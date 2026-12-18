@@ -168,8 +168,8 @@ operation's subject is the object's type/identity rather than its value, so it i
 anchored by it. The membership is declared where the operations are registered (`InstBuilder.declareForm` beside
 `as`, `type()`, `vid()` and `tid()`), staged with an instruction's other declaration facets, and drained to
 `?lawq` beside them. A contract may state its own form, too: one operation can take another form on another carrier,
-so `plus` is a `mapper` on an int and a `gather` on a rec or a rel, which sums its stream whole and is never dealt to a
-lane in parts.
+so `plus` is a `mapper` on an int or a rec and a `gather` on a rel, whose sum is its bag of rels, so it sums its stream
+whole and is never dealt to a lane in parts.
 
 ### the dual incidence
 

@@ -1728,13 +1728,16 @@ public class RecTest extends AbstractObjTest {
             "[a=>[b=>[c=>1]]] + [a=>[b=>[c=>2]]]                % [a=>[b=>[c=>{1,2}]]]",
             "[a=>[b=>1,c=>2]] + [a=>[b=>3,d=>4]]               % [a=>[b=>{1,3},c=>2,d=>4]]",
             "[a=>[b=>1]] + [a=>[b=>+2]]                         % [a=>[b=>{1,plus(2)}]]",
-            // ── coefficients ── a rec's is its monomials', {c}[x=>y,w=>z] = [x=>{c}y,w=>{c}z] (Marko, 2026-12-18), so
-            // a bulked lhs adds the argument once, as the stream of its copies does; a coefficient the merge multiplies
-            // is read into what it holds; a value nothing multiplies is kept as it is, from either side
+            // ── coefficients ── a rec is one rec, its coefficient its monomials', {c}[x=>y,w=>z] = [x=>{c}y,w=>{c}z]
+            // (Marko, 2026-12-18), so a counted rec adds the argument once, and two equal records are one counted rec;
+            // the sum takes one rec at a time, so a stream of records adds it to each. A coefficient the merge
+            // multiplies is read into what it holds; a value nothing multiplies is kept as it is, from either side
             "[a=>1]-<[_,_]>-.plus([b=>2])                       % [a=>{2}1,b=>2]",
             "{2}[a=>b].plus([b=>c]).plus([c=>d])                % [a=>{2}b,b=>c,c=>d]",
             "{[a=>b],[a=>b]}.plus([b=>c])                       % [a=>{2}b,b=>c]",
-            "{[a=>1],[b=>2]}.plus([c=>3])                       % [a=>1,b=>2,c=>3]",
+            "{[a=>1],[b=>2]}.plus([c=>3])                       % {[a=>1,c=>3],[b=>2,c=>3]}",
+            "[a=>b].plus([a=>b])                                % [a=>{2}b]",
+            "{2}[a=>b].plus([c=>d])                             % [a=>{2}b,c=>d]",
             "{3}[a=>1].minus([a=>1])                            % [a=>{2}1]",
             "[a=>{2}1] + [a=>1]                                 % [a=>{3}1]",
             "[a=>1] + [a=>{2}1]                                 % [a=>{3}1]",
@@ -2843,9 +2846,11 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}(b=>c)].eq([a=>(b=>{4}c)])                                         % false",
             // ... and only within one carrier (Marko, 2026-12-18): a rec is never a rel
             "[a=>b].eq((a=>b))                                                         % false",
-            // a bag on the left is one polynomial too, the sum of its recs (Marko, 2026-12-18: equality is polynomial equality)
-            "{[a=>b],[a=>c]}.eq([a=>{b,c}])                                            % true",
-            "{[a=>b],[a=>c]}.neq([a=>b])                                               % true",
+            // a rec holds its whole sum, so eq compares one rec at a time, barriering nothing; a stream of recs compares
+            // as one polynomial once merged (Marko, 2026-12-18: "avoid stream wide as much as possible")
+            "{[a=>b],[a=>c]}.eq([a=>{b,c}])                                            % {2}false",
+            "{[a=>b],[a=>c]}>-.eq([a=>{b,c}])                                          % true",
+            "{[a=>b],[a=>c]}>-.neq([a=>b])                                             % true",
     }, delimiter = '%')
     public void testARecComparesByItsFacts(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

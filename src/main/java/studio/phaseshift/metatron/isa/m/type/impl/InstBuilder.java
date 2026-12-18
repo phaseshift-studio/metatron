@@ -98,8 +98,8 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
 
     /**
      * THE FORM ONE CONTRACT DECLARES (Marko, 2026-12-18: "you can hardcode the form on the InstBuilder"): an operation
-     * may take another form on another carrier, as plus is a mapper on an int and a gather on a rec or a rel, which
-     * takes its stream whole. So a form a builder declares is kept for its contract too, keyed by the operation and its
+     * may take another form on another carrier, as plus is a mapper on an int or a rec and a gather on a rel, whose sum
+     * is its bag of rels, so it takes its stream whole. So a form a builder declares is kept for its contract too, keyed by the operation and its
      * dom and rng types with their coefficients aside ({@link #contract}), as a rewrite reads it off a tid retyped to that
      * contract whatever count the call states. It answers before the operation's form, except for an operation
      * declared as a whole ({@link #declareForm}, the typers).
@@ -113,9 +113,15 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
 
     /**
      * the operations whose form one contract's builder stated: a contract that states another form after it keeps that
-     * form for itself alone, so int's plus, a mapper, stays plus's form, and rec's and rel's sums are gathers apart
+     * form for itself alone, so int's plus, a mapper, stays plus's form, and rel's sum is a gather apart
      */
     private static final Set<fURI> STATED_FORMS = ConcurrentHashMap.newKeySet();
+
+    /**
+     * the operations with a contract that states a one-obj-at-a-time form over a dom that admits any count
+     * ({@link #takesEachWhole})
+     */
+    private static final Set<fURI> EACH_WHOLE = ConcurrentHashMap.newKeySet();
 
     /**
      * FORGET EVERY DECLARED FORM — the build-time index of the forms an {@code ?decq} claim states. Part of
@@ -127,6 +133,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         CONTRACT_FORMS.clear();
         WHOLE_FORMS.clear();
         STATED_FORMS.clear();
+        EACH_WHOLE.clear();
     }
 
     private fURI dom;
@@ -267,7 +274,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     /**
      * Declare the instruction's {@link Inst.Form FORM} — a facet an n-tid coefficient shape cannot derive, stated for
      * this contract ({@link #CONTRACT_FORMS}), and for its operation unless another contract stated another first:
-     * rec's and rel's sums are gathers, where int's plus states mapper (Marko, 2026-12-18). The typer is the form
+     * rel's sum is a gather, where int's and rec's plus state mapper (Marko, 2026-12-18). The typer is the form
      * declared for a whole operation ({@link #declareForm}): an instruction whose subject is the OBJECT'S TYPE/IDENTITY
      * rather than its value ({@code as}, {@code ::}, {@code type()}, {@code vid()}, {@code tid()}). Such an instruction is
      * opaque to a wrapper's {@code {self} ∪ components} fan-out — {@code as} decides what the value IS, so it
@@ -334,6 +341,19 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     }
 
     /**
+     * WHETHER A CONTRACT TAKES EACH OBJ WHOLE (Marko, 2026-12-18): it states a one-obj-at-a-time form over a dom that
+     * admits any count, so the processor hands its body each obj with its count, and no barrier gathers the stream for
+     * it. rec's sum is one: a rec is one rec, its coefficient its monomials' ({2}[a=>b] + [c=>d] is [a=>{2}b,c=>d]),
+     * never copies of the sum and never the stream whole
+     */
+    public static boolean takesEachWhole(final fURI instTid) {
+        if (null == instTid || !instTid.hasDom() || !EACH_WHOLE.contains(instTid.basePath()))
+            return false;
+        final Inst.Form stated = CONTRACT_FORMS.get(contract(instTid));
+        return null != stated && stated.isFloatable();
+    }
+
+    /**
      * the address a contract's form is kept at ({@link #CONTRACT_FORMS}): the operation and its dom and rng types,
      * their coefficients aside, so a call that states its own count still finds the contract it is bound to
      */
@@ -386,6 +406,8 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         final fURI op = keyed.basePath();
         if (null != this.form) {
             CONTRACT_FORMS.put(contract(keyed), this.form);
+            if (this.form.isFloatable() && null != this.dom && null == this.dom.c().max())
+                EACH_WHOLE.add(op);
             if (!WHOLE_FORMS.contains(op) && (STATED_FORMS.add(op) || this.form == DECLARED_FORMS.get(op)))
                 DECLARED_FORMS.put(op, this.form);
         } else if (!WHOLE_FORMS.contains(op))

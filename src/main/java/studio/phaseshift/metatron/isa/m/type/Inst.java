@@ -578,11 +578,14 @@ public interface Inst extends Call {
     }
 
     default boolean isGather() {
-        return Form.gathers(this.dom().c());
+        // A CONTRACT THAT TAKES EACH OBJ WHOLE IS NO GATHER (Marko, 2026-12-18): rec's sum states a mapper over a dom of
+        // any count, as a rec is one rec and its coefficient its monomials' (InstBuilder.takesEachWhole)
+        return Form.gathers(this.dom().c()) && !InstBuilder.takesEachWhole(this.tid());
     }
 
     default boolean isBatching() {
-        return this.isGather() || this.dom().c().max() > 1;
+        final Long max = this.dom().c().max();
+        return this.isGather() || (null != max && max > 1);
     }
 
     default boolean isScatter() {

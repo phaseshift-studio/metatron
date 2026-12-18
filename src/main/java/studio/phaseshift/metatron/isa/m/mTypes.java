@@ -433,9 +433,9 @@ public final class mTypes {
         // applied to, a gather's barrier included (rel's algebra registration waits on it)
         declare(REL_TYPE, relAlgebra());
         // rec: a RING (Marko, 2026-11-24). PLUS is the deep merge, a COMMUTATIVE monoid with the empty rec as its
-        // identity (merge is keyed, so the order of the operands does not change the result), taking the lhs stream of
-        // recs whole, each rec's coefficient on its values (Marko, 2026-12-18), and NEG puts the -1 coefficient on
-        // each value, so the merge is an abelian group. MULT is the walk join, which keeps the middle,
+        // identity (merge is keyed, so the order of the operands does not change the result), one rec at a time, the
+        // rec's coefficient on its values (Marko, 2026-12-18), and NEG puts the -1 coefficient on each value, so the
+        // merge is an abelian group. MULT is the walk join, which keeps the middle,
         // [a=>b]·[b=>c] is [a=>(b=>c)]: associative but not commutative, with the identity arrow [_=>_], the walk of
         // length zero, as its unity. The carrier is the recs in the merge's normal form (no empty sub-rec, a key's recs
         // one rec): a literal outside it answers its normal form under +, · and the unity, never itself. mul_monoid is

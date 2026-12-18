@@ -124,7 +124,7 @@ public final class mInsts {
     }
 
     /**
-     * eq or neq over a stream of one polynomial carrier (rec, rel), taken whole: the stream is one polynomial
+     * eq or neq over a stream of rels, taken whole: a rel's sum is its bag of rels, so the stream is one polynomial
      */
     private static Inst polynomialEquality(final fURI op, final fURI carrier, final BiFunction<Obj, Inst, Obj> predicate, final String answer) {
         return InstBuilder.build()
@@ -2686,28 +2686,29 @@ public final class mInsts {
                         .body((lhs, inst) -> objs(lhs.asRec().elements().map(Rel::second)))
                         .law(Law.pure)
                         .create(),
-                // THE SUM OF RECS TAKES THE STREAM WHOLE (Marko, 2026-12-18): a stream of recs is one polynomial, the
-                // sum of its recs, so the argument is added once, and a coefficient is its monomials', {c}[x=>y,w=>z]
-                // is [x=>{c}y,w=>{c}z] (Rec.Helper.sum): {2}[a=>b] + [b=>c] is [a=>{2}b,b=>c], as the stream
-                // {[a=>b],[a=>b]} adds [b=>c] once, where the copies of the merge counted it twice
+                // A REC IS ONE REC, ITS COEFFICIENT ITS MONOMIALS' (Marko, 2026-12-18: "it can be expanded or factored,
+                // but its one rec"): the sum takes one rec at a time, never the stream whole, which would barrier it,
+                // and takes it whole, its coefficient with it, as {c}[x=>y,w=>z] is [x=>{c}y,w=>{c}z]
+                // (Rec.Helper.sum): {2}[a=>b] + [c=>d] is [a=>{2}b,c=>d], the argument added once, where copies of the
+                // merge counted it twice, and [a=>b] + [a=>b] is {2}[a=>b]. A mapper over a dom of any count
+                // (InstBuilder.takesEachWhole), so the processor hands it each rec with its count
                 InstBuilder.build()
-                        .tid(PLUS_INST_TID, "deep merge the lhs recs and the argument rec into one rec")
-                        .dom(REC_TID.any(), "the lhs recs, a lone rec one of them")
-                        .rng(REC_TID, "the deep merge of the recs")
+                        .tid(PLUS_INST_TID, "deep merge the argument rec into the lhs rec, the lhs's coefficient on its monomials")
+                        .dom(REC_TID.any(), "the lhs rec, of any coefficient")
+                        .rng(REC_TID, "the deep merge of the two recs")
                         .argLst(T(REC_TID.maybeMaybe()), "the rec to merge into the lhs")
                         .body((lhs, inst) -> Rec.Helper.sum(lhs, inst.arg(0)))
                         .law(Law.monoidic, Law.commutative, Law.pure)
-                        // a gather, never a reducer, as rel's sum is
-                        .form(Inst.Form.gather)
+                        .form(Inst.Form.mapper)
                         .create(),
                 InstBuilder.build()
-                        .tid(MINUS_INST_TID, "deep merge the inverted argument rec into the lhs recs")
-                        .dom(REC_TID.any(), "the lhs recs, a lone rec one of them")
+                        .tid(MINUS_INST_TID, "deep merge the inverted argument rec into the lhs rec, the lhs's coefficient on its monomials")
+                        .dom(REC_TID.any(), "the lhs rec, of any coefficient")
                         .rng(REC_TID, "the deep merge of the two opposing sign recs")
                         .argLst(REC_TYPE, "the rec whose matching entries are inverted and merged")
                         .body((lhs, inst) -> Rec.Helper.sum(lhs, objs(inst.arg(0).stream().<Obj>map(arg -> arg.asRec().neg()))))
                         .law(Law.pure)
-                        .form(Inst.Form.gather)
+                        .form(Inst.Form.mapper)
                         .create(),
                 InstBuilder.build()
                         .tid(NEG_INST_TID, "a negation function \\(f(x) \\mapsto -x\\): the additive inverse of the lhs rec, -1 on each value")
@@ -3295,12 +3296,12 @@ public final class mInsts {
                                         .form(Inst.Form.mapper)
                                         .create(),
                                 // EQUALITY IS POLYNOMIAL EQUALITY (Marko, 2026-12-18: "that's the middle value true
-                                // solution"): a stream of recs, or of rels, is one polynomial, the sum of its members,
-                                // so eq and neq take it whole, as plus does, and compare its normal form:
-                                // {(1=>1),(1=>2),(1=>3)}.eq((1=>{1,2,3})) is true, where one member at a time answered
-                                // {3}false. A gather, as the sum is
-                                polynomialEquality(EQ_INST_TID, REC_TID, EQ_PREDICATE, "true if the lhs recs, one polynomial, equal the rhs"),
-                                polynomialEquality(NEQ_INST_TID, REC_TID, NEQ_PREDICATE, "true if the lhs recs, one polynomial, do not equal the rhs"),
+                                // solution"): a rel's sum is its bag of rels, one per head, so eq and neq take a stream of
+                                // rels whole, as plus does, and compare its normal form: {(1=>1),(1=>2),(1=>3)}.eq((1=>{1,2,3}))
+                                // is true, where one member at a time answered {3}false. A rec holds its whole sum in one
+                                // obj, so its equality stays one obj at a time and barriers nothing, as a stream-wide
+                                // instruction does (Marko: "we want to avoid stream wide as much as possible"); a stream of
+                                // recs compares as one polynomial once merged, {[a=>b],[a=>c]}>-.eq([a=>{b,c}])
                                 polynomialEquality(EQ_INST_TID, REL_TID, EQ_PREDICATE, "true if the lhs rels, one polynomial, equal the rhs"),
                                 polynomialEquality(NEQ_INST_TID, REL_TID, NEQ_PREDICATE, "true if the lhs rels, one polynomial, do not equal the rhs"),
                                 // THE ORDER A TYPE DECLARES (Marko, 2026-12-02): one comparison of each kind for every

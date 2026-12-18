@@ -1908,15 +1908,16 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "neg    % /m/int  % /m/int   % true",
                     "gt     % /m/int  % /m/bool  % true",
                     "plus   % /m/real % /m/real  % true",
-                    // a contract states its own form (Marko, 2026-12-18): rec's and rel's sums and differences are
-                    // gathers, which never float, and int's difference stays a mapper whatever registers after it
+                    // a contract states its own form (Marko, 2026-12-18): rel's sums and differences are gathers, which
+                    // never float, rec's, one rec at a time, are mappers, and int's difference stays a mapper whatever
+                    // registers after it
                     "minus  % /m/int  % /m/int   % true",
-                    "plus   % /m/rec  % /m/rec   % false",
+                    "plus   % /m/rec  % /m/rec   % true",
                     "plus   % /m/rel  % /m/rel   % false",
-                    "minus  % /m/rec  % /m/rec   % false",
+                    "minus  % /m/rec  % /m/rec   % true",
                     "minus  % /m/rel  % /m/rel   % false",
                     "eq     % /m/int  % /m/bool  % true",
-                    "eq     % /m/rec  % /m/bool  % false",
+                    "eq     % /m/rec  % /m/bool  % true",
                     "neq    % /m/rel  % /m/bool  % false",
                     "side   % /m/int  % /m/int   % false",
                     // a declared-pure filter floats by its form (A => A{?}); is is pure too, but its A{?} dom is no

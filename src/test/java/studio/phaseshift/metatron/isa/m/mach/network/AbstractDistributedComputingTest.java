@@ -36,7 +36,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
@@ -1036,10 +1035,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{[a=>1],[b=>2],[c=>3]}.is(true).move(<//1>).count()  % 3",
             "{[a=>1],[b=>2],[c=>3]}.neg().move(<//1>).count()     % 3",
             "{[a=>1],[b=>2],[c=>3]}.neg().move(<//1>)             % {[a=>{-1}1],[b=>{-1}2],[c=>{-1}3]}",
-            // ... and a sum is one rec wherever it moves, its stream summed whole before it ships (Marko, 2026-12-18)
-            "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>).count() % 1",
-            "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>)      % [a=>1,b=>2,c=>3,z=>9]",
-            "{[a=>1],[b=>2],[c=>3]}.minus([a=>1]).move(<//1>)     % [b=>2,c=>3]",
+            // ... a rec's sum takes one rec at a time, each as itself, and a rel's its bag whole (Marko, 2026-12-18)
+            "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>).count() % 3",
+            "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>)      % {[a=>1,z=>9],[b=>2,z=>9],[c=>3,z=>9]}",
             "{(a=>1),(b=>2),(c=>3)}.plus((z=>9)).move(<//1>)      % {a=>1,b=>2,c=>3,z=>9}",
             "{[a=>1],[b=>2],[c=>3]}.is(false).move(<//1>).sum()   % [=>]",
     })
@@ -1405,9 +1403,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * forms: as written, which law_shard deals to the peers, and moved to peer 1 between the step and the fold, which
      * ships the fold typed. A fail answers a fail and a hang a hang, and a case that answers otherwise names each form
      * that did, with what it answered. A case that answers at home must distribute as written, or it compares home with
-     * home, unless its step gathers (a rec's or a rel's sum, Marko 2026-12-18): a barrier that takes its stream whole,
-     * which no lane is dealt a share of, so only its moved form ships the fold. A step that reads a JVM's path is left
-     * out: /usr/… is each JVM's own, so a lane reads its peer's.
+     * home. A step that reads a JVM's path is left out: /usr/… is each JVM's own, so a lane reads its peer's.
      */
     static Stream<CompilerSweepTest.Case> placedSweep() {
         return CompilerSweepTest.cases().filter(sweep -> !sweep.one() && !sweep.step().contains("*<")
@@ -1423,9 +1419,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             final List<String> otherwise = new ArrayList<>();
             if (null == home.failure()) {
                 final Code planned = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(sweep.toString())).asCode();
-                // the step is read at the contract it resolves to: a chain law_shard declines comes back as written
-                if (!distributes(planned.insts()) && Rewriter.Helper.contracts(planned).stream()
-                        .noneMatch(contract -> null != contract && Inst.Form.gather == Inst.Form.of(contract)))
+                if (!distributes(planned.insts()))
                     otherwise.add("as written, it does not distribute: " + planned);
             }
             for (final String form : List.of(sweep.toString(), sweep.chain(sweep.values(), ".move(<" + NUMBERS.getFirst() + ">)", fold))) {
