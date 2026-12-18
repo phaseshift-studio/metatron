@@ -657,7 +657,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
 
     /**
      * A FILE IN PARTS (Marko, 2026-12-17: ?partq): output_1k.mtron's bag of a thousand arrows cut at its members' starts.
-     * A count cuts it in parts of equal bytes labeled 1 to n, each a lazy reference to the bytes it spans; a lst cuts it
+     * A count cuts it in parts of equal bytes labeled 1 to n, each the from of the bytes it spans; a lst cuts it
      * by its labels' points; a path takes a part and cuts it again; and a part's byte range reads its members alone.
      * Every member is in one part, whole, and the parts in order are the file. The counts are the bytes' shares: an
      * early arrow (0=>1) is shorter than a late one (512=>…), so the first quarter holds the most.

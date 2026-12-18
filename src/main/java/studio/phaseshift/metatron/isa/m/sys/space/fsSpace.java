@@ -24,6 +24,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
 import static studio.phaseshift.metatron.furi.q.QCollection.PARTQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
 import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.FS_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
@@ -300,8 +301,8 @@ public class fsSpace extends AbstractSpace<FileSystem> {
      * A FILE IN PARTS (Marko, 2026-12-17: ?partq): a .mtron bag cut at its members' starts, so a part holds whole
      * members and every member is in one part. A count cuts it in equal parts labeled 1 to n, a lst by the weights its
      * labels' points state ({@code [{2}//0,//1]}: //0 twice //1's bytes), and a path alternates a cut and the label it
-     * takes ({@code 4/3/2/1}: of four the third, of that in two the first). A cut answers a rec of its parts, each label a
-     * lazy reference to its bytes ({@code !*<f?partq=a-b>}, read where it is read), and a take, or a byte range, answers
+     * takes ({@code 4/3/2/1}: of four the third, of that in two the first). A cut answers a rec of its parts, each label
+     * the read of its bytes ({@code *<f?partq=a-b>}, read where it is applied), and a take, or a byte range, answers
      * the members whose text begins there, each parsed as it is taken. Its text is read one char a byte (Latin-1), so an
      * offset is a byte, and a structural char, ASCII, is never part of a member's UTF-8.
      */
@@ -342,12 +343,13 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     }
 
     /**
-     * the rec of a cut's parts, each label a lazy reference to the bytes its part spans
+     * the rec of a cut's parts, each label the from of the bytes its part spans (Marko, 2026-12-18: "go with just a *"),
+     * so a part is read when its from is applied
      */
     private Obj parts(final fURI address, final List<Obj> labels, final int[] bounds) {
         final Map<Obj, Obj> parts = new LinkedHashMap<>();
         for (int i = 0; i < labels.size(); i++)
-            parts.put(labels.get(i), auto_from_(address.addQ(PARTQ_PATTERN.toString(), bounds[i] + "-" + bounds[i + 1])).tryToInst());
+            parts.put(labels.get(i), from_(address.addQ(PARTQ_PATTERN.toString(), bounds[i] + "-" + bounds[i + 1])).tryToInst());
         return MRec.rec(parts);
     }
 
