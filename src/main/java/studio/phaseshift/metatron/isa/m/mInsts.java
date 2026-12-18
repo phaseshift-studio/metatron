@@ -2423,11 +2423,11 @@ public final class mInsts {
                         .tid(VERIFY_INST_TID, "verify a selected theory instance over a carrier and its samples")
                         .dom(THEORY_TID, "the theory instance supplying the rule roles")
                         .rng(BOOL_TID, "true when every stored rule holds for the samples")
-                        .args(rec(uri("carriers"), LST_TYPE, uri("samples"), LST_TYPE))
+                        .args(rec(uri("carrier"), LST_TYPE, uri("sample"), LST_TYPE))
                         .body((lhs, inst) -> {
                             final Rec args = inst.args().asRec();
-                            final List<Obj> carriers = args.atDirect(uri("carriers")).lstValue();
-                            final List<Obj> samples = args.atDirect(uri("samples")).lstValue();
+                            final List<Obj> carriers = args.atDirect(uri("carrier")).lstValue();
+                            final List<Obj> samples = args.atDirect(uri("sample")).lstValue();
                             if (!carriers.stream().allMatch(Obj::isType) || !samples.stream().allMatch(Obj::isLst))
                                 return fail("verify requires carrier types and lists of samples");
                             return bool(AlgebraTool.verify(lhs.asRec(), carriers.stream().map(Obj::asType).toList(),
@@ -2435,7 +2435,7 @@ public final class mInsts {
                                                                    .map(sample -> sample.isCall() ? sample.apply(lhs) : sample)
                                                                    .toList()).toList()));
                         })
-                        .example("*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) [-- true --]")
+                        .example("*int?decq.>>theory/mul_monoid.verify(carrier=>[int::T],sample=>[[2,3]]) [-- true --]")
                         .create(),
                 InstBuilder.build().tid(MAPP_INST_TID, "apply arg to the relations of a rec")
                         .dom(REC_TID, "the lhs rec containing relations to map")

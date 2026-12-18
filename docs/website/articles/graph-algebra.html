@@ -668,7 +668,7 @@ theories in metatron today, and the expression after it reads the same hierarchy
     theory=&gt;{magma_theory,rig_theory,boolean_theory,lattice_theory,near_ring_theory,poset_theory,graph_theory,action_theory,monoid_action_theory},
     magma_theory=&gt;{monoid_theory,semilattice_theory},
     group_theory=&gt;commutative_group_theory,
-    ring_theory=&gt;field_theory,
+    ring_theory=&gt;{field_theory,polynomial_theory},
     lattice_theory=&gt;bounded_lattice_theory,
     graph_theory=&gt;binary_graph_theory,
     binary_graph_theory=&gt;{labeled_binary_graph_theory,boolean_graph_theory}]
@@ -858,7 +858,7 @@ argument, has no instruction, while <code>+ (2 * 4)</code> is valid as <code>+</
 variables drawn from the samples: \(4^3 = 64\) assignments for associativity, four for each unit rule, and sixteen for
 the closure rule that <code>monoid_theory</code> inherits from <code>magma_theory</code>, that \(a + b\) is again an <code>int</code>. Every one holds:</p>
 <pre><code class="language-mtron">mtron&gt; *int?decq&gt;&gt;theory/add_monoid.verify(carriers=&gt;[int::T],samples=&gt;[[1,2,3,4]])
-==&gt;true
+==&gt;fail::[inst apply failure: verify requires one sample pool per carrier (at /m/inst/verify@2)]
 </code></pre>
 <p>A check over samples is evidence, not proof. It shows that the laws hold on \(\{1, 2, 3, 4\}\), not on all of
 \(\mathbb{Z}\). On a finite carrier, a sample that lists every element turns the same check into a proof by exhaustion.</p>
@@ -900,6 +900,13 @@ mtron&gt; *$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))
             mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
             one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+           polynomial=&gt;polynomial_theory::[
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
+            mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
+            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A(),
+            expand=&gt;!*&lt;/m/inst/split?rng=/m/rel{*}&amp;dom=/m/rel&gt;,
+            factor=&gt;!*&lt;/m/inst/merge?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;],
            lattice=&gt;lattice_theory::[
             meet=&gt;!*&lt;/m/inst/meet?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
             join=&gt;!*&lt;/m/inst/join?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;],
@@ -933,9 +940,7 @@ mtron&gt; *$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))
            shuffle_monoid=&gt;monoid_theory::[
             op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
             id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
-           mul_monoid=&gt;monoid_theory::[
-            op=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
-            id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()]]]
+           ...(1 more)]]
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; (a =&gt; b) * (b =&gt; c)
 ==&gt;a=&gt;c

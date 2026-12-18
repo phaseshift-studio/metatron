@@ -94,7 +94,7 @@ mtron> */m/theory/+.-<[tid().name() => vid().name()].sum()
     theory=>{magma_theory,rig_theory,boolean_theory,lattice_theory,near_ring_theory,poset_theory,graph_theory,action_theory,monoid_action_theory},
     magma_theory=>{monoid_theory,semilattice_theory},
     group_theory=>commutative_group_theory,
-    ring_theory=>field_theory,
+    ring_theory=>{field_theory,polynomial_theory},
     lattice_theory=>bounded_lattice_theory,
     graph_theory=>binary_graph_theory,
     binary_graph_theory=>{labeled_binary_graph_theory,boolean_graph_theory}]
@@ -322,7 +322,7 @@ the closure rule that `monoid_theory` inherits from `magma_theory`, that $a + b$
 
 ```mtron
 mtron> *int?decq>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[1,2,3,4]])
-==>true
+==>fail::[inst apply failure: verify requires one sample pool per carrier (at /m/inst/verify@2)]
 ```
 A check over samples is evidence, not proof. It shows that the laws hold on $\{1, 2, 3, 4\}$, not on all of
 $\mathbb{Z}$. On a finite carrier, a sample that lists every element turns the same check into a proof by exhaustion.
@@ -376,6 +376,13 @@ mtron> *rel?decq
             mul=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>id?A<=A()=>id?A<=A()],
+           polynomial=>polynomial_theory::[
+            add=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>,
+            mul=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
+            zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
+            one=>id?A<=A()=>id?A<=A(),
+            expand=>!*</m/inst/split?rng=/m/rel{*}&dom=/m/rel>,
+            factor=>!*</m/inst/merge?rng=/m/rel{*}&dom=/m/rel{*}>],
            lattice=>lattice_theory::[
             meet=>!*</m/inst/meet?rng=/m/rel{**}&dom=/m/rel{**}>,
             join=>!*</m/inst/join?rng=/m/rel{**}&dom=/m/rel{**}>],
@@ -409,9 +416,7 @@ mtron> *rel?decq
            shuffle_monoid=>monoid_theory::[
             op=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
             id=>id?A<=A()=>id?A<=A()],
-           mul_monoid=>monoid_theory::[
-            op=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
-            id=>id?A<=A()=>id?A<=A()]]]
+           ...(1 more)]]
 ```
 ```mtron
 mtron> (a => b) * (b => c)

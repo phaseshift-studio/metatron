@@ -219,10 +219,10 @@ Code moves onto a lst's axis by a cast, `as(lst::T)`, never by its container.
   the uris 0, 1 and 2. Why does the value side flip? (My guess, not settled:
   diagrammatic order, a value being where a chain starts.)
 - Brackets side with values: a bracket's entries are uris, and a uri is a value, so `lst[{2}int]` holds two ints at
-  one slot and `lst[int{2}]` is two slots (Marko, 2026-11-18). A type written outside a bracket keeps `{span}T{point}`,
+  one slot and `lst[int{2}]` is two slots. A type written outside a bracket keeps `{span}T{point}`,
   `int{2}::T` being two parallel copies of the `int` filter.
 - Caution: the stream notation $\langle x \rangle$ above is a stream, so the
-  positions `<0>`, `<1>` stay in code font here, never in math.]
+  positions `<0>`, `<1>` stay in code font here, never in math.
 
 ### The Point Coefficient
 
@@ -435,11 +435,6 @@ list, a lst too: `5.branch(6{2})` is `5.branch(6,6)`.
 [3{4}]
 5.branch(6{2})
 ```
-
-NOTES: spans on a value. A value's span is curled on its tid (Marko, 2026-11-11): `2{3}` is one value, not the lst
-`[2,2,2]`, and only a space with an axis unrolls it (`5{3}@xyz` at `xyz/0..2`, still to come). A ranged value span,
-`2{?}`, has no layout yet and does not parse. Would `2{2,3}` be the sum of its layouts, as a span range on an
-instruction is?
 
 ## The Algebra Relating Point and Span Coefficients
 
@@ -1213,7 +1208,7 @@ attention.*</small>
 - Every filter answers its own converse by form (Theorem 14): `5.{-1}is(gt(3))` is `5.is(gt(3))`, `1.{-2}isa(int::T)`
   is `1`, and a type used as a step is its own converse. What stays in limbo is where the converse is no function on
   the type: integer `mult`'s truncating division, and a `count`, whose preimages cannot be listed.
-- A lst read as a word has its reversal for its converse (Marko, 2026-11-25; Claim 21 of
+- A lst read as a word has its reversal for its converse; Claim 21 of
   ring-theoretic-distributed-structures.md): a span after the brackets is the lst's power, so `[1,2,3]{-1}` is
   `[3,2,1]`, and `pow(-1)` is the same span at run time. The lst's `reverse()` retired with it.
 - On a rel, mtron's `conv()` swaps the ends, so `(1=>2).conv()` is `2=>1`. The arrow $x \Rightarrow y$ is the

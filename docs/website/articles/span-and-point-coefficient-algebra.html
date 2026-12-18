@@ -747,10 +747,10 @@ mtron&gt; [plus(1).plus(1)]==[as(lst::T)]&gt;-
 the uris 0, 1 and 2. Why does the value side flip? (My guess, not settled:
 diagrammatic order, a value being where a chain starts.)</li>
 <li>Brackets side with values: a bracket's entries are uris, and a uri is a value, so <code>lst[{2}int]</code> holds two ints at
-one slot and <code>lst[int{2}]</code> is two slots (Marko, 2026-11-18). A type written outside a bracket keeps <code>{span}T{point}</code>,
+one slot and <code>lst[int{2}]</code> is two slots. A type written outside a bracket keeps <code>{span}T{point}</code>,
 <code>int{2}::T</code> being two parallel copies of the <code>int</code> filter.</li>
 <li>Caution: the stream notation \(\langle x \rangle\) above is a stream, so the
-positions <code>&lt;0&gt;</code>, <code>&lt;1&gt;</code> stay in code font here, never in math.]</li>
+positions <code>&lt;0&gt;</code>, <code>&lt;1&gt;</code> stay in code font here, never in math.</li>
 </ul>
 <h4 id="sec-the-point-coefficient">The Point Coefficient</h4>
 <p>::: <strong>Theorem 1</strong> (Points add across a branch). If \(a \in \mathcal{F}\)
@@ -951,10 +951,6 @@ mtron&gt; [3{4}]
 mtron&gt; 5.branch(6{2})
 ==&gt;6{2}
 </code></pre>
-<p>NOTES: spans on a value. A value's span is curled on its tid (Marko, 2026-11-11): <code>2{3}</code> is one value, not the lst
-<code>[2,2,2]</code>, and only a space with an axis unrolls it (<code>5{3}@xyz</code> at <code>xyz/0..2</code>, still to come). A ranged value span,
-<code>2{?}</code>, has no layout yet and does not parse. Would <code>2{2,3}</code> be the sum of its layouts, as a span range on an
-instruction is?</p>
 <h3 id="sec-the-algebra-relating-point-and-span-coefficients">The Algebra Relating Point and Span Coefficients</h3>
 <p>::: <strong>Theorem 7</strong> (The span exponentiates the point). If
 \(a \in \mathcal{F}\), \(c \in \mathcal{C}\) and \(n \in \mathbb{N}\), then
@@ -1714,7 +1710,7 @@ attention.</em></small></p>
 <li>Every filter answers its own converse by form (Theorem 14): <code>5.{-1}is(gt(3))</code> is <code>5.is(gt(3))</code>, <code>1.{-2}isa(int::T)</code>
 is <code>1</code>, and a type used as a step is its own converse. What stays in limbo is where the converse is no function on
 the type: integer <code>mult</code>'s truncating division, and a <code>count</code>, whose preimages cannot be listed.</li>
-<li>A lst read as a word has its reversal for its converse (Marko, 2026-11-25; Claim 21 of
+<li>A lst read as a word has its reversal for its converse; Claim 21 of
 ring-theoretic-distributed-structures.md): a span after the brackets is the lst's power, so <code>[1,2,3]{-1}</code> is
 <code>[3,2,1]</code>, and <code>pow(-1)</code> is the same span at run time. The lst's <code>reverse()</code> retired with it.</li>
 <li>On a rel, mtron's <code>conv()</code> swaps the ends, so <code>(1=&gt;2).conv()</code> is <code>2=&gt;1</code>. The arrow \(x \Rightarrow y\) is the

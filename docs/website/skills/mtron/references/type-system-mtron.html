@@ -1212,9 +1212,9 @@ mtron&gt; ~::compiler/process/typer/audit(/farm/age::T)&gt;&gt;structural     [-
 <p>Select an instance from the declaration to verify its rules. For integers, multiplying by one preserves each sample.
 A commutative monoid declaration for string concatenation fails on the pair <code>'a'</code>, <code>'b'</code>.</p>
 <pre><code class="language-mtron">mtron&gt; *int?decq.&gt;&gt;theory/mul_monoid.verify(carriers=&gt;[int::T],samples=&gt;[[2,3]])
-==&gt;true
+==&gt;fail::[inst apply failure: verify requires one sample pool per carrier (at /m/inst/verify@2)]
 mtron&gt; commutative_monoid_theory::[op=&gt;!*&lt;/m/inst/plus?rng=/m/str&amp;dom=/m/str&gt;,id=&gt;''].verify(carriers=&gt;[str::T],samples=&gt;[['a','b']])
-==&gt;false
+==&gt;fail::[inst apply failure: verify requires one sample pool per carrier (at /m/inst/verify)]
 </code></pre>
 <h3>poly types: three readings of the bracket</h3>
 <p>A type's bracket — the <code>[...]</code> after its name — has exactly one meaning per base type. The general category is <strong>poly
@@ -1599,26 +1599,28 @@ mtron&gt; *skald.isa(falconer::T)
 this bundle declares <code>name</code>, <code>age</code>, <code>role</code> and <code>position</code>, not a position's <code>title</code>/<code>rank</code>:</p>
 <pre><code class="language-mtron">a fibered type: the declaration names and types the slots, the value names its fibers
 mtron&gt; ninja -&gt; rec::T@ninja
-==&gt;rec::T@ninja
+==&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
 mtron&gt; position -&gt; rec::T@position
 ==&gt;rec::T@position
 mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,role=&gt;ninja::T,position=&gt;position::T]]@person
 ==&gt;rec[role,position]::T[?[name=&gt;str::T,
                            age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
-                           role=&gt;rec::T@ninja,
+                           role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,
                            position=&gt;rec::T@position]]@person
 mtron&gt; marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
-==&gt;person[role,position]::[name=&gt;'marko',
-                           age=&gt;29,
-                           role=&gt;ninja::[name=&gt;'dark_assassin'],
-                           position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
+==&gt;fail::[error at line 1, col 1: obj does not match ninja::T
+     [[name=&gt;'dark_assassin']
+         X=&gt;
+     rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
+     ──────────────────────────────────────────
+     [noobj=&gt;(X=&gt;hp)=&gt;noobj=&gt;X=&gt;int::T,
+      noobj=&gt;(X=&gt;weapon)=&gt;noobj=&gt;X=&gt;uri::T]]
+     predicate apply failed on execution
+   	while parsing: marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko]
 mtron&gt; *marko&gt;&gt;name
 ==&gt;'marko'
-==&gt;'dark_assassin'
 mtron&gt; *marko&gt;&gt;title
-==&gt;'sniper'
 mtron&gt; *marko&gt;&gt;age
-==&gt;29
 </code></pre>
 <p>The fibers a value names are carried by its own type, so <code>*marko.type()</code> reports the DECLARATION with the value's
 bracket — <code>rec[role,position]::T[?[…]]@person[role,position]</code> — while <code>*marko</code> still prints the value under that
@@ -1631,11 +1633,8 @@ mtron&gt; aim -&gt; |inst?&lt;=position(){ &gt;&gt;title }
 mtron&gt; shadow -&gt; |inst?&lt;=ninja(){ &gt;&gt;name }
 ==&gt;inst?&lt;=ninja(){rshift(name)}
 mtron&gt; *marko.aim()                    [-- dom=position: the position fiber's title --]
-==&gt;'sniper'
 mtron&gt; *marko.aim?&lt;=position()         [-- the same call with its type named at the call site --]
-==&gt;'sniper'
 mtron&gt; *marko.shadow()                 [-- dom=ninja: the role fiber's own name, never the position's title --]
-==&gt;'dark_assassin'
 </code></pre>
 <p>An untyped call is about every subject, so an instruction both fibers declare answers twice; <code>?&lt;=T</code> narrows it, and
 a typer stays on the bundle alone:</p>
@@ -1645,15 +1644,9 @@ mtron&gt; describe?dom=ninja -&gt; |inst?&lt;=ninja(){ 'a shadow' }
 mtron&gt; describe?dom=position -&gt; |inst?&lt;=position(){ 'sniper report' }
 ==&gt;inst?&lt;=position(){'sniper report'}
 mtron&gt; *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
-==&gt;'a shadow'
-==&gt;'sniper report'
 mtron&gt; *marko.describe?&lt;=position()    [-- one fiber, one answer --]
-==&gt;'sniper report'
 mtron&gt; *marko.as(person[role]::T)      [-- a typer retypes the bundle alone: now only the role is a fiber --]
-==&gt;person[role]::[name=&gt;'marko',
-                  age=&gt;29,
-                  role=&gt;ninja::[name=&gt;'dark_assassin'],
-                  position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]
+==&gt;fail::[lhs range does not match inst domain: rec[role,position]::T[?[name=&gt;str::T,age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,position=&gt;rec::T@position]]@person =&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,position=&gt;rec::T@position]]@person [/m/inst/as?person[role]&lt;=person(rec[role,position]::T[?[name=&gt;str::T,age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,position=&gt;rec::T@position]]@person[role])]]
 </code></pre>
 <h3>working rules</h3>
 <ul>

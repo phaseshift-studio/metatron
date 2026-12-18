@@ -585,14 +585,14 @@ mtron> */m/mach/component/network?docq
      {?}topology=>inst::T,
      ...(1 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
-           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
-           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
            {?}roster=>'what the system knows, connectionless, one listing at the r...',
            {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
            {?}session=>"the sessions this machine's routes serve, one per live conn...",
            {?}listener=>'the sockets this machine serves through, one per authority:...',
            {?}peer=>"machine's own connections, one per surface: <dial as a path...",
-           {?}status=>'the health method — an auto inst closing over this network,...'],
+           {?}status=>'the health method — an auto inst closing over this network,...',
+           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
+           {?}topology=>'the directed topology visible from this frame, read at ~::n...'],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',

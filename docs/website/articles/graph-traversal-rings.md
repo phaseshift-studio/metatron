@@ -154,7 +154,7 @@ mtron> *uri?decq
             zero=><noobj>,
             one=>id(),
             monoid=>mul_monoid],
-           ...(1 more)]]
+           ...(2 more)]]
 ```
 The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
 linear path that branches only where they differ:
@@ -220,7 +220,14 @@ mtron> *rec?decq
             mul=>!*</m/inst/mult?rng=/m/rec&dom=/m/rec>,
             zero=>[=>],
             one=>[id()=>id()],
-            converse=>!*</m/inst/conv?rng=/m/rec&dom=/m/rec>]]]
+            converse=>!*</m/inst/conv?rng=/m/rec&dom=/m/rec>],
+           polynomial=>polynomial_theory::[
+            add=>!*</m/inst/plus?rng=/m/rec&dom=/m/rec>,
+            mul=>!*</m/inst/mult?rng=/m/rec&dom=/m/rec>,
+            zero=>[=>],
+            one=>[id()=>id()],
+            expand=>!*</m/inst/split?rng=/m/rec{*}&dom=/m/rec>,
+            factor=>!*</m/inst/merge?rng=/m/rec&dom=/m/rec{*}>]]]
 mtron> [a=>b] + [b=>c]
 ==>[a=>b,b=>c]
 mtron> [a=>b] * [b=>c]
@@ -254,6 +261,13 @@ mtron> *rel?decq
             mul=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>id?A<=A()=>id?A<=A()],
+           polynomial=>polynomial_theory::[
+            add=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>,
+            mul=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
+            zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
+            one=>id?A<=A()=>id?A<=A(),
+            expand=>!*</m/inst/split?rng=/m/rel{*}&dom=/m/rel>,
+            factor=>!*</m/inst/merge?rng=/m/rel{*}&dom=/m/rel{*}>],
            lattice=>lattice_theory::[
             meet=>!*</m/inst/meet?rng=/m/rel{**}&dom=/m/rel{**}>,
             join=>!*</m/inst/join?rng=/m/rel{**}&dom=/m/rel{**}>],
@@ -287,9 +301,7 @@ mtron> *rel?decq
            shuffle_monoid=>monoid_theory::[
             op=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
             id=>id?A<=A()=>id?A<=A()],
-           mul_monoid=>monoid_theory::[
-            op=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
-            id=>id?A<=A()=>id?A<=A()]]]
+           ...(1 more)]]
 mtron> (a=>b) + (b=>c)
 ==>a=>b
 ==>b=>c

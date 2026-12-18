@@ -738,7 +738,7 @@ converse is the transpose \(\mathbf{A}^{\top}\) of <a href="#references">[8]</a>
             zero=&gt;&lt;noobj&gt;,
             one=&gt;id(),
             monoid=&gt;mul_monoid],
-           ...(1 more)]]
+           ...(2 more)]]
 </code></pre>
 <p>The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
 linear path that branches only where they differ:</p>
@@ -796,7 +796,14 @@ mtron&gt; &lt;/a/b&gt;{-1}
             mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
             zero=&gt;[=&gt;],
             one=&gt;[id()=&gt;id()],
-            converse=&gt;!*&lt;/m/inst/conv?rng=/m/rec&amp;dom=/m/rec&gt;]]]
+            converse=&gt;!*&lt;/m/inst/conv?rng=/m/rec&amp;dom=/m/rec&gt;],
+           polynomial=&gt;polynomial_theory::[
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+            mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+            zero=&gt;[=&gt;],
+            one=&gt;[id()=&gt;id()],
+            expand=&gt;!*&lt;/m/inst/split?rng=/m/rec{*}&amp;dom=/m/rec&gt;,
+            factor=&gt;!*&lt;/m/inst/merge?rng=/m/rec&amp;dom=/m/rec{*}&gt;]]]
 mtron&gt; [a=&gt;b] + [b=&gt;c]
 ==&gt;[a=&gt;b,b=&gt;c]
 mtron&gt; [a=&gt;b] * [b=&gt;c]
@@ -826,6 +833,13 @@ mtron&gt; [a=&gt;{b,c}].conv()
             mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
             one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+           polynomial=&gt;polynomial_theory::[
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
+            mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
+            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A(),
+            expand=&gt;!*&lt;/m/inst/split?rng=/m/rel{*}&amp;dom=/m/rel&gt;,
+            factor=&gt;!*&lt;/m/inst/merge?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;],
            lattice=&gt;lattice_theory::[
             meet=&gt;!*&lt;/m/inst/meet?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
             join=&gt;!*&lt;/m/inst/join?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;],
@@ -859,9 +873,7 @@ mtron&gt; [a=&gt;{b,c}].conv()
            shuffle_monoid=&gt;monoid_theory::[
             op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
             id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
-           mul_monoid=&gt;monoid_theory::[
-            op=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
-            id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()]]]
+           ...(1 more)]]
 mtron&gt; (a=&gt;b) + (b=&gt;c)
 ==&gt;a=&gt;b
 ==&gt;b=&gt;c

@@ -459,7 +459,7 @@ mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?in
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@::proc/fail/3
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/10
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -1037,7 +1037,6 @@ mtron> a.^mult(x)               [-- x/a --]
 mtron> 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==>9
 mtron> a.^^mult(x)              [-- a/x       (an involution) --]
-==>a/x
 mtron> 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==>11
 ==>21
@@ -1061,6 +1060,10 @@ mtron> [a=>1,b=>2] >>= [b=>none]               [-- [a=>1]  (remove field b) --]
 mtron> [q=>[tz=>1]] >>= [q/tz=>plus(1)]        [-- [q=>[tz=>2]]  (a path rule is the nested rule [q=>[tz=>plus(1)]]) --]
 ==>[q=>[tz=>2]]
 mtron> @<people/+>.>>= [name=>"Micky Mouse"]   [-- wildcard update --]
+==>[name=>'Micky Mouse',
+    town=>[name=>'Santa Fe']]
+==>[name=>'Micky Mouse',
+    town=>[name=>'Taos']]
 ```
 A rule at a path updates below its first key, as the nested rule it spells does. Where the first key holds no poly, the
 path is added as a key of its own: `[a=>5] >>= [a/b=>6]` is `[a=>5,a/b=>6]`.

@@ -52,6 +52,8 @@ mtron> *uri?decq>>theory/+.-<[tid(),>>+]
     {deriv?uri<=uri(lst[{*}uri{**}]::T){<j>},plus?uri{?}<=uri(uri{**}::T){<j>},<noobj>,id(),mul_monoid}]
 ==>[/m/theory/lattice_theory,
     {meet?uri{?}<=uri(uri{**}::T){<j>},join?uri{?}<=uri(uri{**}::T){<j>}}]
+==>[/m/theory/polynomial_theory,
+    {plus?uri{?}<=uri(uri{**}::T){<j>},mult?uri{?}<=uri(uri{**}::T){<j>},<noobj>,<>,split?uri{*}<=uri(){<j>},merge?uri<=uri{*}(uri::T){<j>},merge?uri<=uri{*}(){<j>}}]
 ```
 # The Running Example
 
