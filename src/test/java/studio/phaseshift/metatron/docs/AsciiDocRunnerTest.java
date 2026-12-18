@@ -59,6 +59,13 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
                 [discrete]
                 [[sec-last]]
                 === Authored
+
+                ++++
+                <!--
+                [discrete]
+                === Hidden section
+                -->
+                ++++
                 """);
         final Path website = tmp.resolve("website");
         final DocsRunnerProcess.Result result = DocsRunnerProcess.run(AsciiDocRunner.class, null,

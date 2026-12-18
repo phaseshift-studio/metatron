@@ -49,8 +49,10 @@ final class Legend {
     /** A rendered heading after {@code MarkdownRunner}'s heading shift: {@code h2}–{@code h6}. */
     private static final Pattern HEADING = Pattern.compile("<h([2-6])([^>]*)>(.*?)</h\\1>", Pattern.DOTALL);
 
-    private static final Pattern DISCRETE_HEADING = Pattern.compile(
-            "\\[discrete]\\R(?:\\[\\[([^\\]]+)\\]\\]\\R)?(={1,6})[ \\t]+(.+)");
+    /** Consume verbatim blocks whole so heading examples and commented-out sections never enter the legend. */
+    private static final Pattern ADOC_BLOCK = Pattern.compile(
+            "(?m)^(?<fence>\\+{4,}|-{4,}|\\.{4,}|/{4,})\\h*\\R(?s:.*?)(?:^\\k<fence>\\h*$|\\z)"
+                    + "|^\\[discrete]\\R(?:\\[\\[(?<id>[^\\]]+)\\]\\]\\R)?(?<level>={1,6})\\h+(?<title>.+)");
 
     /** An existing {@code id="…"} inside a heading's attribute tail. */
     private static final Pattern ID = Pattern.compile("\\sid\\s*=\\s*\"([^\"]+)\"");
@@ -134,16 +136,17 @@ final class Legend {
 
         final List<Heading> headings = new ArrayList<>();
         final Set<String> used = new HashSet<>();
-        final Matcher matcher = DISCRETE_HEADING.matcher(adocText);
+        final Matcher matcher = ADOC_BLOCK.matcher(adocText);
         // Reserve authored anchors even when their headings occur after a generated one.
-        matcher.results().map(match -> match.group(1)).filter(Objects::nonNull).forEach(used::add);
+        matcher.results().map(match -> match.group("id")).filter(Objects::nonNull).forEach(used::add);
         matcher.reset();
         final StringBuilder result = new StringBuilder();
         int afterTitle = -1;
         while (matcher.find()) {
-            final String level = matcher.group(2);
-            final String text = matcher.group(3).strip();
-            final String anchor = matcher.group(1) != null ? matcher.group(1) : uniqueAnchor(text, used);
+            if (matcher.group("fence") != null) continue;
+            final String level = matcher.group("level");
+            final String text = matcher.group("title").strip();
+            final String anchor = matcher.group("id") != null ? matcher.group("id") : uniqueAnchor(text, used);
             matcher.appendReplacement(result, Matcher.quoteReplacement("[discrete]\n[[" + anchor + "]]\n" + level + " " + text));
             if (afterTitle < 0 && level.equals("==")) {
                 afterTitle = result.length();
