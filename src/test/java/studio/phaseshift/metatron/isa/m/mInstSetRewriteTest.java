@@ -150,11 +150,13 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
             "filter_float % {1,2,3}.isa(1).isa(2) % start({1,2,3}).isa(1).isa(2)",
             "filter_float % {1,2,3}.is(gt(1)).is(lt(3)) % start({1,2,3}).is(gt(1)).is(lt(3))",
             "filter_float % {1,2,3}.plus(1).take(count()) % start({1,2,3}).plus(1).take(count())",
-            "filter_float % {1,2,3}.div(0).skip(2) % start({1,2,3}).div(0).skip(2)",
-            "filter_float % {1,2,3}.plus('x').take(1) % start({1,2,3}).plus('x').take(1)",
+            // div and plus declare one copy per copy, so a window slides past them: div(0) answers nothing, and plus('x')
+            // binds no body, either way round
+            "filter_float % {1,2,3}.div(0).skip(2) % start({1,2,3}).skip(2).div(0)",
+            "filter_float % {1,2,3}.plus('x').take(1) % start({1,2,3}).take(1).plus('x')",
             "filter_float % {1,2,3}.is(gt(1)).isa(int::T) % start({1,2,3}).isa(int::T).is(gt(1))",
             "filter_float % {1,2,3}.is(print(_).gt(1)).isa(2) % start({1,2,3}).is(print(_).gt(1)).isa(2)",
-            "filter_float % {1,2,3}.gt(1).skip(1) % start({1,2,3}).gt(1).skip(1)",
+            "filter_float % {1,2,3}.gt(1).skip(1) % start({1,2,3}).skip(1).gt(1)",
             "filter_float % {'a','b','c'}.plus('!').skip(1) % start({'a','b','c'}).skip(1).plus('!')",
             "filter_float % {1,2,3}.is(plus(1).gt(1)).is(eq(2)).isa(2) % start({1,2,3}).isa(2).is(plus(1).gt(1)).is(eq(2))",
             "filter_float % {1,2,3}.is(mod(0).gt(1)).isa(2) % start({1,2,3}).is(mod(0).gt(1)).isa(2)",
@@ -163,6 +165,16 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
             "filter_float % {1,2,3}.plus(int::T).take(0) % start({1,2,3}).plus(int::T).take(0)",
             "filter_float % {1,2,3}.is(gt(int::T)).isa(99) % start({1,2,3}).is(gt(int::T)).isa(99)",
             "filter_float % {1,2,3}.plus(1).take(n=>2) % start({1,2,3}).plus(1).take(n=>2)",
+            // A META-FILTER SLIDES LEFT, WHATEVER THE TYPE (Marko, 2026-12-18): past >>, whose answer the chain cannot
+            // type, the steps it crosses are judged by every contract they declare
+            "filter_float % {1=>2,3=>4}.>>.plus(1).take(1) % start({1=>2,3=>4}).>>.take(1).plus(1)",
+            "filter_float % *</no/such/x>.plus(1).take(1) % *</no/such/x>.take(1).plus(1)",
+            "filter_float % {1=>'a',3=>'b'}.>>.ucase().take(1) % start({1=>'a',3=>'b'}).>>.take(1).ucase()",
+            // ... and never past a step that answers more or fewer copies than it takes, nor does a predicate filter
+            // move past anything but a filter
+            "filter_float % {[1,2],[3,4]}.>-.take(1) % start({[1,2],[3,4]}).>-.take(1)",
+            "filter_float % {1,2,3,4}.take(2).is(gt(1)) % start({1,2,3,4}).take(2).is(gt(1))",
+            "filter_float % {1,2,3}.plus(1).is(gt(2)) % start({1,2,3}).plus(1).is(gt(2))",
             // PlanBuilderTest's snapshot, one row per rule
             "theory_unit_removal     % 5.plus(0)                          % start(5)",
             "law_involution          % 5.neg().neg()                       % start(5)",

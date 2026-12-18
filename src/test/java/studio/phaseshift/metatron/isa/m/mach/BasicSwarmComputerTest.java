@@ -461,9 +461,10 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
     }
 
     /**
-     * A FULL TAKE STOPS ITS UPSTREAM (2026-12-18): a mapper between a read and take(2) takes the stream a member at a
+     * A FULL TAKE STOPS ITS UPSTREAM (2026-12-18): a filter between a read and take(2) takes the stream a member at a
      * time, and once take(2) holds two, what runs before it is dropped and the stream closed, so it reads about three of
-     * a hundred. An upstream that writes runs to the end, as it would with no take after it: every member is written.
+     * a hundred. A filter, as filter_float never slides a take past one. An upstream that writes runs to the end, as it
+     * would with no take after it: every member is written.
      */
     @Test
     public void testAFullTakeStopsItsUpstream() {
@@ -476,8 +477,8 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
                 opened.add(counts);
                 return hundred(counts[0], counts[1]);
             })).tryToInst());
-            checkCodeParseApply(LOG, "*</cut/x>.plus(1).take(2)", "{2,3}");
-            assertTrue(opened.getLast()[0].get() <= 4, "a full take(2) past a mapper read " + opened.getLast()[0].get() + " of a hundred");
+            checkCodeParseApply(LOG, "*</cut/x>.is(gt(0)).take(2)", "{1,2}");
+            assertTrue(opened.getLast()[0].get() <= 4, "a full take(2) past a filter read " + opened.getLast()[0].get() + " of a hundred");
             assertEquals(1, opened.getLast()[1].get(), "and closed the stream");
             ObjmtronSerializer.parse("*</cut/x>.to(/cut/last).take(2)").apply();
             assertEquals(100, opened.getLast()[0].get(), "an upstream that writes reads to the end");

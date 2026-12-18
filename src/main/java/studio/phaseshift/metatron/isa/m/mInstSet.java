@@ -2653,8 +2653,10 @@ public class mInstSet extends AbstractInstSet {
 
     /**
      * Orient filter commutativity by the cost of the test: literals precede computed predicates, ties stay in
-     * source order. A take or skip observes positions in the stream of copies. Crossing an injective pointwise
-     * map with fixed arguments preserves those positions even where the processor bulks equal values.
+     * source order. A META-FILTER SLIDES LEFT, WHATEVER THE TYPE (Marko, 2026-12-18): take(n) and skip(n) choose by
+     * position alone, never by the obj, so one moves left past any step that answers one copy per copy
+     * ({@link #keepsCopies}), whatever its carrier, as after a read whose type the chain does not know. A predicate
+     * filter reorders only among the filters beside it.
      */
     private static Code filterFloat(final Code code) {
         final List<Inst> steps = code.insts();
@@ -2672,9 +2674,25 @@ public class mInstSet extends AbstractInstSet {
             if (window ? arg.isType() || !arg.isInt() || !arg.c().isOne() : !literalFilterArg(arg))
                 continue;
             final List<Inst> contracts = Rewriter.Helper.contracts(code);
+            if (window) {
+                // every body the machine binds for the window now is a window (an override's too), so it binds a
+                // window wherever it slides
+                final List<Inst> bodies = Machine.current().instset().read(op).stream().filter(Obj::isObjInst).map(Obj::asInst).toList();
+                if (bodies.isEmpty() || !bodies.stream().allMatch(Obj.ObjType::isWindow))
+                    continue;
+                int start = i;
+                while (start > 0 && keepsCopies(steps.get(start - 1), contracts.get(start - 1)))
+                    start--;
+                if (start < i) {
+                    final List<Inst> moved = new ArrayList<>(steps);
+                    moved.add(start, moved.remove(i));
+                    return MCode.of(moved, code.tid(), code.vid());
+                }
+                continue;
+            }
             final List<Type> carriers = Rewriter.Helper.carriers(code);
             final Inst selected = contracts.get(i);
-            if (null == selected || (window ? !coefficientWindow(selected, carriers.get(i)) : !pureFilter(selector, carriers.get(i), selected)))
+            if (null == selected || !pureFilter(selector, carriers.get(i), selected))
                 continue;
             int start = i;
             while (start > 0) {
@@ -2682,8 +2700,7 @@ public class mInstSet extends AbstractInstSet {
                 final Inst step = steps.get(prior);
                 if (!plainStep(step) || null == contracts.get(prior))
                     break;
-                if (window ? !preservesCopies(step, carriers.get(prior), contracts.get(prior)) :
-                        !carriers.get(i).equals(carriers.get(prior)) || !computedFilter(step, carriers.get(prior), contracts.get(prior)))
+                if (!carriers.get(i).equals(carriers.get(prior)) || !computedFilter(step, carriers.get(prior), contracts.get(prior)))
                     break;
                 start--;
             }
@@ -2693,8 +2710,7 @@ public class mInstSet extends AbstractInstSet {
                 final Code candidate = MCode.of(moved, code.tid(), code.vid());
                 final List<Inst> after = Rewriter.Helper.contracts(candidate);
                 // A move can change dispatch. Every call in the rotated run must still bind the same body.
-                if ((!window || coefficientWindow(after.get(start), Rewriter.Helper.carriers(candidate).get(start)))
-                        && sameBody(selected, after.get(start)) && IntStream.range(start, i)
+                if (sameBody(selected, after.get(start)) && IntStream.range(start, i)
                         .allMatch(k -> sameBody(contracts.get(k), after.get(k + 1))))
                     return candidate;
             }
@@ -2702,10 +2718,33 @@ public class mInstSet extends AbstractInstSet {
         return code;
     }
 
-    private static boolean coefficientWindow(final Inst selected, final Type carrier) {
-        // The chain probe and the current machine's overload for this carrier must agree.
-        return null != selected && Obj.ObjType.isWindow(selected)
-                && sameBody(selected, Typer.Helper.deduceTypeInst(carrier, selected.tid().basePath()));
+    /**
+     * A STEP A META-FILTER SLIDES PAST (Marko, 2026-12-18): one that answers one copy per copy, dom_c = rng_c = 1, at its
+     * contract, or at every contract its operation declares when the chain does not know its carrier. It is pure, so
+     * the copies a slide leaves unread had no effect, and its arguments are fixed, so none hides an effect or a test (a
+     * template, a refinement).
+     */
+    private static boolean keepsCopies(final Inst step, final Inst contract) {
+        if (!plainStep(step) || !step.isPure()
+                || !step.args().elements().allMatch(arg -> !arg.isType() && arg.c().isOne() && literalFilterArg(arg)))
+            return false;
+        return null == contract ? everyContract(step.tid().basePath(), mInstSet::oneToOne) : oneToOne(contract);
+    }
+
+    private static boolean oneToOne(final Inst contract) {
+        return contract.dom().c().isOne() && contract.rng().c().isOne();
+    }
+
+    /**
+     * whether every contract an operation declares (its {@code ?decq} claims) meets the test: an operation that
+     * declares none meets none
+     */
+    private static boolean everyContract(final fURI op, final Predicate<Inst> test) {
+        final List<Obj> claims = Machine.read(op.basePath().addQ(DECQ)).stream().toList();
+        return !claims.isEmpty() && claims.stream().allMatch(claim -> {
+            final Obj declared = claim.isRec() ? claim.asRec().atDirect(uri(OBJ)) : noobj();
+            return declared.isInst() && test.test(declared.asInst());
+        });
     }
 
     private static boolean plainStep(final Inst step) {
