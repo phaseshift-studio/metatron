@@ -375,6 +375,27 @@ public final class QCollection {
     /**
      * A FILE IN PARTS (Marko, 2026-12-17): {@code ?partq} cuts a bag a space holds at its members' starts, which only the
      * space that holds its bytes can do (fsSpace). The q-proc declares the query and processes nothing itself.
+     * <p>
+     * ITS CONFIGURATION, FOR WHEN A SPACE NEEDS IT (none is read yet): what holds for every read of the space goes in
+     * the declaration's rec, {@code partq::[…]}, which the type's constructor would hand here, and the query a read
+     * states overrides it.
+     * <ul>
+     *     <li>{@code boundary}: how a cut finds a member's start. {@code scan}, the default, walks the bag's structure
+     *     (brackets, quotes, {@code [-- --]} comments), exact for any bag. {@code flat} shifts right to the next comma,
+     *     for a bag whose members hold no nested comma (an edge list, {@code {0=>1,0=>2,…}}), and scans nothing.
+     *     {@code line} takes the next newline, for a bag written a member a line.</li>
+     *     <li>{@code min}: the smallest part ({@code datasize::1mb}). A count that would cut parts smaller cuts fewer,
+     *     so {@code ?partq=64} over a small file names no empty parts.</li>
+     *     <li>{@code cache}: a file's member starts kept, keyed by its size and modification time, so the reads of one
+     *     large file's parts scan it once.</li>
+     *     <li>{@code count}: what a bare {@code ?partq} cuts in, a number, or the places and lanes that will read the
+     *     parts, so a file is cut once per lane (threads and lanes as one: a place's point its lane count, {@code {4}~}
+     *     four lanes here).</li>
+     *     <li>{@code label}: how a count labels its parts, 1 to n by default, or by the places it is cut for, so a
+     *     count reads as the weighted lst {@code [//0,//1]} does.</li>
+     *     <li>{@code bulk}: a window each part's stream is bulked in as it is read, equal members folded into one with
+     *     their count, a part compressed a window at a time (windowed bulking).</li>
+     * </ul>
      */
     public static QProc partQ() {
         return QProc.Helper.build(PARTQ_TID, PARTQ_PATTERN).create();
