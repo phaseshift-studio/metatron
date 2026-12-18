@@ -1013,12 +1013,15 @@ itself).</p>
 <code>monoid_theory</code>, <code>commutative_monoid_theory</code>, <code>boolean_theory</code>, <code>lattice_theory</code>, <code>semilattice_theory</code>,
 <code>near_ring_theory</code>, <code>poset_theory</code>, the graph theories
 <code>graph_theory</code> with its incidence and adjacency roles, <code>binary_graph_theory</code> (<code>isa_edge</code> classifies objects, with one tail and head per edge),
-and <code>boolean_graph_theory</code> (at most one edge per ordered vertex pair), <code>tensor_theory</code> (a refinement of <code>rig_theory</code> whose walks keep their paths), <code>action_theory</code>
+and <code>boolean_graph_theory</code> (at most one edge per ordered vertex pair), <code>tensor_theory</code> (a refinement of <code>rig_theory</code> whose walks keep their paths),
+<code>polynomial_theory</code> (a refinement of <code>rig_theory</code> whose sum is free on its monomials: <code>expand</code> multiplies a polynomial out
+into its monomials and <code>factor</code>, its inverse, gathers them back, the <code>split</code> and <code>merge</code> instructions, for uri, rel and rec), <code>action_theory</code>
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
 its data), and <code>monoid_action_theory</code> (a monoid acting, with no sum of scalars: the integers rotating uri's data).
 Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category graph</a> (<em>the algebraic theories</em>). A theory with
 several operations is keyed by its own name (<code>ring</code>), a theory with one by the family its operation binds (<code>add_monoid</code>
-for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, the tensor theory by <code>tensor</code>, the action theory by
+for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, the tensor theory by <code>tensor</code>, the polynomial theory by
+<code>polynomial</code>, the action theory by
 <code>action</code>, the monoid action theory by <code>monoid_action</code>, and a second structure over one sum by its operation's family and
 its theory's name (<code>shuffle_ring</code>, <code>shuffle_commutative_monoid</code>). A declaration keyed by anything else is refused.</p>
 <p>Reading <code>*monoid_theory</code> shows its <code>rule</code> record. The <code>unit</code> entry holds two mtron code objects,
@@ -1596,28 +1599,26 @@ mtron&gt; *skald.isa(falconer::T)
 this bundle declares <code>name</code>, <code>age</code>, <code>role</code> and <code>position</code>, not a position's <code>title</code>/<code>rank</code>:</p>
 <pre><code class="language-mtron">a fibered type: the declaration names and types the slots, the value names its fibers
 mtron&gt; ninja -&gt; rec::T@ninja
-==&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
+==&gt;rec::T@ninja
 mtron&gt; position -&gt; rec::T@position
 ==&gt;rec::T@position
 mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,role=&gt;ninja::T,position=&gt;position::T]]@person
 ==&gt;rec[role,position]::T[?[name=&gt;str::T,
                            age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
-                           role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,
+                           role=&gt;rec::T@ninja,
                            position=&gt;rec::T@position]]@person
 mtron&gt; marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
-==&gt;fail::[error at line 1, col 1: obj does not match ninja::T
-     [[name=&gt;'dark_assassin']
-         X=&gt;
-     rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
-     ──────────────────────────────────────────
-     [noobj=&gt;(X=&gt;hp)=&gt;noobj=&gt;X=&gt;int::T,
-      noobj=&gt;(X=&gt;weapon)=&gt;noobj=&gt;X=&gt;uri::T]]
-     predicate apply failed on execution
-   	while parsing: marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko]
+==&gt;person[role,position]::[name=&gt;'marko',
+                           age=&gt;29,
+                           role=&gt;ninja::[name=&gt;'dark_assassin'],
+                           position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
 mtron&gt; *marko&gt;&gt;name
 ==&gt;'marko'
+==&gt;'dark_assassin'
 mtron&gt; *marko&gt;&gt;title
+==&gt;'sniper'
 mtron&gt; *marko&gt;&gt;age
+==&gt;29
 </code></pre>
 <p>The fibers a value names are carried by its own type, so <code>*marko.type()</code> reports the DECLARATION with the value's
 bracket — <code>rec[role,position]::T[?[…]]@person[role,position]</code> — while <code>*marko</code> still prints the value under that
@@ -1630,8 +1631,11 @@ mtron&gt; aim -&gt; |inst?&lt;=position(){ &gt;&gt;title }
 mtron&gt; shadow -&gt; |inst?&lt;=ninja(){ &gt;&gt;name }
 ==&gt;inst?&lt;=ninja(){rshift(name)}
 mtron&gt; *marko.aim()                    [-- dom=position: the position fiber's title --]
+==&gt;'sniper'
 mtron&gt; *marko.aim?&lt;=position()         [-- the same call with its type named at the call site --]
+==&gt;'sniper'
 mtron&gt; *marko.shadow()                 [-- dom=ninja: the role fiber's own name, never the position's title --]
+==&gt;'dark_assassin'
 </code></pre>
 <p>An untyped call is about every subject, so an instruction both fibers declare answers twice; <code>?&lt;=T</code> narrows it, and
 a typer stays on the bundle alone:</p>
@@ -1641,9 +1645,15 @@ mtron&gt; describe?dom=ninja -&gt; |inst?&lt;=ninja(){ 'a shadow' }
 mtron&gt; describe?dom=position -&gt; |inst?&lt;=position(){ 'sniper report' }
 ==&gt;inst?&lt;=position(){'sniper report'}
 mtron&gt; *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
+==&gt;'a shadow'
+==&gt;'sniper report'
 mtron&gt; *marko.describe?&lt;=position()    [-- one fiber, one answer --]
+==&gt;'sniper report'
 mtron&gt; *marko.as(person[role]::T)      [-- a typer retypes the bundle alone: now only the role is a fiber --]
-==&gt;fail::[lhs range does not match inst domain: rec[role,position]::T[?[name=&gt;str::T,age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,position=&gt;rec::T@position]]@person =&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,position=&gt;rec::T@position]]@person [/m/inst/as?person[role]&lt;=person(rec[role,position]::T[?[name=&gt;str::T,age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,position=&gt;rec::T@position]]@person[role])]]
+==&gt;person[role]::[name=&gt;'marko',
+                  age=&gt;29,
+                  role=&gt;ninja::[name=&gt;'dark_assassin'],
+                  position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]
 </code></pre>
 <h3>working rules</h3>
 <ul>

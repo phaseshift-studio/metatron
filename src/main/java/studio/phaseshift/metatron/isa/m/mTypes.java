@@ -365,8 +365,8 @@ public final class mTypes {
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(Tokens.ZERO), Uri.ZERO,
                                 uri(Tokens.ONE), uri(),
-                                uri(SPLIT), auto_from_(SPLIT_INST_TID.dom(URI_TID).rng(URI_TID.maybeSome())).tryToInst(),
-                                uri(MERGE), auto_from_(MERGE_INST_TID.dom(URI_TID.maybeSome()).rng(URI_TID)).tryToInst()),
+                                uri(EXPAND), auto_from_(SPLIT_INST_TID.dom(URI_TID).rng(URI_TID.maybeSome())).tryToInst(),
+                                uri(FACTOR), auto_from_(MERGE_INST_TID.dom(URI_TID.maybeSome()).rng(URI_TID)).tryToInst()),
                         POLYNOMIAL_THEORY_TID, null)/*,
                 uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
@@ -495,8 +495,8 @@ public final class mTypes {
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(Tokens.ZERO), rec(),
                                 uri(Tokens.ONE), rec(id_().tryToInst(), id_().tryToInst()),
-                                uri(SPLIT), auto_from_(SPLIT_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome())).tryToInst(),
-                                uri(MERGE), auto_from_(MERGE_INST_TID.dom(REC_TID.maybeSome()).rng(REC_TID)).tryToInst()),
+                                uri(EXPAND), auto_from_(SPLIT_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome())).tryToInst(),
+                                uri(FACTOR), auto_from_(MERGE_INST_TID.dom(REC_TID.maybeSome()).rng(REC_TID)).tryToInst()),
                         POLYNOMIAL_THEORY_TID, null))));
         // code: the function/stream ring — add=branch (parallel split/merge), mul=compose (serial),
         // zero=end (the 0-function, ≡ id{0}::T), one=id (the parametric identity), inv=additive inverse (coeff −1)
@@ -588,8 +588,8 @@ public final class mTypes {
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ONE), rel0().one(),
-                                uri(SPLIT), auto_from_(SPLIT_INST_TID.dom(REL_TID).rng(REL_TID.maybeSome())).tryToInst(),
-                                uri(MERGE), auto_from_(MERGE_INST_TID.dom(REL_TID.maybeSome()).rng(REL_TID.maybeSome())).tryToInst()),
+                                uri(EXPAND), auto_from_(SPLIT_INST_TID.dom(REL_TID).rng(REL_TID.maybeSome())).tryToInst(),
+                                uri(FACTOR), auto_from_(MERGE_INST_TID.dom(REL_TID.maybeSome()).rng(REL_TID.maybeSome())).tryToInst()),
                         POLYNOMIAL_THEORY_TID, null),
                 // Signed arrow points have neither a bottom nor a top. Composition counts paths through
                 // distinct middle vertices, so it distributes over join only after taking the support.

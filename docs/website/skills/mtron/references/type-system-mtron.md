@@ -500,12 +500,15 @@ The theories are mtron's own types under `/m/theory`: `ring_theory`, `field_theo
 `monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`,
 `near_ring_theory`, `poset_theory`, the graph theories
 `graph_theory` with its incidence and adjacency roles, `binary_graph_theory` (`isa_edge` classifies objects, with one tail and head per edge),
-and `boolean_graph_theory` (at most one edge per ordered vertex pair), `tensor_theory` (a refinement of `rig_theory` whose walks keep their paths), `action_theory`
+and `boolean_graph_theory` (at most one edge per ordered vertex pair), `tensor_theory` (a refinement of `rig_theory` whose walks keep their paths),
+`polynomial_theory` (a refinement of `rig_theory` whose sum is free on its monomials: `expand` multiplies a polynomial out
+into its monomials and `factor`, its inverse, gathers them back, the `split` and `merge` instructions, for uri, rel and rec), `action_theory`
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
 its data), and `monoid_action_theory` (a monoid acting, with no sum of scalars: the integers rotating uri's data).
 Their roles and laws are tabled in the [category graph](cat-instset-mtron.md) (*the algebraic theories*). A theory with
 several operations is keyed by its own name (`ring`), a theory with one by the family its operation binds (`add_monoid`
-for `plus`, `mul_group` for `mult`), a graph theory by `graph`, the tensor theory by `tensor`, the action theory by
+for `plus`, `mul_group` for `mult`), a graph theory by `graph`, the tensor theory by `tensor`, the polynomial theory by
+`polynomial`, the action theory by
 `action`, the monoid action theory by `monoid_action`, and a second structure over one sum by its operation's family and
 its theory's name (`shuffle_ring`, `shuffle_commutative_monoid`). A declaration keyed by anything else is refused.
 
@@ -1130,28 +1133,26 @@ this bundle declares `name`, `age`, `role` and `position`, not a position's `tit
 ```mtron
 a fibered type: the declaration names and types the slots, the value names its fibers
 mtron> ninja -> rec::T@ninja
-==>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja
+==>rec::T@ninja
 mtron> position -> rec::T@position
 ==>rec::T@position
 mtron> person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>ninja::T,position=>position::T]]@person
 ==>rec[role,position]::T[?[name=>str::T,
                            age=>int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
-                           role=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja,
+                           role=>rec::T@ninja,
                            position=>rec::T@position]]@person
 mtron> marko -> person[role,position]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin'],position=>position::[title=>'sniper',rank=>5]]@marko
-==>fail::[error at line 1, col 1: obj does not match ninja::T
-     [[name=>'dark_assassin']
-         X=>
-     rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja
-     ──────────────────────────────────────────
-     [noobj=>(X=>hp)=>noobj=>X=>int::T,
-      noobj=>(X=>weapon)=>noobj=>X=>uri::T]]
-     predicate apply failed on execution
-   	while parsing: marko -> person[role,position]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin'],position=>position::[title=>'sniper',rank=>5]]@marko]
+==>person[role,position]::[name=>'marko',
+                           age=>29,
+                           role=>ninja::[name=>'dark_assassin'],
+                           position=>position::[title=>'sniper',rank=>5]]@marko
 mtron> *marko>>name
 ==>'marko'
+==>'dark_assassin'
 mtron> *marko>>title
+==>'sniper'
 mtron> *marko>>age
+==>29
 ```
 The fibers a value names are carried by its own type, so `*marko.type()` reports the DECLARATION with the value's
 bracket — `rec[role,position]::T[?[…]]@person[role,position]` — while `*marko` still prints the value under that
@@ -1167,8 +1168,11 @@ mtron> aim -> |inst?<=position(){ >>title }
 mtron> shadow -> |inst?<=ninja(){ >>name }
 ==>inst?<=ninja(){rshift(name)}
 mtron> *marko.aim()                    [-- dom=position: the position fiber's title --]
+==>'sniper'
 mtron> *marko.aim?<=position()         [-- the same call with its type named at the call site --]
+==>'sniper'
 mtron> *marko.shadow()                 [-- dom=ninja: the role fiber's own name, never the position's title --]
+==>'dark_assassin'
 ```
 An untyped call is about every subject, so an instruction both fibers declare answers twice; `?<=T` narrows it, and
 a typer stays on the bundle alone:
@@ -1180,9 +1184,15 @@ mtron> describe?dom=ninja -> |inst?<=ninja(){ 'a shadow' }
 mtron> describe?dom=position -> |inst?<=position(){ 'sniper report' }
 ==>inst?<=position(){'sniper report'}
 mtron> *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
+==>'a shadow'
+==>'sniper report'
 mtron> *marko.describe?<=position()    [-- one fiber, one answer --]
+==>'sniper report'
 mtron> *marko.as(person[role]::T)      [-- a typer retypes the bundle alone: now only the role is a fiber --]
-==>fail::[lhs range does not match inst domain: rec[role,position]::T[?[name=>str::T,age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja,position=>rec::T@position]]@person => rec[role,position]::T[?[name=>str::T,age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja,position=>rec::T@position]]@person [/m/inst/as?person[role]<=person(rec[role,position]::T[?[name=>str::T,age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja,position=>rec::T@position]]@person[role])]]
+==>person[role]::[name=>'marko',
+                  age=>29,
+                  role=>ninja::[name=>'dark_assassin'],
+                  position=>position::[title=>'sniper',rank=>5]]
 ```
 ## working rules
 

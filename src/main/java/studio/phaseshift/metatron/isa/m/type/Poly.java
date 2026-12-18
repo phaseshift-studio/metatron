@@ -965,14 +965,15 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         /**
-         * THE ONE POLYNOMIAL A STREAM OF MONOMIALS COLLECTS INTO (Marko, 2026-12-17: "single_polynomial -< a 'sum' of
+         * THE ONE POLYNOMIAL A STREAM OF MONOMIALS FACTORS INTO (Marko, 2026-12-17: "single_polynomial -< a 'sum' of
          * monomials >- single_polynomial"), in its own carrier ("we don't want to jump carrier sets"), or null when its
          * members are no one polynomial's: uris sum to one uri, each counted by its multiplicity, rels to their sum, one
-         * rel per head ({@link Rel.Helper#sum}), and recs to one rec, a key's values gathered ({@link Rel.Helper#merge}).
-         * A merge given nothing to merge with collects so whichever overload took the call, as a merge compiled against
-         * an lhs it could not see takes the generic one: {@code *a.split().merge()} is {@code *a}.
+         * rel per head ({@link Rel.Helper#sum}), and recs to one rec, a key's values gathered ({@link Rel.Helper#merge}):
+         * polynomial_theory's factor, expand's inverse. A merge given nothing to merge with factors so whichever overload
+         * took the call, as a merge compiled against an lhs it could not see takes the generic one:
+         * {@code *a.split().merge()} is {@code *a}.
          */
-        public static Obj collect(final Obj monomials) {
+        public static Obj factor(final Obj monomials) {
             final List<Obj> members = monomials.stream().toList();
             if (members.isEmpty())
                 return null;
