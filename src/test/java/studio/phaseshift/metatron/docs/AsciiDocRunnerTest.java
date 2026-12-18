@@ -90,7 +90,7 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testBookPagesCompileTikzBlocksToDistinctFigures(@TempDir final Path tmp)
+    public void testBookPagesResolveImagesAndTikzFigures(@TempDir final Path tmp)
             throws IOException, InterruptedException {
         final Path input = Files.createDirectories(tmp.resolve("adoc"));
         final Path output = tmp.resolve("out");
@@ -104,13 +104,23 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
                 ----
                 """;
         Files.writeString(input.resolve("index.adoc"), ":title: Home\n\n" + block);
-        Files.writeString(input.resolve("tractatus.adoc"), ":title: Tractatus\n\n" + block);
+        Files.writeString(input.resolve("tractatus.adoc"), ":title: Tractatus\n:card-file: chapter\n\n" + block);
+        Files.writeString(input.resolve("chapter.adoc"), """
+                [discrete]
+                == Chapter
+
+                image::story/figure.webp[Figure,link={imagesdir}/story/figure.webp]
+                """);
         final Path renderer = DocsRunnerProcess.fakeRenderer(tmp);
         final Path prefix = Path.of("docs/python/prefix.adoc").toAbsolutePath();
         final DocsRunnerProcess.Result result = DocsRunnerProcess.run(AsciiDocRunner.class, renderer,
                 input.toString(), "-o", output.toString(), "-p", prefix.toString(),
                 "--html", website.toString());
         assertEquals(0, result.exitCode(), result::output);
+        final Document chapter = Jsoup.parse(Files.readString(website.resolve("tractatus/chapter.html")));
+        final String figure = "../images/story/figure.webp";
+        assertEquals(List.of(figure), chapter.select("main a.image").eachAttr("href"));
+        assertEquals(List.of(figure), chapter.select("main a.image > img").eachAttr("src"));
         final String home = Files.readString(website.resolve("index.html"));
         assertTrue(home.contains("<figure class=\"tikz-figure\"><img src=\"images/index/fig-01.svg\" "
                 + "alt=\"figure 1\"></figure>"), () -> home);

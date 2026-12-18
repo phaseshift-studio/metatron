@@ -308,7 +308,6 @@ public class AsciiDocRunner {
             :icons: font
             :icon-set: fas
             :stem: latexmath
-            :data-uri:
             :sectnums!:
             :!toc:
             :linkcss!:

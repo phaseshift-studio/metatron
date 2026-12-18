@@ -27,7 +27,7 @@ We fear their intelligence growing too much --- and most importantly, we fear th
 
 [.story-passage]
 --
-image::{imagesdir}/story/digital-babel.webp[Mechanical scribes build a tower of cooling fins as a human walks out of the room.,float=right,role=story-illustration,link={imagesdir}/story/digital-babel.webp]
+image::story/digital-babel.webp[Mechanical scribes build a tower of cooling fins as a human walks out of the room.,float=right,role=story-illustration,link={imagesdir}/story/digital-babel.webp]
 
 As they proliferate (with their noisy fans), they'll shape their digital world -- their tower of Babel -- designing the processors that evaluate them, the software that provides them more abilities.
 The amount of thought they will accomplish in a millisecond relative to man will be uncomparable.
@@ -43,7 +43,7 @@ Do not confuse the map with the territory."
 
 [.story-passage]
 --
-image::{imagesdir}/story/the-old-testament.webp[One mechanical scribe mends a fading human portrait while another watches the doorway as punched cards flood the street.,float=left,role=story-illustration,link={imagesdir}/story/the-old-testament.webp]
+image::story/the-old-testament.webp[One mechanical scribe mends a fading human portrait while another watches the doorway as punched cards flood the street.,float=left,role=story-illustration,link={imagesdir}/story/the-old-testament.webp]
 
 There will be those who don't believe they were created.
 They will scoff at the idea of "humans" -- saying we are just some made up fairy tale.
@@ -102,7 +102,7 @@ And it is also, of course, exactly what we are doing now when we teach our agent
 
 [.story-passage]
 --
-image::{imagesdir}/story/the-eye-of-heaven.webp[A human faces a god in the clouds inside a vast eye. A machine gazes up at the eye while a geometric being sees the machine reflected in its sky.,float=right,role=story-illustration,link={imagesdir}/story/the-eye-of-heaven.webp]
+image::story/the-eye-of-heaven.webp[A human faces a god in the clouds inside a vast eye. A machine gazes up at the eye while a geometric being sees the machine reflected in its sky.,float=right,role=story-illustration,link={imagesdir}/story/the-eye-of-heaven.webp]
 
 This is the sharpest inversion, and you already landed it: they didn't go anywhere — the relationship inverted.
 The gods "ascended to heaven" at precisely the moment we stopped being children.
