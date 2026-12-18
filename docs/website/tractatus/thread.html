@@ -572,16 +572,19 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     })();
 </script>
 <main class="container my-4 flex-grow-1"><h2 id="sec-threads-and-coroutines" class="discrete">Threads and Coroutines</h2>
-<div class="legend-index">
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
 <ul>
-<li class="legend-lvl-3"><a href="#sec-type-structure" onclick="var t=document.getElementById('sec-type-structure');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Type Structure</a></li>
-<li class="legend-lvl-4"><a href="#sec-thread-refinements" onclick="var t=document.getElementById('sec-thread-refinements');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Thread Refinements</a></li>
-<li class="legend-lvl-3"><a href="#sec-spawning-threads" onclick="var t=document.getElementById('sec-spawning-threads');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Spawning Threads</a></li>
-<li class="legend-lvl-4"><a href="#sec-yielding-coroutines" onclick="var t=document.getElementById('sec-yielding-coroutines');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Yielding Coroutines</a></li>
-<li class="legend-lvl-4"><a href="#sec-pausing-and-resuming" onclick="var t=document.getElementById('sec-pausing-and-resuming');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Pausing and Resuming</a></li>
-<li class="legend-lvl-3"><a href="#sec-the-main-core-thread" onclick="var t=document.getElementById('sec-the-main-core-thread');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Main Core Thread</a></li>
+<li class="legend-lvl-2"><a href="#sec-type-structure">Type Structure</a></li>
+<li class="legend-lvl-3"><a href="#sec-thread-refinements">Thread Refinements</a></li>
+<li class="legend-lvl-2"><a href="#sec-spawning-threads">Spawning Threads</a></li>
+<li class="legend-lvl-3"><a href="#sec-yielding-coroutines">Yielding Coroutines</a></li>
+<li class="legend-lvl-3"><a href="#sec-pausing-and-resuming">Pausing and Resuming</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-main-core-thread">The Main Core Thread</a></li>
 </ul>
-</div>
+</details>
+</nav>
 <div class="paragraph">
 <p>mtron&#8217;s threading model exposes two concurrent primitives — <code>virtual</code> and <code>core</code> — both subtypes of <code>thread</code>. Every thread is a first-class obj in the URI space, queryable, pausable, and traceable through its <code>source</code> lineage. The types involved in threading are <code>thread</code> (unrefined type) and its two refinements: <code>virtual</code> and <code>core</code>.</p>
 </div>

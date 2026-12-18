@@ -572,11 +572,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     })();
 </script>
 <main class="container my-4 flex-grow-1"><h2 id="sec-machines" class="discrete">Machines</h2>
-<div class="legend-index">
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
 <ul>
-<li class="legend-lvl-3"><a href="#sec-swarm-machine" onclick="var t=document.getElementById('sec-swarm-machine');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Swarm Machine</a></li>
+<li class="legend-lvl-2"><a href="#sec-swarm-machine">Swarm Machine</a></li>
 </ul>
-</div>
+</details>
+</nav>
 <div class="paragraph">
 <p>Every mtron expression is evaluated by a <em>machine</em>. There are various types of machines, each optimized for a particular data processing scenario. Every machine is refinement of <code>virtual::T</code> (a virtual thread).</p>
 </div>

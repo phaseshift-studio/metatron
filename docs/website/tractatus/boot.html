@@ -572,13 +572,16 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     })();
 </script>
 <main class="container my-4 flex-grow-1"><h2 id="sec-the-boot-loader" class="discrete">The Boot Loader</h2>
-<div class="legend-index">
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
 <ul>
-<li class="legend-lvl-3"><a href="#sec-core-structures" onclick="var t=document.getElementById('sec-core-structures');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Core Structures</a></li>
-<li class="legend-lvl-3"><a href="#sec-boot-structures" onclick="var t=document.getElementById('sec-boot-structures');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Boot Structures</a></li>
-<li class="legend-lvl-3"><a href="#sec-boot-loader" onclick="var t=document.getElementById('sec-boot-loader');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Boot Loader</a></li>
+<li class="legend-lvl-2"><a href="#sec-core-structures">Core Structures</a></li>
+<li class="legend-lvl-2"><a href="#sec-boot-structures">Boot Structures</a></li>
+<li class="legend-lvl-2"><a href="#sec-boot-loader">Boot Loader</a></li>
 </ul>
-</div>
+</details>
+</nav>
 <div class="paragraph">
 <p>The boot process for metatron loads a few core components and then hands control over to a user-provided boot script. What the user&#8217;s boot script does determines the state and use of a particular metatron instance.</p>
 </div>

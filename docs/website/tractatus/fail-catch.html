@@ -572,12 +572,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     })();
 </script>
 <main class="container my-4 flex-grow-1"><h2 id="sec-fail-and-catch" class="discrete">Fail and Catch</h2>
-<div class="legend-index">
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
 <ul>
-<li class="legend-lvl-3"><a href="#sec-fail-space" onclick="var t=document.getElementById('sec-fail-space');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">fail space</a></li>
-<li class="legend-lvl-3"><a href="#sec-the-cause-of-failure" onclick="var t=document.getElementById('sec-the-cause-of-failure');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">the cause of failure</a></li>
+<li class="legend-lvl-2"><a href="#sec-fail-space">fail space</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-cause-of-failure">the cause of failure</a></li>
 </ul>
-</div>
+</details>
+</nav>
 <div class="paragraph">
 <p>The exception handling architecture of metatron revolves around <code>fail::T</code>.
 A <code>fail::T</code> value has two states: <strong>propagating</strong> and <strong>caught</strong>.</p>

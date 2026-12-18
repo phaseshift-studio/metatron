@@ -572,16 +572,19 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     })();
 </script>
 <main class="container my-4 flex-grow-1"><h2 id="sec-relational-databases" class="discrete">Relational Databases</h2>
-<div class="legend-index">
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
 <ul>
-<li class="legend-lvl-3"><a href="#sec-schema-discovery" onclick="var t=document.getElementById('sec-schema-discovery');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Schema Discovery</a></li>
-<li class="legend-lvl-3"><a href="#sec-relational-database-rewrites" onclick="var t=document.getElementById('sec-relational-database-rewrites');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Relational Database Rewrites</a></li>
-<li class="legend-lvl-3"><a href="#sec-autofrom-as-foreign-keys" onclick="var t=document.getElementById('sec-autofrom-as-foreign-keys');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">auto_from as Foreign Keys</a></li>
-<li class="legend-lvl-5"><a href="#sec-the-mtronmeta-table" onclick="var t=document.getElementById('sec-the-mtronmeta-table');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The _mtron_meta Table</a></li>
-<li class="legend-lvl-5"><a href="#sec-intra-and-inter-space-discrimination" onclick="var t=document.getElementById('sec-intra-and-inter-space-discrimination');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Intra- and Inter-Space Discrimination</a></li>
-<li class="legend-lvl-5"><a href="#sec-sql-footprint" onclick="var t=document.getElementById('sec-sql-footprint');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">sql footprint</a></li>
+<li class="legend-lvl-2"><a href="#sec-schema-discovery">Schema Discovery</a></li>
+<li class="legend-lvl-2"><a href="#sec-relational-database-rewrites">Relational Database Rewrites</a></li>
+<li class="legend-lvl-2"><a href="#sec-autofrom-as-foreign-keys">auto_from as Foreign Keys</a></li>
+<li class="legend-lvl-4"><a href="#sec-the-mtronmeta-table">The _mtron_meta Table</a></li>
+<li class="legend-lvl-4"><a href="#sec-intra-and-inter-space-discrimination">Intra- and Inter-Space Discrimination</a></li>
+<li class="legend-lvl-4"><a href="#sec-sql-footprint">sql footprint</a></li>
 </ul>
-</div>
+</details>
+</nav>
 <details>
 <summary class="title">documentation setup</summary>
 <div class="content">
