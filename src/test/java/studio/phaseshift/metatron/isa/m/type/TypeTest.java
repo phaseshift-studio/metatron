@@ -113,7 +113,7 @@ public class TypeTest extends AbstractMetatronTest {
                 ]];""", "noobj");
 
         checkCodeParseApply(LOG, "*</counter/tally?decq>.>>theory/add_monoid.verify(" +
-                "carriers=>[counter:tally::T],samples=>[[counter:tally::2,counter:tally::5]])", "true");
+                "carrier=>[counter:tally::T],sample=>[[counter:tally::2,counter:tally::5]])", "true");
         checkCodeParseApply(LOG, "counter:tally::5.counter:combine(counter:tally::0).explain()>>desc>>insts", "1");
         checkCodeParseApply(LOG, "counter:tally::5.counter:combine(counter:tally::2).explain()>>desc>>insts", "2");
         checkCodeParseApply(LOG, "counter:tally::5.counter:combine(counter:tally::0)", "counter:tally::5");

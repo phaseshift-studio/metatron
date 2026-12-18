@@ -181,8 +181,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*rel?decq.>>theory/lattice.verify(carriers=>[rel{**}::T],samples=>[[(a=>b),{-1}(b=>c),{a=>b,b=>c}]]) % true",
-            "*rel?decq.>>theory/lattice.verify(carriers=>[rel{**}::T],samples=>[[(a=>{b,c}),(a=>{2}b),{a=>b,a=>c}]]) % true"
+            "*rel?decq.>>theory/lattice.verify(carrier=>[rel{**}::T],sample=>[[(a=>b),{-1}(b=>c),{a=>b,b=>c}]]) % true",
+            "*rel?decq.>>theory/lattice.verify(carrier=>[rel{**}::T],sample=>[[(a=>{b,c}),(a=>{2}b),{a=>b,a=>c}]]) % true"
     })
     void verifyRelLattice(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -201,7 +201,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         PendingWrites.drainUnder(f("/m/algebratool"));
         final Rec bounds = TheoryHelper.instance(REL_TYPE, LATTICE_FORM);
         Machine.write(f("graph_rule"), rec(mutableMap(uri(OP), bounds.at(uri(MEET))), theory, null));
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*graph_rule.verify(carriers=>[rel{**}::T],samples=>[[('a'=>b)]])", expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*graph_rule.verify(carrier=>[rel{**}::T],sample=>[[('a'=>b)]])", expected);
     }
 
     @Test
@@ -238,9 +238,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         PendingWrites.drainUnder(f("/m/algebratool"));
         final Rec instance = rec().tid(refinement).asRec();
         Machine.write(f("sorted_instance"), instance);
-        assertEquals(bool(false), ObjmtronSerializer.eval("*sorted_instance.verify(carriers=>[int::T,str::T],samples=>[[1],['child']])"));
-        assertEquals(bool(true), ObjmtronSerializer.eval("*sorted_instance.verify(carriers=>[int::T,str::T],samples=>[[1,2],['ok']])"));
-        assertEquals(bool(false), ObjmtronSerializer.eval("*sorted_instance.verify(carriers=>[int::T,str::T],samples=>[[1],['ok','bad']])"));
+        assertEquals(bool(false), ObjmtronSerializer.eval("*sorted_instance.verify(carrier=>[int::T,str::T],sample=>[[1],['child']])"));
+        assertEquals(bool(true), ObjmtronSerializer.eval("*sorted_instance.verify(carrier=>[int::T,str::T],sample=>[[1,2],['ok']])"));
+        assertEquals(bool(false), ObjmtronSerializer.eval("*sorted_instance.verify(carrier=>[int::T,str::T],sample=>[[1],['ok','bad']])"));
         final List<Type> carriers = List.of(INT_TYPE, STR_TYPE);
         assertTrue(AlgebraTool.verify(instance, carriers, List.of(List.of(jnt(1)), List.of(str("ok")))));
         assertFalse(AlgebraTool.verify(instance, carriers, List.of(List.of(jnt(1)), List.of(str("ok"), str("bad")))));
@@ -278,58 +278,58 @@ public class AlgebraToolTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-        "poset_theory::[leq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2,3]]) % true",
-        "poset_theory::[order=>id(),leq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % false",
-        "poset_theory::[geq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % true",
-        "poset_theory::[leq=>!*</m/inst/lt?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % false",
-        "poset_theory::[leq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % false",
-        "poset_theory::[,].verify(carriers=>[int::T],samples=>[[1,2]]) % <ERROR>",
-        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0].verify(carriers=>[int::T[is(lte(1))]],samples=>[[0,1]]) % false",
-        "commutative_group_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0,inv=>!*</m/inst/neg?rng=/m/int&dom=/m/int>].verify(carriers=>[int::T],samples=>[[-2,0,3]]) % true",
-        "commutative_group_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0,inv=>!*</m/inst/zero?rng=/m/int&dom=/m/int>].verify(carriers=>[int::T],samples=>[[2]]) % false",
-        "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>].verify(carriers=>[bool::T],samples=>[[false,true]]) % true",
-        "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,id=>true].verify(carriers=>[bool::T],samples=>[[false,true]]) % false",
-        "action_theory::[action=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,zero=>0,one=>1,scalar_add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,monoid=>mul_monoid].verify(carriers=>[int::T,int::T],samples=>[[1,2],[0,2,3]]) % true",
-        "*uri?decq.>>theory/monoid_action.verify(carriers=>[uri::T,int::T],samples=>[[<a/b>,<c/d>],[0,1]]) % true",
+        "poset_theory::[leq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>].verify(carrier=>[int::T],sample=>[[1,2,3]]) % true",
+        "poset_theory::[order=>id(),leq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>].verify(carrier=>[int::T],sample=>[[1,2]]) % false",
+        "poset_theory::[geq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>].verify(carrier=>[int::T],sample=>[[1,2]]) % true",
+        "poset_theory::[leq=>!*</m/inst/lt?rng=/m/bool&dom=/m/int>].verify(carrier=>[int::T],sample=>[[1,2]]) % false",
+        "poset_theory::[leq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>].verify(carrier=>[int::T],sample=>[[1,2]]) % false",
+        "poset_theory::[,].verify(carrier=>[int::T],sample=>[[1,2]]) % <ERROR>",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0].verify(carrier=>[int::T[is(lte(1))]],sample=>[[0,1]]) % false",
+        "commutative_group_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0,inv=>!*</m/inst/neg?rng=/m/int&dom=/m/int>].verify(carrier=>[int::T],sample=>[[-2,0,3]]) % true",
+        "commutative_group_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0,inv=>!*</m/inst/zero?rng=/m/int&dom=/m/int>].verify(carrier=>[int::T],sample=>[[2]]) % false",
+        "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>].verify(carrier=>[bool::T],sample=>[[false,true]]) % true",
+        "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,id=>true].verify(carrier=>[bool::T],sample=>[[false,true]]) % false",
+        "action_theory::[action=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,zero=>0,one=>1,scalar_add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,monoid=>mul_monoid].verify(carrier=>[int::T,int::T],sample=>[[1,2],[0,2,3]]) % true",
+        "*uri?decq.>>theory/monoid_action.verify(carrier=>[uri::T,int::T],sample=>[[<a/b>,<c/d>],[0,1]]) % true",
         // uri is a ring: its sum is a group, <a/b/c> - <a/b/c> being the hole, and so is its shuffle ring
-        "*uri?decq.>>theory/ring.verify(carriers=>[uri::T],samples=>[[</a/b>,</c/d>]]) % true",
-        "*uri?decq.>>theory/shuffle_ring.verify(carriers=>[uri::T],samples=>[[</a/b>,</c/d>]]) % true",
-        "*bool?decq.>>theory/boolean.verify(carriers=>[bool::T],samples=>[[false,true]]) % true",
-        "*int?decq.>>theory/ring.verify(carriers=>[int::T],samples=>[[-2,0,3]]) % true",
-        "rig_theory::[add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,zero=>0,one=>1].verify(carriers=>[nat::T],samples=>[[0,1,2]]) % true",
-        "rig_theory::[add=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,mul=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,zero=>false,one=>false].verify(carriers=>[bool::T],samples=>[[false,true]]) % false",
-        "*rec?decq.>>theory/tensor.verify(carriers=>[rec::T],samples=>[[[a=>b],[b=>c]]]) % true",
-        "*rel?decq.>>theory/shuffle_monoid.verify(carriers=>[rel{**}::T],samples=>[[(a=>b),(c=>d)]]) % true",
+        "*uri?decq.>>theory/ring.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
+        "*uri?decq.>>theory/shuffle_ring.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
+        "*bool?decq.>>theory/boolean.verify(carrier=>[bool::T],sample=>[[false,true]]) % true",
+        "*int?decq.>>theory/ring.verify(carrier=>[int::T],sample=>[[-2,0,3]]) % true",
+        "rig_theory::[add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,zero=>0,one=>1].verify(carrier=>[nat::T],sample=>[[0,1,2]]) % true",
+        "rig_theory::[add=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,mul=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,zero=>false,one=>false].verify(carrier=>[bool::T],sample=>[[false,true]]) % false",
+        "*rec?decq.>>theory/tensor.verify(carrier=>[rec::T],sample=>[[[a=>b],[b=>c]]]) % true",
+        "*rel?decq.>>theory/shuffle_monoid.verify(carrier=>[rel{**}::T],sample=>[[(a=>b),(c=>d)]]) % true",
         // rel's shuffle_ring: the shuffle associates, has its one and absorbs the zero, but the distributive rules add a
         // shuffle, a bag of walks, on PLUS's left, and PLUS still adds its argument once per rel there (mTypes,
         // 2026-12-01): (a=>b).shuffle((c=>d)).plus(x) holds x twice. This row turns true when PLUS takes the bag whole
-        "*rel?decq.>>theory/shuffle_ring.verify(carriers=>[rel{**}::T],samples=>[[(a=>b),(c=>d)]]) % false",
-        "*real?decq.>>theory/field.verify(carriers=>[real::T[is(gte(1.0))]],samples=>[[2.0]]) % false",
-        "*real?decq.>>theory/field.verify(carriers=>[real::T],samples=>[[0.0,0.5,4.0]]) % true",
-        "field_theory::[add=>!*</m/inst/plus?rng=/m/real&dom=/m/real>,mul=>!*</m/inst/mult?rng=/m/real&dom=/m/real>,zero=>0.0,one=>1.0,inv=>!*</m/inst/neg?rng=/m/real&dom=/m/real>].verify(carriers=>[real::T],samples=>[[2.0]]) % false",
-        "magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel{*}::T],samples=>[[(a=>b),(c=>d)]]) % true",
-        "magma_theory::[op=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel{*}::T],samples=>[[(a=>b),(c=>d)]]) % true",
-        "magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel::T],samples=>[[(a=>b),(c=>d)]]) % false",
-        "magma_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % true",
-        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carriers=>[nat::T],samples=>[[1,2]]) % false",
+        "*rel?decq.>>theory/shuffle_ring.verify(carrier=>[rel{**}::T],sample=>[[(a=>b),(c=>d)]]) % false",
+        "*real?decq.>>theory/field.verify(carrier=>[real::T[is(gte(1.0))]],sample=>[[2.0]]) % false",
+        "*real?decq.>>theory/field.verify(carrier=>[real::T],sample=>[[0.0,0.5,4.0]]) % true",
+        "field_theory::[add=>!*</m/inst/plus?rng=/m/real&dom=/m/real>,mul=>!*</m/inst/mult?rng=/m/real&dom=/m/real>,zero=>0.0,one=>1.0,inv=>!*</m/inst/neg?rng=/m/real&dom=/m/real>].verify(carrier=>[real::T],sample=>[[2.0]]) % false",
+        "magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>].verify(carrier=>[rel{*}::T],sample=>[[(a=>b),(c=>d)]]) % true",
+        "magma_theory::[op=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>].verify(carrier=>[rel{*}::T],sample=>[[(a=>b),(c=>d)]]) % true",
+        "magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>].verify(carrier=>[rel::T],sample=>[[(a=>b),(c=>d)]]) % false",
+        "magma_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>].verify(carrier=>[int::T],sample=>[[1,2]]) % true",
+        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carrier=>[nat::T],sample=>[[1,2]]) % false",
         // a pool of one scalar type runs each motif compiled once: the first assignments hold and a later one fails,
         // so code that kept a sample would hold, as the pool with one sample retyped (compiled every run) does not
-        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carriers=>[nat::T],samples=>[[2,1,3]]) % false",
-        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carriers=>[nat::T],samples=>[[2,nat::1,3]]) % false",
-        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carriers=>[nat::T],samples=>[[3,2,1]]) % false",
-        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0].verify(carriers=>[int::T],samples=>[[-3,0,4,9]]) % true",
-        "*rec?decq.>>theory/mul_monoid.verify(carriers=>[rec::T],samples=>[[[a=>b],[b=>d]]]) % true",
-        "*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) % true",
-        "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) % true",
-        "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[*$a,3]]) % true",
-        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0].verify(carriers=>[int::T],samples=>[[1,2]]) % true",
-        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>1].verify(carriers=>[int::T],samples=>[[1,2]]) % false",
-        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(carriers=>[str::T],samples=>[['a','b']]) % false",
-        "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[2,'bad']]) % <ERROR>",
+        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carrier=>[nat::T],sample=>[[2,1,3]]) % false",
+        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carrier=>[nat::T],sample=>[[2,nat::1,3]]) % false",
+        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carrier=>[nat::T],sample=>[[3,2,1]]) % false",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0].verify(carrier=>[int::T],sample=>[[-3,0,4,9]]) % true",
+        "*rec?decq.>>theory/mul_monoid.verify(carrier=>[rec::T],sample=>[[[a=>b],[b=>d]]]) % true",
+        "*int?decq.>>theory/mul_monoid.verify(carrier=>[int::T],sample=>[[2,3]]) % true",
+        "*int?decq.>>theory/add_monoid.verify(carrier=>[int::T],sample=>[[2,3]]) % true",
+        "*int?decq.>>theory/add_monoid.verify(carrier=>[int::T],sample=>[[*$a,3]]) % true",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0].verify(carrier=>[int::T],sample=>[[1,2]]) % true",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>1].verify(carrier=>[int::T],sample=>[[1,2]]) % false",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(carrier=>[str::T],sample=>[['a','b']]) % false",
+        "*int?decq.>>theory/add_monoid.verify(carrier=>[int::T],sample=>[[2,'bad']]) % <ERROR>",
         "*int?decq.>>theory/add_monoid.verify(int::T,1,2,3) % <ERROR>",
-        "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[]) % <ERROR>",
-        "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[]]) % <ERROR>",
-        "monoid_theory::[op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>0].verify(carriers=>[int::T],samples=>[[0,2]]) % false"
+        "*int?decq.>>theory/add_monoid.verify(carrier=>[int::T],sample=>[]) % <ERROR>",
+        "*int?decq.>>theory/add_monoid.verify(carrier=>[int::T],sample=>[[]]) % <ERROR>",
+        "monoid_theory::[op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>0].verify(carrier=>[int::T],sample=>[[0,2]]) % false"
     })
     @TestData({"import(/m/math)"})
     void verifySelectedTheory(final String expression, final String expected) {
