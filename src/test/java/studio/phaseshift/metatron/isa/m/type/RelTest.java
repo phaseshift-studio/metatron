@@ -214,8 +214,23 @@ public class RelTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>b)-<(_=>_)                                                % ((a=>b)=>(a=>b))",
-            "(a=>b)-<(_=>_)>-                                              % {rel{2}::(a=>b)}",
-            "(a=>b)-<(_=>_)>-.>-                                           % {uri{2}::a,uri{2}::b}",
+            // a stream template is the branch: a copy of the lhs through each member, into the stream
+            "(a=>b)-<{_,_}                                                 % {rel{2}::(a=>b)}",
+            "(a=>b)-<{_,_}.-<{dom(),rng()}                                 % {uri{2}::a,uri{2}::b}",
+            // merge collects rels into their sum (Marko, 2026-12-17), and the split's one rel is its own sum
+            "(a=>b)-<(_=>_)>-                                              % ((a=>b)=>(a=>b))",
+            // DISTRIBUTING THE LHS OVER A POLY (Marko, 2026-12-17: "the most important/useful operation in mtron"):
+            // each slot of the template is applied to the lhs, which split with no template leaves as it was
+            "1.-<(_=>+2)                                                   % 1=>3",
+            "1.-<[_=>+2,3=>_]                                              % [1=>3,3=>1]",
+            "1.-<[_,_,+6]                                                  % [1,1,7]",
+            // A REL IS A SUM OF ARROWS (Marko, 2026-12-17): rel's theories are a bag's, rel{*}, so split expands a rel
+            // into its arrows and merge collects arrows into their sum, one rel per head, never jumping to a rec
+            "(1=>{1,2,3})-<                                                % {1=>1,1=>2,1=>3}",
+            "{(1=>1),(1=>2),(1=>3)}>-                                      % 1=>{1,2,3}",
+            "{a=>2,b=>3,c=>4}>-                                            % {a=>2,b=>3,c=>4}",
+            "(1=>{1,2,3}).split().merge()                                  % 1=>{1,2,3}",
+            "{(0=>1),(0=>2),(0=>3),(1=>4)}>-                               % {0=>{1,2,3},1=>4}",
             "(a=>b)-<(dom()=>rng())                                        % (a=>b)",
             "(a=>b)-<(dom().as(str::T)=>rng())                             % \"a\"=>b",
             // each end of the split's rel is applied to the whole lhs, so the range needs no split of its own
@@ -258,7 +273,7 @@ public class RelTest extends AbstractObjTest {
             "{(a=>c),(b=>c),(a=>d)}>-[_=>#]                                % [a=>{c,d},b=>c]",
             "{(a=>b),(c=>b)}>-[#=>#]                                       % [{a,c}=>{2}b]",
             "{(a=>c),(b=>c)}>-[#=>_,_=>_]                                  % [{a,b}=>c,a=>c,b=>c]",
-            "{(a=>c),(b=>c)}>-[=>]>-.split()                               % {a=>c,b=>c}",
+            "{(a=>c),(b=>c)}>-[=>]>-.split()                               % {[a=>c],[b=>c]}",
             "({a,b}=>{c,d}).split().merge([=>])                            % [a=>{c,d},b=>{c,d}]",
             // the fold is rec's sum, so rels of one root are coupled below it, as + couples them
             "{(a=>(b=>c)),(a=>(b=>d))}>-[=>]                               % [a=>(b=>c)] + [a=>(b=>d)]",
@@ -1149,8 +1164,8 @@ public class RelTest extends AbstractObjTest {
             "(created{2}::(marko=>lop)).conv().conv()                  % created{2}::(marko=>lop)",
             // a lst slot weighs an arrow by its point too, so a lst of converse arrows is a lst of rels
             "[{-1}created::(lop=>marko)].?lst[rel]::T                  % [{-1}created::(lop=>marko)]",
-            // and its ends, split apart, carry its point, never its span
-            "(created{2}::(marko=>lop)).conv()>-                       % {{2}lop,{2}marko}",
+            // and its ends, split apart by a stream template, carry its point, never its span (>- collects it now)
+            "(created{2}::(marko=>lop)).conv()-<{dom(),rng()}          % {{2}lop,{2}marko}",
             // rel is every pair, its own converse, so an untyped arrow keeps its tid
             "(marko=>lop).conv()                                       % (lop=>marko)",
             "{2}(marko=>lop).conv()                                    % {2}(lop=>marko)",
@@ -1987,10 +2002,10 @@ public class RelTest extends AbstractObjTest {
             "(a=>(b=>(c=>d)))>>b/c                                                    % d",
             "(a=>(b=>(c=>d)))>>z/c                                                    % noobj",
             "(a=>(b=>(c=>d)))>>z/c/                                                   % noobj",
-            "[a=>b=>c=>d=>e]>-.-<                                                     % a=>(b=>(c=>(d=>e)))",
-            "[a=>b=>c=>d=>e=>f]>-.-<                                                  % a=>(b=>(c=>(d=>(e=>f))))",
+            "[a=>b=>c=>d=>e]>-.-<                                                     % {[a=>b=>(c=>(d=>e))]}",
+            "[a=>b=>c=>d=>e=>f]>-.-<                                                  % {[a=>b=>(c=>(d=>(e=>f)))]}",
             // nine rels: rels of one root are coupled below it (2026-12-04)
-            "[a=>b,b=>a,b=>c].{0,3}mult([a=>b,b=>a,b=>c])>-.-<.count()                % 9",
+            "[a=>b,b=>a,b=>c].{0,3}mult([a=>b,b=>a,b=>c])-<.count()                  % 9",
     }, delimiter = '%')
     public void testAPathDescendsOnlyThroughWhatItMatched(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

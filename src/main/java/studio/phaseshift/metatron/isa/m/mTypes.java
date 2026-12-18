@@ -357,7 +357,17 @@ public final class mTypes {
                 uri(LATTICE_FORM), rec(mutableMap(
                                 uri(MEET), auto_from_(MEET_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(JOIN), auto_from_(JOIN_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst()),
-                        LATTICE_THEORY_TID, null)/*,
+                        LATTICE_THEORY_TID, null),
+                // THE POLYNOMIAL (Marko, 2026-12-17): a uri is a sum of words, its monomials, which split expands it into
+                // and merge collects back, <x/{a,b}>-< being {<x/a>,<x/b>} and {<x/a>,<x/b>}>- <x/{a,b}>
+                uri(POLYNOMIAL_FORM), rec(mutableMap(
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                uri(MUL), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                uri(Tokens.ZERO), Uri.ZERO,
+                                uri(Tokens.ONE), uri(),
+                                uri(SPLIT), auto_from_(SPLIT_INST_TID.dom(URI_TID).rng(URI_TID.maybeSome())).tryToInst(),
+                                uri(MERGE), auto_from_(MERGE_INST_TID.dom(URI_TID.maybeSome()).rng(URI_TID)).tryToInst()),
+                        POLYNOMIAL_THEORY_TID, null)/*,
                 uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
                         POSET_THEORY_TID, null)*/)));
@@ -477,7 +487,17 @@ public final class mTypes {
                                 uri(Tokens.ZERO), rec(),
                                 uri(Tokens.ONE), rec(id_().tryToInst(), id_().tryToInst()),
                                 uri(CONVERSE), auto_from_(CONV_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst()),
-                        TENSOR_THEORY_TID, null))));
+                        TENSOR_THEORY_TID, null),
+                // THE POLYNOMIAL (Marko, 2026-12-17): a rec is a sum of arrows, its monomials recs of one arrow each, which
+                // split expands it into and merge collects back, [a=>{1,2}]-< being {[a=>1],[a=>2]} and its merge [a=>{1,2}]
+                uri(POLYNOMIAL_FORM), rec(mutableMap(
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                                uri(MUL), auto_from_(MULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                                uri(Tokens.ZERO), rec(),
+                                uri(Tokens.ONE), rec(id_().tryToInst(), id_().tryToInst()),
+                                uri(SPLIT), auto_from_(SPLIT_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome())).tryToInst(),
+                                uri(MERGE), auto_from_(MERGE_INST_TID.dom(REC_TID.maybeSome()).rng(REC_TID)).tryToInst()),
+                        POLYNOMIAL_THEORY_TID, null))));
         // code: the function/stream ring — add=branch (parallel split/merge), mul=compose (serial),
         // zero=end (the 0-function, ≡ id{0}::T), one=id (the parametric identity), inv=additive inverse (coeff −1)
         declare(CODE_TYPE, rec(mutableMap(
@@ -561,6 +581,16 @@ public final class mTypes {
                                 uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ONE), rel0().one()),
                         RING_THEORY_TID, null),
+                // THE POLYNOMIAL (Marko, 2026-12-17): rel's theories are a bag's, rel{*}, whose monomials are arrows:
+                // split expands a rel into its arrows, and merge collects arrows back into their sum, one rel per head
+                uri(POLYNOMIAL_FORM), rec(mutableMap(
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(MUL), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(Tokens.ONE), rel0().one(),
+                                uri(SPLIT), auto_from_(SPLIT_INST_TID.dom(REL_TID).rng(REL_TID.maybeSome())).tryToInst(),
+                                uri(MERGE), auto_from_(MERGE_INST_TID.dom(REL_TID.maybeSome()).rng(REL_TID.maybeSome())).tryToInst()),
+                        POLYNOMIAL_THEORY_TID, null),
                 // Signed arrow points have neither a bottom nor a top. Composition counts paths through
                 // distinct middle vertices, so it distributes over join only after taking the support.
                 uri(LATTICE_FORM), rec(mutableMap(

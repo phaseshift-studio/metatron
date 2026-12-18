@@ -1169,6 +1169,18 @@ public final class mInsts {
                                                          .orElse(Uri.ZERO.uriValue())))
                         .law(Law.pure, Law.monoidic, Law.commutative)
                         .create(),
+                // MERGE COLLECTS THE MONOMIALS SPLIT EXPANDS (Marko, 2026-12-17: "single_polynomial -< a 'sum' of
+                // monomials >- single_polynomial"): with no separator a uri stream is one uri, the sum of its members,
+                // each counted by its multiplicity, so <x/{a,b}>-<>- is <x/{a,b}> again and no uri at all is the hole
+                InstBuilder.build()
+                        .tid(MERGE_INST_TID, "collect a uri stream into one uri, the sum of its members")
+                        .dom(URI_TID.maybeSome(), "zero or more uris, a polynomial's monomials")
+                        .rng(URI_TID, "the one uri the stream sums to")
+                        .argLst()
+                        .body((lhs, _) -> uri(Uri.Helper.sum(lhs.stream()
+                                                                     .map(member -> member.uriValue().p(member.uriValue().p().mult(member.c()))))))
+                        .law(Law.pure, Law.monoidic, Law.commutative)
+                        .create(),
                 InstBuilder.build()
                         .tid(SPLIT_INST_TID, "split a uri into its component branches")
                         .dom(URI_TID, "a uri with one or more branches")
@@ -1176,8 +1188,8 @@ public final class mInsts {
                         .argLst()
                         .body((lhs, inst) -> objs(lhs.uriValue().branches().map(MUri::uri)))
                         // AN UNFOLD IS NOT A MONOID: monoidic is about a binary op or a fold (A{*} => A), and split is
-                        // the dual (A => A{*}) -- the fold it pairs with is merge, which declares monoidic. Split is
-                        // pure.
+                        // the dual (A => A{*}) -- the fold it pairs with is the merge with no separator, which declares
+                        // monoidic. Split is pure.
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1734,6 +1746,18 @@ public final class mInsts {
                                 "the rec the arrows merge into: an entry whose ends are each _ or # lays them out (_ keeps that end one obj, # gathers it), any other entry is data")
                         .body((lhs, inst) -> Rel.Helper.merge(lhs, inst.arg(0).asRec()))
                         .law(Law.pure)
+                        .create(),
+                // WITH NO LAYOUT, RELS COLLECT INTO THEIR SUM (Marko, 2026-12-17: "we don't want to jump carrier sets"):
+                // rel's theories are a bag's, rel{*}, so the polynomial a stream of arrows collects into is that bag in
+                // its coupled form, one rel per head (Rel.Helper.sum), never the rec the layout merge above makes:
+                // {(a=>1),(a=>2),(b=>3)}>- is {a=>{1,2},b=>3}, an edge list's adjacency list
+                InstBuilder.build()
+                        .tid(MERGE_INST_TID, "collect a stream of rels into their sum, one rel per head")
+                        .dom(REL_TID.maybeSome(), "the rels, a polynomial's monomials")
+                        .rng(REL_TID.maybeSome(), "their sum, the rels of one head coupled")
+                        .argLst()
+                        .body((lhs, _) -> Rel.Helper.sum(lhs))
+                        .law(Law.pure, Law.monoidic, Law.commutative)
                         .create(),
                 InstBuilder.build()
                         .tid(
@@ -2604,13 +2628,26 @@ public final class mInsts {
                                         inst.arg(0).tid(), inst.arg(0).vid())))
                         .law(Law.pure)
                         .create(),
+                // A REC IS A POLYNOMIAL OF ARROWS (Marko, 2026-12-17: "single_polynomial -< a 'sum' of monomials >-
+                // single_polynomial", and "we don't want to jump carrier sets"): split expands a rec into its monomials,
+                // a rec of one arrow each, an arrow per member of a key and member of its value, and merge collects recs
+                // back into one, each key's values gathered, so [a=>{1,2},b=>3]-< is {[a=>1],[a=>2],[b=>3]} and -<>- is
+                // the rec again. A monomial is the merge of its one arrow, so collecting them is that merge too
                 InstBuilder.build()
-                        .tid(MERGE_INST_TID, "merge the lhs rec's entries into rels")
-                        .dom(REC_TID, "the rec to merge")
-                        .rng(REL_TID.maybeSome(), "the rec's entries as rels")
+                        .tid(SPLIT_INST_TID, "expand the lhs rec into its monomials, a rec of one arrow each")
+                        .dom(REC_TID, "a rec, a sum of arrows")
+                        .rng(REC_TID.maybeSome(), "its monomials, counted by its members' counts")
                         .argLst()
-                        .body((lhs, inst) -> objs(lhs.elements()))
+                        .body((lhs, _) -> objs(lhs.asRec().elements().flatMap(Rel.Helper::arrows).map(arrow -> Rel.Helper.merge(arrow, rec()))))
                         .law(Law.pure)
+                        .create(),
+                InstBuilder.build()
+                        .tid(MERGE_INST_TID, "collect a stream of recs into one rec, each key's values gathered")
+                        .dom(REC_TID.maybeSome(), "the recs to collect")
+                        .rng(REC_TID, "the one rec they sum to")
+                        .argLst()
+                        .body((lhs, _) -> Rel.Helper.merge(objs(lhs.stream().flatMap(member -> member.asRec().elements()).map(Obj::as)), rec()))
+                        .law(Law.pure, Law.monoidic, Law.commutative)
                         .create(),
                 InstBuilder.build()
                         .tid(DOM_INST_TID, "the keys of the lhs rec")

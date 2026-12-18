@@ -965,6 +965,27 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         /**
+         * THE ONE POLYNOMIAL A STREAM OF MONOMIALS COLLECTS INTO (Marko, 2026-12-17: "single_polynomial -< a 'sum' of
+         * monomials >- single_polynomial"), in its own carrier ("we don't want to jump carrier sets"), or null when its
+         * members are no one polynomial's: uris sum to one uri, each counted by its multiplicity, rels to their sum, one
+         * rel per head ({@link Rel.Helper#sum}), and recs to one rec, a key's values gathered ({@link Rel.Helper#merge}).
+         * A merge given nothing to merge with collects so whichever overload took the call, as a merge compiled against
+         * an lhs it could not see takes the generic one: {@code *a.split().merge()} is {@code *a}.
+         */
+        public static Obj collect(final Obj monomials) {
+            final List<Obj> members = monomials.stream().toList();
+            if (members.isEmpty())
+                return null;
+            if (members.stream().allMatch(Obj::isUri))
+                return uri(Uri.Helper.sum(members.stream().map(member -> member.uriValue().p(member.uriValue().p().mult(member.c())))));
+            if (members.stream().allMatch(Obj::isRel))
+                return Rel.Helper.sum(objs(members.stream()));
+            if (members.stream().allMatch(Obj::isRec))
+                return Rel.Helper.merge(objs(members.stream().flatMap(member -> member.asRec().elements()).map(Obj::as)), rec());
+            return null;
+        }
+
+        /**
          * THE READS BELOW A KEY, one per poly its value holds in the merge's normal form ({@link #normal}). The recs of
          * a bag read as their one fused rec, and a bulked rec as the rec its copies spread into, so
          * {@code [a=>{2}[b=>[x=>1]]]} reads {@code a/b} as {@code [x=>{2}1]}, as {@code [a=>[b=>[x=>{2}1]]]} does. The

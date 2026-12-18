@@ -459,7 +459,7 @@ mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?in
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@::proc/fail/10
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/3
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -819,24 +819,28 @@ mtron> [a=>1,b=>2,c=>3].group([_=>_])          [-- [[a=>1,b=>2,c=>3]=>[a=>1,b=>2
 
 ### merge (`>-`)
 
-Unwraps collections: `{1,2,3}>-`   # {1,2,3} (flattens coefficient barriers)
+Unwraps collections: `{1,2,3}>-`   # {1,2,3} (flattens coefficient barriers). With no argument, merge collects a
+stream of uris, rels or recs into one polynomial, their sum, which split (`-<`) expands again.
 
 ```mtron
 mtron> {1,2,3}>-                            [-- {1,2,3}  (the bare members, unbarriered) --]
 ==>1
 ==>2
 ==>3
-mtron> [1=>2,2=>3,3=>4]>-                  [-- the rels, unwrapped --]
-==>1=>2
-==>2=>3
-==>3=>4
+mtron> {<x/a>,<x/b>}>-                      [-- <x/{a,b}>  (uris collect into their sum) --]
+==><x/{a,b}>
+mtron> {(1=>2),(1=>3),(2=>4)}>-             [-- {1=>{2,3},2=>4}  (rels collect into their sum, one rel per head) --]
+==>1=>{2,3}
+==>2=>4
+mtron> {[a=>1],[a=>2]}>-                    [-- [a=>{1,2}]  (recs collect into one rec) --]
+==>[a=>{1,2}]
 mtron> {1,2}>-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==>[1,2,3,4]
 mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
 ==>{2}1
 ==>2
 ==>3
-mtron> [a=>1,b=>2]>-.>-[b=>2]              [-- [a=>1, b=>{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
+mtron> {(a=>1),(b=>2)}>-[b=>2]             [-- [a=>1, b=>{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
 ==>[a=>1,b=>{2}2]
 mtron> {(a=>c),(a=>d),(b=>c)}>-[=>]        [-- [a=>{c,d}, b=>c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=>c] + [a=>d] + [b=>c]) --]
 ==>[a=>{c,d},b=>c]
@@ -857,6 +861,13 @@ mtron> {1,2,3}-<[plus(1),plus(2)]          [-- {[2,3],[3,4],[4,5]}  (each member
 mtron> ({a,b}=>c)-<                        [-- {a=>c, b=>c}  (a rel into its arrows, the inverse of the gathering merge) --]
 ==>a=>c
 ==>b=>c
+mtron> [1=>2,2=>3,3=>4]-<                  [-- {[1=>2],[2=>3],[3=>4]}  (a rec into its monomials, a rec of one arrow each) --]
+==>[1=>2]
+==>[2=>3]
+==>[3=>4]
+mtron> <x/{a,b}>-<                         [-- {<x/a>,<x/b>}  (a uri into its words) --]
+==>x/a
+==>x/b
 ```
 ### partition (`partition(p => {k => c, …}, …)`)
 
@@ -1026,6 +1037,7 @@ mtron> a.^mult(x)               [-- x/a --]
 mtron> 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==>9
 mtron> a.^^mult(x)              [-- a/x       (an involution) --]
+==>a/x
 mtron> 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==>11
 ==>21
@@ -1049,10 +1061,6 @@ mtron> [a=>1,b=>2] >>= [b=>none]               [-- [a=>1]  (remove field b) --]
 mtron> [q=>[tz=>1]] >>= [q/tz=>plus(1)]        [-- [q=>[tz=>2]]  (a path rule is the nested rule [q=>[tz=>plus(1)]]) --]
 ==>[q=>[tz=>2]]
 mtron> @<people/+>.>>= [name=>"Micky Mouse"]   [-- wildcard update --]
-==>[name=>'Micky Mouse',
-    town=>[name=>'Santa Fe']]
-==>[name=>'Micky Mouse',
-    town=>[name=>'Taos']]
 ```
 A rule at a path updates below its first key, as the nested rule it spells does. Where the first key holds no poly, the
 path is added as a key of its own: `[a=>5] >>= [a/b=>6]` is `[a=>5,a/b=>6]`.
@@ -1413,7 +1421,7 @@ nothing, so it defines no type. So:
 | `>>`      | `rshift()`       | descend to the children  |
 | `P ∂ v`   | `P.deriv(v)` | left quotient by a prefix |
 | `<<`      | `lshift()`       | converse or uri retract  |
-| `>-`      | `merge()`        | flatten / merge barrier  |
+| `>-`      | `merge()`        | collect / merge barrier  |
 | `-<`      | `split()`        | distribute into branches |
 | `\|`      | `block()`        | block/prevent evaluation |
 | `^`       | `swap(block())`  | swap lhs and first arg   |

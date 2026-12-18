@@ -989,7 +989,7 @@ mtron&gt; (x=&gt;?int::T){ *args }@bump; 10.bump('five')             [-- [=&gt;]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==&gt;[1]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/10
+==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/3
 </code></pre>
 <p>An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, <code>inst?law=[involution](…){…}</code>.</p>
@@ -1292,22 +1292,26 @@ mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;3].group([_=&gt;_])          [-- [[a=&gt;1,b=&g
 <hr />
 <h3>10. Merging &amp; Splitting</h3>
 <h4>merge (<code>&gt;-</code>)</h4>
-<p>Unwraps collections: <code>{1,2,3}&gt;-</code>   # {1,2,3} (flattens coefficient barriers)</p>
+<p>Unwraps collections: <code>{1,2,3}&gt;-</code>   # {1,2,3} (flattens coefficient barriers). With no argument, merge collects a
+stream of uris, rels or recs into one polynomial, their sum, which split (<code>-&lt;</code>) expands again.</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}&gt;-                            [-- {1,2,3}  (the bare members, unbarriered) --]
 ==&gt;1
 ==&gt;2
 ==&gt;3
-mtron&gt; [1=&gt;2,2=&gt;3,3=&gt;4]&gt;-                  [-- the rels, unwrapped --]
-==&gt;1=&gt;2
-==&gt;2=&gt;3
-==&gt;3=&gt;4
+mtron&gt; {&lt;x/a&gt;,&lt;x/b&gt;}&gt;-                      [-- &lt;x/{a,b}&gt;  (uris collect into their sum) --]
+==&gt;&lt;x/{a,b}&gt;
+mtron&gt; {(1=&gt;2),(1=&gt;3),(2=&gt;4)}&gt;-             [-- {1=&gt;{2,3},2=&gt;4}  (rels collect into their sum, one rel per head) --]
+==&gt;1=&gt;{2,3}
+==&gt;2=&gt;4
+mtron&gt; {[a=&gt;1],[a=&gt;2]}&gt;-                    [-- [a=&gt;{1,2}]  (recs collect into one rec) --]
+==&gt;[a=&gt;{1,2}]
 mtron&gt; {1,2}&gt;-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==&gt;[1,2,3,4]
 mtron&gt; {1,2,3}&gt;-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
 ==&gt;{2}1
 ==&gt;2
 ==&gt;3
-mtron&gt; [a=&gt;1,b=&gt;2]&gt;-.&gt;-[b=&gt;2]              [-- [a=&gt;1, b=&gt;{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
+mtron&gt; {(a=&gt;1),(b=&gt;2)}&gt;-[b=&gt;2]             [-- [a=&gt;1, b=&gt;{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
 ==&gt;[a=&gt;1,b=&gt;{2}2]
 mtron&gt; {(a=&gt;c),(a=&gt;d),(b=&gt;c)}&gt;-[=&gt;]        [-- [a=&gt;{c,d}, b=&gt;c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=&gt;c] + [a=&gt;d] + [b=&gt;c]) --]
 ==&gt;[a=&gt;{c,d},b=&gt;c]
@@ -1325,6 +1329,13 @@ mtron&gt; {1,2,3}-&lt;[plus(1),plus(2)]          [-- {[2,3],[3,4],[4,5]}  (each 
 mtron&gt; ({a,b}=&gt;c)-&lt;                        [-- {a=&gt;c, b=&gt;c}  (a rel into its arrows, the inverse of the gathering merge) --]
 ==&gt;a=&gt;c
 ==&gt;b=&gt;c
+mtron&gt; [1=&gt;2,2=&gt;3,3=&gt;4]-&lt;                  [-- {[1=&gt;2],[2=&gt;3],[3=&gt;4]}  (a rec into its monomials, a rec of one arrow each) --]
+==&gt;[1=&gt;2]
+==&gt;[2=&gt;3]
+==&gt;[3=&gt;4]
+mtron&gt; &lt;x/{a,b}&gt;-&lt;                         [-- {&lt;x/a&gt;,&lt;x/b&gt;}  (a uri into its words) --]
+==&gt;x/a
+==&gt;x/b
 </code></pre>
 <h4>partition (<code>partition(p =&gt; {k =&gt; c, …}, …)</code>)</h4>
 <p>Each member goes down the first route its key admits, where a branch sends it to every lane. The args are varargs of
@@ -1466,6 +1477,7 @@ mtron&gt; a.^mult(x)               [-- x/a --]
 mtron&gt; 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==&gt;9
 mtron&gt; a.^^mult(x)              [-- a/x       (an involution) --]
+==&gt;a/x
 mtron&gt; 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==&gt;11
 ==&gt;21
@@ -1485,10 +1497,6 @@ mtron&gt; [a=&gt;1,b=&gt;2] &gt;&gt;= [b=&gt;none]               [-- [a=&gt;1]  
 mtron&gt; [q=&gt;[tz=&gt;1]] &gt;&gt;= [q/tz=&gt;plus(1)]        [-- [q=&gt;[tz=&gt;2]]  (a path rule is the nested rule [q=&gt;[tz=&gt;plus(1)]]) --]
 ==&gt;[q=&gt;[tz=&gt;2]]
 mtron&gt; @&lt;people/+&gt;.&gt;&gt;= [name=&gt;&quot;Micky Mouse&quot;]   [-- wildcard update --]
-==&gt;[name=&gt;'Micky Mouse',
-    town=&gt;[name=&gt;'Santa Fe']]
-==&gt;[name=&gt;'Micky Mouse',
-    town=&gt;[name=&gt;'Taos']]
 </code></pre>
 <p>A rule at a path updates below its first key, as the nested rule it spells does. Where the first key holds no poly, the
 path is added as a key of its own: <code>[a=&gt;5] &gt;&gt;= [a/b=&gt;6]</code> is <code>[a=&gt;5,a/b=&gt;6]</code>.</p>
@@ -1787,7 +1795,7 @@ and die there; in one shared machine their definitions collide.</li>
 <tr><td><code>&gt;&gt;</code></td><td><code>rshift()</code></td><td>descend to the children</td></tr>
 <tr><td><code>P ∂ v</code></td><td><code>P.deriv(v)</code></td><td>left quotient by a prefix</td></tr>
 <tr><td><code>&lt;&lt;</code></td><td><code>lshift()</code></td><td>converse or uri retract</td></tr>
-<tr><td><code>&gt;-</code></td><td><code>merge()</code></td><td>flatten / merge barrier</td></tr>
+<tr><td><code>&gt;-</code></td><td><code>merge()</code></td><td>collect / merge barrier</td></tr>
 <tr><td><code>-&lt;</code></td><td><code>split()</code></td><td>distribute into branches</td></tr>
 <tr><td><code>\|</code></td><td><code>block()</code></td><td>block/prevent evaluation</td></tr>
 <tr><td><code>^</code></td><td><code>swap(block())</code></td><td>swap lhs and first arg</td></tr>

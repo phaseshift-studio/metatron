@@ -152,7 +152,7 @@ public class ScoringResolverTest extends AbstractResolverTest {
             value = {
                     "[1,2,3,4,5]>-.count()                                                    % 5",
                     "[,]>-.count()                                                            % 0",
-                    "[a=>1,b=>2,c=>3]>-.count()                                               % 3",
+                    "[a=>1,b=>2,c=>3]-<.count()                                               % 3",
                     "[x=>1]>-.count()                                                         % 1",
             },
             delimiter = '%')

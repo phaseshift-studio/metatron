@@ -614,14 +614,17 @@ original — a profile matcher, and `noobj` when the profile is contradicted:
 
 ### merge (`>-`)
 
-Unwraps collections: `{1,2,3}>-`   # {1,2,3} (flattens coefficient barriers)
+Unwraps collections: `{1,2,3}>-`   # {1,2,3} (flattens coefficient barriers). With no argument, merge collects a
+stream of uris, rels or recs into one polynomial, their sum, which split (`-<`) expands again.
 
 ```mtron_pre
 {1,2,3}>-                            [-- {1,2,3}  (the bare members, unbarriered) --]
-[1=>2,2=>3,3=>4]>-                  [-- the rels, unwrapped --]
+{<x/a>,<x/b>}>-                      [-- <x/{a,b}>  (uris collect into their sum) --]
+{(1=>2),(1=>3),(2=>4)}>-             [-- {1=>{2,3},2=>4}  (rels collect into their sum, one rel per head) --]
+{[a=>1],[a=>2]}>-                    [-- [a=>{1,2}]  (recs collect into one rec) --]
 {1,2}>-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
-[a=>1,b=>2]>-.>-[b=>2]              [-- [a=>1, b=>{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
+{(a=>1),(b=>2)}>-[b=>2]             [-- [a=>1, b=>{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
 {(a=>c),(a=>d),(b=>c)}>-[=>]        [-- [a=>{c,d}, b=>c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=>c] + [a=>d] + [b=>c]) --]
 {(a=>c),(b=>c),(a=>d)}>-[#=>_]      [-- [{a,b}=>c, a=>d]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
 ```
@@ -634,6 +637,8 @@ Distributes elements:
 1-<[_,_]                            [-- [1,1]  (duplicated along the branches) --]
 {1,2,3}-<[plus(1),plus(2)]          [-- {[2,3],[3,4],[4,5]}  (each member against each branch) --]
 ({a,b}=>c)-<                        [-- {a=>c, b=>c}  (a rel into its arrows, the inverse of the gathering merge) --]
+[1=>2,2=>3,3=>4]-<                  [-- {[1=>2],[2=>3],[3=>4]}  (a rec into its monomials, a rec of one arrow each) --]
+<x/{a,b}>-<                         [-- {<x/a>,<x/b>}  (a uri into its words) --]
 ```
 
 ### partition (`partition(p => {k => c, …}, …)`)
@@ -1077,7 +1082,7 @@ nothing, so it defines no type. So:
 | `>>`      | `rshift()`       | descend to the children  |
 | `P ∂ v`   | `P.deriv(v)` | left quotient by a prefix |
 | `<<`      | `lshift()`       | converse or uri retract  |
-| `>-`      | `merge()`        | flatten / merge barrier  |
+| `>-`      | `merge()`        | collect / merge barrier  |
 | `-<`      | `split()`        | distribute into branches |
 | `\|`      | `block()`        | block/prevent evaluation |
 | `^`       | `swap(block())`  | swap lhs and first arg   |

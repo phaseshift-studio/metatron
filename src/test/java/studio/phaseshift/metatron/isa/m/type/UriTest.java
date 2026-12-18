@@ -678,6 +678,29 @@ public class UriTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A URI IS A POLYNOMIAL OF WORDS (Marko, 2026-12-17: "single_polynomial -< a 'sum' of monomials >- single_polynomial"):
+     * split expands it into its words, each with its point, and merge collects a stream of uris back into one, their
+     * sum, however the stream was grouped. A separator makes merge the product instead, the words joined end to end.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<x/{a,b}>-<                                  % {<x/a>,<x/b>}",
+            "{<x/a>,<x/b>}>-                              % <x/{a,b}>",
+            "<x/{a,b}>.split().merge()                    % <x/{a,b}>",
+            "pq -> <x/{a,b}>;*pq.split().merge()          % <x/{a,b}>",
+            "<x/a>.merge()                                % <x/a>",
+            "{<x/{a,b}>,<x/c>}>-                          % <x/{a,b,c}>",
+            "{<x/{a,b}>,<x/c>}.sum()                      % <x/{a,b,c}>",
+            "<x/{{a,b},c}>-<                              % {<x/a>,<x/b>,<x/c>}",
+            "{{2}<x/a>,<x/b>}>-                           % <x/{{2}a,b}>",
+            "{<x/a>,{-1}<x/a>,<x/b>}>-                    % <x/b>",
+            "{<a/b>,<c/d>}.merge(<x>)                     % <a/b/x/c/d>",
+    }, delimiter = '%')
+    public void testSplitMergePolynomial(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     @Training.SkipTraining(reason = "the rows dereference *test and *b, values bound by @TestData; the extractor splices @TestData entries newline-joined with no statement separator, so the write-then-read setup cannot be composed into one parseable input")
     @ParameterizedTest
     @TestData({

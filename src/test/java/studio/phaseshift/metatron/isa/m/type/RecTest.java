@@ -1239,10 +1239,21 @@ public class RecTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "[a=>1,b=>2,c=>3].merge()                                                    % {(a=>1),(b=>2),(c=>3)}",
-            "[a=>1,b=>2].merge()                                                         % {(a=>1),(b=>2)}",
-            "[=>].merge()                                                                % {,}",
-            "[a=>[b=>1,c=>2]].merge()                                                    % {(a=>[b=>1,c=>2])}",
+            // A REC IS A POLYNOMIAL OF ARROWS (Marko, 2026-12-17: "single_polynomial -< a 'sum' of monomials >-
+            // single_polynomial", in its own carrier): split expands a rec into its monomials, a rec of one arrow each,
+            // and merge collects recs back into one, each key's values gathered. merge used to unroll a rec into rels
+            "[a=>1,b=>2,c=>3].split()                                                    % {[a=>1],[b=>2],[c=>3]}",
+            "[a=>1,b=>2].split()                                                         % {[a=>1],[b=>2]}",
+            "[=>].split()                                                                % {,}",
+            "[a=>[b=>1,c=>2]].split()                                                    % {[a=>[b=>1,c=>2]]}",
+            "[a=>{1,2},b=>3]-<                                                           % {[a=>1],[a=>2],[b=>3]}",
+            "[a=>1,b=>2].merge()                                                         % [a=>1,b=>2]",
+            "{[a=>1],[a=>2],[b=>3]}>-                                                    % [a=>{1,2},b=>3]",
+            "[a=>{1,2},b=>3].split().merge()                                             % [a=>{1,2},b=>3]",
+            // read back, the rec is an lhs the compiler cannot see, and merge collects it all the same
+            "pq -> [a=>{1,2},b=>3];*pq.split().merge()                                    % [a=>{1,2},b=>3]",
+            // a control structure's answers collect into the function's one table
+            "{-1,2,4}.-<[?>0 => 23, ?<=0 => 4]>-                                         % [-1=>4,2=>23,4=>23]",
     }, delimiter = '%')
     public void testMerge(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -1286,11 +1297,11 @@ public class RecTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "[a=>1,b=>2,c=>3]>-.count()                                                    % 3",
-            "[a=>1,b=>2]>-.count()                                                         % 2",
+            "[a=>1,b=>2,c=>3]-<.count()                                                    % 3",
+            "[a=>1,b=>2]-<.count()                                                         % 2",
             "[a=>1].count()                                                                % 1",
-            "[=>]>-.count()                                                                % 0",
-            "[a=>[b=>1,c=>2],d=>3]>-.count()                                               % 2",
+            "[=>]-<.count()                                                                % 0",
+            "[a=>[b=>1,c=>2],d=>3]-<.count()                                               % 2",
     }, delimiter = '%')
     public void testCount(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -1798,9 +1809,9 @@ public class RecTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            // merge coalesces objs — the result is an Objs, not an Lst
+            // merge coalesces objs — the result is an Objs, not an Lst — and recs into one rec (Marko, 2026-12-17)
             "{1,2} >-                                         % {1,2}",
-            "{[a=>1],[b=>2]} >-                                % {a=>1,b=>2}",
+            "{[a=>1],[b=>2]} >-                                % [a=>1,b=>2]",
             // empty
             "noobj >-                                          % noobj",
     }, delimiter = '%')

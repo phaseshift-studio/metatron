@@ -510,6 +510,7 @@ public final class Tokens {
     public static final String OUT_AL = "outAL";
     public static final String IN_AL = "inAL";
     public static final String CONVERSE = "converse";
+    public static final String MERGE = "merge";
     public static final String COMBINER = "combiner";
     public static final String DERIVATION = "derivation";
     public static final String FROM = "from";

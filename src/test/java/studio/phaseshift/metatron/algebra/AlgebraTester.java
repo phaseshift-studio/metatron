@@ -128,6 +128,13 @@ public final class AlgebraTester {
             // rules judge it when a tensor is verified, and this row on every type whose instance holds a converse.
             // The law at b = a was dropped: an arrow that does not meet itself makes both sides zero, whatever conv does
             "*a.conv().conv()                                         % *a                                         % role:converse",
+            // THE POLYNOMIAL (Marko, 2026-12-17: "single_polynomial -< a 'sum' of monomials >- single_polynomial"): the
+            // sum is free on its monomials. Merge after split is the polynomial, and split after merge the monomials,
+            // which split leaves as they are; a sum's monomials keep their counts
+            "*a.split().merge()                                       % *a                                         % polynomial",
+            "*a.split().split()                                       % *a.split()                                 % polynomial",
+            "*a.split().merge().split()                               % *a.split()                                 % polynomial",
+            "*a.plus(*a).split().merge()                              % *a.plus(*a)                                % polynomial",
             // COEFFICIENTS (Marko, 2026-11-10). A POINT, x{p}, is p of x at one address: a scalar on its element, the
             // ring's +. A SPAN, {n}x, is x n times in a row, laid along an index axis: the ring's *. Each is tested on
             // values (*a in a stream), instructions (id(), and a real operation where a law needs one) and types (what

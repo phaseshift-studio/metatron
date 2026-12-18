@@ -201,7 +201,7 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
             value = {
                     "[a=>1,b=>2,c=>3].>>a                                                   % 1",
                     "[a=>1,b=>2,c=>3].>>b                                                   % 2",
-                    "[a=>1,b=>2,c=>3]>-.count()                                               % 3",
+                    "[a=>1,b=>2,c=>3]-<.count()                                               % 3",
             },
             delimiter = '%')
     public void testRecOperations(final String code, final String expected) {

@@ -1715,10 +1715,16 @@ public interface Obj
                                                        .desc("a merging function: prepends the lhs objs to the arg lst (sugar'd >-)")
                                                        .body((lhs, inst) -> inst.arg(0)
                                                                .jvm(Stream.concat(lhs.stream(), inst.arg(0).elements()).toList())).create(),
+                                               // GIVEN NOTHING TO MERGE WITH, A MERGE COLLECTS ITS MONOMIALS (Marko, 2026-12-17): a merge
+                                               // compiled against an lhs it could not see takes this one, so a stream of uris, rels or recs
+                                               // is collected into its one polynomial here too, never spilled into its ends
                                                InstBuilder.build().tid(MERGE_INST_TID).dom(A.maybeSome(), "objs").rng(ALL_STAR, "the merged objs")
                                                        .argLst(T(ALL_STAR), "the objs to merge with the lhs")
                                                        .desc("a merging function: combines the arg objs with the lhs objs (sugar'd >-)")
-                                                       .body((lhs, inst) -> objs(Stream.concat(inst.args().elements(), lhs.elements()))).create(),
+                                                       .body((lhs, inst) -> {
+                                                           final Obj collected = inst.arg(0).isNoObj() ? Poly.Helper.collect(lhs) : null;
+                                                           return null != collected ? collected : objs(Stream.concat(inst.args().elements(), lhs.elements()));
+                                                       }).create(),
                                                InstBuilder.build().tid(MERGE_INST_TID).dom(A.maybeSome(), "any objs")
                                                        .rng(A.maybeSome(), "the merged objs")
                                                        .argLst(T(A.maybeSome()), "the objs to merge with the lhs")

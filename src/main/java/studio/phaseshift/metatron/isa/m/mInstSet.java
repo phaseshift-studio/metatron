@@ -115,6 +115,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI LABELED_BINARY_GRAPH_THEORY_TID = THEORY_TID.extend("labeled_binary_graph_theory");
     public static final fURI BOOLEAN_GRAPH_THEORY_TID = THEORY_TID.extend("boolean_graph_theory");
     public static final fURI TENSOR_THEORY_TID = THEORY_TID.extend("tensor_theory");
+    public static final fURI POLYNOMIAL_THEORY_TID = THEORY_TID.extend("polynomial_theory");
     public static final fURI ACTION_THEORY_TID = THEORY_TID.extend("action_theory");
     public static final fURI MONOID_ACTION_THEORY_TID = THEORY_TID.extend("monoid_action_theory");
     public static final fURI THEORY_FORM_TID = M_ISA_TID.extend("theory_form");
@@ -140,6 +141,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI FREE_GROUPOID_FORM = f("free_groupoid");
     public static final fURI GRAPH_FORM = f("graph");
     public static final fURI TENSOR_FORM = f("tensor");
+    public static final fURI POLYNOMIAL_FORM = f("polynomial");
     public static final fURI ACTION_FORM = f("action");
     public static final fURI MONOID_ACTION_FORM = f("monoid_action");
     public static final fURI MONOID_ACTION_FORM_B = f("monoid_action_b");
@@ -511,6 +513,15 @@ public class mInstSet extends AbstractInstSet {
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                               uri(CONVERSE), INST_TYPE, uri(LAW).maybe(),
                               laws(Law.involution, Law.anti_distributive), uri(RULE).maybe(), tensorRules())).create();
+    // THE POLYNOMIAL THEORY (Marko, 2026-12-17: "single_polynomial -< a 'sum' of monomials >- single_polynomial") is a
+    // rig whose sum is free on its monomials: split expands a polynomial into the stream of its monomials, merge
+    // collects such a stream back into one polynomial, and nothing is lost either way. A monomial is what split leaves
+    // as it is. Its laws are the rig's, inherited; the two that make the sum free, x-<>- = x and M>--< = M for a stream
+    // M of monomials, are AlgebraTester's templates, run on every type that declares an instance
+    public static final Type POLYNOMIAL_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID).vid(POLYNOMIAL_THEORY_TID,
+                                                                                                  "the theory of polynomials \\(\\langle P, +, \\cdot, 0, 1, \\mathrm{split}, \\mathrm{merge} \\rangle\\): a rig whose sum is free on its monomials, split expanding a polynomial into its monomials and merge collecting them into one polynomial, \\(\\mathrm{merge}(\\mathrm{split}(p)) = p\\) and \\(\\mathrm{split}(\\mathrm{merge}(m_1 + \\cdots + m_n)) = m_1 + \\cdots + m_n\\)")
+            .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
+                              uri(SPLIT), INST_TYPE, uri(MERGE), INST_TYPE)).create();
     // THE ACTION THEORY (Marko, 2026-12-10) is two-sorted, the first theory that is: scalars with a sum of their own act
     // on a carrier by additive maps, as a semiring does on a semimodule (a monoid action keeps no sum of scalars, the
     // monoid action theory beside it). Its roles are the action, the carrier's
@@ -954,7 +965,7 @@ public class mInstSet extends AbstractInstSet {
             union_(Stream.of(RING_FORM, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
                              ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
                              MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
-                             GRAPH_FORM, TENSOR_FORM, ACTION_FORM, MONOID_ACTION_FORM, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
+                             GRAPH_FORM, TENSOR_FORM, POLYNOMIAL_FORM, ACTION_FORM, MONOID_ACTION_FORM, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
                              SHUFFLE_RING_FORM, SHUFFLE_MONOID_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM)
                            .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
 
@@ -1180,7 +1191,7 @@ public class mInstSet extends AbstractInstSet {
                                                          COMMUTATIVE_MONOID_THEORY_TYPE, COMMUTATIVE_GROUP_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
                                                          LATTICE_THEORY_TYPE, BOUNDED_LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
                                                          GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE, LABELED_BINARY_GRAPH_THEORY_TYPE, BOOLEAN_GRAPH_THEORY_TYPE,
-                                                         TENSOR_THEORY_TYPE, ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
+                                                         TENSOR_THEORY_TYPE, POLYNOMIAL_THEORY_TYPE, ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
                                                                                                                                     "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
                                                                                                                                     "theory_form::ring         [-- a theory with several op roles: its own name          --]",
                                                                                                                                     "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),

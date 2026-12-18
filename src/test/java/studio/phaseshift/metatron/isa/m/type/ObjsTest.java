@@ -314,7 +314,8 @@ public class ObjsTest extends AbstractObjTest {
     @CsvSource(
             value = {
                 "{1,2,3}.merge()                                                     % {1,2,3}",
-                "{a,b,c}.merge()                                                     % {a,b,c}",
+                // uris collect into their sum (Marko, 2026-12-17: the polynomial merge)
+                "{a,b,c}.merge()                                                     % <{a,b,c}>",
                 "{}.merge()                                                          % {}",
             },
             delimiter = '%')
