@@ -595,7 +595,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; {0,1,2,3}.harvest()  [-- four machines join --]
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">[== four machines join ==]
+mtron&gt; {0,1,2,3}.harvest(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;)
 ==&gt;[//0=&gt;ws://localhost:1111/mtron,
     //1=&gt;ws://localhost:1112/mtron,
     //2=&gt;ws://localhost:1113/mtron,
@@ -614,8 +615,14 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format
 <div class="paragraph">
 <p>With these two technologies, it is possible to:</p>
 </div>
+<div class="ulist">
+<ul>
+<li>
+<p>write applications that naturally exist outside and across the confines of a single machine.</p>
+</li>
+</ul>
+</div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">1. write applications that naturally exist outside and across the confines of a single machine.</caption>
 <colgroup>
 <col>
 <col>
@@ -689,8 +696,14 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format
 </tr>
 </tbody>
 </table>
+<div class="ulist">
+<ul>
+<li>
+<p>process relational, graph, key-value, and document data using the same underlying machinery, but from a different mathematical perspective.</p>
+</li>
+</ul>
+</div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">2. process relational, graph, key-value, and document data using the same underlying machinery, but from a different mathematical perspective.</caption>
 <colgroup>
 <col>
 <col>
@@ -769,8 +782,14 @@ marko=&gt;lop</code></pre>
 </tr>
 </tbody>
 </table>
+<div class="ulist">
+<ul>
+<li>
+<p>behold the simple elegance of a ring theoretic approach to distributed data structures and processes.</p>
+</li>
+</ul>
+</div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">3. behold the simple elegance of a ring theoretic approach to distributed data structures and processes.</caption>
 <colgroup>
 <col>
 <col>
@@ -1033,55 +1052,60 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 <h3 id="sec-a-simple-distributed-computation" class="discrete">A Simple Distributed Computation</h3>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; push(::a::)
-mtron&gt; {0,1}.harvest()     ​1​
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; {0,1}.harvest(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;)     ​1​
 ==&gt;[//0=&gt;ws://localhost:1111/mtron,
     //1=&gt;ws://localhost:1112/mtron]
-mtron&gt; move(&lt;//{0,1}&gt;)..memspace::[pattern=&gt;/data/#]@::mem/space/data;     ​2​
+mtron&gt; {0,1}.move(&lt;//{0,1}&gt;).harvest()     ​2​
+==&gt;{2}[//0=&gt;ws://localhost:1111/mtron,
+       //1=&gt;ws://localhost:1112/mtron]
+mtron&gt; move(&lt;//{0,1}&gt;)..memspace::[pattern=&gt;/data/#]@::mem/space/data;     ​3​
 mtron&gt; memspace::[pattern=&gt; /data/#,
-                  route  =&gt; [/data/g =&gt; hash(&lt;//{0,1}/data/g&gt;)]]@::mem/space/data     ​3​
+                  route  =&gt; [/data/g/ =&gt; hash(&lt;//{0,1}/data/g/&gt;)]]@::mem/space/data     ​4​
 mtron&gt; [marko=&gt;josh,marko=&gt;lop,marko=&gt;vadas,
-        josh=&gt;lop,josh=&gt;ripple,peter=&gt;lop].to(/data/g/)     ​4​
+        josh=&gt;lop,josh=&gt;ripple,peter=&gt;lop].to(/data/g/)     ​5​
 ==&gt;[marko=&gt;{josh,lop,vadas},
     josh=&gt;{lop,ripple},
     peter=&gt;lop]
-mtron&gt; *//0/data/g     ​5​
+mtron&gt; *//0/data/g     ​6​
 ==&gt;[peter=&gt;lop,josh=&gt;{lop,ripple}]
-mtron&gt; *//1/data/g     ​6​
+mtron&gt; *//1/data/g     ​7​
 ==&gt;[marko=&gt;{josh,lop,vadas}]
-mtron&gt; */data/g * */data/g     ​7​
-==&gt;fail::[asRec onto a fail: inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]
-mtron&gt; pop(::a::)</code></pre>
+mtron&gt; */data/g * */data/g     ​8​
+==&gt;[marko=&gt;josh=&gt;{lop,ripple}]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>spawn two metatron nodes on the current physical machine</td>
+<td>spawn two metatron nodes on the current physical machine (provide them the <code>clstr:</code> module)</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>move to each node and mount an in-memory space</td>
+<td>have the spawns connect to one another to create a mesh</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>on the current machine, create the same space, but define a route</td>
+<td>move to each node and mount an in-memory space</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
-<td>write a rec of relations to /data/g</td>
+<td>on the current machine, create the same space, but define a hashing route</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="5"></i><b>5</b></td>
-<td>the current machine&#8217;s route table distributes the rec across the nodes</td>
+<td>write a rec of relations to <code>/data/g</code></td>
 </tr>
 <tr>
 <td><i class="conum" data-value="6"></i><b>6</b></td>
-<td>each node has some subset of the original rec</td>
+<td>the current machine&#8217;s route table distributes the rec across the nodes</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="7"></i><b>7</b></td>
+<td>each node has some subset of the original rec</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="8"></i><b>8</b></td>
 <td>multiply the rec against itself to yield the \(A \cdot A = A^2\)</td>
 </tr>
 </table>

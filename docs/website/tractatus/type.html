@@ -1149,7 +1149,7 @@ mtron&gt; minute::1.0.as(second::T)     ​3​
 <div class="paragraph">
 <p>While every <code>type</code> is an <code>obj</code>, not every <code>obj</code> is a <code>type</code>.
 Those <code>objs</code> that are not <code>types</code> are <em>instances</em> of some <code>type</code>.
-This is the foundation for all other <code>objs</code> in {{y}}M{{m}}e{{m}}T{{r}}a{{b}}t{{y}}R{{y}}o{{y}}N{{X}}.</p>
+This is the foundation for all other <code>objs</code> in {{c}}M{{m}}e{{y}}T{{y}}A{{b}}t{{g}}r{{c}}O{{b}}N{{X}}.</p>
 </div>
 <h3 id="sec-algebras" class="discrete">Algebras</h3>
 <div class="paragraph">
@@ -1236,9 +1236,9 @@ mtron&gt; fuzzy_laid    -&gt; datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;
 mtron&gt; *snowbutt_laid.lt(*punky_laid)     ​4​
 ==&gt;true
 mtron&gt; {datetime::&lt;//2026.12:2/9/30/00/000?tz=+0000&gt;,datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;}.order()     ​5​
-==&gt;fail::[inst apply failure: datetime::T declares no order (at /m/inst/order@1)]@::proc/fail/12
+==&gt;fail::[inst apply failure: datetime::T declares no order (at /m/inst/order@1)]@::proc/fail/8
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()     ​6​
-==&gt;fail::[inst apply failure: str::T and datetime::T share no order (at /m/inst/order@1)]@::proc/fail/14</code></pre>
+==&gt;fail::[inst apply failure: str::T and datetime::T share no order (at /m/inst/order@1)]@::proc/fail/10</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1290,7 +1290,7 @@ mtron&gt; */m/math/time/hour?decq.eq(*/m/real?decq)     ​5​
 mtron&gt; {hour::27.0,hour::26.0}.order()     ​6​
 ==&gt;fail::[lhs range does not match inst domain: fail::T =&gt; lst[{*}A{*}]{*}::T [/m/inst/kmerge?/m/lst[{*}/m/math/time{*}]&lt;=/m/lst[{*}A{*}]{*}(noobj)@&lt;1&gt;]]
 mtron&gt; {hour::26.0,minute::90.0}.order()     ​7​
-==&gt;fail::[inst apply failure: minute::T and hour::T share no order (at /m/inst/order@1)]@::proc/fail/20
+==&gt;fail::[inst apply failure: minute::T and hour::T share no order (at /m/inst/order@1)]@::proc/fail/16
 mtron&gt; hour::26.0.gt(minute::90.0)     ​8​
 ==&gt;true</code></pre>
 </div>
@@ -1341,7 +1341,7 @@ A structural type that declares nothing therefore reads its parent&#8217;s algeb
 mtron&gt; */farm/age?decq.eq(*/m/math/nat?decq)     ​2​
 ==&gt;true
 mtron&gt; {/farm/age::29,/farm/age::7}.order()     ​3​
-==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/22
+==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/18
 mtron&gt; /farm/age::100 + 30     ​4​
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron&gt; */m/math/nat?decq     ​5​

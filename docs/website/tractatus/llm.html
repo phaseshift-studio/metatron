@@ -1088,7 +1088,6 @@ While models do vary in their capacity to leverage certain features, features ar
 In `.metatron`, there exists an `agent.mtron` file that provides a sample library.
 
 [discrete]
-[[sec-tools]]
 ==== Tools
 
 Tools are functions that models can use for problem solving.
@@ -1097,7 +1096,6 @@ Moreover, from the agent's perspective, every MCP server tool is an `inst`.
 Thus, adding an `inst` from an `instset` and adding an `inst` from a `http` or `ws` MCP server endpoint, ultimately boils down to pointing the model towards `insts` it can use to solve the problem at hand.
 
 [discrete]
-[[sec-inst-as-tool]]
 ===== Inst as Tool
 
 A model is loaded using `doc_model`.
@@ -1119,7 +1117,6 @@ mtron> @aix.chat('evaluate the following expression using your mtron eval tool: 
 ----
 
 [discrete]
-[[sec-mcp-tool-as-inst]]
 ===== MCP Tool as Inst
 
 metatron is capable of both hosting MCP tools (**servers**) and using MCP tools (**clients**).
@@ -1180,7 +1177,6 @@ And since, metatron is able to map common data formats to `obj`, its possible to
 ----
 
 [discrete]
-[[sec-skills]]
 ==== Skills
 
 [source,mtron]
@@ -1210,7 +1206,6 @@ mtron> *<fs:skills/mtron/SKILL.md>
 ----
 
 [discrete]
-[[sec-sessions]]
 ==== Sessions
 
 The following example demonstrates how to search for an appropriate LLM for a given task, then query it, and finally, have its session of the interaction stored in space for future use (to provide the agent context over longer interactions).
@@ -1283,7 +1278,6 @@ Or, using structured responses, the unstructured text result can be turned into 
 @ai.chat("what was the answer again?", [answer=>?int::T])
 
 [discrete]
-[[sec-notes]]
 === Notes
 
 metatron introduces the concept of _notes_ to the agent toolkit.
@@ -1361,7 +1355,6 @@ Notes form a **FIFO queue** — `remove(0)` pops the oldest note, leaving newer 
 An agent working through a long multi-step task will naturally poll multiple times, consuming notes one at a time as they arrive.
 
 [discrete]
-[[sec-mcp-server-client-notifications-in-mtron]]
 ==== mcp server->client notifications in mtron
 
 Typically, a client will request services from an MCP server -- tool listing, tool evaluations, etc.
@@ -1413,7 +1406,6 @@ If an MCP session is spawned at `ws://localhost:8555/mcp/0`, then writing an obj
 NOTE: A link:../../.claude/skills/mtron/references/mcp-server-notifications.md[mini-SKILL] is available for this pattern — it captures the development session learnings, pitfalls, and mechanics for agents and users working with MCP server→client notifications.
 
 [discrete]
-[[sec-agent-based-programming-language]]
 === agent-based programming language
 
 The LLM, its sessions, tools, skills, thoughts, and response formats are all first-class entities in the metatron.

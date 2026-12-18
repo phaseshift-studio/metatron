@@ -1976,7 +1976,7 @@ th {
 }
 
 strong {
-    color: var(--white);
+    color: var(--mred);
 }
 
 .hljs-fos-docs-if-else-then-case-do,
@@ -2795,7 +2795,7 @@ h6:hover .heading-anchor {
 .adoc-char {
     float: right;
     position: relative;
-    width: 390px;
+    width: 230px;
     max-width: 58vw;
     margin: 0 0 .75rem 1.5rem;
     animation: adocCharBreathe 8s ease-in-out infinite;
