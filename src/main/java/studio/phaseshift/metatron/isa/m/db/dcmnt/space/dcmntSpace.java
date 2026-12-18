@@ -538,12 +538,16 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                             .find(Filters.eq(ID_FIELD, parseObjectId(dp.entry()))).first();
                     if (doc != null) {
                         final fURI docVID = Space.Helper.routeToSpace(this, f(dp.collection()).extend(dp.entry()));
-                        final Obj docObj = processDocument(doc);
+                        // a document the pattern names is decoded when first touched (Space.IdObj#lazy); one it
+                        // reaches into is decoded now, as its unroll reads it
                         final List<IdObj> results = new ArrayList<>();
                         if (docVID.test(nodePattern))
-                            results.add(IdObj.of(docVID, docObj));
-                        else if (docObj.isPoly())
-                            results.addAll(Space.Helper.unrollPoly(docVID, docObj.as(), nodePattern));
+                            results.add(IdObj.lazy(docVID, () -> processDocument(doc)));
+                        else {
+                            final Obj docObj = processDocument(doc);
+                            if (docObj.isPoly())
+                                results.addAll(Space.Helper.unrollPoly(docVID, docObj.as(), nodePattern));
+                        }
                         return results.iterator();
                     }
                 } else if (!dp.collectionIsWildcard()) {
@@ -551,12 +555,14 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                     return IteratorUtil.stream(this.database.getCollection(dp.collection()).find()).flatMap(x -> {
                         final String idStr = idToString(x);
                         final fURI docVID = Space.Helper.routeToSpace(this, f(dp.collection()).extend(idStr));
-                        final Obj docObj = processDocument(x);
                         final List<IdObj> results = new ArrayList<>();
                         if (docVID.test(nodePattern))
-                            results.add(IdObj.of(docVID, docObj));
-                        else if (docObj.isPoly())
-                            results.addAll(Space.Helper.unrollPoly(docVID, docObj.as(), nodePattern));
+                            results.add(IdObj.lazy(docVID, () -> processDocument(x)));
+                        else {
+                            final Obj docObj = processDocument(x);
+                            if (docObj.isPoly())
+                                results.addAll(Space.Helper.unrollPoly(docVID, docObj.as(), nodePattern));
+                        }
                         return results.stream();
                     }).iterator();
                 } else {
@@ -568,12 +574,14 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                                 final String idStr = idToString(pair.getValue1());
                                 final fURI docVID = Space.Helper.routeToSpace(this,
                                         f(pair.getValue0().getNamespace().getCollectionName()).extend(idStr));
-                                final Obj docObj = processDocument(pair.getValue1());
                                 final List<IdObj> results = new ArrayList<>();
                                 if (docVID.test(nodePattern))
-                                    results.add(IdObj.of(docVID, docObj));
-                                else if (docObj.isPoly())
-                                    results.addAll(Space.Helper.unrollPoly(docVID, docObj.as(), nodePattern));
+                                    results.add(IdObj.lazy(docVID, () -> processDocument(pair.getValue1())));
+                                else {
+                                    final Obj docObj = processDocument(pair.getValue1());
+                                    if (docObj.isPoly())
+                                        results.addAll(Space.Helper.unrollPoly(docVID, docObj.as(), nodePattern));
+                                }
                                 return results.stream();
                             }).iterator();
                 }
@@ -619,9 +627,10 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                                 ? ((ObjectId) doc_id).toHexString()
                                 : doc_id.toString();
                         final fURI docVID = Space.Helper.routeToSpace(this, f(collName).extend(idStr));
-                        final IdObj idObj = IdObj.of(docVID, processDocument(doc));
+                        final IdObj idObj = IdObj.lazy(docVID, () -> processDocument(doc));
                         allResults.add(idObj);
-                        if (pattern.hasPattern() && idObj.obj().isPoly()) {
+                        // a document is opened to unroll its fields only for a pattern that reaches below it
+                        if (pattern.hasPattern() && Space.Helper.reachesBelow(docVID, pattern.asNode()) && idObj.obj().isPoly()) {
                             allResults.addAll(Space.Helper.unrollPoly(
                                     idObj.furi(), idObj.obj().as(), pattern.asNode()));
                         }
@@ -632,7 +641,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                             Filters.eq(ID_FIELD, parseObjectId(dp.entry()))).first();
                     if (doc != null) {
                         final fURI docVID = Space.Helper.routeToSpace(this, f(dp.collection()).extend(dp.entry()));
-                        allResults.add(IdObj.of(docVID, processDocument(doc)));
+                        allResults.add(IdObj.lazy(docVID, () -> processDocument(doc)));
                     }
                 }
             });

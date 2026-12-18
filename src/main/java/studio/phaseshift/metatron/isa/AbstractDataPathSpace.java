@@ -139,16 +139,17 @@ public abstract class AbstractDataPathSpace<SJVM> extends AbstractSpace<SJVM> {
         if (!"+".equals(node.name()) || level.hasPattern())
             return this.readFlat(relativePath, pattern);
         final int depth = level.segmentLength();
-        final Map<fURI, Obj> listed = new LinkedHashMap<>();
+        // each key one level down keeps its row's value undecoded (Space.IdObj#lazy) until it is read
+        final Map<fURI, IdObj> listed = new LinkedHashMap<>();
         final fURI relative = relativePath.asNode();
         final fURI relativeLevel = 1 == relative.segmentLength() ? Space.Helper.root(relative) : relative.retract(1);
         this.readFlat(relativeLevel.extend(fURI.Singleton.ALL), level.extend(fURI.Singleton.ALL)).forEachRemaining(id -> {
             if (id.furi().segmentLength() == depth + 1)
-                listed.put(id.furi(), id.obj());
+                listed.put(id.furi(), id);
             else if (id.furi().segmentLength() > depth + 1)
-                listed.putIfAbsent(id.furi().head(depth + 1), noobj());
+                listed.putIfAbsent(id.furi().head(depth + 1), IdObj.of(id.furi().head(depth + 1), noobj()));
         });
-        return listed.entrySet().stream().map(kv -> IdObj.of(kv.getKey(), kv.getValue())).iterator();
+        return listed.values().iterator();
     }
 
     /**

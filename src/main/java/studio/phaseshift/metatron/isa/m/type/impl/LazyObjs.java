@@ -51,9 +51,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
  * pages any bag, and a gather drains it. It bulks nothing: a member read bulked keeps its count. It is consumed as it is
  * taken, so it has no value to compare: equals is identity and the hash Java's. A member its source could not read is a
  * caught fail in its place. Every view of one stream (a clone, a resolved or recounted copy) reads on from where the
- * stream was taken.
+ * stream was taken. A STREAM CLOSES ITS SOURCE (2026-12-18), a cursor a read holds open: once it is spent, or when what
+ * reads it stops early ({@link #close}), as take(n) does at its count and the processor does to what a stopped run left.
  */
-public final class LazyObjs implements Objs {
+public final class LazyObjs implements Objs, AutoCloseable {
 
     /**
      * the members to come, shared by every view of the stream, with what was read ahead to tell the stream's end or
@@ -61,20 +62,44 @@ public final class LazyObjs implements Objs {
      */
     private static final class Members implements Iterator<Obj> {
         private final Iterator<Obj> source;
+        private final AutoCloseable closer;
         private final Deque<Obj> ahead = new ArrayDeque<>();
+        private boolean closed;
 
         private Members(final Iterator<Obj> source) {
+            this(source, null);
+        }
+
+        private Members(final Iterator<Obj> source, final AutoCloseable closer) {
             this.source = source;
+            this.closer = closer;
         }
 
         @Override
         public boolean hasNext() {
-            while (this.ahead.isEmpty() && this.source.hasNext()) {
+            while (!this.closed && this.ahead.isEmpty() && this.source.hasNext()) {
                 final Obj next = this.source.next();
                 if (null != next && !next.isNoObj())
                     this.ahead.add(next);
             }
+            if (this.ahead.isEmpty())
+                this.close();
             return !this.ahead.isEmpty();
+        }
+
+        /** the source closed once, spent or left: what was read ahead is dropped with it */
+        private void close() {
+            if (this.closed)
+                return;
+            this.closed = true;
+            this.ahead.clear();
+            if (null != this.closer) {
+                try {
+                    this.closer.close();
+                } catch (final Exception e) {
+                    throw MTronException.of(e, "the stream's source did not close");
+                }
+            }
         }
 
         @Override
@@ -95,7 +120,7 @@ public final class LazyObjs implements Objs {
                 public Obj next() {
                     return function.apply(Members.this.next());
                 }
-            });
+            }, Members.this::close);
         }
     }
 
@@ -113,7 +138,15 @@ public final class LazyObjs implements Objs {
      * The stream of what the iterator hands over: nothing is noobj, and one member is that member, as a bag of one is.
      */
     public static Obj lazyObjs(final Iterator<Obj> source) {
-        final Members members = new Members(source);
+        return lazyObjs(source, null);
+    }
+
+    /**
+     * The stream of what the iterator hands over, the closer run once the stream is spent or closed: an open cursor's
+     * close. Nothing, or one member, is spent at once, so its source is closed before it is answered.
+     */
+    public static Obj lazyObjs(final Iterator<Obj> source, final AutoCloseable closer) {
+        final Members members = new Members(source, closer);
         if (!members.hasNext())
             return noobj();
         final Obj first = members.next();
@@ -125,6 +158,15 @@ public final class LazyObjs implements Objs {
 
     private LazyObjs view(final Members members) {
         return new LazyObjs(members, this.tid, this.vid);
+    }
+
+    /**
+     * STOP READING (2026-12-18): the source is closed and what was not read is dropped, so the stream answers nothing
+     * more. Every view of the stream is closed with it.
+     */
+    @Override
+    public void close() {
+        this.members.close();
     }
 
     @Override
@@ -210,7 +252,7 @@ public final class LazyObjs implements Objs {
     public Obj append(final Obj obj) {
         if (obj.isNoObj())
             return this;
-        final Iterator<Obj> before = this.members;
+        final Members before = this.members;
         final Iterator<Obj> after = obj.iterator();
         this.members = new Members(new Iterator<>() {
             @Override
@@ -222,6 +264,10 @@ public final class LazyObjs implements Objs {
             public Obj next() {
                 return before.hasNext() ? before.next() : after.next();
             }
+        }, () -> {
+            before.close();
+            if (obj instanceof final LazyObjs stream)
+                stream.close();
         });
         return this;
     }

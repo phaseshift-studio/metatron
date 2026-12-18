@@ -20,12 +20,14 @@ package studio.phaseshift.metatron.isa.m.db.tble.schema.storage;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
@@ -136,6 +138,14 @@ public class fURIAwareIndexedSchema implements TableSchema {
         }
     }
 
+    /**
+     * A ROW'S VALUE, DECODED WHEN IT IS FIRST TOUCHED (Space.IdObj#lazy): the json is taken from the row as it is read,
+     * and only evaluating it waits for the first reader of the value
+     */
+    private static Supplier<Obj> decoded(final String json) {
+        return () -> SERIALIZER.read(json);
+    }
+
     @Override
     public Iterator<Space.IdObj> read(final Connection conn, final fURI pattern) throws SQLException {
         final String patternStr = pattern.toString();
@@ -153,7 +163,7 @@ public class fURIAwareIndexedSchema implements TableSchema {
 
         final List<Space.IdObj> results = new ArrayList<>();
         while (rs.next()) {
-            results.add(new Space.IdObj(f(rs.getString("furi")), SERIALIZER.read(rs.getString("obj"))));
+            results.add(Space.IdObj.lazy(f(rs.getString("furi")), decoded(rs.getString("obj"))));
         }
         rs.close();
         stmt.close();
@@ -280,7 +290,7 @@ public class fURIAwareIndexedSchema implements TableSchema {
             final fURI furiStr = f(rs.getString("furi"));
             // Double-check pattern match (for patterns beyond MAX_SEGMENTS)
             //if (f(furiStr.pathString()).test(f(pattern.asNode().pathString()))) {
-            results.add(Space.IdObj.of(furiStr, SERIALIZER.read(rs.getString("obj"))));
+            results.add(Space.IdObj.lazy(furiStr, decoded(rs.getString("obj"))));
             //}
         }
 
@@ -335,7 +345,7 @@ public class fURIAwareIndexedSchema implements TableSchema {
             try (final ResultSet rs = stmt.executeQuery()) {
                 final List<Space.IdObj> results = new ArrayList<>();
                 while (rs.next())
-                    results.add(Space.IdObj.of(f(rs.getString("furi")), SERIALIZER.read(rs.getString("obj"))));
+                    results.add(Space.IdObj.lazy(f(rs.getString("furi")), decoded(rs.getString("obj"))));
                 return results.iterator();
             }
         }
@@ -350,7 +360,7 @@ public class fURIAwareIndexedSchema implements TableSchema {
              final ResultSet rs = stmt.executeQuery()) {
             final List<Space.IdObj> results = new ArrayList<>();
             while (rs.next())
-                results.add(Space.IdObj.of(f(rs.getString("furi")), SERIALIZER.read(rs.getString("obj"))));
+                results.add(Space.IdObj.lazy(f(rs.getString("furi")), decoded(rs.getString("obj"))));
             return results.iterator();
         }
     }

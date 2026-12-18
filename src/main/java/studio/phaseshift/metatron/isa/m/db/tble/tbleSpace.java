@@ -558,9 +558,11 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
                         // (mirrors dcmntSpace's docVID.test(nodePattern) gate).  Compare in the
                         // space-internal form: routeToSpace can reconstruct an external via a
                         // different route entry in multi-route spaces.
+                        // the row's value is passed on undecoded (Space.IdObj#lazy), and opened only for a pattern
+                        // that reaches below it
                         if (!pattern.hasPattern() || kv.furi().test(aligned.asNode()))
-                            all.add(IdObj.of(rawUri, kv.obj()));
-                        if (pattern.hasPattern() && kv.obj().isPoly())
+                            all.add(new IdObj(rawUri, kv.value()));
+                        if (pattern.hasPattern() && Space.Helper.reachesBelow(external, pattern.asNode()) && kv.obj().isPoly())
                             all.addAll(Space.Helper.unrollPoly(
                                     external, kv.obj().as(), pattern.asNode()));
                     });
@@ -590,15 +592,16 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
             if (pattern.hasPattern()) {
                 // Wildcard query: include the base if it matches the pattern,
                 // then independently unroll any poly children (they may match
-                // even when the parent doesn't).
+                // even when the parent doesn't), opening the row's value only
+                // for a pattern that reaches below it (Space.IdObj#lazy).
                 if (external.test(pattern.asNode()))
-                    all.add(IdObj.of(external, kv.obj()));
-                if (kv.obj().isPoly())
+                    all.add(new IdObj(external, kv.value()));
+                if (Space.Helper.reachesBelow(external, pattern.asNode()) && kv.obj().isPoly())
                     all.addAll(Space.Helper.unrollPoly(
                             external, kv.obj().as(), pattern.asNode()));
             } else {
                 // Exact match — convert and add
-                all.add(IdObj.of(external, kv.obj()));
+                all.add(new IdObj(external, kv.value()));
             }
         });
         return all.iterator();

@@ -25,12 +25,19 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
+import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -40,7 +47,9 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SWARM_COMPU
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_THREAD_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_THREAD_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.LazyObjs.lazyObjs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.noobjRec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
@@ -314,6 +323,37 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
             Machine.current(machine);
             body.run();
         });
+    }
+
+    /**
+     * a stream of a hundred that counts the members it hands over and the times it is closed
+     */
+    private static Obj hundred(final AtomicInteger read, final AtomicInteger closed) {
+        return lazyObjs(IntStream.rangeClosed(1, 100).mapToObj(i -> {
+            read.incrementAndGet();
+            return (Obj) jnt(i);
+        }).iterator(), closed::incrementAndGet);
+    }
+
+    /**
+     * TAKE STOPS READING A STREAM AT ITS COUNT (2026-12-18): take(2) reads about two of a hundred and closes the stream,
+     * where it drained all hundred before. A take at the head of the code is handed the stream whole (split), and a take
+     * past the head is handed it by the instruction before, as a read hands its stream over, at its barrier.
+     */
+    @Test
+    public void testATakeReadsAStreamToItsCountAndClosesIt() {
+        final Call take = ObjmtronSerializer.parse("take(2)").as();
+        final AtomicInteger read = new AtomicInteger();
+        final AtomicInteger closed = new AtomicInteger();
+        assertEquals(objs(jnt(1), jnt(2)), BasicSwarmComputer.of(take).apply(hundred(read, closed)));
+        assertTrue(read.get() <= 4, "the head's take(2) read " + read.get() + " of a hundred");
+        assertEquals(1, closed.get(), "and closed the stream");
+        read.set(0);
+        closed.set(0);
+        final Inst stream = MInst.instLambda((lhs, inst) -> hundred(read, closed));
+        assertEquals(objs(jnt(1), jnt(2)), BasicSwarmComputer.of(MCode.of(List.of(stream, take.insts().getFirst()))).apply(noobj()));
+        assertTrue(read.get() <= 4, "the barrier's take(2) read " + read.get() + " of a hundred");
+        assertEquals(1, closed.get(), "and closed the stream");
     }
 
     @Test

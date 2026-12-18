@@ -246,10 +246,13 @@ public class TypedKeyValueSchema implements TableSchema {
                 case "str":
                     obj = tid != null ? str(rs.getString("str_val"), tid, null) : str(rs.getString("str_val"));
                     break;
-                case "complex":
-                    // Use ObjmtronSerializer to parse complex types
-                    obj = SERIALIZER.read(rs.getString("complex_val"));
-                    break;
+                case "complex": {
+                    // a complex value is evaluated when first touched (Space.IdObj#lazy): its text is taken now, as the
+                    // row moves on, and evaluated by the first reader of the value
+                    final String json = rs.getString("complex_val");
+                    results.add(Space.IdObj.lazy(furi, () -> SERIALIZER.read(json)));
+                    continue;
+                }
                 default:
                     throw new SQLException("Unknown type: " + type);
             }

@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
@@ -249,7 +250,16 @@ public class BasicSwarmComputer extends AbstractComputer {
                             LOG.trace("{{m}}====|{{/m}} appending living obj to barrier %s", n);
                             if (null == barrier)
                                 throw MTronException.of("barrier should exist: %s", n.inst());
-                            barrier.obj().append(n.obj());
+                            // TAKE STOPS READING A STREAM AT ITS COUNT (2026-12-18): a gather drains a stream into its
+                            // barrier, but take(n) needs no more than n, so it takes what its count has room for and
+                            // closes the stream, never reading (decoding, evaluating) the rest
+                            final cInt room = n.obj() instanceof LazyObjs ? room(n.inst(), barrier.obj().c()) : null;
+                            if (null != room) {
+                                final LazyObjs stream = n.obj().as();
+                                barrier.obj().append(stream.take(room).get0());
+                                stream.close();
+                            } else
+                                barrier.obj().append(n.obj());
                         } else {
                             this.page(n);
                         }
@@ -336,6 +346,15 @@ public class BasicSwarmComputer extends AbstractComputer {
             }
         }
 
+        // THE STREAMS A RUN LEAVES ARE CLOSED (2026-12-18): a stopped or failed run leaves its monads where they were,
+        // and a stream among them holds its source (a read's open cursor) that nothing will read on
+        for (final Obj left : this.running().<List<Obj>>jvmAs())
+            if (left instanceof final StatefulMonad monad && monad.obj() instanceof final LazyObjs stream)
+                stream.close();
+        for (final StatefulMonad barrier : this.barriers().<LinkedList<StatefulMonad>>jvmAs())
+            if (barrier.obj() instanceof final LazyObjs stream)
+                stream.close();
+
         // Build the answer: the halted objects, unless the run was stopped or failed into a loop
         if (this.stopping()) {
             return fail(MTronException.of(Graphitty.sillyPrint("machine interrupted", false, true)));
@@ -398,9 +417,31 @@ public class BasicSwarmComputer extends AbstractComputer {
 
     // ======================== Monad splitting ========================
 
+    /**
+     * HOW MUCH MORE A TAKE HOLDS (2026-12-18): take(n) has room for n less what it has gathered, none once it is full,
+     * so a stream handed to it is read no further. Any other instruction, and a take whose count is computed, negative,
+     * spanned or pointed, has no bound: null.
+     */
+    private static cInt room(final Inst inst, final cInt gathered) {
+        if (!mInstSet.TAKE_INST_TID.equals(inst.tid().basePath()) || 1 != inst.args().count()
+                || !inst.tid().s().isOne() || !inst.tid().p().isOne() || null == gathered.max())
+            return null;
+        final Obj count = inst.arg(0);
+        return !count.isInt() || count.intValue() < 0L ? null : cInt.of(Math.max(0L, count.intValue() - gathered.max()));
+    }
+
     static StatefulMonad split(final BasicSwarmComputer computer, final StatefulMonad monad) {
         if (monad.obj().unique() && (monad.inst().dom().c().isOne() || monad.inst().dom().c().isAny()))
             return monad;
+        // a take at the head of the code is handed the stream whole: it reads the stream to its count and closes it
+        if (monad.obj() instanceof final LazyObjs stream) {
+            final cInt room = room(monad.inst(), cInt.ZERO());
+            if (null != room) {
+                final Obj taken = stream.take(room).get0();
+                stream.close();
+                return monad.obj(taken);
+            }
+        }
         if (monad.inst().dom().c().isZero() && !monad.obj().c().isZeroable())
             throw MTronException.of("monad obj coefficient is greater than inst dom coefficient:" +
                     "\n\t%s [{%s} X=> {%s}] %s", monad.obj(), monad.obj().c(), monad.inst().dom().c(), monad.inst());

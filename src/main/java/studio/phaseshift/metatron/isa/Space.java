@@ -742,13 +742,22 @@ public interface Space extends Addressable, Rec, Closeable {
                             if (key.test(pattern))
                                 results.add(IdObj.of(key, r.jvm().get1()));
                             // A key is data below the holder, even when its spelling is itself a schemed uri.
-                            else if (r.jvm().get1().isPoly() && (pattern.hasPattern("#") || (key.segmentLength() < pattern.segmentLength()
-                                    && key.test(pattern.asNode().head(key.segmentLength())))))
+                            else if (r.jvm().get1().isPoly() && reachesBelow(key, pattern))
                                 results.addAll(unrollPoly(key, r.jvm().get1().as(), pattern));
                         });
             }
             //poly.logger().error("unrolled poly %s %s %s => %s", polyvid, pattern, poly, results);
             return results;
+        }
+
+        /**
+         * whether a pattern can match an address below this one, so what is stored here is unrolled for it: # reaches
+         * every level, and any other pattern the levels it spells, below an address its head matches. A store reads a
+         * row's value only when it must (Space.IdObj#lazy): a row the pattern matches whole is not opened to look inside.
+         */
+        public static boolean reachesBelow(final fURI address, final fURI pattern) {
+            return pattern.hasPattern("#") || (address.segmentLength() < pattern.segmentLength()
+                    && address.test(pattern.asNode().head(address.segmentLength())));
         }
 
         /**
@@ -1772,7 +1781,17 @@ public interface Space extends Addressable, Rec, Closeable {
         }
     }
 
-    record IdObj(fURI furi, Obj obj) implements Iterable<IdObj> {
+    /**
+     * AN ADDRESS AND WHAT IS STORED THERE, THE VALUE DECODED WHEN IT IS FIRST TOUCHED (Marko, 2026-12-18: "making IdObj
+     * and the whole Space read lazy would be awesome"): a store hands a row over with its value undecoded, so the value
+     * is decoded once, by the first reader of {@link #obj()}, and not at all when nothing reads it. A table decodes a row
+     * with {@code SERIALIZER.read}, which evaluates it. Two are equal by address and value, as they were.
+     */
+    record IdObj(fURI furi, Supplier<Obj> value) implements Iterable<IdObj> {
+        public IdObj(final fURI furi, final Obj obj) {
+            this(furi, (Supplier<Obj>) () -> obj);
+        }
+
         public static IdObj of(final Obj obj) {
             return new IdObj(obj.vid(), obj);
         }
@@ -1781,8 +1800,51 @@ public interface Space extends Addressable, Rec, Closeable {
             return new IdObj(furi, obj);
         }
 
+        /** The row at this address, its value decoded once, on the first touch of {@link #obj()}. */
+        public static IdObj lazy(final fURI furi, final Supplier<Obj> decode) {
+            return new IdObj(furi, new Decoded(decode));
+        }
+
+        public Obj obj() {
+            return this.value.get();
+        }
+
         public Iterator<IdObj> iterator() {
             return IteratorUtil.of(this);
+        }
+
+        @Override
+        public boolean equals(final Object other) {
+            return this == other || other instanceof IdObj id && this.furi.equals(id.furi) && this.obj().equals(id.obj());
+        }
+
+        @Override
+        public int hashCode() {
+            return this.furi.hashCode();
+        }
+
+        @Override
+        public String toString() {
+            return "IdObj[furi=" + this.furi + ", obj=" + this.obj() + "]";
+        }
+
+        /** a decoding done once, the first time it is asked for */
+        private static final class Decoded implements Supplier<Obj> {
+            private Supplier<Obj> decode;
+            private Obj obj;
+
+            private Decoded(final Supplier<Obj> decode) {
+                this.decode = decode;
+            }
+
+            @Override
+            public synchronized Obj get() {
+                if (null != this.decode) {
+                    this.obj = this.decode.get();
+                    this.decode = null;
+                }
+                return this.obj;
+            }
         }
     }
 

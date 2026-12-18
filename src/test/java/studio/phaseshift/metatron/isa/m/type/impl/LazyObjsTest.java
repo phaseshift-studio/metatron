@@ -122,6 +122,40 @@ public class LazyObjsTest extends AbstractMetatronTest {
         assertEquals(jnt(1), stream.take());
     }
 
+    /**
+     * A STREAM CLOSES ITS SOURCE (2026-12-18), a cursor a read holds open: once it is spent, and once only
+     */
+    @Test
+    void testASpentStreamClosesItsSourceOnce() {
+        final AtomicInteger closed = new AtomicInteger();
+        final Obj stream = lazyObjs(List.<Obj>of(jnt(1), jnt(2), jnt(3)).iterator(), closed::incrementAndGet);
+        assertEquals(0, closed.get(), "a stream still to be read holds its source open");
+        assertEquals(objs(jnt(1), jnt(2), jnt(3)), objs(stream.stream().toList()));
+        assertEquals(1, closed.get(), "a spent stream closes its source");
+        assertTrue(stream.isNoObj());
+        assertEquals(1, closed.get(), "and closes it once");
+        final AtomicInteger none = new AtomicInteger();
+        assertTrue(lazyObjs(List.<Obj>of().iterator(), none::incrementAndGet).isNoObj());
+        assertEquals(1, none.get(), "nothing is spent at once, its source closed before it is answered");
+    }
+
+    /**
+     * STOP READING (2026-12-18): a closed stream answers nothing more, and what was not read is never read
+     */
+    @Test
+    void testAClosedStreamIsReadNoFurther() {
+        final AtomicInteger read = new AtomicInteger();
+        final AtomicInteger closed = new AtomicInteger();
+        final LazyObjs stream = (LazyObjs) lazyObjs(counted(read, jnt(1), jnt(2), jnt(3), jnt(4), jnt(5)), closed::incrementAndGet);
+        assertEquals(jnt(1), stream.take());
+        stream.close();
+        assertEquals(1, closed.get());
+        assertTrue(stream.isNoObj(), "a closed stream answers nothing more");
+        assertEquals(2, read.get(), "nothing past what was read ahead is read");
+        stream.close();
+        assertEquals(1, closed.get(), "closing twice closes once");
+    }
+
     @Test
     void testACountAndAnAppendApplyAsItIsTaken() {
         final Obj stream = lazyObjs(List.<Obj>of(jnt(1), jnt(2)).iterator()).c(c -> c.mult(cInt.of(2)));

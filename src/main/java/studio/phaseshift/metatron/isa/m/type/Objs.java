@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.MObjs;
 import studio.phaseshift.metatron.util.IteratorUtil;
 
@@ -30,9 +31,13 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 
 public interface Objs extends Obj {
-    
+
+    /**
+     * a bag of one is that one. A stream (LazyObjs) is passed on as it is: it is a bag of one only once read, and a bag
+     * built of it reads it whole, so a stream an instruction answers would never reach the next one
+     */
     static Obj trySingleton(final Obj obj) {
-        return null != obj && obj.isObjs() ? objs(obj) : obj;
+        return null != obj && obj.isObjs() && !(obj instanceof LazyObjs) ? objs(obj) : obj;
     }
 
     @Override
