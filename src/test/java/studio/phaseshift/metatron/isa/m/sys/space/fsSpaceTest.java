@@ -646,6 +646,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
             "*<test:data/ints.mtron>.sum?<=int{1,3}()                % {6,15,7}",
             "*<test:data/ints.mtron>.plus(1).sum?<=int{1,3}()        % {9,18,8}",
             "*<test:data/ints.mtron>.take(2)                         % {1,2}",
+            "*<test:data/ints.mtron>.mod(2).id?<=int{1,3}()          % {{4}1,{3}0}",
             "*<test:data/pairs.mtron>.sum?<=rel{2}().count()         % 3",
             "*<test:data/quoted.mtron>                               % {'a,b',3}",
             "*<test:data/broken.mtron>.take(1)                       % 1",

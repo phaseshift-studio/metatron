@@ -58,7 +58,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * Scoring criteria are in {@link #scoreSpecificity}: concrete domain, exact domain base-path match
  * (or, smaller, the lhs's own base form), a non-base dom/rng, argument specificity (with an
  * exact-argument bonus), the large bonus that makes an as() candidate whose range names the
- * requested type win, and a small bonus for carrying a function body.
+ * requested type win, a small bonus for carrying a function body, and a smaller one still, a
+ * tie-breaker, for a domain that holds the window a call states.
  *
  * The from/at and as() shortcuts are kept here (they return a finished contract rather than a
  * candidate, so they deliberately bypass the binder).
@@ -375,6 +376,15 @@ public class SpecificitySelector extends Component.Base implements Selector {
         // Function-body bonus: a candidate with an inst-f is preferable to one without
         if (apiInst.hasf()) {
             score += 50;
+        }
+
+        // A STATED WINDOW PREFERS A DOMAIN THAT HOLDS IT (Marko, 2026-12-17: id?<=int{1,3}). A dom coefficient is the
+        // window, so of two candidates that tie, the one declared to take the window's mass wins over one declared for
+        // an obj at a time. The one-obj id?A<=A() and the bag id?A{*}<=A{*}() tied, and the order they were registered
+        // in gave every window to the one-obj id, whose range of one obj refused it. The bonus is below every other, so
+        // it decides a tie and nothing else
+        if (userInst.hasDom() && !Inst.Helper.oneAtATime(userInst.dom().c()) && apiInst.dom().c().contains(userInst.dom().c())) {
+            score += 10;
         }
 
         return score;

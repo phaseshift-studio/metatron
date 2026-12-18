@@ -3337,7 +3337,9 @@ public final class mInsts {
                                         .converse(ID_INST_TID.dom(A).rng(A))
                                         .law(Law.pure, Law.idempotent, Law.involution, Law.unit)
                                         .create(),
-                                // TODO: do we gut this and rely fully on the non-barried form?
+                                // THE WINDOW IDENTITY (Marko, 2026-12-17: id?<=int{1,3}): a call that states a window
+                                // selects this id (SpecificitySelector's tie-breaker), and each window passes as its page
+                                // gathered it, equal members bulked
                                 InstBuilder.build()
                                         .tid(ID_INST_TID)
                                         .dom(A.maybeSome(), "the lhs objs to pass to the rhs")

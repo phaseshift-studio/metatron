@@ -46,6 +46,8 @@ import java.nio.ByteBuffer;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.MONAD_OUT;
+import static studio.phaseshift.metatron.Tokens.PER_INST;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mTypes.*;
@@ -407,9 +409,29 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,2,3,4,5,6}.plus(1).sum?<=int{1,2}().sum()                                   % 27",
             "{1,2,3}.sum().plus(1).sum?<=int{1,2}()                                         % 7",
             "{(a=>1),(a=>2),(b=>3),(b=>4)}.as(rel::T).sum?<=rel{2}().count()                % 2",
+            // A WINDOWED IDENTITY BULKS A WINDOW AT A TIME (Marko, 2026-12-17: id?<=int{1,3}): a stated window selects
+            // the bag id, which hands each window on as its page gathered it, equal members bulked
+            "{1,1,1,2,2,3}.plus(1).id?<=int{1,3}()                                          % {{3}2,{2}3,4}",
+            "{1,2,3,4,5,6,7}.mod(2).id?<=int{1,3}()                                         % {{4}1,{3}0}",
     }, delimiter = '%')
     public void testSkipLimitCode(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * WHAT RUNS AFTER A WINDOW MEETS IT BULKED (Marko, 2026-12-17: id?<=int{1,3}): the six objs of
+     * {@code {1,2,3,4,5,6}.mod(2)} pass one window of six as {@code {{3}1,{3}0}}, so neg runs twice, where with no window
+     * it runs six times. A profile counts an instruction's runs as its monads out.
+     */
+    @Test
+    public void testAWindowedIdentityBulksWhatRunsAfterIt() {
+        assertEquals(2L, runs("{1,2,3,4,5,6}.mod(2).id?<=int{1,6}().neg()", 3));
+        assertEquals(6L, runs("{1,2,3,4,5,6}.mod(2).neg()", 2));
+    }
+
+    private static long runs(final String code, final int inst) {
+        final Obj report = ObjmtronSerializer.eval(code + ".profile()");
+        return report.asRec().at(uri(PER_INST)).lstValue().get(inst).asRec().at(uri(MONAD_OUT)).intValue();
     }
 
     /**
