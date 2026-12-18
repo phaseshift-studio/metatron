@@ -111,6 +111,12 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     private static final Set<fURI> WHOLE_FORMS = ConcurrentHashMap.newKeySet();
 
     /**
+     * the operations whose form one contract's builder stated: a contract that states another form after it keeps that
+     * form for itself alone, so int's plus, a mapper, stays plus's form, and rec's and rel's sums are gathers apart
+     */
+    private static final Set<fURI> STATED_FORMS = ConcurrentHashMap.newKeySet();
+
+    /**
      * FORGET EVERY DECLARED FORM — the build-time index of the forms an {@code ?decq} claim states. Part of
      * {@code BootLoader.resetCaches()}: a form is a property of the declaration in THIS JVM, not a fact to carry
      * across a reset (the declarations themselves live in the retained log / the store).
@@ -119,6 +125,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         DECLARED_FORMS.clear();
         CONTRACT_FORMS.clear();
         WHOLE_FORMS.clear();
+        STATED_FORMS.clear();
     }
 
     private fURI dom;
@@ -371,11 +378,14 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         if (!claim.isEmpty())
             PendingWrites.write(PendingWrites.decq(Inst.Helper.operationTid(inst.tid())), claim);
         // a FORM is a declaration too, but one made per OPERATION: every specialization of the op is the same typer
+        final fURI op = keyed.basePath();
         if (null != this.form) {
-            DECLARED_FORMS.put(keyed.basePath(), this.form);
             CONTRACT_FORMS.put(contract(keyed), this.form);
-        } else
-            DECLARED_FORMS.put(keyed.basePath(), Inst.Form.of(inst));
+            // a stated form claims its operation unless another contract stated another first: that one keeps it
+            if (!WHOLE_FORMS.contains(op) && (STATED_FORMS.add(op) || this.form == DECLARED_FORMS.get(op)))
+                DECLARED_FORMS.put(op, this.form);
+        } else if (!WHOLE_FORMS.contains(op))
+            DECLARED_FORMS.put(op, Inst.Form.of(inst));
         if (this.blocking)
             Inst.Helper.BLOCKING_INST.add(this.tid.basePath());
         return inst;

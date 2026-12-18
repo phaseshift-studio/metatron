@@ -461,8 +461,10 @@ public interface Inst extends Call {
         // grains mix, and with no grain stated a plus whose argument computes reached the executor unbound for every
         // lhs, an int's and a lst's too (the bag carrier, parked 2026-12-01). The definitions that admit the lhs vote
         // then, by the same rules, so a mix within one kind still states none, and a type the compiler could not see
-        // (#) takes one obj at a time, as an unstated dom reads. An operation whose grains agree is voted as it always
-        // was, by all its definitions: an own-kind vote there stopped >-.sum() reducing (2026-12-01)
+        // (#) takes one obj at a time, as an unstated dom reads. A definition whose slots the call's literal arguments do
+        // not fill has no vote: a fibered rec's *marko + 3.5 states no rec{**}, which would read rec's plus alone and
+        // bind it to the real, and lifts into its real fiber as before. An operation whose grains agree is voted as it
+        // always was, by all its definitions: an own-kind vote there stopped >-.sum() reducing (2026-12-01)
         final cInt count = lhs.tid().c();
         final cInt agreed = Helper.grain(uniqueDomains);
         final fURI lhsId = Obj.Helper.specificTypeId(lhs);
@@ -471,7 +473,8 @@ public interface Inst extends Call {
         else if (lhsId.isGeneric() || ALL.basePath().equals(lhsId.basePath())) grain = cInt.ONE();
         else {
             final List<cInt> own = resolved2.stream()
-                    .filter(definition -> definition.isObjInst() && Helper.admitsIgnoringCoefficient(definition.asInst(), lhs))
+                    .filter(definition -> definition.isObjInst() && Helper.admitsIgnoringCoefficient(definition.asInst(), lhs)
+                            && Helper.literalArgsFit(definition.asInst(), this))
                     .map(definition -> definition.tid().dom().c()).distinct().toList();
             grain = own.isEmpty() ? null : Helper.grain(own);
         }
@@ -979,6 +982,23 @@ public interface Inst extends Call {
          */
         public static boolean appliesPerObject(final Obj lhs, final Obj dom) {
             return oneAtATime(dom.c()) && lhs.c().gt(cInt.ONE());
+        }
+
+        /**
+         * whether the call's literal arguments fill the definition's declared slots: a value of another type does not
+         * (3.5 in rec plus's rec slot), and a computed argument, a type or nothing is read where it runs
+         */
+        static boolean literalArgsFit(final Inst definition, final Inst call) {
+            if (!definition.args().isLst() || !call.args().isLst())
+                return true;
+            final List<Obj> slots = definition.args().lstValue();
+            final List<Obj> given = call.args().lstValue();
+            for (int i = 0; i < Math.min(slots.size(), given.size()); i++) {
+                final Obj arg = given.get(i);
+                if (slots.get(i).isType() && !arg.isObjCall() && !arg.isNoObj() && !arg.isType() && !arg.test(slots.get(i)))
+                    return false;
+            }
+            return true;
         }
 
         /**

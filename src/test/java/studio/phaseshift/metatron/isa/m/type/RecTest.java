@@ -1285,6 +1285,8 @@ public class RecTest extends AbstractObjTest {
             "{2}[a=>b].split().merge()                                                   % [a=>{2}b]",
             "{2}[a=>{b,c}].split().merge()                                               % [a=>{{2}b,{2}c}]",
             "{[a=>b],[a=>b],[c=>d]}>-                                                    % [a=>{2}b,c=>d]",
+            // a sum takes its stream whole too, so a member that is no rec fails it (Marko, 2026-12-18)
+            "{[a=>1],5}.plus([b=>2])                                                     % <ERROR>",
             "{2}[a=>b].split().merge().eq({2}[a=>b])                                     % true",
             // a control structure's answers collect into the function's one table
             "{-1,2,4}.-<[?>0 => 23, ?<=0 => 4]>-                                         % [-1=>4,2=>23,4=>23]",
@@ -1735,8 +1737,6 @@ public class RecTest extends AbstractObjTest {
             "{2}[a=>b].plus([b=>c]).plus([c=>d])                % [a=>{2}b,b=>c,c=>d]",
             "{[a=>b],[a=>b]}.plus([b=>c])                       % [a=>{2}b,b=>c]",
             "{[a=>1],[b=>2]}.plus([c=>3])                       % [a=>1,b=>2,c=>3]",
-            // the stream is summed whole, so a member that is no rec fails the sum
-            "{[a=>1],5}.plus([b=>2])                            % <ERROR>",
             "{3}[a=>1].minus([a=>1])                            % [a=>{2}1]",
             "[a=>{2}1] + [a=>1]                                 % [a=>{3}1]",
             "[a=>1] + [a=>{2}1]                                 % [a=>{3}1]",

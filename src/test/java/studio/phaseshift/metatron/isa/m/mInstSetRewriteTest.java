@@ -150,11 +150,11 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
             "filter_float % {1,2,3}.isa(1).isa(2) % start({1,2,3}).isa(1).isa(2)",
             "filter_float % {1,2,3}.is(gt(1)).is(lt(3)) % start({1,2,3}).is(gt(1)).is(lt(3))",
             "filter_float % {1,2,3}.plus(1).take(count()) % start({1,2,3}).plus(1).take(count())",
-            // div declares one copy per copy, so a window slides past it: div(0) answers nothing either way round. A plus
-            // that binds no body stays, as not every plus keeps one copy per copy: rec's and rel's sums take the stream
-            // whole (Marko, 2026-12-18), so a window never slides past one
+            // div and int's plus declare one copy per copy, so a window slides past them: div(0) answers nothing, and
+            // plus('x') binds no body, either way round. rec's and rel's sums take the stream whole (Marko, 2026-12-18),
+            // so a window never slides past one
             "filter_float % {1,2,3}.div(0).skip(2) % start({1,2,3}).skip(2).div(0)",
-            "filter_float % {1,2,3}.plus('x').take(1) % start({1,2,3}).plus('x').take(1)",
+            "filter_float % {1,2,3}.plus('x').take(1) % start({1,2,3}).take(1).plus('x')",
             "filter_float % {[a=>1],[b=>2]}.plus([c=>3]).take(1) % start({[a=>1],[b=>2]}).plus([c=>3]).take(1)",
             // A PREDICATE FILTER SORTS AMONG THE FILTERS BESIDE IT, the cheapest first (Marko, 2026-12-18): a type check
             // is the dearest test, so it stays behind a comparison; a disequality drops little, so it goes last

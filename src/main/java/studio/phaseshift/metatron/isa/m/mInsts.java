@@ -308,6 +308,9 @@ public final class mInsts {
                                 minus_(T(ALL, f("b"), null, null)),
                                 plus_(map_(T(ALL, f("b"), null, null)).neg_()))
                         .law(Law.action, Law.pure, Law.injective)
+                        // the operation's form, as int's plus states it: rec's and rel's differences are gathers, their
+                        // contracts' own (InstBuilder's contract forms)
+                        .form(Inst.Form.mapper)
                         .create(),
                 // THE as PAIR, DECLARED BESIDE ITS INSTRUCTIONS (the human's ruling): int->str is the SOUND
                 // direction -- print an int, read the printed str back, and the value returns (42 -> "42" -> 42) --

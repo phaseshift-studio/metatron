@@ -2037,9 +2037,10 @@ public class RelTest extends AbstractObjTest {
      * rel's declared algebra, over two of its arrows. Its sum takes the lhs bag whole (mTypes, 2026-12-18), so a negation
      * on the left of a sum is judged. The templates' zero is computed from a read, *a.zero(), an empty stream at run time:
      * no instruction is applied to it, a gather's barrier included, and it has no one, so the templates that meet it on
-     * the left of a sum, or ask the one of a zero or of a product, wait. So does the per-copy point rule,
-     * *a.id{3}().plus(*a) = *a.plus{3}(*a), which a sum whose coefficient is its monomial's no longer keeps ({3}a + a is
-     * 4a), until polynomial coefficients settle (Marko, 2026-12-18)
+     * the left of a sum, or ask the one of a zero or of a product, wait. So do the per-copy rules a sum whose coefficient
+     * is its monomial's no longer keeps, until polynomial coefficients settle (Marko, 2026-12-18): the point rule,
+     * *a.id{3}().plus(*a) = *a.plus{3}(*a) ({3}a + a is 4a), and a branch's power expanded over plus, which reads each
+     * copy of the stream as plus's own
      */
     @Override
     protected AlgebraTester algebra() {
@@ -2047,6 +2048,7 @@ public class RelTest extends AbstractObjTest {
                                             "a zero computed at run time is an empty stream no instruction is applied to, and a sum's "
                                                     + "coefficient is its monomial's while polynomial coefficients settle",
                                             "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
-                                            "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.id\\{3\\}\\(\\)\\.plus\\(\\*a\\)");
+                                            "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.id\\{3\\}\\(\\)\\.plus\\(\\*a\\)",
+                                            "\\*a\\.\\{2\\}branch\\(plus\\(\\*a\\)");
     }
 }
