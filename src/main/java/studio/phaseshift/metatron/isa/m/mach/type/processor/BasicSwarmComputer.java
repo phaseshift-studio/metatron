@@ -40,6 +40,7 @@ import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -257,14 +258,19 @@ public class BasicSwarmComputer extends AbstractComputer {
                                 throw MTronException.of("barrier should exist: %s", n.inst());
                             // TAKE STOPS READING A STREAM AT ITS COUNT (2026-12-18): a gather drains a stream into its
                             // barrier, but take(n) needs no more than n, so it takes what its count has room for and
-                            // closes the stream, never reading (decoding, evaluating) the rest
-                            final cInt room = n.obj() instanceof LazyObjs ? room(n.inst(), barrier.obj().c()) : null;
-                            if (null != room) {
-                                final LazyObjs stream = n.obj().as();
-                                barrier.obj().append(stream.take(room).get0());
-                                stream.close();
-                            } else
+                            // closes the stream, never reading (decoding, evaluating) the rest. A full take gathers
+                            // nothing more: what reaches it would be past its count, so it is dropped, a stream closed
+                            final cInt room = room(n.inst(), barrier.obj().c());
+                            if (null == room)
                                 barrier.obj().append(n.obj());
+                            else if (n.obj() instanceof final LazyObjs stream) {
+                                if (!room.isZero())
+                                    barrier.obj().append(stream.take(room).get0());
+                                stream.close();
+                            } else if (!room.isZero())
+                                barrier.obj().append(n.obj());
+                            if (null != room && room(n.inst(), barrier.obj().c()).isZero())
+                                this.cut(code, n.inst());
                         } else {
                             this.page(n);
                         }
@@ -418,6 +424,58 @@ public class BasicSwarmComputer extends AbstractComputer {
     private static boolean same(final Inst inst, final Inst other) {
         final fURI vid = inst.vid();
         return inst == other || (null != vid && vid.equals(other.vid()));
+    }
+
+    /**
+     * A FULL TAKE STOPS ITS UPSTREAM (2026-12-18): once take(n) holds its count, what runs between the gather before it
+     * and it could only reach it past its count, so it is dropped: the monads still to run there, a stream among them
+     * closed unread, and the pages waiting there. Only a pure upstream is cut, its reads aside (from(), at()): an
+     * instruction that writes, or has any other effect, there runs to the end, as it would with no take after it. A take
+     * the code does not hold at its own level (an arm's) cuts nothing.
+     */
+    private void cut(final Code code, final Inst take) {
+        final List<Inst> insts = code.jvm();
+        int at = -1;
+        for (int i = 0; 0 > at && i < insts.size(); i++)
+            if (same(insts.get(i), take))
+                at = i;
+        int from = at;
+        while (0 < from && !insts.get(from - 1).isGather())
+            from--;
+        if (0 >= at - from)
+            return;
+        final List<Inst> upstream = insts.subList(from, at);
+        final List<Obj> running = this.running().jvmAs();
+        final LinkedList<StatefulMonad> barriers = this.barriers().jvmAs();
+        final Predicate<Inst> within = inst -> upstream.stream().anyMatch(up -> same(up, inst));
+        final boolean waiting = running.stream().anyMatch(left -> left instanceof final StatefulMonad monad && within.test(monad.inst()))
+                || barriers.stream().anyMatch(page -> !page.inst().isGather() && within.test(page.inst()) && !page.obj().isNoObj());
+        if (!waiting || !upstream.stream().allMatch(inst -> inst.isPure() || read(inst)))
+            return;
+        LOG.trace("{{m}}====|{{/m}} %s is full: cutting what runs before it", take);
+        for (final Iterator<Obj> left = running.iterator(); left.hasNext(); ) {
+            if (left.next() instanceof final StatefulMonad monad && within.test(monad.inst())) {
+                if (monad.obj() instanceof final LazyObjs stream)
+                    stream.close();
+                left.remove();
+            }
+        }
+        for (int i = 0; i < barriers.size(); i++) {
+            final StatefulMonad page = barriers.get(i);
+            if (!page.inst().isGather() && within.test(page.inst())) {
+                if (page.obj() instanceof final LazyObjs stream)
+                    stream.close();
+                barriers.set(i, page.obj(objs0()));
+            }
+        }
+    }
+
+    /**
+     * whether an instruction reads (from(), at(), pure_from()): a read a full take cuts short is never read on
+     */
+    private static boolean read(final Inst inst) {
+        final fURI base = inst.tid().basePath();
+        return mInstSet.FROM_INST_TID.equals(base) || mInstSet.AT_INST_TID.equals(base) || mInstSet.PURE_FROM_INST_TID.equals(base);
     }
 
     // ======================== Monad splitting ========================
