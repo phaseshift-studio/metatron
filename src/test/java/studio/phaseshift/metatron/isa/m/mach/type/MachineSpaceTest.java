@@ -320,8 +320,8 @@ public class MachineSpaceTest extends AbstractMetatronTest {
                     "a part's u/ reads as its u/+/");
             Machine.write(f("~::mem/bnote/a"), jnt(1));
             Machine.write(f("~::mem/bnote/b"), jnt(2));
-            checkCodeParseApply(LOG, "*~::mem/bnote/+/", "[a=>1,b=>2]>-");
-            checkCodeParseApply(LOG, "*~::mem/bnote/", "[a=>1,b=>2]>-");
+            checkCodeParseApply(LOG, "*~::mem/bnote/+/", "{a=>1,b=>2}");
+            checkCodeParseApply(LOG, "*~::mem/bnote/", "{a=>1,b=>2}");
             checkCodeParseApply(LOG, "*~::mem/bnote/a/", "noobj");
         } finally {
             Machine.write(f("~::mem/bnote/a"), noobj());

@@ -153,8 +153,8 @@ public class ReplyInstTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "[josh=>ripple,josh=>lop]>-",
-            "[peter=>lop,josh=>ripple,josh=>lop]>-",
+            "(josh=>{ripple,lop})",
+            "{peter=>lop,josh=>{ripple,lop}}",
     }, delimiter = '%')
     void testARelPassesTheTagToItsLastElement(final String answer) {
         final String frame = ObjmtronSerializer.single().write(Machine.evaluate("reply(" + answer + ", <0xe6>)"));
