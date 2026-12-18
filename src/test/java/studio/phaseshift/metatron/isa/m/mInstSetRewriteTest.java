@@ -154,11 +154,16 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
             // binds no body, either way round
             "filter_float % {1,2,3}.div(0).skip(2) % start({1,2,3}).skip(2).div(0)",
             "filter_float % {1,2,3}.plus('x').take(1) % start({1,2,3}).take(1).plus('x')",
-            "filter_float % {1,2,3}.is(gt(1)).isa(int::T) % start({1,2,3}).isa(int::T).is(gt(1))",
+            // A PREDICATE FILTER SORTS AMONG THE FILTERS BESIDE IT, the cheapest first (Marko, 2026-12-18): a type check
+            // is the dearest test, so it stays behind a comparison; a disequality drops little, so it goes last
+            "filter_float % {1,2,3}.is(gt(1)).isa(int::T) % start({1,2,3}).is(gt(1)).isa(int::T)",
+            "filter_float % {1,2,3}.isa(int::T).is(gt(1)) % start({1,2,3}).is(gt(1)).isa(int::T)",
+            "filter_float % {1,2,3}.is(neq(2)).isa(int::T) % start({1,2,3}).isa(int::T).is(neq(2))",
+            "filter_float % {1,2,3}.isa(int::T).isa(2) % start({1,2,3}).isa(2).isa(int::T)",
             "filter_float % {1,2,3}.is(print(_).gt(1)).isa(2) % start({1,2,3}).is(print(_).gt(1)).isa(2)",
             "filter_float % {1,2,3}.gt(1).skip(1) % start({1,2,3}).skip(1).gt(1)",
             "filter_float % {'a','b','c'}.plus('!').skip(1) % start({'a','b','c'}).skip(1).plus('!')",
-            "filter_float % {1,2,3}.is(plus(1).gt(1)).is(eq(2)).isa(2) % start({1,2,3}).isa(2).is(plus(1).gt(1)).is(eq(2))",
+            "filter_float % {1,2,3}.is(plus(1).gt(1)).is(eq(2)).isa(2) % start({1,2,3}).is(eq(2)).isa(2).is(plus(1).gt(1))",
             "filter_float % {1,2,3}.is(mod(0).gt(1)).isa(2) % start({1,2,3}).is(mod(0).gt(1)).isa(2)",
             "filter_float % {1,2,3}.neg().take(1) % start({1,2,3}).take(1).neg()",
             "filter_float % {'a','b'}.plus('${print(_)}').take(1) % start({'a','b'}).plus('${print(_)}').take(1)",
@@ -333,6 +338,7 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
             "1.branch(+2.+2,+2.+2)            % start(1).plus(2).plus{2}(2)       % {2}5",
             "1.branch(id(),neg(),neg().neg()) % start(1).branch(id{2}(),neg())    % {{2}1,-1}",
             "{1,2,3}.count().else(0)          % start({1,2,3}).count()            % 3",
+            "{1,2,3}.isa(int::T).is(gt(1))    % start({1,2,3}).is(gt(1)).isa(int::T) % {2,3}",
     }, delimiter = '%')
     void testThePoolRewritesToAFixpoint(final String chain, final String rewritten, final String value) {
         final Code normal = ObjmtronSerializer.<Code>parse(chain).rewrite();

@@ -2652,70 +2652,117 @@ public class mInstSet extends AbstractInstSet {
             GT_INST_TID.plus(LT_INST_TID).plus(GTE_INST_TID).plus(LTE_INST_TID).plus(EQ_INST_TID).plus(NEQ_INST_TID);
 
     /**
-     * Orient filter commutativity by the cost of the test: literals precede computed predicates, ties stay in
-     * source order. A META-FILTER SLIDES LEFT, WHATEVER THE TYPE (Marko, 2026-12-18): take(n) and skip(n) choose by
-     * position alone, never by the obj, so one moves left past any step that answers one copy per copy
-     * ({@link #keepsCopies}), whatever its carrier, as after a read whose type the chain does not know. A predicate
-     * filter reorders only among the filters beside it.
+     * A META-FILTER SLIDES LEFT, WHATEVER THE TYPE (Marko, 2026-12-18): take(n) and skip(n) choose by position alone,
+     * never by the obj, so one moves left past any step that answers one copy per copy ({@link #keepsCopies}), whatever
+     * its carrier, as after a read whose type the chain does not know. A PREDICATE FILTER SORTS AMONG THE FILTERS BESIDE
+     * IT, and only among them: pure, total filters on one carrier commute, so a run of them is ordered by rank
+     * ({@link #filterRank}), the cheapest first, ties in source order.
      */
     private static Code filterFloat(final Code code) {
         final List<Inst> steps = code.insts();
         for (int i = 1; i < steps.size(); i++) {
-            final Inst selector = steps.get(i);
-            final fURI op = selector.tid().basePath();
-            final boolean window = op.equals(TAKE_INST_TID) || op.equals(SKIP_INST_TID);
-            if (!plainStep(selector) || 1 != selector.args().count())
+            final Inst window = steps.get(i);
+            final fURI op = window.tid().basePath();
+            if (!op.equals(TAKE_INST_TID) && !op.equals(SKIP_INST_TID) || !plainStep(window) || 1 != window.args().count()
+                    || window.arg(0).isType() || !window.arg(0).isInt() || !window.arg(0).c().isOne())
                 continue;
-            // A literal can pass only a computed filter. This cheap check avoids probing the carrier of
-            // ordinary literal calls on chains that have no filter run.
-            if (!window && steps.get(i - 1).args().elements().noneMatch(Obj::isObjCall))
-                continue;
-            final Obj arg = selector.arg(0);
-            if (window ? arg.isType() || !arg.isInt() || !arg.c().isOne() : !literalFilterArg(arg))
+            // every body the machine binds for the window now is a window (an override's too), so it binds a window
+            // wherever it slides
+            final List<Inst> bodies = Machine.current().instset().read(op).stream().filter(Obj::isObjInst).map(Obj::asInst).toList();
+            if (bodies.isEmpty() || !bodies.stream().allMatch(Obj.ObjType::isWindow))
                 continue;
             final List<Inst> contracts = Rewriter.Helper.contracts(code);
-            if (window) {
-                // every body the machine binds for the window now is a window (an override's too), so it binds a
-                // window wherever it slides
-                final List<Inst> bodies = Machine.current().instset().read(op).stream().filter(Obj::isObjInst).map(Obj::asInst).toList();
-                if (bodies.isEmpty() || !bodies.stream().allMatch(Obj.ObjType::isWindow))
-                    continue;
-                int start = i;
-                while (start > 0 && keepsCopies(steps.get(start - 1), contracts.get(start - 1)))
-                    start--;
-                if (start < i) {
-                    final List<Inst> moved = new ArrayList<>(steps);
-                    moved.add(start, moved.remove(i));
-                    return MCode.of(moved, code.tid(), code.vid());
-                }
-                continue;
-            }
-            final List<Type> carriers = Rewriter.Helper.carriers(code);
-            final Inst selected = contracts.get(i);
-            if (null == selected || !pureFilter(selector, carriers.get(i), selected))
-                continue;
             int start = i;
-            while (start > 0) {
-                final int prior = start - 1;
-                final Inst step = steps.get(prior);
-                if (!plainStep(step) || null == contracts.get(prior))
-                    break;
-                if (!carriers.get(i).equals(carriers.get(prior)) || !computedFilter(step, carriers.get(prior), contracts.get(prior)))
-                    break;
+            while (start > 0 && keepsCopies(steps.get(start - 1), contracts.get(start - 1)))
                 start--;
-            }
             if (start < i) {
                 final List<Inst> moved = new ArrayList<>(steps);
                 moved.add(start, moved.remove(i));
-                final Code candidate = MCode.of(moved, code.tid(), code.vid());
-                final List<Inst> after = Rewriter.Helper.contracts(candidate);
-                // A move can change dispatch. Every call in the rotated run must still bind the same body.
-                if (sameBody(selected, after.get(start)) && IntStream.range(start, i)
-                        .allMatch(k -> sameBody(contracts.get(k), after.get(k + 1))))
-                    return candidate;
+                return MCode.of(moved, code.tid(), code.vid());
             }
         }
+        return sortFilters(code);
+    }
+
+    /**
+     * the first run of filters whose order {@link #filterRank} changes, sorted, or the code as it is: a run is the
+     * filters side by side on one carrier, each proven pure and total there, so none fails on what another drops
+     */
+    private static Code sortFilters(final Code code) {
+        final List<Inst> steps = code.insts();
+        // the typing probe is paid only by a chain that holds two filters side by side
+        if (IntStream.range(1, steps.size() - 1).noneMatch(k -> filterCall(steps.get(k)) && filterCall(steps.get(k + 1))))
+            return code;
+        final List<Inst> contracts = Rewriter.Helper.contracts(code);
+        final List<Type> carriers = Rewriter.Helper.carriers(code);
+        int from = 1;
+        for (int k = 1; k <= steps.size(); k++) {
+            final boolean sortable = k < steps.size() && filterCall(steps.get(k)) && null != contracts.get(k)
+                    && carriers.get(k).equals(carriers.get(from))
+                    && (steps.get(k).arg(0).isObjCall()
+                    ? computedFilter(steps.get(k), carriers.get(k), contracts.get(k))
+                    : literalFilterArg(steps.get(k).arg(0)) && pureFilter(steps.get(k), carriers.get(k), contracts.get(k)));
+            if (sortable)
+                continue;
+            if (k - from > 1) {
+                final List<Integer> order = new ArrayList<>(IntStream.range(from, k).boxed().toList());
+                order.sort(Comparator.comparingDouble(at -> filterRank(steps.get(at))));
+                if (!order.equals(IntStream.range(from, k).boxed().toList())) {
+                    final List<Inst> sorted = new ArrayList<>(steps);
+                    for (int at = from; at < k; at++)
+                        sorted.set(at, steps.get(order.get(at - from)));
+                    final Code candidate = MCode.of(sorted, code.tid(), code.vid());
+                    final List<Inst> after = Rewriter.Helper.contracts(candidate);
+                    // A move can change dispatch. Every filter in the sorted run must still bind the same body.
+                    final int first = from;
+                    if (IntStream.range(first, k).allMatch(at -> sameBody(contracts.get(order.get(at - first)), after.get(at))))
+                        return candidate;
+                }
+            }
+            from = k + 1;
+        }
         return code;
+    }
+
+    /**
+     * whether a step is a filter a run of filters may sort: is, isa or has, of one argument
+     */
+    private static boolean filterCall(final Inst step) {
+        final fURI op = step.tid().basePath();
+        return plainStep(step) && 1 == step.args().count()
+                && (IS_INST_TID.equals(op) || ISA_INST_TID.equals(op) || HAS_INST_TID.equals(op));
+    }
+
+    /**
+     * WHERE A FILTER SORTS AMONG THE FILTERS BESIDE IT (Marko, 2026-12-18): its cost over the share it drops, c / (1 - s),
+     * as a filter's cost is paid only by what reaches it, so a cheap filter that drops much goes first. The cost is its
+     * kind's: an equality (is(eq(x)), isa(value)) 1, a key's existence (has(key)) 2, a comparison (is(gt(x)) and its
+     * kin) 3, a type check (isa(type)) 4, and a computed predicate's each instruction before its test 1 more. The share
+     * it passes is its kind's default: an equality 1/10, a key 1/2, an ordering 1/3, a disequality 9/10, a type 1/2.
+     */
+    private static double filterRank(final Inst filter) {
+        final fURI op = filter.tid().basePath();
+        final Obj arg = filter.arg(0);
+        if (ISA_INST_TID.equals(op))
+            return arg.isType() ? rank(4, 0.5d) : rank(1, 0.1d);
+        if (HAS_INST_TID.equals(op))
+            return rank(2, 0.5d);
+        if (!arg.isCall())
+            return rank(1, 0.5d);
+        final List<Inst> predicate = arg.asCall().insts();
+        final fURI test = predicate.getLast().tid().basePath();
+        final int before = predicate.size() - 1;
+        if (EQ_INST_TID.equals(test))
+            return rank(1 + before, 0.1d);
+        if (NEQ_INST_TID.equals(test))
+            return rank(3 + before, 0.9d);
+        if (GT_INST_TID.equals(test) || LT_INST_TID.equals(test) || GTE_INST_TID.equals(test) || LTE_INST_TID.equals(test))
+            return rank(3 + before, 1.0d / 3.0d);
+        return rank(4 + before, 0.5d);
+    }
+
+    private static double rank(final int cost, final double passes) {
+        return cost / (1.0d - passes);
     }
 
     /**
