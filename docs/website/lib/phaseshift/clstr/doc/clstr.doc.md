@@ -106,7 +106,7 @@ The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron
 The spawn route determines **where an action runs**. A prefix row determines **what a name means there**. For example, this gives `//a` the name `//next` for the endpoint the coordinator calls `//b`.
 
 ```mtron_pre
-//a.spread(|prefix(-<[//next=>*~::net/prefix.>-.is(dom().eq(//b)).rng()]))
+//a.spread(|prefix(-<[//next=>*~::net/prefix.as(lst::T).>-.>>.is(dom().eq(//b)).rng()]))
 ```
 
 Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.

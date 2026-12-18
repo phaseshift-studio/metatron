@@ -43,16 +43,14 @@
 ++++
 
 **metatron** is an algebraically specified distributed virtual machine. +
-**mtron** is a typed, self-referential, functional language aimed directly at manipulating metatron.
+**mtron** is a functional language aimed directly at manipulating metatron.
 
 [mtron]
 ----
-[NO_PROMPT][== four machines join ==]
-[HIDDEN] import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
-{0,1,2,3}.harvest(*<lib:phaseshift/clstr/clstr.instset.mtron>)
-[NO_PROMPT][== one computation, planned across them ==]
-0.{0,100}plus(1).sum?hop=2().explain()>>ext/topology/format
-[HIDDEN]
+[NO_PROMPT][== spawn four machines ==]
+{0,1,2,3}.harvest(*<lib:+/+/clstr.instset.mtron>)
+[NO_PROMPT][== an execution plan across all four ==]
+0.{0,100}plus(1).sum().explain()>>ext/topology/format
 ----
 
 With these two technologies, it is possible to:
@@ -242,22 +240,22 @@ However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and sta
 
 [mtron]
 ----
-{0,1}.harvest(*<lib:phaseshift/clstr/clstr.instset.mtron>)                    [-- <1> --]
-{0,1}.move(<//{0,1}>).harvest()                                               [-- <2> --]
-move(<//{0,1}>)..memspace::[pattern=>/data/#]@::mem/space/data;               [-- <3> --]
-memspace::[pattern=> /data/#,         /
-           route  => [/data/g/ => hash(<//{0,1}/data/g/>)]]@::mem/space/data  [-- <4> --]
-[marko=>josh,marko=>lop,marko=>vadas, /
- josh=>lop,josh=>ripple,peter=>lop].to(/data/g/)                              [-- <5> --]
-*//0/data/g                                                                   [-- <6> --]
-*//1/data/g                                                                   [-- <7> --]
-*/data/g * */data/g                                                           [-- <8> --]
+{0,1}.harvest(*<lib:+/+/clstr.instset.mtron>)                       [-- <1> --]
+{0,1}.move(//{0,1}).harvest()                                       [-- <2> --]
+move(//{local,0,1}).                                            /
+ .memspace::[                                                   /
+   pattern=> /data/#,                                           /
+   route  => [/data/g/ => hash(//{0,1}/data/g/)]]@::mem/space/data  [-- <3> --]
+[marko=>josh,marko=>lop,marko=>vadas,                           /
+ josh =>lop,josh=>ripple,peter=>lop].to(/data/g/)                   [-- <4> --]
+*//0/data/g                                                         [-- <5> --]
+*//1/data/g                                                         [-- <6> --]
+*/data/g * */data/g                                                 [-- <7> --]
 ----
 
 <1> spawn two metatron nodes on the current physical machine (provide them the `clstr:` module)
 <2> have the spawns connect to one another to create a mesh
-<2> move to each node and mount an in-memory space
-<3> on the current machine, create the same space, but define a hashing route
+<3> move to each machine and create a shared space with routes between two of the machines
 <4> write a rec of relations to `/data/g`
 <5> the current machine's route table distributes the rec across the nodes
 <6> each node has some subset of the original rec

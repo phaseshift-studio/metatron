@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.space;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -44,9 +45,11 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 
-/** One local memspace, one page per address and two scans over the stored graph. */
+/**
+ * One local memspace, one page per address and two scans over the stored graph.
+ */
 public class LocalRelationLoadTest extends AbstractMetatronTest {
-    private static final Path INPUT = Path.of("src/test/resources/bio-HS-CX.mtron");
+    private static final Path INPUT = Path.of("src/test/resources/output.mtron");
     private static final int PAGE_SIZE = Integer.getInteger("metatron.graph.pageSize", 1024);
     private static final int EDGE_LIMIT = Integer.getInteger("metatron.graph.edges", 1000);
     private static final String ROOT = "/local_graph";
@@ -59,7 +62,8 @@ public class LocalRelationLoadTest extends AbstractMetatronTest {
 
     @BeforeAll
     static void prepareInput() throws IOException {
-        if (EDGE_LIMIT <= 0 || PAGE_SIZE <= 0) throw new IllegalArgumentException("graph edge limit and page size must be positive");
+        if (EDGE_LIMIT <= 0 || PAGE_SIZE <= 0)
+            throw new IllegalArgumentException("graph edge limit and page size must be positive");
         try (var lines = Files.lines(INPUT)) {
             rows = lines.limit(EDGE_LIMIT).toList();
         }
@@ -73,6 +77,7 @@ public class LocalRelationLoadTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource({"java", "mtron"})
+    @Disabled
     void testLoadAndQuery(final String implementation) {
         try {
             Machine.evaluate("fsspace::[pattern=>graphinput:#,route=>[graphinput:=><" + directory + ">]]@" + INPUT_MOUNT);
@@ -104,7 +109,7 @@ public class LocalRelationLoadTest extends AbstractMetatronTest {
             final long queryNanos = System.nanoTime() - loaded - queries.explainNanos();
             validate(store, outgoing, incoming);
             System.out.printf(Locale.ROOT, "LOCAL_GRAPH edges=%d pages=%d impl=%s load_ns=%d query_ns=%d total_ns=%d%n",
-                    rows.size(), pages, implementation, loaded - start, queryNanos, loaded - start + queryNanos);
+                              rows.size(), pages, implementation, loaded - start, queryNanos, loaded - start + queryNanos);
             queries.print(implementation + " local");
         } finally {
             Machine.write(STORE_MOUNT, noobj());

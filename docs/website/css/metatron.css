@@ -2795,7 +2795,7 @@ h6:hover .heading-anchor {
 .adoc-char {
     float: right;
     position: relative;
-    width: 230px;
+    width: 320px;
     max-width: 58vw;
     margin: 0 0 .75rem 1.5rem;
     animation: adocCharBreathe 8s ease-in-out infinite;

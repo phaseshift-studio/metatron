@@ -18,18 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
-
-import java.io.Closeable;
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
-
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -40,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
@@ -59,6 +48,16 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
+
+import java.io.Closeable;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.BootLoader.ROOT_MACHINE;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -285,9 +284,7 @@ public interface Machine extends Rec, AutoCloseable {
         // answers as any write does, with the obj (x -> y is y, terms or not), unless a term's write failed: then
         // the fails, so one refused term is never hidden behind the others
         if (vid.hasBranches()) {
-            final List<Obj> failed =
-                    vid.branches().map(term -> Machine.write(term, Obj.Helper.deepClone(obj))).filter(Obj::isFail)
-                            .toList();
+            final List<Obj> failed = vid.branches().map(i -> Machine.write(i, Obj.Helper.deepClone(obj))).filter(Obj::isFail).toList();
             return failed.isEmpty() ? obj : objs(failed);
         }
         // Authority dispatch first, exactly as read: a declared peer's authority takes the write over the wire.
