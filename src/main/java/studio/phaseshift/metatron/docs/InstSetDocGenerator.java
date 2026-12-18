@@ -1508,6 +1508,7 @@ public class InstSetDocGenerator {
             Map.entry("inverse", "the inverse element — \\(a \\cdot a^{-1} = a^{-1} \\cdot a = e\\)"),
             Map.entry("involution", "self-inverse, period two — \\(f(f(x)) = x\\)"),
             Map.entry("complement", "the complemented-lattice law — \\(a \\cdot \\mathrm{inv}(a) = \\mathrm{inv}(\\mathrm{id})\\) (for a Boolean algebra, \\(a \\wedge \\neg a = \\bot\\))"),
+            Map.entry("orthogonal", "the summands are orthogonal — \\(\\pi_j(\\iota_k(x)) = \\delta_{jk}\\,x\\): a monomial is its own one summand, and the summands of a sum are its parts' summands"),
             Map.entry("idempotent", "\\(f(f(x)) = f(x)\\)"),
             Map.entry("nilpotent", "some power is zero — \\(f^{n} = 0\\)"),
             Map.entry("zero_divisor", "a nonzero \\(a\\) with \\(a \\cdot b = 0\\) for some nonzero \\(b\\)"),
