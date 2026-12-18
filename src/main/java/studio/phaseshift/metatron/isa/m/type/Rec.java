@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.furi.C;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.MFiberedRec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
@@ -707,8 +708,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 // it, so a walk ending at b meets {b,c}=>d through its term b, each term's point carried onto the range,
                 // since a multiplicity never sits on a key. A lone counted key is a sum of one term: [a=>b]·[{2}b=>c] is
                 // [a=>{2}(b=>c)], as (a=>b)·({2}b=>c) is {2}(a=>c), where the join dropped the 2
-                final cInt point = key.tid().p();
-                if (key.isObjs() || (!point.isOne() && point.isExact() && null != point.min() && !point.isVariable()))
+                if (key.isObjs() || Processor.Helper.counts(key.tid().p()))
                     return key.stream().flatMap(term -> steps(List.of(rel(term.p(cInt.ONE()),
                                                                           Inst.Helper.pointed(next.secondDirect(), term.tid().p()))), end));
                 if (key.isObjCall() || key.isType())

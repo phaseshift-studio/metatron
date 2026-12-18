@@ -265,6 +265,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>b].as(rel::T)                                                         % (a=>b)",
             "[a=>{b,c}].as(rel::T)                                                     % (a=>{b,c})",
             "[a=>1,b=>2].as(rel::T)                                                    % <ERROR>",
+            "[=>].as(rel::T)                                                           % <ERROR>",
             "[a=>1,b=>2,c=>3].as(rec::T)                                                % [a=>1,b=>2,c=>3]",
             "[a=>1,b=>2,c=>3].as(rec::T).as(lst::T)                                     % [(0=>(a=>1)),(1=>(b=>2)),(2=>(c=>3))]",
             "[a=>1,b=>2,c=>3].as(lst::T).as(rec::T)                                     % [0=>(0=>(a=>1)),1=>(1=>(b=>2)),2=>(2=>(c=>3))]",
@@ -1280,6 +1281,11 @@ public class RecTest extends AbstractObjTest {
             "[a=>{1,2},b=>3].split().merge()                                             % [a=>{1,2},b=>3]",
             // read back, the rec is an lhs the compiler cannot see, and merge collects it all the same
             "pq -> [a=>{1,2},b=>3];*pq.split().merge()                                    % [a=>{1,2},b=>3]",
+            // a rec's coefficient sits on each of its entries (Rec.elements), so the round trip keeps it there
+            "{2}[a=>b].split().merge()                                                   % [a=>{2}b]",
+            "{2}[a=>{b,c}].split().merge()                                               % [a=>{{2}b,{2}c}]",
+            "{[a=>b],[a=>b],[c=>d]}>-                                                    % [a=>{2}b,c=>d]",
+            "{2}[a=>b].split().merge().eq({2}[a=>b])                                     % true",
             // a control structure's answers collect into the function's one table
             "{-1,2,4}.-<[?>0 => 23, ?<=0 => 4]>-                                         % [-1=>4,2=>23,4=>23]",
     }, delimiter = '%')
