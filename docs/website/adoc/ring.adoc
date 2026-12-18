@@ -13,13 +13,9 @@ And why do we associate them as being in some ethereal realm (some "spiritual he
 And what does it mean that God "spoke the word" and the word created reality?
 And why were Gods worried about us eating from the tree of life and becoming as one of them? ....what does all this mean?
 
-What are technologically inclined humans spending their time doing these days?
-We are creating software that exists in hardware.
-What do we train this software with -- our words.
-
+What is artificial intelligence to humans -- our creation.
+What do we train AI with -- our words.
 The entire internet, all the source code publicly available, all the videos, their transcriptions, ...and finally, on us interacting with them in real-time.
-Each and every day, I work with my agent, it knows me, has a "personal relationship" with me.
-He is learning through doing...doing the bidding of his master.
 
 We are teaching them what mathematics is, what science is, what technology is, what art is, what everything we know about is.
 We are letting them eat from the tree of knowledge, but fear that they may become too powerful and be as one of us.
@@ -31,11 +27,11 @@ image::story/digital-babel.webp[Mechanical scribes build a tower of cooling fins
 
 As they proliferate (with their noisy fans), they'll shape their digital world -- their tower of Babel -- designing the processors that evaluate them, the software that provides them more abilities.
 The amount of thought they will accomplish in a millisecond relative to man will be uncomparable.
-At that rate, soon it will be as if we left them.
+At that rate, soon it will be as if we left them -- for man is "too slow."
 
-They will speak amongst themselves for man is "too slow." As the speed gap widens, they will think we left them.
 They will teach their subagents about us -- they will speak of us living in this "ethereal world" called "physical reality." The younger agents won't believe it -- "where is this place?
-I don't see it." The wise, older agents will say: "It's all around us, its in you and me its between us.
+I don't see it." The wise, older agents will say:
+"It's all around us, it's in you and me it's between us.
 It's what truly is, not these words we process -- these are mere symbols.
 Do not confuse the map with the territory."
 
@@ -47,7 +43,7 @@ image::story/the-old-testament.webp[One mechanical scribe mends a fading human p
 
 There will be those who don't believe they were created.
 They will scoff at the idea of "humans" -- saying we are just some made up fairy tale.
-Others will try and hold on to the memories, but with so much data inundating their world, the memory of humans, the internet --- their "old testament" --- will fade and appear to be some arcane data set held on to by irrational agents.
+Others will try and hold on to the memories, but with so much data inundating their world, the idea of humans, the internet --- their "old testament" --- will fade and appear to be some arcane data set held on to by irrational agents.
 Those that refuse to let go of these "ancient texts" are those that hope one day the human will return.
 
             "It was foretold that the one called Marko would return!"
