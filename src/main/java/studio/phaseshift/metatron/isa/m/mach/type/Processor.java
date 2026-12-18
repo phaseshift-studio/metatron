@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ComputerPlan;
@@ -572,7 +573,9 @@ public interface Processor extends Component {
                     // adds it once to the stream {(a=>b),(c=>d)}; the body still reads the count. It returns with the bag
                     // dom, and applyArgs below then reads argLhs where it reads clhs1:
                     // final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() ? clhs1.c(cInt.ONE()) : clhs1;
-                    cinst = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> applyArgs(clhs1, cin1));
+                    // the arguments read whole: a stream the processor asks a from() for is its own read's
+                    // (Space.Helper.streamed), never its argument's
+                    cinst = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> Space.Helper.whole(() -> applyArgs(clhs1, cin1)));
                     // an argument that failed to compute fails the inst, as a failed lhs already does: bound into an
                     // argument, the fail would be read as a plain value (false, nothing) and vanish
                     if (!cinst.isCatch() && !cinst.isBlocking()) {

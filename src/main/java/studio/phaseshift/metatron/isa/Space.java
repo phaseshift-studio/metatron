@@ -303,11 +303,18 @@ public interface Space extends Addressable, Rec, Closeable {
         /**
          * A DEREFERENCED VALUE IS A VALUE, NOT A PLACE: what {@code *} answers of a read (Marko, 2026-12-05: "* (from)
          * deletes the vid from the obj provided by the space"), each answer a copy without its stamp, one answer or many
-         * alike. What is not {@link #detachable} is answered as itself. A stream the processor takes as it comes
-         * ({@link #streamed}) is detached member by member, as each is taken, and anything else is read whole.
+         * alike. What is not {@link #detachable} is answered as itself.
          */
         public static Obj detach(final Obj read) {
-            if (STREAMED.get() && read instanceof final LazyObjs stream)
+            return detach(read, false);
+        }
+
+        /**
+         * {@link #detach(Obj)}, where a stream the processor asked for ({@link #streamed}) is detached member by member,
+         * as each is taken, and anything else is read whole
+         */
+        public static Obj detach(final Obj read, final boolean streamed) {
+            if (streamed && read instanceof final LazyObjs stream)
                 return stream.map(Helper::detached);
             return objs(read.stream().map(Helper::detached).toList());
         }
@@ -317,23 +324,36 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
-         * whether a read is one the processor takes as it comes: see {@link #streamed}
+         * whether the from() running is asked for a stream: bound true around the from() the processor runs
+         * ({@link #streamed}), and false again around what that from() reads whole ({@link #whole})
          */
-        private static final ThreadLocal<Boolean> STREAMED = ThreadLocal.withInitial(() -> false);
+        private static final ScopedValue<Boolean> STREAMED = ScopedValue.newInstance();
 
         /**
-         * A READ THE PROCESSOR TAKES AS IT COMES (2026-12-18): a stream its from() reads is handed on as a stream
-         * ({@link #detach}), so what follows reads only what it takes (take(n) reads n). Any other read, Java's, a
-         * template's, an argument's, is read whole, as its caller may count it or walk it more than once.
+         * A READ THE PROCESSOR TAKES AS IT COMES (2026-12-18): the swarm computer (BasicSwarmComputer) asks the from() it
+         * runs for a stream, which that from() hands on as a stream ({@link #detach(Obj, boolean)}), so what follows
+         * reads only what it takes: take(n) reads about n, as a stream reads a member ahead to tell its end. The ask is
+         * that from()'s alone ({@link #whole}). A read nested in it (its argument's, a template's, a q-proc's, a program
+         * the read starts) is read whole, as is a read the swarm does not run (Java's, the one-step *x's, a single
+         * computer's), as its caller may count it or walk it more than once.
          */
-        public static Obj streamed(final Supplier<Obj> read) {
-            final boolean outer = STREAMED.get();
-            STREAMED.set(true);
-            try {
-                return read.get();
-            } finally {
-                STREAMED.set(outer);
-            }
+        public static Obj streamed(final Supplier<Obj> run) {
+            return ScopedValue.where(STREAMED, true).call(run::get);
+        }
+
+        /**
+         * whether the from() running is asked for a stream ({@link #streamed})
+         */
+        public static boolean streaming() {
+            return STREAMED.isBound() && STREAMED.get();
+        }
+
+        /**
+         * what runs reads whole, asked for no stream: what a from() reads before its own read (its argument) and inside
+         * it, so only the read of the from() the processor asked answers a stream ({@link #streamed})
+         */
+        public static <A> A whole(final Supplier<A> run) {
+            return streaming() ? ScopedValue.where(STREAMED, false).call(run::get) : run.get();
         }
 
         /**

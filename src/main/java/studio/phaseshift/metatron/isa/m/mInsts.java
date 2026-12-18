@@ -3952,13 +3952,16 @@ public final class mInsts {
                                                 .rng(B.maybeSome())
                                                 .args(lst(URI_TYPE))
                                                 .body((lhs, inst) -> {
-                                                    final Obj readObj = Machine.read(
+                                                    // A READ THE PROCESSOR TAKES AS IT COMES is this read's alone
+                                                    // (Space.Helper.streamed): what it reads inside reads whole
+                                                    final boolean streamed = Space.Helper.streaming();
+                                                    final Obj readObj = Space.Helper.whole(() -> Machine.read(
                                                             inst.arg(0).isInt()
                                                                     ? f(inst.arg(0)
                                                                                 .intValue()
                                                                                 .intValue())
                                                                     : inst.arg(0)
-                                                                    .uriValue());
+                                                                    .uriValue()));
                                                     // A COMPONENT IS ITS LOCUS, so a dereference hands it back AS
                                                     // ITSELF. Types, machines
                                                     // and SPACES are exempt from the detaching copy: everything else
@@ -3977,7 +3980,7 @@ public final class mInsts {
                                                     // rec, so mtron's stop
                                                     // wrote its state into the copy, and pause and resume reached no
                                                     // thread at all.
-                                                    return Space.Helper.detach(readObj);
+                                                    return Space.Helper.detach(readObj, streamed);
                                                 })
                                                 .create(), // TODO: only resolves when explicit mono args (not code
                                         // args)

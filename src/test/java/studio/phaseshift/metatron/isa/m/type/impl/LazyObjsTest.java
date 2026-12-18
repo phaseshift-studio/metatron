@@ -156,6 +156,60 @@ public class LazyObjsTest extends AbstractMetatronTest {
         assertEquals(1, closed.get(), "closing twice closes once");
     }
 
+    /**
+     * A MAP IS A VIEW (2026-12-18): each member mapped as it is taken, read on from where the stream was taken, and the
+     * view closed closes the stream. A member the function fails on is a caught fail in its place, and the view reads on
+     */
+    @Test
+    void testAMapIsAViewTakenAsItComes() {
+        final AtomicInteger read = new AtomicInteger();
+        final AtomicInteger closed = new AtomicInteger();
+        final LazyObjs stream = (LazyObjs) lazyObjs(counted(read, jnt(1), jnt(2), jnt(3), jnt(4), jnt(5)), closed::incrementAndGet);
+        assertEquals(jnt(1), stream.take());
+        final LazyObjs tenfold = stream.map(member -> {
+            if (3L == member.intValue())
+                throw MTronException.of("three is refused");
+            return jnt(10L * member.intValue());
+        });
+        assertEquals(jnt(20), tenfold.take(), "the view reads on from where the stream was taken");
+        final Obj refused = tenfold.take();
+        assertTrue(refused.isCaughtFail(), "a member the function fails on is a caught fail in its place: " + refused);
+        assertEquals(jnt(40), tenfold.take(), "and the view reads on");
+        tenfold.close();
+        assertEquals(1, closed.get(), "the view closed closes the stream's source");
+        assertTrue(stream.isNoObj(), "and the stream answers nothing more");
+        assertEquals(4, read.get(), "nothing past what was taken is read");
+    }
+
+    /**
+     * A SOURCE THAT THROWS IS READ NO FURTHER (2026-12-18): what it could not read is a caught fail in its place, the
+     * stream's last member, and the stream closes its source once
+     */
+    @Test
+    void testASourceThatThrowsEndsItsStreamWithACaughtFail() {
+        final AtomicInteger closed = new AtomicInteger();
+        final Iterator<Obj> broken = new Iterator<>() {
+            private int at = 0;
+
+            @Override
+            public boolean hasNext() {
+                return true;
+            }
+
+            @Override
+            public Obj next() {
+                if (++this.at > 2)
+                    throw MTronException.of("the cursor broke");
+                return jnt(this.at);
+            }
+        };
+        final List<Obj> members = lazyObjs(broken, closed::incrementAndGet).stream().toList();
+        assertEquals(3, members.size(), "the source is read no further: " + members);
+        assertEquals(List.of(jnt(1), jnt(2)), members.subList(0, 2));
+        assertTrue(members.get(2).isCaughtFail(), "what it could not read is a caught fail in its place: " + members.get(2));
+        assertEquals(1, closed.get(), "and the stream closes its source once");
+    }
+
     @Test
     void testACountAndAnAppendApplyAsItIsTaken() {
         final Obj stream = lazyObjs(List.<Obj>of(jnt(1), jnt(2)).iterator()).c(c -> c.mult(cInt.of(2)));

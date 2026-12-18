@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
@@ -30,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -362,13 +364,20 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
 
     /**
      * A READ THE PROCESSOR TAKES AS IT COMES (2026-12-18): a stream a space holds is handed on by *x as a stream, so
-     * *x.take(2) reads about two of a hundred and closes it. A read outside the processor, the one-step *x, answers the
-     * stream whole, as its caller may count it or walk it twice. Each read opens a stream of its own, as a file or a
-     * cursor does, so the run's is the last opened, and every one opened, the compile's too, is closed.
+     * *x.take(2) reads about two of a hundred and closes it, through the space's post-read too, which maps each member
+     * as it is taken. The stream is that read's alone: a read nested in it, as a template's, is read whole, so the
+     * template renders the names it read, never a stream. A read outside the processor, the one-step *x, answers the
+     * stream whole, as its caller may count it or walk it twice, and so does a walk that keeps its path, as its path
+     * keeps what each step answered. Each read opens a stream of its own, as a file or a cursor does, so the run's is
+     * the last opened, and every one opened, the compile's too, is closed.
      */
     @Test
     public void testAStreamReadIsTakenAsItComes() {
         final memSpace space = memSpace.of(f("/streamed/#"), f("/streamed"));
+        // a q-proc declared, so a read runs the post-read, never the layer's shortcut for a space that declares none
+        space.addQ(QProc.Helper.build(f("/m/qproc/tenfold"), f("tenfold"))
+                           .postRead((vid, obj) -> jnt(10L * obj.intValue()))
+                           .create());
         Machine.current().memory().addSpace(space);
         try {
             final List<AtomicInteger[]> opened = new CopyOnWriteArrayList<>();
@@ -377,14 +386,29 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
                 opened.add(counts);
                 return hundred(counts[0], counts[1]);
             })).tryToInst());
-            assertEquals(objs(jnt(1), jnt(2)), ObjmtronSerializer.parse("*</streamed/x>.take(2)").apply());
+            checkCodeParseApply(LOG, "*</streamed/x>.take(2)", "{1,2}");
             // the compile types the read by reading it (SpecificitySelector's fast from() resolution), and closes what it read
             opened.forEach(counts -> assertEquals(1, counts[1].get(), "every stream opened is closed"));
             final AtomicInteger[] run = opened.getLast();
             assertTrue(run[0].get() <= 4, "the read's take(2) read " + run[0].get() + " of a hundred");
             assertEquals(1, run[1].get(), "and closed the stream");
-            assertEquals(100L, ObjmtronSerializer.parse("*</streamed/x>").apply().stream().count());
+            checkCodeParseApply(LOG, "*</streamed/x?tenfold>.take(2)", "{10,20}");
+            assertTrue(opened.getLast()[0].get() <= 4, "the post-read's take(2) read " + opened.getLast()[0].get() + " of a hundred");
+            assertEquals(1, opened.getLast()[1].get(), "and closed the stream");
+            // a template's read, nested in the read the processor runs, reads whole
+            space.directWriter().apply(f("/streamed/names"), auto_(MInst.instC(M_ISA_INST_TID.rng(ALL_STAR), lst(),
+                    (lhs, inst) -> lazyObjs(List.<Obj>of(uri("a"), uri("b"), uri("c")).iterator()))).tryToInst());
+            space.directWriter().apply(f("/streamed/a"), jnt(1));
+            space.directWriter().apply(f("/streamed/b"), jnt(2));
+            space.directWriter().apply(f("/streamed/c"), jnt(3));
+            checkCodeParseApply(LOG, "*</streamed/${*/streamed/names}>.sum()", "6");
+            final Obj whole = ObjmtronSerializer.parse("*</streamed/x>").apply();
+            assertFalse(whole instanceof LazyObjs, "the one-step *x answers its stream whole");
+            assertEquals(100, opened.getLast()[0].get(), "having read all of it");
             assertEquals(1, opened.getLast()[1].get(), "a read answered whole spends its stream, and closes it");
+            // a walk that keeps its path (a path() the compile binds tags its code ?path) reads whole
+            checkCodeParseApply(LOG, "1.path().*</streamed/x>.take(2)", "{1,2}");
+            assertEquals(100, opened.getLast()[0].get(), "a walk that keeps its path reads its stream whole");
         } finally {
             Machine.current().memory().removeSpace(space.vid());
         }

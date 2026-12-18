@@ -241,8 +241,10 @@ public class BasicSwarmComputer extends AbstractComputer {
                 LOG.trace("   {{g}}=>{{/g}} processing monad %s [%s]", m, m.inst().isInitial() ? "initial" : "midway");
                 final StatefulMonad x = split(this, m);
                 // A READ THE PROCESSOR TAKES AS IT COMES (Space.Helper#streamed): a from() it runs hands a stream on as
-                // a stream, so what follows reads only what it takes
-                (mInstSet.FROM_INST_TID.equals(x.inst().tid().basePath()) ? Space.Helper.streamed(x::apply) : x.apply()).stream().forEach(y -> {
+                // a stream, so what follows reads only what it takes. A walk that keeps its path reads whole, as its
+                // path keeps what each step answered, which a stream, consumed as it is taken, cannot be
+                (mInstSet.FROM_INST_TID.equals(x.inst().tid().basePath()) && !x.code().tid().hasQ(PATH)
+                        ? Space.Helper.streamed(x::apply) : x.apply()).stream().forEach(y -> {
                     final StatefulMonad n = y.as();
                     LOG.trace(" {{g}}===>{{/g}} post-processing monad %s", n);
                     if (n.obj().isFail())

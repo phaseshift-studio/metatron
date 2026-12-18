@@ -65,6 +65,7 @@ public final class LazyObjs implements Objs, AutoCloseable {
         private final AutoCloseable closer;
         private final Deque<Obj> ahead = new ArrayDeque<>();
         private boolean closed;
+        private boolean broken;
 
         private Members(final Iterator<Obj> source) {
             this(source, null);
@@ -75,12 +76,23 @@ public final class LazyObjs implements Objs, AutoCloseable {
             this.closer = closer;
         }
 
+        /**
+         * A SOURCE THAT THROWS IS READ NO FURTHER (2026-12-18): what it could not read is a caught fail in its place, the
+         * stream's last member, as a stream is read where what takes it runs, past the reach of the read's own fail
+         */
         @Override
         public boolean hasNext() {
-            while (!this.closed && this.ahead.isEmpty() && this.source.hasNext()) {
-                final Obj next = this.source.next();
-                if (null != next && !next.isNoObj())
-                    this.ahead.add(next);
+            while (!this.closed && !this.broken && this.ahead.isEmpty()) {
+                try {
+                    if (!this.source.hasNext())
+                        break;
+                    final Obj next = this.source.next();
+                    if (null != next && !next.isNoObj())
+                        this.ahead.add(next);
+                } catch (final RuntimeException e) {
+                    this.broken = true;
+                    this.ahead.add(MFail.fail(e, "the stream's source failed").caught());
+                }
             }
             if (this.ahead.isEmpty())
                 this.close();
@@ -109,6 +121,10 @@ public final class LazyObjs implements Objs, AutoCloseable {
             return this.ahead.removeFirst();
         }
 
+        /**
+         * each member mapped as it is taken: a member the function fails on is a caught fail in its place, and the
+         * stream reads on
+         */
         private Members map(final UnaryOperator<Obj> function) {
             return new Members(new Iterator<>() {
                 @Override
@@ -118,7 +134,12 @@ public final class LazyObjs implements Objs, AutoCloseable {
 
                 @Override
                 public Obj next() {
-                    return function.apply(Members.this.next());
+                    final Obj member = Members.this.next();
+                    try {
+                        return function.apply(member);
+                    } catch (final RuntimeException e) {
+                        return MFail.fail(e, "unable to take %s", member).caught();
+                    }
                 }
             }, Members.this::close);
         }
@@ -201,7 +222,7 @@ public final class LazyObjs implements Objs, AutoCloseable {
      */
     @Override
     public Obj c(final Function<cInt, cInt> func) {
-        return this.view(this.members.map(member -> member.c(func)));
+        return this.map(member -> member.c(func));
     }
 
     @Override
@@ -282,7 +303,7 @@ public final class LazyObjs implements Objs, AutoCloseable {
 
     @Override
     public Obj resolve(final Obj obj) {
-        return this.view(this.members.map(member -> member.resolve(obj)));
+        return this.map(member -> member.resolve(obj));
     }
 
     /**
@@ -290,7 +311,7 @@ public final class LazyObjs implements Objs, AutoCloseable {
      */
     @Override
     public Obj autoResolve(final Obj obj) {
-        return this.view(this.members.map(member -> member.autoResolve(obj)));
+        return this.map(member -> member.autoResolve(obj));
     }
 
     @Override

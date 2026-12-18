@@ -302,9 +302,10 @@ public interface QProc extends Rec {
         }
 
         public static Obj processPostRead(final Lst qs, final fURI id, final Obj obj) {
-            // a q-less read is post-read by no q-proc, so a stream passes on as it came, unread
-            if (obj instanceof LazyObjs && (!id.hasQ() || qs.isEmpty()))
-                return obj;
+            // A STREAM IS POST-READ AS IT IS TAKEN (2026-12-18), each member as a bag's is, so what reads it reads only
+            // what it takes
+            if (obj instanceof final LazyObjs stream)
+                return stream.map(current -> processPostReadIndividual(qs, id, current).orElse(current));
             return obj.isObjs() ? objs(obj.stream().map(current -> processPostReadIndividual(qs, id, current).orElse(current))) : processPostReadIndividual(qs, id, obj).orElse(obj);
         }
 
