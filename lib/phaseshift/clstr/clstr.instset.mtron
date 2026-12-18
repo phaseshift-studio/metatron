@@ -23,9 +23,9 @@
     },
     [== Sort the distinct names; the position in that list is the offset from root_port. Spawn checks the whole plan first. ==]
     clstr:inst/harvest?rec<=int{*}(root_port=>?int::T.else(1111),boot=>?#::T.else('')){
-      dedup?int{*}<=int{*}().order().as(rec::T).as(lst::T).>-.>>.
+      dedup?int{*}<=int{*}().order().as(rec::T).split().
         -<[<//${rng()}> => <//localhost:${dom().plus(*root_port)}/${rng()}>].sum?rec<=rec{*}().
-        /m/mach/inst/spawn?rec<=rec(-<[boot=>*boot]).side(as(lst::T).>-.>>.rng().-<[host=>_].as(ws_client::T))
+        /m/mach/inst/spawn?rec<=rec(-<[boot=>*boot]).side(split().rng().-<[host=>_].as(ws_client::T))
     },
     [== A URI supplies the child name. Spawn chooses a free port, and the parent dials the returned listener. ==]
     clstr:inst/harvest?rec<=uri(#{?}::T){
@@ -42,8 +42,8 @@
     clstr:inst/spread?#{*}<=rec(){
       inst?#{*}<=rec(job=>rec::T){
         [== Group routes by their first hop. Each edge carries the remaining routes relative to that child. ==]
-        *job/routes.-<.group([as(lst::T).>>0=>localize().sum()]).as(lst::T).>-.>>.
-          inst?#{*}<=rel(edge=>rel::T){
+        *job/routes.-<.group([as(lst::T).>>0=>localize().sum()]).split().
+          inst?#{*}<=rec(edge=>rec::T){
             [==
               Run the action on the parent with the child name as its input. An empty tail ends this branch.
               For a longer route, count the action's results before moving the job. Harvest can create the child on this step.
@@ -60,7 +60,7 @@
     [== Offer the child every binding in the parent's table except the child's own name. ==]
     clstr:inst/prefix?rec<=uri(){
       (child=>uri::T){
-        *child./phaseshift/clstr/inst/prefix(*~::net/prefix.as(lst::T).>-.>>.is(dom().neq(*child)).
+        *child./phaseshift/clstr/inst/prefix(*~::net/prefix.split().is(dom().neq(*child)).
           -<[dom()=>rng()].sum?rec<=rec{*}())
       }
     },
@@ -76,7 +76,7 @@
     ==]
     clstr:inst/connect?uri{*}<=uri(){
       inst?uri{*}<=uri(child=>uri::T){
-        0.cut(*child,*::net/prefix.as(lst::T).>-.>>.rng().dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
+        0.cut(*child,*::net/prefix.split().rng().dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
           side(minus(meet(*::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
             -<[host=>_].as(ws_client::T)).dom())
       }

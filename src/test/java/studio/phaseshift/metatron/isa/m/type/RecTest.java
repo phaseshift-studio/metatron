@@ -257,6 +257,14 @@ public class RecTest extends AbstractObjTest {
             "[a=>1,b=>2,c=>3].as(lst::T).>-.>>.isa(rel::T).count()                      % 3",
             "[a=>1,b=>2,c=>3].as(lst::T).>-.>>.rng().isa(int::T).count()                % 3",
             "[a=>1,b=>2,c=>3].as(lst::T).>-.>>.rng().sum()                              % 6",
+            // EXPAND, DON'T DRAIN (Marko, 2026-12-18): a rec's fields are worked one at a time by its own expand, each a
+            // rec of one arrow, read as a rel is read; as(rel::T) converts one entry, explicitly, and is never needed
+            "[a=>1,b=>2,c=>3].split().isa(rec::T).count()                              % 3",
+            "[a=>1,b=>2,c=>3].split().rng().sum()                                      % 6",
+            "[a=>1,b=>2,c=>3].split().is(dom().eq(b)).rng()                            % 2",
+            "[a=>b].as(rel::T)                                                         % (a=>b)",
+            "[a=>{b,c}].as(rel::T)                                                     % (a=>{b,c})",
+            "[a=>1,b=>2].as(rel::T)                                                    % <ERROR>",
             "[a=>1,b=>2,c=>3].as(rec::T)                                                % [a=>1,b=>2,c=>3]",
             "[a=>1,b=>2,c=>3].as(rec::T).as(lst::T)                                     % [(0=>(a=>1)),(1=>(b=>2)),(2=>(c=>3))]",
             "[a=>1,b=>2,c=>3].as(lst::T).as(rec::T)                                     % [0=>(0=>(a=>1)),1=>(1=>(b=>2)),2=>(2=>(c=>3))]",

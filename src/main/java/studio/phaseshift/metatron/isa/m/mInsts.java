@@ -2655,6 +2655,23 @@ public final class mInsts {
                         .body((lhs, _) -> Rel.Helper.merge(objs(lhs.stream().flatMap(member -> member.asRec().elements()).map(Obj::as)), rec()))
                         .law(Law.pure, Law.monoidic, Law.commutative)
                         .create(),
+                // A REC OF ONE ENTRY AS ITS REL (Marko, 2026-12-18), the inverse of a rel's as(rec::T), and explicit only:
+                // mtron converts no type implicitly. In practice it is never needed, as a rec's fields are worked one at
+                // a time by its own expand (split), each a rec of one arrow read as a rel is read. A rec of several
+                // entries is several rels, which one as cannot answer
+                InstBuilder.build()
+                        .tid(AS_INST_TID, "the lhs rec of one entry as the rel its key domains and its value ranges")
+                        .dom(REC_TID, "the rec of one entry")
+                        .rng(REL_TID.maybe(), "the rel key=>value, nothing for the empty rec")
+                        .argLst(T(REL_TID), "the rel type that receives the entry")
+                        .body((lhs, _) -> {
+                            final List<Rel> entries = lhs.asRec().<Rel>elements().toList();
+                            if (entries.size() > 1)
+                                throw MTronException.of("%s holds %s entries, %s rels: expand it (split) and convert each", lhs, entries.size(), entries.size());
+                            return entries.isEmpty() ? noobj() : rel(entries.getFirst().jvm().get0(), entries.getFirst().jvm().get1());
+                        })
+                        .law(Law.pure)
+                        .create(),
                 InstBuilder.build()
                         .tid(DOM_INST_TID, "the keys of the lhs rec")
                         .dom(REC_TID, "the lhs rec")
