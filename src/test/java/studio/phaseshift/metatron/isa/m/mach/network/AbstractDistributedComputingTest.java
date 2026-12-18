@@ -694,9 +694,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * {@code a·r{n} + b·r{n}}, never {@code r{n}} again over the partials, whatever laws the op declares. That is Marko's
      * ruling on what a paged answer is, not a law, as a reducer is not right distributive: which members share a page is
      * the deal's, so a row's answer is the distributed one, the rows binding the places' names, where the whole chain
-     * answers otherwise ({@code {1,2,3,4,5,6}.sum?<=int{1,2}()} is {3,7,11} on one machine). A fold after a pager is
-     * untyped today, as a pager's contract answers #{*}, so it is no cut and runs at home over what the lanes answer. A
-     * placed set is one value, so a pager over a place's part pages the part whole, and home joins the parts into the set,
+     * answers otherwise ({@code {1,2,3,4,5,6}.sum?<=int{1,2}()} is {3,7,11} on one machine). A pager answers what its
+     * definition does, an int a page, so a fold after it is typed and is the cut. A placed set is one value, so a pager over a place's part pages the part whole, and home joins the parts into the set,
      * as it reads at home. Each row: the expression % its plan % its answer.
      */
     @ParameterizedTest
@@ -725,9 +724,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // a page gathers the monads a mapper hands it, one obj each (the lazy barrier): the lane dealt {2,3} pages 3+4,
             // the lane dealt {1,4,5,6} pages 2+5 and 6+7
             "{1,2,3,4,5,6}.plus(1).sum?<=int{1,2}()            % branch(start().plus().sum(),start().plus().sum())                    % {{2}7,13}",
-            // whatever the pages, twice their total is twice 21. A pager answers #{*}, so the fold after it, untyped, is no
-            // cut: the run ships to its end and home folds what every lane answers
-            "{1,2,3,4,5,6}.sum?<=int{1,2}().mult(2).sum()      % branch(start().sum().mult(),start().sum().mult()).sum()              % 42",
+            // whatever the pages, twice their total is twice 21. A pager answers what its definition does, an int a page,
+            // so the fold after it is typed and is the cut: each lane sums its own pages, and home sums the partials
+            "{1,2,3,4,5,6}.sum?<=int{1,2}().mult(2).sum()      % branch(start().sum().mult().sum(),start().sum().mult().sum()).sum()  % 42",
             "{[a=>2],[a=>4],[b=>4],[c=>5]}.sum?<=rec{1,2}()    % branch(start().sum(),start().sum())                                  % {[b=>4],[a=>{2,4}],[c=>5]}",
             "{(a=>2),(a=>4),(b=>4),(c=>5)}.sum?<=rel{1,2}()    % branch(start().sum(),start().sum())                                  % {a=>{2,4},b=>4,c=>5}",
             "{[a=>2],[a=>4],[b=>4],[c=>5]}.sum()               % branch(start().sum(),start().sum()).sum()                            % [a=>{2,4},b=>4,c=>5]",

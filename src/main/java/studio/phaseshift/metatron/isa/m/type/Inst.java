@@ -482,7 +482,15 @@ public interface Inst extends Call {
                 !this.hasDom() && !count.isZero() && grain.contains(count) ? this.dom(stated.c(grain).asType()) :
                         this;
         this.logger().trace("performing runtime resolution of %s => %s", lhs, domainInst);
-        resolved2 = domainInst.hasDomOrRng() ? resolved2.tid(domainInst.tid()) : resolved2;
+        // A CALL THAT STATES ITS DOMAIN ALONE KEEPS THE DEFINITION'S RANGE (2026-12-17): its tid replaces the
+        // definition's, so sum?<=int{2}, pages of two ints, lost int sum's int and answered #{*}, and the call after it
+        // resolved blind: a pager right after it took its definition's int{*} for its own stated {2}. A range the
+        // definition leaves open (a generic, a lst of one) stays the call's
+        final fURI written = domainInst.tid();
+        final fURI range = resolved2.isObjInst() && resolved2.asInst().tid().hasRng() ? resolved2.asInst().tid().rng() : null;
+        resolved2 = !domainInst.hasDomOrRng() ? resolved2
+                : !written.hasRng() && null != range && !range.isGeneric() && !range.hasPoly() ? resolved2.tid(written.rng(range))
+                : resolved2.tid(written);
         // the call's own query rides onto the definition read here, the definition's keys winning — set on a COPY
         // (tid clones): unaddressed() hands back a vid-less definition AS ITSELF, so writing the query into it in
         // place (selfTID) left one call's ?hop on the stored sum, and every later sum resolved to that budget

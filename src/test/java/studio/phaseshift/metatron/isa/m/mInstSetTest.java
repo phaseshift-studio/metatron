@@ -398,10 +398,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,2,3,4,5}.plus(1).sum?<=int{1,2}()                                           % {5,9,6}",
             "{1,2,3,4,5}.plus(1).sum?<=int{2}().catch('X')                                  % {5,9,\"X\"}",
             "{1,2,3,4,5,6,7,8}.plus(1).inst?int<=int{4}(){ sum() }                          % {14,30}",
-            // each instruction pages apart, and a page drains before the gather after it, after the gather before it.
-            // OPEN, gap 2: a pager answers #{*}, so a pager right after it resolves there and its stated {2} widens to
-            // {*}, one sum of all, where pages of pages are {14,30}; with a mapper between, its dom holds
-            "{1,2,3,4,5,6,7,8}.plus(1).sum?<=int{2}().sum?<=int{2}()                        % 44",
+            // each instruction pages apart, and a page drains before the gather after it, after the gather before it. A
+            // pager answers what its definition does, an int a page, so a pager right after it keeps its stated {2}
+            "{1,2,3,4,5,6,7,8}.plus(1).sum?<=int{2}().sum?<=int{2}()                        % {14,30}",
             "{1,2,3,4,5,6,7,8}.plus(1).sum?<=int{2}().plus(1).sum?<=int{2}()                % {16,32}",
             "{1,2,3,4,5,6}.plus(1).sum?<=int{1,2}().sum()                                   % 27",
             "{1,2,3}.sum().plus(1).sum?<=int{1,2}()                                         % 7",

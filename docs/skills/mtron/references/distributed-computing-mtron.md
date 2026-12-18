@@ -870,8 +870,8 @@ A pattern is a declaration, not a new subsystem. The recipe, in the order the ma
    floatable run before it (never reaching back past the cut before) ships, and what lies between stays home. A PAGED
    FOLD, a pure fold whose call states a bounded domain (`sum?<=int{1,2}()`, pages of at most two), is no cut: it
    floats with the run, each place paging its own share, and home adds only the branch's merge, `a·r{n} + b·r{n}`,
-   never `r{n}` again over the partials (Marko, 2026-12-17), so which members share a page is the deal's. A fold after
-   it is untyped, as a pager answers `#{*}`, so it runs at home. Each run
+   never `r{n}` again over the partials (Marko, 2026-12-17), so which members share a page is the deal's. A pager
+   answers what its definition does (an int a page), so a fold after it is typed and is the cut. Each run
    emits one branch keyed by place: seeded lanes under `branch?<={0}` for a literal seed;
    `<prefix>.branch?<=T{*}&split=part(<p_i> => <run>.<fold>, …).<combiner>` for a computed bag, which the branch deals
    when it runs (a stated dom coefficient pages the shipment); and the **run partition** when the seed is one obj and
