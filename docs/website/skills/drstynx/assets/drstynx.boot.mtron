@@ -93,7 +93,7 @@ fsspace::[
     route => [root: => /usr/bin]]@<~::mem/space/fs/root>; 
 fsspace::[
   pattern => fs:#,
-  q       => [mimeq::[=>],lineq::[=>]],
+  q       => [mimeq::[=>],lineq::[=>],partq::[=>]],
     route => [fs: => <~/software/metatron>]]@<~::mem/space/fs/metatron>;
         [=====================]
         [======== WEB ========]
