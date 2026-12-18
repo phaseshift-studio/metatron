@@ -57,7 +57,6 @@ import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
-import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -108,14 +107,21 @@ public final class mInsts {
     private static final fURI REPEAT_UNTIL_PROBE = f(REPEAT).extend(UNTIL);
     private static final fURI REPEAT_CODE_PROBE = f(REPEAT).extend(CODE);
 
-    private static final BiFunction<Obj, Inst, Obj> EQ_PREDICATE = (lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0))
-            .map(l -> Objects.equals(l, inst.arg(0)))
-            .map(MBool::bool)
-            .orElse(BOOL_FALSE);
-    private static final BiFunction<Obj, Inst, Obj> NEQ_PREDICATE = (lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0))
-            .map(l -> !Objects.equals(l, inst.arg(0)))
-            .map(MBool::bool)
-            .orElse(BOOL_TRUE);
+    private static final BiFunction<Obj, Inst, Obj> EQ_PREDICATE = (lhs, inst) -> MBool.bool(equal(lhs, inst.arg(0)));
+    private static final BiFunction<Obj, Inst, Obj> NEQ_PREDICATE = (lhs, inst) -> MBool.bool(!equal(lhs, inst.arg(0)));
+
+    /**
+     * eq's equality: the lhs aligned to the rhs's type and compared, and THE MIDDLE TRUE (Marko, 2026-12-18): two
+     * renderings of one polynomial, factored, expanded or mixed, are equal, as values compare by their facts
+     * ({@link Poly.Helper#normalForm}). Nothing equal as written is unequal, and only a rec or a rel, or a bag of one
+     * of them, is read for its facts.
+     */
+    private static boolean equal(final Obj lhs, final Obj rhs) {
+        if (Inst.Helper.alignLHSType(lhs, rhs).map(l -> Objects.equals(l, rhs)).orElse(false))
+            return true;
+        final Optional<Obj> left = Poly.Helper.normalForm(lhs);
+        return left.isPresent() && left.equals(Poly.Helper.normalForm(rhs));
+    }
 
     static boolean equalityComparison(final Inst contract) {
         return null != contract && contract.hasf() && (contract.f().func() == EQ_PREDICATE || contract.f().func() == NEQ_PREDICATE);

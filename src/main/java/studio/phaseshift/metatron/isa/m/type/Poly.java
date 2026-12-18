@@ -169,6 +169,38 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
 
     class Helper {
         /**
+         * THE MIDDLE TRUE (Marko, 2026-12-18): a polynomial's one rendering among all of them, the round trip of its
+         * expansion, as values compare by their facts. A rel's arrows, or a bag of rels', are summed one rel per head
+         * ({@link Rel.Helper#sum}); a rec's arrows, or a bag of recs', are merged into one rec ({@link Rel.Helper#merge}),
+         * a bulked member's count carried onto each of its arrows. Every rendering of one polynomial, factored, expanded
+         * or mixed, has this one: {@code (1=>{1,2,3})} and {@code {(1=>1),(1=>2),(1=>3)}}, {@code [{b,c}=>d]} and
+         * {@code [b=>d,c=>d]}. Empty for anything else, a bag of mixed carriers too. Whatever must stay associated shares
+         * a reference, so co-occurrence in a value is no fact: two records with no key are the sum of their arrows.
+         */
+        public static Optional<Obj> normalForm(final Obj obj) {
+            final List<Obj> members = obj.stream().toList();
+            if (members.isEmpty())
+                return Optional.empty();
+            if (members.stream().allMatch(Obj::isRel))
+                return Optional.of(Rel.Helper.sum(objs(members.stream().flatMap(member -> walks(member.asRel())).map(Obj::as))));
+            if (members.stream().allMatch(Obj::isRec))
+                return Optional.of(Rel.Helper.merge(objs(members.stream().flatMap(member -> member.asRec().<Rel>elements()
+                        .flatMap(Helper::walks).map(arrow -> arrow.c(c -> c.mult(member.c()))))), rec()));
+            return Optional.empty();
+        }
+
+        /**
+         * a walk's monomials, each step one obj: a rel's arrows ({@link Rel.Helper#arrows}), and a rel at an arrow's end
+         * expanded too, as b·(c+d) is b·c + b·d: {@code a=>({b,c}=>d)} is {@code a=>(b=>d) + a=>(c=>d)}, the walk join's
+         * free form. A monomial's count goes onto its outermost arrow, so every rendering lands on one
+         */
+        private static Stream<Rel> walks(final Rel rel) {
+            return Rel.Helper.arrows(rel).flatMap(arrow -> arrow.secondDirect().isRel()
+                    ? walks(arrow.secondDirect().asRel()).map(step -> rel(arrow.firstDirect(), step.c(cInt.ONE()), arrow.tid().c(c -> c.mult(step.c())), null))
+                    : Stream.of(arrow));
+        }
+
+        /**
          * THE CYCLES OF A SUM OF WORDS ({@link Poly#cycles}): each word's tail, its first letter, counted where it comes
          * back, the counts summed by the words' coefficients, so the count is linear in the sum. A sum whose coefficients
          * are ranges counts a range, which is no count.

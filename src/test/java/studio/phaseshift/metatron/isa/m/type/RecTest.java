@@ -2761,10 +2761,32 @@ public class RecTest extends AbstractObjTest {
                 .register(REC_TYPE, ObjmtronSerializer.<Obj>parse("[a=>{b,c}]"), ObjmtronSerializer.<Obj>parse("[b=>d]"),
                           ObjmtronSerializer.<Obj>parse("[a=>b]"))
                 // a sum in a key is a rendering the merge never builds: [{b,c}=>d] expands and factors back to
-                // [b=>d,c=>d], the same polynomial, which equality, structural, does not yet see
-                .register(REC_TYPE, ObjmtronSerializer.<Obj>parse("[{b,c}=>d]"), ObjmtronSerializer.<Obj>parse("[a=>{b,c}]"),
-                          "equality across factorings: a sum in a key and its factored keys compare unequal (Marko, 2026-12-18)",
-                          "\\?decq injective", "\\?decq orthogonal", "split\\(\\)\\.merge\\(\\)");
+                // [b=>d,c=>d], the same polynomial, equal as the middle true reads it (Poly.Helper.normalForm)
+                .register(REC_TYPE, ObjmtronSerializer.<Obj>parse("[{b,c}=>d]"), ObjmtronSerializer.<Obj>parse("[a=>{b,c}]"));
+    }
+
+    /**
+     * THE MIDDLE TRUE (Marko, 2026-12-18): values compare by their facts, so a rec equals every rendering of its sum of
+     * arrows: a sum in a key, the keys apart, its monomials as a bag, the round trip of its expansion. Whatever must stay
+     * associated shares a reference, so keyed records keep their pairing.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[{b,c}=>d].eq([b=>d,c=>d])                                                % true",
+            "[a=>{b,c}].eq([a=>b,a=>c])                                                % true",
+            "[a=>{b,c}].eq({[a=>b],[a=>c]})                                            % true",
+            "[{b,c}=>d].split().merge().eq([{b,c}=>d])                                 % true",
+            "[{b,c}=>d].neq([b=>d,c=>d])                                               % false",
+            "[{b,c}=>d].eq([b=>d])                                                     % false",
+            // ... at every level: the walk join's free form and its factored postfix are one polynomial, b·d + c·d = (b+c)·d
+            "[a=>{(b=>d),(c=>d)}].eq([a=>({b,c}=>d)])                                  % true",
+            "[a=>{b,c}].mult([{b,c}=>d]).eq([a=>({b,c}=>d)])                           % true",
+            "[a=>({b,c}=>d)].eq([a=>({b,c}=>e)])                                       % false",
+            "[a=>b].eq([a=>c])                                                         % false",
+            "{[t1=>[from=>a,to=>b]],[t2=>[from=>c,to=>d]]}.sum().eq({[t1=>[from=>a,to=>d]],[t2=>[from=>c,to=>b]]}.sum()) % false",
+    }, delimiter = '%')
+    public void testARecComparesByItsFacts(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**

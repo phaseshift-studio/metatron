@@ -203,6 +203,16 @@ public class RelTest extends AbstractObjTest {
             "(1=>2).eq((2=>1))                                             % false",
             "((a=>b)=>(c=>d)).eq(((a=>b)=>(c=>d)))                         % true",
             "((a=>b)=>(c=>d)).eq(((c=>d)=>(a=>b)))                         % false",
+            // THE MIDDLE TRUE (Marko, 2026-12-18): values compare by their facts, so a rel equals every rendering of its
+            // sum, factored, expanded into its arrows or summed back
+            "(1=>{1,2,3}).eq((1=>1)+(1=>2)+(1=>3))                         % true",
+            "(1=>{1,2,3}).eq({(1=>1),(1=>2),(1=>3)})                       % true",
+            "(1=>{1,2,3}).eq({(1=>1),(1=>2),(1=>3)}.sum())                 % true",
+            "(1=>{1,2,3}).neq({(1=>1),(1=>2),(1=>3)})                      % false",
+            "({a,b}=>c).eq({(a=>c),(b=>c)})                                % true",
+            "(a=>({b,c}=>d)).eq((a=>{(b=>d),(c=>d)}))                      % true",
+            "(1=>{1,2,3}).eq({(1=>1),(1=>2)})                              % false",
+            "(1=>{1,2,3}).eq({(1=>1),(1=>2),(1=>4)})                       % false",
     }, delimiter = '%')
     public void testRelEquality(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

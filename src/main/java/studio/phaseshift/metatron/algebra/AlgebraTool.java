@@ -1747,6 +1747,11 @@ public final class AlgebraTool {
             return lhs == rhs;
         if (lhs.equals(rhs))
             return true;
+        // THE MIDDLE TRUE (Marko, 2026-12-18): two renderings of one polynomial are one element of its algebra, as eq
+        // reads them (Poly.Helper.normalForm)
+        final Optional<Obj> facts = Poly.Helper.normalForm(lhs);
+        if (facts.isPresent() && facts.equals(Poly.Helper.normalForm(rhs)))
+            return true;
         final Double left = numeric(lhs);
         final Double right = numeric(rhs);
         if (null == left || null == right)
