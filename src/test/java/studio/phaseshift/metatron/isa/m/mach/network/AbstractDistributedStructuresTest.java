@@ -885,7 +885,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     @TestData({SEED_SCAN, """
             ~::compiler/decider/apply -> |inst?<=rec(){
               plus(-<[selection=>-<[
-                choice=>rshift(candidates)>-
+                choice=>rshift(candidates).as(lst::T).>-.>>
                   .is(rng().rshift(cost/per_operation/scan/requests).count().gt(0))
                   .order?hop=0(rng().rshift(cost/per_operation/scan/requests)).rshift(0).dom(),
                 reason=>'fewest subtree reads']])
@@ -904,7 +904,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     @TestData({SEED_SCAN, """
             ~::compiler/decider/apply -> |inst?<=rec(){
               minus([objective=>[min=>requests]]).plus(-<[objective=>[min=>owners],selection=>-<[
-                choice=>rshift(candidates)>-
+                choice=>rshift(candidates).as(lst::T).>-.>>
                   .is(rng().rshift(cost/per_operation/scan/requests).count().gt(0))
                   .order?hop=0(rng().rshift(partition/parts/by_owner).rshift(0).rshift(parts).dom().count()).rshift(0).dom(),
                 reason=>'fewest owners']])
