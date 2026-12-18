@@ -703,6 +703,12 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         static Stream<Obj> steps(final List<Rel> nexts, final Obj end) {
             return nexts.stream().flatMap(next -> {
                 final Obj key = next.firstDirect();
+                // A SUM OF KEYS IS A SUM OF ARROWS (Marko, 2026-12-18): (b+c)=>d is b=>d + c=>d, as the rec's expand reads
+                // it, so a walk ending at b meets {b,c}=>d through its term b, each term's point carried onto the range,
+                // since a multiplicity never sits on a key
+                if (key.isObjs())
+                    return key.stream().flatMap(term -> steps(List.of(rel(term.p(cInt.ONE()),
+                                                                          Inst.Helper.pointed(next.secondDirect(), term.tid().p()))), end));
                 if (key.isObjCall() || key.isType())
                     return isIdentity(key) || !key.apply(end).isNothing()
                             ? next.secondDirect().stream().filter(range -> !rel(key, range).isOne()).flatMap(Helper::walks)

@@ -525,6 +525,13 @@ public class RecTest extends AbstractObjTest {
             // a key reached by two walks keeps both, where the contracted product would count them, and a range of
             // several objects joins each; walks through one vertex are one rel, coupled below it (2026-12-04)
             "[a=>b,a=>d] * [b=>c,d=>c]                                  % [a=>{(b=>c),(d=>c)}]",
+            // ... and a sum of keys is a sum of arrows, (b+c)=>d = b=>d + c=>d, so a walk meets it through its term, and a
+            // sum in the middle on both sides keeps both walks: the bundle a=>{b,c}=>d (Marko, 2026-12-18)
+            "[a=>b] * [{b,c}=>d]                                        % [a=>(b=>d)]",
+            "[a=>{b,c}] * [{b,c}=>d]                                    % [a=>{(b=>d),(c=>d)}]",
+            "[a=>b] * [x=>c,{b,c}=>d]                                   % [a=>(b=>d)]",
+            // partial keys: only the terms that meet a key join, on either side (Marko, 2026-12-18)
+            "[a=>{b,c}] * [b=>d]                                        % [a=>(b=>d)]",
             "[a=>b] * [b=>{c,d}]                                        % [a=>(b=>{c,d})]",
             "[marko=>{vadas,josh}] * [vadas=>lop,josh=>{ripple,lop}]    % [marko=>{(vadas=>lop),(josh=>{ripple,lop})}]",
             // a code key acts by existence: it meets an end it answers, once however many objects it answers, and the
@@ -912,7 +919,7 @@ public class RecTest extends AbstractObjTest {
             "unit                 % [a=>1,b=>2,c=>3,1=>a]",
     })
     public void testTheRingIsJudgedOnWalks(final String law, final String walks) {
-        AlgebraTool.registerSample(REC_TYPE.tid(), this.sample(), null);
+        AlgebraTool.registerSample(REC_TYPE.tid(), this.sample(), rec(jnt(1), uri("a"), jnt(2), uri("c")));
         final Machine machine = Machine.current().push(f("~::rec_ring_walks_" + law + "::"));
         try {
             final List<Obj> held = AlgebraTool.analyzeType(REC_TYPE, List.of(Law.valueOf(law))).holds().<Obj>elements()
@@ -934,7 +941,7 @@ public class RecTest extends AbstractObjTest {
      */
     @Test
     public void testTheWalkJoinIsJudgedNotCommuting() {
-        AlgebraTool.registerSample(REC_TYPE.tid(), this.sample(), null);
+        AlgebraTool.registerSample(REC_TYPE.tid(), this.sample(), rec(jnt(1), uri("a"), jnt(2), uri("c")));
         final Machine machine = Machine.current().push(f("~::rec_ring_commute::"));
         try {
             final AlgebraTool.Report join = AlgebraTool.analyzeTypeInst(REC_TYPE, instB(MULT_INST_TID, lst()), List.of(Law.commutative));
@@ -2746,8 +2753,18 @@ public class RecTest extends AbstractObjTest {
      */
     @Override
     protected AlgebraTester algebra() {
-        return new AlgebraTester().register(REC_TYPE, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a")),
-                                            rec(jnt(1), uri("a"), jnt(2), uri("c")));
+        // a sum in a value, a sum in a key, and the arrows that meet one term of either and each other, so the ring's laws
+        // walk the join through sums and to its final form a=>b=>d (Marko, 2026-12-18: [a=>{b,c}]·[{b,c}=>d] answered [=>])
+        return new AlgebraTester()
+                .register(REC_TYPE, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a")),
+                          rec(jnt(1), uri("a"), jnt(2), uri("c")))
+                .register(REC_TYPE, ObjmtronSerializer.<Obj>parse("[a=>{b,c}]"), ObjmtronSerializer.<Obj>parse("[b=>d]"),
+                          ObjmtronSerializer.<Obj>parse("[a=>b]"))
+                // a sum in a key is a rendering the merge never builds: [{b,c}=>d] expands and factors back to
+                // [b=>d,c=>d], the same polynomial, which equality, structural, does not yet see
+                .register(REC_TYPE, ObjmtronSerializer.<Obj>parse("[{b,c}=>d]"), ObjmtronSerializer.<Obj>parse("[a=>{b,c}]"),
+                          "equality across factorings: a sum in a key and its factored keys compare unequal (Marko, 2026-12-18)",
+                          "\\?decq injective", "\\?decq orthogonal", "split\\(\\)\\.merge\\(\\)");
     }
 
     /**
