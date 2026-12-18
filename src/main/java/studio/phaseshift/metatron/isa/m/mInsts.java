@@ -1850,10 +1850,12 @@ public final class mInsts {
                 // distributes across all monomials multiplicatively"): a counted rel is that many of its arrows, their
                 // counts carried onto their tails, never copies of the sum, so {2}(a=>b)+(b=>c) is {{2}(a=>b),(b=>c)},
                 // as the stream {(a=>b),(a=>b)} adds (b=>c) once. The zero, an arrow with no object at either end, is
-                // no arrow, so it adds nothing, arrows that cancel leave nothing, and an empty bag on the left, a zero
-                // stated or computed, adds as noobj does: zero().plus(x) is x. Parked 2026-12-01 because a gathering
+                // no arrow, so it adds nothing, arrows that cancel leave nothing, and a zero the expression states on the
+                // left adds as noobj does: (a=>b).zero().plus(x) is x. A zero computed at run time is an empty stream,
+                // which no instruction is applied to, a gather's barrier included. Parked 2026-12-01 because a gathering
                 // dom split the fallback's grain vote for every plus, it returned when the lhs's own kind came to vote
-                // a mixed grain (Inst.resolve, 2026-12-18)
+                // a mixed grain (Inst.resolve, 2026-12-18) and when its form became its own contract's, a gather
+                // (InstBuilder's contract forms, Marko, 2026-12-18)
                 InstBuilder.build()
                         .tid(
                                 PLUS_INST_TID,
@@ -1863,6 +1865,9 @@ public final class mInsts {
                         .argLst(T(REL_TID.any()), "the relation to add")
                         .body((lhs, inst) -> Rel.Helper.sum(objs(Stream.concat(lhs.stream(), inst.arg(0).stream()))))
                         .law(Law.commutative, Law.pure)
+                        // A GATHER, NEVER A REDUCER (Marko, 2026-12-18): the sum takes the stream whole, so no lane runs a
+                        // part of it, and it is no fold the partials recombine through, as home would add the argument again
+                        .form(Inst.Form.gather)
                         .create(),
                 // the difference is the sum with the argument's additive inverse, x-y is x+(-y), its rels negated and
                 // added once to the lhs bag taken whole, as PLUS takes it
@@ -1877,6 +1882,7 @@ public final class mInsts {
                                 lhs.stream(),
                                 inst.arg(0).stream().map(Obj::asRel).map(Rel::neg)))))
                         .law(Law.pure)
+                        .form(Inst.Form.gather)
                         .create(),
                 InstBuilder.build()
                         .tid(MULT_INST_TID, "compose the lhs rel with the argument: (a=>b)·(b=>c) is a=>c")
@@ -2671,16 +2677,19 @@ public final class mInsts {
                         .dom(REC_TID.any(), "the lhs recs, a lone rec one of them")
                         .rng(REC_TID, "the deep merge of the recs")
                         .argLst(T(REC_TID.maybeMaybe()), "the rec to merge into the lhs")
-                        .body((lhs, inst) -> Rec.Helper.sum(Stream.concat(lhs.stream(), inst.arg(0).stream())))
+                        .body((lhs, inst) -> Rec.Helper.sum(lhs, inst.arg(0)))
                         .law(Law.monoidic, Law.commutative, Law.pure)
+                        // a gather, never a reducer, as rel's sum is
+                        .form(Inst.Form.gather)
                         .create(),
                 InstBuilder.build()
                         .tid(MINUS_INST_TID, "deep merge the inverted argument rec into the lhs recs")
                         .dom(REC_TID.any(), "the lhs recs, a lone rec one of them")
                         .rng(REC_TID, "the deep merge of the two opposing sign recs")
                         .argLst(REC_TYPE, "the rec whose matching entries are inverted and merged")
-                        .body((lhs, inst) -> Rec.Helper.sum(Stream.concat(lhs.stream(), inst.arg(0).stream().map(Obj::asRec).map(Rec::neg))))
+                        .body((lhs, inst) -> Rec.Helper.sum(lhs, objs(inst.arg(0).stream().<Obj>map(arg -> arg.asRec().neg()))))
                         .law(Law.pure)
+                        .form(Inst.Form.gather)
                         .create(),
                 InstBuilder.build()
                         .tid(NEG_INST_TID, "a negation function \\(f(x) \\mapsto -x\\): the additive inverse of the lhs rec, -1 on each value")

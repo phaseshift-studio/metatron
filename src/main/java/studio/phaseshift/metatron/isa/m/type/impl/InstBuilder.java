@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 
@@ -95,12 +96,29 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     private static final Map<fURI, Inst.Form> DECLARED_FORMS = new ConcurrentHashMap<>();
 
     /**
+     * THE FORM ONE CONTRACT DECLARES (Marko, 2026-12-18: "you can hardcode the form on the InstBuilder"): an operation
+     * may take another form on another carrier, as plus is a mapper on an int and a gather on a rec or a rel, which
+     * takes its stream whole. So a form a builder declares is kept for its contract too, keyed by the operation and its
+     * dom and rng types with their coefficients aside ({@link #contract}), as a rewrite reads it off a tid retyped to that
+     * contract whatever count the call states. It answers before the operation's form, except for an operation
+     * declared as a whole ({@link #declareForm}, the typers).
+     */
+    private static final Map<fURI, Inst.Form> CONTRACT_FORMS = new ConcurrentHashMap<>();
+
+    /**
+     * the operations whose form is declared as a whole ({@link #declareForm}): every contract of theirs answers it
+     */
+    private static final Set<fURI> WHOLE_FORMS = ConcurrentHashMap.newKeySet();
+
+    /**
      * FORGET EVERY DECLARED FORM — the build-time index of the forms an {@code ?decq} claim states. Part of
      * {@code BootLoader.resetCaches()}: a form is a property of the declaration in THIS JVM, not a fact to carry
      * across a reset (the declarations themselves live in the retained log / the store).
      */
     public static void reset() {
         DECLARED_FORMS.clear();
+        CONTRACT_FORMS.clear();
+        WHOLE_FORMS.clear();
     }
 
     private fURI dom;
@@ -286,8 +304,10 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
      */
     public static void declareForm(final Inst.Form form, final fURI... opTids) {
         for (final fURI opTid : opTids)
-            if (null != opTid && null != opTid.basePath())
+            if (null != opTid && null != opTid.basePath()) {
                 DECLARED_FORMS.put(opTid.basePath(), form);
+                WHOLE_FORMS.add(opTid.basePath());
+            }
     }
 
     /**
@@ -295,7 +315,20 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
      * {@link Inst.Form#of} makes before it falls back to the structural derivations.
      */
     public static Inst.Form declaredForm(final fURI instTid) {
-        return null == instTid ? null : DECLARED_FORMS.get(instTid.basePath());
+        if (null == instTid)
+            return null;
+        final Inst.Form contract = instTid.hasDom() && !WHOLE_FORMS.contains(instTid.basePath())
+                ? CONTRACT_FORMS.get(contract(instTid)) : null;
+        return null != contract ? contract : DECLARED_FORMS.get(instTid.basePath());
+    }
+
+    /**
+     * the address a contract's form is kept at ({@link #CONTRACT_FORMS}): the operation and its dom and rng types,
+     * their coefficients aside, so a call that states its own count still finds the contract it is bound to
+     */
+    private static fURI contract(final fURI tid) {
+        final fURI op = tid.hasDom() ? tid.basePath().dom(tid.dom().one()) : tid.basePath();
+        return tid.hasRng() ? op.rng(tid.rng().one()) : op;
     }
 
     /**
@@ -338,9 +371,10 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         if (!claim.isEmpty())
             PendingWrites.write(PendingWrites.decq(Inst.Helper.operationTid(inst.tid())), claim);
         // a FORM is a declaration too, but one made per OPERATION: every specialization of the op is the same typer
-        if (null != this.form)
+        if (null != this.form) {
             DECLARED_FORMS.put(keyed.basePath(), this.form);
-        else
+            CONTRACT_FORMS.put(contract(keyed), this.form);
+        } else
             DECLARED_FORMS.put(keyed.basePath(), Inst.Form.of(inst));
         if (this.blocking)
             Inst.Helper.BLOCKING_INST.add(this.tid.basePath());

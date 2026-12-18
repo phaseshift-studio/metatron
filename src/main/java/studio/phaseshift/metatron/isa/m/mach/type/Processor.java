@@ -570,8 +570,9 @@ public interface Processor extends Component {
                     // THE GATHER-ARGS RULE (Marko, 2026-12-01, returned with rel's bag carrier 2026-12-18). A GATHER READS
                     // ITS ARGUMENTS ONCE: a barrier takes its lhs whole, so an argument computes against one copy of it,
                     // never weighted by a lone obj's count. rel's bag sum adds *x once to {2}(a=>b), as it adds it once to
-                    // the stream {(a=>b),(c=>d)}; the body still reads the count
-                    final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() ? clhs1.c(cInt.ONE()) : clhs1;
+                    // the stream {(a=>b),(c=>d)}; the body still reads the count. A bag keeps its members' counts: c(one)
+                    // on it would reset each of them, and count() over {2}1 and 2 would read {1,2}
+                    final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() && !clhs1.isObjs() ? clhs1.c(cInt.ONE()) : clhs1;
                     // the arguments read whole: a stream the processor asks a from() for is its own read's
                     // (Space.Helper.streamed), never its argument's
                     cinst = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> Space.Helper.whole(() -> applyArgs(argLhs, cin1)));

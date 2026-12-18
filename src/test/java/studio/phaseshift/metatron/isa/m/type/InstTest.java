@@ -1101,4 +1101,35 @@ public class InstTest extends AbstractObjTest {
         else
             assertEquals(f(dom.trim()), resolved.asInst().tid().dom(), () -> "the dom is the lhs's type at the grain: " + resolved);
     }
+
+    /**
+     * A MIX IS THE LHS'S OWN KIND'S VOTE (2026-12-18): one operation takes an int one obj at a time and a stream of recs
+     * whole, as plus does, so the fallback votes the grain of the overloads that admit the lhs, and an lhs none admits
+     * states none. Each row: the operation % the lhs % the type and grain the fallback states (none when blank).
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "kind_vote_int  % 5       % /m/int",
+            "kind_vote_rec  % [a=>1]  % /m/rec{*}",
+            "kind_vote_str  % 'y'     % ",
+    }, delimiter = '%')
+    public void testAMixedVoteIsTheLhsKinds(final String name, final String lhs, final String dom) {
+        for (final Inst overload : List.of(
+                InstBuilder.build().tid(f("/m/inst/" + name), "an int, one obj at a time")
+                        .dom(Tokens.INT_TID, "an int").rng(Tokens.INT_TID.any(), "the lhs")
+                        .argLst(T(Tokens.INT_TID), "an int").body((obj, inst) -> obj).create(),
+                InstBuilder.build().tid(f("/m/inst/" + name), "a stream of recs, whole")
+                        .dom(Tokens.REC_TID.maybeSome(), "the recs").rng(Tokens.REC_TID, "the lhs")
+                        .argLst(T(Tokens.INT_TID), "an int").body((obj, inst) -> obj).create()))
+            Machine.write(overload.tid(), overload);
+        final Obj resolved = ObjmtronSerializer.<Obj>parse(name + "('x')").asInst().resolve(ObjmtronSerializer.<Obj>parse(lhs.trim()));
+        assertTrue(resolved.isInst(), () -> "the fallback binds the call, got " + resolved);
+        if (null == dom)
+            assertFalse(resolved.asInst().hasDom(), () -> "no kind admits it, no dom: " + resolved);
+        else {
+            final fURI stated = resolved.asInst().tid().dom();
+            assertEquals(f(dom.trim()).one(), stated.one(), () -> "the dom is the lhs's type: " + resolved);
+            assertEquals(f(dom.trim()).c(), stated.c(), () -> "at its own kind's grain: " + resolved);
+        }
+    }
 }

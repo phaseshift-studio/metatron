@@ -243,6 +243,15 @@ public final class AlgebraTester {
     }
 
     /**
+     * three samples, and a named gap the templates its {@code waiting} regexes find wait on, as {@link #register(Type, Obj,
+     * Obj, String, String...)} names one for two
+     */
+    public AlgebraTester register(final Type type, final Obj a, final Obj b, final Obj c, final String gap, final String... waiting) {
+        this.registrations.add(new Registration(type, a, b, c, gap, Arrays.stream(waiting).map(Pattern::compile).toList(), null));
+        return this;
+    }
+
+    /**
      * REGISTER A TYPE WHOSE DECLARATION RUNS AHEAD of what it can do: the GAP names what it waits on, and the checks
      * that wait with it are the {@code waiting} regexes, found in a template's lhs, or in {@code ?decq <law>} for each
      * claim its declared theories entail ({@code \?decq} alone holds every claim back, {@code \?decq monoidic} that one

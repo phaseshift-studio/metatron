@@ -853,8 +853,8 @@ vertex is the uri product of the current vertices, with the lhs coordinate first
 one coordinate. Two edges give the two walks around their square in the box product. The points on
 the two walks multiply. The identity is `id()=>id()`, and the zero absorbs on either side.
 
-Shuffle distributes over sums written as streams and over stream ends. Use a stream to add two
-shuffle results: rel `plus` currently adds its argument once per lhs member.
+Shuffle distributes over sums written as streams and over stream ends. Rel `plus` takes its lhs
+stream whole and adds its argument once, so two shuffle results add with `plus` or as one stream.
 
 ```mtron_pre
 (p=>q).shuffle((x=>y))                [-- the two paths around the square --]

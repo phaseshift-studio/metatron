@@ -428,8 +428,9 @@ public final class mTypes {
         // slot holds, so it is stated as the operation that answers it, zero(): a parametric identity, as code states
         // its zero as end(). PLUS takes the lhs bag whole (Marko, 2026-12-01; parked until the lhs's own kind came to
         // vote a mixed grain, 2026-12-18), so (x+y)+z is {x,y,z}, a counted rel is its own monomial and weights no
-        // argument, {2}(a=>b) + (b=>c) is {{2}(a=>b),(b=>c)}, and an empty bag on the left, a zero stated or computed
-        // (*x.zero().plus(y)), is the argument
+        // argument, {2}(a=>b) + (b=>c) is {{2}(a=>b),(b=>c)}, and a zero the expression states on the left is the
+        // argument. A zero computed at run time (*x.zero().plus(y)) is an empty stream, which no instruction is
+        // applied to, a gather's barrier included (rel's algebra registration waits on it)
         declare(REL_TYPE, relAlgebra());
         // rec: a RING (Marko, 2026-11-24). PLUS is the deep merge, a COMMUTATIVE monoid with the empty rec as its
         // identity (merge is keyed, so the order of the operands does not change the result), taking the lhs stream of
@@ -610,20 +611,20 @@ public final class mTypes {
                         COMMUTATIVE_MONOID_THEORY_TID, null),
                 uri(ACTION_FORM), rec(mutableMap(
                                 uri(ACTION), auto_from_(SELECT_INST_TID.dom(REL_TID.any()).rng(REL_TID.any()).args(LST_TID)).tryToInst(),
-                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.maybe()).rng(REL_TID.maybeSome())).tryToInst(),
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.any()).rng(REL_TID.maybeSome())).tryToInst(),
                                 uri("scalar_add"), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                 uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ONE), lst(instB(ID_INST_TID.s(cInt.MAYBESOME()), lst()))), ACTION_THEORY_TID, null),
                 uri(MONOID_ACTION_FORM_B), rec(mutableMap(
                                 uri(ACTION), auto_from_(DERIV_INST_TID.dom(REL_TID.any()).rng(REL_TID.any())
                                         .args(REL_PREFIX_STEPS_TID)).tryToInst(),
-                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.maybe()).rng(REL_TID.maybeSome())).tryToInst(),
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.any()).rng(REL_TID.maybeSome())).tryToInst(),
                                 uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ONE), id_().tryToInst(), uri(MONOID), uri(MUL_MONOID_FORM)),
                         MONOID_ACTION_THEORY_TID, null),
                 // rel's sum is a group (add_group), so the shuffle over it is a ring, as uri's is
                 uri(SHUFFLE_RING_FORM), rec(mutableMap(
-                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.maybe()).rng(REL_TID.maybeSome())).tryToInst(),
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.any()).rng(REL_TID.maybeSome())).tryToInst(),
                                 uri(MUL), auto_from_(SHUFFLE_INST_TID.dom(REL_TID.maybeSome()).rng(REL_TID.maybeSome())).tryToInst(),
                                 uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ONE), rel0().one()),

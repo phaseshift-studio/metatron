@@ -1035,6 +1035,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{[a=>1],[b=>2],[c=>3]}.is(true).move(<//1>).count()  % 3",
             "{[a=>1],[b=>2],[c=>3]}.neg().move(<//1>).count()     % 3",
             "{[a=>1],[b=>2],[c=>3]}.neg().move(<//1>)             % {[a=>{-1}1],[b=>{-1}2],[c=>{-1}3]}",
+            // ... and a sum is one rec wherever it moves, its stream summed whole before it ships (Marko, 2026-12-18)
+            "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>).count() % 1",
+            "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>)      % [a=>1,b=>2,c=>3,z=>9]",
             "{[a=>1],[b=>2],[c=>3]}.is(false).move(<//1>).sum()   % [=>]",
     })
     void test_T_a_moves_tail_ships_typed(final String code, final String expected) {

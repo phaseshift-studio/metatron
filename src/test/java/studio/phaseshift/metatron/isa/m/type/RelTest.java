@@ -76,8 +76,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 //
 // THE SUM TAKES THE BAG WHOLE (mTypes, Marko 2026-12-01, returned 2026-12-18): plus adds its argument once to the lhs
 // bag of rels, each rel's coefficient its own monomial's, so a pointed rel weights no argument ({-1}(a=>1).plus(*a) is
-// noobj), (x+y)+z is {x,y,z}, and a zero computed at run time (*x.zero()), an empty bag, is the argument. Nothing can be
-// asked of a zero's one or of a missed composition's (testRelZeroSink), the templates the rel registration waits on.
+// noobj) and (x+y)+z is {x,y,z}. A zero computed at run time (*x.zero()) is an empty stream, which no instruction is
+// applied to, and nothing can be asked of a zero's one or of a missed composition's (testRelZeroSink): the templates the
+// rel registration waits on, with the per-copy point rule a sum's coefficient no longer keeps.
 public class RelTest extends AbstractObjTest {
 
 ///////////////////////////////////////////////////////////////////////////
@@ -319,7 +320,7 @@ public class RelTest extends AbstractObjTest {
 
     /**
      * The argument of a sum is added once, whatever the lhs carries: a computed argument (*x, a read) is not weighted
-     * by the lhs stream's size or by its point, and a zero on the left, stated or computed, is the argument.
+     * by the lhs stream's size or by its point, and a zero the expression states on the left is the argument.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -425,7 +426,7 @@ public class RelTest extends AbstractObjTest {
             "(a=>1).plus((a=>2))                                           % (a=>{1,2})",
             "(a=>b).plus((a=>b))                                           % {2}(a=>b)",
             // the sum of two copies is one pointed rel, and a pointed lhs adds the argument per copy (the pointed-lhs gap)
-            "(a=>b).plus((a=>b)).plus((a=>c))                              % {2}(a=>{b,c})",
+            "(a=>b).plus((a=>b)).plus((a=>c))                              % (a=>{{2}b,c})",
             "(a=>(b=>c)).plus((a=>(b=>d)))                                 % (a=>(b=>{c,d}))",
             "(a=>(b=>c)).plus((a=>(e=>d)))                                 % (a=>{b=>c,e=>d})",
             "(a=>(b=>(c=>x))).plus((a=>(b=>(c=>y))))                       % (a=>(b=>(c=>{x,y})))",
@@ -2033,14 +2034,19 @@ public class RelTest extends AbstractObjTest {
     }
 
     /**
-     * rel's declared algebra, over two of its arrows. Its sum takes the lhs bag whole (mTypes, 2026-12-18), so a zero or
-     * a negation on the left of a sum is judged; the templates that ask the one of a zero or of a product wait: the
-     * templates' zero is computed from a read, *a.zero(), an empty stream at run time, which has no one
+     * rel's declared algebra, over two of its arrows. Its sum takes the lhs bag whole (mTypes, 2026-12-18), so a negation
+     * on the left of a sum is judged. The templates' zero is computed from a read, *a.zero(), an empty stream at run time:
+     * no instruction is applied to it, a gather's barrier included, and it has no one, so the templates that meet it on
+     * the left of a sum, or ask the one of a zero or of a product, wait. So does the per-copy point rule,
+     * *a.id{3}().plus(*a) = *a.plus{3}(*a), which a sum whose coefficient is its monomial's no longer keeps ({3}a + a is
+     * 4a), until polynomial coefficients settle (Marko, 2026-12-18)
      */
     @Override
     protected AlgebraTester algebra() {
         return new AlgebraTester().register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
-                                            "a zero computed at run time is an empty stream, which has no one",
-                                            "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)");
+                                            "a zero computed at run time is an empty stream no instruction is applied to, and a sum's "
+                                                    + "coefficient is its monomial's while polynomial coefficients settle",
+                                            "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
+                                            "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.id\\{3\\}\\(\\)\\.plus\\(\\*a\\)");
     }
 }

@@ -1735,6 +1735,8 @@ public class RecTest extends AbstractObjTest {
             "{2}[a=>b].plus([b=>c]).plus([c=>d])                % [a=>{2}b,b=>c,c=>d]",
             "{[a=>b],[a=>b]}.plus([b=>c])                       % [a=>{2}b,b=>c]",
             "{[a=>1],[b=>2]}.plus([c=>3])                       % [a=>1,b=>2,c=>3]",
+            // the stream is summed whole, so a member that is no rec fails the sum
+            "{[a=>1],5}.plus([b=>2])                            % <ERROR>",
             "{3}[a=>1].minus([a=>1])                            % [a=>{2}1]",
             "[a=>{2}1] + [a=>1]                                 % [a=>{3}1]",
             "[a=>1] + [a=>{2}1]                                 % [a=>{3}1]",
@@ -2778,6 +2780,10 @@ public class RecTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    private static final String POINT_GAP = "a sum's coefficient is its monomials' while polynomial coefficients settle";
+
+    private static final String POINT_RULE = "\\*a\\.id\\{3\\}\\(\\)\\.plus\\(\\*a\\)";
+
     /**
      * rec's declared algebra, over two of its recs: one of the sample's ends is its own key (1=>a meets a=>1), so its
      * products with itself hold walks, and the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]
@@ -2785,15 +2791,18 @@ public class RecTest extends AbstractObjTest {
     @Override
     protected AlgebraTester algebra() {
         // a sum in a value, a sum in a key, and the arrows that meet one term of either and each other, so the ring's laws
-        // walk the join through sums and to its final form a=>b=>d (Marko, 2026-12-18: [a=>{b,c}]·[{b,c}=>d] answered [=>])
+        // walk the join through sums and to its final form a=>b=>d (Marko, 2026-12-18: [a=>{b,c}]·[{b,c}=>d] answered [=>]).
+        // Each waits on the per-copy point rule, *a.id{3}().plus(*a) = *a.plus{3}(*a), which a sum whose coefficient is
+        // its monomials' no longer keeps ({3}a + a is 4a), until polynomial coefficients settle (Marko, 2026-12-18)
         return new AlgebraTester()
                 .register(REC_TYPE, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a")),
-                          rec(jnt(1), uri("a"), jnt(2), uri("c")))
+                          rec(jnt(1), uri("a"), jnt(2), uri("c")), POINT_GAP, POINT_RULE)
                 .register(REC_TYPE, ObjmtronSerializer.<Obj>parse("[a=>{b,c}]"), ObjmtronSerializer.<Obj>parse("[b=>d]"),
-                          ObjmtronSerializer.<Obj>parse("[a=>b]"))
+                          ObjmtronSerializer.<Obj>parse("[a=>b]"), POINT_GAP, POINT_RULE)
                 // a sum in a key is a rendering the merge never builds: [{b,c}=>d] expands and factors back to
                 // [b=>d,c=>d], the same polynomial, equal as the middle true reads it (Poly.Helper.normalForm)
-                .register(REC_TYPE, ObjmtronSerializer.<Obj>parse("[{b,c}=>d]"), ObjmtronSerializer.<Obj>parse("[a=>{b,c}]"));
+                .register(REC_TYPE, ObjmtronSerializer.<Obj>parse("[{b,c}=>d]"), ObjmtronSerializer.<Obj>parse("[a=>{b,c}]"),
+                          POINT_GAP, POINT_RULE);
     }
 
     /**

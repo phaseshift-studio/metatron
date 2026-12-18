@@ -460,19 +460,20 @@ public interface Inst extends Call {
         // A MIX IS THE LHS'S OWN KIND'S VOTE (2026-12-18): plus takes one int and a whole bag of rels or recs, so its
         // grains mix, and with no grain stated a plus whose argument computes reached the executor unbound for every
         // lhs, an int's and a lst's too (the bag carrier, parked 2026-12-01). The definitions that admit the lhs vote
-        // then, by the same rules, and an lhs every definition admits, a type the compiler could not see (#), takes one
-        // obj at a time, as an unstated dom reads. An operation whose grains agree is voted as it always was, by all its
-        // definitions: an own-kind vote there stopped >-.sum() reducing (2026-12-01)
+        // then, by the same rules, so a mix within one kind still states none, and a type the compiler could not see
+        // (#) takes one obj at a time, as an unstated dom reads. An operation whose grains agree is voted as it always
+        // was, by all its definitions: an own-kind vote there stopped >-.sum() reducing (2026-12-01)
         final cInt count = lhs.tid().c();
         final cInt agreed = Helper.grain(uniqueDomains);
+        final fURI lhsId = Obj.Helper.specificTypeId(lhs);
         final cInt grain;
-        if (null != agreed || resolved2.isObjInst()) grain = agreed;
+        if (null != agreed) grain = agreed;
+        else if (lhsId.isGeneric() || ALL.basePath().equals(lhsId.basePath())) grain = cInt.ONE();
         else {
-            final List<Obj> definitions = resolved2.stream().filter(Obj::isObjInst).toList();
-            final List<cInt> own = definitions.stream()
-                    .filter(definition -> Helper.admitsIgnoringCoefficient(definition.asInst(), lhs))
-                    .map(definition -> definition.tid().dom().c()).toList();
-            grain = own.size() == definitions.size() ? cInt.ONE() : Helper.grain(own.stream().distinct().toList());
+            final List<cInt> own = resolved2.stream()
+                    .filter(definition -> definition.isObjInst() && Helper.admitsIgnoringCoefficient(definition.asInst(), lhs))
+                    .map(definition -> definition.tid().dom().c()).distinct().toList();
+            grain = own.isEmpty() ? null : Helper.grain(own);
         }
         // AN UNSEEN LHS NEVER RE-TYPES A DECLARED DOMAIN (2026-12-15): # is a type the compiler could not see, and
         // stated as the dom it re-typed one definition's named domain to any obj, so a bundle met at run time took the
@@ -984,7 +985,8 @@ public interface Inst extends Call {
          * THE GRAIN A RESOLUTION'S DEFINITIONS VOTE ({@link Inst#resolve}): their one domain coefficient, {1} when each
          * takes one obj at a time, and for gathers the intersection of their domains: their upper bounds are open, so
          * the greatest lower bound among them starts the common range, and counts outside it keep their unstated domain
-         * for runtime resolution, typed converse arrows included. Null for a mix of the two.
+         * for runtime resolution, typed converse arrows included. Null for a mix, and for several exact grains other
+         * than one; no domain at all votes {1}.
          */
         public static cInt grain(final List<cInt> domains) {
             if (domains.size() == 1) return domains.getFirst();
