@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.processor;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
@@ -239,7 +240,9 @@ public class BasicSwarmComputer extends AbstractComputer {
                 m.countPropagation();
                 LOG.trace("   {{g}}=>{{/g}} processing monad %s [%s]", m, m.inst().isInitial() ? "initial" : "midway");
                 final StatefulMonad x = split(this, m);
-                x.apply().stream().forEach(y -> {
+                // A READ THE PROCESSOR TAKES AS IT COMES (Space.Helper#streamed): a from() it runs hands a stream on as
+                // a stream, so what follows reads only what it takes
+                (mInstSet.FROM_INST_TID.equals(x.inst().tid().basePath()) ? Space.Helper.streamed(x::apply) : x.apply()).stream().forEach(y -> {
                     final StatefulMonad n = y.as();
                     LOG.trace(" {{g}}===>{{/g}} post-processing monad %s", n);
                     if (n.obj().isFail())

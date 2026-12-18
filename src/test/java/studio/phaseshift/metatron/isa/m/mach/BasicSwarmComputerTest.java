@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -35,6 +36,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
@@ -46,9 +48,11 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPUTER_TY
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SWARM_COMPUTER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_THREAD_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_THREAD_TYPE;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.LazyObjs.lazyObjs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.noobjRec;
@@ -354,6 +358,36 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
         assertEquals(objs(jnt(1), jnt(2)), BasicSwarmComputer.of(MCode.of(List.of(stream, take.insts().getFirst()))).apply(noobj()));
         assertTrue(read.get() <= 4, "the barrier's take(2) read " + read.get() + " of a hundred");
         assertEquals(1, closed.get(), "and closed the stream");
+    }
+
+    /**
+     * A READ THE PROCESSOR TAKES AS IT COMES (2026-12-18): a stream a space holds is handed on by *x as a stream, so
+     * *x.take(2) reads about two of a hundred and closes it. A read outside the processor, the one-step *x, answers the
+     * stream whole, as its caller may count it or walk it twice. Each read opens a stream of its own, as a file or a
+     * cursor does, so the run's is the last opened, and every one opened, the compile's too, is closed.
+     */
+    @Test
+    public void testAStreamReadIsTakenAsItComes() {
+        final memSpace space = memSpace.of(f("/streamed/#"), f("/streamed"));
+        Machine.current().memory().addSpace(space);
+        try {
+            final List<AtomicInteger[]> opened = new CopyOnWriteArrayList<>();
+            space.directWriter().apply(f("/streamed/x"), auto_(MInst.instC(M_ISA_INST_TID.rng(ALL_STAR), lst(), (lhs, inst) -> {
+                final AtomicInteger[] counts = {new AtomicInteger(), new AtomicInteger()};
+                opened.add(counts);
+                return hundred(counts[0], counts[1]);
+            })).tryToInst());
+            assertEquals(objs(jnt(1), jnt(2)), ObjmtronSerializer.parse("*</streamed/x>.take(2)").apply());
+            // the compile types the read by reading it (SpecificitySelector's fast from() resolution), and closes what it read
+            opened.forEach(counts -> assertEquals(1, counts[1].get(), "every stream opened is closed"));
+            final AtomicInteger[] run = opened.getLast();
+            assertTrue(run[0].get() <= 4, "the read's take(2) read " + run[0].get() + " of a hundred");
+            assertEquals(1, run[1].get(), "and closed the stream");
+            assertEquals(100L, ObjmtronSerializer.parse("*</streamed/x>").apply().stream().count());
+            assertEquals(1, opened.getLast()[1].get(), "a read answered whole spends its stream, and closes it");
+        } finally {
+            Machine.current().memory().removeSpace(space.vid());
+        }
     }
 
     @Test

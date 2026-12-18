@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.util.Tuple;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 
 import java.util.*;
 
@@ -122,7 +123,12 @@ public class SpecificitySelector extends Component.Base implements Selector {
                     }
                     if (!fromOrAtObj.isNothing() && !fromOrAtObj.isCall()) {
                         userInst.logger().debug("fast from/at() resolution: %s", fromOrAt.get());
-                        return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(Inst.Helper.operationTid(userInst.tid())).asInst()).args(lst(address)).rng(T(fromOrAtObj.typeId().maybeSome())));
+                        final fURI typeId = fromOrAtObj.typeId();
+                        // A STREAM READ TO BE TYPED IS CLOSED ONCE TYPED (2026-12-18): the compile reads its type alone,
+                        // and the run opens a stream of its own, so the source this one holds (a cursor) is let go now
+                        if (fromOrAtObj instanceof final LazyObjs stream)
+                            stream.close();
+                        return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(Inst.Helper.operationTid(userInst.tid())).asInst()).args(lst(address)).rng(T(typeId.maybeSome())));
                     }
                 }
                 return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(Inst.Helper.operationTid(userInst.tid())).asInst()).args(lst(address)).rng(T(ALL.maybeSome())));

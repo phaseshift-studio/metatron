@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.MBool;
 import studio.phaseshift.metatron.isa.m.type.impl.MBytes;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
@@ -302,10 +303,37 @@ public interface Space extends Addressable, Rec, Closeable {
         /**
          * A DEREFERENCED VALUE IS A VALUE, NOT A PLACE: what {@code *} answers of a read (Marko, 2026-12-05: "* (from)
          * deletes the vid from the obj provided by the space"), each answer a copy without its stamp, one answer or many
-         * alike. What is not {@link #detachable} is answered as itself.
+         * alike. What is not {@link #detachable} is answered as itself. A stream the processor takes as it comes
+         * ({@link #streamed}) is detached member by member, as each is taken, and anything else is read whole.
          */
         public static Obj detach(final Obj read) {
-            return objs(read.stream().map(one -> detachable(one) ? one.clone().selfVID(null) : one).toList());
+            if (STREAMED.get() && read instanceof final LazyObjs stream)
+                return stream.map(Helper::detached);
+            return objs(read.stream().map(Helper::detached).toList());
+        }
+
+        private static Obj detached(final Obj one) {
+            return detachable(one) ? one.clone().selfVID(null) : one;
+        }
+
+        /**
+         * whether a read is one the processor takes as it comes: see {@link #streamed}
+         */
+        private static final ThreadLocal<Boolean> STREAMED = ThreadLocal.withInitial(() -> false);
+
+        /**
+         * A READ THE PROCESSOR TAKES AS IT COMES (2026-12-18): a stream its from() reads is handed on as a stream
+         * ({@link #detach}), so what follows reads only what it takes (take(n) reads n). Any other read, Java's, a
+         * template's, an argument's, is read whole, as its caller may count it or walk it more than once.
+         */
+        public static Obj streamed(final Supplier<Obj> read) {
+            final boolean outer = STREAMED.get();
+            STREAMED.set(true);
+            try {
+                return read.get();
+            } finally {
+                STREAMED.set(outer);
+            }
         }
 
         /**

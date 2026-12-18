@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.TriFunction;
@@ -301,6 +302,9 @@ public interface QProc extends Rec {
         }
 
         public static Obj processPostRead(final Lst qs, final fURI id, final Obj obj) {
+            // a q-less read is post-read by no q-proc, so a stream passes on as it came, unread
+            if (obj instanceof LazyObjs && (!id.hasQ() || qs.isEmpty()))
+                return obj;
             return obj.isObjs() ? objs(obj.stream().map(current -> processPostReadIndividual(qs, id, current).orElse(current))) : processPostReadIndividual(qs, id, obj).orElse(obj);
         }
 

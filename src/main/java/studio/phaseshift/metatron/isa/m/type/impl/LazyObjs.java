@@ -161,6 +161,14 @@ public final class LazyObjs implements Objs, AutoCloseable {
     }
 
     /**
+     * each member mapped as it is taken: a view of the stream, read on from where it was taken, as a recount or a
+     * resolve is
+     */
+    public LazyObjs map(final UnaryOperator<Obj> function) {
+        return this.view(this.members.map(function));
+    }
+
+    /**
      * STOP READING (2026-12-18): the source is closed and what was not read is dropped, so the stream answers nothing
      * more. Every view of the stream is closed with it.
      */
