@@ -108,8 +108,8 @@ indexes its path, and so does a write to a uri with a scheme or a host (`mydb:pe
 ### path bindings
 
 A **path binding** names an arm of a uri read. The key matched by the shared wildcard heads a relation.
-Its range is a rec of the labelled walks below that key. Both arms here end in `name`. The Taos
-resident contributes `sandy=>[A=>town=>name=>'Taos',B=>name=>'Sandy']`.
+Its range is a rec of the labelled walks below that key, each step a rec of one key. Both arms here end in `name`.
+The Taos resident contributes `sandy=>[A=>[town=>[name=>'Taos']],B=>[name=>'Sandy']]`.
 
 ```mtron_pre
 people -> [marko=>[name=>'Marko',town=>[name=>'Santa Fe']],sandy=>[name=>'Sandy',town=>[name=>'Taos']]]
@@ -117,8 +117,8 @@ people -> [marko=>[name=>'Marko',town=>[name=>'Santa Fe']],sandy=>[name=>'Sandy'
 ```
 
 Tags on the same arm nest in walk order. In the next read, Mesa contributes
-`mesa=>[S=>[T=>temp=>18]]`. Ending the uri in `/` binds the full listed relation at that endpoint,
-so the key `mesa/temp` comes along with its value.
+`mesa=>[S=>[T=>[temp=>18]]]`. Ending the uri in `/` binds the listed entry at that endpoint, a rec of one key,
+so the key `mesa/temp` comes along with its value: `[T=>[mesa/temp=>18]]`.
 
 ```mtron_pre
 stations -> [mesa=>[temp=>18],taos=>[temp=>23]]

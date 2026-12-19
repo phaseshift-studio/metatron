@@ -311,7 +311,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             "*/data/weather/+/temp                   % {{2}18,23,32} % " + STATION_ROWS,
             "*</data/weather/+/temp:T>                % {mesa_ridge=>[T=>temp=>18],taos=>[T=>temp=>23],santa_fe=>[T=>temp=>18],nvidia_blackwell=>[T=>temp=>32]} % " + STATION_ROWS,
             "*</data/weather/+/{name:N,temp:T}> % {mesa_ridge=>[N=>name=>'Mesa Ridge',T=>temp=>18],taos=>[N=>name=>'Taos',T=>temp=>23],santa_fe=>[N=>name=>'Santa Fe',T=>temp=>18],nvidia_blackwell=>[N=>name=>'NvidiaBlackwell',T=>temp=>32]} % " + STATION_ROWS,
-            "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}> % {A=>data=>weather=>mesa_ridge=>temp=>18,B=>data=>weather=>taos=>wind_kph=>4.5} % " + STATION_ROWS,
+            "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}> % {A=>[data=>[weather=>[mesa_ridge=>[temp=>18]]]],B=>[data=>[weather=>[taos=>[wind_kph=>4.5]]]]} % " + STATION_ROWS,
             "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}>.count() % 2 % " + STATION_ROWS,
             "*</data/weather/+/{name:N,temp:T}>.count() % 4 % " + STATION_ROWS,
             "*</data/weather/+:S/temp>.count()        % 4 % " + STATION_ROWS,
@@ -547,7 +547,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     @CsvSource(delimiter = '%', value = {
             "*/data/new/left_matrix * */data/new/right_matrix % {2}(sum=>single_owner)"
                     + " % //0/data/new/left = {sum=>owner_history,sum=>peer_history} | //1/data/new/right = {owner_history=>single_owner,peer_history=>single_owner} | //1/data/new/left = noobj | //0/data/new/right = noobj"
-                    + " % [</data/new/#>=>[[/data/new/left=>{sum=>owner_history,sum=>peer_history}],[/data/new/right=>{owner_history=>single_owner,peer_history=>single_owner}]]]"
+                    + " % [</data/new/#>=>[[/data/new/left=>{(sum=>owner_history),(sum=>peer_history)}],[/data/new/right=>{(owner_history=>single_owner),(peer_history=>single_owner)}]]]"
     })
     void test_J_sparse_matrix_multiplication_and_walk_counts(final String query, final String expected, final String placement, final String layout) {
         checkPlacement(LOG, placement);
