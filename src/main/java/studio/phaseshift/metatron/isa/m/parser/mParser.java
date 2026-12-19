@@ -1553,12 +1553,12 @@ public class mParser {
             String domrng = "";
             final fURI dom = pick(t, 2);
             final fURI rng = pick(t, 0);
-            // THE DEFAULT TYPING IS #{*}<=#{?} (Marko, 2026-12-19: "default = ALL.maybeSome() <= ALL.maybe()"), the
-            // typing of a side left unstated, so a side stated as its default is the unstated one: ?#{*}<=D and ?<=D are
-            // one instruction, and ?#{*}<=#{?}(…) is the untyped one, as the writer spells them
-            if (null != dom && !dom.equals(ALL.maybe())) domrng = "dom=" + dom;
-            if (null != rng && !rng.equals(ALL.maybeSome())) {
-                if (!domrng.isEmpty()) domrng = domrng + "&";
+            // A STATED SIDE STAYS STATED, ITS DEFAULT INCLUDED: the default typing is #{*}<=#{?} (Marko, 2026-12-19), but
+            // the fURI reads an unstated side as # (AbstractfURI.dom()/rng()), so a dropped #{?} dom took no lhs and
+            // |inst?#{?}<=#{?}(…), the space modules' head, answered noobj
+            if (null != dom) domrng = "dom=" + dom;
+            if (null != rng) {
+                if (null != dom) domrng = domrng + "&";
                 domrng = domrng + "rng=" + rng;
             }
             return domrng;

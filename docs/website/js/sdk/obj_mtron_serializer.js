@@ -424,9 +424,8 @@ function writeCode(obj, form) {
 function defaultRng(tid) { return !tid.hasRng() || tid.rng().equals(fURI.ALL.maybeSome()); }
 function defaultDom(tid) { return !tid.hasDom() || tid.dom().equals(fURI.ALL.maybe()); }
 
-/* the head: the typing pair written around its defaults, #{*}<=#{?}, which the reader takes for the unstated sides
-   (Java's generateInstHead, Marko 2026-12-19) */
-function generateInstHead(inst, form) {
+/* the head; an instruction a type declares writes the dom it carries, default or not (generateInstHead's declaration) */
+function generateInstHead(inst, form, declaration) {
     form = form || FULL_FORM;
     let s = '';
     const tid = inst.tid;
@@ -438,7 +437,7 @@ function generateInstHead(inst, form) {
     if (!form.query) return s;
     let params = '';
     const rng = defaultRng(tid) ? '' : (tid.rng().isZero() ? '{0}' : (form.short ? tid.rng().name() : tid.rng().toString()));
-    const dom = defaultDom(tid) ? ''
+    const dom = defaultDom(tid) && !(declaration && tid.hasDom()) ? ''
         : (tid.dom().isZero() ? '{0}' : (form.short ? tid.dom().name() : tid.dom().toString()));
     if (rng !== '' || dom !== '') params += rng + '<=' + dom;
     for (const [k, v] of tid.qMap()) {
@@ -484,7 +483,7 @@ function instArguments(inst, form) {
    none and <j> for a lambda */
 function writeTypeInstruction(inst, form) {
     const body = inst.f() == null ? '?' : inst.isLambda() ? '<j>' : renderInstArg(inst.f(), form);
-    return generateInstHead(inst, form) + instArguments(inst, form) + '{' + body + '}' + handleVID(inst, form);
+    return generateInstHead(inst, form, true) + instArguments(inst, form) + '{' + body + '}' + handleVID(inst, form);
 }
 
 function writeInst(inst, form) {

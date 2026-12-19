@@ -615,7 +615,7 @@ class UiWriter {
     /* AN INSTRUCTION A TYPE DECLARES (ObjmtronSerializer.writeTypeInstruction): its head as the plain writer writes it,
        its arguments and body as this writer draws them, ? for no body and <j> for a lambda */
     typeInstruction(inst, depth) {
-        this.sb += generateInstHead(inst, FULL_FORM) + this.instArguments(inst, depth) + '{';
+        this.sb += generateInstHead(inst, FULL_FORM, true) + this.instArguments(inst, depth) + '{';
         if (inst.f() == null) this.sb += '?';
         else if (inst.isLambda()) this.sb += '<j>';
         else this.renderInstArg(depth, this.lineIndent(), inst.f());

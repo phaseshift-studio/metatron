@@ -593,6 +593,10 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     protected StringBuilder generateInstHead(final StringBuilder sb, final Inst inst) {
+        return this.generateInstHead(sb, inst, false);
+    }
+
+    private StringBuilder generateInstHead(final StringBuilder sb, final Inst inst, final boolean declaration) {
         final fURI tid = inst.tid();
         // THE SPAN IS THE INSTRUCTION'S OWN LEADING COEFFICIENT ({m,n}op), and the parser reads it back into the tid's
         // span. basePath() carries no coefficient, so a run written {0,10}op printed as op — every narrowed share a
@@ -606,15 +610,14 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (null != tid.p() && !tid.p().isOne()) sb.append("{").append(tid.p().toString()).append("}");
         // the typing pair — rng<=dom — is written around its defaults.  The syntax lets either side
         // stand empty (xyz?A<=(), xyz?<=A()) and an empty side means the default typing, so a side
-        // that IS the default is left empty rather than spelled out: the default typing is #{*}<=#{?}
-        // (Marko, 2026-12-19), and the reader takes a side stated as its default for the unstated one,
-        // so writing it says nothing.  A pair
+        // that IS the default is left empty rather than spelled out: writing #{*} or #{?} there
+        // says nothing a reader needs AND re-reading it types the instruction explicitly.  A pair
         // default on both sides is not written at all — xyz?<=() reads xyz(), which is what the tid
         // of an untyped instruction carries, so plus(1,2) reads plus(1,2).  The other q params are
         // drawn whenever they are there, and take the '?' when the pair is absent.
         final StringBuilder params = new StringBuilder();
         final String rng = defaultRng(tid) ? "" : tid.rng().isZero() ? "{0}" : tid.rng().toString();
-        final String dom = defaultDom(tid) ? "" : tid.dom().isZero() ? "{0}" : tid.dom().toString();
+        final String dom = defaultDom(tid) && !(declaration && tid.hasDom()) ? "" : tid.dom().isZero() ? "{0}" : tid.dom().toString();
         if (!rng.isEmpty() || !dom.isEmpty()) params.append(rng).append("<=").append(dom);
         tid.qMap().forEach((key, value) -> {
             if (!key.equals(Tokens.RNG) && !key.equals(Tokens.DOM)) {
@@ -707,7 +710,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     private void writeTypeInstruction(final StringBuilder sb, final Inst inst, final int depth) {
-        this.generateInstHead(sb, inst).append(this.instArguments(inst, depth)).append('{');
+        this.generateInstHead(sb, inst, true).append(this.instArguments(inst, depth)).append('{');
         if (!inst.hasf()) sb.append('?');
         else if (inst.f().isLambda()) sb.append("<j>");
         else this.renderInstArg(sb, depth, (Obj) inst.f().func());
