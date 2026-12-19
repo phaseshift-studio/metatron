@@ -268,10 +268,9 @@ public final class QCollection {
                     mutableMap(
                             uri(USR), "the owner of the lock",
                             uri(EXPIRE), "when the lock expires (a datetime::T) — no value means never"))
-            .example(
-                    "cs:src/#?lockq -> lock::[usr=>/usr/agent1,expire=>datetime://...]",
-                    "cs:src/.../Foo.java -> ...  [-- throws while a matching lock is held --]",
-                    "cs:src/#?lockq -> noobj    [-- releases the lock --]")
+            .example("cs:src/#?lockq -> lock::[usr=>/usr/agent1,expire=>datetime://...]")
+            .example("cs:src/.../Foo.java -> ...  [-- throws while a matching lock is held --]")
+            .example("cs:src/#?lockq -> noobj    [-- releases the lock --]")
             .create();
     public static final Type SUB_TYPE = TypeBuilder.build()
             .tid(REC_TID)
@@ -282,10 +281,9 @@ public final class QCollection {
                             uri(TARGET),
                             "the pattern that will trigger the code callback (automatically added when new sub created)",
                             uri(CODE), "the code to execute when target state changes"))
-            .example(
-                    "abc?subq -> sub::[code=>print(>>1+1)] [-- mutations to abc generate pub::T objs pass through sub::T code --]",
-                    "abc -> 5                                [-- prints 6 to stdout                                             --]",
-                    "see pub::T")
+            .example("abc?subq -> sub::[code=>print(>>1+1)] [-- mutations to abc generate pub::T objs pass through sub::T code --]")
+            .example("abc -> 5                                [-- prints 6 to stdout                                             --]")
+            .example("see pub::T")
             .create();
     public static final Type PUB_TYPE = TypeBuilder.build()
             .tid(LST_TID)
@@ -295,10 +293,9 @@ public final class QCollection {
                     mutableMap(
                             jnt(0), "the uri that triggered this publication",
                             jnt(1), "the obj that triggered this publication"))
-            .example(
-                    "abc?subq -> sub::[code=>>>1+1.println(_).to(abc)] [-- mutations to abc generate pub::T objs passed through sub::T code --]",
-                    "abc      -> 5                                       [-- triggers creation of pub::[abc,5]                      --]",
-                    "see sub::T")
+            .example("abc?subq -> sub::[code=>>>1+1.println(_).to(abc)] [-- mutations to abc generate pub::T objs passed through sub::T code --]")
+            .example("abc      -> 5                                       [-- triggers creation of pub::[abc,5]                      --]")
+            .example("see sub::T")
             .create();
 
     private QCollection() {
@@ -2214,7 +2211,30 @@ public final class QCollection {
         }
 
         public List<String> examples() {
-            return this.at(EXAMPLE).elements().map(Obj::strValue).toList();
+            return this.at(EXAMPLE).elements().map(QCollection.Docs::renderExample).toList();
+        }
+
+        /**
+         * An {@code example} slot element rendered for display — a {@code {expr, expected, desc}} rec as
+         * {@code expr [-- expected: desc --]}, an absent part dropped; a bare str as it is.
+         */
+        public static String renderExample(final Obj example) {
+            if (!example.isRec())
+                return example.strValue();
+            final Rec rec = example.asRec();
+            final String expr = rec.at("expr").isStr() ? rec.at("expr").strValue() : "";
+            final String expected = rec.at("expected").isStr() ? rec.at("expected").strValue() : null;
+            final String desc = rec.at("desc").isStr() ? rec.at("desc").strValue() : null;
+            final StringBuilder sb = new StringBuilder(expr);
+            if (null != expected || null != desc) {
+                sb.append(" [-- ");
+                if (null != expected)
+                    sb.append(expected);
+                if (null != desc)
+                    sb.append(null == expected ? desc : ": " + desc);
+                sb.append(" --]");
+            }
+            return sb.toString();
         }
 
         public static Docs doc(final Rec docRec) {

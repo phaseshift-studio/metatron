@@ -128,7 +128,7 @@ public final class mInsts {
      */
     private static Inst polynomialEquality(final fURI op, final BiFunction<Obj, Inst, Obj> predicate, final String answer) {
         return InstBuilder.build()
-                .tid(op)
+                .tid(op, "eq or neq over a stream of rels, taken whole: a rel's sum is its bag of rels, so the stream is one polynomial")
                 .dom(REL_TID.any(), "the lhs stream, one polynomial")
                 .rng(BOOL_TID, answer)
                 .argLst(T(A), "the rhs obj")
@@ -215,7 +215,7 @@ public final class mInsts {
                         .argLst()
                         .form(Inst.Form.reducer)
                         .body((lhs, inst) -> mean(lhs, Obj::intValue))
-                        .example("{1.0,2.0,3.0}.mean() [-- 2.0 --]")
+                        .example("{1.0,2.0,3.0}.mean()", "2.0", null)
                         .law(Law.magmadic, Law.commutative, Law.pure)
                         .derivation(mean_(INT_TID), liftedMean(INT_TID))
                         .create(),
@@ -258,7 +258,7 @@ public final class mInsts {
                         .argLst()
                         .seed(jnt(1))
                         .body((lhs, inst) -> inst.seed().jvm(lhs.stream().map(l -> l.c().isOne() ? l.intValue() : Math.powExact(l.intValue(), l.c().max().intValue())).reduce(inst.seed().intValue(), (a, b) -> a * b)))
-                        .example("{1,2,3,4}.prod() [-- 24 --]")
+                        .example("{1,2,3,4}.prod()", "24", null)
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
                 /*InstBuilder.build().tid(ORDER_INST_TID, "order the lhs int stream in ascending order")
@@ -274,7 +274,7 @@ public final class mInsts {
                         .argLst()
                         .seed(jnt(0))
                         .body((lhs, inst) -> inst.seed().jvm(lhs.stream().reduce(inst.seed(), (a, b) -> ((studio.phaseshift.metatron.isa.m.type.Int) a).plus((studio.phaseshift.metatron.isa.m.type.Int) b)).intValue()))
-                        .example("{1,2,3,4}.sum() [-- 10 --]")
+                        .example("{1,2,3,4}.sum()", "10", null)
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
                 // mult declares no inverse. int is a mul_monoid, not a group: 5.div(2).mult(2) is 4, so div is a
@@ -324,7 +324,7 @@ public final class mInsts {
                         .argLst(INT_TYPE, "the int to add to the lhs")
                         .body((lhs, inst) -> lhs.jvm(lhs.intValue() + inst.arg(0).intValue()))
                         .converse(MINUS_INST_TID.dom(INT_TID).rng(INT_TID).args(INT_TID))
-                        .example("1.plus(2)          [-- 3                    --]", "1+2                [-- 3 sugar'd form       --]", "1.plus(plus(1))    [-- 3 nested application --]", "1+(+1)             [-- 3 sugar nested form  --]")
+                        .example("1.plus(2)", "3", null).example("1+2", "3", "sugar'd form").example("1.plus(plus(1))", "3", "nested application").example("1+(+1)", "3", "sugar nested form")
                         .law(Law.commutative, Law.right_distributive, Law.action, Law.pure, Law.injective)
                         .form(Inst.Form.mapper)
                         // .inverse(MINUS_INST_TID.dom(INT_TID).rng(INT_TID))
@@ -476,7 +476,7 @@ public final class mInsts {
                         .argLst()
                         .form(Inst.Form.reducer)
                         .body((lhs, inst) -> mean(lhs, Obj::realValue))
-                        .example("{1.0,2.0,3.0}.mean() [-- 2.0 --]")
+                        .example("{1.0,2.0,3.0}.mean()", "2.0", null)
                         .law(Law.magmadic, Law.commutative, Law.pure)
                         .derivation(mean_(REAL_TID), liftedMean(REAL_TID))
                         .create(),
@@ -621,7 +621,7 @@ public final class mInsts {
                         .rng(BOOL_TID, "whether both bools are true")
                         .argLst(T(BOOL_TID), "the bool to meet the lhs")
                         .body((lhs, inst) -> lhs.jvm(lhs.boolValue() && inst.arg(0).boolValue()))
-                        .example("true.meet(false)   [-- false --]")
+                        .example("true.meet(false)", "false", null)
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -630,7 +630,7 @@ public final class mInsts {
                         .rng(BOOL_TID, "whether either bool is true")
                         .argLst(T(BOOL_TID), "the bool to join the lhs")
                         .body((lhs, inst) -> lhs.jvm(lhs.boolValue() || inst.arg(0).boolValue()))
-                        .example("true.join(false)   [-- true --]")
+                        .example("true.join(false)", "true", null)
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -833,7 +833,7 @@ public final class mInsts {
                         .rng(STR_TID, "the concatenated str")
                         .argLst(T(STR_TID), "a postfix str")
                         .body((lhs, inst) -> lhs.jvm(lhs.strValue() + inst.arg(0).strValue()))
-                        .example("\"a\" + \"b\" [-- \"ab\" --]")
+                        .example("\"a\" + \"b\"", "\"ab\"", null)
                         .law(Law.monoidic, Law.pure, Law.injective)
                         .create(),
                 InstBuilder.build()
@@ -952,9 +952,9 @@ public final class mInsts {
                         .rng(Tokens.LST_TID, "the regex capture groups (or full matches) of the lhs str")
                         .argLst(T(STR_TID), "regex")
                         .desc("split the lhs str by regex matches; if the regex has capture groups, each match is a lst of [fullMatch, group1, group2, ...], otherwise a flat lst of full matches")
-                        .example("'abc.cde'.regex('[^.]+') [-- ['abc','cde'] --]")
-                        .example("'abc.cde'.regex('.\\..') [-- ['c.c'] --]")
-                        .example("'241G'.regex('(\\d+)([KMGT])') [-- [['241G','241','G']] --]")
+                        .example("'abc.cde'.select('[^.]+')", "['abc','cde']", null)
+                        .example("'abc.cde'.select('.\\..')", "['c.c']", null)
+                        .example("'241G'.select('(\\d+)([KMGT])')", "[['241G','241','G']]", null)
                         .body((lhs, inst) -> {
                             final Pattern pattern =
                                     REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern);
@@ -1073,7 +1073,7 @@ public final class mInsts {
                         .rng(URI_TID.maybe(), "the sum of the residuals")
                         .argLst(T(URI_TID.any()), "the prefixes to consume, with their points")
                         .body((lhs, inst) -> lhs.jvm(Uri.Helper.derivative(lhs.uriValue(), inst.arg(0))))
-                        .example("<//{0//a,1//b}>.deriv(<//0>)   [-- //a --]")
+                        .example("<//{0//a,1//b}>.deriv(<//0>)", "//a", null)
                         .law(Law.pure, Law.left_distributive, Law.right_distributive)
                         .create(),
                 InstBuilder.build()
@@ -1084,7 +1084,7 @@ public final class mInsts {
                         .body((lhs, inst) -> lhs.jvm(Uri.Helper.derivative(lhs.uriValue(), inst.arg(0))))
                         .form(Inst.Form.mapper)
                         .desc("the empty lst leaves the uri unchanged; concatenating two lsts acts as applying the first and then the second, each step consuming the location, data, poly positions and query entries it names")
-                        .example("<//h/a/b>.deriv([<//h>,a])   [-- /b --]")
+                        .example("<//h/a/b>.deriv([<//h>,a])", "/b", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
                 InstBuilder.build()
@@ -1161,7 +1161,7 @@ public final class mInsts {
                         .argLst(T(URI_TID.any()), "the rhs uri, of any point")
                         .body((lhs, inst) -> lhs.asUri().jvm(Uri.Helper.shuffle(lhs.uriValue(), inst.arg(0).uriValue().p(inst.arg(0).uriValue().p().mult(inst.arg(0).c())))))
                         .desc("the shuffle product \\(f(x, y) \\mapsto x \\sqcup\\!\\sqcup\\, y\\): the sum of the interleavings of the lhs and rhs uris' data, each keeping the order of its own segments, at one place: a uri at no place (none, or the root alone) takes the other's, the root and the branch marker are kept if either has one, and two places (two hosts, two machines, two queries) interleave nothing (the zero). it is commutative and associative, \\(<>\\) is its one, and it distributes over the sum, a second ring on the path ring's sum")
-                        .example("<a>.shuffle(<b>)        [-- <{a/b,b/a}> --]", "<a>.shuffle(<a>)        [-- <a/a{2}> --]", "</a/b>.shuffle(<>)      [-- </a/b> --]")
+                        .example("<a>.shuffle(<b>)", "<{a/b,b/a}>", null).example("<a>.shuffle(<a>)", "<a/a{2}>", null).example("</a/b>.shuffle(<>)", "</a/b>", null)
                         .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1338,7 +1338,7 @@ public final class mInsts {
                                     : lhs.asUri().jvm(Uri.Helper.select(lhs.uriValue(), mask.asLst()));
                         })
                         .desc("an action \\(x \\cdot s\\) of masks on uris: a mask \\(s = [s_1, \\dots, s_n]\\) acts on the data of \\(x = l\\,d_1 \\cdots d_m\\), its location \\(l\\) kept, as \\(x \\cdot s = l\\,s_1(d_1) \\cdots s_k(d_k)\\) with \\(k = \\min(m, n)\\), linear in \\(x\\) and in \\(s\\): \\(x \\cdot 1 = x\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\), \\(x \\cdot (s + t) = x \\cdot s + x \\cdot t\\), \\(0 \\cdot s = 0\\), and \\((x \\cdot s) \\cdot t = x \\cdot (st)\\), slot by slot for masks that keep the length")
-                        .example("a/b/c ==[_,<>,_]                               [-- a/c --]", "/bodies/jupiter/moons/io ==[_,saturn,_,titan]  [-- /bodies/saturn/moons/titan --]", "a/{b,d}/c ==[_,x,_]                            [-- <a/x/c{2}> --]", "/bodies/+/moons/+ ==[_,?(jupiter),_,_]         [-- /bodies/jupiter/moons/+ --]", "/bodies/jupiter/moons/io ==[{*}_,mult(radius)] [-- /bodies/jupiter/moons/io/radius --]", "/flybys/1 ==[_,plus(1)]                        [-- /flybys/2 --]")
+                        .example("a/b/c ==[_,<>,_]", "a/c", null).example("/bodies/jupiter/moons/io ==[_,saturn,_,titan]", "/bodies/saturn/moons/titan", null).example("a/{b,d}/c ==[_,x,_]", "<a/x/c{2}>", null).example("/bodies/+/moons/+ ==[_,?(jupiter),_,_]", "/bodies/jupiter/moons/+", null).example("/bodies/jupiter/moons/io ==[{*}_,mult(radius)]", "/bodies/jupiter/moons/io/radius", null).example("/flybys/1 ==[_,plus(1)]", "/flybys/2", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.left_distributive,
                              Law.right_distributive)
                         .create(),
@@ -1426,7 +1426,7 @@ public final class mInsts {
                             return lhs.asUri().jvm(Uri.Helper.rot(lhs.uriValue(), inst.arg(0).intValue()));
                         })
                         .desc("a rotation \\(x \\cdot k\\) of a uri's data by an integer: each term's segments move \\(k\\) positions forward, the last wrapping to the front, its location, query and branch marker kept. it is linear in \\(x\\), and the integers act through it: \\(x \\cdot 0 = x\\), \\((x \\cdot j) \\cdot k = x \\cdot (j + k)\\), \\((x + y) \\cdot k = x \\cdot k + y \\cdot k\\) and \\(0 \\cdot k = 0\\)")
-                        .example("<a/b/c>.rot(1)            [-- <c/a/b> --]", "<a/b/c>.rot(-1)           [-- <b/c/a> --]", "</bodies/io>.rot(1)       [-- </io/bodies> --]")
+                        .example("<a/b/c>.rot(1)", "<c/a/b>", null).example("<a/b/c>.rot(-1)", "<b/c/a>", null).example("</bodies/io>.rot(1)", "</io/bodies>", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
                 // the lattice of walks (2026-12-11; the article session, at Marko's delegation): a uri is a sum of
@@ -1446,7 +1446,7 @@ public final class mInsts {
                                                                     arg.uriValue().p(arg.uriValue().p().mult(arg.c())), true));
                         })
                         .desc("the meet \\(x \\sqcap y\\) of two uris, walk by walk: a uri is a sum of patterns over walks (\\(+\\) one segment, \\(\\#\\) a tail), the point it gives a walk is the sum of the points of the terms that match it, and the meet keeps each walk at the lesser of its two points. a walk is at one place: a location, a query, a bracket and a span are compared exactly. it is commutative, associative and idempotent on the uris' points (the lhs's point coefficient is the stream's, and rides along), and has no top, as no point is greatest: \\(x \\sqcap 0\\) is x's negative part")
-                        .example("<bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)   [-- <bodies/jupiter/moons/io> --]", "<a/+>.plus(<a/b>).meet(<a/b>)                        [-- <a/b>: walk by walk, not term by term --]", "<a/b>.meet(<a/c>)                                    [-- <noobj> --]")
+                        .example("<bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)", "<bodies/jupiter/moons/io>", null).example("<a/+>.plus(<a/b>).meet(<a/b>)", "<a/b>", "walk by walk, not term by term").example("<a/b>.meet(<a/c>)", "<noobj>", null)
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1460,7 +1460,7 @@ public final class mInsts {
                                                                     arg.uriValue().p(arg.uriValue().p().mult(arg.c())), false));
                         })
                         .desc("the join \\(x \\sqcup y\\) of two uris, walk by walk: each walk at the greater of the points the two uris give it, so \\(x + y = (x \\sqcap y) + (x \\sqcup y)\\) and a walk both match is read once. it is commutative, associative and idempotent on the uris' points (the lhs's point coefficient is the stream's, and rides along), and has no bottom, as a point may be negative: \\(x \\sqcup 0\\) is x's positive part, and \\(x = (x \\sqcup 0) + (x \\sqcap 0)\\)")
-                        .example("<a/{b,{-1}c}>.join(<noobj>)                          [-- <a/b>: the positive part --]", "<a/+>.meet(<+/b>).plus(<a/+>.join(<+/b>)).eq(<a/+>.plus(<+/b>))   [-- true --]")
+                        .example("<a/{b,{-1}c}>.join(<noobj>)", "<a/b>", "the positive part").example("<a/+>.meet(<+/b>).plus(<a/+>.join(<+/b>)).eq(<a/+>.plus(<+/b>))", "true", null)
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1759,9 +1759,9 @@ public final class mInsts {
                         .converse(converseTid.dom(REL_TID).rng(result).args(optionalPath))
                         .body((lhs, inst) -> Rel.Helper.reassociate(lhs.asRel(), inst.arg(0), false))
                         .desc("a rotation grouping one nested relation's first two parts: \\(\\alpha^{-1}\\bigl(a \\Rightarrow (b \\Rightarrow c)\\bigr) = (a \\Rightarrow b) \\Rightarrow c\\), a negative span running the converse \\(\\alpha\\) at the same path. each part can itself be a relation; the rotation preserves their order and values, and the rebuilt relation is an unaddressed rel::T with the original span and point. the inner relation being rotated must be an unaddressed plain rel with unit span and point; if the path reaches no relation or it cannot be rotated, the result is noobj")
-                        .example("(a=>b=>c).reassoc()        [-- (a=>b)=>c      --]")
-                        .example("((a=>b)=>c).{-1}reassoc()  [-- a=>(b=>c)      --]")
-                        .example("(a=>b=>c=>d).reassoc(rng)  [-- a=>((b=>c)=>d) --]")
+                        .example("(a=>b=>c).reassoc()", "((a=>b)=>c)", null)
+                        .example("((a=>b)=>c).{-1}reassoc()", "a=>(b=>c)", null)
+                        .example("(a=>b=>c=>d).reassoc(rng)", "a=>((b=>c)=>d)", null)
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1783,9 +1783,9 @@ public final class mInsts {
                         .argLst()
                         .body((lhs, _) -> Rel.Helper.cascade(lhs.asRel()))
                         .desc("the rel dom applied to the rel rng")
-                        .example("(1=>plus(2)=>mult(3)).>|            [-- 3=>mult(3)          --]")
-                        .example("(1=>plus(2)=>mult(3)).{2}>|         [-- 9                   --]")
-                        .example("(3=>({mult(3),plus(5)}=>neg())).>|  [-- {9=>neg(),8=>neg()} --]")
+                        .example("(1=>plus(2)=>mult(3)).>|", "3=>mult(3)", null)
+                        .example("(1=>plus(2)=>mult(3)).{2}>|", "9", null)
+                        .example("(3=>({mult(3),plus(5)}=>neg())).>|", "{9=>neg(),8=>neg()}", null)
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1826,8 +1826,8 @@ public final class mInsts {
                         .rng(ALL.maybeSome(), "the result of composing the objs of the lst through application")
                         .argLst()
                         .body((lhs, _) -> Lst.Helper.fold(lhs.asLst(), lhs))
-                        .example("[1,plus(2),plus(3)].>|       [-- 6 --]")
-                        .example("[1,plus(2),plus(3)].{*}>|    [-- {[1,plus(2),plus(3)],6} --]")
+                        .example("[1,plus(2),plus(3)].>|", "6", null)
+                        .example("[1,plus(2),plus(3)].{*}>|", "{[1,plus(2),plus(3)],6}", null)
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1838,7 +1838,7 @@ public final class mInsts {
                         .body((lhs, inst) -> Lst.Helper.derivative(lhs.asLst(), inst.arg(0).asLst()))
                         .form(Inst.Form.mapper)
                         .desc("prefix words act by concatenation: the empty word leaves the lst unchanged, a miss contributes [noobj], and the derivative distributes over both sums of words")
-                        .example("[a,b,c].deriv([a,b])   [-- [c] --]")
+                        .example("[a,b,c].deriv([a,b])", "[c]", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive)
                         .create(),
                 InstBuilder.build().tid(MAPP_INST_TID, "apply arg to every element of lhs lst")
@@ -2151,7 +2151,7 @@ public final class mInsts {
                                                                    .map(sample -> sample.isCall() ? sample.apply(lhs) : sample)
                                                                    .toList()).toList()));
                         })
-                        .example("*int?decq.>>theory/mul_monoid.verify(carrier=>[int::T],sample=>[[2,3]]) [-- true --]")
+                        .example("*int?decq.>>theory/mul_monoid.verify(carrier=>[int::T],sample=>[[2,3]])", "true", null)
                         .create(),
                 InstBuilder.build().tid(MAPP_INST_TID, "apply arg to the relations of a rec")
                         .dom(REC_TID, "the lhs rec containing relations to map")
@@ -2424,8 +2424,8 @@ public final class mInsts {
                         .rng(REC_TID, "the walks common to both recs")
                         .argLst(T(REC_TID.some()), "the rec to meet the lhs, or the blocks whose sum it is")
                         .body((lhs, inst) -> Rec.Helper.bound(lhs.asRec(), inst.arg(0).stream().map(Obj::asRec).reduce(Rec::plus).orElse(rec0()), true))
-                        .example("[a=>{{2}b,c}].meet([a=>{b,d}])   [-- [a=>b] --]")
-                        .example("[a=>1].meet([a=>5])              [-- [=>]: no walk in common --]")
+                        .example("[a=>{{2}b,c}].meet([a=>{b,d}])", "[a=>b]", null)
+                        .example("[a=>1].meet([a=>5])", "[=>]", "no walk in common")
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2434,8 +2434,8 @@ public final class mInsts {
                         .rng(REC_TID, "the walks of either rec")
                         .argLst(T(REC_TID.some()), "the rec to join the lhs, or the blocks whose sum it is")
                         .body((lhs, inst) -> Rec.Helper.bound(lhs.asRec(), inst.arg(0).stream().map(Obj::asRec).reduce(Rec::plus).orElse(rec0()), false))
-                        .example("[a=>{{2}b,c}].join([a=>{b,d}])   [-- [a=>{{2}b,c,d}] --]")
-                        .example("[a=>1].join([a=>1])              [-- [a=>1]: idempotent, where plus gives [a=>{2}1] --]")
+                        .example("[a=>{{2}b,c}].join([a=>{b,d}])", "[a=>{{2}b,c,d}]", null)
+                        .example("[a=>1].join([a=>1])", "[a=>1]", "idempotent, where plus gives [a=>{2}1]")
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.unit, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2478,9 +2478,9 @@ public final class mInsts {
                         .rng(ALL.maybeSome(), "each key applied to its value")
                         .argLst()
                         .body((lhs, _) -> Rec.Helper.cascade(lhs.asRec()))
-                        .example("[a=>[b=>c,d=>e]].>|                      [-- [b=>c,d=>e]      --]")
-                        .example("[1=>[plus(1)=>neg(),mult(5)=>neg()]].>|  [-- [2=>neg(),5=>neg()] --]")
-                        .example("[1=>plus(1),2=>mult(5)].>|               [-- {2,10}           --]")
+                        .example("[a=>[b=>c,d=>e]].>|", "[b=>c,d=>e]", null)
+                        .example("[1=>[plus(1)=>neg(),mult(5)=>neg()]].>|", "[2=>neg(),5=>neg()]", null)
+                        .example("[1=>plus(1),2=>mult(5)].>|", "{2,10}", null)
                         .law(Law.pure)
                         .create()));
     }
@@ -3007,10 +3007,10 @@ public final class mInsts {
                                         .rng(A.maybe(), "the greatest A, or noobj for none")
                                         .argLst(T(ALL.maybe()), "a projection of A to compare, as order's")
                                         .desc("the supremum function \\(f(X) \\mapsto \\sup X\\): the greatest member of the lhs in the order a sort compares it (by the arg's projection, when given, as order's), whatever its point coefficient; noobj for the empty stream. a join: commutative, associative and idempotent, so its partials recombine through itself, even when the parts overlap")
-                                        .example("{3,1,4,1,5}.sup()          [-- 5 --]")
-                                        .example("{{3}2,7}.sup()             [-- 7: a member's point coefficient does not weigh in --]")
-                                        .example("{'b','a','c'}.sup()        [-- 'c' --]")
-                                        .example("{[a=>3],[a=>1]}.sup(_>>a)  [-- [a=>3]: the argument is the comparator, as order's --]")
+                                        .example("{3,1,4,1,5}.sup()", "5", null)
+                                        .example("{{3}2,7}.sup()", "7", "a member's point coefficient does not weigh in")
+                                        .example("{'b','a','c'}.sup()", "'c'", null)
+                                        .example("{[a=>3],[a=>1]}.sup(_>>a)", "[a=>3]", "the argument is the comparator, as order's")
                                         .form(Inst.Form.reducer)
                                         .body((lhs, inst) -> lhs.stream().max(bound(inst)).map(m -> m.c(cInt::one)).orElse(noobj()))
                                         .law(
@@ -3026,8 +3026,8 @@ public final class mInsts {
                                         .rng(A.maybe(), "the least A, or noobj for none")
                                         .argLst(T(ALL.maybe()), "a projection of A to compare, as order's")
                                         .desc("the infimum function \\(f(X) \\mapsto \\inf X\\): the least member of the lhs in the order a sort compares it (by the arg's projection, when given, as order's), whatever its point coefficient; noobj for the empty stream. a meet: commutative, associative and idempotent, so its partials recombine through itself, even when the parts overlap")
-                                        .example("{3,1,4,1,5}.inf()          [-- 1 --]")
-                                        .example("{'b','a','c'}.inf()        [-- 'a' --]")
+                                        .example("{3,1,4,1,5}.inf()", "1", null)
+                                        .example("{'b','a','c'}.inf()", "'a'", null)
                                         .form(Inst.Form.reducer)
                                         .body((lhs, inst) -> lhs.stream().min(bound(inst)).map(m -> m.c(cInt::one)).orElse(noobj()))
                                         .law(
@@ -3050,9 +3050,9 @@ public final class mInsts {
                                         .rng(INT_TID, "the point coefficient of the lhs")
                                         .argLst()
                                         .desc("the coefficient function \\(f(\\{c\\}x) \\mapsto c\\): the coefficient of the lhs")
-                                        .example("{3}5.cc()                    [-- 3 --]")
-                                        .example("{1,1,2}.cc()                 [-- 3, the point coefficient of the stream --]")
-                                        .example("{1,1,1,2,3,3}.order(cc())    [-- [2,{2}3,{3}1], sorted by point coefficient --]")
+                                        .example("{3}5.cc()", "3", null)
+                                        .example("{1,1,2}.cc()", "3", "the point coefficient of the stream")
+                                        .example("{1,1,1,2,3,3}.order(cc())", "[2,{2}3,{3}1]", "sorted by point coefficient")
                                         .body((lhs, inst) -> jnt(lhs.c().max()))
                                         .law(Law.pure)
                                         .create(),
@@ -3062,7 +3062,7 @@ public final class mInsts {
                                         .rng(INT_TID, "the lhs span coefficient")
                                         .argLst()
                                         .desc("the coefficient function \\(f(\\{c\\}x) \\mapsto c\\): the span coefficient of the lhs")
-                                        .example("5{3}.cs()                    [-- 3 --]")
+                                        .example("5{3}.cs()", "3", null)
                                         .body((lhs, inst) -> jnt(lhs.tid().s().max()))
                                         .law(Law.pure)
                                         .create(),
@@ -3072,8 +3072,8 @@ public final class mInsts {
                                         .rng(INT_TID, "the point coefficient of the lhs")
                                         .argLst()
                                         .desc("the coefficient function \\(f(\\{c\\}x) \\mapsto c\\): the point coefficient of the lhs")
-                                        .example("{3}5.cc()                    [-- 3 --]")
-                                        .example("{1,1,1,2,3,3}.order(cc())    [-- [2,{2}3,{3}1], sorted by point coefficient --]")
+                                        .example("{3}5.cc()", "3", null)
+                                        .example("{1,1,1,2,3,3}.order(cc())", "[2,{2}3,{3}1]", "sorted by point coefficient")
                                         .body((lhs, inst) -> jnt(lhs.tid().p().max()))
                                         .law(Law.pure)
                                         .create(),
@@ -3084,9 +3084,9 @@ public final class mInsts {
                                         .rng(A.any(), "the lhs with the coefficient the arg states")
                                         .argLst(T(INT_TID), "the coefficient of one copy")
                                         .desc("the coefficient-setting function \\(f(x, c) \\mapsto \\{c\\}x\\): one copy of the lhs takes the coefficient c, so each copy of a bulked obj takes it, \\(\\{n\\}x \\mapsto \\{nc\\}x\\)")
-                                        .example("5.cc(3)                                                [-- {3}5 --]")
-                                        .example("{2}5.cc(3)                                             [-- {6}5: each of the two copies takes three --]")
-                                        .example("{1,1,2}.split?<=int{*}([mean(),count()]).cc(_>>1)>>0   [-- {3}1.333…: a part's mean weighted by its count --]")
+                                        .example("5.cc(3)", "{3}5", null)
+                                        .example("{2}5.cc(3)", "{6}5", "each of the two copies takes three")
+                                        .example("{1,1,2}.split?<=int{*}([mean(),count()]).cc(_>>1)>>0", "{3}1.3333333333333333", "a part's mean weighted by its count")
                                         .body((lhs, inst) -> lhs.c(inst.arg(0).intValue()))
                                         .law(Law.pure)
                                         .create(),
@@ -3339,10 +3339,10 @@ public final class mInsts {
                                                                .sorted(cmp)
                                                                .toList());
                                         })
-                                        .example("{3,1,2}.order()                            [-- [1,2,3] --]")
-                                        .example("{3,1,2}.order(neg())                       [-- [3,2,1] --]")
-                                        .example("{1,1,1,2,3,3}.order(cc())                  [-- [2,{2}3,{3}1]: by point coefficient, each value's whole point coefficient --]")
-                                        .example("{1,1,1,2,3,3}.order(cc().neg())==[_]{2}    [-- [{3}1,{2}3]: the two heaviest --]")
+                                        .example("{3,1,2}.order()", "[1,2,3]", null)
+                                        .example("{3,1,2}.order(neg())", "[3,2,1]", null)
+                                        .example("{1,1,1,2,3,3}.order(cc())", "[2,{2}3,{3}1]", "by point coefficient, each value's whole point coefficient")
+                                        .example("{1,1,1,2,3,3}.order(cc().neg())==[_]{2}", "[{3}1,{2}3]", "the two heaviest")
                                         .law(Law.pure)
                                         .derivation(
                                                 order_(T(ALL.maybe(), f("b"), null, null)),
@@ -3367,9 +3367,9 @@ public final class mInsts {
                                         .rng(REC_TID, "a rec of the grouped results")
                                         .argLst(T(REC_TID), "the grouping key rec, the value inst computing each group")
                                         .desc("a grouping function \\(f(X) \\mapsto x'\\): groups the distinct members of the lhs, each with its whole point coefficient, by the key rec and computes each group (sugar'd %==)")
-                                        .example("{1,1,1,2,3,3}.group([mod(2)=>count()])        [-- [1=>5,0=>1] --]")
-                                        .example("{1,1,1,2,3,3}.group([mod(2)=>mean()])         [-- [1=>1.8,0=>2.0], each group's mean weighed by its copies --]")
-                                        .example("{1,2,3,4}.mod(2).group([cc()=>count()])       [-- [2=>4], each member keyed by its whole point coefficient --]")
+                                        .example("{1,1,1,2,3,3}.group([mod(2)=>count()])", "[1=>5,0=>1]", null)
+                                        .example("{1,1,1,2,3,3}.group([mod(2)=>mean()])", "[1=>1.8,0=>2.0]", "each group's mean weighed by its copies")
+                                        .example("{1,2,3,4}.mod(2).group([cc()=>count()])", "[2=>4]", "each member keyed by its whole point coefficient")
                                         .body((lhs, inst) -> {
                                             final Map<Obj, Obj> result = new LinkedHashMap<>();
                                             objs(lhs.stream()).stream()
@@ -3426,11 +3426,11 @@ public final class mInsts {
                                         .desc("takes the swap argument and makes it the lhs obj (sugar'd ^, which blocks the inst for you). if the argument is an inst, then the original lhs becomes the inst's first arg and that arg becomes the lhs. if an inst arg is wanted for the swap application, then it must be blocked (|) so as to delay its evaluation")
                                         // if an inst arg is double blocked, then the inst arg is treated as a value and
                                         // applied to the original lhs obj.
-                                        .example("abc.mult(xyz)             [-- abc/xyz --]")
-                                        .example("abc.swap(|mult(xyz))      [-- xyz/abc --]")
-                                        .example("abc.^mult(xyz)            [-- xyz/abc --]")
-                                        .example("1.^plus({10,20})          [-- {11,21} --]")
-                                        .example("|-<[_,_].swap(6)          [-- [6,6]   --]")
+                                        .example("abc.mult(xyz)", "abc/xyz", null)
+                                        .example("abc.swap(|mult(xyz))", "xyz/abc", null)
+                                        .example("abc.^mult(xyz)", "xyz/abc", null)
+                                        .example("1.^plus({10,20})", "{11,21}", null)
+                                        .example("|-<[_,_].swap(6)", "[6,6]", null)
                                         // an involution on code: swap(swap(c)) = c, so the operation is its own inverse
                                         // (its `inverse`
                                         // is itself) and it is pure — a code value in, a code value out, nothing
@@ -3547,7 +3547,7 @@ public final class mInsts {
                                         .dom(ALL.maybe(), "any obj")
                                         .rng(B.maybeSome(), "the obj stored at the address")
                                         .argLst(URI_TYPE, "the address, a scheme and a host, each term of a sum alike, or the path of a copy at every place")
-                                        .example("pure_from(<ws://localhost:1111/data/g>)   [-- the obj at /data/g on the machine listening at ws://localhost:1111 --]")
+                                        .example("pure_from(<ws://localhost:1111/data/g>)", null, "the obj at /data/g on the machine listening at ws://localhost:1111")
                                         .body((lhs, inst) -> {
                                             final fURI address = inst.arg(0).uriValue();
                                             final List<fURI> terms = address.hasBranches()
@@ -3602,10 +3602,10 @@ public final class mInsts {
                                         .dom(ALL, "the obj to place")
                                         .rng(URI_TID, "one of the argument places, or every one for a pattern")
                                         .argLst(T(ALL), "the places: a sum of addresses (<//{0,1}>), each weighing one, or a lst of places weighted by their counts ([{2}<//a>,<//b>], //a twice //b's share); a term may be a new prefix at its place (<//{0,1}/data/+>), scored by its place alone")
-                                        .example("mtron.hash(<//0>)                [-- //0: one place holds everything --]")
-                                        .example("metatron.hash(<//{0,1}>)         [-- //0 or //1: the same on every call and on every machine --]")
-                                        .example("marko.hash([{2}<//0>,<//1>])     [-- //0 for two of every three objs: a weight is a place's share --]")
-                                        .example("</data/g/+>.hash(<//{0,1}>)      [-- <//{0,1}>: a pattern names every key, so it is at every place --]")
+                                        .example("mtron.hash(<//0>)", "//0", "one place holds everything")
+                                        .example("metatron.hash(<//{0,1}>)", "//0", "the same on every call and on every machine")
+                                        .example("marko.hash([{2}<//0>,<//1>])", "//1", "a weight is a place's share")
+                                        .example("</data/g/+>.hash(<//{0,1}>)", "<//{0,1}>", "a pattern names every key, so it is at every place")
                                         .body((lhs, inst) -> {
                                             // a place and its weight: a sum's terms weigh one, and a lst's entries
                                             // weigh their counts, the
@@ -3714,11 +3714,11 @@ public final class mInsts {
                                                       .rng(tid.maybe(), "the lhs obj, or noobj when it fails the test")
                                                       .argLst(ANY_TYPE, "the type, value or code to test the lhs against")
                                                       .desc("a type filter: the lhs passes through when it is an instance of the arg type (a type lhs, when the arg type subsumes it), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. the arg is read as given, never evaluated against the lhs first")
-                                                      .example("5.?(int::T)                 [-- 5 --]")
-                                                      .example("'a'.?(int::T)               [-- nothing: a str is not an int --]")
-                                                      .example("{1,'a',2.5}.?(int::T)       [-- 1 --]")
-                                                      .example("[a=>1,b=>2].?([a=>int::T])  [-- [a=>1,b=>2]: the arg names a, which holds an int --]")
-                                                      .example("5.?(plus(1))                [-- 5: the code answers 6 on it --]")
+                                                      .example("5.?(int::T)", "5", null)
+                                                      .example("'a'.?(int::T)", "noobj", "a str is not an int")
+                                                      .example("{1,'a',2.5}.?(int::T)", "{1,fail::['lhs range does not match inst domain: str::T => int::T [/m/inst/isa?/m/int{?}<=/m/int(int::T)@<1>]'],fail::['lhs range does not match inst domain: real::T => int::T [/m/inst/isa?/m/int{?}<=/m/int(int::T)@<1>]']}", null)
+                                                      .example("[a=>1,b=>2].?([a=>int::T])", "[a=>1,b=>2]", "the arg names a, which holds an int")
+                                                      .example("5.?(plus(1))", "5", "the code answers 6 on it")
                                                       .body((lhs, inst) -> lhs.test(inst.arg(0)) ? lhs : noobj())
                                                       .law(Law.partial, Law.pure, Law.idempotent)
                                                       .converse(ISA_INST_TID.dom(tid).dom(tid.maybe()))
@@ -3741,11 +3741,11 @@ public final class mInsts {
                                                                     .rng(BOOL_TID, "whether the lhs fails the test")
                                                                     .argLst(T(ALL_STAR), "the type, value or code to test the lhs against")
                                                                     .desc("the lhs maps to true when it is an instance of the arg")
-                                                                    .example("5.test(int::T)                 [-- true  --]")
-                                                                    .example("'a'.test(int::T)               [-- false --]")
-                                                                    .example("{1,'a',2.5}.test(int::T)       [-- true  --]")
-                                                                    .example("[a=>1,b=>2].test([a=>int::T])  [-- true: the arg names a, which holds an int --]")
-                                                                    .example("5.test(plus(1))                [-- true --]")
+                                                                    .example("5.test(int::T)", "true", null)
+                                                                    .example("'a'.test(int::T)", "false", null)
+                                                                    .example("{1,'a',2.5}.test(int::T)", "{true,fail::['lhs range does not match inst domain: str::T => int::T [/m/inst/test?/m/bool<=/m/int(int::T)@<1>]'],fail::['lhs range does not match inst domain: real::T => int::T [/m/inst/test?/m/bool<=/m/int(int::T)@<1>]']}", null)
+                                                                    .example("[a=>1,b=>2].test([a=>int::T])", "true", "the arg names a, which holds an int")
+                                                                    .example("5.test(plus(1))", "false", null)
                                                                     .body((lhs, inst) -> bool(lhs.test(inst.arg(0))))
                                                                     .law(Law.pure)
                                                                     .create()),
@@ -3764,9 +3764,9 @@ public final class mInsts {
                                                                     .rng(tid, "the lhs")
                                                                     .argLst()
                                                                     .desc("acts as the identity function returning the lhs")
-                                                                    .example("5.>|                              [-- 5 --]")
-                                                                    .example("(1=>plus(2)=>mult(3)).{*}>|       [-- {1=>(plus(2)=>mult(3)),3=>mult(3),9} --]")
-                                                                    .example("(1=>plus(2)=>mult(3)).{3,}>|      [-- 9 --]")
+                                                                    .example("5.>|", "5", null)
+                                                                    .example("(1=>plus(2)=>mult(3)).{*}>|", "{1=>(plus(2)=>mult(3)),3=>mult(3),9}", null)
+                                                                    .example("(1=>plus(2)=>mult(3)).{3,}>|", "9", null)
                                                                     .body((lhs, _) -> lhs)
                                                                     .law(Law.idempotent, Law.pure)
                                                                     .create()))))

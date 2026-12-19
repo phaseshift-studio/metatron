@@ -741,10 +741,9 @@ public class machInstSet extends AbstractInstSet {
                                                                 uri(PEER)
                                                                         .maybe(),
                                                                 "the analyses of the places a profile is collated with, each under the name its writer gave it: format adds a column for each and one for the total"))
-                                                .example(
-                                                        "*~::proc/analyzer/analysis   [-- the machine's evaluations: eval, time, fail --]",
-                                                        "~::proc/analyzer/analysis/time -> noobj   [-- stop timing evaluations --]",
-                                                        "~::net/analyzer/analysis?subq -> sub::[code=>>>1.to(/usr/wire)]   [-- each published analysis lands at /usr/wire --]")
+                                                .example("*~::proc/analyzer/analysis   [-- the machine's evaluations: eval, time, fail --]")
+                                                .example("~::proc/analyzer/analysis/time -> noobj   [-- stop timing evaluations --]")
+                                                .example("~::net/analyzer/analysis?subq -> sub::[code=>>>1.to(/usr/wire)]   [-- each published analysis lands at /usr/wire --]")
                                                 .constructor(arg -> new BasicAnalyzer(
                                                         mutableMap(arg.asRec()
                                                                            .jvm()),

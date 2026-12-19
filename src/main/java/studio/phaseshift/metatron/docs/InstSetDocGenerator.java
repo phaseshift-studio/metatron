@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.math.cat.catInstSet;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -2025,7 +2026,7 @@ public class InstSetDocGenerator {
         final Obj exObj = doc.at("example");
         if (exObj instanceof Lst lst && !lst.jvm().isEmpty()) {
             final String examples = lst.jvm().stream()
-                    .map(e -> DocsUtil.esc(e instanceof Str s ? s.jvm() : SER.write(e)))
+                    .map(e -> DocsUtil.esc(QCollection.Docs.renderExample(e)))
                     .collect(Collectors.joining("\n"));
             parts.append("""
                     <div class="card-body border-top py-2">

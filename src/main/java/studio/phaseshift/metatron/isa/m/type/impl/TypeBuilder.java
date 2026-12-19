@@ -560,7 +560,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
                         this.constructorDoc,
                         this.slotDocs,
                         this.description,
-                        this.examples.toArray(String[]::new));
+                        this.examples.stream().map(Example::expr).toArray(String[]::new));
                 PendingWrites.write(docAddress, doc);
             }
             final Algebra composed = null == this.order

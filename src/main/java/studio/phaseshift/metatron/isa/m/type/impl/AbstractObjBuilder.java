@@ -84,7 +84,7 @@ public abstract class AbstractObjBuilder<B extends AbstractObjBuilder<B, O>, O e
     /**
      * The worked examples the documentation shows, the {@code example} slot of its {@code ?docq} rec.
      */
-    protected final List<String> examples = new ArrayList<>();
+    protected final List<Example> examples = new ArrayList<>();
 
     /**
      * The process laws the object declares it obeys — the claim half of a declaration.
@@ -174,7 +174,8 @@ public abstract class AbstractObjBuilder<B extends AbstractObjBuilder<B, O>, O e
      */
     public B example(final String... examples) {
         if (null != examples)
-            this.examples.addAll(List.of(examples));
+            for (final String example : examples)
+                this.examples.add(new Example(example, null, null));
         return this.self();
     }
 

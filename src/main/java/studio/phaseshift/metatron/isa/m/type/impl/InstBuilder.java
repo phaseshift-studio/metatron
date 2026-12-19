@@ -173,6 +173,18 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     }
 
     /**
+     * Add a CHECKED worked example — the example text in mtron, the expected result (mtron text), and a
+     * description of what is happening. ExamplesTest evaluates the expected text and compares it to the example
+     * text's result; an example whose expected is null documents but is not checked. Only an instruction builder
+     * states checked examples: a type builder's docq keeps the bare example text, so the triple stays off its
+     * chain rather than being silently dropped there.
+     */
+    public InstBuilder example(final String expr, final String expected, final String desc) {
+        this.examples.add(new Example(expr, expected, desc));
+        return this;
+    }
+
+    /**
      * The domain — the type of the lhs the instruction is applied to — with the doc string for that domain inline.
      */
     public InstBuilder dom(final fURI dom, final String desc) {
@@ -490,7 +502,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
                 : this.argDocList.isEmpty() ?
                 noobj() :
                 lst(this.argDocList.stream().map(doc -> (Obj) str(null == doc ? "" : doc)).toList());
-        final List<Obj> examples = this.examples.stream().map(example -> (Obj) str(example)).toList();
+        final List<Obj> examples = this.examples.stream().map(example -> (Obj) example.toRec()).toList();
         if (null == this.description && null == this.domDesc && null == this.rngDesc
                 && argsDoc.isNoObj() && examples.isEmpty())
             return rec0();
