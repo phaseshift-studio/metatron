@@ -816,7 +816,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "{a/name:N,missing/age:Y}   % noobj",
             "+/{name:N,age:Y}            % {a=>[N=>name=>'Sandy',Y=>age=>8],b=>[N=>name=>'Sandy',Y=>age=>9]}",
             "a:A/missing                % noobj",
-            "a:A/+                      % namedread=>[A=>a=>{name=>'Sandy',age=>8}]",
+            "a:A/+                      % namedread=>[A=>a=>[name=>'Sandy',age=>8]]",
             "a:A/age:A                  % noobj",
             "{a/name:N,a/name:N}        % a=>[N=>{2}[name=>'Sandy']]"
     })

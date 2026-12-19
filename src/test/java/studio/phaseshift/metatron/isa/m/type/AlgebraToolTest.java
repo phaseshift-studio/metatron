@@ -1061,7 +1061,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     })
     void modernGraphLaws(final String variant, final boolean binaryOK, final boolean booleanOK) {
         final Rec modern = ObjmtronSerializer.eval(MODERN).asRec();
-        checkCodeParseApply(LOG, MODERN + ">>marko", "{knows=>josh,created=>lop,knows=>vadas}");
+        checkCodeParseApply(LOG, MODERN + ">>marko", "{[knows=>josh],[created=>lop],[knows=>vadas]}");
         checkCodeParseApply(LOG, MODERN + ">>marko>>knows", "{josh,vadas}");
         final Map<String, Map<String, List<String>>> steps = new LinkedHashMap<>();
         for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A))
@@ -1069,7 +1069,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         for (final Map.Entry<Obj, Obj> row : modern.jvm().entrySet()) {
             final String tail = row.getKey().uriValue().toString();
             for (final Obj labeled : row.getValue().stream().toList()) {
-                final Rel rel = labeled.asRel();
+                // a labeled edge is a rec of one key, [knows=>josh], and its entry is the arrow
+                final Rel rel = labeled.asRec().elements().findFirst().orElseThrow();
                 final String head = rel.second().uriValue().toString();
                 modernEdge(steps, tail + "/" + rel.first().uriValue() + "/" + head, tail, head);
             }
