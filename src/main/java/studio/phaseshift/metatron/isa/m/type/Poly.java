@@ -626,7 +626,8 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
 
         /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-        // the marks of a diff, which Rec.Helper.diff draws too
+        // the marks of a diff, which Rec.Helper.diff draws too. A row is a nested rec, a mark to what it marks
+        // ([==>1], [a=>[X=>str::T]]), not a rel chain (Marko, 2026-12-19: nested rec::T throughout)
         static final Uri GOOD = uri("=");
         static final Uri SORTA = uri("/");
         static final Uri FAIL = uri("X");
@@ -650,7 +651,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             Obj vertex = lhs;
             for (final Obj expected : rhs.relPaths()) {
                 final Obj actual = vertex.isRel() ? vertex.asRel().first() : vertex;
-                result.jvm().add(rel(actual.test(expected) ? GOOD : FAIL, actual));
+                result.jvm().add(single(actual.test(expected) ? GOOD : FAIL, actual));
                 if (!vertex.isRel())
                     break;
                 vertex = vertex.asRel().second();
@@ -684,23 +685,23 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 final long least = null == span.min() ? 0L : Math.max(0L, span.min());
                 long taken = 0;
                 if (v < values.size() && !values.get(v).tid().s().isOne() && values.get(v).test(declared)) {
-                    result.jvm().add(rel(GOOD, values.get(v++)));
+                    result.jvm().add(single(GOOD, values.get(v++)));
                     taken = least;
                 } else
                     while (v < values.size() && (null == span.max() || taken < span.max()) && Type.Helper.fills(values.get(v), slot)) {
-                        result.jvm().add(rel(GOOD, values.get(v++)));
+                        result.jvm().add(single(GOOD, values.get(v++)));
                         taken++;
                     }
                 if (taken < least && !(0 == taken && v == values.size() && declared.c().isZeroable())) {
                     conforming = false;
-                    result.jvm().add(rel(FAIL, v < values.size() ? values.get(v++) : declared));
+                    result.jvm().add(single(FAIL, v < values.size() ? values.get(v++) : declared));
                 }
             }
             // past the last entry a closed bracket has no place for a value, and an open one says nothing of it
             final boolean open = indices.isEmpty() || null != indices.getLast().tid().s().max();
             for (; v < values.size(); v++) {
                 conforming &= open;
-                result.jvm().add(rel(open ? GOOD : FAIL, values.get(v)));
+                result.jvm().add(single(open ? GOOD : FAIL, values.get(v)));
             }
             // EVERY INDEX CONFORMS while the value still failed, so the failure is the type's own predicates: the
             // index reading alone would show no X at all, so keep the predicate chain's reading too.
@@ -746,9 +747,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 return diffLstRecursion(lhs.asLst(), rhs.asLst());
             else {
                 if (lhs.test(rhs)) {
-                    return rel(lhs, rel(GOOD, rhs));
+                    return single(lhs, single(GOOD, rhs));
                 } else {
-                    return rel(lhs, rel(FAIL, rhs));
+                    return single(lhs, single(FAIL, rhs));
                 }
             }
         }
@@ -817,9 +818,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 final Obj x = i < lhs.lstValue().size() ? lhs.lstValue().get(i) : noobj();
                 final Obj y = i < rhs.lstValue().size() ? rhs.lstValue().get(i) : noobj();
                 if (!x.test(y))
-                    result.add(rel(FAIL, x));
+                    result.add(single(FAIL, x));
                 else
-                    result.add(rel(GOOD, x));
+                    result.add(single(GOOD, x));
             }
             return lst(result);
         }

@@ -1183,27 +1183,27 @@ public class TypeTest extends AbstractMetatronTest {
             "rec::T[?[{?}name=>str::T,{*}uri::T=>nat::T]]@perch"})
     @CsvSource(value = {
             // construction                                 % the diff that closes its report
-            "tally::[name=>'coop a',punky=>'two']           % [name=>(==>name)=>'coop a'=>==>str::T,punky=>(/=>{*}uri::T)=>'two'=>X=>nat::T]",
-            "coop::[snowbutt=>7,punky=>'two']               % [snowbutt=>(==>{*}uri::T)=>7=>==>nat::T,punky=>(/=>{*}uri::T)=>'two'=>X=>nat::T]",
+            "tally::[name=>'coop a',punky=>'two']           % [[name=>[==>name]]=>['coop a'=>[==>str::T]],[punky=>[/=>{*}uri::T]]=>['two'=>[X=>nat::T]]]",
+            "coop::[snowbutt=>7,punky=>'two']               % [[snowbutt=>[==>{*}uri::T]]=>[7=>[==>nat::T]],[punky=>[/=>{*}uri::T]]=>['two'=>[X=>nat::T]]]",
             // an entry whose key holds no slot is marked at its key; a typed key the tail leaves nothing shows its witness
-            "ledger::[name=>'coop a',445=>[22,3]]           % [name=>(==>uri::T)=>'coop a'=>==>str::T,name=>(==>{*}uri::T)=>'coop a'=>==>#::T,445=>(X=>{*}uri::T)=>[22,3]=>==>#::T]",
+            "ledger::[name=>'coop a',445=>[22,3]]           % [[name=>[==>uri::T]]=>['coop a'=>[==>str::T]],[name=>[==>{*}uri::T]]=>['coop a'=>[==>#::T]],[445=>[X=>{*}uri::T]]=>[[22,3]=>[==>#::T]]]",
             // a run short of its span's least shows the slot nothing fills; past its most, an open run pairs nothing
-            "brood::[snowbutt=>7]                           % [snowbutt=>(==>{2}uri::T)=>7=>==>nat::T,noobj=>(X=>{2}uri::T)=>noobj=>X=>nat::T]",
-            "couple::[snowbutt=>7,punky=>2,speckles=>3]     % [snowbutt=>(==>{2}uri::T)=>7=>==>nat::T,punky=>(==>{2}uri::T)=>2=>==>nat::T,noobj=>(X=>name)=>noobj=>X=>str::T]",
+            "brood::[snowbutt=>7]                           % [[snowbutt=>[==>{2}uri::T]]=>[7=>[==>nat::T]],[noobj=>[X=>{2}uri::T]]=>[noobj=>[X=>nat::T]]]",
+            "couple::[snowbutt=>7,punky=>2,speckles=>3]     % [[snowbutt=>[==>{2}uri::T]]=>[7=>[==>nat::T]],[punky=>[==>{2}uri::T]]=>[2=>[==>nat::T]],[noobj=>[X=>name]]=>[noobj=>[X=>str::T]]]",
             // a run takes as many entries as its span, and no key takes an entry past them
-            "clutch::[snowbutt=>7,punky=>2,speckles=>3]     % [snowbutt=>(==>{2}uri::T)=>7=>==>nat::T,punky=>(==>{2}uri::T)=>2=>==>nat::T,speckles=>(/=>{*}uri::T)=>3=>X=>str::T]",
+            "clutch::[snowbutt=>7,punky=>2,speckles=>3]     % [[snowbutt=>[==>{2}uri::T]]=>[7=>[==>nat::T]],[punky=>[==>{2}uri::T]]=>[2=>[==>nat::T]],[speckles=>[/=>{*}uri::T]]=>[3=>[X=>str::T]]]",
             // a tail's least counts the entries other keys take, as the keys are independent checks
-            "roll::[name=>'coop a',punky=>2]                % [name=>(==>name)=>'coop a'=>==>str::T,punky=>(/=>{+}uri::T)=>2=>X=>str::T,name=>(==>{+}uri::T)=>'coop a'=>==>str::T]",
+            "roll::[name=>'coop a',punky=>2]                % [[name=>[==>name]]=>['coop a'=>[==>str::T]],[punky=>[/=>{+}uri::T]]=>[2=>[X=>str::T]],[name=>[==>{+}uri::T]]=>['coop a'=>[==>str::T]]]",
             // a named key reads its address above and below it, as a space does, so nested and flat entries pair alike
-            "henhouse::[hens=>[snowbutt=>7,punky=>'two']]   % [hens/snowbutt=>(==>hens/snowbutt)=>7=>==>nat::T,hens/punky=>(/=>{*}uri::T)=>'two'=>X=>nat::T]",
-            "roost::[hens/snowbutt=>'two',name=>'coop a']   % [hens=>(/=>hens)=>[snowbutt=>(/=>snowbutt)=>'two'=>X=>nat::T],name=>(==>{*}uri::T)=>'coop a'=>==>str::T]",
+            "henhouse::[hens=>[snowbutt=>7,punky=>'two']]   % [[hens/snowbutt=>[==>hens/snowbutt]]=>[7=>[==>nat::T]],[hens/punky=>[/=>{*}uri::T]]=>['two'=>[X=>nat::T]]]",
+            "roost::[hens/snowbutt=>'two',name=>'coop a']   % [[hens=>[/=>hens]]=>[[snowbutt=>[/=>snowbutt]]=>['two'=>[X=>nat::T]]],[name=>[==>{*}uri::T]]=>['coop a'=>[==>str::T]]]",
             // a key with a pattern in it is read as the verdict reads it, below its first segment
-            "flock::[hens=>[punky=>2],name=>7]              % [hens/+=>(==>hens/+)=>2=>==>nat::T,name=>(/=>name)=>7=>X=>str::T]",
+            "flock::[hens=>[punky=>2],name=>7]              % [[hens/+=>[==>hens/+]]=>[2=>[==>nat::T]],[name=>[/=>name]]=>[7=>[X=>str::T]]]",
             // the witness of a typed key reads the entries as they are written: a nested rec is one entry holding a rec,
             // so the slot the matching gives the key does not hide the witness that fails
-            "pen::[hens=>[snowbutt=>7,punky=>2]]            % [hens/punky=>(==>hens/punky)=>2=>==>nat::T,hens/snowbutt=>(==>uri::T)=>7=>==>nat::T,hens=>(/=>uri::T)=>[snowbutt=>7,punky=>2]=>X=>nat::T]",
+            "pen::[hens=>[snowbutt=>7,punky=>2]]            % [[hens/punky=>[==>hens/punky]]=>[2=>[==>nat::T]],[hens/snowbutt=>[==>uri::T]]=>[7=>[==>nat::T]],[hens=>[/=>uri::T]]=>[[snowbutt=>7,punky=>2]=>[X=>nat::T]]]",
             // an optional key shows the value its entry holds, not the read its coefficient scales
-            "perch::[name=>7,snowbutt=>7]                   % [name=>(/=>{?}name)=>7=>X=>str::T,snowbutt=>(==>{*}uri::T)=>7=>==>nat::T]",
+            "perch::[name=>7,snowbutt=>7]                   % [[name=>[/=>{?}name]]=>[7=>[X=>str::T]],[snowbutt=>[==>{*}uri::T]]=>[7=>[==>nat::T]]]",
     }, delimiter = '%')
     public void testRecPatternReportBlamesTheEntry(final String construction, final String diff) {
         final Obj constructed = ObjmtronSerializer.parse(construction);
@@ -1225,15 +1225,15 @@ public class TypeTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             // construction                                              % the diff that closes its report
-            "lst[str{2},{0}#{*}]::['snowbutt','punky','fuzzy feet']      % [==>'snowbutt',==>'punky',X=>'fuzzy feet']",
+            "lst[str{2},{0}#{*}]::['snowbutt','punky','fuzzy feet']      % [[==>'snowbutt'],[==>'punky'],[X=>'fuzzy feet']]",
             // a position holding two ints, and a run of two positions holding one each
-            "lst[{2}int,str]::[1,'a']                                    % [X=>1,==>'a']",
-            "lst[int{2},str]::[{1,2},'a']                                % [X=>{1,2},==>'a']",
+            "lst[{2}int,str]::[1,'a']                                    % [[X=>1],[==>'a']]",
+            "lst[int{2},str]::[{1,2},'a']                                % [[X=>{1,2}],[==>'a']]",
             // a tail closes the lst, and an open bracket says nothing past its last run
-            "lst[int{*}]::[1,2,'x']                                      % [==>1,==>2,X=>'x']",
-            "lst[int,str{2}]::['x','a','b',9]                            % [X=>'x',==>'a',==>'b',==>9]",
+            "lst[int{*}]::[1,2,'x']                                      % [[==>1],[==>2],[X=>'x']]",
+            "lst[int,str{2}]::['x','a','b',9]                            % [[X=>'x'],[==>'a'],[==>'b'],[==>9]]",
             // a run short of its least with no value left is marked on the entry, a type whose span leads it
-            "lst[str{3}]::['snowbutt','punky']                           % [==>'snowbutt',==>'punky',X=>{3}str::T]",
+            "lst[str{3}]::['snowbutt','punky']                           % [[==>'snowbutt'],[==>'punky'],[X=>{3}str::T]]",
     }, delimiter = '%')
     public void testLstBracketReportBlamesTheValue(final String construction, final String diff) {
         final Obj constructed = ObjmtronSerializer.parse(construction);
@@ -1255,7 +1255,7 @@ public class TypeTest extends AbstractMetatronTest {
     @CsvSource(value = {
             // construction   % the report holds
             "small::[1,2]     % obj does not match small::T",
-            "small::[1,2]     % [small::[1,2]=>X=>is(lt(5))]",
+            "small::[1,2]     % [[small::[1,2]=>[X=>is(lt(5))]]]",
     }, delimiter = '%')
     public void testALstCodePredicateIsHeldNotCast(final String construction, final String reported) {
         final Obj constructed = ObjmtronSerializer.parse(construction);

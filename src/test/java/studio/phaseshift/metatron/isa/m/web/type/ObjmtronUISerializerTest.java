@@ -500,8 +500,8 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         this.LOG.debug("type violation diff => %s", new Object[]{written});
         Assertions.assertFalse(flat.contains("\n"), String.format("the plain serializer stays one-line data: %s", flat));
         Assertions.assertTrue(written.split("\n").length > 2, String.format("the diagnostic walks the diff across indented lines: %s", written));
-        Assertions.assertTrue(written.startsWith("[(instset=>"), String.format("the first failed slot rides the opening bracket: %s", written));
-        Assertions.assertTrue(written.contains("\n (processor=>"), String.format("the second failed slot owns its indented line: %s", written));
+        Assertions.assertTrue(written.startsWith("[[instset=>"), String.format("the first failed slot rides the opening bracket: %s", written));
+        Assertions.assertTrue(written.contains("\n [processor=>"), String.format("the second failed slot owns its indented line: %s", written));
         Assertions.assertFalse(written.contains("{{"), String.format("no renderer markup in a fail message: %s", written));
     }
 

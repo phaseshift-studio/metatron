@@ -564,10 +564,10 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     // closed, a key takes the entries it owns, a named key's claims aside (its witness reads them); open,
                     // a run takes as many entries that fill it as its span's most
                     if (closed ? key == owners[i] && !isNamed(k) : isRun(k) && (null == most || held < most) && key.fills(entry)) {
-                        result.at(rel(entry.jvm().get0(), rel(GOOD, k)), rel(entry.jvm().get1(), rel(GOOD, p)), MUTABLE);
+                        result.at(single(entry.jvm().get0(), single(GOOD, k)), single(entry.jvm().get1(), single(GOOD, p)), MUTABLE);
                         held++;
                     } else if (closed && null == owners[i] && isTail(k))
-                        result.at(rel(entry.jvm().get0(), rel(key.holds(entry.jvm().get0()) ? SORTA : FAIL, k)),
+                        result.at(single(entry.jvm().get0(), single(key.holds(entry.jvm().get0()) ? SORTA : FAIL, k)),
                                   Poly.Helper.diffObjRecursion(entry.jvm().get1(), p), MUTABLE);
                 }
                 if (isRun(k)) {
@@ -575,11 +575,11 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     final long least = Math.max(0L, k.tid().s().min());
                     for (int i = 0; closed && held < least && i < entries.size(); i++)
                         if (key != owners[i] && key.fills(entries.get(i))) {
-                            result.at(rel(entries.get(i).jvm().get0(), rel(GOOD, k)), rel(entries.get(i).jvm().get1(), rel(GOOD, p)), MUTABLE);
+                            result.at(single(entries.get(i).jvm().get0(), single(GOOD, k)), single(entries.get(i).jvm().get1(), single(GOOD, p)), MUTABLE);
                             held++;
                         }
                     if (isShort(key, entries))
-                        result.at(rel(noobj(), rel(FAIL, k)), rel(noobj(), rel(FAIL, p)), MUTABLE);
+                        result.at(single(noobj(), single(FAIL, k)), single(noobj(), single(FAIL, p)), MUTABLE);
                     continue;
                 }
                 // the key's own check: shown where the key took nothing, and always where it fails
@@ -587,15 +587,15 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 if (witness.holds() && held > 0)
                     continue;
                 if (null != witness.entry())
-                    result.at(rel(witness.entry().jvm().get0(), rel(witness.holds() ? GOOD : SORTA, k)),
-                              witness.holds() ? rel(witness.entry().jvm().get1(), rel(GOOD, p)) : Poly.Helper.diffObjRecursion(witness.entry().jvm().get1(), p),
+                    result.at(single(witness.entry().jvm().get0(), single(witness.holds() ? GOOD : SORTA, k)),
+                              witness.holds() ? single(witness.entry().jvm().get1(), single(GOOD, p)) : Poly.Helper.diffObjRecursion(witness.entry().jvm().get1(), p),
                               MUTABLE);
                 else if (!witness.holds())
-                    result.at(rel(noobj(), rel(FAIL, k)), rel(noobj(), rel(FAIL, p)), MUTABLE);
+                    result.at(single(noobj(), single(FAIL, k)), single(noobj(), single(FAIL, p)), MUTABLE);
                 else if (!p.c().isZeroable())
-                    result.at(rel(noobj(), rel(GOOD, k)), rel(noobj(), rel(SORTA, p)), MUTABLE);
+                    result.at(single(noobj(), single(GOOD, k)), single(noobj(), single(SORTA, p)), MUTABLE);
                 else
-                    result.at(rel(noobj(), rel(k.c().isZeroable() ? GOOD : SORTA, k)), rel(noobj(), rel(GOOD, p)), MUTABLE);
+                    result.at(single(noobj(), single(k.c().isZeroable() ? GOOD : SORTA, k)), single(noobj(), single(GOOD, p)), MUTABLE);
             }
             return result;
         }
