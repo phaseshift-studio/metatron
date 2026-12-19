@@ -736,7 +736,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "box::[obj=>32,fiber=>[obj=>22]]>>obj/                     % {obj=>32,fiber/obj=>22}",
             "box::[a=>b,fiber=>[c=>d]]>>c/                             % fiber/c=>d",
             "box[,]::[obj=>32,fiber=>[obj=>22]]>>obj                   % 32",
-            "box::[a=>b,fiber=>[c=>d]]<<d                              % c=>fiber",
+            "box::[a=>b,fiber=>[c=>d]]<<d                              % [c=>fiber]",
             "box::[obj=>32,fiber=>[obj=>22]] >>= [obj=>plus(1)]        % box::[obj=>33,fiber=>[obj=>23]]",
             "box::[obj=>32,fiber=>[c=>22]] >>= [c=>plus(1)]            % box::[obj=>32,fiber=>[c=>23]]",
             "box::[obj=>32,fiber=>[c=>22]] >>= [c=>7]                  % box::[obj=>32,fiber=>[c=>7]]",
