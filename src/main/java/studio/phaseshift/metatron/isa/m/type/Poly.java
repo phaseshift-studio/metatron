@@ -190,9 +190,13 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             final fURI type = members.getFirst().tid().one();
             if (!members.stream().allMatch(member -> Rec.Helper.holdsWalks(member) && type.equals(member.tid().one())))
                 return noobj();
-            final Map<Obj, Obj> none = new LinkedHashMap<>();
-            return Rel.Helper.merge(objs(members.stream().flatMap(member -> member.asRec().<Rel>elements()
-                    .flatMap(Helper::walks).map(Obj::as))), rec(none).self(none, type, null));
+            // A NORMAL FORM IS A SHAPE TO COMPARE, NO VALUE TO CHECK (2026-12-18): it is merged untyped and takes its type in
+            // place, so it never runs its type's predicate, which may ask eq of it again. Checked as it was built,
+            // mtrx:mtrx's is(eq([=>])) asked eq of the matrix, eq built the matrix's normal form, and checking that
+            // asked eq again, until the stack ran out
+            final Obj merged = Rel.Helper.merge(objs(members.stream().flatMap(member -> member.asRec().<Rel>elements()
+                    .flatMap(Helper::walks).map(Obj::as))), rec(new LinkedHashMap<>()));
+            return merged.self(merged.jvm(), type, null);
         }
 
         /**

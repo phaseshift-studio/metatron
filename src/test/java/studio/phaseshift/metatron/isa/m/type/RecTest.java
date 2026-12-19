@@ -623,6 +623,9 @@ public class RecTest extends AbstractObjTest {
             "[a=>{4}(b=>(c=>d))].eq({2}[a=>{2}(b=>(c=>d))])             % true",
             "[a=>{2}b,c=>{2}d].eq({2}[a=>b,c=>d])                       % true",
             "[a=>{2}b,c=>d].eq({2}[a=>b,c=>d])                          % false",
+            // a normal form is a shape to compare, no value to check, so a type that asks eq of its own instances checks
+            // each once: checked, eq's normal form asked eq again until the stack ran out (mtrx:mtrx, 2026-12-18)
+            "sq -> rec::T[branch(is(eq([=>])),?[uri::T=>int::T])]@sq;sq::[a=>1]>>a       % 1",
             // a bulked rec's coefficient is its monomials' (Marko, 2026-12-18), so the product of a sum is the sum of
             // the summands' products
             "[a=>b].mult({2}[b=>c].plus([b=>d]))                        % [a=>(b=>{{2}c,d})]",
