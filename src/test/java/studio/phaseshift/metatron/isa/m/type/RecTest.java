@@ -23,7 +23,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
@@ -752,8 +751,8 @@ public class RecTest extends AbstractObjTest {
      * value, or a rel in a value's bag, in parentheses and a rec value in brackets. Each row: a rec as written.
      */
     @ParameterizedTest
-    @ValueSource(strings = {"[a=>(b=>c)]", "[a=>[b=>c]]", "[a=>b=>c=>d]", "[a=>{(b=>c),d}]", "[a=>{b=>c,d}]",
-            "[k=>((col=>4)=>2)]", "[a=>(b=>c)=>d]", "[a=>{2}(b=>c)]", "[(a=>b)=>c]"})
+    @CsvSource(value = {"[a=>(b=>c)]", "[a=>[b=>c]]", "[a=>b=>c=>d]", "[a=>{(b=>c),d}]", "[a=>{b=>c,d}]",
+            "[k=>((col=>4)=>2)]", "[a=>(b=>c)=>d]", "[a=>{2}(b=>c)]", "[(a=>b)=>c]"}, delimiter = '%')
     public void testARecReadsBackAsItself(final String written) {
         final Obj read = ObjmtronSerializer.parse(written);
         AbstractMetatronTest.checkEquality(LOG, read, ObjmtronSerializer.parse(ObjmtronSerializer.single().write(read)), true);

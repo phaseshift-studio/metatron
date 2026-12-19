@@ -564,10 +564,10 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     // closed, a key takes the entries it owns, a named key's claims aside (its witness reads them); open,
                     // a run takes as many entries that fill it as its span's most
                     if (closed ? key == owners[i] && !isNamed(k) : isRun(k) && (null == most || held < most) && key.fills(entry)) {
-                        result.at(single(entry.jvm().get0(), single(GOOD, k)), single(entry.jvm().get1(), single(GOOD, p)), MUTABLE);
+                        result.at(new MRecSingle(entry.jvm().get0(), new MRecSingle(GOOD, k)), new MRecSingle(entry.jvm().get1(), new MRecSingle(GOOD, p)), MUTABLE);
                         held++;
                     } else if (closed && null == owners[i] && isTail(k))
-                        result.at(single(entry.jvm().get0(), single(key.holds(entry.jvm().get0()) ? SORTA : FAIL, k)),
+                        result.at(new MRecSingle(entry.jvm().get0(), new MRecSingle(key.holds(entry.jvm().get0()) ? SORTA : FAIL, k)),
                                   Poly.Helper.diffObjRecursion(entry.jvm().get1(), p), MUTABLE);
                 }
                 if (isRun(k)) {
@@ -575,11 +575,11 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     final long least = Math.max(0L, k.tid().s().min());
                     for (int i = 0; closed && held < least && i < entries.size(); i++)
                         if (key != owners[i] && key.fills(entries.get(i))) {
-                            result.at(single(entries.get(i).jvm().get0(), single(GOOD, k)), single(entries.get(i).jvm().get1(), single(GOOD, p)), MUTABLE);
+                            result.at(new MRecSingle(entries.get(i).jvm().get0(), new MRecSingle(GOOD, k)), new MRecSingle(entries.get(i).jvm().get1(), new MRecSingle(GOOD, p)), MUTABLE);
                             held++;
                         }
                     if (isShort(key, entries))
-                        result.at(single(noobj(), single(FAIL, k)), single(noobj(), single(FAIL, p)), MUTABLE);
+                        result.at(new MRecSingle(noobj(), new MRecSingle(FAIL, k)), new MRecSingle(noobj(), new MRecSingle(FAIL, p)), MUTABLE);
                     continue;
                 }
                 // the key's own check: shown where the key took nothing, and always where it fails
@@ -587,15 +587,15 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 if (witness.holds() && held > 0)
                     continue;
                 if (null != witness.entry())
-                    result.at(single(witness.entry().jvm().get0(), single(witness.holds() ? GOOD : SORTA, k)),
-                              witness.holds() ? single(witness.entry().jvm().get1(), single(GOOD, p)) : Poly.Helper.diffObjRecursion(witness.entry().jvm().get1(), p),
+                    result.at(new MRecSingle(witness.entry().jvm().get0(), new MRecSingle(witness.holds() ? GOOD : SORTA, k)),
+                              witness.holds() ? new MRecSingle(witness.entry().jvm().get1(), new MRecSingle(GOOD, p)) : Poly.Helper.diffObjRecursion(witness.entry().jvm().get1(), p),
                               MUTABLE);
                 else if (!witness.holds())
-                    result.at(single(noobj(), single(FAIL, k)), single(noobj(), single(FAIL, p)), MUTABLE);
+                    result.at(new MRecSingle(noobj(), new MRecSingle(FAIL, k)), new MRecSingle(noobj(), new MRecSingle(FAIL, p)), MUTABLE);
                 else if (!p.c().isZeroable())
-                    result.at(single(noobj(), single(GOOD, k)), single(noobj(), single(SORTA, p)), MUTABLE);
+                    result.at(new MRecSingle(noobj(), new MRecSingle(GOOD, k)), new MRecSingle(noobj(), new MRecSingle(SORTA, p)), MUTABLE);
                 else
-                    result.at(single(noobj(), single(k.c().isZeroable() ? GOOD : SORTA, k)), single(noobj(), single(GOOD, p)), MUTABLE);
+                    result.at(new MRecSingle(noobj(), new MRecSingle(k.c().isZeroable() ? GOOD : SORTA, k)), new MRecSingle(noobj(), new MRecSingle(GOOD, p)), MUTABLE);
             }
             return result;
         }
@@ -852,8 +852,8 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          */
         private static MRecSingle reversed(final Obj walk, final Obj back, final UnaryOperator<Obj> letter) {
             return walk instanceof MRecSingle step
-                    ? reversed(step.value(), single(letter.apply(step.key()), back), letter)
-                    : single(walk, back);
+                    ? reversed(step.value(), new MRecSingle(letter.apply(step.key()), back), letter)
+                    : new MRecSingle(walk, back);
         }
 
         /**

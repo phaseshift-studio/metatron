@@ -32,7 +32,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -553,8 +552,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                     // an entry that points back is left out whole — its key, its arrow and its
                     // comma with it — so the fields that remain still read as the value they are
                     if (this.skipped(k) || this.skipped(v)) return;
-                    // a rel key is read only in parens ([(a=>b)=>c]), so a bare one is written so
-                    sb.append(bareRel(k) ? "(" + this.write(k) + ")" : this.write(k)).append("=>");
+                    sb.append(this.writeRecKey(k)).append("=>");
                     this.renderRecValue(sb, v);
                     sb.append(",");
                 });
@@ -736,6 +734,14 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     @Override
     public String writeObjs(final Objs objs) {
+        return this.writeObjs(objs, false);
+    }
+
+    /**
+     * a bag, and in a rec ({@link #renderRecValue}) a bare rel member in parens: inside {@code [ ]} a bare arrow is a
+     * rec's, so {@code [a=>{(b=>c),d}]} holds the rel it writes
+     */
+    private String writeObjs(final Objs objs, final boolean inRec) {
         // ZERO MEMBERS IS NOOBJ, not an empty bracket pair: MObjs.isNoObj() is jvm.isEmpty(), and the
         // root writer already renders that value as noobj -- so a nested one must agree. It also has no
         // "a,b" remainder to slice: the reduce seed is "", so the old substring(1) threw
@@ -743,7 +749,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (objs.isNoObj()) return this.writeNoObj(noobj());
         if (!this.beginWrite(objs)) return this.writeNoObj(noobj());
         try {
-            final String internal = IteratorUtil.stream(objs.jvm()).filter(v -> !this.skipped(v)).map(this::write)
+            final String internal = IteratorUtil.stream(objs.jvm()).filter(v -> !this.skipped(v))
+                    .map(v -> inRec && bareRel(v) ? "(" + this.write(v) + ")" : this.write(v))
                     .reduce("", (a, b) -> a + "," + b);
             // every member closed a cycle: a stream of no member is noobj
             if (internal.isEmpty()) return this.writeNoObj(noobj());
@@ -838,15 +845,20 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
      * {@link #writeRel} already.
      */
     private void renderRecValue(final StringBuilder sb, final Obj v) {
-        if (null != v && bareRel(v)) {
+        if (bareRel(v)) {
             this.renderValue(sb.append("("), v);
             sb.append(")");
-        } else if (null != v && v.isObjs() && !v.isNoObj() && v.stream().anyMatch(ObjmtronSerializer::bareRel))
-            sb.append("{").append(v.stream().filter(member -> !this.skipped(member))
-                                          .map(member -> bareRel(member) ? "(" + this.write(member) + ")" : this.write(member))
-                                          .collect(Collectors.joining(","))).append("}");
+        } else if (v.isObjs() && v.stream().anyMatch(ObjmtronSerializer::bareRel))
+            sb.append(this.writeObjs(v.asObjs(), true));
         else
             this.renderValue(sb, v);
+    }
+
+    /**
+     * a rec's key: a rel key is read only in parens ({@code [(a=>b)=>c]}), so a bare one is written so
+     */
+    protected String writeRecKey(final Obj key) {
+        return bareRel(key) ? "(" + this.write(key) + ")" : this.write(key);
     }
 
     /**

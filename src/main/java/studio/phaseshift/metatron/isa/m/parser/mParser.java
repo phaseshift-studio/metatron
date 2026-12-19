@@ -283,7 +283,7 @@ public class mParser {
         }));
 
         // A SPAN AFTER A REC IS ITS POWER under the walk join (Marko, 2026-11-24, Rec.Helper.power), realized here as a
-        // uri's is in m_uri: [a=>b,b=>c]{2} is [a=>(b=>c)], {-1} the converse, a range or {+} the sum of its powers.
+        // uri's is in m_uri: [a=>b,b=>c]{2} is [a=>[b=>c]], {-1} the converse, a range or {+} the sum of its powers.
         // The prefix's tid and the vid go on the power, so a point before the brackets counts copies of the whole power
         // A CHAIN IN A REC IS A WALK OF RECS (Marko, 2026-12-19): inside [ ] an arrow is a rec's, so a value written as a
         // bare chain is recs of one key each, [a=>b=>c=>d] is [a=>[b=>[c=>d]]], and so is a bare arrow in the bag that

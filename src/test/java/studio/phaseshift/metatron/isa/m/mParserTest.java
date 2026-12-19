@@ -1419,6 +1419,11 @@ public class mParserTest extends AbstractMetatronTest {
             "abc?block()         % true",
     }, delimiter = '%')
     public void testATypeAloneIsNoDomain(final String code, final boolean parses) {
-        checkEquality(LOG, bool(parses), bool(!mParser.parse(code.trim()).isFail()), true);
+        final Obj parsed = mParser.parse(code.trim());
+        checkEquality(LOG, bool(parses), bool(!parsed.isFail()), true);
+        // the refusal is what refuses, naming the spelling to write: a parse failing on anything else does not pass
+        if (!parses)
+            assertTrue(parsed.asFail().message().contains("could be the domain or a query key: write the domain ?<="),
+                       parsed.asFail().message());
     }
 }

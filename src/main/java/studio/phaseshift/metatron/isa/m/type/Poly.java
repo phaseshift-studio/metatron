@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.impl.MRecSingle;
 import studio.phaseshift.metatron.util.*;
 
 import java.util.*;
@@ -651,7 +652,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             Obj vertex = lhs;
             for (final Obj expected : rhs.relPaths()) {
                 final Obj actual = vertex.isRel() ? vertex.asRel().first() : vertex;
-                result.jvm().add(single(actual.test(expected) ? GOOD : FAIL, actual));
+                result.jvm().add(new MRecSingle(actual.test(expected) ? GOOD : FAIL, actual));
                 if (!vertex.isRel())
                     break;
                 vertex = vertex.asRel().second();
@@ -685,23 +686,23 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 final long least = null == span.min() ? 0L : Math.max(0L, span.min());
                 long taken = 0;
                 if (v < values.size() && !values.get(v).tid().s().isOne() && values.get(v).test(declared)) {
-                    result.jvm().add(single(GOOD, values.get(v++)));
+                    result.jvm().add(new MRecSingle(GOOD, values.get(v++)));
                     taken = least;
                 } else
                     while (v < values.size() && (null == span.max() || taken < span.max()) && Type.Helper.fills(values.get(v), slot)) {
-                        result.jvm().add(single(GOOD, values.get(v++)));
+                        result.jvm().add(new MRecSingle(GOOD, values.get(v++)));
                         taken++;
                     }
                 if (taken < least && !(0 == taken && v == values.size() && declared.c().isZeroable())) {
                     conforming = false;
-                    result.jvm().add(single(FAIL, v < values.size() ? values.get(v++) : declared));
+                    result.jvm().add(new MRecSingle(FAIL, v < values.size() ? values.get(v++) : declared));
                 }
             }
             // past the last entry a closed bracket has no place for a value, and an open one says nothing of it
             final boolean open = indices.isEmpty() || null != indices.getLast().tid().s().max();
             for (; v < values.size(); v++) {
                 conforming &= open;
-                result.jvm().add(single(open ? GOOD : FAIL, values.get(v)));
+                result.jvm().add(new MRecSingle(open ? GOOD : FAIL, values.get(v)));
             }
             // EVERY INDEX CONFORMS while the value still failed, so the failure is the type's own predicates: the
             // index reading alone would show no X at all, so keep the predicate chain's reading too.
@@ -747,9 +748,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 return diffLstRecursion(lhs.asLst(), rhs.asLst());
             else {
                 if (lhs.test(rhs)) {
-                    return single(lhs, single(GOOD, rhs));
+                    return new MRecSingle(lhs, new MRecSingle(GOOD, rhs));
                 } else {
-                    return single(lhs, single(FAIL, rhs));
+                    return new MRecSingle(lhs, new MRecSingle(FAIL, rhs));
                 }
             }
         }
@@ -818,9 +819,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 final Obj x = i < lhs.lstValue().size() ? lhs.lstValue().get(i) : noobj();
                 final Obj y = i < rhs.lstValue().size() ? rhs.lstValue().get(i) : noobj();
                 if (!x.test(y))
-                    result.add(single(FAIL, x));
+                    result.add(new MRecSingle(FAIL, x));
                 else
-                    result.add(single(GOOD, x));
+                    result.add(new MRecSingle(GOOD, x));
             }
             return lst(result);
         }

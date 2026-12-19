@@ -1283,24 +1283,18 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
 // ── Value rendering (the nested path) ────────────────────────
 
     /**
-     * A REL IN A REC IS DRAWN IN PARENS (Marko, 2026-12-19), as the plain writer writes it: inside {@code [ ]} a bare
-     * arrow is a rec's, so a plain rel that is a rec's value, or a member of the bag that is one, is drawn
-     * {@code (b=>c)}, the rel it is
+     * A REC'S VALUE, drawn as the plain writer writes it. A rel in a rec is drawn in parens (Marko, 2026-12-19): inside
+     * {@code [ ]} a bare arrow is a rec's, so a plain rel that is a rec's value, or a member of the bag that is one, is
+     * drawn {@code (b=>c)}, the rel it is. A type is drawn by its name, as a rel's side is ({@link #generateRelSide}):
+     * a diff's rows are recs of one key, and their marks point at types the report has already drawn whole.
      */
-    private String writeRecKey(final Obj key) {
-        // a rel key is read only in parens ([(a=>b)=>c]), so a bare one is drawn so
-        return bareRel(key) ? "(" + this.write(key) + ")" : this.write(key);
-    }
-
     private void renderRecValue(final StringBuilder sb, final int depth, final int anchor, final Obj v) {
-        if (null != v && bareRel(v)) {
+        if (bareRel(v)) {
             this.renderValue(sb.append("("), depth, anchor, v);
             sb.append(")");
-        } else if (null != v && v.isObjs() && !v.isNoObj())
+        } else if (v.isObjs() && !v.isNoObj())
             this.generateObjs(sb, v.as(), depth, anchor, true);
-        // A TYPE A REC HOLDS IS DRAWN BY ITS NAME, as a rel's side is (generateRelSide), Marko 2026-12-19: a diff's rows
-        // are recs of one key since nested rec::T, and their marks point at types the report has already drawn whole
-        else if (null != v && v.isType())
+        else if (v.isType())
             this.renderInstArg(sb, depth, anchor, v);
         else
             this.renderValue(sb, depth, anchor, v);

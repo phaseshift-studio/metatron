@@ -19,13 +19,18 @@
 package studio.phaseshift.metatron.isa.m.type.impl;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.FiberedRec;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
 import java.util.AbstractMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 
 import static studio.phaseshift.metatron.Tokens.REC_TID;
 
@@ -34,8 +39,11 @@ import static studio.phaseshift.metatron.Tokens.REC_TID;
  * algebra keeps the walks it builds in its own carrier, each step through the middle a rec of one key:
  * {@code [a=>[b=>c]]}, never the rel chain {@code [a=>(b=>c)]}. This rec holds that one key and value in two fields,
  * as a rel holds its ends, and is a rec in every other respect: it equals, hashes and reads as the rec of the same
- * entry. Its map is never written in place, so its clones share it, and a write that changes its entries gives it an
- * ordinary map, as {@link Rec#at(Obj, Obj, java.util.function.BiFunction)} copies the entries before it writes.
+ * entry, a bundle type's fibers too (as {@link MRec} reads them). {@link #single} builds none with a noobj side, as a
+ * rec keeps no noobj entry; a type diff draws a missing entry as one, built directly ({@code Poly.Helper},
+ * {@code Rec.Helper.diff}). Its two-field map is never written in place, so its clones share it, and a write that
+ * changes its entries gives it an ordinary map, as {@link Rec#at(Obj, Obj, BiFunction)} copies the entries before it
+ * writes, which a clone then copies as {@link MRec} copies its own.
  */
 public final class MRecSingle extends MObj implements Rec {
 
@@ -43,8 +51,12 @@ public final class MRecSingle extends MObj implements Rec {
         super(new Single(key, value), REC_TID, null);
     }
 
-    public static MRecSingle single(final Obj key, final Obj value) {
-        return new MRecSingle(key, value);
+    /**
+     * the rec of one entry: a noobj side writes nothing, as a rec's does ({@link Rec.Helper#cleanMap}), so
+     * {@code [a=>b=>noobj]} is {@code [a=>[=>]]}, as {@code [a=>[b=>noobj]]} is
+     */
+    public static Rec single(final Obj key, final Obj value) {
+        return key.isNoObj() || value.isNoObj() ? MRec.rec0() : new MRecSingle(key, value);
     }
 
     /**
@@ -68,7 +80,10 @@ public final class MRecSingle extends MObj implements Rec {
 
     @Override
     public Rec clone() {
-        return (Rec) super.clone();
+        final MRecSingle clone = (MRecSingle) super.clone();
+        if (!(this.jvm instanceof Single))
+            clone.jvm = new LinkedHashMap<>(this.jvm());
+        return clone;
     }
 
     @Override
@@ -79,6 +94,28 @@ public final class MRecSingle extends MObj implements Rec {
     @Override
     public Rec self(final Object jvm, final fURI tid, final fURI vid) {
         return super.self(null == jvm ? this.jvm : clean(jvm), tid, vid);
+    }
+
+    /**
+     * A BUNDLE'S KEYS ARE ITS FIBERS' TOO, as {@link MRec} reads and writes them: a plain rec, its count aside, never is
+     */
+    @Override
+    public <O extends Obj> O at(final Obj key) {
+        return this.bundled() ? FiberedRec.Helper.read(this, key, true) : Rec.super.at(key);
+    }
+
+    @Override
+    public <O extends Obj> O atDirect(final Obj key) {
+        return this.bundled() ? FiberedRec.Helper.read(this, key, false) : Rec.super.atDirect(key);
+    }
+
+    @Override
+    public Rec at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
+        return this.bundled() ? FiberedRec.Helper.write(this, key, value, operation) : Rec.super.at(key, value, operation);
+    }
+
+    private boolean bundled() {
+        return !REC_TID.equals(this.tid().basePath()) && Machine.loaded() && FiberedRec.Helper.isBundle(this.tid());
     }
 
     /**

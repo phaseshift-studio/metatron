@@ -526,13 +526,13 @@ class UiWriter {
     /* A REL IN A REC IS DRAWN IN PARENS (ObjmtronUISerializer.renderRecValue, Marko 2026-12-19): inside [ ] a bare arrow
        is a rec's, so a plain rel that is a rec's value, or a member of the bag that is one, is drawn (b=>c) */
     renderRecValue(depth, anchor, v) {
-        if (v != null && bareRel(v)) {
+        if (bareRel(v)) {
             this.sb += '(';
             this.generateRel(v, depth, anchor);
             this.sb += ')';
-        } else if (v != null && v.isObjs()) this.generateObjs(v, depth, anchor, true);
+        } else if (v.isObjs()) this.generateObjs(v, depth, anchor, true);
         /* a type a rec holds is drawn by its name, as a rel's side is (ObjmtronUISerializer.renderRecValue) */
-        else if (v != null && v.isType()) this.renderInstArg(depth, anchor, v);
+        else if (v.isType()) this.renderInstArg(depth, anchor, v);
         else this.renderValue(depth, anchor, v);
     }
 

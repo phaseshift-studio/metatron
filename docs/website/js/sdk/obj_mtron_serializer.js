@@ -953,12 +953,7 @@ class Reader {
         /* a quoted key is a str, its text as written: one the uri grammar cannot read (items[0].name, a poly with
            more after it) keeps that text as its one segment, rather than failing the whole read */
         if (c === "'" || c === '"') {
-            const text = this.string().js;
-            try {
-                return f(text);
-            } catch (unreadable) {
-                return f().path([text]);
-            }
+            return keyOf(this.string().js);
         }
         /* the key ends at the => at its own depth: a key holds brackets of its own, and an instruction key's args
            hold recs ([isa(rec::T[?[{?}provider=>uri::T]])=>id()], choose's branches) */
@@ -978,11 +973,7 @@ class Reader {
         /* an unquoted key the uri grammar cannot read (a type pattern, a theory's uri::T[…]@theory_form, an
            instruction) keeps its text as its one segment, as a quoted one does, rather than failing the whole read:
            the machine's instset answers its inst table with such keys, and the panel drew none of it */
-        try {
-            return f(k);
-        } catch (unreadable) {
-            return f().path([k]);
-        }
+        return keyOf(k);
     }
 
     list() {

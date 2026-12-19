@@ -485,6 +485,8 @@ public class mInstSetTest extends AbstractInstSetTest {
             "*<stations/+:B/>                                 % {mesa=>[B=>[mesa=>[temp=>18]]],taos=>[B=>[taos=>[temp=>23]]]}",
             "*<stations/+/temp:T/>                            % {mesa=>[T=>[mesa/temp=>18]],taos=>[T=>[taos/temp=>23]]}",
             "*<stations/+:B/temp:T/>                          % {mesa=>[B=>[T=>[mesa/temp=>18]]],taos=>[B=>[T=>[taos/temp=>23]]]}",
+            // an unlabeled listing below a label lies in the label's rec, so the arrow it captures is a rec of one key too
+            "*<stations/+:S/temp/>                            % {mesa=>[S=>[mesa/temp=>18]],taos=>[S=>[taos/temp=>23]]}",
             "*<stations/mesa:B/>                              % stations=>[B=>mesa=>[temp=>18]]",
             "*<stations/{mesa:B/,mesa/temp:T}>                 % stations=>[B=>mesa=>[temp=>18],T=>mesa=>temp=>18]",
             "*<stations/{+:B/,+/temp:T}>                      % {mesa=>[B=>[mesa=>[temp=>18]],T=>temp=>18],taos=>[B=>[taos=>[temp=>23]],T=>temp=>23]}",

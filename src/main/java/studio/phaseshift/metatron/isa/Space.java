@@ -1135,10 +1135,9 @@ public interface Space extends Addressable, Rec, Closeable {
                         // label holds the arm below it, so a step under a label is a rec of one key, [T=>[temp=>18]],
                         // which is the address the label bound, [T/temp=>18], and the read's own answer stays the rel
                         // that yielded it, mesa=>[T=>[temp=>18]]
-                        final boolean labeled = steps.stream().anyMatch(ProjectionStep::label);
                         Obj result = captured;
                         for (final ProjectionStep step : steps.reversed())
-                            result = step.label ? rec(step.key, result) : labeled ? single(step.key, result) : rel(step.key, result);
+                            result = step.label ? rec(step.key, result) : !arm.labels.isEmpty() ? single(step.key, result) : rel(step.key, result);
                         if (head != null) {
                             if (head.isUri() && head.uriValue().segmentLength() > 1)
                                 for (final String segment : head.uriValue().segments().reversed()) result = rel(uri(segment), result);
