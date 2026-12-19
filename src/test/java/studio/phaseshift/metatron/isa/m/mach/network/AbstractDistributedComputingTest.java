@@ -1129,6 +1129,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {_ => plus(*/n/data.sum())})                                            % {113,115,223,225}",
             // TAG => PLACE => CODE: a route names its place after its key (Marko, 2026-11-27) ...
             "{1,2,3,4}.partition(mod(2) => {?0 => //1 => plus(*/n/data.sum()), ?1 => //2 => plus(*/n/data.sum())})                    % {113,115,223,225}",
+            // ... and a rec of routes holds them as walks of recs ([?0 => //1 => code] is [?0 => [//1 => code]]), the same routes
+            "{1,2,3,4}.partition(mod(2) => [?0 => //1 => plus(*/n/data.sum()), ?1 => //2 => plus(*/n/data.sum())])                    % {113,115,223,225}",
             // ... and a guard does too, the first route that admits an obj taking it
             "{1,2,3,4}.partition(is(mod(2).eq(0)) => //1 => plus(*/n/data.sum()), _ => //2 => plus(*/n/data.sum()))            % {113,115,223,225}",
             // the lanes' answers fold at home

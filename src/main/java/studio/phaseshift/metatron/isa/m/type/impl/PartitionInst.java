@@ -37,6 +37,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.HOP;
+import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.Tokens.TIMEOUT;
 import static studio.phaseshift.metatron.isa.m.mInstSet.FILTER_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
@@ -244,14 +245,16 @@ public class PartitionInst extends MInst {
 
     /**
      * A WALK as the objects it steps through, a nested rel unrolled: {@code k => //a => code} is {@code [k, //a, code]},
-     * its last the code its lane runs.
+     * its last the code its lane runs. A rec table's walk is a walk of recs (nested rec::T throughout):
+     * {@code [?0 => //a => code]} holds {@code ?0 => [//a => code]}, so a plain rec of one key steps as the rel does.
      */
     private static List<Obj> walk(final Obj arrow) {
         final List<Obj> walk = new ArrayList<>();
         Obj step = arrow;
-        while (step.isRel()) {
-            walk.add(step.asRel().first());
-            step = step.asRel().second();
+        while (step.isRel() || (REC_TID.equals(step.tid()) && 1 == step.asRec().jvm().size())) {
+            final Rel at = step.isRel() ? step.asRel() : step.asRec().elements().findFirst().orElseThrow();
+            walk.add(at.first());
+            step = at.second();
         }
         walk.add(step);
         return walk;

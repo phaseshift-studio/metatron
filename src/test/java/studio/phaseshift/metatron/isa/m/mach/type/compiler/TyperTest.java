@@ -253,7 +253,7 @@ public class TyperTest extends AbstractMetatronTest {
             // past it
             ObjmtronSerializer.parse("@::compiler/process/typer/unfold >>= [rec => 2]").apply();
             checkCodeParseApply(LOG, "[a=>b,b=>c]{2}", "[a=>[b=>c]]");
-            checkCodeParseApply(LOG, "[a=>b,b=>c]{+}", "[a=>{b,(b=>c)},b=>c]");
+            checkCodeParseApply(LOG, "[a=>b,b=>c]{+}", "[a=>{b,[b=>c]},b=>c]");
             checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{3}", "<ERROR>");
             checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{+}", "<ERROR>");
             checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{-3}", "<ERROR>");
@@ -261,8 +261,8 @@ public class TyperTest extends AbstractMetatronTest {
             // the
             // chain, passes, as does a two-way cycle's at two copies, and a three-way cycle's square, at three, does
             // not
-            checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d,d=>e]{2}", "[a=>(b=>c),b=>(c=>d),c=>(d=>e)]");
-            checkCodeParseApply(LOG, "[a=>{b,c,e},b=>d,c=>d,e=>d]{2}", "[a=>{(b=>d),(c=>d),(e=>d)}]");
+            checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d,d=>e]{2}", "[a=>[b=>c],b=>[c=>d],c=>[d=>e]]");
+            checkCodeParseApply(LOG, "[a=>{b,c,e},b=>d,c=>d,e=>d]{2}", "[a=>[b=>d,c=>d,e=>d]]");
             checkCodeParseApply(LOG, "[a=>{a,b},b=>{a,b}]{2}.count()", "1");
             checkCodeParseApply(LOG, "[a=>{a,b},b=>{a,b}]{1,2}", "<ERROR>");
             checkCodeParseApply(LOG, "[a=>{a,b,c},b=>{a,b,c},c=>{a,b,c}]{2}", "<ERROR>");
@@ -273,6 +273,6 @@ public class TyperTest extends AbstractMetatronTest {
             Machine.current().compiler().process().typer().at("unfold/rec", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
         }
         checkCodeParseApply(LOG, "<a>{3}", "a/a/a");
-        checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{3}", "[a=>(b=>(c=>d))]");
+        checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{3}", "[a=>[b=>[c=>d]]]");
     }
 }
