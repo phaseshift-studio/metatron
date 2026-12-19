@@ -1,0 +1,77 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.mach.network;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.parallel.Isolated;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+/**
+ * Loads an edge list into a cluster of four harvested peers. Each pattern is one mtron script, written as a user writes
+ * it, so the script is the experience under test. A script runs at the root machine, where a console stands, so an
+ * address it writes from {@code ::} names the machine it runs in. The class is isolated, so the VM it boots is its own:
+ * closed when the class ends, with the peers it harvested and everything the script mounted and set.
+ */
+@Isolated("Harvests four local peers on ports 1111 to 1114")
+public class BulkLoadingTest extends AbstractMetatronTest {
+
+    @Test
+    @Timeout(value = 30, unit = TimeUnit.MINUTES)
+    public void bulkLoad() {
+        final String code = """
+                [== a server boots with fs:, the clstr module and /m/math, which a test VM lacks ==]
+                fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;
+                import(<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
+                import(/m/math,math);
+                @::proc/tracer/timeout >>= [future=>second::120.0];
+                [== four local peers that boot the clstr module ==]
+                {0,1,2,3}.harvest(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>);
+                [== a peer boots as a test VM does: it names seconds once it imports /m/math, and waits as long as home ==]
+                move(<//{0,1,2,3}>)..import(/m/math,math);
+                <//{0,1,2,3}::proc/tracer/timeout/future> -> second::120.0;
+                [== then a mesh: each peer names all four ==]
+                {0,1,2,3}.move(<//{0,1,2,3}>).harvest();
+                [== every node reads the checkout and holds /data, its /data/g hashed over the four ==]
+                move(<//{local,0,1,2,3}>)..fsspace::[pattern=>fs:#,q=>[partq::[=>],mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;
+                move(<//{local,0,1,2,3}>)..memspace::[pattern=>/data/#,route=>[/data/g=>hash(<//{0,1,2,3}/data/g>)]]@::mem/space/data;
+                *<//{local,0,1,2,3}::mem/space/fs/pattern>.print(_);
+                *<//{local,0,1,2,3}::mem/space/data/pattern>.print(_);
+                [== profile every evaluation at every node into one analyzer each, kept at /data/results/run_1 ==]
+                <//{local,0,1,2,3}::proc/analyzer/profile> -> /data/results/run_1;
+                [== each node reads its quarter of the edge list, folds it into an adjacency list and writes it through its route ==]
+                *<fs:src/test/resources/output.mtron?partq=4>.-<.
+                  partition(<//${dom()-1}?timeout=600> => {_ => rng().apply().sum().to(/data/g/).count()}).print(_);
+                <//{local,0,1,2,3}::proc/analyzer/profile> -> noobj;
+                [== the peers' analyses, collated at this machine's under the names it gives them, printed as one table ==]
+                /data/results/run_1/peer -> *::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum();
+                */data/results/run_1/format.print(_);
+                [== the edges stored ==]
+                */data/g/+.count().print(_)
+                """;
+        final Obj stored = Machine.evaluate(code);
+        assertFalse(stored.isFail() || stored.isNoObj(), () -> "the script runs to its end: " + stored);
+    }
+}
