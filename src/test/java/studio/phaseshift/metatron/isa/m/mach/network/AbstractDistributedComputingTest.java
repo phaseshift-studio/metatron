@@ -720,7 +720,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "5.sum?<=int{1,2}().{0,3}plus(1)                   % branch()                                                             % {5,6,7,8}",
             // a placed set is one value: each place pages its own part of c's square whole, josh's rows at one place and
             // marko's at the other, and home joins the parts into the one rec, as home reads it
-            "*/d/c * */d/c.sum?<=rec{1,2}()                    % branch(from(</d/c?hop=0>).mult().sum(),from(</d/c?hop=0>).mult().sum()).sum() % [marko=>(josh=>{lop,ripple}),josh=>(ripple=>marko),ripple=>(marko=>{lop,vadas,josh})]",
+            "*/d/c * */d/c.sum?<=rec{1,2}()                    % branch(from(</d/c?hop=0>).mult().sum(),from(</d/c?hop=0>).mult().sum()).sum() % [marko=>[josh=>{lop,ripple}],josh=>[ripple=>marko],ripple=>[marko=>{lop,vadas,josh}]]",
             // a read is untyped here, so a pager straight on it stays home, paging the one rec the read folds
             "*/d/g.sum?<=rec{1,2}()                            % from().sum()                                                         % [marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop]",
             // a page gathers the monads a mapper hands it, one obj each (the lazy barrier): the lane dealt {2,3} pages 3+4,
@@ -1197,7 +1197,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "*//{1,2}/n/g * *//{1,2}/n/g.sum?rec<=rec{*}()                                            % [marko=>(josh=>{lop,ripple})]",
+            "*//{1,2}/n/g * *//{1,2}/n/g.sum?rec<=rec{*}()                                            % [marko=>[josh=>{lop,ripple}]]",
             "*//{1,2}/n/g * *//{1,2}/n/g.sum?rec<=rec{*}().explain()>>format.has('pure_from').count() % 1",
     }, delimiter = '%')
     void test_M_rows_stay_where_they_are(final String code, final String expected) {
@@ -1733,15 +1733,15 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
             "*//1/d/g                                                                            % [josh=>{lop,ripple}]",
             "*//2/d/g                                                                            % [marko=>{lop,vadas,josh},peter=>lop]",
-            "*/d/g * */d/g.sum()                                                                 % [marko=>(josh=>{lop,ripple})]",
+            "*/d/g * */d/g.sum()                                                                 % [marko=>[josh=>{lop,ripple}]]",
             "*/d/g * */d/g.sum().explain()>>format.has('pure_from').count()                      % 1",
             "*/d/g * */d/g.sum().explain()>>format.has('</d/g[?]hop=0>').count()                 % 1",
             // a lane's steps state the types this machine typed them with, its run step's as its fold's
             "*/d/g * */d/g.sum().explain()>>format.has('mult[?]rec<=rec').count()                % 1",
             // the places named by address read their parts too: each walk once, where an unplaced lane read counted
             // marko's walks at both places, {2}(josh=>lop)
-            "*//{1,2}/d/g * *//{1,2}/d/g.sum()                                                   % [marko=>(josh=>{lop,ripple})]",
-            "*//2/d/g * *//1/d/g                                                                 % [marko=>(josh=>{lop,ripple})]",
+            "*//{1,2}/d/g * *//{1,2}/d/g.sum()                                                   % [marko=>[josh=>{lop,ripple}]]",
+            "*//2/d/g * *//1/d/g                                                                 % [marko=>[josh=>{lop,ripple}]]",
             // peer 1's row, josh's, ends at software, so its rows of the square are the rec sum's zero (folded by the
             // typed sum, whose seed is [=>]: an mcp peer answers a bare empty rec as noobj)
             "*//1/d/g * */d/g.sum?rec<=rec{*}()                                                  % [=>]",
@@ -1755,7 +1755,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // AN ALIAS READS WHAT IT NAMES: the alias's square is the routed graph's, placed; an alias of this machine's
             // data stays home and one of an addressed read floats, as the reads they name do; a name bound to a value is
             // no alias
-            "*dg * *dg.sum()                                                                     % [marko=>(josh=>{lop,ripple})]",
+            "*dg * *dg.sum()                                                                     % [marko=>[josh=>{lop,ripple}]]",
             "*dg * *dg.sum().explain()>>format.has('pure_from').count()                          % 1",
             "*dg * *dg.sum().explain()>>format.has('</d/g[?]hop=0>').count()                     % 1",
             "{1,2,3,4}.plus(*nd.sum()).sum()                                                     % 70",
@@ -1764,17 +1764,17 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4}.plus(*n1.sum()).sum().explain()>>format.has('pure_from').count()          % 1",
             "{1,2}.plus(*dv).sum()                                                               % 13",
             // A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (law_parts)
-            "*/d/g.sum() * */d/g.sum()                                                           % [marko=>(josh=>{lop,ripple})]",
+            "*/d/g.sum() * */d/g.sum()                                                           % [marko=>[josh=>{lop,ripple}]]",
             // a placed set's product is one rec, its places' walks joined at home, and a step that does not distribute over
             // that join reads the set at home, folded (Marko, 2026-12-02: "*g * *g shouldn't require sum()")
-            "*/d/g * */d/g                                                                       % [marko=>(josh=>{lop,ripple})]",
-            "*/d/g.sum() * */d/g                                                                 % [marko=>(josh=>{lop,ripple})]",
+            "*/d/g * */d/g                                                                       % [marko=>[josh=>{lop,ripple}]]",
+            "*/d/g.sum() * */d/g                                                                 % [marko=>[josh=>{lop,ripple}]]",
             "*/d/g * */d/g.explain()>>format.has('sum +rec[{][*][}]::T +rec::T').count()           % 1",
             "*/d/g.count()                                                                       % 1",
             "*/d/g.sum() * */d/g.sum().explain()>>format.has('mult[(][*]</d/g[?]hop=0>').count() % 1",
-            "*de * */d/g.sum()                                                                   % [marko=>(josh=>{lop,ripple})]",
+            "*de * */d/g.sum()                                                                   % [marko=>[josh=>{lop,ripple}]]",
             "*de * */d/g.sum().explain()>>format.has('partition').count()                        % 1",
-            "*//1/n/w2                                                                           % [marko=>(josh=>{lop,ripple})]",
+            "*//1/n/w2                                                                           % [marko=>[josh=>{lop,ripple}]]",
             // THE EQUATION A PLAN REALIZES: a placed part Δₚg, the whole read by address g, rendered by >>format; a block
             // product is one lane, its place's term, each part indexed by the name the network calls its place (marko's
             // row at //2, josh's at //1), never by the lane's position; a lone lane's fold sums what it answers; and the
@@ -1806,7 +1806,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // ... on either read of a colocated join's lanes (Parts) and of a placed join's
             "*({2}</d/c>).conv() * */i/w1                                 % *cl.conv().mult(*cl.conv()).plus(*cl.conv().mult(*cl.conv()))",
             "*/d/c.conv() * *({2}</i/w1>)                                 % *cl.conv().mult(*cl.conv()).plus(*cl.conv().mult(*cl.conv()))",
-            "*de * *({2}</d/g>).sum()                                     % [marko=>josh=>{{2}lop,{2}ripple}]",
+            "*de * *({2}</d/g>).sum()                                     % [marko=>[josh=>{{2}lop,{2}ripple}]]",
             "*/q/c.conv() * *({2}</i/w1>)                                 % *cl.conv().mult(*cl.conv()).plus(*cl.conv().mult(*cl.conv()))",
             // ... and a peer's read of a placed address, its call rebuilt placed (Network.Helper.AtPeer)
             "*({2}<//1/d/g>)                                              % {2}[josh=>{lop,ripple}]",
@@ -1837,7 +1837,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*//2/d/h                                                               % [marko=>josh=>lop]",
             "*/d/h.sum()                                                            % [marko=>josh=>lop]",
             "*/d/h.sum?rec<=rec{*}()                                                % [marko=>josh=>lop]",
-            "*/d/h.conv().sum()                                                 % [lop=>josh=>marko]",
+            "*/d/h.conv().sum()                                                 % [lop=>[josh=>marko]]",
             "*/d/h.sum().explain()>>format.has('sum[?]rec<=rec').count()            % 1",
             "*/d/h.conv().sum().explain()>>format.has('conv[?]rec').count() % 1",
     })

@@ -348,10 +348,10 @@ public class ObjmtronSerializerRecursionTest extends AbstractMetatronTest {
     void testSkipRecursionEndsARelAtNoobj() {
         ObjmtronSerializer.SKIP_RECURSION = true;
         for (final ObjmtronSerializer serializer : exactWriters())
-            assertEquals("[a=>1,ref=>back=>noobj]", serializer.write(recHoldingARelToItself()),
+            assertEquals("[a=>1,ref=>(back=>noobj)]", serializer.write(recHoldingARelToItself()),
                     serializer.getClass().getSimpleName() + " must end the rel at noobj");
         // the UI's rel writer: the side that is the rel itself closes the cycle, and is drawn as the absent value
-        assertEquals("[a=>1,ref=>back=>noobj]", ObjmtronUISerializer.diagnostic().write(recHoldingASelfHoldingRel()));
+        assertEquals("[a=>1,ref=>(back=>noobj)]", ObjmtronUISerializer.diagnostic().write(recHoldingASelfHoldingRel()));
     }
 
     @Test

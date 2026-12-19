@@ -32,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -552,8 +553,9 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                     // an entry that points back is left out whole — its key, its arrow and its
                     // comma with it — so the fields that remain still read as the value they are
                     if (this.skipped(k) || this.skipped(v)) return;
-                    sb.append(this.write(k)).append("=>");
-                    this.renderValue(sb, v);
+                    // a rel key is read only in parens ([(a=>b)=>c]), so a bare one is written so
+                    sb.append(bareRel(k) ? "(" + this.write(k) + ")" : this.write(k)).append("=>");
+                    this.renderRecValue(sb, v);
                     sb.append(",");
                 });
                 this.cleanEnding(sb);
@@ -591,10 +593,6 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     protected StringBuilder generateInstHead(final StringBuilder sb, final Inst inst) {
-        return this.generateInstHead(sb, inst, false);
-    }
-
-    private StringBuilder generateInstHead(final StringBuilder sb, final Inst inst, final boolean declaration) {
         final fURI tid = inst.tid();
         // THE SPAN IS THE INSTRUCTION'S OWN LEADING COEFFICIENT ({m,n}op), and the parser reads it back into the tid's
         // span. basePath() carries no coefficient, so a run written {0,10}op printed as op — every narrowed share a
@@ -608,14 +606,15 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (null != tid.p() && !tid.p().isOne()) sb.append("{").append(tid.p().toString()).append("}");
         // the typing pair — rng<=dom — is written around its defaults.  The syntax lets either side
         // stand empty (xyz?A<=(), xyz?<=A()) and an empty side means the default typing, so a side
-        // that IS the default is left empty rather than spelled out: writing #{*} or #{?} there
-        // says nothing a reader needs AND re-reading it types the instruction explicitly.  A pair
+        // that IS the default is left empty rather than spelled out: the default typing is #{*}<=#{?}
+        // (Marko, 2026-12-19), and the reader takes a side stated as its default for the unstated one,
+        // so writing it says nothing.  A pair
         // default on both sides is not written at all — xyz?<=() reads xyz(), which is what the tid
         // of an untyped instruction carries, so plus(1,2) reads plus(1,2).  The other q params are
         // drawn whenever they are there, and take the '?' when the pair is absent.
         final StringBuilder params = new StringBuilder();
         final String rng = defaultRng(tid) ? "" : tid.rng().isZero() ? "{0}" : tid.rng().toString();
-        final String dom = defaultDom(tid) && !(declaration && tid.hasDom()) ? "" : tid.dom().isZero() ? "{0}" : tid.dom().toString();
+        final String dom = defaultDom(tid) ? "" : tid.dom().isZero() ? "{0}" : tid.dom().toString();
         if (!rng.isEmpty() || !dom.isEmpty()) params.append(rng).append("<=").append(dom);
         tid.qMap().forEach((key, value) -> {
             if (!key.equals(Tokens.RNG) && !key.equals(Tokens.DOM)) {
@@ -708,7 +707,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     private void writeTypeInstruction(final StringBuilder sb, final Inst inst, final int depth) {
-        this.generateInstHead(sb, inst, true).append(this.instArguments(inst, depth)).append('{');
+        this.generateInstHead(sb, inst).append(this.instArguments(inst, depth)).append('{');
         if (!inst.hasf()) sb.append('?');
         else if (inst.f().isLambda()) sb.append("<j>");
         else this.renderInstArg(sb, depth, (Obj) inst.f().func());
@@ -827,6 +826,31 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         } else {
             this.writeClip(sb, v);
         }
+    }
+
+    /**
+     * A REL IN A REC IS WRITTEN IN PARENS (Marko, 2026-12-19): inside {@code [ ]} a bare arrow is a rec's, so
+     * {@code [a=>b=>c]} reads back as {@code [a=>[b=>c]]}, and a plain rel that is a rec's value, or a member of the bag
+     * that is one, is written {@code (b=>c)} to read back as the rel it is. A typed or pointed rel is wrapped by
+     * {@link #writeRel} already.
+     */
+    private void renderRecValue(final StringBuilder sb, final Obj v) {
+        if (null != v && bareRel(v)) {
+            this.renderValue(sb.append("("), v);
+            sb.append(")");
+        } else if (null != v && v.isObjs() && !v.isNoObj() && v.stream().anyMatch(ObjmtronSerializer::bareRel))
+            sb.append("{").append(v.stream().filter(member -> !this.skipped(member))
+                                          .map(member -> bareRel(member) ? "(" + this.write(member) + ")" : this.write(member))
+                                          .collect(Collectors.joining(","))).append("}");
+        else
+            this.renderValue(sb, v);
+    }
+
+    /**
+     * a rel {@link #writeRel} writes without its own parentheses: untyped, unpointed and unaddressed
+     */
+    protected static boolean bareRel(final Obj obj) {
+        return obj.isRel() && REL_TID.equals(obj.tid()) && !obj.hasVID();
     }
 
     protected StringBuilder renderInstArg(final StringBuilder sb, final int depth, final Obj arg) {

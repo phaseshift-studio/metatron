@@ -75,6 +75,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRecSingle.single;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -129,6 +130,7 @@ public class mParser {
     private static final SettableParser obj_no_call_parser = new MemoizedSettableParser();
     private static final SettableParser lst_parser = new MemoizedSettableParser();
     private static final SettableParser rec_parser = new MemoizedSettableParser();
+    private static final SettableParser rec_value_parser = new MemoizedSettableParser();
     public static final SettableParser inst_parser = new MemoizedSettableParser();
     private static final SettableParser rel_parser = new MemoizedSettableParser();
     private static final SettableParser obj_rel_back_parser = new MemoizedSettableParser();
@@ -283,8 +285,20 @@ public class mParser {
         // A SPAN AFTER A REC IS ITS POWER under the walk join (Marko, 2026-11-24, Rec.Helper.power), realized here as a
         // uri's is in m_uri: [a=>b,b=>c]{2} is [a=>(b=>c)], {-1} the converse, a range or {+} the sum of its powers.
         // The prefix's tid and the vid go on the power, so a point before the brackets counts copies of the whole power
+        // A CHAIN IN A REC IS A WALK OF RECS (Marko, 2026-12-19): inside [ ] an arrow is a rec's, so a value written as a
+        // bare chain is recs of one key each, [a=>b=>c=>d] is [a=>[b=>[c=>d]]], and so is a bare arrow in the bag that
+        // closes a value, [marko=>{josh=>lop}] is [marko=>[josh=>lop]]. Parentheses make a rel: [a=>(b=>c)] holds the
+        // rel b=>c, as a=>b=>c and (a=>b=>c) outside a rec are the rel a=>(b=>c). A typed or pointed rel is wrapped
+        // already ({2}(b=>c), created::(b=>c)), and a bag is read in the rec's context only where it closes the value,
+        // so the count in [a=>{2}b] is still a count
+        rec_value_parser.set(choice(
+                seq(obj_rel_back_parser, of("=>").trim(), rec_value_parser).map(t -> single(pick(t, 0), pick(t, 2))),
+                seq(of('{').trim(), rec_value_parser.separatedBy(of(',').trim()), of('}').trim(),
+                    choice(of(','), of(']'), of('}')).trim().and())
+                        .map(t -> objs(((List) pick(t, 1)).stream().filter(x -> x instanceof Obj).toList())),
+                m_call_prefix(MAP_INST_TID)));
         rec_parser.set(seq(m_type_prefix(Tokens.REC_TID), of('[').trim(),
-                           labeled(rec_internal(obj_rel_back_parser, m_call_prefix(MAP_INST_TID)),
+                           labeled(rec_internal(obj_rel_back_parser, rec_value_parser),
                                    "a poly entry (a lst or a rec) — a value, key=>value, ',' or ']'"),
                            labeledCloser(of(']').trim(), "']' to close the rec"), opt(m_furi_coefficient(), null),
                            FuriRules.VID_POSTFIX).trim().map(t -> {
@@ -1534,13 +1548,17 @@ public class mParser {
                       seq(m_furi_coefficient(), anyOf("(&").and()).map(t -> {
                           final cInt c = coefficientOrOne(pick(t, 0));
                           return Arrays.asList(null, "<=", c.isZero() ? NOOBJ : ALL.p(c));
-                      })).map(t -> {
+                      }),
+                      new TypeAloneRefusal()).map(t -> {
             String domrng = "";
             final fURI dom = pick(t, 2);
             final fURI rng = pick(t, 0);
-            if (null != dom) domrng = "dom=" + dom;
-            if (null != rng) {
-                if (null != dom) domrng = domrng + "&";
+            // THE DEFAULT TYPING IS #{*}<=#{?} (Marko, 2026-12-19: "default = ALL.maybeSome() <= ALL.maybe()"), the
+            // typing of a side left unstated, so a side stated as its default is the unstated one: ?#{*}<=D and ?<=D are
+            // one instruction, and ?#{*}<=#{?}(…) is the untyped one, as the writer spells them
+            if (null != dom && !dom.equals(ALL.maybe())) domrng = "dom=" + dom;
+            if (null != rng && !rng.equals(ALL.maybeSome())) {
+                if (!domrng.isEmpty()) domrng = domrng + "&";
                 domrng = domrng + "rng=" + rng;
             }
             return domrng;
@@ -1619,6 +1637,33 @@ public class mParser {
         @Override
         public void replace(final Parser source, final Parser target) {
             // immutable: the inner parser is fixed at construction
+        }
+    }
+
+    /**
+     * A TYPE ALONE IS NO DOMAIN (Marko, 2026-12-19): in {@code abc?x{*}()} the {@code x} could be the domain's type or a
+     * query key, so the spelling is refused, and the domain is written {@code abc?<=x{*}()}. A coefficient alone is still
+     * the domain ({@code abc?{*}()}), as no key is one, and a plain word is still the query key it is ({@code ?block}).
+     * This rule reads nothing: it fails, so the query's keys read what follows, or it refuses the whole parse.
+     */
+    private static final class TypeAloneRefusal extends Parser {
+
+        @Override
+        public Result parseOn(final Context ctx) {
+            final Result side = FuriRules.SIGNATURE_SIDE.parseOn(ctx);
+            if (side.isFailure())
+                return side;
+            final fURI type = side.get();
+            final String text = ctx.getBuffer();
+            final int next = side.getPosition();
+            if ((type.p().isOne() && type.s().isOne()) || next >= text.length() || ('(' != text.charAt(next) && '&' != text.charAt(next)))
+                return ctx.failure("a domain written after <=", ctx.getPosition());
+            throw MTronException.of("%s after ? could be the domain or a query key: write the domain ?<=%s", type, type);
+        }
+
+        @Override
+        public Parser copy() {
+            return new TypeAloneRefusal();
         }
     }
 

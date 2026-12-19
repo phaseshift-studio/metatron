@@ -23,6 +23,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
@@ -33,6 +34,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.type.impl.MRecSingle;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -515,54 +517,55 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * THE WALK JOIN (Marko, 2026-11-24): rec::T's product joins each walk of the lhs to each walk of the argument where
-     * the first ends at an object the second's key meets, KEEPING the middle, so a walk is a right-nested rel. A range
-     * is a value and is never run, code included; only a key acts. A rec range is a walk through each of its keys. The
+     * the first ends at an object the second's key meets, KEEPING the middle in the rec's own carrier, so a walk is
+     * nested recs of one key each (Marko, 2026-12-19: "nested rec::T throughout"), never a rel. A range is a value and
+     * is never run, code included; only a key acts. A rec range is a walk through each of its keys. The
      * identity arrow {@code [_=>_]} is the unity, term by term, and the empty rec is the zero. The ring laws themselves
      * are verified by the {@code AlgebraTester} this test registers rec with (algebra()). Each row: the product % its walks.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             // the join keeps the middle, and builds nothing where an end meets no key
-            "[a=>b] * [b=>c]                                            % [a=>(b=>c)]",
+            "[a=>b] * [b=>c]                                            % [a=>[b=>c]]",
             "[a=>b] * [x=>c]                                            % [=>]",
-            "[a=>b,c=>d] * [b=>e,d=>f]                                  % [a=>(b=>e),c=>(d=>f)]",
+            "[a=>b,c=>d] * [b=>e,d=>f]                                  % [a=>[b=>e],c=>[d=>f]]",
             "[b=>c] * [a=>b]                                            % [=>]",
             // a walk extends at its end, its innermost range, so both bracketings build the same walk
-            "[a=>b].mult([b=>c]).mult([c=>d])                           % [a=>(b=>(c=>d))]",
-            "[a=>b].mult([b=>c].mult([c=>d]))                           % [a=>(b=>(c=>d))]",
-            "[a=>(b=>c)] * [c=>d]                                       % [a=>(b=>(c=>d))]",
+            "[a=>b].mult([b=>c]).mult([c=>d])                           % [a=>[b=>[c=>d]]]",
+            "[a=>b].mult([b=>c].mult([c=>d]))                           % [a=>[b=>[c=>d]]]",
+            "[a=>(b=>c)] * [c=>d]                                       % [a=>[b=>[c=>d]]]",
             // a key reached by two walks keeps both, where the contracted product would count them, and a range of
-            // several objects joins each; walks through one vertex are one rel, coupled below it (2026-12-04)
-            "[a=>b,a=>d] * [b=>c,d=>c]                                  % [a=>{(b=>c),(d=>c)}]",
+            // several objects joins each; walks through one vertex are one rec below it, the trie the merge keeps
+            "[a=>b,a=>d] * [b=>c,d=>c]                                  % [a=>[b=>c,d=>c]]",
             // ... and a sum of keys is a sum of arrows, (b+c)=>d = b=>d + c=>d, so a walk meets it through its term, and a
             // sum in the middle on both sides keeps both walks: the bundle a=>{b,c}=>d (Marko, 2026-12-18)
-            "[a=>b] * [{b,c}=>d]                                        % [a=>(b=>d)]",
-            "[a=>{b,c}] * [{b,c}=>d]                                    % [a=>{(b=>d),(c=>d)}]",
-            "[a=>b] * [x=>c,{b,c}=>d]                                   % [a=>(b=>d)]",
+            "[a=>b] * [{b,c}=>d]                                        % [a=>[b=>d]]",
+            "[a=>{b,c}] * [{b,c}=>d]                                    % [a=>[b=>d,c=>d]]",
+            "[a=>b] * [x=>c,{b,c}=>d]                                   % [a=>[b=>d]]",
             // partial keys: only the terms that meet a key join, on either side (Marko, 2026-12-18)
-            "[a=>{b,c}] * [b=>d]                                        % [a=>(b=>d)]",
-            "[a=>b] * [b=>{c,d}]                                        % [a=>(b=>{c,d})]",
-            "[marko=>{vadas,josh}] * [vadas=>lop,josh=>{ripple,lop}]    % [marko=>{(vadas=>lop),(josh=>{ripple,lop})}]",
+            "[a=>{b,c}] * [b=>d]                                        % [a=>[b=>d]]",
+            "[a=>b] * [b=>{c,d}]                                        % [a=>[b=>{c,d}]]",
+            "[marko=>{vadas,josh}] * [vadas=>lop,josh=>{ripple,lop}]    % [marko=>[vadas=>lop,josh=>{ripple,lop}]]",
             // a code key acts by existence: it meets an end it answers, once however many objects it answers, and the
             // walk keeps the end, not the key
-            "[a=>5] * [?>1=>x]                                          % [a=>(5=>x)]",
+            "[a=>5] * [?>1=>x]                                          % [a=>[5=>x]]",
             "[a=>0] * [?>1=>x]                                          % [=>]",
-            "[a=>5] * [plus(1)=>x]                                      % [a=>(5=>x)]",
+            "[a=>5] * [plus(1)=>x]                                      % [a=>[5=>x]]",
             "[a=>'x'] * [plus(1)=>y]                                    % [=>]",
-            "[a=>5] * [-<[plus(1),plus(2)]=>x]                          % [a=>(5=>x)]",
+            "[a=>5] * [-<[plus(1),plus(2)]=>x]                          % [a=>[5=>x]]",
             // a uri key meets the ends its pattern matches
-            "[a=>b/c] * [b/+=>x]                                        % [a=>(b/c=>x)]",
+            "[a=>b/c] * [b/+=>x]                                        % [a=>[b/c=>x]]",
             // a walk reads the argument at its end by address, so flat, path-keyed and nested arguments join alike
-            "[x=>a] * [a/b=>1]                                          % [x=>(a=>(b=>1))]",
-            "[x=>a] * [a=>[b=>1]]                                       % [x=>(a=>(b=>1))]",
-            "[x=>a/b] * [a=>[b=>1]]                                     % [x=>(a/b=>1)]",
-            "[x=>a/b] * [a/b=>1]                                        % [x=>(a/b=>1)]",
-            "[x=>a] * [a/b=>1,a/c=>2]                                   % [x=>(a=>{(b=>1),(c=>2)})]",
+            "[x=>a] * [a/b=>1]                                          % [x=>[a=>[b=>1]]]",
+            "[x=>a] * [a=>[b=>1]]                                       % [x=>[a=>[b=>1]]]",
+            "[x=>a/b] * [a=>[b=>1]]                                     % [x=>[a/b=>1]]",
+            "[x=>a/b] * [a/b=>1]                                        % [x=>[a/b=>1]]",
+            "[x=>a] * [a/b=>1,a/c=>2]                                   % [x=>[a=>[b=>1,c=>2]]]",
             "[x=>b] * [a/b=>35]                                         % [=>]",
             // an absolute path names one place, so it meets only a key it bimatches, on either side, and no address
             // runs through it or under it (Marko, 2026-12-15)
-            "[y=></m/inst/plus>] * [</m/inst/plus>=>x]                  % [y=>(</m/inst/plus>=>x)]",
-            "[y=></m/inst/plus>] * [</m/inst/+>=>x]                     % [y=>(</m/inst/plus>=>x)]",
+            "[y=></m/inst/plus>] * [</m/inst/plus>=>x]                  % [y=>[</m/inst/plus>=>x]]",
+            "[y=></m/inst/plus>] * [</m/inst/+>=>x]                     % [y=>[</m/inst/plus>=>x]]",
             "[y=></m/inst>] * [</m/inst/plus>=>x]                       % [=>]",
             "[y=></m/inst/plus>] * [</m/inst>=>[plus=>x]]               % [=>]",
             "[y=></m/inst/plus>] * [m=>[inst=>[plus=>x]]]               % [=>]",
@@ -571,54 +574,54 @@ public class RecTest extends AbstractObjTest {
             "[y=><uri:c>] * [</m/inst/uri:c>=>x]                        % [=>]",
             // an end that is no plain path meets an absolute key where the two bimatch, its dot segments folded (a
             // query is no part of a match), while the empty path, no address, reads nothing
-            "[y=></m/./x>] * [</m/x>=>z]                                % [y=>(</m/./x>=>z)]",
-            "[y=></m/x?a=1>] * [</m/x>=>z]                              % [y=>(</m/x?a=1>=>z)]",
+            "[y=></m/./x>] * [</m/x>=>z]                                % [y=>[</m/./x>=>z]]",
+            "[y=></m/x?a=1>] * [</m/x>=>z]                              % [y=>[</m/x?a=1>=>z]]",
             "[y=><>] * [<#>=>x]                                         % [=>]",
             // each term of the argument is read alone, so terms that overlap each join (the product stays bilinear)
-            "[x=>a] * [a/b=>1,a=>[c=>2]]                                % [x=>(a=>{(b=>1),(c=>2)})]",
-            "[x=>b/c] * [b/c=>1,b/+=>2]                                 % [x=>(b/c=>{1,2})]",
+            "[x=>a] * [a/b=>1,a=>[c=>2]]                                % [x=>[a=>[b=>1,c=>2]]]",
+            "[x=>b/c] * [b/c=>1,b/+=>2]                                 % [x=>[b/c=>{1,2}]]",
             // a key the address runs through is descended, and a pattern key matches as a pattern
-            "[x=>a/b/c] * [a/b=>[c=>1]]                                 % [x=>(a/b/c=>1)]",
-            "[y=>b] * [b/#=>x]                                          % [y=>(b=>x)]",
+            "[x=>a/b/c] * [a/b=>[c=>1]]                                 % [x=>[a/b/c=>1]]",
+            "[y=>b] * [b/#=>x]                                          % [y=>[b=>x]]",
             "[y=>b] * [b/+=>x]                                          % [=>]",
             "[x=>b] * [a=>[b=>35]]                                      % [=>]",
             // a type key is a predicate, and acts as a code key does
-            "[a=>5] * [int::T=>x]                                       % [a=>(5=>x)]",
+            "[a=>5] * [int::T=>x]                                       % [a=>[5=>x]]",
             "[a=>'x'] * [int::T=>x]                                     % [=>]",
             // a range is a value, code included, so it is never run; a code end meets the identity key and no value key
-            "[a=>5] * [_=>plus(1)]                                      % [a=>(5=>plus(1))]",
-            "[a=>'x',b=>2] * [_=>plus(1)]                               % [a=>('x'=>plus(1)),b=>(2=>plus(1))]",
-            "[a=>5] * [_=>{3}plus(1)]                                   % [a=>(5=>{3}plus(1))]",
-            "[a=>plus(1)] * [_=>x]                                      % [a=>(plus(1)=>x)]",
+            "[a=>5] * [_=>plus(1)]                                      % [a=>[5=>plus(1)]]",
+            "[a=>'x',b=>2] * [_=>plus(1)]                               % [a=>['x'=>plus(1)],b=>[2=>plus(1)]]",
+            "[a=>5] * [_=>{3}plus(1)]                                   % [a=>[5=>{3}plus(1)]]",
+            "[a=>plus(1)] * [_=>x]                                      % [a=>[plus(1)=>x]]",
             "[a=>plus(1)] * [6=>x]                                      % [=>]",
-            "[a=>plus(1)] * [count()=>x]                                % [a=>(plus(1)=>x)]",
+            "[a=>plus(1)] * [count()=>x]                                % [a=>[plus(1)=>x]]",
             "[a=>plus(1)] * [neg()=>x]                                  % [=>]",
             "[a=>5].mult([_=>plus(1)]).mult([6=>x])                     % [=>]",
             "[a=>5].mult([_=>plus(1)].mult([6=>x]))                     % [=>]",
-            "[a=>5].mult([_=>plus(1)]).mult([_=>x])                     % [a=>(5=>(plus(1)=>x))]",
-            "[a=>5].mult([_=>plus(1)].mult([_=>x]))                     % [a=>(5=>(plus(1)=>x))]",
+            "[a=>5].mult([_=>plus(1)]).mult([_=>x])                     % [a=>[5=>[plus(1)=>x]]]",
+            "[a=>5].mult([_=>plus(1)].mult([_=>x]))                     % [a=>[5=>[plus(1)=>x]]]",
             // a rec range is a walk through each of its keys, on either side of the join
-            "[a=>[b=>1]] * [1=>x]                                       % [a=>(b=>(1=>x))]",
-            "[a=>[b=>1],a=>[c=>2]] * [1=>x]                             % [a=>(b=>(1=>x))]",
-            "[a=>[b=>5]] * [?>1=>x]                                     % [a=>(b=>(5=>x))]",
-            "[a=>b] * [b=>[c=>1,d=>2]]                                  % [a=>(b=>{(c=>1),(d=>2)})]",
-            "[a=>b].mult([b=>[c=>1]]).plus([a=>b].mult([b=>[d=>2]]))    % [a=>(b=>{(c=>1),(d=>2)})]",
+            "[a=>[b=>1]] * [1=>x]                                       % [a=>[b=>[1=>x]]]",
+            "[a=>[b=>1],a=>[c=>2]] * [1=>x]                             % [a=>[b=>[1=>x]]]",
+            "[a=>[b=>5]] * [?>1=>x]                                     % [a=>[b=>[5=>x]]]",
+            "[a=>b] * [b=>[c=>1,d=>2]]                                  % [a=>[b=>[c=>1,d=>2]]]",
+            "[a=>b].mult([b=>[c=>1]]).plus([a=>b].mult([b=>[d=>2]]))    % [a=>[b=>[c=>1,d=>2]]]",
             // points multiply onto the walk's outermost range: the argument's coefficient is its copies', and the
             // lhs's is the stream's, so it stays on the product
-            "[a=>{2}b] * [b=>{3}c]                                      % [a=>{6}(b=>c)]",
-            "[a=>[b=>{2}1]] * [1=>{3}x]                                 % [a=>{6}(b=>(1=>x))]",
-            "[a=>1] * {2}[1=>c]                                         % [a=>{2}(1=>c)]",
-            "[a=>b] * {2}[b=>c]                                         % [a=>{2}(b=>c)]",
-            "{2}[a=>b] * [b=>c]                                         % {2}[a=>(b=>c)]",
+            "[a=>{2}b] * [b=>{3}c]                                      % [a=>[b=>{6}c]]",
+            "[a=>[b=>{2}1]] * [1=>{3}x]                                 % [a=>[b=>[1=>{6}x]]]",
+            "[a=>1] * {2}[1=>c]                                         % [a=>[1=>{2}c]]",
+            "[a=>b] * {2}[b=>c]                                         % [a=>[b=>{2}c]]",
+            "{2}[a=>b] * [b=>c]                                         % {2}[a=>[b=>c]]",
             "[a=>{2}b].mult([b=>{3}c]).plus([a=>{2}b].mult([b=>{3}c]).neg())  % [=>]",
             // a counted key is a sum of one term, its point carried onto the range as each term's is, so a point counts
             // wherever it is written, as rel's composition counts it, (a=>b)·({2}b=>c)·(c=>d) = {2}(a=>d) (Marko,
             // 2026-12-18: [a=>b]·[{2}b=>c]·[c=>d] answered [a=>b=>c=>d])
-            "[a=>b] * [{2}b=>c]                                         % [a=>{2}(b=>c)]",
-            "[a=>b].mult([{2}b=>c]).mult([c=>d])                        % [a=>{2}(b=>(c=>d))]",
-            "[a=>{2}b].mult([b=>c]).mult([c=>d])                        % [a=>{2}(b=>(c=>d))]",
-            "[a=>b].mult([b=>c]).mult([{2}c=>d])                        % [a=>{2}(b=>(c=>d))]",
-            "{2}[a=>b].mult({2}[b=>c]).mult([c=>d])                     % {2}[a=>{2}(b=>(c=>d))]",
+            "[a=>b] * [{2}b=>c]                                         % [a=>[b=>{2}c]]",
+            "[a=>b].mult([{2}b=>c]).mult([c=>d])                        % [a=>[b=>[c=>{2}d]]]",
+            "[a=>{2}b].mult([b=>c]).mult([c=>d])                        % [a=>[b=>[c=>{2}d]]]",
+            "[a=>b].mult([b=>c]).mult([{2}c=>d])                        % [a=>[b=>[c=>{2}d]]]",
+            "{2}[a=>b].mult({2}[b=>c]).mult([c=>d])                     % {2}[a=>[b=>[c=>{2}d]]]",
             // and a polynomial's coefficient is each monomial's, {c}[x=>y,w=>z] = [{c}x=>y,{c}w=>z] (Marko, 2026-12-18)
             "[a=>{4}(b=>(c=>d))].eq({2}[a=>{2}(b=>(c=>d))])             % true",
             "[a=>{2}b,c=>{2}d].eq({2}[a=>b,c=>d])                       % true",
@@ -628,17 +631,17 @@ public class RecTest extends AbstractObjTest {
             "sq -> rec::T[branch(is(eq([=>])),?[uri::T=>int::T])]@sq;sq::[a=>1]>>a       % 1",
             // a bulked rec's coefficient is its monomials' (Marko, 2026-12-18), so the product of a sum is the sum of
             // the summands' products
-            "[a=>b].mult({2}[b=>c].plus([b=>d]))                        % [a=>(b=>{{2}c,d})]",
+            "[a=>b].mult({2}[b=>c].plus([b=>d]))                        % [a=>[b=>{{2}c,d}]]",
             "[a=>{2}(b=>c)] + [a=>(b=>d)]                               % [a=>(b=>{{2}c,d})]",
             // a span is the object's, never the walk's (Marko, 2026-11-24, the free algebra). A uri's is its power, one
             // object: b⁵ is not b, so only an equal key or a matching pattern meets it. An int's stays on it, so 5{3} is
             // not 5. A point is the walk's multiplicity
             "[a=><b>{5}] * [b=>3]                                       % [=>]",
-            "[a=><b>{5}] * [b/b/b/b/b=>3]                               % [a=>(b/b/b/b/b=>3)]",
-            "[a=><b>{5}] * [b/#=>3]                                     % [a=>(b/b/b/b/b=>3)]",
+            "[a=><b>{5}] * [b/b/b/b/b=>3]                               % [a=>[b/b/b/b/b=>3]]",
+            "[a=><b>{5}] * [b/#=>3]                                     % [a=>[b/b/b/b/b=>3]]",
             "[a=>5{3}] * [5=>x]                                         % [=>]",
-            "[a=>5{3}] * [5{3}=>x]                                      % [a=>(5{3}=>x)]",
-            "[a=>{3}5] * [5=>x]                                         % [a=>{3}(5=>x)]",
+            "[a=>5{3}] * [5{3}=>x]                                      % [a=>[5{3}=>x]]",
+            "[a=>{3}5] * [5=>x]                                         % [a=>[5=>{3}x]]",
             // the identity arrow is the unity, term by term and on either side; a span is the object's, so {2}_ is
             // the identity still; the empty rec is the zero
             "[a=>b] * [_=>_]                                            % [a=>b]",
@@ -657,7 +660,7 @@ public class RecTest extends AbstractObjTest {
             "[plus=></m/inst/plus>].conv()                          % [</m/inst/plus>=>plus]",
             "[a=>b/c].conv()                                        % <ERROR>",
             "[a=>[b=>1]] * [_=>_]                                       % [a=>[b=>1]]",
-            "[a=>b] * [_=>_,_=>c]                                       % [a=>{b,(b=>c)}]",
+            "[a=>b] * [_=>_,_=>c]                                       % [a=>{b,[b=>c]}]",
             "[_=>_,_=>c] * [b=>d]                                       % [b=>d]",
             "[a=>b] * [_=>{2}_]                                         % [a=>b]",
             "[a=>b] * [=>]                                              % [=>]",
@@ -665,14 +668,95 @@ public class RecTest extends AbstractObjTest {
             // A BAG OF BLOCKS IS THEIR SUM (Marko, 2026-11-28): a matrix sharded by rows reads as the bag of its row
             // blocks, so the join distributes over the bag as over the blocks' merge, A·{B0,B1} = A·(B0 + B1), and the
             // row blocks of A·A sum to the product of the whole (the graph traversal rings article's g)
-            "[a=>b].mult({[b=>c],[b=>d]})                               % [a=>(b=>{c,d})]",
-            "[a=>b].mult({[b=>c],[d=>e]})                               % [a=>(b=>c)]",
-            "[a=>b].mult({[b=>c]})                                      % [a=>(b=>c)]",
-            "{[a=>b],[c=>d]}.mult({[b=>x],[d=>y]})                      % {[a=>(b=>x)],[c=>(d=>y)]}",
-            "{[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}.mult({[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}).sum?rec<=rec{*}()  % [marko=>(josh=>{lop,ripple})]",
+            "[a=>b].mult({[b=>c],[b=>d]})                               % [a=>[b=>{c,d}]]",
+            "[a=>b].mult({[b=>c],[d=>e]})                               % [a=>[b=>c]]",
+            "[a=>b].mult({[b=>c]})                                      % [a=>[b=>c]]",
+            "{[a=>b],[c=>d]}.mult({[b=>x],[d=>y]})                      % {[a=>[b=>x]],[c=>[d=>y]]}",
+            "{[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}.mult({[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}).sum?rec<=rec{*}()  % [marko=>[josh=>{lop,ripple}]]",
     })
     public void testTheWalkJoin(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * ONE CARRIER OVER THE REC'S OPERATIONS (Marko, 2026-12-19: "enforce the same carrier set over operations. Thus,
+     * nested rec::T throughout"): a walk the product or the converse builds is recs of one key per step, so it reads by
+     * address, merges and compares as the nested rec literal it equals. Each row: the code % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[a=>[b=>c]] * [c => a]                                     % [a=>[b=>[c=>a]]]",
+            "[a=>[b=>c]].mult([c=>a]).eq([a=>[b=>[c=>a]]])              % true",
+            "[a=>[b=>c]].mult([c=>a])>>a                                % [b=>[c=>a]]",
+            "[a=>[b=>c]].mult([c=>a])>>(a/b)                            % [c=>a]",
+            "[a=>[b=>c]].mult([c=>a])>>(a/b/c)                          % a",
+            // a product's walks fuse with a literal's in the merge, the trie both are
+            "[a=>[b=>c]].mult([c=>d]).plus([a=>[b=>[c=>e]]])            % [a=>[b=>[c=>{d,e}]]]",
+            "[a=>[b=>c]].mult([c=>d]).plus([a=>[b=>[c=>d]]])            % [a=>[b=>[c=>{2}d]]]",
+            // the merge factors on the left only: a sum of keys is written by hand or by a layout (>-[#=>_]), never by +
+            "[a=>[b=>d]] + [a=>[c=>d]]                                  % [a=>[b=>d,c=>d]]",
+            // the span -1 at parse, the converse at run time: the round trip is the rec it started from
+            "[a=>[b=>c]]{-1}.conv().eq([a=>[b=>c]])                     % true",
+            "[a=>[b=>c],d=>e].meet([a=>[b=>c],f=>g]).eq([a=>[b=>c]])    % true",
+    })
+    public void testTheWalksStayRecs(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A REC OF ONE ENTRY IS THE REC OF THAT ENTRY ({@link MRecSingle}): it equals and hashes as the rec built from the
+     * same key and value, both ways, and as the literal the parser builds. Each row: the key % the value.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {"a % b", "1 % [x=>2]", "a % {2}b", "'x' % 2", "a % [b=>[c=>d]]"})
+    public void testARecOfOneEntryIsTheRecOfThatEntry(final String key, final String value) {
+        final Obj k = ObjmtronSerializer.parse(key);
+        final Obj v = ObjmtronSerializer.parse(value);
+        final Rec single = MRecSingle.single(k, v);
+        AbstractMetatronTest.checkEquality(LOG, rec(k, v), single, true);
+        AbstractMetatronTest.checkEquality(LOG, single, rec(k, v), true);
+        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("[" + key + "=>" + value + "]"), single, true);
+        assertEquals(rec(k, v).hashCode(), single.hashCode());
+    }
+
+    /**
+     * A CHAIN IN A REC IS A WALK OF RECS (Marko, 2026-12-19): inside [ ] an arrow is a rec's, so a bare chain is recs of
+     * one key each, and so is a bare arrow in the bag that closes a value; parentheses make a rel, and outside a rec a
+     * chain is the rel it always was. A count, a type and a point keep their places. Each row: the code % what it is.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
+            "[a=>b=>c=>d]                          % [a=>[b=>[c=>d]]]",
+            "[a=>b=>c=>d]>>a                       % [b=>[c=>d]]",
+            "[a=>(b=>c)]>>a                        % (b=>c)",
+            "[a=>(b=>c=>d)]>>a                     % b=>(c=>d)",
+            "a=>b=>c=>d                            % (a=>(b=>(c=>d)))",
+            "(a=>b=>c=>d)                          % a=>(b=>(c=>d))",
+            "[marko=>{josh=>lop}]                  % [marko=>[josh=>lop]]",
+            "[a=>{b=>c,d=>e}]>>a                   % {[b=>c],[d=>e]}",
+            "[a=>{(b=>c),d}]>>a                    % {(b=>c),d}",
+            "[a=>{b,d}=>c]                         % [a=>[{b,d}=>c]]",
+            "[a=>(b=>c)=>d]                        % [a=>[(b=>c)=>d]]",
+            "[a=>{2}b]>>a                          % {2}b",
+            "[a=>{2}(b=>c)]>>a                     % {2}(b=>c)",
+            "[a=>'x'=>1]>>a                        % ['x'=>1]",
+            // the walk join's answer spelled as it prints, and its rec reads as the literal does
+            "[a=>[b=>c]] * [c=>a]                  % [a=>b=>c=>a]",
+    })
+    public void testAChainInARecIsAWalkOfRecs(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A REL IN A REC IS WRITTEN IN PARENS, SO A REC READS BACK AS ITSELF (Marko, 2026-12-19): the writer spells a rel
+     * value, or a rel in a value's bag, in parentheses and a rec value in brackets. Each row: a rec as written.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"[a=>(b=>c)]", "[a=>[b=>c]]", "[a=>b=>c=>d]", "[a=>{(b=>c),d}]", "[a=>{b=>c,d}]",
+            "[k=>((col=>4)=>2)]", "[a=>(b=>c)=>d]", "[a=>{2}(b=>c)]", "[(a=>b)=>c]"})
+    public void testARecReadsBackAsItself(final String written) {
+        final Obj read = ObjmtronSerializer.parse(written);
+        AbstractMetatronTest.checkEquality(LOG, read, ObjmtronSerializer.parse(ObjmtronSerializer.single().write(read)), true);
     }
 
     ///
@@ -717,26 +801,26 @@ public class RecTest extends AbstractObjTest {
             "[a=>b]{1}                                                  % [a=>b]",
             "[a=>b]{0}                                                  % [_=>_]",
             "[=>]{0}                                                    % [_=>_]",
-            "[a=>b,b=>c]{2}                                             % [a=>(b=>c)]",
+            "[a=>b,b=>c]{2}                                             % [a=>[b=>c]]",
             "[a=>b,b=>c]{3}                                             % [=>]",
-            "[a=>b,b=>a]{2}                                             % [a=>(b=>a),b=>(a=>b)]",
-            "[a=>b,b=>a]{4}                                             % [a=>(b=>(a=>(b=>a))),b=>(a=>(b=>(a=>b)))]",
+            "[a=>b,b=>a]{2}                                             % [a=>[b=>a],b=>[a=>b]]",
+            "[a=>b,b=>a]{4}                                             % [a=>[b=>[a=>[b=>a]]],b=>[a=>[b=>[a=>b]]]]",
             // the converse reverses each walk and keeps its multiplicity; the unity is its own
             "[a=>b]{-1}                                                 % [b=>a]",
             "[a=>b,b=>c]{-1}                                            % [b=>a,c=>b]",
-            "[a=>(b=>c)]{-1}                                            % [c=>(b=>a)]",
-            "[a=>[b=>c]]{-1}                                            % [c=>(b=>a)]",
+            "[a=>(b=>c)]{-1}                                            % [c=>[b=>a]]",
+            "[a=>[b=>c]]{-1}                                            % [c=>[b=>a]]",
             "[a=>{2}b]{-1}                                              % [b=>{2}a]",
-            "[a=>b,b=>c]{-2}                                            % [c=>(b=>a)]",
+            "[a=>b,b=>c]{-2}                                            % [c=>[b=>a]]",
             "[_=>_]{-1}                                                 % [_=>_]",
             // a range is the sum of its powers, and an open side runs until a power holds no walk
-            "[a=>b,b=>c]{1,2}                                           % [a=>{b,(b=>c)},b=>c]",
-            "[a=>b,b=>c]{+}                                             % [a=>{b,(b=>c)},b=>c]",
-            "[a=>b,b=>c]{*}                                             % [_=>_,a=>{b,(b=>c)},b=>c]",
+            "[a=>b,b=>c]{1,2}                                           % [a=>{b,[b=>c]},b=>c]",
+            "[a=>b,b=>c]{+}                                             % [a=>{b,[b=>c]},b=>c]",
+            "[a=>b,b=>c]{*}                                             % [_=>_,a=>{b,[b=>c]},b=>c]",
             "[a=>b]{?}                                                  % [_=>_,a=>b]",
             "[=>]{+}                                                    % [=>]",
             // a negative side is the converse's powers: {-} its closure, and a range across zero sums both sides
-            "[a=>b,b=>c]{-}                                             % [b=>a,c=>{b,(b=>a)}]",
+            "[a=>b,b=>c]{-}                                             % [b=>a,c=>{b,[b=>a]}]",
             "[a=>b,b=>c]{-1,1}                                          % [_=>_,a=>b,b=>{c,a},c=>b]",
             "[a=>b]{2,1}                                                % <ERROR>",
             // a point before the brackets counts copies of the whole power
@@ -759,9 +843,9 @@ public class RecTest extends AbstractObjTest {
             "[/a=>b]{-1}                                                % [b=>/a]",
             "[plus=></m/inst/plus>]{-1}                                 % [</m/inst/plus>=>plus]",
             "[plus=>{</m/inst/plus>,</m/x/plus>},x=></m/x/plus>]{-1}    % [</m/inst/plus>=>plus,</m/x/plus>=>{plus,x}]",
-            "[a=>(</m/x>=>b)]{-1}                                       % [b=>(</m/x>=>a)]",
-            "[</m/x/y>=>[b=>c]]{-1}                                     % [c=>(b=></m/x/y>)]",
-            "[a=></m/x>,</m/x>=>b]{-2}                                  % [b=>(</m/x>=>a)]",
+            "[a=>(</m/x>=>b)]{-1}                                       % [b=>[</m/x>=>a]]",
+            "[</m/x/y>=>[b=>c]]{-1}                                     % [c=>[b=></m/x/y>]]",
+            "[a=></m/x>,</m/x>=>b]{-2}                                  % [b=>[</m/x>=>a]]",
             "[a=></m/+>]{-1}                                            % <ERROR>",
             "[a=></m/x/>]{-1}                                           % <ERROR>",
             "[a=><http://h/m/x>]{-1}                                    % <ERROR>",
@@ -775,24 +859,24 @@ public class RecTest extends AbstractObjTest {
             "[<uri:c>=></m/inst/uri:c>]{-1}                             % [</m/inst/uri:c>=><uri:c>]",
             "[a=><test:a/b>]{-1}                                        % <ERROR>",
             // nor through a poly: a lst key tests the ends it meets as a pattern, and an end does not test a key
-            "[x=>[b/c]] * [[b/+]=>a]                                    % [x=>([b/c]=>a)]",
+            "[x=>[b/c]] * [[b/+]=>a]                                    % [x=>[[b/c]=>a]]",
             "[a=>[b/+]] * [[b/c]=>x]                                    % [=>]",
             "[[b/+]=>a]{-1}                                             % <ERROR>",
             "[x=>[b/c]]{-1}                                             % <ERROR>",
             // a power is the product's, so code held as a value joins as the code it is, as in r * r, while a key that
             // is code would run as the literal is parsed, so a span over one is refused, the identity aside
             "[a=>*x,b=>c]{2}                                            % [=>]",
-            "[a=>b,b=>plus(1)]{2}                                       % [a=>(b=>plus(1))]",
+            "[a=>b,b=>plus(1)]{2}                                       % [a=>[b=>plus(1)]]",
             "[a=>[b=>*x]]{2}                                            % [=>]",
             "[*x=>b]{2}                                                 % <ERROR>",
             "[a=>5,?>1=>x]{2}                                           % <ERROR>",
-            "[_=>x]{2}                                                  % [_=>(x=>x)]",
+            "[_=>x]{2}                                                  % [_=>[x=>x]]",
             // and so is one over any key that would run as the join tests an end: a refined type runs its predicate,
             // and a poly tests with its entries, while a plain base type runs none
             "[a=>5,int::T[?>1]=>x]{2}                                   % <ERROR>",
             "[a=>[5],[?>1]=>x]{2}                                       % <ERROR>",
             "[a=>[1],[1]=>x]{2}                                         % <ERROR>",
-            "[a=>5,int::T=>x]{2}                                        % [a=>(5=>x)]",
+            "[a=>5,int::T=>x]{2}                                        % [a=>[5=>x]]",
     })
     public void testRecordSpans(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -816,7 +900,7 @@ public class RecTest extends AbstractObjTest {
     /**
      * THE CYCLES OF A REC (Marko, 2026-12-04): each walk's tail is its key, counted where the walk comes back to it, and
      * the walks' counts summed by their multiplicities. Two walks that close a cycle together have none of their own,
-     * while their join does: {@code [a=>b,b=>a]} has none and its square {@code [a=>b=>a,b=>a=>b]} two.
+     * while their join does: {@code [a=>b,b=>a]} has none and its square {@code [a=>[b=>a],b=>[a=>b]]} two.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -891,8 +975,9 @@ public class RecTest extends AbstractObjTest {
         final cInt converse = cInt.of(-1L);
         AbstractMetatronTest.checkEquality(LOG, r, Rec.Helper.power(Rec.Helper.power(r, converse), converse), true);
         AbstractMetatronTest.checkEquality(LOG, t, Rec.Helper.power(Rec.Helper.power(t, converse), converse), true);
-        // a nested rec's converse is its walks reversed, so its converse's converse is its walks: the same structure
-        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("[a=>(b=>c)]"),
+        // a nested rec's converse is its walks reversed, each a rec of one key per step, so the converse is an
+        // involution on nested recs too (Marko, 2026-12-19: "nested rec::T throughout")
+        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("[a=>[b=>c]]"),
                 Rec.Helper.power(Rec.Helper.power(ObjmtronSerializer.parse("[a=>[b=>c]]").asRec(), converse), converse), true);
         AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(r.mult(s), converse),
                 Rec.Helper.power(s, converse).mult(Rec.Helper.power(r, converse)), true);
@@ -911,7 +996,7 @@ public class RecTest extends AbstractObjTest {
         AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(u.mult(v), converse),
                 Rec.Helper.power(v, converse).mult(Rec.Helper.power(u, converse)), true);
         AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(v, cInt.of(-2L)), Rec.Helper.power(Rec.Helper.power(v, cInt.of(2L)), converse), true);
-        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("[y=>(</m/inst>=>y),z=>(</m/inst/plus>=>{z,</m/inst>})]"), u.mult(v), true);
+        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("[y=>[</m/inst>=>y],z=>[</m/inst/plus>=>{z,</m/inst>}]]"), u.mult(v), true);
     }
 
     /**
@@ -925,7 +1010,7 @@ public class RecTest extends AbstractObjTest {
     public void testTheNameTableConverse() {
         final Rec table = Machine.parse("*<::mem/redirect>").apply(noobj()).asRec();
         final Rec names = table.mult(Rec.Helper.conv(table));
-        checkEquality(LOG, ObjmtronSerializer.parse("(</m/inst/uri:c>=><uri:c>)"), names.<Obj>at(uri("uri:c")), true);
+        checkEquality(LOG, ObjmtronSerializer.parse("[</m/inst/uri:c>=><uri:c>]"), names.<Obj>at(uri("uri:c")), true);
         checkEquality(LOG, names, Rec.Helper.conv(names), true);
     }
 
@@ -937,9 +1022,9 @@ public class RecTest extends AbstractObjTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "monoidic             % [a=>(1=>(a=>1)),b=>(2=>(c=>3))]",
-            "left_distributive    % [a=>{2}(1=>a),b=>(2=>c),1=>(a=>1)]",
-            "right_distributive   % [a=>(1=>a),1=>{2}(a=>1),2=>(c=>3)]",
+            "monoidic             % [a=>[1=>[a=>1]],b=>[2=>[c=>3]]]",
+            "left_distributive    % [a=>[1=>{2}a],b=>[2=>c],1=>[a=>1]]",
+            "right_distributive   % [a=>[1=>a],1=>[a=>{2}1],2=>[c=>3]]",
             "unit                 % [a=>1,b=>2,c=>3,1=>a]",
     })
     public void testTheRingIsJudgedOnWalks(final String law, final String walks) {
@@ -1366,7 +1451,7 @@ public class RecTest extends AbstractObjTest {
             "*x==[address/+/+=>_]                                                     % [address/+/+=>{\"nomansland\",\"santa fe\"}]",
             "*x==[address/#=>_]                                                       % [address/#=>{\"nomansland\",\"santa fe\"}]",
             "*x==[#=>_]                                                               % [#=>{\"nomansland\",\"santa fe\"}]",
-            "*x==[address/+/city/=>_]                                                 % [address/+/city/=>{address/work/city=>\"nomansland\",address/home/city=>\"santa fe\"}]",
+            "*x==[address/+/city/=>_]                                                 % [address/+/city/=>{(address/work/city=>\"nomansland\"),(address/home/city=>\"santa fe\")}]",
             "*x==[<address/work/city/../../home/city>=>_].rng()                       % \"santa fe\"",
             "*x==[<address/work/home/../../work/city>=>_]>>                           % \"nomansland\"",
             "*x==[<address/work/city/../../+/city>=>_]>>                              % {\"nomansland\",\"santa fe\"}",
@@ -1717,9 +1802,9 @@ public class RecTest extends AbstractObjTest {
             "[a=>(b=>{c,d})] - [a=>(b=>c)]                         % [a=>(b=>d)]",
             "[a=>(b=>c)] - [a=>(b=>c)]                             % [=>]",
             "[a=>(b=>c)] + [a=>(b=>d)] - [a=>(b=>{c,d})]           % [=>]",
-            "[a=>(b=>c)] + [a=>(e=>d)]                             % [a=>{b=>c,e=>d}]",
-            "[a=>({b,e}=>c)] + [a=>(b=>d)]                         % [a=>{b=>{c,d},e=>c}]",
-            "[a=>(b=>c)] + [a=>1] + [a=>(b=>d)]                    % [a=>{1,b=>{c,d}}]",
+            "[a=>(b=>c)] + [a=>(e=>d)]                             % [a=>{(b=>c),(e=>d)}]",
+            "[a=>({b,e}=>c)] + [a=>(b=>d)]                         % [a=>{(b=>{c,d}),(e=>c)}]",
+            "[a=>(b=>c)] + [a=>1] + [a=>(b=>d)]                    % [a=>{1,(b=>{c,d})}]",
             "[a=>(b=>[x=>1])] + [a=>(b=>[x=>2])]                   % [a=>(b=>[x=>{1,2}])]",
             // multi-key
             "[a=>1] + [b=>2] + [c=>3]                          % [a=>1,b=>2,c=>3]",
@@ -2836,13 +2921,22 @@ public class RecTest extends AbstractObjTest {
             "[{b,c}=>d].eq([b=>d])                                                     % false",
             // ... at every level: the walk join's free form and its factored postfix are one polynomial, b·d + c·d = (b+c)·d
             "[a=>{(b=>d),(c=>d)}].eq([a=>({b,c}=>d)])                                  % true",
-            "[a=>{b,c}].mult([{b,c}=>d]).eq([a=>({b,c}=>d)])                           % true",
+            "[a=>{b,c}].mult([{b,c}=>d]).eq([a=>[{b,c}=>d]])                           % true",
+            "[a=>[b=>d,c=>d]].eq([a=>[{b,c}=>d]])                                       % true",
+            // left factoring is the merge's own (a key's recs are one rec) and a sum of keys is a sum of arrows, so the
+            // three renderings of a·b·d + a·c·d are one polynomial (Marko, 2026-12-19)
+            "[a=>[b=>d],a=>[c=>d]].eq([a=>[b=>d,c=>d]])                                % true",
+            "[a=>[b=>d],a=>[c=>d]].eq([a=>[{b,c}=>d]])                                 % true",
+            // factoring on both sides has no one normal form: abd + acd + ecd is a(b+c)d + ecd or abd + (a+e)cd, and
+            // neither factors further without undoing the other, so eq expands every sum of keys and factors on the
+            // left alone, as a rec's map does (one entry per key)
+            "[a=>[{b,c}=>d],e=>[c=>d]].eq([a=>[b=>d],{a,e}=>[c=>d]])                   % true",
             "[a=>({b,c}=>d)].eq([a=>({b,c}=>e)])                                       % false",
             "[a=>b].eq([a=>c])                                                         % false",
             "{[t1=>[from=>a,to=>b]],[t2=>[from=>c,to=>d]]}.sum().eq({[t1=>[from=>a,to=>d]],[t2=>[from=>c,to=>b]]}.sum()) % false",
             // a point counts once wherever it sits: on the rec, on an arrow, on a step of a walk, on a key
             "[a=>{2}(b=>c)].eq([a=>(b=>{2}c)])                                         % true",
-            "[a=>b].mult([{2}b=>c]).eq([a=>(b=>{2}c)])                                 % true",
+            "[a=>b].mult([{2}b=>c]).eq([a=>[b=>{2}c]])                                 % true",
             "[a=>{2}(b=>c)].eq([a=>(b=>{4}c)])                                         % false",
             // ... and only within one carrier (Marko, 2026-12-18): a rec is never a rel
             "[a=>b].eq((a=>b))                                                         % false",
@@ -2883,7 +2977,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>[b=>c]].join([=>])                                                   % [a=>[b=>c]]",
             "[=>].join([a=>[b=>c]])                                                   % [a=>[b=>c]]",
             "[a=>[b=>c],d=>e].meet([a=>[b=>c]])                                       % [a=>[b=>c]]",
-            "[a=>[b=>c],d=>e].meet([a=>[b=>c],f=>g])                                  % [a=>(b=>c)]",
+            "[a=>[b=>c],d=>e].meet([a=>[b=>c],f=>g])                                  % [a=>[b=>c]]",
             "{2}[a=>b].meet({2}[a=>b])                                                % {2}[a=>b]",
             "[a=>b].join({2}[a=>b])                                                   % [a=>{2}b]",
             "{2}[a=>b].meet([a=>{3}b,c=>d])                                           % {2}[a=>b]",
@@ -2892,8 +2986,8 @@ public class RecTest extends AbstractObjTest {
             "[a=>{1,5}b].join([a=>{2,3}b])                                            % [a=>{2,5}b]",
             "[a=>b,c=>d].meet({[a=>b],[c=>e]})                                        % [a=>b]",
             "[a=>(b=>c),b=>c].meet([b=>c,a=>(b=>c)])                                  % [a=>(b=>c),b=>c]",
-            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b]).meet([a=>b,b=>c,c=>a,c=>b].mult([a=>(b=>c),b=>(c=>a),c=>(a=>b)])) % [a=>(b=>(c=>a)),b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
-            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b])                                                                 % [a=>(b=>(c=>{a,b})),b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
+            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b]).meet([a=>b,b=>c,c=>a,c=>b].mult([a=>(b=>c),b=>(c=>a),c=>(a=>b)])) % [a=>[b=>[c=>a]],b=>[c=>[a=>b]],c=>[a=>[b=>c]]]",
+            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b])                                                                 % [a=>[b=>[c=>{a,b}]],b=>[c=>[a=>b]],c=>[a=>[b=>c]]]",
     }, delimiter = '%', quoteCharacter = '~')
     public void testTheLatticeOfWalks(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

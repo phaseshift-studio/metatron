@@ -556,9 +556,10 @@ public abstract class AbstractMetatronTest {
         final Machine before = Machine.current();
         final Obj evaluation = Machine.Helper.evalAt(before, () -> ObjmtronSerializer.parse(evaluate).apply());
         final Obj actual = Machine.Helper.evalAt(before, () -> ObjmtronSerializer.parse(fetchResult).apply());
-        final Obj expected = Machine.Helper.evalAt(before, () -> ObjmtronSerializer.parse(expectedResult).apply());
+        final boolean refused = expectedResult.trim().equals("<ERROR>");
+        final Obj expected = Machine.Helper.evalAt(before, () -> (refused ? ObjmtronSerializer.parse(expectedResult) : idem(expectedResult)).apply());
         LOG.debug("testing %s; %s [expected:%s]", evaluation, actual, expected);
-        if (!expectedResult.trim().equals("<ERROR>")) {
+        if (!refused) {
             boolean noFails = evaluation.stream().noneMatch(Obj::isFail);
             if (!noFails)
                 evaluation.stream().map(f -> f.asFail().caught()).forEach(LOG::error);
@@ -581,6 +582,19 @@ public abstract class AbstractMetatronTest {
             assertTrue(fails, "should have failed");
         }
 
+    }
+
+    /**
+     * THE EXPECTED OBJ, CHECKED IDEMPOTENT (Marko, 2026-12-19): the text read as the parser reads it, and the machine's
+     * writing of that obj reads back as the same obj, so every expected value a check holds is one the machine writes
+     * and reads without loss. The checks read their expected text here and go on with the obj it answers. It reads with
+     * the parser, as the checks do: the serializer's read() evaluates, which would run an expected code on the way back.
+     */
+    public static Obj idem(final String text) {
+        final Obj obj = ObjmtronSerializer.parse(text);
+        final String written = ObjmtronSerializer.single().write(obj);
+        assertEquals(obj, ObjmtronSerializer.parse(written), Graphitty.string("%s is written %s, which reads back as another obj", text, written));
+        return obj;
     }
 
     public static void checkEquality(final GraphittyLogger LOG, final Obj a, final Obj b, final boolean equals) {
@@ -663,7 +677,7 @@ public abstract class AbstractMetatronTest {
             // THE VALUE STORED AT k, both sides detached (Space.Helper.detach): a stored obj has no vid, so the address is
             // k itself, and a read answers its value stamped with the address it was read at
             final Obj actual = Space.Helper.detach(Machine.read(k));
-            final Obj desired = Space.Helper.detach(Machine.Helper.evalAt(before, () -> ObjmtronSerializer.parse(v).apply()));
+            final Obj desired = Space.Helper.detach(Machine.Helper.evalAt(before, () -> idem(v).apply()));
             LOG.debug("\t%s [expected] == %s [actual]", desired, actual);
             assertEquals(desired, actual);
         });
@@ -756,7 +770,7 @@ public abstract class AbstractMetatronTest {
             final Call compilation = firstStage.isCode() ? firstStage.asCode().rewrite().tryToInst() : firstStage;
             // AN <ERROR> ROW EXPECTS EACH EVALUATION TO FAIL, the rewrite checked as any row's
             final boolean refused = null != expectedResult && expectedResult.trim().equals("<ERROR>");
-            final Obj result = null == expectedResult || refused ? null : ObjmtronSerializer.parse(expectedResult);
+            final Obj result = null == expectedResult || refused ? null : idem(expectedResult);
             // ONE STARTING MACHINE, THREE INDEPENDENT EVALUATIONS. A program that crosses a move boundary RE-HOMES the
             // thread -- that is what `move` is -- so the stage evaluated second would otherwise stand in the machine the
             // first one moved to. A frame pushed by a test's own @TestData dialed nothing, and a cut from it is rightly
@@ -843,7 +857,7 @@ public abstract class AbstractMetatronTest {
         } else {
             final Obj a = ObjmtronSerializer.parse(lhs);
             final Obj b = ObjmtronSerializer.parse(code);
-            final Obj ex = ObjmtronSerializer.parse(expected);
+            final Obj ex = idem(expected);
             final Obj actual = b.apply(a);
             LOG.debug("testing %s.%s => %s [expected:%s]", a, b, actual, ex);
             checkEquality(LOG, ex, actual, true);
@@ -853,7 +867,7 @@ public abstract class AbstractMetatronTest {
     public static void checkBasicCodeParseApply(final GraphittyLogger LOG, final String code, final String expected) {
         final Machine before = Machine.current();
         Machine.Helper.evalAt(before, () -> {
-            assertEquals(ObjmtronSerializer.parse(code).apply(), ObjmtronSerializer.parse(expected).apply());
+            assertEquals(ObjmtronSerializer.parse(code).apply(), idem(expected).apply());
             return noobj();
         });
     }
@@ -882,7 +896,7 @@ public abstract class AbstractMetatronTest {
             assertTrue(results.stream().anyMatch(Obj::isFail), Graphitty.string("should have failed: %s => %s", code, results));
         } else {
             final Obj cd = Machine.parse(code);
-            final Obj exParsed = Machine.parse(expected);
+            final Obj exParsed = idem(expected);
             final Obj ex = exParsed.isCall() ? exParsed.apply() : exParsed;
             final Obj actual = cd.apply(noobj());
             LOG.debug("testing %s => %s => %s [expected:%s]", code, code, actual, ex);

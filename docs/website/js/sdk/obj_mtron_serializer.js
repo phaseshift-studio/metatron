@@ -355,6 +355,15 @@ function isJava(obj) {
     return obj.isRec() && obj.js.size > 0 && [...obj.js.values()].every(isJava);
 }
 
+/* a key as the reader reads one (key()): its text as a uri, or as its one segment where the uri grammar cannot read it */
+function keyOf(text) {
+    try {
+        return f(text);
+    } catch (unreadable) {
+        return f().path([text]);
+    }
+}
+
 function writeRec(obj, form) {
     form = form || FULL_FORM;
     let s = handleTID(obj, true);
@@ -362,8 +371,22 @@ function writeRec(obj, form) {
     const built = form.data && obj.tid != null && baseName(obj.tid) == null;
     const entries = [...obj.js.entries()].filter(([, v]) => !(built && isJava(v)));
     if (entries.length === 0) s += '[=>]';
-    else s += '[' + entries.map(([k, v]) => writeKey(k, obj.keySpellings, form) + '=>' + write(v, form)).join(',') + ']';
+    else s += '[' + entries.map(([k, v]) => writeKey(k, obj.keySpellings, form) + '=>' + writeRecValue(v, form)).join(',') + ']';
     return s + handleVID(obj);
+}
+
+/* A REL IN A REC IS WRITTEN IN PARENS (ObjmtronSerializer.renderRecValue, Marko 2026-12-19): inside [ ] a bare arrow is
+   a rec's, so [a=>b=>c] reads back as [a=>[b=>c]], and a plain rel that is a rec's value, or a member of the bag that
+   is one, is written (b=>c) to read back as the rel it is */
+function writeRecValue(v, form) {
+    if (bareRel(v)) return '(' + write(v, form) + ')';
+    if (v.isObjs() && v.js.some(bareRel)) return '{' + v.js.map((m) => bareRel(m) ? '(' + write(m, form) + ')' : write(m, form)).join(',') + '}';
+    return write(v, form);
+}
+
+/* a rel writeRel writes without its own parentheses: untyped, unpointed and unaddressed */
+export function bareRel(obj) {
+    return obj.isRel() && obj.tid != null && obj.tid.toString() === 'rel' && obj.vid == null;
 }
 
 function writeRel(obj, form) {
@@ -401,8 +424,9 @@ function writeCode(obj, form) {
 function defaultRng(tid) { return !tid.hasRng() || tid.rng().equals(fURI.ALL.maybeSome()); }
 function defaultDom(tid) { return !tid.hasDom() || tid.dom().equals(fURI.ALL.maybe()); }
 
-/* the head; an instruction a type declares writes the dom it carries, default or not (generateInstHead's declaration) */
-function generateInstHead(inst, form, declaration) {
+/* the head: the typing pair written around its defaults, #{*}<=#{?}, which the reader takes for the unstated sides
+   (Java's generateInstHead, Marko 2026-12-19) */
+function generateInstHead(inst, form) {
     form = form || FULL_FORM;
     let s = '';
     const tid = inst.tid;
@@ -414,7 +438,7 @@ function generateInstHead(inst, form, declaration) {
     if (!form.query) return s;
     let params = '';
     const rng = defaultRng(tid) ? '' : (tid.rng().isZero() ? '{0}' : (form.short ? tid.rng().name() : tid.rng().toString()));
-    const dom = defaultDom(tid) && !(declaration && tid.hasDom()) ? ''
+    const dom = defaultDom(tid) ? ''
         : (tid.dom().isZero() ? '{0}' : (form.short ? tid.dom().name() : tid.dom().toString()));
     if (rng !== '' || dom !== '') params += rng + '<=' + dom;
     for (const [k, v] of tid.qMap()) {
@@ -460,7 +484,7 @@ function instArguments(inst, form) {
    none and <j> for a lambda */
 function writeTypeInstruction(inst, form) {
     const body = inst.f() == null ? '?' : inst.isLambda() ? '<j>' : renderInstArg(inst.f(), form);
-    return generateInstHead(inst, form, true) + instArguments(inst, form) + '{' + body + '}' + handleVID(inst, form);
+    return generateInstHead(inst, form) + instArguments(inst, form) + '{' + body + '}' + handleVID(inst, form);
 }
 
 function writeInst(inst, form) {
@@ -646,8 +670,13 @@ class Reader {
 
     /* a full value: [tid ::] core [@vid], with base-typed point/span, or a type,
        or a rel chain */
-    value() {
+    /* A CHAIN IN A REC IS A WALK OF RECS (mParser rec_value_parser, Marko 2026-12-19): inside [ ] an arrow is a rec's,
+       so a value written as a bare chain is recs of one key each, [a=>b=>c=>d] is [a=>[b=>[c=>d]]], and so is a bare
+       arrow in a value's bag, [marko=>{josh=>lop}] is [marko=>[josh=>lop]]; parentheses make a rel, [a=>(b=>c)], as
+       a=>b=>c and (a=>b=>c) outside a rec are the rel a=>(b=>c) */
+    value(inRec = false) {
         this.skip();
+        const head = this.i;
         const ascribed = this.ascribed();
         if (ascribed) return ascribed;
 
@@ -666,7 +695,7 @@ class Reader {
             }
         }
 
-        let obj = this.core();
+        let obj = this.core(inRec);
         if (point != null) {
             /* for an instruction the leading {n} is its span; for a value it is the point */
             if (obj.isInst()) obj.tid = obj.tid.s(point);
@@ -676,9 +705,13 @@ class Reader {
         /* a rel: lhs => rhs */
         this.skip();
         if (this.peek() === '=' && this.peekAt(1) === '>') {
+            const spelling = this.text.slice(head, this.i).trim();
             this.i += 2;
-            const rhs = this.value();
-            return new Rel([obj, rhs], f('rel'), null);
+            if (!inRec) return new Rel([obj, this.value()], f('rel'), null);
+            const key = obj.isStr() ? keyOf(obj.js) : keyOf(spelling);
+            const rec = new Rec(new Map([[key, this.value(true)]]), f('rec'), null);
+            rec.keySpellings = new Map([[key, spelling]]);
+            return rec;
         }
 
         /* a trailing {span} */
@@ -694,14 +727,14 @@ class Reader {
     }
 
     /* the bare value (no tid/vid wrapper) */
-    core() {
+    core(inRec = false) {
         this.skip();
         const c = this.peek();
         if (c === undefined) this.error('value expected');
         if (c === "'" || c === '"') return this.string();
         if (c === '<') return new Uri(this.bracketedUri(), f('uri'), null);
         if (c === '[') return this.bracket();
-        if (c === '{') return this.objs();
+        if (c === '{') return this.objs(inRec);
         if (c === '(') return this.parenthesized();
         if (c === '-' || c === '+' || c === '.' || (c >= '0' && c <= '9')) return this.number();
         if (c === '*' || c === '!') return this.sugar();
@@ -907,7 +940,7 @@ class Reader {
             this.skip();
             if (!this.startsWith('=>')) this.error('=> expected');
             this.i += 2;
-            out.set(key, this.value());
+            out.set(key, this.value(close === ']'));
             this.skip();
             if (this.peek() === ',') { this.i += 1; continue; }
             if (this.peek() === close) return closed();
@@ -968,7 +1001,7 @@ class Reader {
     }
 
     /* { a, b, c } — an objs (or the empty {,}) */
-    objs() {
+    objs(inRec = false) {
         this.i += 1;
         this.skip();
         if (this.peek() === ',' && this.text[this.i + 1] === '}') { this.i += 2; return noobj; }
@@ -976,7 +1009,7 @@ class Reader {
         while (true) {
             this.skip();
             if (this.peek() === '}') { this.i += 1; break; }
-            out.push(this.value());
+            out.push(this.value(inRec));
             this.skip();
             if (this.peek() === ',') { this.i += 1; continue; }
             if (this.peek() === '}') { this.i += 1; break; }

@@ -507,8 +507,8 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     })
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*<//0/data/new/temps> * *<//1/data/new/bands> % [mesa_ridge=>(18=>cool),santa_fe=>(18=>cool)] % " + JOIN_LAYOUT,
-            "*<//0/data/new/temps> * *<//1/data/new/warm>  % [taos=>(23=>warm)]                             % " + JOIN_LAYOUT
+            "*<//0/data/new/temps> * *<//1/data/new/bands> % [mesa_ridge=>[18=>cool],santa_fe=>[18=>cool]] % " + JOIN_LAYOUT,
+            "*<//0/data/new/temps> * *<//1/data/new/warm>  % [taos=>[23=>warm]]                             % " + JOIN_LAYOUT
     })
     void test_G_equi_join_and_where(final String code, final String expected, final String layout) {
         checkCodeParseApply(LOG, code, expected);

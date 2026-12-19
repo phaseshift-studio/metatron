@@ -93,7 +93,7 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(f(physical), fURI.Helper.literalTagPath(f(listed), false));
     }
 
-    protected static fURI idem(final String furi) {
+    protected static fURI idemf(final String furi) {
         if (furi == null) return f(null);
         final fURI f = f(furi);
         final String f2 = f.toString();
@@ -261,7 +261,7 @@ public class fURITest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvFileSource(resources = "/furi/machine-part.csv", delimiter = '%', nullValues = "null")
     public void testAMachinePartIsASubAuthority(final String furi, final String normal, final String host, final int port, final String machine, final String data) {
-        final fURI location = idem(furi.trim());
+        final fURI location = idemf(furi.trim());
         assertEquals(normal.trim(), location.toString());
         assertEquals(host, location.host());
         assertEquals(port, location.port());
@@ -323,7 +323,7 @@ public class fURITest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvFileSource(resources = "/furi/crossroads.csv", delimiter = '%')
     public void testTheCrossroadsFolds(final String furi, final String normal) {
-        final fURI folded = idem(furi.trim());
+        final fURI folded = idemf(furi.trim());
         assertEquals(normal.trim(), folded.toString());
         assertEquals(f(normal.trim()), folded);
     }
@@ -353,7 +353,7 @@ public class fURITest extends AbstractMetatronTest {
             "<//h/{x//.//..,y}>          % /x ; //h/y",
     })
     public void testARouteBranchKeepsItsRoute(final String furi, final String terms) {
-        assertEquals(Stream.of(terms.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), idem(furi.trim()).branches().toList());
+        assertEquals(Stream.of(terms.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), idemf(furi.trim()).branches().toList());
     }
 
     /**
@@ -370,7 +370,7 @@ public class fURITest extends AbstractMetatronTest {
             "//0::a/x//{2}    % /x//      % 2",
     })
     public void testABraceAfterTheDataIsTheUrisOwn(final String furi, final String path, final String coefficient) {
-        final fURI parsed = idem(furi.trim());
+        final fURI parsed = idemf(furi.trim());
         assertEquals(path.trim(), parsed.pathString());
         assertEquals(cInt.of(coefficient.trim()), parsed.p());
     }
@@ -463,7 +463,7 @@ public class fURITest extends AbstractMetatronTest {
             "<{::a::/x,::a::/y}>  % ::a::/{x,y}                 % ::a::/x ; ::a::/y",
     })
     public void testAMachineBranchIsASumOfLabels(final String furi, final String normal, final String terms) {
-        final fURI sum = idem(furi.trim());
+        final fURI sum = idemf(furi.trim());
         assertEquals(f(normal.trim()), sum.resolve());
         assertEquals(Stream.of(terms.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), sum.branches().toList());
     }
@@ -488,7 +488,7 @@ public class fURITest extends AbstractMetatronTest {
             "::a::{{..,c},d}::       % {::,::a::c::,::a::d::}",
     })
     public void testAMachineBranchDistributesOverTheDotsThatMeetIt(final String furi, final String read) {
-        final fURI parsed = idem(furi.trim());
+        final fURI parsed = idemf(furi.trim());
         assertEquals(read.trim(), parsed.toString());
         assertEquals(f(read.trim()), parsed);
     }
@@ -509,7 +509,7 @@ public class fURITest extends AbstractMetatronTest {
             "::a::/{x{2},y}          % ::a::/{x{2},y}",
     })
     public void testADataBranchDistributesWhenResolved(final String furi, final String normal) {
-        final fURI resolved = idem(furi.trim()).resolve();
+        final fURI resolved = idemf(furi.trim()).resolve();
         assertEquals(normal.trim(), resolved.toString());
         assertEquals(f(normal.trim()).resolve(), resolved);
     }
@@ -530,7 +530,7 @@ public class fURITest extends AbstractMetatronTest {
             "//h::{2}        % 1",
     })
     public void testALocationsPointFollowsItsClosing(final String furi, final String count) {
-        assertEquals(cInt.of(count.trim()), idem(furi.trim()).c());
+        assertEquals(cInt.of(count.trim()), idemf(furi.trim()).c());
     }
 
     /**
@@ -806,8 +806,8 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b/c{2,3}?a=b&c=d         | 2   | /c{2,3}?a=b&c=d",
     }, delimiter = '|')
     public void testPretract(final String furi, final int steps, final String expected) {
-        final fURI start = idem(furi);
-        final fURI end = idem(expected);
+        final fURI start = idemf(furi);
+        final fURI end = idemf(expected);
         assertEquals(end, start.pretract(steps));
         LOG.debug("testing %s pretracted %d steps is %s", start, steps, expected);
     }
@@ -833,7 +833,7 @@ public class fURITest extends AbstractMetatronTest {
             "<http://search.com?${[a=>b,c=>d]}>                 | [[a=>b,c=>d]]           | [QUERY]",
     }, delimiter = '|')
     public void testTemplates(final String furi, final String expectedTemplates, final String expectedComponents) {
-        final fURI start = idem(furi);
+        final fURI start = idemf(furi);
         final List<String> actualTemplates = start.templates().stream().map(Tuple.Pair::get1).toList();
         final List<String> actualComponents = start.templates().stream().map(t -> t.get0().toString()).toList();
 
@@ -895,7 +895,7 @@ public class fURITest extends AbstractMetatronTest {
             "<${>>1}://api.com/${within(>-.mult(x))}>             | [a,b,c]                                   | b://api.com/{a,b,c}/x",
     }, delimiter = '|')
     public void testUriTemplateExpansion(final String templateUri, final String lhsRec, final String expectedUri) {
-        final fURI template = idem(templateUri);
+        final fURI template = idemf(templateUri);
         final Uri uri = uri(template);
         final Obj lhs = mParser.m_obj().parse(lhsRec).get();
         final Obj result = uri.apply(lhs);
@@ -928,7 +928,7 @@ public class fURITest extends AbstractMetatronTest {
     @Disabled("all 16 rows fail (measured 2026-12-08): the pretract keeps the prefix, http://fhatos.org/a/a where the "
             + "row expects http://fhatos.org/a")
     public void testPretractPrefix(final String furi, final String pretraction) {
-        final fURI a = idem(furi);
+        final fURI a = idemf(furi);
         final fURI pa = a.pretract(pretraction);
         final fURI b = pa.prepend(pretraction);
         LOG.debug("testing %s pretracted by %s is %s and then prepended is %s", a, pretraction, pa, b);
@@ -985,7 +985,7 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b/c/                 | false | true"
     }, delimiter = '|')
     void testSlashes(final String furi, final boolean isRelative, final boolean isBranch) {
-        final fURI f = idem(furi);
+        final fURI f = idemf(furi);
         assertEquals(isRelative, f.isRelative());
         assertEquals(isBranch, f.isBranch());
         assertEquals(!isRelative, f.isAbsolute());
@@ -1008,7 +1008,7 @@ public class fURITest extends AbstractMetatronTest {
             "ws://[0:0:0:0:0:0:0:1]:45960 | ws://[0:0:0:0:0:0:0:1]:45960"
     }, delimiter = '|')
     void testString(final String furi, final String furiString) {
-        final fURI f = idem(furi);
+        final fURI f = idemf(furi);
         assertEquals(furiString, f.toString());
     }
 
@@ -1114,8 +1114,8 @@ public class fURITest extends AbstractMetatronTest {
             "plus?int<=int | /m/inst/plus?/m/int<=/m/int"
     }, delimiter = '|')
     void testBig(final String furi, final String fURIBig) {
-        final fURI f = idem(furi);
-        assertEquals(idem(fURIBig), f.big());
+        final fURI f = idemf(furi);
+        assertEquals(idemf(fURIBig), f.big());
     }
 
 
@@ -1147,8 +1147,8 @@ public class fURITest extends AbstractMetatronTest {
             "/mtron/+/plus{?}?rng=/mtron/int{0,23}|?"
     }, delimiter = '|')
     void testCoefficients(final String furi, final String coefficient) {
-        assertEquals(cInt.of(coefficient), idem(furi).c());
-        assertEquals(coefficient, idem(furi).c().toString());
+        assertEquals(cInt.of(coefficient), idemf(furi).c());
+        assertEquals(coefficient, idemf(furi).c().toString());
     }
 
     @ParameterizedTest
@@ -1259,7 +1259,7 @@ public class fURITest extends AbstractMetatronTest {
             "bash?env=[a=>b,c=>d]&reject=['x']      | env    | [a=>b,c=>d]"
     }, delimiter = '|', quoteCharacter = '~')
     public void testQueryParamValue(final String furi, final String key, final String expected) {
-        assertEquals(expected, idem(furi).q(key),
+        assertEquals(expected, idemf(furi).q(key),
                 "q-value '%s' must be captured verbatim (not truncated at a rec '=>')".formatted(key));
     }
 
@@ -1273,7 +1273,7 @@ public class fURITest extends AbstractMetatronTest {
             "bash?nums=[1,2,3]      | nums   | 3 | 3"
     }, delimiter = '|', quoteCharacter = '~')
     public void testQueryParamLstValue(final String furi, final String key, final int size, final String last) {
-        final Obj value = idem(furi).qValue(key, Lst.class);
+        final Obj value = idemf(furi).qValue(key, Lst.class);
         assertTrue(value.isLst(), "q-value '%s' should round-trip to a lst::T, got %s".formatted(key, value.tid()));
         assertFalse(value.isRec(), "lst q-value '%s' must not come back as a rec::T".formatted(key));
         final Lst lst = value.asLst();
@@ -1291,7 +1291,7 @@ public class fURITest extends AbstractMetatronTest {
             "bash?env=[first=>marko,last=>r]    | env | 2"
     }, delimiter = '|', quoteCharacter = '~')
     public void testQueryParamRecValue(final String furi, final String key, final int size) {
-        final Obj value = idem(furi).qValue(key, Rec.class);
+        final Obj value = idemf(furi).qValue(key, Rec.class);
         assertTrue(value.isRec(), "q-value '%s' should round-trip to a rec::T, got %s".formatted(key, value.tid()));
         assertFalse(value.isLst(), "rec q-value '%s' must not come back as a lst::T".formatted(key));
         assertEquals(size, value.asRec().jvm().size(), "rec q-value '%s' should carry the expected number of pairs".formatted(key));
@@ -1309,7 +1309,7 @@ public class fURITest extends AbstractMetatronTest {
             "/m/inst/rewrite/x?pre=[/m/db/tble/inst/rewrite]&zindex=5         % pre  % /m/db/tble/inst/rewrite",
     }, delimiter = '%')
     public void testQueryParamUriListValue(final String furi, final String key, final String expected) {
-        final List<fURI> value = idem(furi.trim()).qValue(key.trim(), List.class);
+        final List<fURI> value = idemf(furi.trim()).qValue(key.trim(), List.class);
         assertEquals(Arrays.stream(expected.trim().split(",")).map(fURI.Singleton::f).toList(), value,
                 "q-value '%s' reads back as the fURIs it names".formatted(key.trim()));
     }
@@ -1327,7 +1327,7 @@ public class fURITest extends AbstractMetatronTest {
     }, delimiter = '%')
     public void testQueryParamUriListValueRefusesWhatIsNotAUriList(final String furi, final String key) {
         final MTronException refused = assertThrows(MTronException.class,
-                () -> idem(furi.trim()).qValue(key.trim(), List.class));
+                () -> idemf(furi.trim()).qValue(key.trim(), List.class));
         assertTrue(refused.getMessage().contains("?%s of /m/inst/rewrite/x is a [{+}uri::T]".formatted(key.trim())),
                 refused.getMessage());
     }
@@ -1364,8 +1364,8 @@ public class fURITest extends AbstractMetatronTest {
             "x://abc.xyz.com            | abc.xyz.com"
     }, delimiter = '|')
     public void testHostOrSegment(final String a, final String b) {
-        printComponents(idem(a));
-        assertEquals(idem(a).host(), b);
+        printComponents(idemf(a));
+        assertEquals(idemf(a).host(), b);
     }
 
     @ParameterizedTest
@@ -1390,7 +1390,7 @@ public class fURITest extends AbstractMetatronTest {
     }, delimiter = '|')
     public void testHasPrefix(final String a, final String b, final boolean hasPrefix) {
         LOG.debug("testing {{b}}%s{{X}} has prefix {{b}}%s{{X}} [expected: %s]", f(a), f(b), hasPrefix);
-        assertEquals(hasPrefix, idem(a).hasPrefix(b));
+        assertEquals(hasPrefix, idemf(a).hasPrefix(b));
     }
 
     @ParameterizedTest
@@ -1411,8 +1411,8 @@ public class fURITest extends AbstractMetatronTest {
             "a/./z/../b    | a/./z/../b",
     }, delimiter = '|')
     public void testKeepSentinelOnParse(final String f1, final String f2) {
-        final fURI furi1a = idem(f1);
-        final fURI furi1b = idem(f2);
+        final fURI furi1a = idemf(f1);
+        final fURI furi1b = idemf(f2);
         //  final fURI furi2a = mParser.m_furi().parse(f1).get();
         //  final fURI furi2b = mParser.m_furi().parse(f2).get();
         // LOG.info("testing {{b}}%s{{/b}} {{g}}=>{{/g}} {{b}}%s{{b}} resolution", furi1a, furi2b);
@@ -1458,8 +1458,8 @@ public class fURITest extends AbstractMetatronTest {
             "a/./z/../b    | a/./z/../b",
     }, delimiter = '|')
     public void testResolve(final String f1, final String f2) {
-        final fURI furi1a = idem(f1);
-        final fURI furi1b = idem(f2);
+        final fURI furi1a = idemf(f1);
+        final fURI furi1b = idemf(f2);
         //  final fURI furi2a = mParser.m_furi().parse(f1).get();
         //  final fURI furi2b = mParser.m_furi().parse(f2).get();
         // LOG.warn("testing {{b}}%s{{/b}} {{g}}=>{{/g}} {{b}}%s{{b}} resolution", f("/./abc"), f("/./abc").resolve());
@@ -1487,8 +1487,8 @@ public class fURITest extends AbstractMetatronTest {
             "a/../..                    |  ..",
     }, delimiter = '|')
     public void testEqualityIsCanonical(final String f1, final String f2) {
-        final fURI a = idem(f1);
-        final fURI b = idem(f2);
+        final fURI a = idemf(f1);
+        final fURI b = idemf(f2);
         LOG.debug("testing canonical equality {{b}}%s{{X}} == {{b}}%s{{X}}", a, b);
         assertEquals(b, a, "spellings of one address must compare equal");
         assertEquals(a, b, "and symmetrically");
@@ -1502,10 +1502,10 @@ public class fURITest extends AbstractMetatronTest {
     @Test
     public void testCanonicalKeying() {
         final Map<fURI, String> index = new HashMap<>();
-        index.put(idem("a/b/c"), "here");
-        assertEquals("here", index.get(idem("a/b/c/.")), "an alternate spelling must reach the slot");
-        assertEquals("here", index.get(idem("a/x/../b/c")), "and so must an interior ..");
-        index.put(idem("a/b/c/."), "again");
+        index.put(idemf("a/b/c"), "here");
+        assertEquals("here", index.get(idemf("a/b/c/.")), "an alternate spelling must reach the slot");
+        assertEquals("here", index.get(idemf("a/x/../b/c")), "and so must an interior ..");
+        index.put(idemf("a/b/c/."), "again");
         assertEquals(1, index.size(), "two spellings of one address must NOT create two keys");
     }
 
@@ -1529,7 +1529,7 @@ public class fURITest extends AbstractMetatronTest {
             "a/b/c{2,3}",
     }, delimiter = '|')
     public void testResolveIsIdentityWithoutSentinel(final String furi) {
-        final fURI f = idem(furi);
+        final fURI f = idemf(furi);
         assertEquals(f.toString(), f.resolve().toString(),
                 "resolve() must not alter a sentinel-free spelling, or equals and hashCode disagree");
     }
@@ -1543,8 +1543,8 @@ public class fURITest extends AbstractMetatronTest {
      */
     @Test
     public void testPathKeepsSpellingWhileEqualsIsCanonical() {
-        final fURI spelled = idem("a/b/..");
-        final fURI canonical = idem("a");
+        final fURI spelled = idemf("a/b/..");
+        final fURI canonical = idemf("a");
         assertEquals(canonical, spelled, "they compare equal");
         assertEquals(canonical.hashCode(), spelled.hashCode(), "and hash alike");
         assertNotEquals(canonical.path(), spelled.path(), "path() keeps the spelling while equals is canonical");
@@ -1573,7 +1573,7 @@ public class fURITest extends AbstractMetatronTest {
             "/usr/{b,a}/#                                % /usr/{a,b}/#",
     }, delimiter = '%')
     public void testTwoSpellingsOfOneSumAreOneUri(final String spelling, final String normal) {
-        final fURI spelled = idem("<" + spelling + ">");
+        final fURI spelled = idemf("<" + spelling + ">");
         final fURI canonical = f("<" + normal + ">");
         LOG.debug("testing two spellings of one sum {{b}}%s{{X}} == {{b}}%s{{X}}", spelled, canonical);
         assertEquals(canonical, spelled, "two spellings of one sum are one uri");
@@ -1783,7 +1783,7 @@ public class fURITest extends AbstractMetatronTest {
     }, delimiter = '|')
     public void testHasPostfix(final String a, final String b, final boolean hasPostfix) {
         LOG.debug("testing {{b}}%s{{X}} has postfix {{b}}%s{{X}} [expected: %s]", f(a), f(b), hasPostfix);
-        assertEquals(hasPostfix, idem(a).hasPostfix(b));
+        assertEquals(hasPostfix, idemf(a).hasPostfix(b));
     }
 
 
@@ -1921,7 +1921,7 @@ public class fURITest extends AbstractMetatronTest {
         checkEquals(f(expected), sum);
         // one spelling per sum, whichever term comes first, and that spelling reads back as itself
         checkEquals(sum, furi2.plus(furi1));
-        checkEquals(sum, idem("<" + sum + ">"));
+        checkEquals(sum, idemf("<" + sum + ">"));
         // the sum is sound: its branches are the terms of both, like terms added and zero terms dropped
         assertEquals(points(Stream.concat(furi1.branches(), furi2.branches())), points(sum.branches()));
     }
@@ -2239,8 +2239,8 @@ public class fURITest extends AbstractMetatronTest {
             "a/b/+              | c/b/a           | -1",
     }, delimiter = '|')
     public void testCompareTo(final String f1, final String f2, final int order) {
-        final fURI furi1a = idem(f1);
-        final fURI furi1b = idem(f2);
+        final fURI furi1a = idemf(f1);
+        final fURI furi1b = idemf(f2);
         final fURI furi2a = mParser.m_furi().parse(f1).get();
         final fURI furi2b = mParser.m_furi().parse(f2).get();
         //assertEquals(furi1a, furi2a); // TODO: important ssend issue
@@ -2499,11 +2499,11 @@ public class fURITest extends AbstractMetatronTest {
             //  ":y|:+|true",
     }, delimiter = '|', nullValues = "null")
     void testMatches(final String a, final String b, final boolean shouldMatch) {
-        final fURI furi1a = idem(a);
-        final fURI furi1b = idem(b);
+        final fURI furi1a = idemf(a);
+        final fURI furi1b = idemf(b);
         final boolean doObjParser = null != a && null != b;
-        final fURI furi2a = doObjParser ? mParser.m_furi().parse(a).get() : idem(a);
-        final fURI furi2b = doObjParser ? mParser.m_furi().parse(b).get() : idem(b);
+        final fURI furi2a = doObjParser ? mParser.m_furi().parse(a).get() : idemf(a);
+        final fURI furi2b = doObjParser ? mParser.m_furi().parse(b).get() : idemf(b);
         assertEquals(furi1a, furi2a);
         assertEquals(furi1b, furi2b);
         LOG.debug("testing: {{b}}%s{{/b}} %s {{b}}%s{{/b}}", furi1a, shouldMatch ? "{{g}}should match{{/g}}" : "{{r}}should not match{{/r}}", furi1b);
@@ -2531,7 +2531,7 @@ public class fURITest extends AbstractMetatronTest {
             "a/b/c[A{2},B{3}]   |1               |[A{2}, B{3}]"
     }, delimiter = '|')
     void testPoly(final String furi, final String c, final String typeParams) {
-        final fURI furiA = idem(furi);
+        final fURI furiA = idemf(furi);
         assertEquals(c, furiA.c().toString());
         assertEquals(typeParams, furiA.poly().toString());
     }
@@ -2590,7 +2590,7 @@ public class fURITest extends AbstractMetatronTest {
             "lst[int,str] | int,str"
     }, delimiter = '|')
     void testPolyParameterPositions(final String furi, final String elements) {
-        final fURI parsed = idem(furi);
+        final fURI parsed = idemf(furi);
         assertEquals(Arrays.asList(elements.split(",")), parsed.poly());
         assertEquals(parsed, f(parsed.toString()));
     }
@@ -2624,7 +2624,7 @@ public class fURITest extends AbstractMetatronTest {
      */
     @Test
     void testEmptyPoly() {
-        final fURI empty = idem("person[,]");
+        final fURI empty = idemf("person[,]");
         assertTrue(empty.hasPoly());
         assertEquals(List.of(","), empty.poly());
         assertEquals(empty, f(empty.toString()));
@@ -2667,7 +2667,7 @@ public class fURITest extends AbstractMetatronTest {
             "person[ninja]            | person[ninja,dragon]  | false",
     }, delimiter = '|')
     void testPolyBracketRule(final String lhs, final String rhs, final boolean matches) {
-        checkMatches(idem(lhs), idem(rhs), matches);
+        checkMatches(idemf(lhs), idemf(rhs), matches);
     }
 
     /**
@@ -2677,12 +2677,12 @@ public class fURITest extends AbstractMetatronTest {
      */
     @Test
     void testPolyWildcardEntries() {
-        final fURI claim = idem("person[ninja]");
-        assertTrue(claim.test(idem("person").poly(List.of("+"))), "+ accepts exactly one argument");
-        assertTrue(claim.test(idem("person").poly(List.of("#"))), "# accepts this argument and the rest");
-        assertTrue(idem("person[ninja,dragon]").test(idem("person").poly(List.of("+", "#"))),
+        final fURI claim = idemf("person[ninja]");
+        assertTrue(claim.test(idemf("person").poly(List.of("+"))), "+ accepts exactly one argument");
+        assertTrue(claim.test(idemf("person").poly(List.of("#"))), "# accepts this argument and the rest");
+        assertTrue(idemf("person[ninja,dragon]").test(idemf("person").poly(List.of("+", "#"))),
                 "a + then a trailing # accepts every claim");
-        assertFalse(idem("person[ninja,dragon]").test(idem("person").poly(List.of("+"))),
+        assertFalse(idemf("person[ninja,dragon]").test(idemf("person").poly(List.of("+"))),
                 "+ accepts exactly one, so a second claim has no acceptor");
     }
 
@@ -2700,8 +2700,8 @@ public class fURITest extends AbstractMetatronTest {
             "person                         | person",
     }, delimiter = '|')
     void testPolyLess(final String furi, final String erased) {
-        final fURI less = idem(furi).polyLess();
-        assertEquals(idem(erased), less);
+        final fURI less = idemf(furi).polyLess();
+        assertEquals(idemf(erased), less);
         assertEquals(erased, less.toString());
         assertFalse(less.hasPoly());
     }
@@ -2721,9 +2721,9 @@ public class fURITest extends AbstractMetatronTest {
             "person{2}                         | person",
     }, delimiter = '|')
     void testBasePathIsTheThreeLessers(final String furi, final String base) {
-        final fURI furiA = idem(furi);
+        final fURI furiA = idemf(furi);
         assertEquals(furiA.cLess().qLess().polyLess(), furiA.basePath(), "basePath must be exactly cLess + qLess + polyLess");
-        assertEquals(idem(base), furiA.basePath());
+        assertEquals(idemf(base), furiA.basePath());
         assertEquals(base, furiA.basePath().toString());
     }
 
@@ -2756,7 +2756,7 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b/.                  |[<>,a,b,<.>]",
     }, delimiter = '|')
     void testPathStructure(final String furi, final String path) {
-        final fURI f = idem(furi);
+        final fURI f = idemf(furi);
         final Lst l = mParser.m_lst().parse(path).get();
         final List<String> pathList = f.path();
         LOG.debug("testing: {{b}}%s{{X}} parsed to {{b}}%s{{X}} [path: %s] [expected: %s]", furi, f, f.path(), l);
@@ -2781,7 +2781,7 @@ public class fURITest extends AbstractMetatronTest {
             "a/b/#/                  |''",
     }, delimiter = '|')
     void testName(final String furi, final String name) {
-        assertEquals(name, idem(furi).name());
+        assertEquals(name, idemf(furi).name());
     }
 
     @ParameterizedTest
@@ -2808,7 +2808,7 @@ public class fURITest extends AbstractMetatronTest {
             "/m/inst?dom=/m/int      |false"
     }, delimiter = '|')
     void testHasPattern(final String furi, final boolean pattern) {
-        final fURI uri = idem(furi);
+        final fURI uri = idemf(furi);
         assertEquals(pattern, uri.hasPattern());
         // the answer is memoized on the uri: asked again, it answers the same
         assertEquals(pattern, uri.hasPattern());
@@ -2826,7 +2826,7 @@ public class fURITest extends AbstractMetatronTest {
             "</api/${version}/users> |false"
     }, delimiter = '|')
     void testHasBranches(final String furi, final boolean branched) {
-        final fURI uri = idem(furi);
+        final fURI uri = idemf(furi);
         assertEquals(branched, uri.hasBranches());
         // the answer is memoized on the uri: asked again, it answers the same
         assertEquals(branched, uri.hasBranches());
@@ -2849,10 +2849,10 @@ public class fURITest extends AbstractMetatronTest {
             "temp_abc{,3}?rng=+/#&dom=abc/#&a=2&c&d                | temp_abc                  | +/#            | abc/#        | ,3   |a=2&c&d",
     }, delimiter = '|')
     void testDomRng(final String furi, final String base, final String rng, final String dom, final String coefficient, final String query) {
-        for (final fURI furiObj : Arrays.asList(idem(furi).big(), mParser.m_furi().parse(furi).<fURI>get().big())) {
-            final fURI baseObj = idem(base).big();
-            final fURI domObj = idem(dom).big();
-            final fURI rngObj = idem(rng).big();
+        for (final fURI furiObj : Arrays.asList(idemf(furi).big(), mParser.m_furi().parse(furi).<fURI>get().big())) {
+            final fURI baseObj = idemf(base).big();
+            final fURI domObj = idemf(dom).big();
+            final fURI rngObj = idemf(rng).big();
             final C<?, ?> cObj = cInt.of(coefficient);
             assertEquals(baseObj, furiObj.basePath());
             assertEquals(cObj, furiObj.c());
@@ -2977,10 +2977,10 @@ public class fURITest extends AbstractMetatronTest {
         LOG.debug("component class: %s", furiB.getClass().getSimpleName());
         if (false && matches) {
 
-            assertTrue(idem(furiA.scheme()).test(idem(furiB.scheme())), "schemas don't match");
-            assertTrue(idem(furiA.host()).test(idem(furiB.host())), "hosts don't match");
+            assertTrue(idemf(furiA.scheme()).test(idemf(furiB.scheme())), "schemas don't match");
+            assertTrue(idemf(furiA.host()).test(idemf(furiB.host())), "hosts don't match");
             assertEquals(furiA.port(), furiB.port(), "ports don't match");
-            assertTrue(idem(furiA.pathString()).test(idem(furiB.pathString())), "paths don't match");
+            assertTrue(idemf(furiA.pathString()).test(idemf(furiB.pathString())), "paths don't match");
             assertTrue(((C) furiA.c()).within(furiB.c()), "coefficients don't match");
             assertEquals(furiA.qMap(), furiB.qMap(), "queries don't match");
         }
@@ -3080,7 +3080,7 @@ public class fURITest extends AbstractMetatronTest {
             "/g/V/1/OUT/te:hot/+        % +          % te:hot"
     }, delimiterString = "%")
     public void testEdgeCases(final String furi, final String name, final String penultimate) {
-        final fURI parse = idem(furi);
+        final fURI parse = idemf(furi);
         assertEquals(furi, parse.toString());
         assertEquals(name, parse.name());
         assertEquals(name, parse.segments(parse.segmentLength() - 1, ""));
@@ -3181,7 +3181,7 @@ public class fURITest extends AbstractMetatronTest {
             "<ws://{hostA,hostB}:8555/a/b>           % ws://hostA:8555/a/b|ws://hostB:8555/a/b",
     }, delimiter = '%')
     void testBranches(final String furi, final String expected) {
-        assertEquals(Arrays.asList(expected.split("\\|")), idem(furi).branches().map(fURI::toString).toList());
+        assertEquals(Arrays.asList(expected.split("\\|")), idemf(furi).branches().map(fURI::toString).toList());
     }
 
     /**
@@ -3200,7 +3200,7 @@ public class fURITest extends AbstractMetatronTest {
             "<{/east/x,/west/x}>                     % null|null",
     }, delimiter = '%')
     void testARootTermLeadingWithTwoSlashesNamesAHost(final String furi, final String hosts) {
-        assertEquals(Arrays.asList(hosts.split("\\|")), idem(furi).branches().map(term -> String.valueOf(term.host())).toList());
+        assertEquals(Arrays.asList(hosts.split("\\|")), idemf(furi).branches().map(term -> String.valueOf(term.host())).toList());
     }
 
     /**
@@ -3413,7 +3413,7 @@ public class fURITest extends AbstractMetatronTest {
         final List<fURI> terms = Arrays.stream(uris.split("\\|")).map(String::trim).map(fURI.Singleton::f).toList();
         final fURI sum = fURI.Helper.sum(terms.stream());
         checkEquals(f(expected), sum);
-        checkEquals(sum, idem("<" + sum + ">"));
+        checkEquals(sum, idemf("<" + sum + ">"));
         assertEquals(points(terms.stream().flatMap(fURI::branches)), points(sum.branches()));
     }
 
@@ -3426,10 +3426,10 @@ public class fURITest extends AbstractMetatronTest {
     void aHostsNameCarriesNoQuestionMark() {
         final fURI one = fURI.Helper.sum(Stream.of(f("//a").p(cInt.of("?")), f("//b")));
         assertEquals("{{?}//a,//b}", one.toString());
-        assertEquals(one, idem("<" + one + ">"));
+        assertEquals(one, idemf("<" + one + ">"));
         final fURI both = fURI.Helper.sum(Stream.of(f("//a").p(cInt.of("?")), f("//b").p(cInt.of("?"))));
         assertEquals("{//a,//b}{?}", both.toString());
-        assertEquals(both, idem("<" + both + ">"));
+        assertEquals(both, idemf("<" + both + ">"));
         assertEquals("//{{2,3}a,b}", fURI.Helper.sum(Stream.of(f("//a").p(cInt.of("2,3")), f("//b"))).toString());
     }
 
@@ -3456,10 +3456,10 @@ public class fURITest extends AbstractMetatronTest {
             "//{a/b//c,d}/x                                 % //a/b//c/x ; //d/x",
     })
     void testAHostBranchOfRoutesIsASumOfRoutes(final String furi, final String terms) {
-        final fURI uri = idem(furi.trim());
+        final fURI uri = idemf(furi.trim());
         assertEquals(Stream.of(terms.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), uri.branches().toList());
         final fURI sum = fURI.Helper.sum(uri.branches());
-        assertEquals(sum, idem("<" + sum + ">"), "the sum, printed, reads back as itself");
+        assertEquals(sum, idemf("<" + sum + ">"), "the sum, printed, reads back as itself");
         assertEquals(points(uri.branches()), points(sum.branches()));
     }
 
@@ -3507,8 +3507,8 @@ public class fURITest extends AbstractMetatronTest {
             "<{a[x,y],a[x]}>                  % {a[x,y],a[x]}",
     }, delimiter = '%')
     void testBranchedPathParsing(final String furi, final String segments) {
-        assertEquals(f(furi), idem(furi));
-        assertEquals(Arrays.asList(segments.split("\\|")), idem(furi).path());
+        assertEquals(f(furi), idemf(furi));
+        assertEquals(Arrays.asList(segments.split("\\|")), idemf(furi).path());
     }
 
     /**

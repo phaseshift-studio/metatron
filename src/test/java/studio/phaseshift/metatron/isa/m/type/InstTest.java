@@ -413,7 +413,7 @@ public class InstTest extends AbstractObjTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "[lop=>josh].to(e).map([marko=>josh]).mult(map(*e).conv())   % [marko=>josh=>lop]",
+            "[lop=>josh].to(e).map([marko=>josh]).mult(map(*e).conv())   % [marko=>[josh=>lop]]",
             "5.to(e).map([marko=>josh]).mult(map(*e).neg())                   % <ERROR>",
     })
     public void testAnArgumentTypedAtRunTimeIsCheckedWhenItRuns(final String code, final String expected) {

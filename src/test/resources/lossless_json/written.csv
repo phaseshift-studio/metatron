@@ -4,7 +4,6 @@
 #   Java: LosslessJsonRowsTest writes each json read as the spelling, and holds that the spelling does not read back
 #         as the json (a fix of either side moves the row to rows.csv)
 #   JS:   mtron_obj_test.js writes fromJSON(json) as the spelling, as the machine's x-mtron does
-[k=>(col=>4)=>2] % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"k"},{"_bid":"/m/rel","_tid":{"uri":"/m/rel"},"_value":[{"_bid":"/m/rel","_tid":{"uri":"/m/rel"},"_value":[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"col"},4]},2]}]]}
 *?{2}<=x % {"_bid":"/m/inst","_tid":{"uri":"/m/inst/from?rng=/m/int{2}&args=[/m/uri]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"x"}]}}}
 *?<={3}x % {"_bid":"/m/inst","_tid":{"uri":"/m/inst/from?dom=/m/int{3}&args=[/m/uri]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"x"}]}}}
 *?{2}<={3}x % {"_bid":"/m/inst","_tid":{"uri":"/m/inst/from?rng=/m/int{2}&dom=/m/int{3}&args=[/m/uri]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"x"}]}}}

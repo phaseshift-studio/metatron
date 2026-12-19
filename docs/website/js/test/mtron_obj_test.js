@@ -196,3 +196,14 @@ test('mtron-obj — a name the machine writes an id by keeps the rest of the id:
     eq(redirect(f('/m/math/plus')).toString(), '/m/math/plus', 'a path no name covers is written as it is');
     eq(String(redirect(f('{2}/m/inst/plus{3}'))), String(f('{2}plus{3}')), 'the span and the point stay');
 });
+
+test('mtron-obj — a chain in a rec is a walk of recs, and parentheses make a rel (mParser rec_value_parser, 2026-12-19)', () => {
+    eq(write(parse('[a=>b=>c=>d]')), '[a=>[b=>[c=>d]]]', 'inside [ ] an arrow is a rec\'s');
+    eq(write(parse('[a=>(b=>c)]')), '[a=>(b=>c)]', 'a rel value keeps its parentheses');
+    eq(write(parse('[marko=>{josh=>lop}]')), '[marko=>[josh=>lop]]', 'a bare arrow in a value\'s bag is a rec\'s too');
+    eq(write(parse('[a=>{(b=>c),d}]')), '[a=>{(b=>c),d}]', 'and a rel among them keeps its parentheses');
+    eq(write(parse('[a=>(b=>c)=>d]')), '[a=>[(b=>c)=>d]]', 'a rel at the head of a chain is a rel key');
+    t([...parse('[a=>b=>c]').js.values()][0].isRec(), 'the value is a rec');
+    t([...parse('[a=>(b=>c)]').js.values()][0].isRel(), 'the parenthesized value is a rel');
+    t(parse('a=>b=>c').isRel() && parse('(a=>b=>c)').isRel(), 'outside a rec a chain is the rel it always was');
+});

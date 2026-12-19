@@ -642,12 +642,12 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * {@code [1,{plus(1),plus(2)},sum()]>|} is {@code 5}, as {@code {2,3}.sum()} is. Nothing is still one input, so a
          * constant answers it. A record of walks ({@code Rec.Helper.holdsWalks}) that meets a record of walks is their
          * join, a record's product, so a lst of them folds to their product (Claim 28): {@code [[a=>b],[b=>e]]>|} is
-         * {@code [a=>b=>e]}, and {@code [[a=>b],[c=>d]]>|} the zero, the empty rec. The join runs no code a record holds
-         * as a value ({@code [[x=>a],[a=>plus(1)]]>|} is {@code [x=>a=>plus(1)]}), while a key that acts, code or a type,
+         * {@code [a=>[b=>e]]}, and {@code [[a=>b],[c=>d]]>|} the zero, the empty rec. The join runs no code a record holds
+         * as a value ({@code [[x=>a],[a=>plus(1)]]>|} is {@code [x=>[a=>plus(1)]]}), while a key that acts, code or a type,
          * runs as a WHERE on the ends it meets, as in the product. A live rec holds no walks, so it applies as itself,
          * running whatever its apply runs: a space, a network among them, passes a value on and runs the code it meets
          * ({@code Space.Helper.resolveApply}), and a parser parses a str. The zero drops from a stream that holds anything else, and a stream of zeros is the zero,
-         * as in a sum: {@code [[x=>a],{[a=>b],[a=>c]},[b=>e]]>|} is {@code [x=>a=>b=>e]}, and
+         * as in a sum: {@code [[x=>a],{[a=>b],[a=>c]},[b=>e]]>|} is {@code [x=>[a=>[b=>e]]]}, and
          * {@code [[x=>a],{[b=>c],[d=>e]}]>|} is {@code [=>]}.
          */
         public static Obj fold(final Lst word, final Obj lhs) {

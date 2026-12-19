@@ -212,7 +212,7 @@ public class TyperTest extends AbstractMetatronTest {
                     "[a=>b]{101}                      % <ERROR>",
                     "[a=>b]{-101}                     % <ERROR>",
                     "[a=>b,b=>a]{+}                   % <ERROR>",
-                    "[a=>b,b=>c]{+}                   % [a=>{b,(b=>c)},b=>c]",
+                    "[a=>b,b=>c]{+}                   % [a=>{b,[b=>c]},b=>c]",
                     // and each power past the first by the copies of the rec's walks it holds, so a cycle with a branch
                     // fails as
                     // they double: of its 4 walks, its seventh power holds 64 copies, its eighth 128
@@ -252,7 +252,7 @@ public class TyperTest extends AbstractMetatronTest {
             // a rec's bound counts the powers a span joins, and an open span's closure is refused at the first power
             // past it
             ObjmtronSerializer.parse("@::compiler/process/typer/unfold >>= [rec => 2]").apply();
-            checkCodeParseApply(LOG, "[a=>b,b=>c]{2}", "[a=>(b=>c)]");
+            checkCodeParseApply(LOG, "[a=>b,b=>c]{2}", "[a=>[b=>c]]");
             checkCodeParseApply(LOG, "[a=>b,b=>c]{+}", "[a=>{b,(b=>c)},b=>c]");
             checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{3}", "<ERROR>");
             checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{+}", "<ERROR>");

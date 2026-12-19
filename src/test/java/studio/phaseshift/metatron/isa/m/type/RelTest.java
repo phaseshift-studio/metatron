@@ -1329,7 +1329,7 @@ public class RelTest extends AbstractObjTest {
             "(1=>[plus(1)=>neg(),mult(5)=>neg()]).{2}>|        % {-2,-5}",
             "(1=>([plus(1)=>mult(2),mult(5)=>mult(2)]=>neg())).{3}>|  % {-4,-10}",
             "([a=>b]=>([b=>c]=>[c=>d])).{2}>|                  % (c=>[c=>d])",
-            "([a=>b]=>([[b=>c]]=>[[c=>d]])).{2}>|              % [a=>b=>c=>d]",
+            "([a=>b]=>([[b=>c]]=>[[c=>d]])).{2}>|              % [a=>[b=>[c=>d]]]",
             "{2}(1=>plus(2)=>mult(3)).>|                       % {2}(3=>mult(3))",
             "(1=>plus{2}(2)).>|                                % {2}3",
             "(1=>{2}plus(2)).>|                                % 5",
@@ -2013,8 +2013,8 @@ public class RelTest extends AbstractObjTest {
             "(a=>(b=>(c=>d)))>>b/c                                                    % d",
             "(a=>(b=>(c=>d)))>>z/c                                                    % noobj",
             "(a=>(b=>(c=>d)))>>z/c/                                                   % noobj",
-            "[a=>b=>c=>d=>e]>-.-<                                                     % {[a=>b=>(c=>(d=>e))]}",
-            "[a=>b=>c=>d=>e=>f]>-.-<                                                  % {[a=>b=>(c=>(d=>(e=>f)))]}",
+            "[a=>b=>c=>d=>e]>-.-<                                                     % {[a=>b=>c=>d=>e]}",
+            "[a=>b=>c=>d=>e=>f]>-.-<                                                  % {[a=>b=>c=>d=>e=>f]}",
             // nine rels: rels of one root are coupled below it (2026-12-04)
             "[a=>b,b=>a,b=>c].{0,3}mult([a=>b,b=>a,b=>c])-<.count()                  % 9",
     }, delimiter = '%')

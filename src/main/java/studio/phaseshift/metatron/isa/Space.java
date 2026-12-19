@@ -37,6 +37,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MLst;
 import studio.phaseshift.metatron.isa.m.type.impl.MObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.MReal;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.type.impl.MRecSingle;
 import studio.phaseshift.metatron.isa.m.type.impl.MRel;
 import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.type.impl.MUri;
@@ -61,6 +62,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRecSingle.single;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -386,7 +388,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * guards against. So a type is stored as itself, under its name.
          */
         private static final Set<Class<?>> PLAIN = Set.of(MBool.class, MBytes.class, MInt.class, MReal.class, MStr.class,
-                MUri.class, MRec.class, MLst.class, MRel.class, MObjs.class, MFail.class, MFail.MCaughtFail.class);
+                MUri.class, MRec.class, MRecSingle.class, MLst.class, MRel.class, MObjs.class, MFail.class, MFail.MCaughtFail.class);
 
         /**
          * whether an obj is {@link #PLAIN} data, whose vid only says where it was written: what a store strips, a read
@@ -1125,9 +1127,14 @@ public interface Space extends Addressable, Rec, Closeable {
                     }
                     final cInt weight = unstored ? state.point : state.point.mult(value.tid().p());
                     if (terminal) {
+                        // A LABEL'S STEPS ARE A WALK OF RECS (Marko, 2026-12-19: "nested rec::T throughout"): the first
+                        // label holds the arm below it, so a step under a label is a rec of one key, [T=>[temp=>18]],
+                        // which is the address the label bound, [T/temp=>18], and the read's own answer stays the rel
+                        // that yielded it, mesa=>[T=>[temp=>18]]
+                        final boolean labeled = steps.stream().anyMatch(ProjectionStep::label);
                         Obj result = captured;
                         for (final ProjectionStep step : steps.reversed())
-                            result = step.label ? rec(step.key, result) : rel(step.key, result);
+                            result = step.label ? rec(step.key, result) : labeled ? single(step.key, result) : rel(step.key, result);
                         if (head != null) {
                             if (head.isUri() && head.uriValue().segmentLength() > 1)
                                 for (final String segment : head.uriValue().segments().reversed()) result = rel(uri(segment), result);

@@ -1157,6 +1157,14 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
     }
 
     private StringBuilder generateObjs(final StringBuilder sb, final Objs objs, final int depth, final int anchor) {
+        return this.generateObjs(sb, objs, depth, anchor, false);
+    }
+
+    /**
+     * a stream drawn on one line, a bare rel among its members in parens when the stream is a rec's value
+     * ({@link #renderRecValue})
+     */
+    private StringBuilder generateObjs(final StringBuilder sb, final Objs objs, final int depth, final int anchor, final boolean inRec) {
         // ZERO MEMBERS IS NOOBJ, not an empty bracket pair: MObjs.isNoObj() is jvm.isEmpty(), and
         // the plain writer's stream arm draws that value as noobj — so must this one
         if (objs.isNoObj())
@@ -1175,7 +1183,11 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
                     sb.append(",");
                 // a stream draws on one line, so its members share the stream's own anchor: a member
                 // that breaks sees the column the stream sits at, not a level of its own
-                this.renderValue(sb, depth, anchor, v);
+                if (inRec && bareRel(v)) {
+                    this.renderValue(sb.append("("), depth, anchor, v);
+                    sb.append(")");
+                } else
+                    this.renderValue(sb, depth, anchor, v);
             });
             return sb.append("}");
         } finally {
@@ -1233,8 +1245,8 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
                             written.incrementAndGet();
                             if (nested && (index > 0 || !carried))
                                 sb.append(" ".repeat(indent));
-                            sb.append(this.write(kv.jvm().get0())).append("=>");
-                            this.renderValue(sb, childDepth, childAnchor, kv.jvm().get1());
+                            sb.append(this.writeRecKey(kv.jvm().get0())).append("=>");
+                            this.renderRecValue(sb, childDepth, childAnchor, kv.jvm().get1());
                             sb.append(",");
                             if (nested) sb.append("\n");
                         }
@@ -1251,8 +1263,8 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
                             return;
                         if (nested && (counter.getAndIncrement() > 0 || !carried))
                             sb.append(" ".repeat(indent));
-                        sb.append(this.write(k)).append("=>");
-                        this.renderValue(sb, childDepth, childAnchor, v);
+                        sb.append(this.writeRecKey(k)).append("=>");
+                        this.renderRecValue(sb, childDepth, childAnchor, v);
                         sb.append(",");
                         if (nested) sb.append("\n");
                     });
@@ -1269,6 +1281,26 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
     }
 
 // ── Value rendering (the nested path) ────────────────────────
+
+    /**
+     * A REL IN A REC IS DRAWN IN PARENS (Marko, 2026-12-19), as the plain writer writes it: inside {@code [ ]} a bare
+     * arrow is a rec's, so a plain rel that is a rec's value, or a member of the bag that is one, is drawn
+     * {@code (b=>c)}, the rel it is
+     */
+    private String writeRecKey(final Obj key) {
+        // a rel key is read only in parens ([(a=>b)=>c]), so a bare one is drawn so
+        return bareRel(key) ? "(" + this.write(key) + ")" : this.write(key);
+    }
+
+    private void renderRecValue(final StringBuilder sb, final int depth, final int anchor, final Obj v) {
+        if (null != v && bareRel(v)) {
+            this.renderValue(sb.append("("), depth, anchor, v);
+            sb.append(")");
+        } else if (null != v && v.isObjs() && !v.isNoObj())
+            this.generateObjs(sb, v.as(), depth, anchor, true);
+        else
+            this.renderValue(sb, depth, anchor, v);
+    }
 
     private void renderValue(final StringBuilder sb, final int depth, final int anchor, final Obj v) {
         if (null == v) {

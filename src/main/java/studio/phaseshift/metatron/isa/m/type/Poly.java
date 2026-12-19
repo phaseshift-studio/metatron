@@ -30,12 +30,14 @@ import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRecSingle.single;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -201,15 +203,24 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
 
         /**
          * a walk's monomials, each step one obj: a rel's arrows ({@link Rel.Helper#arrows}), and a rel at an arrow's end
-         * expanded too, as b·(c+d) is b·c + b·d: {@code a=>({b,c}=>d)} is {@code a=>(b=>d) + a=>(c=>d)}, the walk join's
-         * free form. A monomial's count goes onto its outermost arrow, so every rendering lands on one. The ends are read
-         * raw, as arrows() leaves them: firstDirect() and secondDirect() would scale them by the arrow's point a second
-         * time, and [a=>{2}(b=>c)] read as {8}.
+         * expanded too, as b·(c+d) is b·c + b·d: {@code a=>({b,c}=>d)} is {@code a=>(b=>d) + a=>(c=>d)}. A plain rec at an
+         * arrow's end is expanded the same way, each step a rec of one key (Marko, 2026-12-19: "nested rec::T
+         * throughout"), so the walk join's free form and its factored postfix land on one trie: {@code [a=>[b=>d,c=>d]]}
+         * and {@code [a=>[{b,c}=>d]]}. A typed rec keeps its type, an atom of the walk. A monomial's count goes onto its
+         * outermost arrow, so every rendering lands on one. The ends are read raw, as arrows() leaves them:
+         * firstDirect() and secondDirect() would scale them by the arrow's point a second time, and [a=>{2}(b=>c)] read
+         * as {8}.
          */
         private static Stream<Rel> walks(final Rel rel) {
-            return Rel.Helper.arrows(rel).flatMap(arrow -> arrow.jvm().get1().isRel()
-                    ? walks(arrow.jvm().get1().asRel()).map(step -> rel(arrow.jvm().get0(), step.c(cInt.ONE()), arrow.tid().c(c -> c.mult(step.c())), null))
-                    : Stream.of(arrow));
+            return Rel.Helper.arrows(rel).flatMap(arrow -> {
+                final Obj end = arrow.jvm().get1();
+                if (end.isRel())
+                    return walks(end.asRel()).map(step -> rel(arrow.jvm().get0(), step.c(cInt.ONE()), arrow.tid().c(c -> c.mult(step.c())), null));
+                if (Rec.Helper.holdsWalks(end) && REC_TID.one().equals(end.tid().one()))
+                    return end.asRec().<Rel>elements().flatMap(Helper::walks)
+                            .map(step -> rel(arrow.jvm().get0(), single(step.jvm().get0(), step.jvm().get1()), arrow.tid().c(c -> c.mult(step.c())), null));
+                return Stream.of(arrow);
+            });
         }
 
         /**

@@ -475,9 +475,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             "*<people/{+/town:A,+:B}/name>                    % {marko=>[A=>town=>name=>'Santa Fe',B=>name=>'Marko'],sandy=>[A=>town=>name=>'Taos',B=>name=>'Sandy'],paris=>[A=>town=>name=>'Paris',B=>name=>'Paris']}",
             "*<{people/+/town:A/name,people/+:B/name}>          % {marko=>[A=>town=>name=>'Santa Fe',B=>name=>'Marko'],sandy=>[A=>town=>name=>'Taos',B=>name=>'Sandy'],paris=>[A=>town=>name=>'Paris',B=>name=>'Paris']}",
             "*<people/+/{town/name:T,name:P}>                 % {marko=>[T=>town=>name=>'Santa Fe',P=>name=>'Marko'],sandy=>[T=>town=>name=>'Taos',P=>name=>'Sandy'],paris=>[T=>town=>name=>'Paris',P=>name=>'Paris']}",
-            "*<stations/mesa/temp:T>.plus(*<stations/mesa/temp:T>) % mesa=>[T=>{2}(temp=>18)]",
-            "*<stations/mesa/temp:T>.mult(([T=>(temp=>18)]=>sampled)) % mesa=>sampled",
-            "*<stations/mesa/temp:T>.rng().mult([18=>warm])   % [T=>temp=>18=>warm]",
+            "*<stations/mesa/temp:T>.plus(*<stations/mesa/temp:T>) % mesa=>[T=>[temp=>{2}18]]",
+            "*<stations/mesa/temp:T>.mult(([T=>temp=>18]=>sampled)) % mesa=>sampled",
+            "*<stations/mesa/temp:T>.rng().mult([18=>warm])   % [T=>[temp=>[18=>warm]]]",
             "*<stations/mesa/temp:T>.isa(rel::T).count()       % 1",
             "from(<stations/+/temp:T>)                       % {mesa=>[T=>temp=>18],taos=>[T=>temp=>23]}",
             "*<stations/+:S/temp:T>                           % {mesa=>[S=>[T=>temp=>18]],taos=>[S=>[T=>temp=>23]]}",
@@ -493,19 +493,19 @@ public class mInstSetTest extends AbstractInstSetTest {
             "*<stations/{+/temp:T,+:S/temp:U}>              % {mesa=>[T=>temp=>18,S=>[U=>temp=>18]],taos=>[T=>temp=>23,S=>[U=>temp=>23]]}",
             "*<stations/+:S/temp>                            % {mesa=>[S=>temp=>18],taos=>[S=>temp=>23]}",
             "from(<stations/+:S/temp>).count()               % 2",
-            "*<ranges/{start:A,end:A}>                         % ranges=>[A=>{start=>2,end=>2}]",
+            "*<ranges/{start:A,end:A}>                         % ranges=>[A=>[start=>2,end=>2]]",
             "*<ranges/{start:A,end:B}>                         % ranges=>[A=>start=>{1,2},B=>end=>{2,3}]",
             "*<reports/rows/{time:A,depth:B}>                 % rows=>[A=>time=>{{2}11,12},B=>depth=>{{2}1,2}]",
             "*mail/messages/+/{time:A,depth:B}                % {m1=>[A=>time=>11,B=>depth=>1],m2=>[A=>time=>12,B=>depth=>1],m4=>[A=>time=>11,B=>depth=>1]}",
             "*<mail/messages/+/{time:A,depth:B}>              % {m1=>[A=>time=>11,B=>depth=>1],m2=>[A=>time=>12,B=>depth=>1],m4=>[A=>time=>11,B=>depth=>1]}",
             "*<{mail/messages/+:M,mail/messages/+:M/time:A}> % {m1=>[M=>[time=>11,depth=>1,A=>time=>11]],m2=>[M=>[time=>12,depth=>1,A=>time=>12]],m3=>[M=>[time=>13,A=>time=>13]],m4=>[M=>[time=>11,depth=>1,A=>time=>11]]}",
             "*<mail/messages/{m1,m3}/{time:A,depth:B}>         % messages=>[A=>m1=>time=>11,B=>m1=>depth=>1]",
-            "*<mail/messages/{m1,m2}/{time:A,depth:B}>        % messages=>[A=>{m1=>time=>11,m2=>time=>12},B=>{m1=>depth=>1,m2=>depth=>1}]",
+            "*<mail/messages/{m1,m2}/{time:A,depth:B}>        % messages=>[A=>[m1=>time=>11,m2=>time=>12],B=>[m1=>depth=>1,m2=>depth=>1]]",
             "*<mail/messages/+/{time:A,depth:A}>              % noobj",
-            "*<stations/{mesa,taos}/temp:T>                   % stations=>[T=>{mesa=>temp=>18,taos=>temp=>23}]",
+            "*<stations/{mesa,taos}/temp:T>                   % stations=>[T=>[mesa=>temp=>18,taos=>temp=>23]]",
             "*<observations/rows:S/temp>                     % observations=>[S=>rows=>temp=>{17,22}]",
             // a repeated tag keeps each arm's walks to the values both arms reach, each at its own point
-            "x -> [a=>{{2}5,6},b=>{5,{3}6,7}]; *<x/{a:A,b:A}>  % x=>[A=>{a=>{{2}5,6},b=>{5,{3}6}}]",
+            "x -> [a=>{{2}5,6},b=>{5,{3}6,7}]; *<x/{a:A,b:A}>  % x=>[A=>[a=>{{2}5,6},b=>{5,{3}6}]]",
     }, delimiter = '%')
     public void testGatherAfterRead(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -777,7 +777,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,2,3}.plus(plus(mult(1)))                                            % {3,6,9}",
             // MERGE ///
             "{1,2,3}>-                                                              % {1,2,3}",
-            "{1=>2,2=>3,3=>4}>-[,].as(rec::T)                                       % [0=>1=>2,1=>2=>3,2=>3=>4]",
+            "{1=>2,2=>3,3=>4}>-[,].as(rec::T)                                       % [0=>(1=>2),1=>(2=>3),2=>(3=>4)]",
             "{1,1,2,2,2,3}>-                                                        % {1,1,2,2,2,3}",
             "{1,2,3}>-[,]                                                           % [1,2,3]",
             "[1=>2,2=>3,3=>4].plus([=>])                                            % [1=>2,2=>3,3=>4]",
@@ -1436,7 +1436,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "/zm1 -> [a=>1,b=>2]           % /zm1/ -> [b=>3,c=>4]            % /zm1         % [a=>1,b=>3,c=>4]",
             "/zm2 -> noobj                 % /zm2/ -> [a=>[x=>1]]; /zm2/ -> [a=>[y=>2]]                % /zm2     % [a=>[x=>1,y=>2]]",
             "/zm3 -> noobj                 % /zm3/ -> [lop=>(josh=>marko)]; /zm3/ -> [lop=>(marko=>ripple)] % /zm3/lop % [josh=>marko,marko=>ripple]",
-            "/zm4 -> noobj                 % /zm4/ -> [lop=>{josh=>marko,peter=>marko}]               % /zm4/lop % [josh=>marko,peter=>marko]",
+            "/zm4 -> noobj                 % /zm4/ -> [lop=>{(josh=>marko),(peter=>marko)}]               % /zm4/lop % [josh=>marko,peter=>marko]",
             "/zm5 -> noobj                 % /zm5/ -> [a=>[1,2],b=>3]; /zm5/ -> [a=>[9]]               % /zm5     % [a=>[9],b=>3]",
             "/zm6 -> noobj                 % /zm6/ -> [a=>1,b=>2]; /zm6 -> [c=>3]                      % /zm6     % [c=>3]",
             // no part of a lst is named, so an entry a name places below it is a term, and a read above it keeps both
@@ -1672,7 +1672,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[a=>b/c]<<b/+                                        % a",
             "[a=>b/c,d=>x/y]<<b/#                                 % a",
             "[a=>b/c]<<b                                          % noobj",
-            "[a=>(x=>b/c)]<<b/c                                   % (x=>a)",
+            "[a=>(x=>b/c)]<<b/c                                   % [x=>a]",
             "[a=><x/./y>].lshift(<x/./y>)                         % a",
             "[a=><x/./y>]<<x/y                                    % a",
             // the domain lists a key as written, while the converse walks it back reversed

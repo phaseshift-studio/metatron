@@ -38,7 +38,7 @@
 import { cInt, fURI } from './furi.js';
 import { baseName, noobj } from './mtron-obj.js';
 import {
-    FULL_FORM, LAYOUT_FORM, PLAIN_FORM, bytes, fromTyping, generateInstHead, quote, real, requiresQuoting, wrapUri,
+    FULL_FORM, LAYOUT_FORM, PLAIN_FORM, bareRel, bytes, fromTyping, generateInstHead, quote, real, requiresQuoting, wrapUri,
     write as writeMtron, writeKey
 } from './obj_mtron_serializer.js';
 
@@ -519,12 +519,24 @@ class UiWriter {
     generateRec(rec, depth, anchor) {
         this.generateEntries(rec, depth, anchor, '[=>]', [...rec.js], ([k, v], childDepth, childAnchor) => {
             this.sb += writeKey(k, rec.keySpellings) + '=>';
-            this.renderValue(childDepth, childAnchor, v);
+            this.renderRecValue(childDepth, childAnchor, v);
         });
     }
 
-    /* a stream draws on one line, its members at the stream's own anchor */
-    generateObjs(objs, depth, anchor) {
+    /* A REL IN A REC IS DRAWN IN PARENS (ObjmtronUISerializer.renderRecValue, Marko 2026-12-19): inside [ ] a bare arrow
+       is a rec's, so a plain rel that is a rec's value, or a member of the bag that is one, is drawn (b=>c) */
+    renderRecValue(depth, anchor, v) {
+        if (v != null && bareRel(v)) {
+            this.sb += '(';
+            this.generateRel(v, depth, anchor);
+            this.sb += ')';
+        } else if (v != null && v.isObjs()) this.generateObjs(v, depth, anchor, true);
+        else this.renderValue(depth, anchor, v);
+    }
+
+    /* a stream draws on one line, its members at the stream's own anchor, a bare rel among them in parens when the
+       stream is a rec's value (renderRecValue) */
+    generateObjs(objs, depth, anchor, inRec = false) {
         if (objs.js.length === 0 || !this.beginWrite(objs)) {
             this.sb += 'noobj';
             return;
@@ -533,7 +545,11 @@ class UiWriter {
             this.sb += '{';
             objs.js.forEach((v, index) => {
                 if (index > 0) this.sb += ',';
-                this.renderValue(depth, anchor, v);
+                if (inRec && bareRel(v)) {
+                    this.sb += '(';
+                    this.generateRel(v, depth, anchor);
+                    this.sb += ')';
+                } else this.renderValue(depth, anchor, v);
             });
             this.sb += '}';
         } finally {
@@ -599,7 +615,7 @@ class UiWriter {
     /* AN INSTRUCTION A TYPE DECLARES (ObjmtronSerializer.writeTypeInstruction): its head as the plain writer writes it,
        its arguments and body as this writer draws them, ? for no body and <j> for a lambda */
     typeInstruction(inst, depth) {
-        this.sb += generateInstHead(inst, FULL_FORM, true) + this.instArguments(inst, depth) + '{';
+        this.sb += generateInstHead(inst, FULL_FORM) + this.instArguments(inst, depth) + '{';
         if (inst.f() == null) this.sb += '?';
         else if (inst.isLambda()) this.sb += '<j>';
         else this.renderInstArg(depth, this.lineIndent(), inst.f());

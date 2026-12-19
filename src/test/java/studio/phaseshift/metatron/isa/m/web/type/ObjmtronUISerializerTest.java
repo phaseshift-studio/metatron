@@ -299,15 +299,15 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "[s=>(marko=>(josh=>lop))]                   % [s=>marko=>josh=>lop]",
-            "[k=>((col=>4)=>2)]                          % [k=>(col=>4)=>2]",
-            "[a=>5@/x,b=>true,c=>(n=>5@/y)]              % [a=>5@/x,b=>true,c=>n=>5@/y]",
+            "[s=>(marko=>(josh=>lop))]                   % [s=>(marko=>josh=>lop)]",
+            "[k=>((col=>4)=>2)]                          % [k=>((col=>4)=>2)]",
+            "[a=>5@/x,b=>true,c=>(n=>5@/y)]              % [a=>5@/x,b=>true,c=>(n=>5@/y)]",
             "[e=>created::(lop=>marko)]                  % [e=>created::(lop=>marko)]",
             "{{2}(io=>europa),ganymede=>europa}          % {{2}(io=>europa),ganymede=>europa}",
-            "[s=>(({2}(a=>b))=>c)]                       % [s=>({2}(a=>b))=>c]",
+            "[s=>(({2}(a=>b))=>c)]                       % [s=>(({2}(a=>b))=>c)]",
             "[k=>{3}rel::(a=>b)]                         % [k=>(a=>b){3}]",
             "[a=>(x=>[name=>'a long value number one',role=>'a long value number two']),b=>1] % "
-                    + "[a=>x=>[\\n  name=>'a long value number one',\\n  role=>'a long value number two'],\\n b=>1]",
+                    + "[a=>(x=>[\\n  name=>'a long value number one',\\n  role=>'a long value number two']),\\n b=>1]",
             "layout(at=>(col=>4))                        % layout(at=>col=>4)",
             "layout(k=>((col=>4)=>2))                    % layout(k=>(col=>4)=>2)",
             "layout((a=>b),c)                            % layout((a=>b),c)",
@@ -500,8 +500,8 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         this.LOG.debug("type violation diff => %s", new Object[]{written});
         Assertions.assertFalse(flat.contains("\n"), String.format("the plain serializer stays one-line data: %s", flat));
         Assertions.assertTrue(written.split("\n").length > 2, String.format("the diagnostic walks the diff across indented lines: %s", written));
-        Assertions.assertTrue(written.startsWith("[instset=>"), String.format("the first failed slot rides the opening bracket: %s", written));
-        Assertions.assertTrue(written.contains("\n processor=>"), String.format("the second failed slot owns its indented line: %s", written));
+        Assertions.assertTrue(written.startsWith("[(instset=>"), String.format("the first failed slot rides the opening bracket: %s", written));
+        Assertions.assertTrue(written.contains("\n (processor=>"), String.format("the second failed slot owns its indented line: %s", written));
         Assertions.assertFalse(written.contains("{{"), String.format("no renderer markup in a fail message: %s", written));
     }
 

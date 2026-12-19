@@ -218,7 +218,7 @@ public final class AlgebraTool {
         samples.put(URI_TID.basePath(), Pair.with(uri(f("/a/b")), uri(f("/c/d"))));
         samples.put(LST_TID.basePath(), Pair.with(lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6))));
         // rec's partner MEETS the probe [a=>1,b=>2]: its keys 1 and 2 are the probe's ends and its end a is a probe key,
-        // so the walk join builds walks both ways ([a=>(1=>a),b=>(2=>c)] one way, [1=>(a=>1)] the other) and
+        // so the walk join builds walks both ways ([a=>[1=>a],b=>[2=>c]] one way, [1=>[a=>1]] the other) and
         // associativity and distributivity are tested on walks, not on [=>] = [=>]
         samples.put(REC_TID.basePath(), Pair.with(
                 MRec.rec(uri("a"), jnt(1), uri("b"), jnt(2)), MRec.rec(jnt(1), uri("a"), jnt(2), uri("c"))));

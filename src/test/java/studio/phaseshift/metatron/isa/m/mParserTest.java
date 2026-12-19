@@ -1403,4 +1403,38 @@ public class mParserTest extends AbstractMetatronTest {
         AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse(value.trim()), ObjmtronSerializer.parse(parsed.uriValue().q(key.trim())), true);
         AbstractMetatronTest.checkEquality(LOG, parsed, ObjmtronSerializer.parse(parsed.toString()), true);
     }
+
+    /**
+     * AN UNSTATED RANGE IS #{*} (Marko, 2026-12-19: "the default range, if not specified is #{*}"): a range stated as
+     * #{*} reads as the unstated one, so the two spellings are one instruction, the one the writer spells. Each row: a
+     * spelling % the same instruction spelled without its range.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "inst?#{*}<=#{*}(){ _ }    % inst?<=#{*}(){ _ }",
+            "plus?#{*}<=int(1)         % plus?<=int(1)",
+            "count?#{*}<=()            % count()",
+            "plus?int{*}<=int(1)       % plus?int{*}<=int(1)",
+    }, delimiter = '%')
+    public void testAStatedDefaultRangeIsTheUnstatedOne(final String stated, final String unstated) {
+        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse(unstated.trim()), ObjmtronSerializer.parse(stated.trim()), true);
+    }
+
+    /**
+     * A TYPE ALONE IS NO DOMAIN (Marko, 2026-12-19): abc?x{*}() could read x{*} as the domain or x as a query key, so it
+     * is refused, and the domain is written after <=. A coefficient alone is still the domain, as no key is one, and a
+     * plain word is still the query key it is. Each row: a spelling % whether it parses.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "abc?x{*}()          % false",
+            "abc?#{*}()          % false",
+            "abc?x{*}&hop=0()    % false",
+            "abc?<=x{*}()        % true",
+            "abc?{*}()           % true",
+            "abc?block()         % true",
+    }, delimiter = '%')
+    public void testATypeAloneIsNoDomain(final String code, final boolean parses) {
+        checkEquality(LOG, bool(parses), bool(!mParser.parse(code.trim()).isFail()), true);
+    }
 }

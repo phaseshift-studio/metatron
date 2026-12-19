@@ -662,8 +662,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 "@$$/x/a/b/c >>= 7                                                    %  *$$/x                                                           % [a=>[b=>[c=>7,d=>2],e=>35,bb=>36]]",
                 // ... and an update by a call computes against the rec where it is bound, the walk join here (Marko's rows)
                 "*$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>7,d=>2]",
-                "@$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>7=>3,d=>2=>5]",
-                "@$$/x/a/b >>= [1=>3,2=>5]                                            %  *$$/x/a/b                                                       % [c=>7=>3,d=>2=>5,1=>3,2=>5]",
+                "@$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>[7=>3],d=>[2=>5]]",
+                "@$$/x/a/b >>= [1=>3,2=>5]                                            %  *$$/x/a/b                                                       % [c=>[7=>3],d=>[2=>5],1=>3,2=>5]",
                 // A FAILED UPDATE WRITES NOTHING (Marko, 2026-12-02): ints concatenated onto a lst[int{*}] land, and strs fail
                 // its type, which the update once answered with the unchanged lst, written back as a silent no-op
                 "@$$/ints >>= * [7,8]                                                 %  *$$/ints                                                        % lst[int{*}]::[1,2,3,4,6,7,8]",
