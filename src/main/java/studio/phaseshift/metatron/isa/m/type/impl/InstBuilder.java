@@ -354,6 +354,16 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     }
 
     /**
+     * WHETHER A CONTRACT TAKES ITS LHS WHOLE (2026-12-18): it states its form over a dom that admits any count, a gather
+     * that takes the stream whole (rel's sum) or a mapper that takes each obj whole (rec's sum, {@link #takesEachWhole}).
+     * Where an operation's definitions mix their grains, these are the lhs's own kind's ({@code Inst.resolve})
+     */
+    public static boolean takesWhole(final fURI instTid) {
+        return null != instTid && instTid.hasDom() && null == instTid.dom().c().max()
+                && !WHOLE_FORMS.contains(instTid.basePath()) && CONTRACT_FORMS.containsKey(contract(instTid));
+    }
+
+    /**
      * the address a contract's form is kept at ({@link #CONTRACT_FORMS}): the operation and its dom and rng types,
      * their coefficients aside, so a call that states its own count still finds the contract it is bound to
      */

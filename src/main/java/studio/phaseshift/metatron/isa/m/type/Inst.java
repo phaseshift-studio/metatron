@@ -439,6 +439,16 @@ public interface Inst extends Call {
         // compilation (ONE GRAIN, STATED, below)
         // A call's args query describes its supplied values. This fallback still needs to find the declaration.
         Obj resolved2 = Machine.read(Helper.operationTid(this.tid()));
+        // THE CONTRACTS THAT TAKE THEIR LHS WHOLE ARE ITS OWN KIND'S (2026-12-18): plus takes one int at a time and a
+        // bag of rels or each rec whole, so its grains mix, and a plus whose argument computes reached the executor
+        // unbound for every lhs, an int's and a lst's too (the bag carrier, parked 2026-12-01). Where the grains mix, the
+        // contracts that state their form over a dom of any count (InstBuilder.takesWhole) answer an lhs they admit,
+        // one alone bound as a lone definition always was, and drop out for any other lhs, one the compiler could not
+        // see (#) included: the rest are voted on as they always were (Helper.answering), so an int's plus takes one
+        // obj at a time, a bundle's eq binds the generic eq, which no fiber lifts, and a fibered rec's *marko + 3.5,
+        // whose 3.5 fills no rec slot, lifts into its real fiber
+        if (!resolved2.isObjInst() && null == Helper.grain(resolved2.stream().map(v -> v.tid().dom().c()).distinct().toList()))
+            resolved2 = Helper.answering(resolved2, lhs, this);
         // re-typed and re-argued below: an unaddressed copy, or the re-typed definition writes itself back
         if (resolved2.isObjInst()) {
             resolved2 = Helper.unaddressed(resolved2.asInst());
@@ -456,18 +466,9 @@ public interface Inst extends Call {
         // A DOM OF ONE OR NONE VOTES ONE OBJ (2026-12-04): {?} is one obj at a time ({@link Helper#oneAtATime}), so
         // overloads that declare {1} and {?} share the grain {1}. Read as two grains, rel's plus?rel<=rel{?} (its zero
         // on the left) left every unbound plus untyped, and an untyped ex::[o=>12].plus(45) lifted into its int fiber.
-        // A lone {?} still votes itself: one declared grain is hard coded as declared
-        // A MIX IS THE LHS'S OWN KIND'S VOTE (2026-12-18): plus takes one int and a whole bag of rels or recs, so its
-        // grains mix, and with no grain stated a plus whose argument computes reached the executor unbound for every
-        // lhs, an int's and a lst's too (the bag carrier, parked 2026-12-01). The definitions that admit the lhs vote
-        // then, by the same rules, so a mix within one kind still states none, and a type the compiler could not see
-        // (#) takes one obj at a time, as an unstated dom reads. A definition whose slots the call's literal arguments do
-        // not fill has no vote: a fibered rec's *marko + 3.5 states no rec{**}, which would read rec's plus alone and
-        // bind it to the real, and lifts into its real fiber as before. An operation whose grains agree is voted as it
-        // always was, by all its definitions: an own-kind vote there stopped >-.sum() reducing (2026-12-01)
+        // A lone {?} still votes itself: one declared grain is hard coded as declared, a mix has none to take
         final cInt count = lhs.tid().c();
-        final cInt agreed = Helper.grain(uniqueDomains);
-        final cInt grain = null != agreed ? agreed : Helper.ownGrain(resolved2, lhs, this);
+        final cInt grain = Helper.grain(uniqueDomains);
         // AN UNSEEN LHS NEVER RE-TYPES A DECLARED DOMAIN (2026-12-15): # is a type the compiler could not see, and
         // stated as the dom it re-typed one definition's named domain to any obj, so a bundle met at run time took the
         // call as its own (*kai.as(person[mount]::T).feed() ran feed's body on the person, never on its horse). There
@@ -978,20 +979,36 @@ public interface Inst extends Call {
         }
 
         /**
-         * THE LHS'S OWN KIND'S VOTE, the fallback's when an operation's grains mix ({@link Inst#resolve}): the grain the
-         * definitions vote that admit the lhs and whose slots the call's literal arguments fill, so 3.5 takes rec plus's
-         * vote away and a fibered rec's *marko + 3.5 lifts into its real fiber; one obj at a time for an lhs the compiler
-         * could not see (#), as an unstated dom reads; and none when no definition votes or their vote mixes.
+         * THE DEFINITIONS THAT ANSWER A CALL WHOSE OPERATION MIXES ITS GRAINS, the fallback's ({@link Inst#resolve}): the
+         * contracts that take their lhs whole ({@link InstBuilder#takesWhole}) that admit the lhs and whose slots the
+         * call's literal arguments fill, so 3.5 takes rec's sum away; else the operation's other definitions, for an lhs
+         * the compiler could not see (#) too, which every definition admits. One answers as itself, several as their
+         * stream, and an operation with no such contract answers as all its definitions.
          */
-        public static cInt ownGrain(final Obj definitions, final Obj lhs, final Inst call) {
-            final fURI lhsId = Obj.Helper.specificTypeId(lhs);
-            if (lhsId.isGeneric() || ALL.basePath().equals(lhsId.basePath()))
-                return cInt.ONE();
-            final List<cInt> own = definitions.stream()
-                    .filter(definition -> definition.isObjInst() && admitsIgnoringCoefficient(definition.asInst(), lhs)
+        public static Obj answering(final Obj definitions, final Obj lhs, final Inst call) {
+            final List<Obj> all = definitions.stream().filter(Obj::isObjInst).toList();
+            final List<Obj> whole = all.stream().filter(definition -> InstBuilder.takesWhole(definition.tid())).toList();
+            if (whole.isEmpty())
+                return definitions;
+            final List<Obj> own = unseen(lhs) ? List.of() : whole.stream()
+                    .filter(definition -> admitsIgnoringCoefficient(definition.asInst(), lhs)
                             && literalArgsFit(definition.asInst(), call))
-                    .map(definition -> definition.tid().dom().c()).distinct().toList();
-            return own.isEmpty() ? null : grain(own);
+                    .toList();
+            final List<Obj> answering = !own.isEmpty() ? own
+                    : all.stream().filter(definition -> !InstBuilder.takesWhole(definition.tid())).toList();
+            return answering.isEmpty() ? definitions : 1 == answering.size() ? answering.getFirst() : objs(answering);
+        }
+
+        /**
+         * whether the compiler could not see the lhs's type: # or nothing yet (a nested code compiled before it is fed),
+         * or only a generic type, which every definition admits. No contract that takes its lhs whole is chosen for it
+         * while another remains ({@link #answering}, and the selector's candidates)
+         */
+        public static boolean unseen(final Obj lhs) {
+            if (lhs.isNoObj())
+                return true;
+            final fURI lhsId = Obj.Helper.specificTypeId(lhs);
+            return null == lhsId || lhsId.isGeneric() || ALL.basePath().equals(lhsId.basePath());
         }
 
         /**
@@ -1345,7 +1362,7 @@ public interface Inst extends Call {
 
         /**
          * Whether one declared slot admits one argument, as {@link #admitsArgs} and the fallback's vote
-         * ({@link #ownGrain}) read each position.
+         * ({@link #answering}) read each position.
          */
         private static boolean slotAdmits(final fURI wanted, final Obj arg) {
             if (null == wanted || wanted.isGeneric()) return true; // a generic slot accepts anything

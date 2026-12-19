@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.util.Tuple;
+import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 
 import java.util.*;
@@ -164,7 +165,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
         final boolean genericCast = basePath.equals(AS_INST_TID) && userInst.args().count() == 1
                 && userInst.arg(0).isType() && userInst.arg(0).asType().isGeneric();
         // Collect viable candidates after cheap pre-filters (before the expensive bind + resolveArgs)
-        final List<Inst> viable = fetched.stream()
+        final List<Inst> admissible = fetched.stream()
                 .filter(Obj::isObjInst)
                 .map(Obj::asInst)
                 // a declared span is a run of args: each candidate is read at the call's shape, or is no candidate
@@ -176,6 +177,12 @@ public class SpecificitySelector extends Component.Base implements Selector {
                 .filter(i -> !lhs.isObjInst() || (i.dom().baseTypeID().equals(Tokens.M_ISA_INST_TID)))
                 .filter(i -> !genericCast || Obj.Helper.specificTypeId(i.rng()).isGeneric())
                 .toList();
+        // A CONTRACT THAT TAKES ITS LHS WHOLE IS NO CANDIDATE FOR AN LHS THE COMPILER COULD NOT SEE (2026-12-18), while
+        // another remains (Inst.Helper.unseen): on specificity alone rel's eq outscored the generic eq after a lift (#),
+        // and a bundle's eq lifted into its role fiber. The fallback reads the definitions alike (Inst.Helper.answering)
+        final List<Inst> viable = Inst.Helper.unseen(lhs) && admissible.stream().anyMatch(i -> !InstBuilder.takesWhole(i.tid()))
+                ? admissible.stream().filter(i -> !InstBuilder.takesWhole(i.tid())).toList()
+                : admissible;
 
         if (viable.isEmpty())
             return null;

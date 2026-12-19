@@ -1105,33 +1105,40 @@ public class InstTest extends AbstractObjTest {
     }
 
     /**
-     * THE LHS'S OWN KIND'S VOTE (2026-12-18), the fallback's when an operation's grains mix, as plus takes an int one obj
-     * at a time and a stream of recs whole ({@link Inst.Helper#ownGrain}): the overloads that admit the lhs, and whose
-     * slots the call's literal argument fills, vote their grain, and an lhs the compiler could not see (#) takes one obj
-     * at a time. Each row: the overloads, kind{grain} % the lhs % the call's argument % the grain voted (none when blank).
+     * THE CONTRACTS THAT TAKE THEIR LHS WHOLE ARE ITS OWN KIND'S (2026-12-18), the fallback's when an operation's grains
+     * mix, as plus takes an int one obj at a time and each rec whole ({@link Inst.Helper#answering}): an overload that
+     * states its form over a dom of any count answers an lhs it admits whose slot the call's literal argument fills, and
+     * else drops out, for an lhs the compiler could not see (#) too, leaving the rest. Each row: the overloads,
+     * kind{grain}, an open grain stating its form % the lhs % the call's argument % the overloads that answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "int{1},rec{*}  % 5       % 1    % 1",
-            "int{1},rec{*}  % [a=>1]  % 1    % *",
-            "int{1},rec{*}  % 'y'     % 1    % ",
-            "int{1},int{*}  % 5       % 1    % ",
-            "int{1},rec{*}  % [a=>1]  % 'x'  % ",
-            "int{1},rec{*}  % #       % 1    % 1",
+            "int{1},real{1},rec{*}  % 5       % 1      % int{1},real{1}",
+            "int{1},real{1},rec{*}  % [a=>1]  % [b=>2] % rec{*}",
+            "int{1},real{1},rec{*}  % [a=>1]  % 3.5    % int{1},real{1}",
+            "int{1},real{1},rec{*}  % #       % 1      % int{1},real{1}",
+            "int{1},rec{*}          % 'y'     % 1      % int{1}",
+            "int{1},int{*}          % 5       % 1      % int{*}",
+            "int{1},real{1}         % 5       % 1      % int{1},real{1}",
     }, delimiter = '%')
-    public void testTheLhsOwnKindVotesAMixedGrain(final String overloads, final String lhs, final String arg, final String grain) {
-        final Obj definitions = objs(Arrays.stream(overloads.trim().split(",")).map(overload -> {
+    public void testTheContractsThatTakeTheirLhsWholeAreItsOwnKinds(final String overloads, final String lhs, final String arg, final String answering) {
+        final List<String> labels = Arrays.stream(overloads.trim().split(",")).map(String::trim).toList();
+        final List<Obj> definitions = labels.stream().map(overload -> {
             final String kind = overload.substring(0, overload.indexOf('{'));
             final cInt each = cInt.of(overload.substring(overload.indexOf('{') + 1, overload.indexOf('}')));
-            final fURI carrier = "rec".equals(kind) ? Tokens.REC_TID : Tokens.INT_TID;
-            return (Obj) InstBuilder.build().tid(f("/m/inst/own_kind_vote"), "an overload of the grain " + each)
+            final fURI carrier = "rec".equals(kind) ? Tokens.REC_TID : "real".equals(kind) ? Tokens.REAL_TID : Tokens.INT_TID;
+            final InstBuilder overloaded = InstBuilder.build().tid(f("/m/inst/whole_vote"), "an overload of the grain " + each)
                     .dom(carrier.c(each), "the lhs").rng(carrier, "the lhs")
-                    .argLst(T(Tokens.INT_TID), "an int")
-                    .body((obj, inst) -> obj)
-                    .create();
-        }).toList());
-        final Obj voter = "#".equals(lhs.trim()) ? T(ALL) : ObjmtronSerializer.<Obj>parse(lhs.trim());
-        final cInt voted = Inst.Helper.ownGrain(definitions, voter, ObjmtronSerializer.<Obj>parse("own_kind_vote(" + arg.trim() + ")").asInst());
-        assertEquals(null == grain ? null : cInt.of(grain.trim()), voted, () -> overloads + " over " + lhs + " with " + arg);
+                    .argLst(T(carrier), "an obj of the lhs's kind")
+                    .body((obj, inst) -> obj);
+            return (Obj) (null == each.max() ? overloaded.form(Inst.Form.gather) : overloaded).create();
+        }).toList();
+        final Obj caller = "#".equals(lhs.trim()) ? T(ALL) : ObjmtronSerializer.<Obj>parse(lhs.trim());
+        final Obj answer = Inst.Helper.answering(objs(definitions), caller,
+                                                 ObjmtronSerializer.<Obj>parse("whole_vote(" + arg.trim() + ")").asInst());
+        final List<String> answered = answer.stream().map(definition -> labels.get(definitions.stream()
+                .map(Obj::tid).toList().indexOf(definition.tid()))).toList();
+        assertEquals(Arrays.stream(answering.trim().split(",")).map(String::trim).toList(), answered,
+                     () -> overloads + " over " + lhs + " with " + arg);
     }
 }
