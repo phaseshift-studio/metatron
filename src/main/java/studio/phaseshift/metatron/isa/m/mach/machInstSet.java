@@ -497,13 +497,13 @@ public class machInstSet extends AbstractInstSet {
                                                                 "the processor's diagnostics (tracer::T), as the compiler's typer is its type checking: a pushed machine's processor carries a copy of its parent's",
                                                                 uri(ANALYZER)
                                                                         .maybe(),
-                                                                "the processor's statistics (analyzer::T), the machine's evaluations at ~::proc/analyzer/analysis: eval counts each run as it starts, time times it to its end, fail counts each fail filed. With profile=>true each evaluation is profiled into an analyzer of its own, held by its computer at ~::proc/comp/<n>/analyzer (apply, flow, per_inst, resolve, rewrite, repeat, cache). Written noobj, it is switched off"))
+                                                                "the processor's statistics (analyzer::T), the machine's evaluations at ~::proc/analyzer/analysis: eval counts each run as it starts, time times it to its end, fail counts each fail filed. With profile=><uri> each evaluation minted from then on is profiled into the one analyzer kept at that uri (apply, flow, per_inst, resolve, rewrite, repeat, cache). Written noobj, it is switched off"))
                                                 .slots(
                                                         mutableMap(
                                                                 uri(COMP),
                                                                 "the computers this processor minted, one per evaluation, by number: comp/<n>, every running one and the newest "
                                                                         + BasicSwarmProcessor.HISTORY
-                                                                        + " of the rest; an evaluation's uncaught fails are filed in its computer's stack, comp/<n>/fail, and a profiled evaluation's statistics are its computer's analyzer, comp/<n>/analyzer",
+                                                                        + " of the rest; an evaluation's uncaught fails are filed in its computer's stack, comp/<n>/fail, and a profile()'s statistics are the analyzer of the first computer its runs mint, comp/<n>/analyzer",
                                                                 uri("fail"),
                                                                 "the machine's fail stack: an uncaught fail raised outside any evaluation, keyed by ?incrq; read with @ to keep each fail's address, so that catching it removes it"))
                                                 .create(),
@@ -540,7 +540,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 "the state of the run",
                                                                 uri(ANALYZER)
                                                                         .maybe(),
-                                                                "the evaluation's profile (analyzer::T), when it was profiled: by a processor whose analyzer has profile=>true, or by a profile() it ran -- the first computer minted under a profile holds it"))
+                                                                "the evaluation's profile (analyzer::T), when a profile() it ran profiled it: the first computer minted under the profile holds it"))
                                                 .create(),
                                         MACH_SWARM_COMPUTER_TYPE = TypeBuilder.build()
                                                 .tid(MACH_COMPUTER_TID)
@@ -684,7 +684,7 @@ public class machInstSet extends AbstractInstSet {
                                                 .tid(MACH_MACHINE_COMPONENT_TID)
                                                 .vid(
                                                         MACH_ANALYZER_TID,
-                                                        "a component's statistics, at ~::<component>/analyzer: its analysis (what it has measured, derived as it is read), the step it publishes that analysis at to ~::+/analyzer/analysis?subq subscribers, and whether the component's costly instrumentation is on. The producer records in java, where the thing it counts happens, and never through a write. Off is noobj: written at the analyzer, it removes it (a rec written later installs a new one); written at analysis/<probe>, it mutes that probe and its subtree, and any other value written there lifts the mute.")
+                                                        "a component's statistics, at ~::<component>/analyzer: its analysis (what it has measured, derived as it is read), the step it publishes that analysis at to ~::+/analyzer/analysis?subq subscribers, and a processor's, the uri it profiles every evaluation into. The producer records in java, where the thing it counts happens, and never through a write. Off is noobj: written at the analyzer, it removes it (a rec written later installs a new one); written at analysis/<probe>, it mutes that probe and its subtree, and any other value written there lifts the mute.")
                                                 // every slot is optional: a BasicAnalyzer is checked against
                                                 // this type while its rec is
                                                 // still empty (MObj's constructor)
@@ -701,7 +701,10 @@ public class machInstSet extends AbstractInstSet {
                                                                 INT_TYPE,
                                                                 uri(PROFILE)
                                                                         .maybe(),
-                                                                BOOL_TYPE,
+                                                                URI_TYPE,
+                                                                uri(PEER)
+                                                                        .maybe(),
+                                                                REC_TYPE,
                                                                 uri("mute")
                                                                         .maybe()
                                                                         .asUri(),
@@ -734,7 +737,10 @@ public class machInstSet extends AbstractInstSet {
                                                                 "the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step",
                                                                 uri(PROFILE)
                                                                         .maybe(),
-                                                                "whether the component's costly instrumentation is on (default false): the processor's per-monad timings"))
+                                                                "the uri a processor profiles every evaluation it mints into: the one analyzer kept there, written there when the uri holds nothing (absent, nothing is profiled); written again, the uri is looked up again",
+                                                                uri(PEER)
+                                                                        .maybe(),
+                                                                "the analyses of the places a profile is collated with, each under the name its writer gave it: format adds a column for each and one for the total"))
                                                 .example(
                                                         "*~::proc/analyzer/analysis   [-- the machine's evaluations: eval, time, fail --]",
                                                         "~::proc/analyzer/analysis/time -> noobj   [-- stop timing evaluations --]",

@@ -186,7 +186,9 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         // THE ANALYSIS IS DERIVED AS IT IS READ, closing over THIS analyzer's meters: a constructed analyzer is new
         // meters whatever rec it is built from, and only its settings come from the rec. (A copy of the analyzer -- a
         // read may stamp one -- is a java clone, which runs no constructor and shares the cells.)
-        this.jvm().put(uri(FORMAT), auto_(instLambda(lhs -> str(Analysis.Helper.format(this.analysis())))).tryToInst());
+        // ... and so is its FORMAT, the analysis collated with the peers' analyses written at peer, a column each
+        this.jvm().put(uri(FORMAT), auto_(instLambda(lhs -> str(Analysis.Helper.format(this.analysis(),
+                this.at(uri(PEER)).orElse(rec0()).asRec())))).tryToInst());
         this.jvm().put(uri(ANALYSIS), auto_(instLambda(lhs -> this.analysis())).tryToInst());
         // ... AND SO ARE ITS MUTES, which it takes from the rec as it takes its settings: a pushed machine's analyzer
         // mutes what its parent's did, and one written as analyzer::[mute=>[time]] starts muted

@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * 2026-11-13). Its STATE is the {@link Analysis} it has measured, derived as it is read, and its SETTINGS sit beside
  * that state:
  * <pre>
- * analyzer::[state => active, analysis => analysis::T, step => int::T, profile => bool::T]
+ * analyzer::[state => active, analysis => analysis::T, format => str::T, step => int::T, profile => uri::T, peer => rec::T]
  * </pre>
  * <ul>
  *   <li><b>recording</b> is the producer's, in Java, where the thing it counts happens, through the verbs of
@@ -47,8 +47,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   <li><b>reading</b> is anyone's, in mtron: {@code *~::net/analyzer/analysis/wire/sent};</li>
  *   <li><b>subscribing</b> is the space's own pubsub: {@code ~::+/analyzer/analysis?subq -> sub::[code=>…]} receives
  *   {@code pub::[<address>, analysis::T]} at most once per {@code step} (millis), and only after a change;</li>
- *   <li><b>{@code profile}</b> switches on a component's costly instrumentation (the processor's per-evaluation
- *   profiles, each at its computer's {@code ~::proc/comp/<n>/analyzer}), which is off by default;</li>
+ *   <li><b>{@code profile}</b> is the uri a processor profiles every evaluation it mints into, the one analyzer kept
+ *   there (absent, the default, it profiles none), and <b>{@code peer}</b> the analyses of the places a profile is
+ *   collated with, each under the name its writer gave it, which {@code format} renders a column each;</li>
  *   <li><b>OFF IS NOOBJ</b> (Marko, 2026-11-23): {@code ~::<component>/analyzer -> noobj} removes the analyzer, so every
  *   verb is handed {@code null} and records nothing, and a rec written there later installs a new one;
  *   {@code ~::<component>/analyzer/analysis/<probe> -> noobj} mutes the one probe, and its subtree (see {@link #mute}).</li>
@@ -58,9 +59,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * probe as deep as its path, so a read walks it ({@code *~::net/analyzer/analysis/wire}).
  * <p>
  * An analyzer sits at its owner's address (Marko, 2026-11-22/23): a component's at {@code ~::<component>/analyzer}, in
- * the machine's space; a profiled evaluation's at its computer's, {@code ~::proc/comp/<n>/analyzer} (the
- * computer that {@link #claim}s it); a server's in the {@code ?analq} q-proc its socket carries. A DATA SPACE records
- * through the {@code ?analq} q-proc it declares.
+ * the machine's space; a processor's profile at the uri its {@code profile} names, which {@link #claim}s it; a
+ * {@code profile()}'s at the first computer its runs mint, {@code ~::proc/comp/<n>/analyzer} (the computer that claims
+ * it); a server's in the {@code ?analq} q-proc its socket carries. A DATA SPACE records through the {@code ?analq}
+ * q-proc it declares.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -79,9 +81,10 @@ public interface Analyzer extends Rec {
 
     /**
      * THE ANALYZER THIS THREAD'S RUN IS PROFILED INTO, or {@code null} when nothing profiles it. {@code profile()} sets
-     * one of its own for the runs it times, and a processor whose analyzer has {@code profile} on sets a new one for each
-     * evaluation it mints; a computer minted under a profile carries it to whichever thread runs it. Handed to the
-     * verbs, it is the run's gate: a run nobody profiles pays one thread-local read per probe and measures nothing.
+     * one of its own for the runs it times, and a processor whose analyzer's {@code profile} names a uri sets the one
+     * kept there for each evaluation it mints; a computer minted under a profile carries it to whichever thread runs it.
+     * Handed to the verbs, it is the run's gate: a run nobody profiles pays one thread-local read per probe and measures
+     * nothing.
      */
     ThreadLocal<Analyzer> PROFILE = new ThreadLocal<>();
 
@@ -170,7 +173,8 @@ public interface Analyzer extends Rec {
     /**
      * THE FIRST CLAIM HOLDS IT: whether {@code owner} is the one that holds this analyzer at its own address. Only the
      * first owner to claim it is, and that one again: a profiled evaluation's nested computers record into their run's
-     * analyzer, which only the outermost — the first minted under it — holds at {@code ~::proc/comp/<n>/analyzer}.
+     * analyzer, which only the outermost — the first minted under it — holds at {@code ~::proc/comp/<n>/analyzer}. The
+     * uri a processor profiles into claims the analyzer kept there before any computer records into it, so none holds it.
      */
     boolean claim(fURI owner);
 

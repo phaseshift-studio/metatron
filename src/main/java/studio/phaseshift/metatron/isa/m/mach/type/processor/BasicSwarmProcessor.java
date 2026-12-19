@@ -34,6 +34,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.FIFORec;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Predicate;
 
 import static studio.phaseshift.metatron.Tokens.COMP;
@@ -42,7 +43,7 @@ import static studio.phaseshift.metatron.Tokens.PROFILE;
 import static studio.phaseshift.metatron.Tokens.TRACER;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ANALYZER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SWARM_PROCESSOR_TID;
-import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -66,6 +67,15 @@ public class BasicSwarmProcessor extends Component.Base implements Processor {
      */
     public static final int HISTORY = 100;
     private static final Predicate<Obj> RUNNING = obj -> obj instanceof AbstractComputer computer && computer.isRunning();
+    private static final Obj PROFILE_KEY = uri(PROFILE);
+    /**
+     * held while a thread looks up the analyzer a profile's uri keeps ({@link #profile}): one lookup at a time
+     */
+    private final ReentrantLock lookingUp = new ReentrantLock();
+    /**
+     * the profile setting last looked up and the analyzer kept at its uri, while the setting is the one written
+     */
+    private volatile Kept kept;
 
     public BasicSwarmProcessor(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, tid, vid);
@@ -93,33 +103,97 @@ public class BasicSwarmProcessor extends Component.Base implements Processor {
     }
 
     /**
-     * Mint a computer for {@code code}. A PROCESSOR THAT PROFILES (its analyzer's {@code profile => true}; switched off,
-     * it has no analyzer and profiles nothing) mints each evaluation under an analyzer of the evaluation's own, which its
-     * computer claims: the evaluation's profile is at {@code ~::proc/comp/<n>/analyzer}, beside its code and its
-     * fails, and the processor's own analyzer keeps the machine's totals. An evaluation already profiled is left to its
-     * profile (a {@code profile()} times its runs into an analyzer of its own; a nested evaluation records into its run's).
+     * Mint a computer for {@code code}. A PROCESSOR THAT PROFILES, its analyzer's {@code profile} naming a uri, mints every
+     * evaluation under the one analyzer kept there (Marko, 2026-12-18: "if the profile has a uri, it writes its analyzer
+     * to that uri"), so a run's profile is read at the address its user named. With no {@code profile} it profiles
+     * nothing, and either way the processor's own analyzer keeps the machine's totals. An evaluation already profiled is
+     * left to its profile (a {@code profile()} times its runs into an analyzer of its own; a nested evaluation records
+     * into its run's).
      */
     @Override
     public BasicSwarmComputer apply(final Code code) {
-        if (null == Analyzer.PROFILE.get() && this.analyzer() instanceof Analyzer analyzer
-                && analyzer.atDirect(uri(PROFILE)).orElse(BOOL_FALSE).boolValue()) {
-            Analyzer.PROFILE.set(new BasicAnalyzer());
-            try {
-                return BasicSwarmComputer.of(code);
-            } finally {
-                Analyzer.PROFILE.remove();
-            }
+        final Analyzer profile = null == Analyzer.PROFILE.get() ? this.profile() : null;
+        if (null == profile)
+            return BasicSwarmComputer.of(code);
+        Analyzer.PROFILE.set(profile);
+        try {
+            return BasicSwarmComputer.of(code);
+        } finally {
+            Analyzer.PROFILE.remove();
         }
-        return BasicSwarmComputer.of(code);
     }
 
     @Override
     public Computer apply(final Code code, final ComputerPlan plan) {
         // The profiled loop records the existing per-monad and per-instruction probes.
-        if (plan == ComputerPlan.SWARM || null != Analyzer.PROFILE.get()
-                || this.analyzer() instanceof Analyzer analyzer && analyzer.atDirect(uri(PROFILE)).orElse(BOOL_FALSE).boolValue())
+        if (plan == ComputerPlan.SWARM || null != Analyzer.PROFILE.get() || null != this.profile())
             return this.apply(code);
         return plan == ComputerPlan.RAW ? RawComputer.of(code) : SingleComputer.of(code);
+    }
+
+    /**
+     * THE ANALYZER AN EVALUATION MINTED NOW IS PROFILED INTO: the one kept at the profile's uri, or none. A uri that holds
+     * nothing has an analyzer minted and written there. The address claims it, so the computers that record into it
+     * never hold it at {@code ~::proc/comp/<n>/analyzer}. The lookup is remembered until the setting is written again,
+     * so writing the uri again looks it up again: it resumes what is kept there, or fills a uri emptied since. A uri
+     * that holds other data, or that no space keeps the analyzer itself at, profiles nothing, and every evaluation still
+     * runs, among them the one that turns the profile off. One thread looks up at a time; an evaluation minted while
+     * one does (another thread's, or one the lookup runs itself, a route or an auto entry) is no part of the run.
+     */
+    private Analyzer profile() {
+        // read per mint, so the map itself: the setting as it is stored, which a new write replaces
+        final Obj setting = this.analyzer() instanceof Analyzer analyzer
+                ? analyzer.jvm().getOrDefault(PROFILE_KEY, noobj()) : noobj();
+        if (!setting.isUri()) {
+            if (null != this.kept)
+                this.kept = null;
+            return null;
+        }
+        final Kept last = this.kept;
+        if (null != last && last.setting() == setting)
+            return last.analyzer();
+        if (this.lookingUp.isHeldByCurrentThread() || !this.lookingUp.tryLock())
+            return null;
+        try {
+            final Kept current = this.kept;
+            if (null != current && current.setting() == setting)
+                return current.analyzer();
+            final Kept looked = new Kept(setting, this.keptAt(setting.uriValue()));
+            this.kept = looked;
+            return looked.analyzer();
+        } finally {
+            this.lookingUp.unlock();
+        }
+    }
+
+    /**
+     * the analyzer kept at {@code at}, minted and written there when it holds nothing, or null, with a warning, when it
+     * holds other data or reads back anything but the one analyzer written (a space that keeps a copy, or none)
+     */
+    private Analyzer keptAt(final fURI at) {
+        try {
+            final Obj held = Machine.read(at);
+            if (!held.isNoObj() && !(held instanceof Analyzer)) {
+                this.logger().warn("profile %s holds data that is no analyzer, so it profiles nothing", at);
+                return null;
+            }
+            final Analyzer analyzer = held instanceof Analyzer stored ? stored : new BasicAnalyzer();
+            analyzer.claim(at);
+            if (analyzer != held)
+                Machine.write(at, analyzer);
+            if (Machine.read(at) == analyzer)
+                return analyzer;
+            this.logger().warn("profile %s keeps no analyzer", at);
+        } catch (final RuntimeException e) {
+            this.logger().warn("profile %s keeps no analyzer: %s", at, e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * the profile setting a lookup was made for and the analyzer kept at its uri, or none when the uri keeps none
+     */
+    private record Kept(Obj setting, Analyzer analyzer) {
     }
 
     @Override

@@ -416,7 +416,9 @@ task loop (`createTask`, final) over an overridable `cycle()` and hands async wo
 `RawComputer` passes objs directly through a stateless scalar chain. `SingleComputer` advances one monad at a time
 and keeps local scatter continuations in encounter order. `BasicSwarmComputer` schedules monads together for gathers
 and reductions. `BasicSwarmProcessor` uses the swarm computer during profiled execution so monad flow and
-per-instruction probes are recorded. Prepared nested arguments can run inside the calling computer. Within one
+per-instruction probes are recorded. While its analyzer's `profile` names a uri, it mints each evaluation under the one
+analyzer kept there: the first mint after the setting is written reads the uri, writes a new analyzer there when it
+holds nothing, and lets the address claim it, so no computer holds it. Prepared nested arguments can run inside the calling computer. Within one
 evaluation, a call the compiler left unresolved reuses its runtime selection for later inputs of the same type ID
 when only that ID decides it: a mono or a rel of two monos, and candidates whose domains are base types or generics
 without a predicate, constructor or structural ID.

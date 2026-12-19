@@ -40,6 +40,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -180,6 +181,25 @@ public class AnalyzerTest extends AbstractMetatronTest {
                 .toList();
     }
 
+    /**
+     * a format's table, a row a list of cells: each cut where its column's name starts in the header, which names
+     * {@code columns} in turn, so a blank cell stays blank and a column the header names beyond them shows in the last
+     */
+    private static List<List<String>> cells(final String format, final List<String> columns) {
+        final List<String> lines = format.lines().filter(line -> !line.isBlank()).toList();
+        final List<Integer> starts = new ArrayList<>();
+        int from = 0;
+        for (final String column : columns) {
+            final int start = lines.getFirst().indexOf(column, from);
+            assertTrue(start >= 0, "the header names " + columns + ": " + format);
+            starts.add(start);
+            from = start + column.length();
+        }
+        return lines.stream().map(line -> IntStream.range(0, starts.size()).mapToObj(i -> line.substring(
+                Math.min(line.length(), starts.get(i)),
+                i + 1 < starts.size() ? Math.min(line.length(), starts.get(i + 1)) : line.length()).strip()).toList()).toList();
+    }
+
     // ======================== the types ========================
 
     @ParameterizedTest
@@ -192,8 +212,9 @@ public class AnalyzerTest extends AbstractMetatronTest {
             "timer::[count=>2,total=>'long',min=>10,max=>20]         % <ERROR>",
             // an analyzer's settings are typed
             "analyzer::[step=>500]>>step                             % 500",
-            "analyzer::[profile=>true]>>profile                      % true",
+            "analyzer::[profile=>/p/run_1]>>profile                  % /p/run_1",
             "analyzer::[step=>'fast']                                % <ERROR>",
+            "analyzer::[profile=>true]                               % <ERROR>",
             "analyzer::[profile=>3]                                  % <ERROR>",
     }, delimiter = '%')
     void testMeterAndAnalyzerTypes(final String code, final String expected) {
@@ -355,7 +376,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             Machine.write(at.extend(STEP), jnt(400));
             assertEquals(400L, analyzer.atDirect(uri(STEP)).intValue(), "a field write lands in the analyzer itself");
             assertEquals(400L, Machine.read(at.extend(STEP)).intValue(), "and is read back at its address");
-            Machine.write(at, rec(uri(STEP), jnt(300), uri(PROFILE), bool(false)));
+            Machine.write(at, rec(uri(STEP), jnt(300)));
             assertSame(analyzer, machine.<Component>at(uri(component)).analyzer(), "a write at the analyzer never replaces it");
             assertEquals(300L, analyzer.atDirect(uri(STEP)).intValue(), "it declares the settings");
             assertEquals(2L, read(analyzer.analysis(), "wire/sent"), "and the meters behind it are kept");
@@ -789,51 +810,225 @@ public class AnalyzerTest extends AbstractMetatronTest {
     }
 
     /**
-     * A PROCESSOR THAT PROFILES gives each evaluation a profile of its own, held by the computer that ran it at
-     * {@code ~::proc/comp/<n>/analyzer}, while its own analyzer keeps only the machine's totals — until it stops; a
-     * pushed machine profiles as its parent did at the push, into computers of its own.
+     * A PROCESSOR THAT PROFILES TO A URI keeps one analyzer there for every evaluation it mints (Marko, 2026-12-18): the
+     * address holds it, so no computer does, its analysis is read where it is kept, and the processor's own analyzer keeps
+     * the machine's totals alone. A pushed machine profiles under the setting it was pushed with, into the same analyzer.
+     * Off, it records nothing more, and the same uri named again resumes it.
      */
     @Test
-    void shouldProfileEachEvaluationAtTheComputerThatRanIt() {
-        final Machine machine = Machine.current().push(f("~::analyzer_profile::"));
+    void shouldProfileEveryEvaluationIntoTheAnalyzerAUriKeeps() {
+        final Machine machine = Machine.current().push(f("~::analyzer_profile_uri::"));
         try {
-            final Analyzer processor = machine.processor().analyzer();
-            Machine.write(f("~::proc/analyzer/profile"), bool(true));
-            final long before = read(processor.analysis(), "eval");
+            final String monads = FLOW + "/" + MONADS;
+            Machine.evaluate("memspace::[pattern=>/p/#]@~::mem/space/p");
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("/p/run_1")));
             Machine.parse("{1,2,3}.plus(2.plus(3).mult(4)).count()").apply(noobj());
-            assertTrue(read(processor.analysis(), "eval") - before > 1, "an evaluation that runs nested computers: " + processor.analysis());
-            final List<BasicSwarmComputer> first = profiled(machine);
-            assertEquals(1, first.size(), "holds its profile at one computer, the nested ones recording into it: " + first);
-            assertTrue(first.getFirst().code().toString().contains("count"),
-                    "the evaluation's own, the one that ran its whole code: " + first.getFirst().code());
-            final fURI at = first.getFirst().vid().extend(ANALYZER).extend(ANALYSIS);
-            final long during = Machine.read(at.extend(FLOW).extend(MONADS)).intValue();
-            assertTrue(during > 0, "read at the computer's address, " + at);
-            final Analysis profile = Machine.read(at).as();
-            assertTrue(read(profile, "cache/hits") + read(profile, "cache/misses") > 0,
-                    "with the type lookups its computers made: " + profile);
-            assertEquals(PROCESSOR_TOTALS, processor.analysis().jvm().keySet(),
-                    "while the processor's own analyzer keeps the totals alone: " + processor.analysis());
+            final Analyzer kept = assertInstanceOf(Analyzer.class, Machine.read(f("/p/run_1")),
+                    "the first evaluation writes an analyzer at the uri");
+            final long first = read(kept.analysis(), monads);
+            assertTrue(first > 0, "the evaluation recorded into it: " + kept.analysis());
+            assertTrue(profiled(machine).isEmpty(), "the address holds it, so no computer does: " + profiled(machine));
+            assertTrue(read(Machine.read(f("/p/run_1").extend(ANALYSIS)), monads) >= first,
+                    "and its analysis is read where it is kept: " + Machine.read(f("/p/run_1").extend(ANALYSIS)));
+            assertEquals(PROCESSOR_TOTALS, machine.processor().analyzer().analysis().jvm().keySet(),
+                    "while the processor's own analyzer keeps the totals alone: " + machine.processor().analyzer().analysis());
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
-            final List<BasicSwarmComputer> second = profiled(machine);
-            assertEquals(2, second.size(), "the next evaluation is profiled at its own computer: " + second);
-            assertNotSame(second.get(0).jvm().get(Analyzer.KEY), second.get(1).jvm().get(Analyzer.KEY),
-                    "into an analyzer of its own");
-            assertEquals(during, Machine.read(at.extend(FLOW).extend(MONADS)).intValue(),
-                    "and the first evaluation's profile is left as it was");
+            final long second = read(kept.analysis(), monads);
+            assertTrue(second > first, "the next evaluation records into the same analyzer: " + first + " then " + second);
             final Machine child = machine.push(f("~::kid::"));
+            final long third;
             try {
-                assertTrue(child.processor().analyzer().atDirect(uri(PROFILE)).boolValue(),
-                        "a pushed machine profiles under the settings it was pushed with");
+                assertEquals(uri(f("/p/run_1")), child.processor().analyzer().atDirect(uri(PROFILE)),
+                        "a pushed machine is pushed with the setting");
                 Machine.parse("{1,2,3}.plus(1)").apply(noobj());
-                assertEquals(1, profiled(child).size(), "so the child's evaluation is profiled at the child's computer");
-                assertEquals(2, profiled(machine).size(), "and never at the parent's");
+                third = read(kept.analysis(), monads);
+                assertTrue(third > second, "and profiles into the analyzer the uri keeps: " + second + " then " + third);
             } finally {
                 child.pop();
             }
-            Machine.write(f("~::proc/analyzer/profile"), bool(false));
+            Machine.write(f("~::proc/analyzer/profile"), noobj());
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
-            assertEquals(2, profiled(machine).size(), "nothing more is profiled once the profile is off");
+            assertEquals(third, read(kept.analysis(), monads), "off, nothing more is recorded: " + kept.analysis());
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("/p/run_1")));
+            Machine.parse("{1,2,3}.plus(1)").apply(noobj());
+            final long fourth = read(kept.analysis(), monads);
+            assertTrue(fourth > third, "the same uri named again resumes it: " + third + " then " + fourth);
+            assertSame(kept, Machine.read(f("/p/run_1")), "into the analyzer kept there");
+            Machine.write(f("~::proc/analyzer/profile"), noobj());
+        } finally {
+            machine.pop();
+        }
+    }
+
+    /**
+     * A PROFILE'S URI IS LOOKED UP WHEN ITS SETTING IS WRITTEN: written again, the processor reads the uri again, so it
+     * profiles into an analyzer written over the one it kept, and fills a uri emptied while it was off. A uri that holds
+     * other data keeps it and, like a uri no space keeps, profiles nothing, while every evaluation still runs.
+     */
+    @Test
+    void shouldLookAProfilesUriUpAgainWhenItsSettingIsWritten() {
+        final Machine machine = Machine.current().push(f("~::analyzer_profile_lookup::"));
+        try {
+            final String monads = FLOW + "/" + MONADS;
+            Machine.evaluate("memspace::[pattern=>/p/#]@~::mem/space/p");
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("/p/run")));
+            Machine.parse("{1,2,3}.plus(1)").apply(noobj());
+            final Analyzer first = assertInstanceOf(Analyzer.class, Machine.read(f("/p/run")), "the uri keeps an analyzer");
+            final Analyzer replaced = new BasicAnalyzer();
+            Machine.write(f("/p/run"), noobj());
+            Machine.write(f("/p/run"), replaced);
+            assertSame(replaced, Machine.read(f("/p/run")), "an analyzer written over the one kept");
+            final long before = read(first.analysis(), monads);
+            Machine.parse("{1,2,3}.plus(1)").apply(noobj());
+            assertTrue(read(first.analysis(), monads) > before, "is not read until the setting is written again: " + first.analysis());
+            assertEquals(0L, read(replaced.analysis(), monads), "the processor profiles into the one it looked up: " + replaced.analysis());
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("/p/run")));
+            Machine.parse("{1,2,3}.plus(1)").apply(noobj());
+            assertTrue(read(replaced.analysis(), monads) > 0, "written again, the uri is read again: " + replaced.analysis());
+            Machine.write(f("~::proc/analyzer/profile"), noobj());
+            Machine.write(f("/p/run"), noobj());
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("/p/run")));
+            Machine.parse("{1,2,3}.plus(1)").apply(noobj());
+            final Analyzer fresh = assertInstanceOf(Analyzer.class, Machine.read(f("/p/run")),
+                    "a uri emptied while the profile was off is filled again when it is named");
+            assertNotSame(replaced, fresh, "with a new analyzer");
+            assertTrue(read(fresh.analysis(), monads) > 0, "that the evaluation records into: " + fresh.analysis());
+            final long recorded = read(fresh.analysis(), monads);
+            Machine.write(f("/p/data"), jnt(5));
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("/p/data")));
+            assertEquals(jnt(3), Machine.parse("{1,2,3}.count()").apply(noobj()), "a uri that holds other data leaves evaluations running");
+            assertEquals(5L, Machine.read(f("/p/data")).intValue(), "and its data where it was");
+            assertEquals(recorded, read(fresh.analysis(), monads), "profiling nothing: " + fresh.analysis());
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("nowhere:run")));
+            assertEquals(jnt(3), Machine.parse("{1,2,3}.count()").apply(noobj()), "a uri no space keeps leaves evaluations running");
+            assertFalse(Machine.read(f("nowhere:run")) instanceof Analyzer, "keeps no analyzer: " + Machine.read(f("nowhere:run")));
+            assertEquals(recorded, read(fresh.analysis(), monads), "and profiles nothing: " + fresh.analysis());
+            Machine.write(f("~::proc/analyzer/profile"), noobj());
+        } finally {
+            machine.pop();
+        }
+    }
+
+    /**
+     * AN EVALUATION A PROFILE'S LOOKUP RUNS IS NO PART OF THE RUN: a uri whose read evaluates (an auto field, a route)
+     * answers the analyzer it keeps, and the evaluations the read ran go unprofiled rather than looking the uri up again
+     * from inside the lookup.
+     */
+    @Test
+    void shouldLeaveTheEvaluationsAProfilesLookupRunsUnprofiled() {
+        final Machine machine = Machine.current().push(f("~::analyzer_profile_guard::"));
+        try {
+            final Analyzer held = new BasicAnalyzer();
+            final AtomicLong evaluated = new AtomicLong();
+            Machine.write(f("~::proc/analyzer/held"), auto_(instLambda(lhs -> {
+                evaluated.addAndGet(Machine.parse("{1,2,3}.count()").apply(noobj()).intValue());
+                return held;
+            })).tryToInst());
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("~::proc/analyzer/held")));
+            assertEquals(jnt(3), Machine.parse("{1,2,3}.plus(1).count()").apply(noobj()), "the evaluation that looks the uri up runs");
+            assertTrue(evaluated.get() > 0, "its lookup's read ran an evaluation: " + evaluated);
+            assertTrue(read(held.analysis(), FLOW + "/" + MONADS) > 0, "and it is profiled into what the read answered: " + held.analysis());
+            Machine.write(f("~::proc/analyzer/profile"), noobj());
+        } finally {
+            machine.pop();
+        }
+    }
+
+    /**
+     * ONE LOOKUP, WHATEVER THREADS MINT: evaluations minted at once on a processor that has looked nothing up, while the
+     * setting is switched off and on, all run, and the uri keeps the one analyzer the processor profiles into.
+     */
+    @Test
+    void shouldProfileEvaluationsMintedAtOnceIntoOneAnalyzer() throws Exception {
+        final Machine machine = Machine.current().push(f("~::analyzer_profile_threads::"));
+        final int threads = 4;
+        final ExecutorService pool = Executors.newFixedThreadPool(threads + 1);
+        try {
+            final String monads = FLOW + "/" + MONADS;
+            Machine.evaluate("memspace::[pattern=>/p/#]@~::mem/space/p");
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("/p/run")));
+            final CountDownLatch start = new CountDownLatch(1);
+            final List<Future<Obj>> running = IntStream.range(0, threads).mapToObj(t -> pool.submit(() -> {
+                Machine.current(machine);
+                start.await();
+                Obj answer = noobj();
+                for (int i = 0; i < 25; i++)
+                    answer = Machine.parse("{1,2,3}.plus(1).count()").apply(noobj());
+                return answer;
+            })).toList();
+            final Future<Obj> switching = pool.submit(() -> {
+                Machine.current(machine);
+                start.await();
+                for (int i = 0; i < 25; i++) {
+                    Machine.write(f("~::proc/analyzer/profile"), noobj());
+                    Machine.write(f("~::proc/analyzer/profile"), uri(f("/p/run")));
+                }
+                return noobj();
+            });
+            start.countDown();
+            for (final Future<Obj> run : running)
+                assertEquals(jnt(3), run.get(60, TimeUnit.SECONDS), "every evaluation runs");
+            switching.get(60, TimeUnit.SECONDS);
+            final Analyzer kept = assertInstanceOf(Analyzer.class, Machine.read(f("/p/run")), "the uri keeps an analyzer");
+            final long before = read(kept.analysis(), monads);
+            Machine.parse("{1,2,3}.plus(1)").apply(noobj());
+            assertTrue(read(kept.analysis(), monads) > before, "the one the processor profiles into: " + kept.analysis());
+            Machine.write(f("~::proc/analyzer/profile"), noobj());
+        } finally {
+            pool.shutdownNow();
+            machine.pop();
+        }
+    }
+
+    /**
+     * A PROFILE COLLATED WITH ITS PEERS (Marko, 2026-12-18): the analyses written at an analyzer's peer, each under the
+     * name its writer gave it, stay beside its analysis, which holds its own probes alone, and its format prints a row a
+     * probe (a nested one by its path), a column for its own reading, one for each peer and one for the total: a counter
+     * by its count, a gauge by its value and a timer by its total, blank where a place has none. A peer's value that is
+     * no rec is left out, and with none left the analysis renders alone. A network's peer gauge is no peer.
+     */
+    @Test
+    void shouldCollateThePeersWrittenAtAnAnalyzer() {
+        final Machine machine = Machine.current().push(f("~::analyzer_peer::"));
+        try {
+            Machine.evaluate("memspace::[pattern=>/p/#]@~::mem/space/p");
+            Machine.evaluate("/p/run -> analyzer::[=>]");
+            final Analyzer run = Machine.read(f("/p/run")).as();
+            run.incr(f("eval"), 3L).incr(f(FLOW).extend(MONADS), 2L).set(f("load"), 0.5).record(f("time"), 10L);
+            Machine.evaluate("/p/run/peer -> [a=>analysis::[eval=>counter::5,flow=>[monads=>counter::4],"
+                    + "time=>timer::[count=>1,total=>40,min=>40,max=>40]],b=>analysis::[eval=>counter::7,load=>gauge::0.25],c=>3]");
+            assertSame(run, Machine.read(f("/p/run")), "the write walks into the analyzer kept there");
+            assertEquals(5L, Machine.read(f("/p/run/peer/a/eval")).intValue(), "the peers are read where they were written");
+            assertTrue(Machine.read(f("/p/run/analysis/peer")).isNoObj(), "beside an analysis that holds its own probes alone");
+            final List<String> collated = List.of("probe", "meter", "//local", "a", "b", "total");
+            final List<List<String>> table = cells(Machine.read(f("/p/run/format")).strValue(), collated);
+            assertEquals(collated, table.getFirst(), "a column a place, and the total: " + table);
+            assertEquals(Set.of(
+                            List.of("eval", "counter", "3", "5", "7", "15"),
+                            List.of(FLOW + "/" + MONADS, "counter", "2", "4", "", "6"),
+                            List.of("load", "gauge", "0.5", "", "0.25", "0.25"),
+                            List.of("time", "timer", "10", "40", "", "50")),
+                    Set.copyOf(table.subList(1, table.size())), "a row a probe: " + table);
+            assertEquals(5, table.size(), "each probe once: " + table);
+            Machine.evaluate("/p/run/peer -> [c=>3]");
+            final List<String> alone = List.of("probe", "meter", "value", "count", "total ns", "min ns", "max ns");
+            final List<List<String>> plain = cells(Machine.read(f("/p/run/format")).strValue(), alone);
+            assertEquals(alone, plain.getFirst(), "a peer that holds no analysis leaves the analysis to render alone: " + plain);
+            assertEquals(Set.of(
+                            List.of("eval", "counter", "3", "", "", "", ""),
+                            List.of(FLOW + "/" + MONADS, "counter", "2", "", "", "", ""),
+                            List.of("load", "gauge", "0.5", "", "", "", ""),
+                            List.of("time", "timer", "", "1", "10", "10", "10")),
+                    Set.copyOf(plain.subList(1, plain.size())), "a row a probe: " + plain);
+            Machine.evaluate("~::net/analyzer/peer -> [x=>analysis::[eval=>counter::1]]");
+            assertEquals(Analysis.GAUGE_TID, Machine.read(f("~::net/analyzer/analysis/peer")).tid().basePath(),
+                    "a network's analysis keeps its peer gauge: " + Machine.read(f("~::net/analyzer/analysis")));
+            final List<List<String>> network = cells(Machine.read(f("~::net/analyzer/format")).strValue(),
+                    List.of("probe", "meter", "//local", "x", "total"));
+            assertTrue(network.stream().anyMatch(row -> row.equals(List.of("eval", "counter", "", "1", "1"))),
+                    "and collates with its peers: " + network);
+            assertTrue(network.stream().anyMatch(row -> row.getFirst().equals(PEER) && row.get(1).equals("gauge")),
+                    "its peer gauge a row of its own: " + network);
         } finally {
             machine.pop();
         }
@@ -848,8 +1043,8 @@ public class AnalyzerTest extends AbstractMetatronTest {
     void shouldWriteAComputersProfileAsAComponentsAnalyzer() {
         final Machine machine = Machine.current().push(f("~::analyzer_computer_write::"));
         try {
-            Machine.write(f("~::proc/analyzer/profile"), bool(true));
-            Machine.parse("{1,2,3}.plus(1)").apply(noobj());
+            // a profile()'s analyzer is held by the first computer its timed runs mint
+            Machine.parse("{1,2,3}.plus(1).profile()").apply(noobj());
             final BasicSwarmComputer computer = profiled(machine).getFirst();
             final Analyzer profile = computer.analyzer();
             final fURI at = computer.vid().extend(ANALYZER);
@@ -945,13 +1140,15 @@ public class AnalyzerTest extends AbstractMetatronTest {
     void shouldSwitchAnAnalyzerOffAndOnByWritingIt() {
         final Machine machine = Machine.current().push(f("~::analyzer_off::"));
         try {
+            Machine.evaluate("memspace::[pattern=>/p/#]@~::mem/space/p");
             final Analyzer original = machine.processor().analyzer();
-            Machine.write(f("~::proc/analyzer/profile"), bool(true));
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("/p/off")));
             final long evals = read(original.analysis(), "eval");
-            final int profiles = profiled(machine).size();
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
             final long one = read(original.analysis(), "eval") - evals;
-            final int profiledOne = profiled(machine).size() - profiles;
+            final Analyzer kept = Machine.read(f("/p/off")).as();
+            final String monads = FLOW + "/" + MONADS;
+            final long profiledOne = read(kept.analysis(), monads);
             assertTrue(one > 0 && profiledOne > 0, "an evaluation is counted and profiled while the analyzer is on");
             Machine.write(f("~::proc/analyzer"), noobj());
             assertNull(machine.processor().analyzer(), "noobj removes the analyzer");
@@ -961,17 +1158,17 @@ public class AnalyzerTest extends AbstractMetatronTest {
             Machine.parse("1.plus(b)").apply(noobj());
             assertEquals(counted, read(original.analysis(), "eval"), "an evaluation is counted nowhere");
             assertTrue(original.analysis().at(uri("fail")).isNoObj(), "nor a fail");
-            assertEquals(profiles + profiledOne, profiled(machine).size(), "and profiled nowhere, though the profile was on");
+            assertEquals(profiledOne, read(kept.analysis(), monads), "and profiled nowhere, though the profile named a uri");
             assertTrue(Machine.write(f("~::proc/analyzer/step"), jnt(100)).isNoObj(), "a field written while it is off is refused");
             assertNull(machine.processor().analyzer(), "and installs nothing");
-            Machine.write(f("~::proc/analyzer"), rec(uri(PROFILE), bool(true)));
+            Machine.write(f("~::proc/analyzer"), rec(uri(PROFILE), uri(f("/p/off"))));
             final Analyzer installed = machine.processor().analyzer();
             assertNotNull(installed, "a rec written at the analyzer installs one");
             assertNotSame(original, installed, "a new one");
-            assertTrue(installed.atDirect(uri(PROFILE)).boolValue(), "under the settings the rec states");
+            assertEquals(uri(f("/p/off")), installed.atDirect(uri(PROFILE)), "under the settings the rec states");
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
             assertEquals(one, read(installed.analysis(), "eval"), "counting from zero: " + installed.analysis());
-            assertEquals(profiles + 2 * profiledOne, profiled(machine).size(), "and profiling again");
+            assertTrue(read(kept.analysis(), monads) > profiledOne, "and profiling again, into the analyzer the uri keeps");
         } finally {
             machine.pop();
         }

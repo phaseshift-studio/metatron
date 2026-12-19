@@ -19,12 +19,17 @@
 package studio.phaseshift.metatron.isa.m.mach.type.analyzer;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.TableWidget;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+import static studio.phaseshift.metatron.Tokens.LOCAL;
 import static studio.phaseshift.metatron.Tokens.MACH_ISA_TID;
 
 /**
@@ -52,28 +57,87 @@ public interface Analysis extends Rec {
         private Helper() {
         }
 
-        /** Render the typed meter leaves of a single snapshot, grouped by their probe paths. */
+        /**
+         * Render the typed meter leaves of a single snapshot, a row a probe: a counter shows its count, a gauge its
+         * value and a timer its count and its total, least and greatest nanoseconds.
+         */
         public static String format(final Analysis snapshot) {
             try (final TableWidget table = new TableWidget(List.of("probe", "meter", "value", "count", "total ns", "min ns", "max ns"))) {
-                rows(table, "", snapshot);
+                leaves(snapshot).forEach((path, meter) -> {
+                    final fURI kind = meter.tid().basePath();
+                    if (TIMER_TID.equals(kind)) {
+                        final Rec timer = meter.asRec();
+                        table.addRow(List.of(path, kind.name(), "", timer.at("count").intValue(), timer.at("total").intValue(),
+                                             timer.at("min").intValue(), timer.at("max").intValue()));
+                    } else
+                        table.addRow(List.of(path, kind.name(), reading(meter), "", "", "", ""));
+                });
                 return Graphitty.strip(table.format());
             }
         }
 
-        private static void rows(final TableWidget table, final String prefix, final Rec group) {
+        /**
+         * Render a snapshot collated with the analyses of its peers ({@code [<name> => analysis::T, …]}): a row a probe,
+         * a column for its own reading ({@code //local}), one for each peer under the name it is held at and one for
+         * the total, the merge of them all, a counter showing its count, a gauge its value and a timer its total
+         * nanoseconds. A peer's value that is no rec holds no analysis and is left out; with none left, the snapshot
+         * renders alone, as {@link #format(Analysis)} renders it.
+         */
+        public static String format(final Analysis snapshot, final Rec peers) {
+            final Map<String, Rec> analyses = new LinkedHashMap<>();
+            peers.jvm().forEach((name, analysis) -> {
+                if (analysis.isRec())
+                    analyses.put(name.isUri() ? name.uriValue().toString() : name.toString(), analysis.asRec());
+            });
+            if (analyses.isEmpty())
+                return format(snapshot);
+            final Analysis total = analyses.values().stream().reduce(snapshot, BasicAnalysis::merge, BasicAnalysis::merge);
+            final List<String> header = new ArrayList<>(List.of("probe", "meter", "//" + LOCAL));
+            header.addAll(analyses.keySet());
+            header.add("total");
+            final List<Map<String, Obj>> columns = new ArrayList<>(List.of(leaves(snapshot)));
+            analyses.values().forEach(analysis -> columns.add(leaves(analysis)));
+            columns.add(leaves(total));
+            // a row a probe, in the order the columns first name them
+            final Map<String, fURI> probes = new LinkedHashMap<>();
+            columns.forEach(column -> column.forEach((path, meter) -> probes.putIfAbsent(path, meter.tid().basePath())));
+            try (final TableWidget table = new TableWidget(header)) {
+                probes.forEach((path, kind) -> {
+                    final List<Object> row = new ArrayList<>(List.of(path, kind.name()));
+                    columns.forEach(column -> row.add(null == column.get(path) ? "" : reading(column.get(path))));
+                    table.addRow(row);
+                });
+                return Graphitty.strip(table.format());
+            }
+        }
+
+        /** the meters of an analysis by their probe paths, in the order a walk of it meets them */
+        private static Map<String, Obj> leaves(final Rec analysis) {
+            final Map<String, Obj> leaves = new LinkedHashMap<>();
+            leaves(leaves, "", analysis);
+            return leaves;
+        }
+
+        private static void leaves(final Map<String, Obj> leaves, final String prefix, final Rec group) {
             group.jvm().forEach((key, reading) -> {
                 final String name = key.isUri() ? key.uriValue().toString() : key.toString();
                 final String path = prefix.isEmpty() ? name : prefix + "/" + name;
                 final fURI kind = reading.tid().basePath();
-                if (COUNTER_TID.equals(kind) || GAUGE_TID.equals(kind)) {
-                    final String value = COUNTER_TID.equals(kind) ? reading.intValue().toString() : reading.realValue().toString();
-                    table.addRow(List.of(path, kind.name(), value, "", "", "", ""));
-                } else if (TIMER_TID.equals(kind)) {
-                    final Rec timer = reading.asRec();
-                    table.addRow(List.of(path, kind.name(), "", timer.at("count").intValue(), timer.at("total").intValue(),
-                                         timer.at("min").intValue(), timer.at("max").intValue()));
-                } else if (reading.isRec()) rows(table, path, reading.asRec());
+                if (COUNTER_TID.equals(kind) || GAUGE_TID.equals(kind) || TIMER_TID.equals(kind))
+                    leaves.put(path, reading);
+                else if (reading.isRec())
+                    leaves(leaves, path, reading.asRec());
             });
+        }
+
+        /** a meter's one reading: a counter's count, a gauge's value, a timer's total nanoseconds */
+        private static Object reading(final Obj meter) {
+            final fURI kind = meter.tid().basePath();
+            if (COUNTER_TID.equals(kind))
+                return meter.intValue();
+            if (GAUGE_TID.equals(kind))
+                return meter.realValue();
+            return meter.asRec().at("total").intValue();
         }
 
         /**
