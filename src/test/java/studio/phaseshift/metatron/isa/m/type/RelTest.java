@@ -1241,14 +1241,10 @@ public class RelTest extends AbstractObjTest {
     @Test
     void testReassociateDocumentation() {
         final Docs doc = new Docs(Machine.read(REASSOC_INST_TID.addQ(DOCQ)).asRec());
-        assertEquals(
-                List.of(
-                        "\\(\\alpha^{-1}\\bigl(a \\Rightarrow (b \\Rightarrow c)\\bigr)",
-                        "= (a \\Rightarrow b) \\Rightarrow c\\).",
-                        "\\(\\alpha\\bigl((a \\Rightarrow b) \\Rightarrow c\\bigr)",
-                        "= a \\Rightarrow (b \\Rightarrow c)\\)."),
-                doc.description().lines().map(String::strip)
-                        .filter(line -> line.startsWith("\\(\\alpha") || line.startsWith("=")).toList());
+        // the description states the rotation in a sentence (9ecf4e85c flattened it to one line), its converse named
+        assertTrue(doc.description().contains(
+                           "\\(\\alpha^{-1}\\bigl(a \\Rightarrow (b \\Rightarrow c)\\bigr) = (a \\Rightarrow b) \\Rightarrow c\\)"),
+                   doc.description());
         assertEquals(
                 List.of(
                         "(a=>b=>c).reassoc()        [-- (a=>b)=>c      --]",

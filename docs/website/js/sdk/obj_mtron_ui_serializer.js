@@ -55,6 +55,12 @@ const AUTO_FROM_INST_TID = '/m/inst/auto_from';
 const AUTO_AT_INST_TID = '/m/inst/auto_at';
 const END_INST_TID = '/m/inst/end';
 
+/* a type named by a base type or the root, as Java's Type.isBaseType: its name says no refinement of its own */
+function isBaseType(type) {
+    const id = type.vid || type.tid;
+    return baseName(id) != null || id.basePath().toString() === '#';
+}
+
 /* the languages a str's type may name, whose text the machine sets on lines of its own (NanorcUtil.supportedLanguages:
    the grammars under conf/nanorc) */
 const LANGUAGES = new Set(['asciidoc', 'css', 'csv', 'dockerfile', 'html', 'java', 'javascript', 'json', 'markdown',
@@ -531,8 +537,10 @@ class UiWriter {
             this.generateRel(v, depth, anchor);
             this.sb += ')';
         } else if (v.isObjs()) this.generateObjs(v, depth, anchor, true);
-        /* a type a rec holds is drawn by its name, as a rel's side is (ObjmtronUISerializer.renderRecValue) */
-        else if (v.isType()) this.renderInstArg(depth, anchor, v);
+        /* a type a rec holds is drawn by its name, as a rel's side is, but a base type refined without a name of its own
+           is drawn whole (ObjmtronUISerializer.renderRecValue) */
+        else if (v.isType() && !(isBaseType(v) && (v.hasPredicate() || v.hasConstructor() || v.declaredInsts().length > 0)))
+            this.renderInstArg(depth, anchor, v);
         else this.renderValue(depth, anchor, v);
     }
 

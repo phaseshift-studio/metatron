@@ -1286,7 +1286,8 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * A REC'S VALUE, drawn as the plain writer writes it. A rel in a rec is drawn in parens (Marko, 2026-12-19): inside
      * {@code [ ]} a bare arrow is a rec's, so a plain rel that is a rec's value, or a member of the bag that is one, is
      * drawn {@code (b=>c)}, the rel it is. A type is drawn by its name, as a rel's side is ({@link #generateRelSide}):
-     * a diff's rows are recs of one key, and their marks point at types the report has already drawn whole.
+     * a diff's rows are recs of one key, and their marks point at types the report has already drawn whole. A base type
+     * refined without a name of its own ({@code rec::T[?[p=>int::T]]}) has no name that says it, so it is drawn whole.
      */
     private void renderRecValue(final StringBuilder sb, final int depth, final int anchor, final Obj v) {
         if (bareRel(v)) {
@@ -1294,7 +1295,8 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             sb.append(")");
         } else if (v.isObjs() && !v.isNoObj())
             this.generateObjs(sb, v.as(), depth, anchor, true);
-        else if (v.isType())
+        else if (v.isType() && !(v.asType().isBaseType() &&
+                (v.asType().hasPredicate() || v.asType().hasConstructor() || !v.asType().insts().isEmpty())))
             this.renderInstArg(sb, depth, anchor, v);
         else
             this.renderValue(sb, depth, anchor, v);
