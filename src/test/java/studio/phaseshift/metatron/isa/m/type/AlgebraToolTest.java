@@ -211,6 +211,26 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, "from?rel{**}<=(signed_arrow)", "{-1}(a=>b)");
     }
 
+    /**
+     * A READ STARTS ITS OWN CHAIN (2026-12-18): a read that writes its range compiles as an argument as it does as a
+     * program, against nothing, so verify's signed slot reads (AlgebraTool's qualifyReads) reach the contracts that take
+     * their lhs whole, rel's equality and sum and rec's sum, with the value they read. Compiled against the lhs's open
+     * count, the argument was noobj, and x.eq(x) was false.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "from?rel{**}<=(signed_arrow).eq(from?rel{**}<=(signed_arrow))     % true",
+            "from?rel{**}<=(signed_arrow).{2}eq(from?rel{**}<=(signed_arrow))  % false",
+            "from?rel{**}<=(an_arrow).plus(from?rel{**}<=(an_arrow))           % {2}(a=>b)",
+            "from?rec{**}<=(a_rec).plus(from?rec{**}<=(a_rec))                 % [a=>{2}1]",
+    })
+    void aTypedReadIsAnArgumentAsItIsAProgram(final String code, final String expected) {
+        Machine.write(f("signed_arrow"), rel(uri("a"), uri("b")).p(-1));
+        Machine.write(f("an_arrow"), rel(uri("a"), uri("b")));
+        Machine.write(f("a_rec"), rec(uri("a"), jnt(1)));
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     @Test
     void relationAdditionHoldsTheMagmaLawOverBags() {
         final Type carrier = T(REL_TID.maybeSome());

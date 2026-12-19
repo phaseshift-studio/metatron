@@ -1137,7 +1137,12 @@ public interface Inst extends Call {
                     } else if (usrArg.isObjCall()) {
                         final Inst firstInst = usrArg.<Call>as().insts().getFirst();
                         if (!firstInst.hasDomAndRng() && (firstInst.tid().basePath().equals(FROM_INST_TID))) {
-                            resolvedArgs.add(usrArg.resolve(lhs));
+                            // A READ STARTS ITS OWN CHAIN (2026-12-18): its value never depends on the lhs, so it
+                            // compiles as a program does (Resolver.apply), against nothing. Compiled against an lhs of
+                            // open count (rel{**}), a read that writes its range met a from dom (#{?}) that refuses it,
+                            // and the fallback found no declaration under the written range, so verify's signed slot
+                            // reads (AlgebraTool.qualifyReads) reached rel's eq as noobj
+                            resolvedArgs.add(usrArg.resolve(noobj()));
                         } else {
                             final Obj r = usrArg.resolve(lhs);
                             if (typeCompatibleIgnoreCoefficient(r.rng(), apiArg)) resolvedArgs.add(r);
