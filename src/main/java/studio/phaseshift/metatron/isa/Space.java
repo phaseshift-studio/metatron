@@ -1108,8 +1108,12 @@ public interface Space extends Addressable, Rec, Closeable {
                         bound.put(new Fork(forks.get(end)), rel(uri(children ? at : concrete), detach(node.p(1))));
                     }
                     final Obj label = arm.labels.get(end);
-                    final Obj captured = branch && state.listedPrefix != null
-                            ? arrow.p(1).asRel().first(uri(listed)) : unit;
+                    // a listing captures its arrow, keyed at the address it lists below an earlier match, and under a label
+                    // that arrow is a rec of one key (nested rec::T throughout): +:B/ reads [B=>[mesa=>[temp=>18]]] and
+                    // +/name:N/ reads [N=>[a/name=>'Sandy']], where an unlabeled listing still answers the rel
+                    final Obj listedArrow = branch && state.listedPrefix != null ? arrow.p(1).asRel().first(uri(listed)) : unit;
+                    final Obj captured = branch && !arm.labels.isEmpty()
+                            ? single(listedArrow.asRel().firstDirect(), listedArrow.asRel().secondDirect()) : listedArrow;
                     if (label != null) {
                         final Obj prior = bound.putIfAbsent(label, captured);
                         if (prior != null && !prior.equals(captured)) continue;

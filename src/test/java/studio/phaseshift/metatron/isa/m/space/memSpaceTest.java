@@ -251,7 +251,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "*/t/br/{+,a}/c                        % {3}23",
             "*<{/,/t/br/absent:Z}>                  % noobj",
             "/t/forest -> [branch=>[name=>7],deep=>[twig=>[name=>8],bud=>[name=>9]]]; *</t/forest/#/name:N> % {branch=>[N=>name=>7],deep=>{twig=>[N=>name=>8],bud=>[N=>name=>9]}}",
-            "/t/members -> {[station=>[temp=>18]],[station=>[temp=>23]]}; *</t/members/{+:B/,+/temp:T}> % station=>[B=>(station=>[temp=>{18,23}]),T=>temp=>{18,23}]",
+            "/t/members -> {[station=>[temp=>18]],[station=>[temp=>23]]}; *</t/members/{+:B/,+/temp:T}> % station=>[B=>[station=>[temp=>{18,23}]],T=>temp=>{18,23}]",
             // the branches are separate addresses: rewriting or deleting one leaves the other
             "/t/br/a/c -> 7; */t/br/{a,b}/c        % {7,23}",
             "/t/br/a/c -> noobj; */t/br/{a,b}/c    % 23",

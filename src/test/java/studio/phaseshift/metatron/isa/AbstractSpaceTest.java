@@ -807,8 +807,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {
             "a/name:N                   % a=>[N=>name=>'Sandy']",
             "+/name:N                   % {a=>[N=>name=>'Sandy'],b=>[N=>name=>'Sandy']}",
-            "+/name:N/                  % {a=>[N=>(a/name=>'Sandy')],b=>[N=>(b/name=>'Sandy')]}",
-            "+:A/name:N/                % {a=>[A=>[N=>(a/name=>'Sandy')]],b=>[A=>[N=>(b/name=>'Sandy')]]}",
+            "+/name:N/                  % {a=>[N=>[a/name=>'Sandy']],b=>[N=>[b/name=>'Sandy']]}",
+            "+:A/name:N/                % {a=>[A=>[N=>[a/name=>'Sandy']]],b=>[A=>[N=>[b/name=>'Sandy']]]}",
             "a:A/name                   % namedread=>[A=>a=>name=>'Sandy']",
             "a:A/name:N                 % namedread=>[A=>a=>[N=>name=>'Sandy']]",
             "+:A/name                   % {a=>[A=>name=>'Sandy'],b=>[A=>name=>'Sandy']}",
@@ -818,7 +818,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "a:A/missing                % noobj",
             "a:A/+                      % namedread=>[A=>a=>{name=>'Sandy',age=>8}]",
             "a:A/age:A                  % noobj",
-            "{a/name:N,a/name:N}        % a=>[N=>{2}(name=>'Sandy')]"
+            "{a/name:N,a/name:N}        % a=>[N=>{2}[name=>'Sandy']]"
     })
     public void testNamedSegmentReads(final String path, final String expected) {
         final fURI root = this.testUri("namedread");
@@ -858,7 +858,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
         try {
             Machine.write(escaped, rec("name", str("Sandy")));
             final fURI query = root.extend("+:MATCH/name");
-            assertEquals(rel(uri(key), rec("MATCH", rel(uri("name"), str("Sandy")))), Machine.read(query));
+            assertEquals(rel(uri(key), rec("MATCH", rec("name", str("Sandy")))), Machine.read(query));
             checkCodeParseApply(LOG, "*<" + escaped + ">", "[name=>'Sandy']");
         } finally {
             Machine.write(escaped, noobj());
