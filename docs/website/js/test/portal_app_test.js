@@ -30,11 +30,22 @@ import {
     framed, readAsOn, readFreshOn, localRead, evalMtronOn, evalJsonOn, answerTextOn, readPrettyOn, namesOn, renamedOn,
     NAMES as NAMES_ASKED, NAMES_VERSION
 } from '../app/readers.js';
-import { asLayout, pageSpelling } from '../app/page.js';
-import { authorityOf, cleanFrame, cleanName, resolveEndpoint } from '../app/instances.js';
-import { spanOf, wordOf } from '../app/layout.js';
-import { humanBytes } from '../app/stats.js';
+import { asLayout, pageSpelling, serializeCard } from '../app/page.js';
+import { authorityOf, cleanFrame, cleanName, frameStore, fsspaceOf, instanceIsLocal, resolveEndpoint } from '../app/instances.js';
+import { applySpan, isGroupCard, nearestObjCard, spanOf, wordOf } from '../app/layout.js';
+import { humanBytes, statBytes, statVal } from '../app/stats.js';
 import { localBase } from '../app/config.js';
+import { actionHref, cleanActionParams } from '../app/actions.js';
+import { hash as pageHash, readPage } from '../app/browser-pages.js';
+import { shortVid } from '../app/console.js';
+import { setDot } from '../app/dom.js';
+import {
+    FIELD_HISTORY_MAX, fieldHistory, fieldHistoryKey, isTextField, rememberFieldHistory
+} from '../app/field-history.js';
+import { CONTROLS, paint, retint } from '../app/highlight.js';
+import { MODAL_TRAIL_MAX, trailKey, trailSnapshot } from '../app/modal.js';
+import { parseCardSpec } from '../app/sidepanel.js';
+import { hasMath, typesetMath } from '../ui/mathjax.js';
 import { sharedRows } from './shared_rows.js';
 
 /* a machine on the other end of a socket: it opens at once, records what it is sent and answers what `answer` says,
@@ -326,10 +337,26 @@ test('portal layout — a span is clamped to the grid\'s four columns, and a row
 });
 
 test('portal stats — bytes are written in the unit they reach', () => {
+    assert.equal(humanBytes(0), '0B');
     assert.equal(humanBytes(512), '512B');
+    assert.equal(humanBytes(1023), '1023B');
+    assert.equal(humanBytes(1024), '1.0kB');
     assert.equal(humanBytes(2048), '2.0kB');
     assert.equal(humanBytes(3 * 1073741824), '3.0gB');
+    assert.equal(humanBytes(1024 ** 4), '1.0tB');
     assert.equal(humanBytes(NaN), '—');
+    assert.equal(humanBytes(Infinity), '—');
+});
+
+test('portal stats — a stat value keeps its unit, and bytes are read from the unit it carries', () => {
+    assert.equal(statVal({js: 7, tid: {}}), 7);
+    assert.equal(statVal(7), 7);
+    assert.equal(statVal(null), null);
+    assert.equal(statBytes({js: 2, tid: {name: () => 'gB'}}), 2 * 1073741824);
+    assert.equal(statBytes({js: 2, tid: {name: () => 'bB'}}), 2);
+    assert.equal(statBytes({js: 2, tid: {name: () => 'unknown'}}), 2);
+    assert.ok(Number.isNaN(statBytes({js: 2})), 'a value with no unit has no byte count');
+    assert.ok(Number.isNaN(statBytes(null)));
 });
 
 test('portal config — the page\'s own machine is the ws listener on this host when no meta tag names one', () => {
@@ -342,4 +369,289 @@ test('portal wire — each shape the portal reads is spelled one way, as the mac
     const rows = sharedRows('portal/wire.csv');
     assert.ok(rows.length >= 4, 'the rows are there: ' + rows.length);
     for (const [spelling, what] of rows) assert.equal(write(parse(spelling)), spelling, what);
+});
+
+/* ── the app modules that do not touch the DOM ─────────────────────────── */
+
+function withStorage(store, body) {
+    const previous = globalThis.localStorage;
+    globalThis.localStorage = store;
+    try {
+        return body();
+    } finally {
+        if (previous === undefined) delete globalThis.localStorage;
+        else globalThis.localStorage = previous;
+    }
+}
+
+function memoryStore() {
+    const values = new Map();
+    return {
+        getItem: (key) => (values.has(key) ? values.get(key) : null),
+        setItem: (key, value) => { values.set(key, String(value)); },
+        removeItem: (key) => { values.delete(key); }
+    };
+}
+
+test('portal field history — a field names its own key or falls back to its panel and place', () => {
+    assert.equal(isTextField({tagName: 'TEXTAREA'}), true);
+    assert.equal(isTextField({tagName: 'INPUT', type: 'text'}), true);
+    assert.equal(isTextField({tagName: 'INPUT', type: 'search'}), true);
+    assert.equal(isTextField({tagName: 'INPUT', type: 'checkbox'}), false);
+    assert.equal(isTextField({tagName: 'SELECT'}), false);
+    assert.equal(isTextField(null), false);
+    assert.equal(fieldHistoryKey({dataset: {history: 'off'}}), null);
+    assert.equal(fieldHistoryKey({dataset: {history: 'mine'}}), 'mine');
+    const inPanel = {tagName: 'INPUT', type: 'text', dataset: {}};
+    const panel = {dataset: {tid: '/m/x'}, id: 'form1', className: 'card', querySelectorAll: () => [inPanel]};
+    inPanel.closest = () => panel;
+    assert.equal(fieldHistoryKey(inPanel), '/m/x#0');
+    const inForm = {tagName: 'INPUT', type: 'text', dataset: {}};
+    const form = {dataset: {}, id: 'form1', className: 'card', querySelectorAll: () => [inForm]};
+    inForm.closest = () => form;
+    assert.equal(fieldHistoryKey(inForm), 'form1#0');
+    const inClass = {tagName: 'INPUT', type: 'text', dataset: {}};
+    const card = {dataset: {}, id: '', className: '  panel card ', querySelectorAll: () => [inClass]};
+    inClass.closest = () => card;
+    assert.equal(fieldHistoryKey(inClass), 'panel card#0');
+});
+
+test('portal field history — entries persist per key, skip a repeat, and keep the newest fifty', () => {
+    withStorage(memoryStore(), () => {
+        assert.deepEqual(fieldHistory('nothing'), []);
+        rememberFieldHistory('mine', '  1.plus(2)  ');
+        rememberFieldHistory('mine', '1.plus(2)');
+        rememberFieldHistory('mine', '   ');
+        assert.deepEqual(fieldHistory('mine'), ['1.plus(2)']);
+        for (let i = 0; i < FIELD_HISTORY_MAX + 5; i += 1) rememberFieldHistory('other', 'v' + i);
+        const entries = fieldHistory('other');
+        assert.equal(entries.length, FIELD_HISTORY_MAX);
+        assert.equal(entries[0], 'v5');
+        assert.equal(entries[entries.length - 1], 'v' + (FIELD_HISTORY_MAX + 4));
+    });
+    withStorage({getItem: () => '{not json', setItem: () => {}}, () => {
+        assert.deepEqual(fieldHistory('broken'), [], 'a broken record is no history');
+    });
+    withStorage({getItem: () => null, setItem: () => { throw new Error('full'); }}, () => {
+        assert.doesNotThrow(() => rememberFieldHistory('mine', 'a value'), 'a full store is not a crash');
+    });
+});
+
+test('portal browser pages — a page source hashes to a stable 32-bit fingerprint', () => {
+    assert.equal(pageHash(''), '811c9dc5');
+    assert.equal(pageHash('a'), 'e40c292c');
+    assert.equal(pageHash('abc'), '1a47e90b');
+    assert.equal(pageHash(null), pageHash(''));
+    assert.equal(pageHash(42), pageHash('42'));
+});
+
+test('portal browser pages — a browser without IndexedDB refuses the store', async () => {
+    if (globalThis.indexedDB !== undefined) return;   // a store of the environment's own
+    await assert.rejects(readPage('key'), /no indexeddb/);
+});
+
+test('portal actions — an action link states one expression and its surface, dropping the old one', () => {
+    const saved = globalThis.location;
+    globalThis.location = {href: 'https://portal.example/portal?ws=ws://ginger:8555/mtron&mtron=old&at=popup#view'};
+    try {
+        const popup = actionHref('1.plus(2)', 'popup');
+        assert.ok(popup.startsWith('/portal?'), popup);
+        assert.ok(popup.endsWith('#view'), popup);
+        const popupParams = new URLSearchParams(popup.split('#')[0].split('?')[1]);
+        assert.equal(popupParams.get('mtron'), '1.plus(2)');
+        assert.equal(popupParams.get('at'), 'popup');
+        assert.equal(popupParams.get('ws'), 'ws://ginger:8555/mtron', 'the machine the page shows is kept');
+        const consoleHref = actionHref('1.plus(2)', 'web/console');
+        const consoleParams = new URLSearchParams(consoleHref.split('#')[0].split('?')[1]);
+        assert.equal(consoleParams.get('mtron'), '1.plus(2)');
+        assert.equal(consoleParams.has('at'), false, 'the default surface needs no at=');
+        const defaulted = actionHref('1', undefined);
+        const defaultedParams = new URLSearchParams(defaulted.split('#')[0].split('?')[1]);
+        assert.equal(defaultedParams.has('at'), false);
+    } finally {
+        if (saved === undefined) delete globalThis.location;
+        else globalThis.location = saved;
+    }
+});
+
+test('portal actions — committing or dismissing an action strips its parameters from the page url', () => {
+    const savedLocation = globalThis.location;
+    const savedHistory = globalThis.history;
+    let replaced = null;
+    globalThis.location = {href: 'https://portal.example/portal?ws=ws://ginger:8555/mtron&mtron=1.plus(2)&at=popup#view'};
+    globalThis.history = {replaceState: (state, title, url) => { replaced = url; }};
+    try {
+        cleanActionParams();
+    } finally {
+        if (savedLocation === undefined) delete globalThis.location;
+        else globalThis.location = savedLocation;
+        if (savedHistory === undefined) delete globalThis.history;
+        else globalThis.history = savedHistory;
+    }
+    assert.ok(replaced);
+    const params = new URLSearchParams(replaced.split('#')[0].split('?')[1]);
+    assert.equal(params.has('mtron'), false);
+    assert.equal(params.has('at'), false);
+    assert.equal(params.get('ws'), 'ws://ginger:8555/mtron');
+    assert.ok(replaced.endsWith('#view'), replaced);
+});
+
+test('portal modal — the trail stores its tail and a cursor relative to that tail', () => {
+    assert.equal(trailKey(null), null);
+    assert.equal(trailKey(''), null);
+    assert.equal(trailKey('/usr/dr'), '/usr/dr');
+    const entries = Array.from({length: MODAL_TRAIL_MAX + 4}, (_, i) => ({
+        tid: '/t' + i, vid: '/v' + i, raw: 'raw ' + i, expr: 'expr ' + i, view: 'json'
+    }));
+    const last = trailSnapshot(entries, entries.length - 1);
+    assert.equal(last.trail.length, MODAL_TRAIL_MAX);
+    assert.equal(last.trail[0].tid, '/t4');
+    assert.equal(last.at, MODAL_TRAIL_MAX - 1);
+    assert.equal(last.trail[last.at].tid, '/t' + (entries.length - 1));
+    const older = trailSnapshot(entries, 20);
+    assert.equal(older.at, 16, 'the cursor follows the tail the trail was cut to');
+    assert.equal(older.trail[older.at].tid, '/t20');
+    assert.equal('raw' in older.trail[0], false, 'the stored entry carries no payload');
+    const short = trailSnapshot([{tid: 'one'}], 0);
+    assert.equal(short.at, 0);
+    assert.deepEqual(short.trail, [{tid: 'one', vid: null, shortTid: null, expr: null, view: null}]);
+    const empty = trailSnapshot([], -1);
+    assert.equal(empty.at, -1);
+    assert.deepEqual(empty.trail, []);
+});
+
+test('portal highlight — ANSI control sequences are stripped before paint, and a repaint keeps the text', () => {
+    const el = {textContent: '', innerHTML: '', _text: undefined, _kind: undefined};
+    paint(el, '\u001b[31mred\u001b[0m and plain', 'res');
+    assert.equal(el._text, 'red and plain');
+    assert.equal(el.textContent, 'red and plain');
+    assert.equal(el._kind, 'res');
+    assert.equal(el.innerHTML, '', 'without a loaded grammar the element is plain text');
+    el._text = 'new text';
+    retint(el);
+    assert.equal(el.textContent, 'new text');
+    assert.equal('\u001b[1;32mok\u001b[0m'.replace(CONTROLS, ''), 'ok');
+});
+
+test('portal layout — a span is applied to the element style and removed when the row is unset', () => {
+    const el = {
+        dataset: {},
+        style: {
+            values: {},
+            setProperty(key, value) { this.values[key] = value; },
+            removeProperty(key) { delete this.values[key]; }
+        },
+        gridColumn: '',
+        gridRow: '',
+        alignSelf: ''
+    };
+    applySpan(el, 2, 3);
+    assert.equal(el.dataset.col, '2');
+    assert.equal(el.dataset.row, '3');
+    assert.equal(el.style.values['--rows'], '3');
+    assert.equal(el.style.gridColumn, 'span 2');
+    assert.equal(el.style.gridRow, 'span 3');
+    assert.equal(el.style.alignSelf, 'stretch');
+    applySpan(el, 9, null);
+    assert.equal(el.dataset.col, '4', 'the grid has four columns');
+    assert.equal('row' in el.dataset, false);
+    assert.equal('--rows' in el.style.values, false);
+    assert.equal(el.style.gridColumn, 'span 4');
+    assert.equal(el.style.gridRow, '');
+    assert.equal(el.style.alignSelf, '');
+});
+
+test('portal layout — the nearest card is the drop target, and a group is a card too', () => {
+    const card = (tid, left, top, width, height, group) => ({
+        dataset: tid ? {tid: tid} : {},
+        classList: {contains: (name) => !!group && name === 'multi-card'},
+        getBoundingClientRect: () => ({left, top, width, height, right: left + width, bottom: top + height})
+    });
+    const root = card('/root', 0, 0, 100, 100);
+    const a = card('/a', 200, 0, 100, 100);
+    const b = card('/b', 0, 200, 100, 100);
+    const group = card(null, 400, 0, 100, 100, true);
+    const ignored = card(null, 600, 0, 100, 100, false);
+    const grid = {children: [root, a, b, group, ignored]};
+    assert.equal(isGroupCard(group), true);
+    assert.equal(isGroupCard(a), false);
+    assert.equal(isGroupCard(null), false);
+    let hit = nearestObjCard(grid, root, 210, 10);
+    assert.equal(hit.objCard, a);
+    assert.equal(hit.before, true, 'left of the card centre inserts before it');
+    hit = nearestObjCard(grid, root, 300, 50);
+    assert.equal(hit.objCard, a);
+    assert.equal(hit.before, false, 'right of the card centre inserts after it');
+    hit = nearestObjCard(grid, root, 450, 250);
+    assert.equal(hit.objCard, group, 'a group with no tid of its own is still a target');
+    assert.equal(hit.before, false);
+    assert.equal(nearestObjCard({children: [root, ignored]}, root, 650, 50), null,
+        'a child with neither a tid nor a group class is no target');
+});
+
+test('portal sidepanel — a card entry is a type, a type and address, or a subscription address', () => {
+    assert.equal(parseCardSpec(''), null);
+    assert.equal(parseCardSpec(null), null);
+    assert.deepEqual(parseCardSpec('  /m/x  '), {tid: '/m/x', vid: null, view: 'panel'});
+    assert.deepEqual(parseCardSpec('/m/x@/a/b'), {tid: '/m/x', vid: '/a/b', view: 'panel'});
+    assert.deepEqual(parseCardSpec('/m/x@'), {tid: '/m/x', vid: null, view: 'panel'});
+    assert.deepEqual(parseCardSpec('/a/b?subq'), {tid: '/m/rec', vid: '/a/b?subq', view: 'mtron'});
+});
+
+test('portal console — a vid is shortened from the front when it is too long for a chip', () => {
+    assert.equal(shortVid(''), '(no vid)');
+    assert.equal(shortVid('/short'), '/short');
+    const long = '/' + 'a'.repeat(40);
+    const short = shortVid(long);
+    assert.equal(short.length, 28);
+    assert.equal(short, '…' + long.slice(-27));
+});
+
+test('portal instances — a local machine and a named one keep their own places and file systems', () => {
+    assert.equal(instanceIsLocal({wsBase: localBase}), true);
+    assert.equal(instanceIsLocal({wsBase: 'ws://ginger.local:8555/mtron'}), false);
+    assert.equal(instanceIsLocal(null), false);
+    assert.equal(frameStore({name: 'local', wsBase: localBase}), 'metatron.frame');
+    assert.equal(frameStore({name: 'ginger.local:8555', wsBase: 'ws://ginger.local:8555/mtron'}),
+        'metatron.frame:ginger.local:8555');
+    const space = parse('fsspace::[pattern=>mfs:#,route=>[mfs:=><.>]]@~::mem/space/mfs');
+    assert.deepEqual(fsspaceOf(space), {scheme: 'mfs', root: '.', vid: '~::mem/space/mfs', name: 'mfs'});
+    assert.equal(fsspaceOf(parse('noobj')), null);
+    assert.equal(fsspaceOf(parse('nat::3')), null);
+});
+
+test('portal page — a card writes its type, address, label, view and span, and a group its members', () => {
+    assert.equal(serializeCard({tid: '/m/x', vid: '/a', label: 'a', view: 'panel', col: 1, row: null}),
+        "obj_card::[tid=></m/x>,vid=></a>,label=>'a']");
+    const wide = serializeCard({tid: '/m/x', vid: null, view: 'json', col: 3, row: 2});
+    assert.equal(wide, 'obj_card::[tid=></m/x>,view=>json,span=>[col=>3,row=>2]]');
+    const group = serializeCard({id: 'g1', label: 'g', col: 4, row: 1, card: [{tid: '/m/y', col: 1, row: null}]});
+    assert.equal(group, "obj_card::[id=>g1,label=>'g',span=>[col=>4,row=>1],card=>[obj_card::[tid=></m/y>]]]");
+    assert.equal(parse(serializeCard({tid: '/m/z', vid: '/b', col: 1, row: null})).at('vid').toString(), '/b');
+});
+
+test('portal dom — a dot wears one state at a time', () => {
+    const classes = new Set(['down']);
+    const el = {
+        classList: {
+            add: (name) => classes.add(name),
+            remove: (...names) => names.forEach((name) => classes.delete(name))
+        }
+    };
+    setDot(el, 'up');
+    assert.deepEqual([...classes], ['up']);
+    setDot(el, '');
+    assert.deepEqual([...classes], []);
+    assert.doesNotThrow(() => setDot(null, 'up'));
+});
+
+test('mathjax — only a text carrying math delimiters asks for the engine', async () => {
+    assert.equal(hasMath('plain'), false);
+    assert.equal(hasMath('x \\(a+b\\)'), true);
+    assert.equal(hasMath('x \\[a+b\\]'), true);
+    assert.equal(hasMath(null), false);
+    await typesetMath(null, 'x \\(a\\)');
+    await typesetMath({}, 'plain');
+    if (typeof globalThis.window === 'undefined')
+        await typesetMath({}, 'x \\(a\\)');   // no page: nothing to load, and no crash
 });

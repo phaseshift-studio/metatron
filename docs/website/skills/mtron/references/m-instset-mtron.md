@@ -82,14 +82,17 @@ machine frame, then import it into the current machine to use its vocabulary.
 mtron> fsspace::[pattern=>mtrxdoc:#,q=>[mimeq::[=>]],route=>[mtrxdoc:=><lib/phaseshift/mtrx>]]@~::mem/space/mtrxdoc
 mtron> mtest::[module=><mtrxdoc:mtrx.instset.mtron>].run()>>format
 ==>"""/phaseshift/mtrx
-     PASS  matrix_product
+     FAIL  matrix_product
+           source    <mtrxdoc:test/mtrx.test.mtron>
+           expected  mtrx::[<0>=>[<0>=>80],<1>=>[<0>=>304]]
+           actual    fail::['inst apply failure: [<0>=>[<0>=>{2}80],<1>=>[<0>=>{2}304]] is not a rec::T[/m/inst/branch(/m/inst/is(/m/inst/eq([=>])),/m/inst/isa([uri::T=>rec::T[?[uri::T=>int::T]]]))]@mtrx [structural] (at /m/inst/as@5)']
      PASS  empty_identity
      PASS  identity
      PASS  hadamard
      PASS  hadamard_left
      PASS  hadamard_right
      PASS  hadamard_identity
-   7 passed, 0 failed
+   6 passed, 1 failed
    mtron wire round trip: OK"""
 mtron> import(<mtrxdoc:mtrx.instset.mtron>,psmtrx).count()
 ==>1
@@ -171,7 +174,7 @@ have actually cost someone an afternoon.
 | `route`            | a space's own path→target table, applied when **it** serves a read or write                       |
 | `mount` / `import` | making a space or an instruction set available (`InstSet.mount`, `@vid` writes)                   |
 | `frame`            | a child machine: `push`/`pop` are the call stack, `move` chooses a machine without closing one    |
-| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*<::mem/redirect>`, rewritable deliberately |
+| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*<::mem/redirect>`, rewritable deliberately; its version counter at `*<::mem/redirect_version>` |
 | `prefix` (isa)     | a vocabulary's short scheme, bound by the import that mounted it                                  |
 | `rewrite`          | a **compiler** rule over code. Not a name, not an address — it transforms programs                |
 
@@ -941,7 +944,8 @@ mtron> [1,2,[a=>3],4]>><2/a>              [-- 3                  (by index, then
 ```
 ### recs
 
-Bare `>>` and `>>#` enumerate the values, as `rng()` does. Bare `<<` and `<<#` enumerate the keys, as `dom()` does.
+Bare `>>` and `>>#` enumerate the values, as `rng()` does. Bare `<<` and `<<#` enumerate the keys, as `dom()` does,
+each as many as the values it heads, so a key carries its row's mass.
 A selector can be one object or a stream. Each selected value contributes its matching keys, so a key that matches
 two selected values contributes twice. A uri selects by value, never by address: `<</m/inst` answers the keys whose
 value is that path, `<</m/inst/+` the keys of the values one segment below it, and a relative path walks back
@@ -963,8 +967,8 @@ mtron> [a=>{1,2},b=>2]<<2                [-- {a,b} --]
 mtron> [a=>{1,2},b=>2]<<{1,2}            [-- {{2}a,b} --]
 ==>{2}a
 ==>b
-mtron> [a=>{1,2},b=>2]<<#                [-- {a,b} --]
-==>a
+mtron> [a=>{1,2},b=>2]<<#                [-- {{2}a,b} --]
+==>{2}a
 ==>b
 mtron> [inst=></m/inst>,plus=></m/inst/plus>]<</m/inst    [-- inst --]
 ==>inst
@@ -1148,8 +1152,9 @@ vertex is the uri product of the current vertices, with the lhs coordinate first
 one coordinate. Two edges give the two walks around their square in the box product. The points on
 the two walks multiply. The identity is `id()=>id()`, and the zero absorbs on either side.
 
-Shuffle distributes over sums written as streams and over stream ends. Use a stream to add two
-shuffle results: rel `plus` currently adds its argument once per lhs member.
+Shuffle distributes over sums written as streams and over stream ends. Rel `plus` takes its lhs
+stream whole and adds its argument once, so two shuffle results add with `plus` or as one stream.
+A stream the compiler cannot type, such as a read `*x`, is added one rel at a time, the argument to each.
 
 ```mtron
 mtron> (p=>q).shuffle((x=>y))                [-- the two paths around the square --]

@@ -6,6 +6,19 @@ import { INSTANCES, activateEndpoint } from './instances.js';
 import { inspectReference } from './modal.js';
 import { active } from './state.js';
 
+/* one inline card entry: "tid", "tid@vid", or an address with ?subq (a subscription card).
+   answers the mountCard record, or null when there is no type to mount */
+export function parseCardSpec(raw) {
+    const text = String(raw == null ? "" : raw).trim();
+    if (!text) return null;
+    const at = text.indexOf("@");
+    const subscription = at < 0 && text.endsWith("?subq");
+    const tid = subscription ? "/m/rec" : (at > 0 ? text.slice(0, at) : text).trim();
+    const vid = subscription ? text : (at > 0 ? text.slice(at + 1).trim() || null : null);
+    if (!tid) return null;
+    return {tid: tid, vid: vid, view: subscription ? "mtron" : "panel"};
+}
+
 /* ── the layout sidepanel: the cluster's pages as one project tree ────────
    a row per open machine (an accordion), its cards beneath it and a group's cards
    under the group. a card name opens that card's modal on its OWN machine; [+]
@@ -142,18 +155,13 @@ export function wireLayoutPanel() {
         input.focus();
         form.addEventListener("submit", (ev) => {
             ev.preventDefault();
-            const raw = input.value.trim();
-            if (!raw) return;
-            const at = raw.indexOf("@");
-            const subscription = at < 0 && raw.endsWith("?subq");
-            const tid = subscription ? "/m/rec" : (at > 0 ? raw.slice(0, at) : raw).trim();
-            const vid = subscription ? raw : (at > 0 ? raw.slice(at + 1).trim() || null : null);
-            if (!tid) return;
+            const spec = parseCardSpec(input.value);
+            if (!spec) return;
             /* a card without a vid only mounts when the page already knows its tid (a
                static card); otherwise there is no address for the machine to read */
-            const el = instance.page.mountCard({tid: tid, vid: vid, label: null, view: subscription ? "mtron" : "panel", col: 1, row: null}, afterEl);
+            const el = instance.page.mountCard({...spec, label: null, col: 1, row: null}, afterEl);
             if (!el) {
-                note.textContent = vid ? "cannot mount " + tid : "needs a vid";
+                note.textContent = spec.vid ? "cannot mount " + spec.tid : "needs a vid";
                 return;
             }
             render();
@@ -164,16 +172,16 @@ export function wireLayoutPanel() {
         const row = document.createElement("div");
         row.className = "side-card";
         row.dataset.depth = String(depth || 0);
-        const line = document.createElement("div");
-        line.className = "side-card-line";
-        line.appendChild(action(nameOf(card), "side-card-name",
+        const lineEl = document.createElement("div");
+        lineEl.className = "side-card-line";
+        lineEl.appendChild(action(nameOf(card), "side-card-name",
             [card.tid, card.vid].filter(Boolean).join("  ") || nameOf(card), () => openCard(instance, card)));
-        line.appendChild(action("+", "side-mini", "add a card after this one", () => addForm(instance, el, row)));
-        line.appendChild(action("\u2212", "side-mini", "remove this card", () => {
+        lineEl.appendChild(action("+", "side-mini", "add a card after this one", () => addForm(instance, el, row)));
+        lineEl.appendChild(action("\u2212", "side-mini", "remove this card", () => {
             instance.page.removeCard(el);
             render();
         }));
-        row.appendChild(line);
+        row.appendChild(lineEl);
         if (Array.isArray(card.card) && card.card.length) {
             const kids = document.createElement("div");
             kids.className = "side-group";
@@ -268,6 +276,20 @@ export function wireLayoutPanel() {
     const copy = $("#cluster-copy");
     const error = $("#cluster-error");
     let mode = "export";
+    /* the browser's store may be full or disabled: the dialog still opens and applies */
+    const readCluster = () => {
+        try {
+            return localStorage.getItem(STORE) || "";
+        } catch (ignored) {
+            return "";
+        }
+    };
+    const writeCluster = (text) => {
+        try {
+            localStorage.setItem(STORE, text);
+        } catch (ignored) {
+        }
+    };
 
     function openCluster(next) {
         mode = next;
@@ -280,8 +302,8 @@ export function wireLayoutPanel() {
         if (copy) copy.hidden = next !== "export";
         if (error) error.hidden = true;
         if (area) {
-            const saved = localStorage.getItem(STORE);
-            area.value = next === "export" ? JSON.stringify(clusterDoc(), null, 2) : (saved || "");
+            const saved = readCluster();
+            area.value = next === "export" ? JSON.stringify(clusterDoc(), null, 2) : saved;
         }
         if (dialog && !dialog.open) dialog.showModal();
     }
@@ -327,7 +349,7 @@ export function wireLayoutPanel() {
         ev.preventDefault();
         if (!area) return;
         if (mode === "export") {
-            localStorage.setItem(STORE, area.value);
+            writeCluster(area.value);
             if (dialog) dialog.close();
             return;
         }
@@ -341,7 +363,7 @@ export function wireLayoutPanel() {
                 instance.page.applyCards(machines[name].cards || []);
                 applied += 1;
             });
-            localStorage.setItem(STORE, area.value);
+            writeCluster(area.value);
             if (error) error.hidden = true;
             if (dialog) dialog.close();
             render();

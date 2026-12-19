@@ -129,8 +129,8 @@ export function activateModalTab(tab) {
 export function beginModalCard(newTab) {
     saveModalView();
     saveModalChrome();
-    const active = activeModalTab();
-    if (newTab && active && active.card.env) {
+    const current = activeModalTab();
+    if (newTab && current && current.card.env) {
         const tab = newModalTab();
         setActiveModalTab(tab);
     }
@@ -208,8 +208,8 @@ export function refreshModalTabs() {
    back with its panel and tab set intact */
 export function openObjModal() {
     if (!modalHost || !modalHost.dialog) return;
-    const active = activeModalTab();
-    if (!active || !active.card.env) {
+    const current = activeModalTab();
+    if (!current || !current.card.env) {
         const filled = modalTabs.find((candidate) => candidate.card && candidate.card.env);
         if (filled) {
             setActiveModalTab(filled);
@@ -249,18 +249,28 @@ export function loadTrail() {
     }
 }
 
+/* the stored trail is its tail (MODAL_TRAIL_MAX entries) and the cursor is stored against
+   that tail, so a trail longer than the limit restores on the entry the card was on */
+export function trailSnapshot(trail, at) {
+    const entries = Array.isArray(trail) ? trail : [];
+    const start = Math.max(0, entries.length - MODAL_TRAIL_MAX);
+    const cursorAt = Number.isInteger(at) ? at : entries.length - 1;
+    const cursor = entries.length ? Math.min(entries.length - start - 1, Math.max(0, cursorAt - start)) : -1;
+    return {
+        at: cursor,
+        trail: entries.slice(start).map((entry) => ({
+            tid: entry.tid || null,
+            vid: entry.vid || null,
+            shortTid: entry.shortTid || null,
+            expr: entry.expr || null,
+            view: entry.view || null
+        }))
+    };
+}
+
 export function saveTrail() {
     try {
-        localStorage.setItem(MODAL_TRAIL_KEY, JSON.stringify({
-            at: modalAt,
-            trail: modalTrail.slice(-MODAL_TRAIL_MAX).map((entry) => ({
-                tid: entry.tid || null,
-                vid: entry.vid || null,
-                shortTid: entry.shortTid || null,
-                expr: entry.expr || null,
-                view: entry.view || null
-            }))
-        }));
+        localStorage.setItem(MODAL_TRAIL_KEY, JSON.stringify(trailSnapshot(modalTrail, modalAt)));
     } catch (ignored) {
     }
 }
@@ -394,10 +404,10 @@ function sameModalEnv(a, b) {
 
 export function inspectReference(env, options) {
     const wantNew = options && options.newTab !== undefined ? !!options.newTab : clickOpensNewTab();
-    const active = activeModalTab();
+    const current = activeModalTab();
     /* clicking the card already on screen again just brings it back (a click-off must not
        throw away the panel it left behind) */
-    if (!wantNew && active && active.card.env && sameModalEnv(active.card.env, env)) {
+    if (!wantNew && current && current.card.env && sameModalEnv(current.card.env, env)) {
         saveModalView();
         rememberModal(env);
         const view = (options && options.view) || env.view;

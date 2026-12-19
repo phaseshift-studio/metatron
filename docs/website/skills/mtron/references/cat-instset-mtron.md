@@ -214,12 +214,14 @@ one-to-many (`flatmapper`) and `join` is the many-to-many merge (`gather`). On t
 through `mapper` / `filter` / `flatmapper` — the `floatable` run — and is anchored by `reducer` / `gather` — the
 `blocked` cut (see *the process laws*).
 
-`typer` is the one form that is **declared, not derived**: `as?dom=A&rng=B` is shaped like any mapper, but the
+`typer` is **declared for a whole operation, not derived**: `as?dom=A&rng=B` is shaped like any mapper, but the
 operation's subject is the object's type/identity rather than its value, so it is opaque to a wrapper's
 `{self} ∪ components` fan-out and lies outside the `F` projection — a coefficient neither floats through it nor is
 anchored by it. The membership is declared where the operations are registered (`InstBuilder.declareForm` beside
 `as`, `type()`, `vid()` and `tid()`), staged with an instruction's other declaration facets, and drained to
-`?lawq` beside them.
+`?lawq` beside them. A contract may state its own form, too: one operation can take another form on another carrier,
+so `plus` is a `mapper` on an int or a rec and a `gather` on a rel, whose sum is its bag of rels, so it sums its stream
+whole and, like any `gather`, anchors the run rather than floating in it.
 
 ### the dual incidence
 
@@ -313,16 +315,11 @@ mtron> |plus?int<=int(int::T).as(morphism::T)>>law
 | `idempotent`              | $f(f(x)) = f(x)$                                                                                                                                                                                                                                                                                                                                                                         |
 | `injective`               | with fixed arguments, equal outputs imply equal inputs: polynomial_theory's `factor` undoes its `expand`                                                                                                                                                                                                                                                                                 |
 | `orthogonal`              | the summands are orthogonal — $\pi_j(\iota_k(x)) = \delta_{jk}\,x$: a monomial is its own one summand, and the summands of a sum are its parts' summands                                                                                                                                                                                                                                 |
-| `nilpotent`               | some power is zero — $f^n = 0$                                                                                                                                                                                                                                                                                                                                                           |
 | `floatable`               | the coefficient commutes through the stream ring's parallel/serial structure                                                                                                                                                                                                                                                                                                             |
 | `blocked`                 | cannot float past a barrier — a reduce anchors the coefficient                                                                                                                                                                                                                                                                                                                           |
 | `pure`                    | no effect: the result depends on the lhs and args alone (never inferred)                                                                                                                                                                                                                                                                                                                 |
 | `nomadic`                 | changes the current machine (`move`, `push`, `pop`, `cut`): the rest of the chain is compiled where it lands, never here                                                                                                                                                                                                                                                                 |
 | `partial`                 | pass-through-or-drop $\{0,1\}$ — the optional (maybe) lift of a value                                                                                                                                                                                                                                                                                                                    |
-| `kleene`                  | the reflexive-transitive iterate $a^{*}$ — a Kleene closure                                                                                                                                                                                                                                                                                                                              |
-| `prime`                   | atomic — no nontrivial factorization                                                                                                                                                                                                                                                                                                                                                     |
-| `zero_divisor`            | a nonzero $a$ with $a \cdot b = 0$ for some nonzero $b$                                                                                                                                                                                                                                                                                                                                  |
-| `cyclic`                  | generated by one element — every value is a power of a single generator                                                                                                                                                                                                                                                                                                                  |
 | `poset`                   | the carrier is partially ordered — these insts are its comparisons                                                                                                                                                                                                                                                                                                                       |
 
 ## the declared rewrites — laws as rules
@@ -367,8 +364,8 @@ distribution plan may anchor (its spans). `pure` constrains every rule that move
 declared-pure instruction is swallowed by `law_absorbing`, replicated into `law_shard`'s floatable run, or dealt by `law_bsp`, and an
 instruction that does not declare it is effectful (`to`, `print`, `side` stay where they are). The remaining labels
 are classification predicates, recorded for the
-rewriter's guards and for reasoning, with no rewrite of their own: `commutative`, `unit`, `magmadic`, `nilpotent`,
-`kleene`, `partial`, `prime`, `cyclic`, `zero_divisor`, `left_distributive`, `right_distributive`, `anti_distributive`,
+rewriter's guards and for reasoning, with no rewrite of their own: `commutative`, `unit`, `magmadic`, `partial`,
+`left_distributive`, `right_distributive`, `anti_distributive`,
 `modular`, `action`, `injective`, `orthogonal`.
 `commutative` is the cleanest case: a canonical form for a commutative operand would be a no-op where it is legal — a
 stream (`{3,1,2}` already equals `{1,2,3}`) — while for an `lst` it would be unsound, its order being
@@ -760,7 +757,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:46727/mtron
+==>ws://localhost:42609/mtron
 mtron> *::net
 ==>network::[pattern=>::net/#,
              analyzer=>analyzer::[
@@ -810,18 +807,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:46727?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:42609?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:46727=>1]]]]
+           where=>[[span=>at]=>[//localhost:42609=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:46727?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:42609?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:46727=>1]]]]
+           where=>[[span=>at]=>[//localhost:42609=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -858,7 +855,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:46727],
+           authority=>[ws://localhost:42609],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

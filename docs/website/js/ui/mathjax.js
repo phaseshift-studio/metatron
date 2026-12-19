@@ -18,6 +18,8 @@ export function hasMath(text) {
 }
 
 function load() {
+    /* the sdk runs in node too: no page, no engine */
+    if (typeof window === "undefined") return Promise.resolve(null);
     if (window.MathJax && window.MathJax.typesetPromise) return Promise.resolve(window.MathJax);
     if (pending) return pending;
     pending = new Promise((resolve) => {
@@ -29,7 +31,14 @@ function load() {
         script.onload = () => {
             const M = window.MathJax;
             const ready = (M && M.startup && M.startup.promise) || Promise.resolve();
-            ready.then(() => resolve(M && M.typesetPromise ? M : null), () => resolve(null));
+            ready.then(() => {
+                const engine = M && M.typesetPromise ? M : null;
+                if (!engine) pending = null;
+                resolve(engine);
+            }, () => {
+                pending = null;
+                resolve(null);
+            });
         };
         script.onerror = () => { pending = null; resolve(null); };
         document.head.appendChild(script);

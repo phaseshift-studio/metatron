@@ -29,6 +29,16 @@ test("only the session write invalidates the displayed snapshot", () => {
     assert.equal(notification(parse("reply(start(true).to(</session>),</other>)")), null);
     assert.equal(notification(parse("42")), null);
 });
+test("the notification names a start's boolean and only a hex tag", () => {
+    assert.deepEqual(notification(parse("reply(start(false).to(</session>),<0xab>)")),
+        {changed:false, answer:"false@<0xab>"});
+    assert.equal(notification(parse("reply(start(false).to(</session>),<0xab>)")).changed, false);
+    assert.equal(notification(parse("reply(start(true),<0xab>)")).changed, false,
+        "a reply whose steps are not start then to has not changed the session");
+    assert.equal(notification(parse("reply(start(true).to(</session>),<0xnot-hex>)")), null);
+    assert.equal(notification(parse("other(start(true).to(</session>),<0xab>)")), null,
+        "only a reply notification changes the session");
+});
 test("the notification the machine sends in x-mtron+json is read as one", () => {
     /* the machine's own json of the notification, a row of src/test/resources/lossless_json/rows.csv */
     const [, json] = sharedRows("lossless_json/rows.csv").find(([spelling]) => spelling.startsWith("/m/mach/inst/reply("));

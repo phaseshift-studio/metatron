@@ -283,18 +283,18 @@ mtron> *rel?decq
             id=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>],
            action=>action_theory::[
             action=>!*</m/inst/select?rng=/m/rel{**}&dom=/m/rel{**}&args=[/m/lst]>,
-            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
+            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{**}>,
             scalar_add=>!*</m/inst/plus?rng=/m/lst&dom=/m/lst>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>[{*}id()]],
            monoid_action_b=>monoid_action_theory::[
             action=>!*</m/inst/deriv?rng=/m/rel{**}&dom=/m/rel{**}&args=[/m/lst[{*}/m/rel{**}]]>,
-            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
+            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{**}>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>id(),
             monoid=>mul_monoid],
            shuffle_ring=>ring_theory::[
-            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{?}>,
+            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{**}>,
             mul=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>id?A<=A()=>id?A<=A()],
@@ -974,7 +974,7 @@ mtron> */data/g * */data/a.explain()>>format
     g·a = Σₚ (Δₚg)·a
    """
 mtron> */data/g * */data/a.to(/data/g2);
-==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/6
+==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/5
 mtron> *//1/data/g2
 mtron> */data/g2
 mtron> *modern * *modern

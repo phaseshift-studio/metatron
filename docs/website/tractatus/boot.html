@@ -274,9 +274,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
-                            src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
-                            alt="sys"/>/m/sys</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
+                                src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                                alt="sys"/>/m/sys</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/sys-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_sys_ui.html"><img
                                 src="../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
@@ -368,6 +371,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
@@ -634,36 +638,36 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    """
 ==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
-==&gt;[&lt;02596161&gt;=&gt;virtual::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:18/02/21/54/512?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/02596161,
-    &lt;61c82626&gt;=&gt;virtual::[
+==&gt;[c50cb366=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::proc/analyzer,
-     time=&gt;datetime::&lt;//2026.12:18/02/21/58/439?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/61c82626,
+     time=&gt;datetime::&lt;//2026.12:18/22/37/50/003?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/c50cb366,
     executor=&gt;thread_executor::[
      stop=&gt;[
-      !*/sys/thread/02596161,
-      !*/sys/thread/7a10e156,
-      !*/sys/thread/17218d8e,
-      !*/sys/thread/61c82626],
+      !*/sys/thread/a3c8c3a2,
+      !*/sys/thread/78c481cc,
+      !*/sys/thread/34473567,
+      !*/sys/thread/c50cb366],
      run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
+    a3c8c3a2=&gt;virtual::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     source=&gt;!*::compiler/analyzer,
+     time=&gt;datetime::&lt;//2026.12:18/22/37/48/271?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/a3c8c3a2,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
-     time=&gt;datetime::&lt;//2026.12:18/02/21/58/520?tz=-0700&gt;]@/sys/thread/main,
-    &lt;7a10e156&gt;=&gt;virtual::[
+     time=&gt;datetime::&lt;//2026.12:18/22/37/50/056?tz=-0700&gt;]@/sys/thread/main,
+    &lt;34473567&gt;=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:18/02/21/57/507?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/7a10e156,
-    &lt;17218d8e&gt;=&gt;virtual::[
+     time=&gt;datetime::&lt;//2026.12:18/22/37/49/969?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/34473567,
+    &lt;78c481cc&gt;=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:18/02/21/58/365?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/17218d8e]
+     time=&gt;datetime::&lt;//2026.12:18/22/37/49/600?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/78c481cc]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',

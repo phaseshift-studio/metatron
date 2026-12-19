@@ -274,9 +274,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
-                            src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
-                            alt="sys"/>/m/sys</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
+                                src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                                alt="sys"/>/m/sys</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/sys-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_sys_ui.html"><img
                                 src="../../../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
@@ -368,6 +371,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
@@ -646,14 +650,17 @@ machine frame, then import it into the current machine to use its vocabulary.</p
 <pre><code class="language-mtron">mtron&gt; fsspace::[pattern=&gt;mtrxdoc:#,q=&gt;[mimeq::[=&gt;]],route=&gt;[mtrxdoc:=&gt;&lt;lib/phaseshift/mtrx&gt;]]@~::mem/space/mtrxdoc
 mtron&gt; mtest::[module=&gt;&lt;mtrxdoc:mtrx.instset.mtron&gt;].run()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;/phaseshift/mtrx
-     PASS  matrix_product
+     FAIL  matrix_product
+           source    &lt;mtrxdoc:test/mtrx.test.mtron&gt;
+           expected  mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;80],&lt;1&gt;=&gt;[&lt;0&gt;=&gt;304]]
+           actual    fail::['inst apply failure: [&lt;0&gt;=&gt;[&lt;0&gt;=&gt;{2}80],&lt;1&gt;=&gt;[&lt;0&gt;=&gt;{2}304]] is not a rec::T[/m/inst/branch(/m/inst/is(/m/inst/eq([=&gt;])),/m/inst/isa([uri::T=&gt;rec::T[?[uri::T=&gt;int::T]]]))]@mtrx [structural] (at /m/inst/as@5)']
      PASS  empty_identity
      PASS  identity
      PASS  hadamard
      PASS  hadamard_left
      PASS  hadamard_right
      PASS  hadamard_identity
-   7 passed, 0 failed
+   6 passed, 1 failed
    mtron wire round trip: OK&quot;&quot;&quot;
 mtron&gt; import(&lt;mtrxdoc:mtrx.instset.mtron&gt;,psmtrx).count()
 ==&gt;1
@@ -733,7 +740,7 @@ have actually cost someone an afternoon.</p>
 <tr><td><code>route</code></td><td>a space's own path→target table, applied when <strong>it</strong> serves a read or write</td></tr>
 <tr><td><code>mount</code> / <code>import</code></td><td>making a space or an instruction set available (<code>InstSet.mount</code>, <code>@vid</code> writes)</td></tr>
 <tr><td><code>frame</code></td><td>a child machine: <code>push</code>/<code>pop</code> are the call stack, <code>move</code> chooses a machine without closing one</td></tr>
-<tr><td><code>redirect</code></td><td>a short name's home, <code>big()</code>/<code>small()</code>. Exposed at <code>*&lt;::mem/redirect&gt;</code>, rewritable deliberately</td></tr>
+<tr><td><code>redirect</code></td><td>a short name's home, <code>big()</code>/<code>small()</code>. Exposed at <code>*&lt;::mem/redirect&gt;</code>, rewritable deliberately; its version counter at <code>*&lt;::mem/redirect_version&gt;</code></td></tr>
 <tr><td><code>prefix</code> (isa)</td><td>a vocabulary's short scheme, bound by the import that mounted it</td></tr>
 <tr><td><code>rewrite</code></td><td>a <strong>compiler</strong> rule over code. Not a name, not an address — it transforms programs</td></tr>
 </tbody>
@@ -1398,7 +1405,8 @@ mtron&gt; [1,2,[a=&gt;3],4]&gt;&gt;&lt;2/a&gt;              [-- 3               
 ==&gt;3
 </code></pre>
 <h4>recs</h4>
-<p>Bare <code>&gt;&gt;</code> and <code>&gt;&gt;#</code> enumerate the values, as <code>rng()</code> does. Bare <code>&lt;&lt;</code> and <code>&lt;&lt;#</code> enumerate the keys, as <code>dom()</code> does.
+<p>Bare <code>&gt;&gt;</code> and <code>&gt;&gt;#</code> enumerate the values, as <code>rng()</code> does. Bare <code>&lt;&lt;</code> and <code>&lt;&lt;#</code> enumerate the keys, as <code>dom()</code> does,
+each as many as the values it heads, so a key carries its row's mass.
 A selector can be one object or a stream. Each selected value contributes its matching keys, so a key that matches
 two selected values contributes twice. A uri selects by value, never by address: <code>&lt;&lt;/m/inst</code> answers the keys whose
 value is that path, <code>&lt;&lt;/m/inst/+</code> the keys of the values one segment below it, and a relative path walks back
@@ -1418,8 +1426,8 @@ mtron&gt; [a=&gt;{1,2},b=&gt;2]&lt;&lt;2                [-- {a,b} --]
 mtron&gt; [a=&gt;{1,2},b=&gt;2]&lt;&lt;{1,2}            [-- {{2}a,b} --]
 ==&gt;{2}a
 ==&gt;b
-mtron&gt; [a=&gt;{1,2},b=&gt;2]&lt;&lt;#                [-- {a,b} --]
-==&gt;a
+mtron&gt; [a=&gt;{1,2},b=&gt;2]&lt;&lt;#                [-- {{2}a,b} --]
+==&gt;{2}a
 ==&gt;b
 mtron&gt; [inst=&gt;&lt;/m/inst&gt;,plus=&gt;&lt;/m/inst/plus&gt;]&lt;&lt;/m/inst    [-- inst --]
 ==&gt;inst
@@ -1563,8 +1571,9 @@ mtron&gt; &lt;//0/a&gt;.shuffle(&lt;//1/b&gt;)           [-- two places interlea
 vertex is the uri product of the current vertices, with the lhs coordinate first. Each step advances
 one coordinate. Two edges give the two walks around their square in the box product. The points on
 the two walks multiply. The identity is <code>id()=&gt;id()</code>, and the zero absorbs on either side.</p>
-<p>Shuffle distributes over sums written as streams and over stream ends. Use a stream to add two
-shuffle results: rel <code>plus</code> currently adds its argument once per lhs member.</p>
+<p>Shuffle distributes over sums written as streams and over stream ends. Rel <code>plus</code> takes its lhs
+stream whole and adds its argument once, so two shuffle results add with <code>plus</code> or as one stream.
+A stream the compiler cannot type, such as a read <code>*x</code>, is added one rel at a time, the argument to each.</p>
 <pre><code class="language-mtron">mtron&gt; (p=&gt;q).shuffle((x=&gt;y))                [-- the two paths around the square --]
 ==&gt;p/x=&gt;(q/x=&gt;q/y)
 ==&gt;p/x=&gt;(p/y=&gt;q/y)

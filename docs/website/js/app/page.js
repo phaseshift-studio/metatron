@@ -42,18 +42,22 @@ export function asLayout(card) {
     };
 }
 
+/* the grid span a card writes: col when wider than one, row only when stated */
+function spanParts(card) {
+    if (!(card.col > 1 || card.row != null)) return [];
+    const sp = [];
+    if (card.col > 1) sp.push("col=>" + card.col);
+    if (card.row != null) sp.push("row=>" + card.row);
+    return ["span=>[" + sp.join(",") + "]"];
+}
+
 /* a leaf card or a group back to its obj_card::[…] spelling; its id is a uri (Marko, 2026-12-16: "uri, not str") */
 export function serializeCard(card) {
     const id = card.id ? ["id=>" + wrapUri(f(String(card.id)))] : [];
     if (card.card) {
         const parts = [...id];
         if (card.label) parts.push("label=>" + quote(String(card.label)));
-        if (card.col > 1 || card.row != null) {
-            const sp = [];
-            if (card.col > 1) sp.push("col=>" + card.col);
-            if (card.row != null) sp.push("row=>" + card.row);
-            parts.push("span=>[" + sp.join(",") + "]");
-        }
+        parts.push(...spanParts(card));
         parts.push("card=>[" + card.card.map(serializeCard).join(",") + "]");
         return "obj_card::[" + parts.join(",") + "]";
     }
@@ -61,12 +65,7 @@ export function serializeCard(card) {
     if (card.vid) parts.push("vid=>" + angleQuoted(card.vid));
     if (card.label) parts.push("label=>" + quote(String(card.label)));
     if (card.view && card.view !== "panel") parts.push("view=>" + card.view);
-    if (card.col > 1 || card.row != null) {
-        const sp = [];
-        if (card.col > 1) sp.push("col=>" + card.col);
-        if (card.row != null) sp.push("row=>" + card.row);
-        parts.push("span=>[" + sp.join(",") + "]");
-    }
+    parts.push(...spanParts(card));
     return "obj_card::[" + parts.join(",") + "]";
 }
 

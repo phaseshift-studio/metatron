@@ -410,7 +410,7 @@ export function updateBack(objCard, host) {
 }
 
 export function inspectObjCard(objCard, host, env, options) {
-    const active = hostActive(objCard, host);
+    const onScreen = hostActive(objCard, host);
     resetObjCard(objCard, host, options && options.keepHistory);
     objCard.env = env;
     if (env.vid && !env.value && f(env.vid).hasQ("subq")) {
@@ -422,7 +422,7 @@ export function inspectObjCard(objCard, host, env, options) {
     /* a type obj serializes as tid::T[…]@vid — route it to the type panel
        regardless of which tid (base type) it refines */
     objCard.objPanel = (instOf(host)?.panelLibrary || MtronObjPanels).resolve(env.isType ? "type" : env.tid, env.base, instOf(host)?.renderers);
-    if (objCard.objPanel && active) {
+    if (objCard.objPanel && onScreen) {
         const button = objCardButton(host, "panel");
         if (button) {
             button.hidden = false;
@@ -439,7 +439,7 @@ export function inspectObjCard(objCard, host, env, options) {
         : (env.expr ? "mtron> " + env.expr : "");
     setObjCardChrome(objCard, host, {title: label, at: env.vid || "no vid", expr});
     setObjCardView(objCard, host, "mtron", env.vid ? "pretty-printing…" : env.raw, env.vid ? "sys" : "res");
-    if (env.vid && active) enableJson(host);
+    if (env.vid && onScreen) enableJson(host);
     objCard.tab = objCard.objPanel ? "panel" : "mtron";
     if (objCard.objPanel) mountObjPanel(objCard, host, env);
     else probeRecPanel(objCard, host, env);
@@ -449,7 +449,7 @@ export function inspectObjCard(objCard, host, env, options) {
        [topology] tab); a view the card does not have leaves it where it opened */
     if (env.view) objCardTabTo(objCard, host, env.view);
     updateBack(objCard, host);
-    if (options && options.open && active && host.dialog && !host.dialog.open) host.dialog.showModal();
+    if (options && options.open && onScreen && host.dialog && !host.dialog.open) host.dialog.showModal();
 }
 
 /* AN UNREGISTERED TID MAY STILL BE A REC: the envelope names a value's base when the text is

@@ -33,6 +33,7 @@ import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.MObj;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.parser.*;
+import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import studio.phaseshift.metatron.isa.m.web.space.mdns.handler.mdnsDiscovery;
 import studio.phaseshift.metatron.isa.m.web.type.*;
 
@@ -76,7 +77,6 @@ import static studio.phaseshift.metatron.isa.m.web.space.stdio.handler.mcp_stdio
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mcp_emulator_wsHandler.WS_MCP_EMULTATOR_TYPE;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mcp_wsHandler.WS_MCP_HANDLER_TYPE;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler.WS_MTRON_HANDLER_TYPE;
-import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.*;
 import static studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder.MCP_MTRON_SERVER_TYPE;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -243,9 +243,9 @@ public class webInstSet extends AbstractInstSet {
             .tid(URI_TID)
             .vid(MIME_TYPE_TID)
             .predicate(union_(Stream.of(MIME.MIMEType.values())
-                    .map(m -> uri(m.value))
-                    .toArray(Obj[]::new))
-                    .tryToInst())
+                                      .map(m -> uri(m.value))
+                                      .toArray(Obj[]::new))
+                               .tryToInst())
             .create();
     // ── Serializer type definitions ──────────────────────────────────
     public static Type OBJ_SERIALIZER_TYPE;
@@ -653,13 +653,11 @@ public class webInstSet extends AbstractInstSet {
                                                 // here un-matches every one of them, which unwires the route
                                                 // lanes
                                                 uri(PROMPT).maybe().asUri(), T(ALL)))
-                                        .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(MCP_SERVER_TID), lst(T(REC_TID)),
-                                                (lhs, inst) -> new mcpServer(mutableMap(inst.arg(0).asRec().jvm()), MCP_SERVER_TID, inst.arg(0).vid())))
+                                        .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(MCP_SERVER_TID), lst(T(REC_TID)), (lhs, inst) -> new mcpServer(mutableMap(inst.arg(0).asRec().jvm()), MCP_SERVER_TID, inst.arg(0).vid())))
                                         .refinement("an mcp server specification", "a transport-agnostic mcp server",
-                                                Map.of(
-                                                        uri(TOOL).maybe(), "a collection of inst::T, tool::T, or skill::T objs",
-                                                        uri(RESOURCE).maybe(), "a collection of obj references (various obj types handled accordingly)",
-                                                        uri(PROMPT).maybe(), "a collection of prompts (various obj types handled accordingly"))
+                                                    Map.of(uri(TOOL).maybe(), "a collection of inst::T, tool::T, or skill::T objs",
+                                                           uri(RESOURCE).maybe(), "a collection of obj references (various obj types handled accordingly)",
+                                                           uri(PROMPT).maybe(), "a collection of prompts (various obj types handled accordingly"))
                                         .desc("transport-agnostic mcp json-rpc protocol handler")
                                         .create(),
                                 ROUTE_TYPE = TypeBuilder.build()
@@ -719,10 +717,10 @@ public class webInstSet extends AbstractInstSet {
                                         // why this
                                         // type is nominal: its content is its constructor, not its shape.
                                         .isaPredicate(rec(uri(STATUS).maybe().asUri(), BOOL_TYPE),
-                                                Map.of(uri(STATUS), "true while this handler is live and finding machines — the one field discovery::T requires. OPTIONAL here and required there, deliberately: the constructor installs it, so demanding it of the rec a user writes would reject every one of them. derived on read, never stored, so an interface that went away reads false rather than stale true"))
+                                                      Map.of(uri(STATUS), "true while this handler is live and finding machines — the one field discovery::T requires. OPTIONAL here and required there, deliberately: the constructor installs it, so demanding it of the rec a user writes would reject every one of them. derived on read, never stored, so an interface that went away reads false rather than stale true"))
                                         .constructor(mdns -> new mdnsDiscovery(mutableMap(mdns.asRec().jvm()), mdns.asRec().vid()))
                                         .example("mdns_discovery::[=>]",
-                                                "~::net/roster/discover/+.?[status=>false] [-- the discovery protocols that are down --]")
+                                                 "~::net/roster/discover/+.?[status=>false] [-- the discovery protocols that are down --]")
                                         .create(),
                                 // declared *after* its members so their Type objects exist when the union is
                                 // built
@@ -737,7 +735,7 @@ public class webInstSet extends AbstractInstSet {
                                                 MTRON_TYPE,
                                                 STREAM_TYPE,
                                                 DISCOVERY_TYPE)
-                                                .tryToInst())
+                                                              .tryToInst())
                                         .example(
                                                 "a value is protocol::T iff it is an http::T, ws::T, rest::T, mcp::T, mtron::T, stream::T or discovery::T",
                                                 "without the union, protocol::T would be purely nominal and could not decide an arbitrary rec")
@@ -813,7 +811,7 @@ public class webInstSet extends AbstractInstSet {
                                                             ? inst.arg(0)
                                                             .uriValue()
                                                             : f("http://"
-                                                            + inst.arg(0)
+                                                                        + inst.arg(0)
                                                             .uriValue());
                                                     long start = System.currentTimeMillis();
                                                     try (final SocketChannel sc = SocketChannel.open()) {
@@ -1010,7 +1008,7 @@ public class webInstSet extends AbstractInstSet {
                                                 lst(REC_TYPE),
                                                 (lhs, inst) -> ObjJavaSerializer.single()
                                                         .inputBytes(lhs.strValue()
-                                                                .getBytes())),
+                                                                            .getBytes())),
                                         "parse a java source file into a rec",
                                         "*<fs:.>/Tokens.java.as(rec::T)   [-- the java source parsed into a rec --]"),
                                 docWrap(
@@ -1019,8 +1017,8 @@ public class webInstSet extends AbstractInstSet {
                                                 lst(JAVA_TYPE),
                                                 (lhs, inst) -> str(
                                                         new String(ObjJavaSerializer.single()
-                                                                .outputBytes(lhs)
-                                                                .array()),
+                                                                           .outputBytes(lhs)
+                                                                           .array()),
                                                         JAVA_TID,
                                                         null)),
                                         "serialize a rec as java source",
@@ -1039,7 +1037,7 @@ public class webInstSet extends AbstractInstSet {
                                                 (lhs, inst) -> str(
                                                         ObjXSVSerializer.single()
                                                                 .write(ObjXSVSerializer.single()
-                                                                        .read(lhs.strValue())),
+                                                                               .read(lhs.strValue())),
                                                         XSV_TID,
                                                         null)),
                                         "normalize a plain str as an xsv document",
@@ -1051,7 +1049,7 @@ public class webInstSet extends AbstractInstSet {
                                                 (lhs, inst) -> str(
                                                         ObjXSVSerializer.csv()
                                                                 .write(ObjXSVSerializer.csv()
-                                                                        .read(lhs.strValue())),
+                                                                               .read(lhs.strValue())),
                                                         CSV_TID,
                                                         null)),
                                         "normalize a plain str as a csv document",
@@ -1124,58 +1122,58 @@ public class webInstSet extends AbstractInstSet {
                                                         servers.add(parse);
                                                     }
                                                     return objs(servers.stream()
-                                                            .map(next -> {
-                                                                // ── command (str or list) + args (list) →
-                                                                // command list ──
-                                                                final List<Obj> merged = new ArrayList<>();
-                                                                if (next.has(COMMAND)) {
-                                                                    final Obj cmd = next.at(COMMAND);
-                                                                    if (cmd.isStr() || cmd.isUri())
-                                                                        merged.add(cmd);
-                                                                    else if (cmd.isLst())
-                                                                        merged.addAll(cmd.lstValue());
-                                                                    next.jvm()
-                                                                            .remove(uri(COMMAND));
-                                                                }
-                                                                if (next.has(ARGS)) {
-                                                                    next.at(ARGS)
-                                                                            .elements()
-                                                                            .forEach(merged::add);
-                                                                    next.jvm()
-                                                                            .remove(uri(ARGS));
-                                                                }
-                                                                if (!merged.isEmpty())
-                                                                    next.at(COMMAND, lst(merged), MUTABLE);
-                                                                // ── env → headers merge (for stdio)
-                                                                // ─────────────
-                                                                if (next.has(ENV) && !next.has(HEADERS)) {
-                                                                    next.jvm()
-                                                                            .put(
-                                                                                    uri(HEADERS),
-                                                                                    next.jvm()
-                                                                                            .remove(uri(ENV)));
-                                                                } else if (next.has(ENV) && next.has(HEADERS)) {
-                                                                    next.at(HEADERS)
-                                                                            .asRec()
-                                                                            .jvm()
-                                                                            .putAll(next.jvm()
-                                                                                    .remove(uri(ENV))
-                                                                                    .asRec()
-                                                                                    .jvm());
-                                                                }
-                                                                if (next.has(URL)) {
-                                                                    next.jvm()
-                                                                            .put(uri(HOST), next.at(URL));
-                                                                }
-                                                                final mcpClient client = new mcpClient(
-                                                                        next.asRec()
-                                                                                .jvm(),
-                                                                        MCP_CLIENT_TID,
-                                                                        lhs.vid());
-                                                                studio.phaseshift.metatron.isa.m.mach.type
-                                                                        .Network.Helper.index(client);
-                                                                return client;
-                                                            }));
+                                                                        .map(next -> {
+                                                                            // ── command (str or list) + args (list) →
+                                                                            // command list ──
+                                                                            final List<Obj> merged = new ArrayList<>();
+                                                                            if (next.has(COMMAND)) {
+                                                                                final Obj cmd = next.at(COMMAND);
+                                                                                if (cmd.isStr() || cmd.isUri())
+                                                                                    merged.add(cmd);
+                                                                                else if (cmd.isLst())
+                                                                                    merged.addAll(cmd.lstValue());
+                                                                                next.jvm()
+                                                                                        .remove(uri(COMMAND));
+                                                                            }
+                                                                            if (next.has(ARGS)) {
+                                                                                next.at(ARGS)
+                                                                                        .elements()
+                                                                                        .forEach(merged::add);
+                                                                                next.jvm()
+                                                                                        .remove(uri(ARGS));
+                                                                            }
+                                                                            if (!merged.isEmpty())
+                                                                                next.at(COMMAND, lst(merged), MUTABLE);
+                                                                            // ── env → headers merge (for stdio)
+                                                                            // ─────────────
+                                                                            if (next.has(ENV) && !next.has(HEADERS)) {
+                                                                                next.jvm()
+                                                                                        .put(
+                                                                                                uri(HEADERS),
+                                                                                                next.jvm()
+                                                                                                        .remove(uri(ENV)));
+                                                                            } else if (next.has(ENV) && next.has(HEADERS)) {
+                                                                                next.at(HEADERS)
+                                                                                        .asRec()
+                                                                                        .jvm()
+                                                                                        .putAll(next.jvm()
+                                                                                                        .remove(uri(ENV))
+                                                                                                        .asRec()
+                                                                                                        .jvm());
+                                                                            }
+                                                                            if (next.has(URL)) {
+                                                                                next.jvm()
+                                                                                        .put(uri(HOST), next.at(URL));
+                                                                            }
+                                                                            final mcpClient client = new mcpClient(
+                                                                                    next.asRec()
+                                                                                            .jvm(),
+                                                                                    MCP_CLIENT_TID,
+                                                                                    lhs.vid());
+                                                                            studio.phaseshift.metatron.isa.m.mach.type
+                                                                                    .Network.Helper.index(client);
+                                                                            return client;
+                                                                        }));
                                                 }),
                                         "import a json document as mcp client(s), merging command/args and env/headers",
                                         "*<fs:conf/mcp.json>.as(mcp_client::T)   [-- an mcp client imported from the json document --]"),

@@ -18,17 +18,17 @@
       Give //0 a local name, //next, for the listener that the parent calls //1.
       Publish the sibling names twice to check that repeating the spread preserves the bindings.
     ==]
-    //0.spread(|prefix(-<[//next=>*~::net/prefix.as(lst::T).>-.>>.is(dom().eq(//1)).rng()]));
+    //0.spread(|prefix(-<[//next=>*~::net/prefix.split().is(dom().eq(//1)).rng()]));
     <//{0,1}>.spread(|prefix());
     <//{0,1}>.spread(|prefix());
 
     [== Compare each binding with the endpoint harvest assigned, and capture the topology before either sibling dials. ==]
     1.-<[before_connect=>1./m/mach/inst/topology({//0,//1},<::>),
-       self_on_zero=>*<//0::net/prefix>.as(lst::T).>-.>>.is(dom().eq(//0)).count(),
-       self_on_one=>*<//1::net/prefix>.as(lst::T).>-.>>.is(dom().eq(//1)).count(),
-       next_on_zero=>*<//0::net/prefix>.as(lst::T).>-.>>.is(dom().eq(//next)).rng().eq(*~::net/prefix.as(lst::T).>-.>>.is(dom().eq(//1)).rng()),
-       zero_knows_one=>*<//0::net/prefix>.as(lst::T).>-.>>.is(dom().eq(//1)).rng().eq(*~::net/prefix.as(lst::T).>-.>>.is(dom().eq(//1)).rng()),
-       one_knows_zero=>*<//1::net/prefix>.as(lst::T).>-.>>.is(dom().eq(//0)).rng().eq(*~::net/prefix.as(lst::T).>-.>>.is(dom().eq(//0)).rng())]
+       self_on_zero=>*<//0::net/prefix>.split().is(dom().eq(//0)).count(),
+       self_on_one=>*<//1::net/prefix>.split().is(dom().eq(//1)).count(),
+       next_on_zero=>*<//0::net/prefix>.split().is(dom().eq(//next)).rng().eq(*~::net/prefix.split().is(dom().eq(//1)).rng()),
+       zero_knows_one=>*<//0::net/prefix>.split().is(dom().eq(//1)).rng().eq(*~::net/prefix.split().is(dom().eq(//1)).rng()),
+       one_knows_zero=>*<//1::net/prefix>.split().is(dom().eq(//0)).rng().eq(*~::net/prefix.split().is(dom().eq(//0)).rng())]
   }],
   expect => [before_connect=>[//0=>[,],//1=>[,]],self_on_zero=>0,self_on_one=>0,next_on_zero=>true,zero_knows_one=>true,one_knows_zero=>true]
 ],
@@ -37,10 +37,10 @@
     <//{a,b}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
     //a.connect().count().cut(//a,to(/probe/empty));
     [== Give //a two names for //b. Both should reach the same peer after repeated connect spreads. ==]
-    //a.spread(|prefix(-<[//next=>*~::net/prefix.as(lst::T).>-.>>.is(dom().eq(//b)).rng()]));
+    //a.spread(|prefix(-<[//next=>*~::net/prefix.split().is(dom().eq(//b)).rng()]));
     <//{a,b}>.spread(|prefix());
     [== A marked client makes reuse observable. Replacing the socket would discard its name. ==]
-    1.-<[host=>*~::net/prefix.as(lst::T).>-.>>.is(dom().eq(//b)).rng(),name=>'seeded'].
+    1.-<[host=>*~::net/prefix.split().is(dom().eq(//b)).rng(),name=>'seeded'].
       cut(//a,as(ws_client::T).barrier().>>host).count();
     <//{a,b}>.spread(|connect());
     <//{a,b}>.spread(|connect());

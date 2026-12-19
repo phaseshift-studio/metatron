@@ -11,12 +11,19 @@
 export const FIELD_HISTORY_PREFIX = "metatron.field.history.";
 export const FIELD_HISTORY_MAX = 50;
 
+/* the fields whose up/down history this module keeps: text inputs and textareas */
+export function isTextField(field) {
+    if (!field || !field.tagName) return false;
+    return field.tagName === "TEXTAREA"
+        || (field.tagName === "INPUT" && (!field.type || field.type === "text" || field.type === "search"));
+}
+
 export function fieldHistoryKey(field) {
     const declared = field.dataset ? field.dataset.history : null;
     if (declared) return declared === "off" ? null : declared;
     const host = field.closest(".mpanel, .obj-card, dialog, section, form") || document.body;
-    const owner = (host.dataset && (host.dataset.tid || host.id))
-        || String(host.className || "").trim() || host.id || "page";
+    const owner = (host.dataset && host.dataset.tid) || host.id
+        || String(host.className || "").trim() || "page";
     const peers = Array.from(host.querySelectorAll("input, textarea"))
         .filter((el) => !(el.dataset && el.dataset.history === "off"))
         .filter((el) => el.tagName === "TEXTAREA" || !el.type || el.type === "text" || el.type === "search");
@@ -49,10 +56,7 @@ export function rememberFieldHistory(key, value) {
 export function installFieldHistory() {
     document.addEventListener("keydown", (ev) => {
         const field = ev.target;
-        if (!field || !field.tagName) return;
-        const textual = field.tagName === "TEXTAREA"
-            || (field.tagName === "INPUT" && (!field.type || field.type === "text" || field.type === "search"));
-        if (!textual) return;
+        if (!isTextField(field)) return;
         if (ev.key === "Enter" && !ev.shiftKey && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
             const key = fieldHistoryKey(field);
             if (key) {
@@ -96,10 +100,7 @@ export function installFieldHistory() {
     /* a value committed on blur (a press of compile, a table pick) is history too */
     document.addEventListener("change", (ev) => {
         const field = ev.target;
-        if (!field || !field.tagName) return;
-        const textual = field.tagName === "TEXTAREA"
-            || (field.tagName === "INPUT" && (!field.type || field.type === "text" || field.type === "search"));
-        if (!textual) return;
+        if (!isTextField(field)) return;
         const key = fieldHistoryKey(field);
         if (key) rememberFieldHistory(key, field.value);
     });

@@ -19,12 +19,19 @@ export function statBytes(v) {
     return (v.js || 0) * (BYTE_UNITS[unit] || 1);
 }
 
+/* the units humanBytes prints, largest first; the sizes are the machine's byte units */
+const HUMAN_UNITS = [
+    ["tB", BYTE_UNITS.tB],
+    ["gB", BYTE_UNITS.gB],
+    ["mB", BYTE_UNITS.mB],
+    ["kB", BYTE_UNITS.kB]
+];
+
 export function humanBytes(n) {
     if (!Number.isFinite(n)) return "—";
-    if (n >= 1099511627776) return (n / 1099511627776).toFixed(1) + "tB";
-    if (n >= 1073741824) return (n / 1073741824).toFixed(1) + "gB";
-    if (n >= 1048576) return (n / 1048576).toFixed(1) + "mB";
-    if (n >= 1024) return (n / 1024).toFixed(1) + "kB";
+    for (const [unit, size] of HUMAN_UNITS) {
+        if (n >= size) return (n / size).toFixed(1) + unit;
+    }
     return n + "B";
 }
 

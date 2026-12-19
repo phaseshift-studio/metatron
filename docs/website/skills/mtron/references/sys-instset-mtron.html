@@ -274,9 +274,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
-                            src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
-                            alt="sys"/>/m/sys</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
+                                src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                                alt="sys"/>/m/sys</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/sys-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_sys_ui.html"><img
                                 src="../../../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
@@ -368,6 +371,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
@@ -616,8 +620,8 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
           dom=&gt;'maybe an obj',
           rng=&gt;'a lst[str] of results',
           args=&gt;[
-           cmd=&gt;&quot;the terminal command to evaluate (uses bash('-c',${cmd}) be...&quot;,
-           {?}timeout=&gt;'a real number denoting timeout of the process (default: /m/...'],
+           {?}timeout=&gt;'a real number denoting timeout of the process (default: /m/...',
+           cmd=&gt;&quot;the terminal command to evaluate (uses bash('-c',${cmd}) be...&quot;],
           desc=&gt;'evaluate bash command. *important* the timeout argument tak...',
           example=&gt;[&quot;bash('ls')                                           [-- re...&quot;]]
 </code></pre>
@@ -639,8 +643,8 @@ mtron&gt; bash('df -h')
 ==&gt;['Filesystem             Size  Used Avail Use% Mounted on',
     'tmpfs                  6.1G  6.9M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme0n1p2         916G  658G  211G  76% /',
-    'tmpfs                   31G  250M   31G   1% /dev/shm',
+    '/dev/nvme0n1p2         916G  659G  210G  76% /',
+    'tmpfs                   31G  276M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
     '/dev/nvme0n1p1         511M  6.2M  505M   2% /boot/efi',
@@ -732,7 +736,7 @@ mtron&gt; bash('ls').&gt;&gt;.bash(&quot;stat ${_}&quot;)    [-- drain: the full
     '  Size: 8363      	Blocks: 24         IO Block: 4096   regu...',
     'Device: 259,5	Inode: 22888026    Links: 1',
     'Access: (0664/-rw-rw-r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-17 18:02:44.199611532 -0700',
+    'Access: 2026-12-18 18:07:19.377909093 -0700',
    ...
 </code></pre>
 <h4>a shape of its own</h4>
@@ -805,17 +809,17 @@ no input to take, so it is shown rather than run:</p>
 <pre><code class="language-mtron">mtron&gt; */sys/env/HOME
 ==&gt;'/home/killswitch'
 mtron&gt; */sys/thread/+.count()
-==&gt;370
+==&gt;377
 mtron&gt; sys_stat()
-==&gt;[total_mem_jvm=&gt;mB::568.0,
-    free_mem_jvm=&gt;mB::409.9202,
+==&gt;[total_mem_jvm=&gt;mB::584.0,
+    free_mem_jvm=&gt;mB::406.0918,
     max_mem_mach=&gt;gB::15.1562,
-    used_mem_jvm=&gt;mB::158.0797,
+    used_mem_jvm=&gt;mB::177.9081,
     jvm=&gt;'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=&gt;'Linux 7.0.0-44-generic',
     arch=&gt;'amd64',
     processor=&gt;16,
-    free_jvm=&gt;percent::72,
+    free_jvm=&gt;percent::69,
     free_mach=&gt;percent::98,
     ...(9 more)]
 </code></pre>

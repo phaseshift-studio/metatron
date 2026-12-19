@@ -274,9 +274,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
-                            src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
-                            alt="sys"/>/m/sys</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
+                                src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                                alt="sys"/>/m/sys</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/sys-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_sys_ui.html"><img
                                 src="../../../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
@@ -368,6 +371,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
@@ -712,7 +716,8 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
       {?}format=&gt;&lt;#&gt;::T,
       {?}analysis=&gt;&lt;#&gt;::T,
       {?}step=&gt;int::T,
-      {?}profile=&gt;bool::T,
+      {?}profile=&gt;uri::T,
+      {?}peer=&gt;rec::T,
       {?}mute=&gt;&lt;#&gt;::T,
       {?}cap=&gt;&lt;#&gt;::T,
       {?}request=&gt;&lt;#&gt;::T]][ctor?analyzer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/analyzer,
@@ -940,8 +945,8 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
      {?}tracer=&gt;tracer::T,
      {?}analyzer=&gt;analyzer::T]]@/m/mach/component/processor,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
+           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            comp=&gt;'the computers this processor minted, one per evaluation, by...',
            fail=&gt;&quot;the machine's fail stack: an uncaught fail raised outside a...&quot;],
           desc=&gt;&quot;the processor contract of machine::T — a machine's executio...&quot;]
@@ -960,7 +965,7 @@ separate axes of a machine.</p>
 <tr><td><code>single_computer::T</code></td><td>advances one monad at a time and keeps local scatter continuations in encounter order</td></tr>
 <tr><td><code>swarm_computer::T</code></td><td>schedules monads together when evaluation needs gather, reduction or shared state</td></tr>
 <tr><td><code>tracer::T</code></td><td>the processor's diagnostics, in the typer's form: trace points at <code>~::proc/tracer/stack</code> (<code>mtron_stack</code>, <code>java_stack</code>), all off by default, overridden by a boot profile's <code>tracer/stack =&gt; […]</code>, and timeouts at <code>~::proc/tracer/timeout</code> (<code>future</code>, how many milliseconds a future waits for its result, 5000 by default; inside a timed cut's run, the time the cut has left); a pushed machine's processor carries a copy of its parent's</td></tr>
-<tr><td><code>analyzer::T</code></td><td>any component's statistics at <code>~::&lt;component&gt;/analyzer</code>: a live <code>analysis::T</code> of <code>counter::T</code> (a <code>nat</code>, non-negative), <code>gauge::T</code> and <code>timer::T</code> meters, plus the settings <code>step</code>/<code>profile</code>; <code>noobj</code> written at it switches it off, at <code>analysis/&lt;probe&gt;</code> mutes that probe; producers record in Java (<code>incr</code>/<code>record</code>/<code>set</code>); a derived <code>!</code> field (a custom aggregate) may be attached beside the analysis (see <em>analyzer</em>)</td></tr>
+<tr><td><code>analyzer::T</code></td><td>any component's statistics at <code>~::&lt;component&gt;/analyzer</code>: a live <code>analysis::T</code> of <code>counter::T</code> (a <code>nat</code>, non-negative), <code>gauge::T</code> and <code>timer::T</code> meters, plus the settings <code>step</code>, <code>profile</code> and <code>peer</code>; <code>noobj</code> written at it switches it off, at <code>analysis/&lt;probe&gt;</code> mutes that probe; producers record in Java (<code>incr</code>/<code>record</code>/<code>set</code>); a derived <code>!</code> field (a custom aggregate) may be attached beside the analysis (see <em>analyzer</em>)</td></tr>
 </tbody>
 </table>
 <p>The process compiler selects the computer from the resolved instruction forms, domain and range coefficients,
@@ -976,14 +981,14 @@ evaluation at <code>~::proc/fail/&lt;k&gt;</code>. A fail read from a stack is s
 Java (<code>incr</code>/<code>record</code>/<code>set</code>) where the thing it counts happens, and anyone reads the live <code>analysis::T</code> — derived from
 the meters as it is read — at <code>~::&lt;component&gt;/analyzer/analysis</code>. The meters are <code>counter::T</code> (a <code>nat</code>, non-negative and
 monotonic in practice), <code>gauge::T</code> (a point-in-time <code>real</code>) and <code>timer::T</code> (<code>count</code>/<code>total</code>/<code>min</code>/<code>max</code> of nanos); the
-settings <code>step</code> and <code>profile</code> sit beside them. <code>Analysis.Helper.merge</code> folds one analysis into another (a
+settings <code>step</code>, <code>profile</code> and <code>peer</code> sit beside them. <code>Analysis.Helper.merge</code> folds one analysis into another (a
 machine's components, a cluster's machines).</p>
 <p>A subscriber's own work is counted but never published: a code subscriber (<code>~::proc/analyzer/analysis?subq -&gt; sub::[code=&gt;…]</code>) is evaluated on each delivery, and that evaluation, with the reply to any round trip it makes, counts
 in the analysis without scheduling another publication, so each outside change is heard once. A request another
 machine sends is not this one's observer work: two machines whose subscribers push to each other still trade at most
 one publication per step, and a reply that misses its round trip's deadline announces.</p>
 <p><strong>Off is <code>noobj</code>.</strong> <code>~::proc/analyzer -&gt; noobj</code> removes the analyzer, so nothing records into it (its address then
-reads <code>noobj</code>), and a rec written there later — <code>~::proc/analyzer -&gt; [profile=&gt;true]</code> — installs a new one whose
+reads <code>noobj</code>), and a rec written there later — <code>~::proc/analyzer -&gt; [step=&gt;500]</code> — installs a new one whose
 meters start at zero. <code>~::proc/analyzer/analysis/time -&gt; noobj</code> mutes the one probe and everything below it, and any
 other value written at that probe lifts the mute; <code>*~::proc/analyzer/mute</code> lists what is muted, and a pushed machine
 starts with its parent's mutes, as with its settings.</p>
@@ -991,10 +996,21 @@ starts with its parent's mutes, as with its settings.</p>
 included), <code>time</code> (a timer over each run) and <code>fail</code> (each uncaught fail a run halts with) at
 <code>*~::proc/analyzer/analysis</code>. New computers increment <code>computer/&lt;name&gt;/count</code> there, using the name from
 the computer's type ID, such as <code>computer/raw_computer/count</code>. With
-<code>~::proc/analyzer/profile -&gt; true</code>, each evaluation is also profiled into an analyzer of its own, held by the
-computer that ran it: <code>*~::proc/comp/&lt;n&gt;/analyzer/analysis</code> (the monad flow, per-instruction counts and stage
-timings), written as a component's analyzer is (<code>…/comp/&lt;n&gt;/analyzer/analysis/flow -&gt; noobj</code>). A <code>profile()</code>'s
-analyzer is held the same way, by the first computer its timed runs mint.</p>
+<code>~::proc/analyzer/profile -&gt; /data/results/run_1</code>, each evaluation the processor mints from then on is also profiled
+into the one analyzer kept at that uri (the monad flow, per-instruction counts and stage timings), written there when
+the uri holds nothing, so naming the uri again resumes it, and <code>-&gt; noobj</code> stops profiling. An evaluation already
+running, the one that writes the setting among them, is not profiled, and one running under a <code>profile()</code> records into
+that profile. The uri names a space that keeps the analyzer itself, as a memspace does; a uri that holds other data,
+or a store that keeps a copy, profiles nothing and logs a warning. Each machine keeps its own:
+<code>&lt;//{local,0,1}::proc/analyzer/profile&gt; -&gt; /data/results/run_1</code> profiles a cluster into an analyzer per machine, and
+<code>move(&lt;//{local,0,1}&gt;)..*::proc/analyzer/profile.*_.&gt;&gt;analysis</code> reads each one's analysis where it is kept, before the
+profile is turned off. Collated, the peers' analyses are written at the home analyzer's <code>peer</code>, each under the name the
+home machine gives that peer:
+<code>/data/results/run_1/peer -&gt; *::net/prefix.&lt;&lt;.-&lt;[_ =&gt; mult(&lt;/data/results/run_1/analysis&gt;).*_].sum()</code>, and
+<code>*/data/results/run_1/format</code> prints one table: a row a probe, a column for the home machine
+(<code>//local</code>), one for each peer and one for the total. A <code>profile()</code>'s analyzer is held by the first computer its timed runs mint, at
+<code>*~::proc/comp/&lt;n&gt;/analyzer/analysis</code>, written as a component's analyzer is
+(<code>…/comp/&lt;n&gt;/analyzer/analysis/flow -&gt; noobj</code>).</p>
 <p>A <strong>data space</strong> is not a component, and its metrics are its <code>?analq</code> q-proc rather than an <code>analyzer</code> field:
 the q-proc holds the <code>analyzer::T</code>, so it travels with the space, and <code>read</code>/<code>write</code>/<code>delete</code> counts and latencies are
 read flat at the space's <code>?analq</code> (e.g. <code>*/t/#?analq</code> → <code>read =&gt; [count, latency], write =&gt; [count, latency, delete =&gt; [count, latency]]</code>). A space records when it declares the q-proc; nothing is recorded for a space that does not.</p>
@@ -1041,10 +1057,10 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
      {?}loop=&gt;real::T@/m/math/time,
      {?}rhs=&gt;&lt;#{*}&gt;::T]]@/m/mach/thread,
           args=&gt;[
-           code=&gt;&quot;the thread's executing code&quot;,
            {?}time=&gt;'the datetime::T when the thread was started',
-           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
-           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...'],
+           code=&gt;&quot;the thread's executing code&quot;,
+           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
+           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1071,12 +1087,15 @@ dropped from it is deleted at its vid, its doc with it.</p>
 ==&gt;docs::[obj=&gt;component::T[][ctor?memory&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/memory,
           args=&gt;[
            space=&gt;'the absolute spaces mounted at this level, by vid; an instr...',
-           redirect=&gt;'the redirect table: a short name to its home path, resolved...'],
+           redirect=&gt;'the redirect table: a short name to its home path, resolved...',
+           redirect_version=&gt;&quot;the redirect table's version counter, an int every write to...&quot;],
           desc=&gt;&quot;the memory contract of machine::T — a machine's data memory...&quot;]
 </code></pre>
 <p><code>memory::T</code> is the address space of instances. Its relative bindings are the rec itself, and the index of absolute
 spaces is its <code>space</code> entry. A child reads through to its parent's memory. Its name table is the redirect table, which
-maps a short name to its home path; the table is per level, and a relative home is not a row.</p>
+maps a short name to its home path; the table is per level, and a relative home is not a row. Beside the table, a
+machine with no parent answers <code>redirect_version</code>, its version counter: every write to the table moves it, so a reader
+holding a copy of the table compares it to know the copy is stale. No machine takes a write there.</p>
 <p>A machine's own addresses are its <strong>machine space</strong>'s: the machine at its location, its parts (<code>::a::proc</code>) and its
 data (<code>::a::/x</code>). Only a machine with no parent has its space in the index, the root's at <code>::</code>. Every other machine's
 space is routed by its parent's: the parent's route table, the part <code>&lt;location&gt;route</code>, keys each child's location to an
@@ -1111,14 +1130,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
      {?}topology=&gt;inst::T,
      ...(1 more)]][ctor?network&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/network,
           args=&gt;[
-           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...',
            {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
-           {?}session=&gt;&quot;the sessions this machine's routes serve, one per live conn...&quot;,
-           {?}listener=&gt;'the sockets this machine serves through, one per authority:...',
-           {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
-           {?}status=&gt;'the health method — an auto inst closing over this network,...',
+           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...',
+           {?}topology=&gt;'the directed topology visible from this frame, read at ~::n...',
            {?}pattern=&gt;'the branch this network answers as a space: &lt;location&gt;net/#...',
-           {?}topology=&gt;'the directed topology visible from this frame, read at ~::n...'],
+           {?}status=&gt;'the health method — an auto inst closing over this network,...',
+           {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
+           {?}listener=&gt;'the sockets this machine serves through, one per authority:...',
+           {?}session=&gt;&quot;the sessions this machine's routes serve, one per live conn...&quot;],
           desc=&gt;&quot;a machine's network: the endpoints the system knows about, ...&quot;,
           example=&gt;[
            'network::[roster=&gt;[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.16...',

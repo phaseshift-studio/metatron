@@ -274,9 +274,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../instset/m_sys.html"><img
-                            src="../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
-                            alt="sys"/>/m/sys</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../instset/m_sys.html"><img
+                                src="../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                                alt="sys"/>/m/sys</a>
+                        <span class="article-formats"><a class="article-format" href="../../skills/mtron/references/sys-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../instset/m_sys_ui.html"><img
                                 src="../../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
@@ -368,6 +371,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
@@ -944,7 +948,8 @@ mtron&gt; {1,2,3,4}.prod()            [-- product instead of sum --]
 <p><strong>The barrier</strong> -- look at the dom of <code>*reduce</code>: <code>reduce?rng=A&amp;dom=A{*}(#{?}::T)</code>.
 The <code>*</code> in <code>dom=A{*}</code> is a <strong>barrier</strong> that greedily aggregates the dom, and the rng
 being <code>A</code> (i.e. <code>A{1}</code>) means the barrier is <em>reducing</em> -- it takes many to one.
-<code>sum</code>, <code>prod</code>, and <code>reduce</code> are the same instruction in different clothing.</p>
+<code>sum</code>, <code>prod</code>, and <code>reduce</code> are the same instruction in different clothing. A contract that states a one-obj form
+over a <code>{*}</code> dom is no barrier: rec's <code>plus?rec&lt;=rec{*}</code> takes each rec whole, its count with it.</p>
 <p><strong>Types and validation</strong> -- create a type with <code>tid::T[predicate][constructor]@vid</code> (stock types the VM and the
 loaded modules already provide, like <code>person</code>, never need creating), then build values under it — construction
 runs the type's checks, and casting (<code>.as(type::T)</code>) validates an existing value:</p>

@@ -274,9 +274,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
-                            src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
-                            alt="sys"/>/m/sys</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
+                                src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                                alt="sys"/>/m/sys</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/sys-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_sys_ui.html"><img
                                 src="../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
@@ -368,6 +371,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
@@ -578,7 +582,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="instset-desc">the core instruction set of metatron containing the base types and useful instructions to manipulate them</p>
     </div>
     <div class="instset-masthead-meta">
-        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">72</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">439</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">26</span><span class="instset-stat-l">rewrites</span></div></div>
+        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">72</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">442</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">26</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/m-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/m-instset-mtron.md">md</a></div>
             <span class="instset-built">built December 18, 2026</span>
@@ -602,7 +606,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <div id="flush-collapseOne" class="accordion-collapse collapse"
                     aria-labelledby="flush-headingOne" data-bs-parent="#accordionInstSet">
                     <div class="accordion-body">
-                        <pre><code>/m/instset::[q=&gt;[
+                        <pre><code>/m/instset::[pattern=&gt;/m/#,
+             q=&gt;[
               docq::[
                pattern=&gt;docq,
                pre_read=&gt;inst(uri::T){&lt;j&gt;},
@@ -614,38 +619,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                pre_read=&gt;inst(uri::T){&lt;j&gt;},
                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                obj=&gt;/m/instset::[q=&gt;[,]]]],
-             pattern=&gt;/m/#,
-             rewrite=&gt;[
-              /m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
-              /m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;},
-              /m/inst/rewrite/form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;&lt;#&gt;::T@f]){&lt;j&gt;},
-              /m/inst/rewrite/law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;},
-              /m/inst/rewrite/law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/law_poset?code{?}&lt;=code([
-                                                       is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
-                                                       is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
-                                                       filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
-                                                       filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;},
-              /m/inst/rewrite/law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;},
-              /m/inst/rewrite/filter_float?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;},
-              /m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/derivation_contraction?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_collapse?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_inline?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
-              /m/inst/rewrite/explain_equation?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/explain_topology?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/pred_extract(){&lt;j&gt;},
-              /m/inst/rewrite/law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;},
-              /m/inst/rewrite/law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}],
              type=&gt;[
               rec::T[?[module=&gt;uri::T,{?}output=&gt;uri::T]]@/m/mdoc,
               rec::T[?[module=&gt;uri::T]]@/m/mtest,
@@ -659,7 +632,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               bytes::T,
               str::T,
               uri::T,
-              uri::T[/m/inst/union(absorbing,absorption,kleene,partial,floatable,blocked,pure,nomadic,action,incidence,binary_incidence,labeled_incidence,boolean_adjacency,prime,left_distributive,right_distributive,anti_distributive,modular,semi_right_distributive,magmadic,monoidic,commutative,causal,injective,poset,unit,inverse,involution,complement,orthogonal,idempotent,nilpotent,zero_divisor,cyclic)]@/m/law,
+              uri::T[/m/inst/union(absorbing,absorption,partial,floatable,blocked,pure,nomadic,action,incidence,binary_incidence,labeled_incidence,boolean_adjacency,left_distributive,right_distributive,anti_distributive,modular,semi_right_distributive,magmadic,monoidic,commutative,causal,injective,poset,unit,inverse,involution,complement,orthogonal,idempotent)]@/m/law,
               rec::T[?[
                format=&gt;str::T,
                {?}ext=&gt;[uri{?}::T=&gt;report{?}::T]]]@/m/report,
@@ -1257,8 +1230,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               select?rel{**}&lt;=rel{**}(lst::T){&lt;j&gt;},
               deriv?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
               deriv?rel{**}&lt;=rel{**}(lst[{*}rel{**}]::T){&lt;j&gt;},
-              plus?rel{*}&lt;=rel{?}(rel{**}::T){&lt;j&gt;},
-              minus?rel{**}&lt;=rel{?}(rel{**}::T){&lt;j&gt;},
+              plus?rel{*}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
+              minus?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
               mult?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;},
               meet?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
               join?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
@@ -1317,10 +1290,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               split?rec&lt;=A(rec::T){&lt;j&gt;},
               split?rec{*}&lt;=rec(){&lt;j&gt;},
               merge?rec&lt;=rec{*}(){&lt;j&gt;},
+              as?rel&lt;=rec(rel::T){&lt;j&gt;},
               dom?A{*}&lt;=rec(){&lt;j&gt;},
               rng?A{*}&lt;=rec(){&lt;j&gt;},
-              plus?rec&lt;=rec(rec{??}::T){&lt;j&gt;},
-              minus?rec&lt;=rec(rec::T){&lt;j&gt;},
+              plus?rec&lt;=rec{**}(rec{??}::T){&lt;j&gt;},
+              minus?rec&lt;=rec{**}(rec::T){&lt;j&gt;},
               neg?rec&lt;=rec(){&lt;j&gt;},
               mult?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
               meet?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
@@ -1355,6 +1329,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               not?bool&lt;=#(#{?}::T){&lt;j&gt;},
               eq?bool&lt;=A(A::T){&lt;j&gt;},
               neq?bool&lt;=A(A::T){&lt;j&gt;},
+              eq?bool&lt;=rel{**}(A::T){&lt;j&gt;},
+              neq?bool&lt;=rel{**}(A::T){&lt;j&gt;},
               gt?bool&lt;=A(A::T){&lt;j&gt;},
               gte?bool&lt;=A(A::T){&lt;j&gt;},
               lt?bool&lt;=A(A::T){&lt;j&gt;},
@@ -1484,7 +1460,38 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               save?#&lt;=#(){&lt;j&gt;},
               ctor(),
               lcd?#{?}&lt;=(#{*}::T){&lt;j&gt;},
-              as?str&lt;=docs(str::T){&lt;j&gt;}]]@/m</code></pre>
+              as?str&lt;=docs(str::T){&lt;j&gt;}],
+             rewrite=&gt;[
+              /m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
+              /m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;},
+              /m/inst/rewrite/form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;&lt;#&gt;::T@f]){&lt;j&gt;},
+              /m/inst/rewrite/law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;},
+              /m/inst/rewrite/law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/law_poset?code{?}&lt;=code([
+                                                       is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
+                                                       is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
+                                                       filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
+                                                       filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;},
+              /m/inst/rewrite/law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;},
+              /m/inst/rewrite/filter_float?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;},
+              /m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/derivation_contraction?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_collapse?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_inline?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
+              /m/inst/rewrite/explain_equation?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/explain_topology?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/pred_extract(){&lt;j&gt;},
+              /m/inst/rewrite/law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;},
+              /m/inst/rewrite/law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}]]@/m</code></pre>
                     </div>
                 </div>
             </div>
@@ -4912,7 +4919,7 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
         </span>
         <small class="text-muted code">/m/law</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">uri::T[/m/inst/union(absorbing,absorption,kleene,partial,floatable,blocked,pure,nomadic,action,incidence,binary_incidence,labeled_incidence,boolean_adjacency,prime,left_distributive,right_distributive,anti_distributive,modular,semi_right_distributive,magmadic,monoidic,commutative,causal,injective,poset,unit,inverse,involution,complement,orthogonal,idempotent,nilpotent,zero_divisor,cyclic)]@/m/law</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">uri::T[/m/inst/union(absorbing,absorption,partial,floatable,blocked,pure,nomadic,action,incidence,binary_incidence,labeled_incidence,boolean_adjacency,left_distributive,right_distributive,anti_distributive,modular,semi_right_distributive,magmadic,monoidic,commutative,causal,injective,poset,unit,inverse,involution,complement,orthogonal,idempotent)]@/m/law</code></pre></div>
     <div class="card-body py-2">
     <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__law').showModal();" title="show the whole algebra">algebra</button>
 </div>
@@ -4932,7 +4939,7 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     </ul>
     <div class="tab-content">
         <div class="tab-pane fade show active" id="algebra-__m__law-theories" role="tabpanel" aria-labelledby="algebra-__m__law-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-ring">ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">&lt;noobj&gt;</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">&lt;&gt;</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__group_theory"><span class="theory-chip theory-add_group">add_group</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__group_theory">group_theory</a><span class="algebra-theory-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">&lt;noobj&gt;</span></td></tr><tr><th class="algebra-role">inv</th><td><a class="text-decoration-none" href="m.html#__m__inst__neg"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">&lt;noobj&gt;</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-add_commutative_monoid">add_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">&lt;noobj&gt;</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">&lt;&gt;</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__action_theory"><span class="theory-chip theory-action">action</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__action_theory">action_theory</a><span class="algebra-theory-desc">the theory of semimodule actions \(\langle X, S, \cdot, +, 0, 1 \rangle\): scalars \(S\), a monoid with a sum of its own, acting on \(X\) by additive maps, \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (st)\), \((x + y) \cdot s = x \cdot s + y \cdot s\), \(x \cdot (s + t) = x \cdot s + x \cdot t\) and \(0 \cdot s = 0\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">action</th><td><a class="text-decoration-none" href="m.html#__m__inst__select"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">select()</code></pre></a></td></tr><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">scalar_add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">&lt;noobj&gt;</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[{*}id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-shuffle_ring">shuffle_ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__shuffle"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">shuffle()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">&lt;noobj&gt;</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">&lt;&gt;</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-shuffle_commutative_monoid">shuffle_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__shuffle"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">shuffle()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">&lt;&gt;</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_action_theory"><span class="theory-chip theory-monoid_action">monoid_action</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_action_theory">monoid_action_theory</a><span class="algebra-theory-desc">the theory of monoid actions by additive maps \(\langle X, S, \cdot, +, \circ, 0, 1 \rangle\): a monoid \((S, \circ, 1)\) acting on \(X\), \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (s \circ t)\), \((x + y) \cdot s = x \cdot s + y \cdot s\) and \(0 \cdot s = 0\), with no sum of scalars</span></div><table class="algebra-roles"><tr><th class="algebra-role">action</th><td><a class="text-decoration-none" href="m.html#__m__inst__rot"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">rot()</code></pre></a></td></tr><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">&lt;noobj&gt;</span></td></tr><tr><th class="algebra-role">one</th><td><a class="text-decoration-none" href="m.html#__m__inst__id"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">id()</code></pre></a></td></tr><tr><th class="algebra-role">monoid</th><td><span class="algebra-value">add_monoid</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_action_theory"><span class="theory-chip theory-monoid_action_b">monoid_action_b</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_action_theory">monoid_action_theory</a><span class="algebra-theory-desc">the theory of monoid actions by additive maps \(\langle X, S, \cdot, +, \circ, 0, 1 \rangle\): a monoid \((S, \circ, 1)\) acting on \(X\), \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (s \circ t)\), \((x + y) \cdot s = x \cdot s + y \cdot s\) and \(0 \cdot s = 0\), with no sum of scalars</span></div><table class="algebra-roles"><tr><th class="algebra-role">action</th><td><a class="text-decoration-none" href="m.html#__m__inst__deriv"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">deriv()</code></pre></a></td></tr><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">&lt;noobj&gt;</span></td></tr><tr><th class="algebra-role">one</th><td><a class="text-decoration-none" href="m.html#__m__inst__id"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">id()</code></pre></a></td></tr><tr><th class="algebra-role">monoid</th><td><span class="algebra-value">mul_monoid</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__lattice_theory"><span class="theory-chip theory-lattice">lattice</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__lattice_theory">lattice_theory</a><span class="algebra-theory-desc">a lattice has a meet and a join, each associative, commutative and idempotent, with both absorption identities</span></div><table class="algebra-roles"><tr><th class="algebra-role">meet</th><td><a class="text-decoration-none" href="m.html#__m__inst__meet"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">meet()</code></pre></a></td></tr><tr><th class="algebra-role">join</th><td><a class="text-decoration-none" href="m.html#__m__inst__join"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">join()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__polynomial_theory"><span class="theory-chip theory-polynomial">polynomial</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__polynomial_theory">polynomial_theory</a><span class="algebra-theory-desc">the theory of polynomials \(\langle P, +, \cdot, 0, 1, \mathrm{expand}, \mathrm{factor} \rangle\): a ring whose summands are orthogonal, expand multiplying a polynomial out into its monomials and factor, its inverse, gathering them into one polynomial, common factors pulled out: \(\mathrm{factor}(\mathrm{expand}(p)) = p\), a monomial is its own one summand, and the summands of \(p + q\) are those of \(p\) and of \(q\), like terms adding</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">&lt;noobj&gt;</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">&lt;&gt;</span></td></tr><tr><th class="algebra-role">expand</th><td><a class="text-decoration-none" href="m.html#__m__inst__split"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">split()</code></pre></a></td></tr><tr><th class="algebra-role">factor</th><td><span class="algebra-value">{merge?uri&lt;=uri{*}(uri::T){&lt;j&gt;},merge?uri&lt;=uri{*}(){&lt;j&gt;}}</span></td></tr></table></div></div></div>
-        <div class="tab-pane fade" id="algebra-__m__law-mtron" role="tabpanel" aria-labelledby="algebra-__m__law-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[law]::[obj=&gt;uri::T[/m/inst/union(absorbing,absorption,kleene,partial,floatable,blocked,pure,nomadic,action,incidence,binary_incidence,labeled_incidence,boolean_adjacency,prime,left_distributive,right_distributive,anti_distributive,modular,semi_right_distributive,magmadic,monoidic,commutative,causal,injective,poset,unit,inverse,involution,complement,orthogonal,idempotent,nilpotent,zero_divisor,cyclic)]@/m/law,
+        <div class="tab-pane fade" id="algebra-__m__law-mtron" role="tabpanel" aria-labelledby="algebra-__m__law-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[law]::[obj=&gt;uri::T[/m/inst/union(absorbing,absorption,partial,floatable,blocked,pure,nomadic,action,incidence,binary_incidence,labeled_incidence,boolean_adjacency,left_distributive,right_distributive,anti_distributive,modular,semi_right_distributive,magmadic,monoidic,commutative,causal,injective,poset,unit,inverse,involution,complement,orthogonal,idempotent)]@/m/law,
               theory=&gt;[
                ring=&gt;ring_theory::[
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
@@ -6920,12 +6927,7 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
     <p class="mb-0 text-light"> a structured profile report produced by profile(); a distributed profile nests its places&#39; reports</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
-  <a href="#apply" class="text-light">apply</a> <span class="text-light">=&gt;</span> <a href="#'processor sub-stages (split__apply__next)'" class="text-info">next)&#39;</a>
-  <a href="#cache" class="text-light">cache</a> <span class="text-light">=&gt;</span> <a href="#'type-graph cache hit__miss__hit-rate'" class="text-info">hit-rate&#39;</a>
-  <a href="#leaf" class="text-light">leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
-  <a href="#insts" class="text-light">insts</a> <span class="text-light">=&gt;</span> <a href="#'the resolved instruction count'" class="text-info">&#39;the resolved instruction count&#39;</a>
-  <a href="#path" class="text-light">path</a> <span class="text-light">=&gt;</span> <a href="#'the critical path: the slowest place at each level, from here down to a leaf'" class="text-info">&#39;the critical path: the slowest place at each level, from here down to a leaf&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#path" class="text-light">path</a> <span class="text-light">=&gt;</span> <a href="#'the critical path: the slowest place at each level, from here down to a leaf'" class="text-info">&#39;the critical path: the slowest place at each level, from here down to a leaf&#39;</a>
   <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#'the machine the report was made on: its host, its vid and its process id'" class="text-info">&#39;the machine the report was made on: its host, its vid and its process id&#39;</a>
   <a href="#place" class="text-light">place</a> <span class="text-light">=&gt;</span> <a href="#"a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (____0, else ____host:port, ____local at home)"" class="text-info">local at home)&quot;</a>
   <a href="#depth" class="text-light">depth</a> <span class="text-light">=&gt;</span> <a href="#'the levels of places below this report (a star is 1)'" class="text-info">&#39;the levels of places below this report (a star is 1)&#39;</a>
@@ -6935,6 +6937,11 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
   <a href="#resolve" class="text-light">resolve</a> <span class="text-light">=&gt;</span> <a href="#'resolve sub-stages (inst-resolve__generic-binding__inst-composition)'" class="text-info">inst-composition)&#39;</a>
   <a href="#level" class="text-light">level</a> <span class="text-light">=&gt;</span> <a href="#"per level below this report, the places' apply: count, min, max and total"" class="text-info">&quot;per level below this report, the places&#39; apply: count, min, max and total&quot;</a>
   <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#'per-instruction monad__coefficient flow + time'" class="text-info">coefficient flow + time&#39;</a>
+  <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
+  <a href="#apply" class="text-light">apply</a> <span class="text-light">=&gt;</span> <a href="#'processor sub-stages (split__apply__next)'" class="text-info">next)&#39;</a>
+  <a href="#cache" class="text-light">cache</a> <span class="text-light">=&gt;</span> <a href="#'type-graph cache hit__miss__hit-rate'" class="text-info">hit-rate&#39;</a>
+  <a href="#leaf" class="text-light">leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
+  <a href="#insts" class="text-light">insts</a> <span class="text-light">=&gt;</span> <a href="#'the resolved instruction count'" class="text-info">&#39;the resolved instruction count&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -7394,18 +7401,18 @@ qprocs must be attached to a space before use. a space&#39;s qprocs are accessib
                 id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
                action=&gt;action_theory::[
                 action=&gt;!*&lt;/m/inst/select?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst]&gt;,
-                add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{?}&gt;,
+                add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
                 scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
                 one=&gt;[{*}id()]],
                monoid_action_b=&gt;monoid_action_theory::[
                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst[{*}/m/rel{**}]]&gt;,
-                add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{?}&gt;,
+                add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
                 zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
                 one=&gt;id(),
                 monoid=&gt;mul_monoid],
                shuffle_ring=&gt;ring_theory::[
-                add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{?}&gt;,
+                add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
                 mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
                 zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
                 one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
@@ -8832,7 +8839,7 @@ a/b/c/                           [-- relative/branch uri            --]
     
 </div>
 </div><div class="container-xxl mb-4" id="instructions">
-    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">439</span></h3>
+    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">442</span></h3>
     <p class="text-muted instset-doc-small-code" style="max-width:1100px;">
         An inst::T contributed by another instruction set is documented at the set that declared it.
     </p>
@@ -8844,7 +8851,7 @@ a/b/c/                           [-- relative/branch uri            --]
             placeholder="filter by keyword" autocomplete="off" spellcheck="false"
             aria-controls="instructions" aria-describedby="instset-inst-filter-count">
         <span id="instset-inst-filter-count" class="instset-inst-filter-count text-muted"
-            aria-live="polite" aria-atomic="true">showing 439 of 439</span>
+            aria-live="polite" aria-atomic="true">showing 442 of 442</span>
     </div>
 </div>
     <div class="card mb-3 instset-inst-card" id="__m__inst__active">
@@ -9084,27 +9091,31 @@ a/b/c/                           [-- relative/branch uri            --]
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-28-tab').click();document.getElementById('__m__inst__as-doc-28').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=inst(rec::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-28-tab').click();document.getElementById('__m__inst__as-doc-28').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rel&lt;=rec(rel::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-29-tab').click();document.getElementById('__m__inst__as-doc-29').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?code&lt;=inst(code::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-29-tab').click();document.getElementById('__m__inst__as-doc-29').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=inst(rec::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-30-tab').click();document.getElementById('__m__inst__as-doc-30').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?lst&lt;=code(lst::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-30-tab').click();document.getElementById('__m__inst__as-doc-30').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?code&lt;=inst(code::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-31-tab').click();document.getElementById('__m__inst__as-doc-31').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?lst&lt;=inst(lst::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-31-tab').click();document.getElementById('__m__inst__as-doc-31').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?lst&lt;=code(lst::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-32-tab').click();document.getElementById('__m__inst__as-doc-32').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?inst&lt;=code(inst::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-32-tab').click();document.getElementById('__m__inst__as-doc-32').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?lst&lt;=inst(lst::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-33-tab').click();document.getElementById('__m__inst__as-doc-33').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?{0}&lt;=A(){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-33-tab').click();document.getElementById('__m__inst__as-doc-33').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?inst&lt;=code(inst::T){&lt;j&gt;}</code></pre>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
+</div>
+<div class="variant-row">
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-34-tab').click();document.getElementById('__m__inst__as-doc-34').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?{0}&lt;=A(){&lt;j&gt;}</code></pre>
 
 </div>
 <div class="variant-row">
@@ -9124,95 +9135,95 @@ a/b/c/                           [-- relative/branch uri            --]
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-34-tab').click();document.getElementById('__m__inst__as-doc-34').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?bytes&lt;=uri(bytes::T){&lt;j&gt;}</code> <a href="m_sys.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/sys — documented there as well">defined by sys</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-35-tab').click();document.getElementById('__m__inst__as-doc-35').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?bytes&lt;=uri(bytes::T){&lt;j&gt;}</code> <a href="m_sys.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/sys — documented there as well">defined by sys</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-35-tab').click();document.getElementById('__m__inst__as-doc-35').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?image&lt;=bytes(image::T,else(1.0)){&lt;j&gt;}</code> <a href="m_sys.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/sys — documented there as well">defined by sys</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-36-tab').click();document.getElementById('__m__inst__as-doc-36').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?image&lt;=bytes(image::T,else(1.0)){&lt;j&gt;}</code> <a href="m_sys.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/sys — documented there as well">defined by sys</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-36-tab').click();document.getElementById('__m__inst__as-doc-36').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?skill&lt;=markdown(str::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-37-tab').click();document.getElementById('__m__inst__as-doc-37').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?skill&lt;=markdown(str::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-37-tab').click();document.getElementById('__m__inst__as-doc-37').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=json(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-38-tab').click();document.getElementById('__m__inst__as-doc-38').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=json(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-38-tab').click();document.getElementById('__m__inst__as-doc-38').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=yaml(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-39-tab').click();document.getElementById('__m__inst__as-doc-39').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=yaml(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-39-tab').click();document.getElementById('__m__inst__as-doc-39').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?json&lt;=rec(json::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-40-tab').click();document.getElementById('__m__inst__as-doc-40').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?json&lt;=rec(json::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-40-tab').click();document.getElementById('__m__inst__as-doc-40').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=xml(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-41-tab').click();document.getElementById('__m__inst__as-doc-41').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=xml(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-41-tab').click();document.getElementById('__m__inst__as-doc-41').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?xml&lt;=rec(xml::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-42-tab').click();document.getElementById('__m__inst__as-doc-42').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?xml&lt;=rec(xml::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-42-tab').click();document.getElementById('__m__inst__as-doc-42').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=html(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-43-tab').click();document.getElementById('__m__inst__as-doc-43').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=html(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-43-tab').click();document.getElementById('__m__inst__as-doc-43').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?html&lt;=rec(html::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-44-tab').click();document.getElementById('__m__inst__as-doc-44').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?html&lt;=rec(html::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-44-tab').click();document.getElementById('__m__inst__as-doc-44').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=markdown(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-45-tab').click();document.getElementById('__m__inst__as-doc-45').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=markdown(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-45-tab').click();document.getElementById('__m__inst__as-doc-45').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?html&lt;=markdown(html::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-46-tab').click();document.getElementById('__m__inst__as-doc-46').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?html&lt;=markdown(html::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-46-tab').click();document.getElementById('__m__inst__as-doc-46').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?markdown&lt;=html(markdown::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-47-tab').click();document.getElementById('__m__inst__as-doc-47').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?markdown&lt;=html(markdown::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-47-tab').click();document.getElementById('__m__inst__as-doc-47').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?markdown&lt;=rec(markdown::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-48-tab').click();document.getElementById('__m__inst__as-doc-48').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?markdown&lt;=rec(markdown::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-48-tab').click();document.getElementById('__m__inst__as-doc-48').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=java(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-49-tab').click();document.getElementById('__m__inst__as-doc-49').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?rec&lt;=java(rec::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-49-tab').click();document.getElementById('__m__inst__as-doc-49').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?java&lt;=rec(java::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-50-tab').click();document.getElementById('__m__inst__as-doc-50').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?java&lt;=rec(java::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-50-tab').click();document.getElementById('__m__inst__as-doc-50').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?java&lt;=str(java::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-51-tab').click();document.getElementById('__m__inst__as-doc-51').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?java&lt;=str(java::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-51-tab').click();document.getElementById('__m__inst__as-doc-51').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?xsv&lt;=str(xsv::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-52-tab').click();document.getElementById('__m__inst__as-doc-52').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?xsv&lt;=str(xsv::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-52-tab').click();document.getElementById('__m__inst__as-doc-52').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?csv&lt;=str(csv::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-53-tab').click();document.getElementById('__m__inst__as-doc-53').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?csv&lt;=str(csv::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-53-tab').click();document.getElementById('__m__inst__as-doc-53').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?json&lt;=mcp_client(json::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-54-tab').click();document.getElementById('__m__inst__as-doc-54').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?json&lt;=mcp_client(json::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-54-tab').click();document.getElementById('__m__inst__as-doc-54').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?mcp_client{+}&lt;=json(mcp_client::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-55-tab').click();document.getElementById('__m__inst__as-doc-55').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?mcp_client{+}&lt;=json(mcp_client::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-55-tab').click();document.getElementById('__m__inst__as-doc-55').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?mcp_server&lt;=skill(mcp_server::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-56-tab').click();document.getElementById('__m__inst__as-doc-56').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?mcp_server&lt;=skill(mcp_server::T){&lt;j&gt;}</code> <a href="m_web.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/web — documented there as well">defined by web</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-56-tab').click();document.getElementById('__m__inst__as-doc-56').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?time&lt;=time(time::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-57-tab').click();document.getElementById('__m__inst__as-doc-57').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?time&lt;=time(time::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
 
 </div>
 <div class="variant-row">
@@ -9232,19 +9243,19 @@ a/b/c/                           [-- relative/branch uri            --]
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-57-tab').click();document.getElementById('__m__inst__as-doc-57').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?metric&lt;=metric(metric::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-58-tab').click();document.getElementById('__m__inst__as-doc-58').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?metric&lt;=metric(metric::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-58-tab').click();document.getElementById('__m__inst__as-doc-58').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?imperial&lt;=imperial(imperial::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-59-tab').click();document.getElementById('__m__inst__as-doc-59').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?imperial&lt;=imperial(imperial::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-59-tab').click();document.getElementById('__m__inst__as-doc-59').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?imperial&lt;=metric(imperial::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-60-tab').click();document.getElementById('__m__inst__as-doc-60').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?imperial&lt;=metric(imperial::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-60-tab').click();document.getElementById('__m__inst__as-doc-60').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?metric&lt;=imperial(metric::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-61-tab').click();document.getElementById('__m__inst__as-doc-61').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?metric&lt;=imperial(metric::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
 
 </div>
 <div class="variant-row">
@@ -9252,27 +9263,27 @@ a/b/c/                           [-- relative/branch uri            --]
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-61-tab').click();document.getElementById('__m__inst__as-doc-61').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?model&lt;=rec(model::T){&lt;j&gt;}</code> <a href="m_ai_llm.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/ai/llm — documented there as well">defined by llm</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-62-tab').click();document.getElementById('__m__inst__as-doc-62').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?model&lt;=rec(model::T){&lt;j&gt;}</code> <a href="m_ai_llm.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/ai/llm — documented there as well">defined by llm</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-62-tab').click();document.getElementById('__m__inst__as-doc-62').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?tool&lt;=docs(tool::T){&lt;j&gt;}</code> <a href="m_ai_llm.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/ai/llm — documented there as well">defined by llm</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-63-tab').click();document.getElementById('__m__inst__as-doc-63').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?tool&lt;=docs(tool::T){&lt;j&gt;}</code> <a href="m_ai_llm.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/ai/llm — documented there as well">defined by llm</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-28-tab').click();document.getElementById('__m__inst__as-doc-28').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?tool&lt;=inst(tool::T){&lt;j&gt;}</code> <a href="m_ai_llm.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/ai/llm — documented there as well">defined by llm</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-29-tab').click();document.getElementById('__m__inst__as-doc-29').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?tool&lt;=inst(tool::T){&lt;j&gt;}</code> <a href="m_ai_llm.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/ai/llm — documented there as well">defined by llm</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-63-tab').click();document.getElementById('__m__inst__as-doc-63').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?skill&lt;=uri(skill::T){&lt;j&gt;}</code> <a href="m_ai_llm.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/ai/llm — documented there as well">defined by llm</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-64-tab').click();document.getElementById('__m__inst__as-doc-64').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?skill&lt;=uri(skill::T){&lt;j&gt;}</code> <a href="m_ai_llm.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/ai/llm — documented there as well">defined by llm</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-64-tab').click();document.getElementById('__m__inst__as-doc-64').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?skill&lt;=agent(skill::T){&lt;j&gt;}</code> <a href="m_ai_llm.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/ai/llm — documented there as well">defined by llm</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-65-tab').click();document.getElementById('__m__inst__as-doc-65').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?skill&lt;=agent(skill::T){&lt;j&gt;}</code> <a href="m_ai_llm.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/ai/llm — documented there as well">defined by llm</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-65-tab').click();document.getElementById('__m__inst__as-doc-65').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?str&lt;=widget(str::T){&lt;j&gt;}</code> <a href="m_sys_ui.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/sys/ui — documented there as well">defined by ui</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-66-tab').click();document.getElementById('__m__inst__as-doc-66').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?str&lt;=widget(str::T){&lt;j&gt;}</code> <a href="m_sys_ui.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/sys/ui — documented there as well">defined by ui</a></pre>
 
 </div>
 <div class="variant-row">
@@ -9296,91 +9307,91 @@ a/b/c/                           [-- relative/branch uri            --]
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-66-tab').click();document.getElementById('__m__inst__as-doc-66').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?geometry&lt;=str(geometry::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-67-tab').click();document.getElementById('__m__inst__as-doc-67').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?geometry&lt;=str(geometry::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-67-tab').click();document.getElementById('__m__inst__as-doc-67').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?geometry&lt;=json(geometry::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-68-tab').click();document.getElementById('__m__inst__as-doc-68').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?geometry&lt;=json(geometry::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-68-tab').click();document.getElementById('__m__inst__as-doc-68').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?geometry&lt;=rec(geometry::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-69-tab').click();document.getElementById('__m__inst__as-doc-69').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?geometry&lt;=rec(geometry::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-69-tab').click();document.getElementById('__m__inst__as-doc-69').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?point&lt;=lst(#::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-70-tab').click();document.getElementById('__m__inst__as-doc-70').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?point&lt;=lst(#::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-70-tab').click();document.getElementById('__m__inst__as-doc-70').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?line&lt;=lst(#::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-71-tab').click();document.getElementById('__m__inst__as-doc-71').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?line&lt;=lst(#::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-71-tab').click();document.getElementById('__m__inst__as-doc-71').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?polygon&lt;=lst(#::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-72-tab').click();document.getElementById('__m__inst__as-doc-72').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?polygon&lt;=lst(#::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-72-tab').click();document.getElementById('__m__inst__as-doc-72').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?bbox2d&lt;=lst(#::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-73-tab').click();document.getElementById('__m__inst__as-doc-73').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?bbox2d&lt;=lst(#::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-73-tab').click();document.getElementById('__m__inst__as-doc-73').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?bbox3d&lt;=lst(#::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-74-tab').click();document.getElementById('__m__inst__as-doc-74').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?bbox3d&lt;=lst(#::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-74-tab').click();document.getElementById('__m__inst__as-doc-74').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?point&lt;=str(point::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-75-tab').click();document.getElementById('__m__inst__as-doc-75').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?point&lt;=str(point::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-75-tab').click();document.getElementById('__m__inst__as-doc-75').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?point&lt;=json(point::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-76-tab').click();document.getElementById('__m__inst__as-doc-76').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?point&lt;=json(point::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-76-tab').click();document.getElementById('__m__inst__as-doc-76').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?point&lt;=rec(point::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-77-tab').click();document.getElementById('__m__inst__as-doc-77').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?point&lt;=rec(point::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-77-tab').click();document.getElementById('__m__inst__as-doc-77').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?json&lt;=point(json::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-78-tab').click();document.getElementById('__m__inst__as-doc-78').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?json&lt;=point(json::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-78-tab').click();document.getElementById('__m__inst__as-doc-78').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?line&lt;=str(line::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-79-tab').click();document.getElementById('__m__inst__as-doc-79').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?line&lt;=str(line::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-79-tab').click();document.getElementById('__m__inst__as-doc-79').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?line&lt;=json(line::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-80-tab').click();document.getElementById('__m__inst__as-doc-80').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?line&lt;=json(line::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-80-tab').click();document.getElementById('__m__inst__as-doc-80').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?line&lt;=rec(line::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-81-tab').click();document.getElementById('__m__inst__as-doc-81').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?line&lt;=rec(line::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-81-tab').click();document.getElementById('__m__inst__as-doc-81').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?json&lt;=line(json::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-82-tab').click();document.getElementById('__m__inst__as-doc-82').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?json&lt;=line(json::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-82-tab').click();document.getElementById('__m__inst__as-doc-82').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?polygon&lt;=str(polygon::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-83-tab').click();document.getElementById('__m__inst__as-doc-83').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?polygon&lt;=str(polygon::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-83-tab').click();document.getElementById('__m__inst__as-doc-83').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?polygon&lt;=json(polygon::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-84-tab').click();document.getElementById('__m__inst__as-doc-84').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?polygon&lt;=json(polygon::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-84-tab').click();document.getElementById('__m__inst__as-doc-84').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?polygon&lt;=rec(polygon::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-85-tab').click();document.getElementById('__m__inst__as-doc-85').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?polygon&lt;=rec(polygon::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-85-tab').click();document.getElementById('__m__inst__as-doc-85').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?json&lt;=polygon(json::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-86-tab').click();document.getElementById('__m__inst__as-doc-86').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?json&lt;=polygon(json::T){&lt;j&gt;}</code> <a href="m_math_geo.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math/geo — documented there as well">defined by geo</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-86-tab').click();document.getElementById('__m__inst__as-doc-86').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?project&lt;=uri(project::T){&lt;j&gt;}</code> <a href="m_dev_ide.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/dev/ide — documented there as well">defined by ide</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-87-tab').click();document.getElementById('__m__inst__as-doc-87').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?project&lt;=uri(project::T){&lt;j&gt;}</code> <a href="m_dev_ide.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/dev/ide — documented there as well">defined by ide</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-87-tab').click();document.getElementById('__m__inst__as-doc-87').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?skill&lt;=project(#::T){&lt;j&gt;}</code> <a href="m_dev_ide.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/dev/ide — documented there as well">defined by ide</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-88-tab').click();document.getElementById('__m__inst__as-doc-88').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?skill&lt;=project(#::T){&lt;j&gt;}</code> <a href="m_dev_ide.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/dev/ide — documented there as well">defined by ide</a></pre>
 
 </div>
 <div class="variant-row">
@@ -10014,6 +10025,13 @@ a/b/c/                           [-- relative/branch uri            --]
         style="font-size:0.75rem;max-width:60px;">
         <i class="bi bi-info-circle me-1"></i> 88
     </button>
+</li><li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2  text-start h-100"
+        id="__m__inst__as-doc-88-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__as-doc-88"
+        type="button" role="tab" aria-selected="false"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 89
+    </button>
 </li>
     </ul>
     <div class="tab-content" id="__m__inst__as-content">
@@ -10215,6 +10233,12 @@ retypes the obj&#39;s type/identity, not its value</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__as-doc-28" role="tabpanel" aria-labelledby="__m__inst__as-doc-28-tab">
     <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> the lhs rec of one entry as the rel its key domains and its value ranges</p>
+</div><div class="card-body py-2">
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the rec of one entry" class="text-info">the rec of one entry</a> <span class="text-light">=&gt;</span> <a href="#the rel key=>value" class="text-success">the rel key=&gt;value</a></pre>
+</div>
+</div><div class="tab-pane fade " id="__m__inst__as-doc-29" role="tabpanel" aria-labelledby="__m__inst__as-doc-29-tab">
+    <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> maps an instruction to a tool specification for llm use
 retypes the obj&#39;s type/identity, not its value</p>
 </div><div class="card-body py-2">
@@ -10226,37 +10250,37 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*eval.as(tool::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-29" role="tabpanel" aria-labelledby="__m__inst__as-doc-29-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-30" role="tabpanel" aria-labelledby="__m__inst__as-doc-30-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> convert the lhs inst into the code that applies it</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the inst to convert" class="text-info">the inst to convert</a> <span class="text-light">=&gt;</span> <a href="#the lhs inst as a one-step code" class="text-success">the lhs inst as a one-step code</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-30" role="tabpanel" aria-labelledby="__m__inst__as-doc-30-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-31" role="tabpanel" aria-labelledby="__m__inst__as-doc-31-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> convert a code into the lst of its insts, each exact span laid out as the steps of its run</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the code to convert" class="text-info">the code to convert</a> <span class="text-light">=&gt;</span> <a href="#the code's insts as a lst" class="text-success">the code&#39;s insts as a lst</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-31" role="tabpanel" aria-labelledby="__m__inst__as-doc-31-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-32" role="tabpanel" aria-labelledby="__m__inst__as-doc-32-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> convert an inst into the lst of its steps, an exact span laid out as the steps of its run</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the inst to convert" class="text-info">the inst to convert</a> <span class="text-light">=&gt;</span> <a href="#the inst's steps as a lst" class="text-success">the inst&#39;s steps as a lst</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-32" role="tabpanel" aria-labelledby="__m__inst__as-doc-32-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-33" role="tabpanel" aria-labelledby="__m__inst__as-doc-33-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> convert a code into the single inst that applies it</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the code to convert" class="text-info">the code to convert</a> <span class="text-light">=&gt;</span> <a href="#the code as one inst" class="text-success">the code as one inst</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-33" role="tabpanel" aria-labelledby="__m__inst__as-doc-33-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-34" role="tabpanel" aria-labelledby="__m__inst__as-doc-34-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> a casting function \(f(x) \mapsto \emptyset\): casts the lhs obj to noobj</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any obj" class="text-info">any obj</a> <span class="text-light">=&gt;</span> <a href="#noobj" class="text-success">noobj</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-34" role="tabpanel" aria-labelledby="__m__inst__as-doc-34-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-35" role="tabpanel" aria-labelledby="__m__inst__as-doc-35-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a file uri to its raw bytes — the file must resolve to an fsspace
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10269,7 +10293,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;fs:.&gt;/README.md.as(bytes::T)   [-- the file&#39;s raw bytes --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-35" role="tabpanel" aria-labelledby="__m__inst__as-doc-35-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-36" role="tabpanel" aria-labelledby="__m__inst__as-doc-36-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> render an image&#39;s bytes as ascii art — the second arg scales the rendering (default 1.0)
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10283,7 +10307,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;fs:.&gt;/photo.png.as(image::T, 0.5)   [-- the image as a multi-line ascii str --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-36" role="tabpanel" aria-labelledby="__m__inst__as-doc-36-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-37" role="tabpanel" aria-labelledby="__m__inst__as-doc-37-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> parse a markdown skill document into an llm_skill::T
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10296,7 +10320,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*&lt;fs:.&gt;/.metatron/skills/mtron/SKILL.md.as(llm_skill::T)   [-- an llm_skill::T with the skill&#39;s tools and resources --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-37" role="tabpanel" aria-labelledby="__m__inst__as-doc-37-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-38" role="tabpanel" aria-labelledby="__m__inst__as-doc-38-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> parse a json document into a rec
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10309,7 +10333,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*&lt;http://localhost:8555/api/status&gt;.as(rec::T)   [-- a json response parsed into rec::T --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-38" role="tabpanel" aria-labelledby="__m__inst__as-doc-38-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-39" role="tabpanel" aria-labelledby="__m__inst__as-doc-39-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> parse a yaml document into a rec
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10322,7 +10346,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*&lt;fs:conf/settings.yaml&gt;.as(rec::T)   [-- a yaml document parsed into rec::T --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-39" role="tabpanel" aria-labelledby="__m__inst__as-doc-39-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-40" role="tabpanel" aria-labelledby="__m__inst__as-doc-40-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> serialize a rec as a json document
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10335,7 +10359,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[name=&gt;&#39;metatron&#39;,port=&gt;8555].as(web_json::T)   [-- the rec as a json document --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-40" role="tabpanel" aria-labelledby="__m__inst__as-doc-40-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-41" role="tabpanel" aria-labelledby="__m__inst__as-doc-41-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> parse an xml document into a rec
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10348,7 +10372,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*&lt;fs:conf/settings.xml&gt;.as(rec::T)   [-- an xml document parsed into rec::T --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-41" role="tabpanel" aria-labelledby="__m__inst__as-doc-41-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-42" role="tabpanel" aria-labelledby="__m__inst__as-doc-42-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> serialize a rec as an xml document
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10361,7 +10385,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[tag=&gt;config,port=&gt;&#39;8555&#39;].as(xml::T)   [-- the rec as an xml document --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-42" role="tabpanel" aria-labelledby="__m__inst__as-doc-42-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-43" role="tabpanel" aria-labelledby="__m__inst__as-doc-43-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> html::[html=&gt;
        [head=&gt;
@@ -10377,7 +10401,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <span class="text-light">0</span> <span class="text-light">=&gt;</span> <a href="#'__m__rec'" class="text-info">rec&#39;</a>
 </pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-43" role="tabpanel" aria-labelledby="__m__inst__as-doc-43-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-44" role="tabpanel" aria-labelledby="__m__inst__as-doc-44-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> serialize a rec as an html document
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10390,7 +10414,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[html=&gt;[head=&gt;[title=&gt;&#39;metatron&#39;]]].as(html::T)   [-- the rec as an html document --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-44" role="tabpanel" aria-labelledby="__m__inst__as-doc-44-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-45" role="tabpanel" aria-labelledby="__m__inst__as-doc-45-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> parse a markdown document into a rec
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10403,7 +10427,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*&lt;fs:.&gt;/README.md.as(rec::T)   [-- the markdown document parsed into rec::T structure --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-45" role="tabpanel" aria-labelledby="__m__inst__as-doc-45-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-46" role="tabpanel" aria-labelledby="__m__inst__as-doc-46-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> convert a markdown document to html — the same engine the docs site-html pass uses
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10416,7 +10440,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*&lt;fs:docs/website/skills/mtron/README.md&gt;.as(html::T)   [-- the document as an html::T --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-46" role="tabpanel" aria-labelledby="__m__inst__as-doc-46-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-47" role="tabpanel" aria-labelledby="__m__inst__as-doc-47-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> convert an html document back to markdown
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10429,7 +10453,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*&lt;http://metatron.phaseshift.studio&gt;.as(markdown::T)   [-- the page&#39;s html as markdown --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-47" role="tabpanel" aria-labelledby="__m__inst__as-doc-47-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-48" role="tabpanel" aria-labelledby="__m__inst__as-doc-48-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> serialize a rec as a markdown document
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10442,7 +10466,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[title=&gt;&#39;metatron&#39;,body=&gt;&#39;greeting&#39;].as(markdown::T)   [-- the rec as a markdown::T document --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-48" role="tabpanel" aria-labelledby="__m__inst__as-doc-48-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-49" role="tabpanel" aria-labelledby="__m__inst__as-doc-49-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> parse a java source file into a rec
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10455,7 +10479,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*&lt;fs:.&gt;/Tokens.java.as(rec::T)   [-- the java source parsed into a rec --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-49" role="tabpanel" aria-labelledby="__m__inst__as-doc-49-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-50" role="tabpanel" aria-labelledby="__m__inst__as-doc-50-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> serialize a rec as java source
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10468,7 +10492,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[name=&gt;&#39;port&#39;,value=&gt;8555].as(java::T)   [-- the rec as java source text --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-50" role="tabpanel" aria-labelledby="__m__inst__as-doc-50-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-51" role="tabpanel" aria-labelledby="__m__inst__as-doc-51-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> tag a plain str as java source, without validation
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10481,7 +10505,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&#39;int x = 3;&#39;.as(java::T)   [-- int x = 3; tagged as java::T --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-51" role="tabpanel" aria-labelledby="__m__inst__as-doc-51-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-52" role="tabpanel" aria-labelledby="__m__inst__as-doc-52-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> normalize a plain str as an xsv document
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10494,7 +10518,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&#39;city,population; santa fe,45000&#39;.as(xsv::T)   [-- the text as a canonical xsv::T --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-52" role="tabpanel" aria-labelledby="__m__inst__as-doc-52-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-53" role="tabpanel" aria-labelledby="__m__inst__as-doc-53-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> normalize a plain str as a csv document
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10507,7 +10531,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&#39;city,population; santa fe,45000&#39;.as(csv::T)   [-- the text as a canonical csv::T --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-53" role="tabpanel" aria-labelledby="__m__inst__as-doc-53-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-54" role="tabpanel" aria-labelledby="__m__inst__as-doc-54-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> export an mcp client&#39;s connection settings (type, url, headers) as a json document
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10520,7 +10544,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*/usr/ai/mcp/mtron.as(web_json::T)   [-- the client&#39;s settings as a json document --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-54" role="tabpanel" aria-labelledby="__m__inst__as-doc-54-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-55" role="tabpanel" aria-labelledby="__m__inst__as-doc-55-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> import a json document as mcp client(s), merging command/args and env/headers
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10533,7 +10557,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*&lt;fs:conf/mcp.json&gt;.as(mcp_client::T)   [-- an mcp client imported from the json document --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-55" role="tabpanel" aria-labelledby="__m__inst__as-doc-55-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-56" role="tabpanel" aria-labelledby="__m__inst__as-doc-56-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> maps a skill to an mcp server exposing its tools and resources
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10546,7 +10570,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">skill.as(mcp_server::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-56" role="tabpanel" aria-labelledby="__m__inst__as-doc-56-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-57" role="tabpanel" aria-labelledby="__m__inst__as-doc-57-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> convert a duration to another time unit — the total is preserved, only the unit label changes
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10560,7 +10584,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">millis::1500.0.as(second::T)   [-- second::1.5 --]
 second::90.0.as(minute::T)   [-- minute::1.5 --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-57" role="tabpanel" aria-labelledby="__m__inst__as-doc-57-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-58" role="tabpanel" aria-labelledby="__m__inst__as-doc-58-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> convert a metric distance to another metric unit
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10573,7 +10597,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">meter::1500.0.as(km::T)   [-- km::1.5 --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-58" role="tabpanel" aria-labelledby="__m__inst__as-doc-58-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-59" role="tabpanel" aria-labelledby="__m__inst__as-doc-59-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> convert an imperial distance to another imperial unit
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10586,7 +10610,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">inch::144.0.as(yard::T)   [-- yard::4.0 --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-59" role="tabpanel" aria-labelledby="__m__inst__as-doc-59-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-60" role="tabpanel" aria-labelledby="__m__inst__as-doc-60-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> convert a metric distance to an imperial one — bridged through the exact 25.4 millimeters per inch
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10599,7 +10623,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">meter::1.0.as(inch::T)   [-- inch::39.37007874015748 --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-60" role="tabpanel" aria-labelledby="__m__inst__as-doc-60-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-61" role="tabpanel" aria-labelledby="__m__inst__as-doc-61-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> convert an imperial distance to a metric one — bridged through the exact 25.4 millimeters per inch
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10612,7 +10636,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">foot::1.0.as(cm::T)   [-- cm::30.48 --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-61" role="tabpanel" aria-labelledby="__m__inst__as-doc-61-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-62" role="tabpanel" aria-labelledby="__m__inst__as-doc-62-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> maps a rec to a model
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10622,7 +10646,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <span class="text-light">0</span> <span class="text-light">=&gt;</span> <a href="#'a rec shaped like a model'" class="text-info">&#39;a rec shaped like a model&#39;</a>
 </pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-62" role="tabpanel" aria-labelledby="__m__inst__as-doc-62-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-63" role="tabpanel" aria-labelledby="__m__inst__as-doc-63-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> maps an instruction doc to a tool specification for llm use
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10635,7 +10659,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*eval?docq.as(tool::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-63" role="tabpanel" aria-labelledby="__m__inst__as-doc-63-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-64" role="tabpanel" aria-labelledby="__m__inst__as-doc-64-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> maps a directory to an llm skill where the dir follows the standard SKILL.md structure
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10648,7 +10672,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;local:.agent/skills&gt;.as(skill::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-64" role="tabpanel" aria-labelledby="__m__inst__as-doc-64-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-65" role="tabpanel" aria-labelledby="__m__inst__as-doc-65-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> maps an agent to a skill by aggregating its features&#39; tools and resources
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10661,7 +10685,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*&lt;ollama:qwen3:latest&gt;+[response=&gt;[to=&gt;print(_)]].as(skill::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-65" role="tabpanel" aria-labelledby="__m__inst__as-doc-65-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-66" role="tabpanel" aria-labelledby="__m__inst__as-doc-66-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> map a widget to a str::T representation not anchored to a canvas. useful for embedding widget text into other objs.
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10671,26 +10695,13 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <span class="text-light">0</span> <span class="text-light">=&gt;</span> <a href="#'__m__str'" class="text-info">str&#39;</a>
 </pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-66" role="tabpanel" aria-labelledby="__m__inst__as-doc-66-tab">
-    <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a document as the geometry it says it is — the door for a caller who does not know the kind
-retypes the obj&#39;s type/identity, not its value</p>
-</div><div class="card-body py-2">
-    <small class="text-muted fw-bold">sig:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the GeoJSON or Well-Known Text document" class="text-info">the GeoJSON or Well-Known Text document</a> <span class="text-light">=&gt;</span> <a href="#the geometry it declares, stamped with that kind's type" class="text-success">the geometry it declares, stamped with that kind&#39;s type</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#lst::T@__m__math__geo__geometry" class="text-light">geometry</a> <span class="text-light">=&gt;</span> <a href="#'the family, read as whichever kind the document declares'" class="text-info">&#39;the family, read as whichever kind the document declares&#39;</a>
-</pre>
-</div><div class="card-body border-top py-2">
-    <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">json::&quot;&quot;&quot;{&quot;type&quot;:&quot;Polygon&quot;,&quot;coordinates&quot;:[…]}&quot;&quot;&quot;.as(geometry::T)</code></pre>
-</div>
 </div><div class="tab-pane fade " id="__m__inst__as-doc-67" role="tabpanel" aria-labelledby="__m__inst__as-doc-67-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a document as the geometry it says it is — the door for a caller who does not know the kind
 retypes the obj&#39;s type/identity, not its value</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the document value" class="text-info">the document value</a> <span class="text-light">=&gt;</span> <a href="#the geometry it declares, stamped with that kind's type" class="text-success">the geometry it declares, stamped with that kind&#39;s type</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the GeoJSON or Well-Known Text document" class="text-info">the GeoJSON or Well-Known Text document</a> <span class="text-light">=&gt;</span> <a href="#the geometry it declares, stamped with that kind's type" class="text-success">the geometry it declares, stamped with that kind&#39;s type</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#lst::T@__m__math__geo__geometry" class="text-light">geometry</a> <span class="text-light">=&gt;</span> <a href="#'the family, read as whichever kind the document declares'" class="text-info">&#39;the family, read as whichever kind the document declares&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
@@ -10712,6 +10723,19 @@ retypes the obj&#39;s type/identity, not its value</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__as-doc-69" role="tabpanel" aria-labelledby="__m__inst__as-doc-69-tab">
     <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a document as the geometry it says it is — the door for a caller who does not know the kind
+retypes the obj&#39;s type/identity, not its value</p>
+</div><div class="card-body py-2">
+    <small class="text-muted fw-bold">sig:</small>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the document value" class="text-info">the document value</a> <span class="text-light">=&gt;</span> <a href="#the geometry it declares, stamped with that kind's type" class="text-success">the geometry it declares, stamped with that kind&#39;s type</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#lst::T@__m__math__geo__geometry" class="text-light">geometry</a> <span class="text-light">=&gt;</span> <a href="#'the family, read as whichever kind the document declares'" class="text-info">&#39;the family, read as whichever kind the document declares&#39;</a>
+</pre>
+</div><div class="card-body border-top py-2">
+    <small class="text-muted fw-bold">examples:</small>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">json::&quot;&quot;&quot;{&quot;type&quot;:&quot;Polygon&quot;,&quot;coordinates&quot;:[…]}&quot;&quot;&quot;.as(geometry::T)</code></pre>
+</div>
+</div><div class="tab-pane fade " id="__m__inst__as-doc-70" role="tabpanel" aria-labelledby="__m__inst__as-doc-70-tab">
+    <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a coordinate list as point — integer coordinates become reals, so the value is normalized onto the type rather than merely retyped
 retypes the obj&#39;s type/identity, not its value</p>
 </div><div class="card-body py-2">
@@ -10723,7 +10747,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[-123,44].as(point::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-70" role="tabpanel" aria-labelledby="__m__inst__as-doc-70-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-71" role="tabpanel" aria-labelledby="__m__inst__as-doc-71-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a coordinate list as line — integer coordinates become reals, so the value is normalized onto the type rather than merely retyped
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10736,7 +10760,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[[-123,44],[-122,45]].as(line::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-71" role="tabpanel" aria-labelledby="__m__inst__as-doc-71-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-72" role="tabpanel" aria-labelledby="__m__inst__as-doc-72-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a coordinate list as polygon — integer coordinates become reals, so the value is normalized onto the type rather than merely retyped
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10749,7 +10773,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[[[-123,44],[-122,45],[-123,45],[-123,44]]].as(polygon::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-72" role="tabpanel" aria-labelledby="__m__inst__as-doc-72-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-73" role="tabpanel" aria-labelledby="__m__inst__as-doc-73-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a coordinate list as bbox2d — integer coordinates become reals, so the value is normalized onto the type rather than merely retyped
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10762,7 +10786,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[-123,44,-122,45].as(bbox2d::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-73" role="tabpanel" aria-labelledby="__m__inst__as-doc-73-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-74" role="tabpanel" aria-labelledby="__m__inst__as-doc-74-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a coordinate list as bbox3d — integer coordinates become reals, so the value is normalized onto the type rather than merely retyped
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10780,7 +10804,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[-123,44,0,-122,45,1300].as(bbox3d::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-74" role="tabpanel" aria-labelledby="__m__inst__as-doc-74-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-75" role="tabpanel" aria-labelledby="__m__inst__as-doc-75-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a GeoJSON or WKT document as point::T
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10790,7 +10814,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&quot;POINT (-123.13 44.47)&quot;.as(geo:point::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-75" role="tabpanel" aria-labelledby="__m__inst__as-doc-75-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-76" role="tabpanel" aria-labelledby="__m__inst__as-doc-76-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a GeoJSON document as point::T — an integer coordinate becomes a real, so the value is normalized onto the type rather than merely retyped
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10800,7 +10824,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">json::[&quot;type&quot;=&gt;&quot;Point&quot;,&quot;coordinates&quot;=&gt;[-123,44]].as(geo:point::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-76" role="tabpanel" aria-labelledby="__m__inst__as-doc-76-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-77" role="tabpanel" aria-labelledby="__m__inst__as-doc-77-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a rec as point::T — the rec&#39;s own {@code type}/{@code coordinates} shape, or, when it is a Feature, the geometry at its {@code geometry} field
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10810,7 +10834,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">json::&quot;&quot;&quot;{&quot;type&quot;:&quot;Polygon&quot;,&quot;coordinates&quot;:[…]}&quot;&quot;&quot;.as(rec::T).as(point::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-77" role="tabpanel" aria-labelledby="__m__inst__as-doc-77-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-78" role="tabpanel" aria-labelledby="__m__inst__as-doc-78-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> write the point::T as a GeoJSON document — GeoJSON IS a json document, so this is the same door every other document type in this system is written through
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10820,7 +10844,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">geo:point::[-123.13,44.47].as(json::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-78" role="tabpanel" aria-labelledby="__m__inst__as-doc-78-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-79" role="tabpanel" aria-labelledby="__m__inst__as-doc-79-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a GeoJSON or WKT document as line::T
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10830,7 +10854,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&quot;LINESTRING (-123.13 44.47, -121.18 45.61)&quot;.as(geo:line::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-79" role="tabpanel" aria-labelledby="__m__inst__as-doc-79-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-80" role="tabpanel" aria-labelledby="__m__inst__as-doc-80-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a GeoJSON document as line::T — an integer coordinate becomes a real, so the value is normalized onto the type rather than merely retyped
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10840,7 +10864,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">json::[&quot;type&quot;=&gt;&quot;Point&quot;,&quot;coordinates&quot;=&gt;[-123,44]].as(geo:line::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-80" role="tabpanel" aria-labelledby="__m__inst__as-doc-80-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-81" role="tabpanel" aria-labelledby="__m__inst__as-doc-81-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a rec as line::T — the rec&#39;s own {@code type}/{@code coordinates} shape, or, when it is a Feature, the geometry at its {@code geometry} field
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10850,7 +10874,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">json::&quot;&quot;&quot;{&quot;type&quot;:&quot;Polygon&quot;,&quot;coordinates&quot;:[…]}&quot;&quot;&quot;.as(rec::T).as(line::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-81" role="tabpanel" aria-labelledby="__m__inst__as-doc-81-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-82" role="tabpanel" aria-labelledby="__m__inst__as-doc-82-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> write the line::T as a GeoJSON document — GeoJSON IS a json document, so this is the same door every other document type in this system is written through
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10860,7 +10884,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">geo:line::[-123.13,44.47].as(json::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-82" role="tabpanel" aria-labelledby="__m__inst__as-doc-82-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-83" role="tabpanel" aria-labelledby="__m__inst__as-doc-83-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a GeoJSON or WKT document as polygon::T
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10870,7 +10894,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&quot;POLYGON ((-123.2 44.4, -122.9 44.4, -122.9 44.6, -123.2 44.4))&quot;.as(geo:polygon::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-83" role="tabpanel" aria-labelledby="__m__inst__as-doc-83-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-84" role="tabpanel" aria-labelledby="__m__inst__as-doc-84-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a GeoJSON document as polygon::T — an integer coordinate becomes a real, so the value is normalized onto the type rather than merely retyped
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10880,7 +10904,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">json::[&quot;type&quot;=&gt;&quot;Point&quot;,&quot;coordinates&quot;=&gt;[-123,44]].as(geo:polygon::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-84" role="tabpanel" aria-labelledby="__m__inst__as-doc-84-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-85" role="tabpanel" aria-labelledby="__m__inst__as-doc-85-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> read a rec as polygon::T — the rec&#39;s own {@code type}/{@code coordinates} shape, or, when it is a Feature, the geometry at its {@code geometry} field
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10890,7 +10914,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">json::&quot;&quot;&quot;{&quot;type&quot;:&quot;Polygon&quot;,&quot;coordinates&quot;:[…]}&quot;&quot;&quot;.as(rec::T).as(polygon::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-85" role="tabpanel" aria-labelledby="__m__inst__as-doc-85-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-86" role="tabpanel" aria-labelledby="__m__inst__as-doc-86-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> write the polygon::T as a GeoJSON document — GeoJSON IS a json document, so this is the same door every other document type in this system is written through
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10900,7 +10924,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">geo:polygon::[-123.13,44.47].as(json::T)</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-86" role="tabpanel" aria-labelledby="__m__inst__as-doc-86-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-87" role="tabpanel" aria-labelledby="__m__inst__as-doc-87-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> generate an project obj used to orient monads through project source
 retypes the obj&#39;s type/identity, not its value</p>
@@ -10919,7 +10943,7 @@ retypes the obj&#39;s type/identity, not its value</p>
          {?}code=><#>::T]]@__m__dev__ide__project" class="text-light">project</a> <span class="text-light">=&gt;</span> <a href="#'the project type'" class="text-info">&#39;the project type&#39;</a>
 </pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-87" role="tabpanel" aria-labelledby="__m__inst__as-doc-87-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-88" role="tabpanel" aria-labelledby="__m__inst__as-doc-88-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> as engineering becomes agent-dependent, the workspace manifest is no longer &quot;how to build&quot; but &quot;how to work here&quot; — and &quot;how to work here&quot; is the skill shape; what stays distinct is the lifecycle, which is precisely why the bridge is an as-view and not a refinement.
 retypes the obj&#39;s type/identity, not its value</p>
@@ -12051,7 +12075,7 @@ arguments are blocked, so a call is not computed here.
 </div>
 </div><div class="tab-pane fade " id="__m__inst__dom-doc-1" role="tabpanel" aria-labelledby="__m__inst__dom-doc-1-tab">
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> the keys of the lhs rec</p>
+    <p class="mb-0 text-light"> the keys of the lhs rec, each as many as the values it heads</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rec" class="text-info">the lhs rec</a> <span class="text-light">=&gt;</span> <a href="#the keys of the rec" class="text-success">the keys of the rec</a></pre>
 </div>
@@ -12111,6 +12135,10 @@ arguments are blocked, so a call is not computed here.
     </div>
     <div class="card-body p-2"><div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__eq-doc-0-tab').click();document.getElementById('__m__inst__eq-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">eq?bool&lt;=A(A::T){&lt;j&gt;}</code></pre>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
+</div>
+<div class="variant-row">
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__eq-doc-0-tab').click();document.getElementById('__m__inst__eq-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">eq?bool&lt;=rel{**}(A::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
@@ -13934,7 +13962,7 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
 <div class="declared-row"><span class="law-chip law-action">action<span class="chip-tip"><span class="chip-tip-name">action</span><span class="chip-tip-desc">a monoid/group acting on a carrier — \(f(gh)x = f(g)f(h)x\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__plus" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;}</code></pre></a><span class="text-muted instset-doc-small-code ms-2">derivation:</span> <pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">minus(b::T)</code></pre><span class="mx-1 text-muted">≡</span><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus(map(b::T).neg())</code></pre></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-3-tab').click();document.getElementById('__m__inst__minus-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?rel{**}&lt;=rel{?}(rel{**}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-3-tab').click();document.getElementById('__m__inst__minus-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
@@ -13942,7 +13970,7 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-5-tab').click();document.getElementById('__m__inst__minus-doc-5').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?rec&lt;=rec(rec::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-5-tab').click();document.getElementById('__m__inst__minus-doc-5').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?rec&lt;=rec{**}(rec::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
@@ -14050,9 +14078,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__minus-doc-3" role="tabpanel" aria-labelledby="__m__inst__minus-doc-3-tab">
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> subtract the argument relation from the lhs rel: the lhs plus the argument&#39;s additive inverse</p>
+    <p class="mb-0 text-light"> subtract the argument relation from the lhs bag of rels: the lhs plus the argument&#39;s additive inverse</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rel, the zero included" class="text-info">the lhs rel, the zero included</a> <span class="text-light">=&gt;</span> <a href="#the difference, its rels as a stream" class="text-success">the difference, its rels as a stream</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs bag of rels, the zero included" class="text-info">the lhs bag of rels, the zero included</a> <span class="text-light">=&gt;</span> <a href="#the difference, its rels as a stream" class="text-success">the difference, its rels as a stream</a></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__minus-doc-4" role="tabpanel" aria-labelledby="__m__inst__minus-doc-4-tab">
     <div class="card-body border-top py-2">
@@ -14062,9 +14090,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__minus-doc-5" role="tabpanel" aria-labelledby="__m__inst__minus-doc-5-tab">
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> deep merge the inverted argument rec into the lhs rec</p>
+    <p class="mb-0 text-light"> deep merge the inverted argument rec into the lhs rec, the lhs&#39;s coefficient on its monomials</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rec" class="text-info">the lhs rec</a> <span class="text-light">=&gt;</span> <a href="#the deep merge of the two opposing sign recs" class="text-success">the deep merge of the two opposing sign recs</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rec, of any coefficient" class="text-info">the lhs rec, of any coefficient</a> <span class="text-light">=&gt;</span> <a href="#the deep merge of the two opposing sign recs" class="text-success">the deep merge of the two opposing sign recs</a></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__minus-doc-6" role="tabpanel" aria-labelledby="__m__inst__minus-doc-6-tab">
     <div class="card-body border-top py-2">
@@ -14480,6 +14508,10 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__neq-doc-0-tab').click();document.getElementById('__m__inst__neq-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">neq?bool&lt;=A(A::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
+<div class="variant-row">
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__neq-doc-0-tab').click();document.getElementById('__m__inst__neq-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">neq?bool&lt;=rel{**}(A::T){&lt;j&gt;}</code></pre>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
+</div>
 </div>
     
     <div class="card-body border-top py-2">
@@ -14888,7 +14920,7 @@ nothing.</p>
 <div class="declared-row"><span class="law-chip law-monoidic">monoidic<span class="chip-tip"><span class="chip-tip-name">monoidic</span><span class="chip-tip-desc">an associative binary operation with an identity — \((a \cdot b) \cdot c = a \cdot (b \cdot c)\), \(e \cdot a = a \cdot e = a\)</span></span></span><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__minus" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">minus?uri&lt;=uri(uri{**}::T){&lt;j&gt;}</code></pre></a></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__plus-doc-5-tab').click();document.getElementById('__m__inst__plus-doc-5').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">plus?rel{*}&lt;=rel{?}(rel{**}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__plus-doc-5-tab').click();document.getElementById('__m__inst__plus-doc-5').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">plus?rel{*}&lt;=rel{**}(rel{**}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
@@ -14896,7 +14928,7 @@ nothing.</p>
 <div class="declared-row"><span class="law-chip law-monoidic">monoidic<span class="chip-tip"><span class="chip-tip-name">monoidic</span><span class="chip-tip-desc">an associative binary operation with an identity — \((a \cdot b) \cdot c = a \cdot (b \cdot c)\), \(e \cdot a = a \cdot e = a\)</span></span></span><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__plus-doc-7-tab').click();document.getElementById('__m__inst__plus-doc-7').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">plus?rec&lt;=rec(rec{??}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__plus-doc-7-tab').click();document.getElementById('__m__inst__plus-doc-7').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">plus?rec&lt;=rec{**}(rec{??}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-monoidic">monoidic<span class="chip-tip"><span class="chip-tip-name">monoidic</span><span class="chip-tip-desc">an associative binary operation with an identity — \((a \cdot b) \cdot c = a \cdot (b \cdot c)\), \(e \cdot a = a \cdot e = a\)</span></span></span><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
@@ -15072,9 +15104,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__plus-doc-5" role="tabpanel" aria-labelledby="__m__inst__plus-doc-5-tab">
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> sum the lhs rel and the argument: one stream of their rels, rels of one head one rel</p>
+    <p class="mb-0 text-light"> sum the lhs bag of rels and the argument: one stream of their rels, the argument added once, rels of one head one rel</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rel, the zero included" class="text-info">the lhs rel, the zero included</a> <span class="text-light">=&gt;</span> <a href="#the sum, its rels as a stream" class="text-success">the sum, its rels as a stream</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs bag of rels, the zero included" class="text-info">the lhs bag of rels, the zero included</a> <span class="text-light">=&gt;</span> <a href="#the sum, its rels as a stream" class="text-success">the sum, its rels as a stream</a></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__plus-doc-6" role="tabpanel" aria-labelledby="__m__inst__plus-doc-6-tab">
     <div class="card-body border-top py-2">
@@ -15084,9 +15116,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__plus-doc-7" role="tabpanel" aria-labelledby="__m__inst__plus-doc-7-tab">
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> deep merge the argument rec into the lhs rec</p>
+    <p class="mb-0 text-light"> deep merge the argument rec into the lhs rec, the lhs&#39;s coefficient on its monomials</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rec" class="text-info">the lhs rec</a> <span class="text-light">=&gt;</span> <a href="#the deep merge of the two recs" class="text-success">the deep merge of the two recs</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rec, of any coefficient" class="text-info">the lhs rec, of any coefficient</a> <span class="text-light">=&gt;</span> <a href="#the deep merge of the two recs" class="text-success">the deep merge of the two recs</a></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__plus-doc-8" role="tabpanel" aria-labelledby="__m__inst__plus-doc-8-tab">
     <div class="card-body border-top py-2">
@@ -15675,10 +15707,10 @@ If the path reaches no relation or the inner relation cannot be rotated, the res
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any obj" class="text-info">any obj</a> <span class="text-light">=&gt;</span> <a href="#the repeated application results" class="text-success">the repeated application results</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}emit" class="text-light">{?}emit</a> <span class="text-light">=&gt;</span> <a href="#'the emit predicate'" class="text-info">&#39;the emit predicate&#39;</a>
-  <a href="#{?}until" class="text-light">{?}until</a> <span class="text-light">=&gt;</span> <a href="#'the exit predicate (true stops the loop)'" class="text-info">&#39;the exit predicate (true stops the loop)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}until" class="text-light">{?}until</a> <span class="text-light">=&gt;</span> <a href="#'the exit predicate (true stops the loop)'" class="text-info">&#39;the exit predicate (true stops the loop)&#39;</a>
   <a href="#{?}esc" class="text-light">{?}esc</a> <span class="text-light">=&gt;</span> <a href="#'the escape predicate'" class="text-info">&#39;the escape predicate&#39;</a>
   <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code to repeat'" class="text-info">&#39;the code to repeat&#39;</a>
+  <a href="#{?}emit" class="text-light">{?}emit</a> <span class="text-light">=&gt;</span> <a href="#'the emit predicate'" class="text-info">&#39;the emit predicate&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__reverse">
@@ -17711,7 +17743,7 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/filter_float?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> For pure filters on one carrier, \(P_1 \cdots P_k \cdot L \leadsto L \cdot P_1 \cdots P_k\), where each \(P_i\) is a total computed test and \(L\) is a literal test. For \(W_n \in \{\mathrm{take}(n),\mathrm{skip}(n)\}\) with literal integer \(n\), \(f_1 \cdots f_k \cdot W_n \leadsto W_n \cdot f_1 \cdots f_k\) across pure, total, injective pointwise maps with fixed arguments that preserve order and coefficients. Each run is maximal.
+    <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> A meta-filter \(W_n \in \{\mathrm{take}(n),\mathrm{skip}(n)\}\), n a literal int, chooses by position alone, so it slides left past every pure step with fixed arguments that answers one copy per copy, whatever the carrier: \(f_1 \cdots f_k \cdot W_n \leadsto W_n \cdot f_1 \cdots f_k\), each \(f_i\) with \(c_{dom} = c_{rng} = 1\). A run of pure, total filters on one carrier commutes, so it sorts by rank \(c/(1-s)\), its cost over the share it drops: an equality first, a type check last, a disequality after it.
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#__m__code" class="text-info">code</a> <span class="text-light">=&gt;</span> <a href="#__m__code{?}" class="text-success">code{?}</a></pre>

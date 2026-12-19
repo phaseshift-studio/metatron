@@ -274,9 +274,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
-                            src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
-                            alt="sys"/>/m/sys</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
+                                src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                                alt="sys"/>/m/sys</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/sys-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_sys_ui.html"><img
                                 src="../../../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
@@ -368,6 +371,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
@@ -769,12 +773,14 @@ lifted rather than its result.</p>
 one-to-many (<code>flatmapper</code>) and <code>join</code> is the many-to-many merge (<code>gather</code>). On that projection, a coefficient floats
 through <code>mapper</code> / <code>filter</code> / <code>flatmapper</code> — the <code>floatable</code> run — and is anchored by <code>reducer</code> / <code>gather</code> — the
 <code>blocked</code> cut (see <em>the process laws</em>).</p>
-<p><code>typer</code> is the one form that is <strong>declared, not derived</strong>: <code>as?dom=A&amp;rng=B</code> is shaped like any mapper, but the
+<p><code>typer</code> is <strong>declared for a whole operation, not derived</strong>: <code>as?dom=A&amp;rng=B</code> is shaped like any mapper, but the
 operation's subject is the object's type/identity rather than its value, so it is opaque to a wrapper's
 <code>{self} ∪ components</code> fan-out and lies outside the <code>F</code> projection — a coefficient neither floats through it nor is
 anchored by it. The membership is declared where the operations are registered (<code>InstBuilder.declareForm</code> beside
 <code>as</code>, <code>type()</code>, <code>vid()</code> and <code>tid()</code>), staged with an instruction's other declaration facets, and drained to
-<code>?lawq</code> beside them.</p>
+<code>?lawq</code> beside them. A contract may state its own form, too: one operation can take another form on another carrier,
+so <code>plus</code> is a <code>mapper</code> on an int or a rec and a <code>gather</code> on a rel, whose sum is its bag of rels, so it sums its stream
+whole and, like any <code>gather</code>, anchors the run rather than floating in it.</p>
 <h4>the dual incidence</h4>
 <p><code>src</code>/<code>trgt</code> and <code>morphed_to</code>/<code>morphed_from</code> are the same relation seen from opposite sides:</p>
 <table>
@@ -872,16 +878,11 @@ process laws):</p>
 <tr><td><code>idempotent</code></td><td>\(f(f(x)) = f(x)\)</td></tr>
 <tr><td><code>injective</code></td><td>with fixed arguments, equal outputs imply equal inputs: polynomial_theory's <code>factor</code> undoes its <code>expand</code></td></tr>
 <tr><td><code>orthogonal</code></td><td>the summands are orthogonal — \(\pi_j(\iota_k(x)) = \delta_{jk}\,x\): a monomial is its own one summand, and the summands of a sum are its parts' summands</td></tr>
-<tr><td><code>nilpotent</code></td><td>some power is zero — \(f^n = 0\)</td></tr>
 <tr><td><code>floatable</code></td><td>the coefficient commutes through the stream ring's parallel/serial structure</td></tr>
 <tr><td><code>blocked</code></td><td>cannot float past a barrier — a reduce anchors the coefficient</td></tr>
 <tr><td><code>pure</code></td><td>no effect: the result depends on the lhs and args alone (never inferred)</td></tr>
 <tr><td><code>nomadic</code></td><td>changes the current machine (<code>move</code>, <code>push</code>, <code>pop</code>, <code>cut</code>): the rest of the chain is compiled where it lands, never here</td></tr>
 <tr><td><code>partial</code></td><td>pass-through-or-drop \(\{0,1\}\) — the optional (maybe) lift of a value</td></tr>
-<tr><td><code>kleene</code></td><td>the reflexive-transitive iterate \(a^{*}\) — a Kleene closure</td></tr>
-<tr><td><code>prime</code></td><td>atomic — no nontrivial factorization</td></tr>
-<tr><td><code>zero_divisor</code></td><td>a nonzero \(a\) with \(a \cdot b = 0\) for some nonzero \(b\)</td></tr>
-<tr><td><code>cyclic</code></td><td>generated by one element — every value is a power of a single generator</td></tr>
 <tr><td><code>poset</code></td><td>the carrier is partially ordered — these insts are its comparisons</td></tr>
 </tbody>
 </table>
@@ -927,8 +928,8 @@ distribution plan may anchor (its spans). <code>pure</code> constrains every rul
 declared-pure instruction is swallowed by <code>law_absorbing</code>, replicated into <code>law_shard</code>'s floatable run, or dealt by <code>law_bsp</code>, and an
 instruction that does not declare it is effectful (<code>to</code>, <code>print</code>, <code>side</code> stay where they are). The remaining labels
 are classification predicates, recorded for the
-rewriter's guards and for reasoning, with no rewrite of their own: <code>commutative</code>, <code>unit</code>, <code>magmadic</code>, <code>nilpotent</code>,
-<code>kleene</code>, <code>partial</code>, <code>prime</code>, <code>cyclic</code>, <code>zero_divisor</code>, <code>left_distributive</code>, <code>right_distributive</code>, <code>anti_distributive</code>,
+rewriter's guards and for reasoning, with no rewrite of their own: <code>commutative</code>, <code>unit</code>, <code>magmadic</code>, <code>partial</code>,
+<code>left_distributive</code>, <code>right_distributive</code>, <code>anti_distributive</code>,
 <code>modular</code>, <code>action</code>, <code>injective</code>, <code>orthogonal</code>.
 <code>commutative</code> is the cleanest case: a canonical form for a commutative operand would be a no-op where it is legal — a
 stream (<code>{3,1,2}</code> already equals <code>{1,2,3}</code>) — while for an <code>lst</code> it would be unsound, its order being
@@ -1293,7 +1294,7 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:46727/mtron
+==&gt;ws://localhost:42609/mtron
 mtron&gt; *::net
 ==&gt;network::[pattern=&gt;::net/#,
              analyzer=&gt;analyzer::[
@@ -1338,16 +1339,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:46727?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:42609?hop=0&gt;,
                           start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:46727=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:42609=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:46727?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:42609?hop=0&gt;,
                           start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:46727=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:42609=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1381,7 +1382,7 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
 ==&gt;place::[obj=&gt;//localhost,
-           authority=&gt;[ws://localhost:46727],
+           authority=&gt;[ws://localhost:42609],
            linked_to=&gt;!λ(){&lt;j&gt;},
            linked_from=&gt;!λ(){&lt;j&gt;},
            status=&gt;!λ(){&lt;j&gt;}]

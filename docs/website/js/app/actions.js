@@ -20,8 +20,10 @@ export function act(expr, at) {
     const surface = at && SURFACES[at] ? at : "web/console";
     if (at && !SURFACES[at]) line("sys", "unknown at=" + at + " — using web/console");
     SURFACES[surface]({expr: expr, at: surface});
-    if (surface === "web/console")
-        $("#console-card").scrollIntoView({behavior: "smooth", block: "center"});
+    if (surface === "web/console") {
+        const card = $("#console-card");
+        if (card && card.scrollIntoView) card.scrollIntoView({behavior: "smooth", block: "center"});
+    }
 }
 
 export function actionHref(expr, at) {

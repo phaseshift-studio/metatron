@@ -30,7 +30,7 @@ let opening = null;
 
 function openDb() {
     if (opening) return opening;
-    opening = new Promise((resolve, reject) => {
+    const attempt = new Promise((resolve, reject) => {
         if (typeof indexedDB === "undefined" || !indexedDB) {
             reject(new Error("this browser has no indexeddb"));
             return;
@@ -43,6 +43,11 @@ function openDb() {
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error || new Error("indexeddb would not open"));
         request.onblocked = () => reject(new Error("indexeddb is blocked by another tab"));
+    });
+    /* a failed open is not remembered: the next call tries the store again */
+    opening = attempt;
+    attempt.catch(() => {
+        if (opening === attempt) opening = null;
     });
     return opening;
 }
