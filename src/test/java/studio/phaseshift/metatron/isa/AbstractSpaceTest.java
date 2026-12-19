@@ -818,7 +818,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "a:A/missing                % noobj",
             "a:A/+                      % namedread=>[A=>a=>[name=>'Sandy',age=>8]]",
             "a:A/age:A                  % noobj",
-            "{a/name:N,a/name:N}        % a=>[N=>{2}[name=>'Sandy']]"
+            "{a/name:N,a/name:N}        % a=>[N=>[name=>{2}'Sandy']]"
     })
     public void testNamedSegmentReads(final String path, final String expected) {
         final fURI root = this.testUri("namedread");
