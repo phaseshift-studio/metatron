@@ -1495,7 +1495,7 @@ public class UriTest extends AbstractObjTest {
      * through it: rot(j) then rot(k) is rot(j+k), rot(0) and a full turn leave it, and a negative k turns back. It is
      * linear (a sum turns term by term, each by its own length, a point rides, the hole absorbs), and with the converse
      * it generates the dihedral group: conv after rot(k) is rot(-k) after conv. Dot segments fold first. A dot left
-     * after the fold, an empty segment and # are no letters a rotation can turn, and a shift with a mass is no integer:
+     * after the fold, an empty segment and # are no letters a rotation can turn, and a shift with a point coefficient is no integer:
      * each is refused. Each row: the expression % its answer.
      */
     @ParameterizedTest
@@ -1515,7 +1515,7 @@ public class UriTest extends AbstractObjTest {
             "<a/{b,d}/c>.rot(1)                % <c/a/b>.plus(<c/a/d>)",
             "<a/b>.plus(<c/d/e>).rot(1)        % <b/a>.plus(<e/c/d>)",
             "<a/b/c{-1}>.rot(1)                % <c/a/b{-1}>",
-            // a shift is an integer: one with a mass is a sum of shifts, and {0}1 fills no int slot
+            // a shift is an integer: one with a point coefficient is a sum of shifts, and {0}1 fills no int slot
             "<a/b>.rot({2}1)                   % <ERROR>",
             "<a/b>.rot({0}1)                   % <ERROR>",
             // an empty segment would turn to an end and read as the root, the marker or a hop; # matches many segments
