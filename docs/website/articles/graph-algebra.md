@@ -107,7 +107,7 @@ rewrite op(id) => id().]
 ```mtron
 mtron> *monoid_theory
 ==>magma_theory::T[?[op=>inst::T,
-                     id=><#>::T,
+                     id=>#::T,
                      {?}law=>[monoidic,unit],
                      {?}rule=>[
                       unit=>[
@@ -124,7 +124,7 @@ inverse, and its rewrites cancel an element against its inverse.]
 ```mtron
 mtron> *group_theory
 ==>monoid_theory::T[?[op=>inst::T,
-                      id=><#>::T,
+                      id=>#::T,
                       inv=>inst::T,
                       {?}law=>[inverse],
                       {?}rule=>[inverse=>[*$a.$op(*$a.$inv()).eq(*$id),
@@ -143,8 +143,8 @@ group: its add_group component is a commutative_group_theory over the ring's add
 mtron> *rig_theory
 ==>theory::T[?[add=>inst::T,
                mul=>inst::T,
-               zero=><#>::T,
-               one=><#>::T,
+               zero=>#::T,
+               one=>#::T,
                {?}law=>[
                 monoidic,
                 unit,
@@ -172,8 +172,8 @@ mtron> *rig_theory
 mtron> *ring_theory
 ==>rig_theory::T[?[add=>inst::T,
                    mul=>inst::T,
-                   zero=><#>::T,
-                   one=><#>::T,
+                   zero=>#::T,
+                   one=>#::T,
                    {?}law=>[inverse],
                    {?}theory=>[add_group=>[type=>/m/theory/commutative_group_theory,
                                            role=>[op=>add,id=>zero,inv=>[add_group,inv]]]]]]@/m/theory/ring_theory
@@ -307,7 +307,7 @@ The theory it claims states its laws as rules, equations in mtron over the varia
 ```mtron
 mtron> *monoid_theory
 ==>magma_theory::T[?[op=>inst::T,
-                     id=><#>::T,
+                     id=>#::T,
                      {?}law=>[monoidic,unit],
                      {?}rule=>[
                       unit=>[
@@ -375,12 +375,12 @@ mtron> *rel?decq
             add=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>,
             mul=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
-            one=>id?A<=A()=>id?A<=A()],
+            one=>(id?A<=A()=>id?A<=A())],
            polynomial=>polynomial_theory::[
             add=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>,
             mul=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
-            one=>id?A<=A()=>id?A<=A(),
+            one=>(id?A<=A()=>id?A<=A()),
             expand=>!*</m/inst/split?rng=/m/rel{*}&dom=/m/rel>,
             factor=>!*</m/inst/merge?rng=/m/rel{*}&dom=/m/rel{*}>],
            lattice=>lattice_theory::[
@@ -412,10 +412,10 @@ mtron> *rel?decq
             add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{**}>,
             mul=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
-            one=>id?A<=A()=>id?A<=A()],
+            one=>(id?A<=A()=>id?A<=A())],
            shuffle_monoid=>monoid_theory::[
             op=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
-            id=>id?A<=A()=>id?A<=A()],
+            id=>(id?A<=A()=>id?A<=A())],
            ...(1 more)]]
 ```
 ```mtron

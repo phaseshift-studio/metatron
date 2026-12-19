@@ -681,28 +681,28 @@ indexes its path, and so does a write to a uri with a scheme or a host (<code>my
 (<code>a -&gt; 5</code>) lands on the variable stack, while <code>~/a</code> first resolves to an absolute uri under the machine's own vid.</p>
 <h4>path bindings</h4>
 <p>A <strong>path binding</strong> names an arm of a uri read. The key matched by the shared wildcard heads a relation.
-Its range is a rec of the labelled walks below that key. Both arms here end in <code>name</code>. The Taos
-resident contributes <code>sandy=&gt;[A=&gt;town=&gt;name=&gt;'Taos',B=&gt;name=&gt;'Sandy']</code>.</p>
+Its range is a rec of the labelled walks below that key, each step a rec of one key. Both arms here end in <code>name</code>.
+The Taos resident contributes <code>sandy=&gt;[A=&gt;[town=&gt;[name=&gt;'Taos']],B=&gt;[name=&gt;'Sandy']]</code>.</p>
 <pre><code class="language-mtron">mtron&gt; people -&gt; [marko=&gt;[name=&gt;'Marko',town=&gt;[name=&gt;'Santa Fe']],sandy=&gt;[name=&gt;'Sandy',town=&gt;[name=&gt;'Taos']]]
 ==&gt;[marko=&gt;[name=&gt;'Marko',town=&gt;[name=&gt;'Santa Fe']],
     sandy=&gt;[name=&gt;'Sandy',town=&gt;[name=&gt;'Taos']]]
 mtron&gt; *&lt;people/{+/town:A,+:B}/name&gt;
-==&gt;marko=&gt;[A=&gt;town=&gt;name=&gt;'Santa Fe',
-    B=&gt;name=&gt;'Marko']
-==&gt;sandy=&gt;[A=&gt;town=&gt;name=&gt;'Taos',
-    B=&gt;name=&gt;'Sandy']
+==&gt;marko=&gt;[A=&gt;[town=&gt;[name=&gt;'Santa Fe']],
+    B=&gt;[name=&gt;'Marko']]
+==&gt;sandy=&gt;[A=&gt;[town=&gt;[name=&gt;'Taos']],
+    B=&gt;[name=&gt;'Sandy']]
 </code></pre>
 <p>Tags on the same arm nest in walk order. In the next read, Mesa contributes
-<code>mesa=&gt;[S=&gt;[T=&gt;temp=&gt;18]]</code>. Ending the uri in <code>/</code> binds the full listed relation at that endpoint,
-so the key <code>mesa/temp</code> comes along with its value.</p>
+<code>mesa=&gt;[S=&gt;[T=&gt;[temp=&gt;18]]]</code>. Ending the uri in <code>/</code> binds the listed entry at that endpoint, a rec of one key,
+so the key <code>mesa/temp</code> comes along with its value: <code>[T=&gt;[mesa/temp=&gt;18]]</code>.</p>
 <pre><code class="language-mtron">mtron&gt; stations -&gt; [mesa=&gt;[temp=&gt;18],taos=&gt;[temp=&gt;23]]
 ==&gt;[mesa=&gt;[temp=&gt;18],taos=&gt;[temp=&gt;23]]
 mtron&gt; *&lt;stations/+:S/temp:T&gt;
-==&gt;mesa=&gt;[S=&gt;[&lt;T&gt;=&gt;temp=&gt;18]]
-==&gt;taos=&gt;[S=&gt;[&lt;T&gt;=&gt;temp=&gt;23]]
+==&gt;mesa=&gt;[S=&gt;[&lt;T&gt;=&gt;[temp=&gt;18]]]
+==&gt;taos=&gt;[S=&gt;[&lt;T&gt;=&gt;[temp=&gt;23]]]
 mtron&gt; *&lt;stations/+:S/temp:T/&gt;
-==&gt;mesa=&gt;[S=&gt;[&lt;T&gt;=&gt;mesa/temp=&gt;18]]
-==&gt;taos=&gt;[S=&gt;[&lt;T&gt;=&gt;taos/temp=&gt;23]]
+==&gt;mesa=&gt;[S=&gt;[&lt;T&gt;=&gt;[mesa/temp=&gt;18]]]
+==&gt;taos=&gt;[S=&gt;[&lt;T&gt;=&gt;[taos/temp=&gt;23]]]
 </code></pre>
 <p>Reusing a tag asks for the same value at both sites. Here only <code>2</code> occurs at both <code>start</code> and <code>end</code>.
 Both walks appear under <code>A</code>. A missing required arm contributes no match. Equal walks add their
@@ -710,7 +710,7 @@ coefficients, and a shared prefix is returned once.</p>
 <pre><code class="language-mtron">mtron&gt; ranges -&gt; [start=&gt;{1,2},end=&gt;{2,3}]
 ==&gt;[start=&gt;{1,2},end=&gt;{2,3}]
 mtron&gt; *&lt;ranges/{start:A,end:A}&gt;
-==&gt;ranges=&gt;[A=&gt;{start=&gt;2,end=&gt;2}]
+==&gt;ranges=&gt;[A=&gt;[start=&gt;2,end=&gt;2]]
 </code></pre>
 <h3>mtron crud cheat-sheet</h3>
 <table>

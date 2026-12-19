@@ -192,13 +192,13 @@ $[1 \Rightarrow 1]$ is the diagonal as one finite record, the unity of the recor
 
 ```mtron
 mtron> [a=>b].mult([b=>c])
-==>[a=>b=>c]
+==>[a=>[b=>c]]
 mtron> [a=>b].mult([id()=>id()])
 ==>[a=>b]
 mtron> [id()=>id()].mult([a=>b])
 ==>[a=>b]
 mtron> [a=>1].mult([1=>1])
-==>[a=>1=>1]
+==>[a=>[1=>1]]
 ```
 The collapse is not the unity's alone: $1 \Rightarrow b$ is the graph of $b$, so composing with it evaluates $b$ at the
 one object the arrow meets, $(x \Rightarrow y) \cdot (1 \Rightarrow b) = x \Rightarrow b (y)$. Where that object is

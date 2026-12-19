@@ -84,7 +84,7 @@ mtron> geo:point::[-123.13]                        [-- fail: not enough coordina
          X=>
      geometry::T[?[real::T,real::T,real{?}::T]][ctor?point<=(#{*}::T){<j>}]@/m/math/geo/point
      ────────────────────────────────────────────────────────────────────────────────────────
-     [==>-123.13,X=>noobj,==>noobj]]
+     [[==>-123.13],[X=>noobj],[==>noobj]]]
      predicate apply failed on execution
    	while parsing: geo:point::[-123.13]]
 mtron> geo:point::[1,2]                            [-- fail: mtron's int is not a real --]
@@ -93,7 +93,7 @@ mtron> geo:point::[1,2]                            [-- fail: mtron's int is not 
          X=>
      geometry::T[?[real::T,real::T,real{?}::T]][ctor?point<=(#{*}::T){<j>}]@/m/math/geo/point
      ────────────────────────────────────────────────────────────────────────────────────────
-     [X=>1,X=>2,==>noobj]]
+     [[X=>1],[X=>2],[==>noobj]]]
      predicate apply failed on execution
    	while parsing: geo:point::[1,2]]
 mtron> geo:line::[-123.13,44.47]                   [-- fail: a line is a list of POINTS --]
@@ -102,7 +102,7 @@ mtron> geo:line::[-123.13,44.47]                   [-- fail: a line is a list of
          X=>
      geometry::T[?[geometry{+}::T[?[real::T,real::T,real{?}::T]][ctor?point<=(#{*}::T){<j>}]@/m/math/geo/point]][ctor?line<=(#{*}::T){<j>}]@/m/math/geo/line
      ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-     [X=>-123.13,X=>44.47]]
+     [[X=>-123.13],[X=>44.47]]]
      predicate apply failed on execution
    	while parsing: geo:line::[-123.13,44.47]]
 ```

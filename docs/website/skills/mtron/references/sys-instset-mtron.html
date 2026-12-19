@@ -620,8 +620,8 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
           dom=&gt;'maybe an obj',
           rng=&gt;'a lst[str] of results',
           args=&gt;[
-           {?}timeout=&gt;'a real number denoting timeout of the process (default: /m/...',
-           cmd=&gt;&quot;the terminal command to evaluate (uses bash('-c',${cmd}) be...&quot;],
+           cmd=&gt;&quot;the terminal command to evaluate (uses bash('-c',${cmd}) be...&quot;,
+           {?}timeout=&gt;'a real number denoting timeout of the process (default: /m/...'],
           desc=&gt;'evaluate bash command. *important* the timeout argument tak...',
           example=&gt;[&quot;bash('ls')                                           [-- re...&quot;]]
 </code></pre>
@@ -643,12 +643,12 @@ mtron&gt; bash('df -h')
 ==&gt;['Filesystem             Size  Used Avail Use% Mounted on',
     'tmpfs                  6.1G  6.9M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme0n1p2         916G  659G  210G  76% /',
-    'tmpfs                   31G  276M   31G   1% /dev/shm',
+    '/dev/nvme0n1p2         916G  661G  209G  77% /',
+    'tmpfs                   31G  221M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
     '/dev/nvme0n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  308K  6.1G   1% /run/user/1000',
+    'tmpfs                  6.1G  328K  6.1G   1% /run/user/1000',
     '/dev/nvme1n1p2         932G  240G  692G  26% /media/hdd0',
     ...(1 more)]
 </code></pre>
@@ -809,18 +809,18 @@ no input to take, so it is shown rather than run:</p>
 <pre><code class="language-mtron">mtron&gt; */sys/env/HOME
 ==&gt;'/home/killswitch'
 mtron&gt; */sys/thread/+.count()
-==&gt;377
+==&gt;388
 mtron&gt; sys_stat()
-==&gt;[total_mem_jvm=&gt;mB::584.0,
-    free_mem_jvm=&gt;mB::406.0918,
+==&gt;[total_mem_jvm=&gt;mB::568.0,
+    free_mem_jvm=&gt;mB::478.0456,
     max_mem_mach=&gt;gB::15.1562,
-    used_mem_jvm=&gt;mB::177.9081,
+    used_mem_jvm=&gt;mB::89.9543,
     jvm=&gt;'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=&gt;'Linux 7.0.0-44-generic',
     arch=&gt;'amd64',
     processor=&gt;16,
-    free_jvm=&gt;percent::69,
-    free_mach=&gt;percent::98,
+    free_jvm=&gt;percent::84,
+    free_mach=&gt;percent::99,
     ...(9 more)]
 </code></pre>
 <h2>file system space (<code>fsspace::T</code>)</h2>

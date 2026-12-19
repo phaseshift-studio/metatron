@@ -45,7 +45,7 @@ is what makes a `_?incrq` write assign its own key (see *keys the database assig
 
 ```mtron
 mtron> *tblespace?docq      [-- the type, its ctor, and the space's own summary --]
-==>docs::[obj=>/m/space::T[?[host=>uri::T,driver=>uri::T]][ctor?tblespace<=(rec::T){<j>}]@/m/db/tble/space/tblespace,
+==>docs::[obj=>tblespace::T,
           args=>[
            host=>'the location of the backing database',
            driver=>'the provider-specific uri reference for the connecting to t...'],
@@ -321,7 +321,7 @@ mtron> */m/db/tble?docq
             ...(9 more)]]@/m/db/tble,
           desc=>'relational tables, typed rows, and SQL rewrites within the ...',
           example=>['*acme:customer.where[person=>[name=>_=>age=>?>29]]'],
-          space=>[tblespace=>docs::[obj=>/m/space::T[?[host=>uri::T,driver=>uri::T]][ctor?tblespace<=(rec::T){<j>}]@/m/db/tble/space/tblespace,
+          space=>[tblespace=>docs::[obj=>tblespace::T,
                                     args=>[
                                      host=>'the location of the backing database',
                                      driver=>'the provider-specific uri reference for the connecting to t...'],
@@ -416,14 +416,14 @@ level, which is nothing here:
 
 ```mtron
 mtron> *tbledoc:+/?typeq            [-- every table's type, by table --]
-==>note=>{2}rec{*}::T[?[body=>str::T,uri{?}::T=><#>::T]]@<tbledoc:note?typeq>
+==>note=>{2}rec{*}::T[?[body=>str::T,uri{?}::T=>#::T]]@<tbledoc:note?typeq>
 ==>award=>{2}rec{*}::T[?[trophy=>str::T,
                   recipient=>isa(person/+/id).!*id(),
-                  uri{?}::T=><#>::T]]@<tbledoc:award?typeq>
+                  uri{?}::T=>#::T]]@<tbledoc:award?typeq>
 ==>person=>{2}rec{*}::T[?[name=>str::T,
                   age=>int::T,
                   {?}skill=>str::T,
-                  uri{?}::T=><#>::T]]@<tbledoc:person?typeq>
+                  uri{?}::T=>#::T]]@<tbledoc:person?typeq>
 ```
 Reading the schema is how you meet a table you have never seen: each entry is a refinement of `rec::T` naming every
 column, `name=>str::T` when every row holds a name and `{?}name=>str::T` when some row does not (a SQL NULL is an absent
@@ -485,9 +485,9 @@ processor (`q => [incrq::[=>]]`, in the setup block above), and the write must a
 
 ```mtron
 mtron> tbledoc:note/_?incrq -> [body=>'a note with a database-assigned key']
-==>[body=>'a note with a database-assigned key']@tbledoc:note/19
+==>[body=>'a note with a database-assigned key']@tbledoc:note/21
 mtron> tbledoc:note/_?incrq -> [body=>'another one']
-==>[body=>'another one']@tbledoc:note/20
+==>[body=>'another one']@tbledoc:note/22
 mtron> *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==>1
 ==>2
@@ -509,6 +509,8 @@ mtron> *tbledoc:note/+/id                                    [-- the keys the ba
 ==>18
 ==>19
 ==>20
+==>21
+==>22
 ```
 ## taking the space down
 

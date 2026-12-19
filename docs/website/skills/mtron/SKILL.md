@@ -120,32 +120,32 @@ indexes its path, and so does a write to a uri with a scheme or a host (`mydb:pe
 ### path bindings
 
 A **path binding** names an arm of a uri read. The key matched by the shared wildcard heads a relation.
-Its range is a rec of the labelled walks below that key. Both arms here end in `name`. The Taos
-resident contributes `sandy=>[A=>town=>name=>'Taos',B=>name=>'Sandy']`.
+Its range is a rec of the labelled walks below that key, each step a rec of one key. Both arms here end in `name`.
+The Taos resident contributes `sandy=>[A=>[town=>[name=>'Taos']],B=>[name=>'Sandy']]`.
 
 ```mtron
 mtron> people -> [marko=>[name=>'Marko',town=>[name=>'Santa Fe']],sandy=>[name=>'Sandy',town=>[name=>'Taos']]]
 ==>[marko=>[name=>'Marko',town=>[name=>'Santa Fe']],
     sandy=>[name=>'Sandy',town=>[name=>'Taos']]]
 mtron> *<people/{+/town:A,+:B}/name>
-==>marko=>[A=>town=>name=>'Santa Fe',
-    B=>name=>'Marko']
-==>sandy=>[A=>town=>name=>'Taos',
-    B=>name=>'Sandy']
+==>marko=>[A=>[town=>[name=>'Santa Fe']],
+    B=>[name=>'Marko']]
+==>sandy=>[A=>[town=>[name=>'Taos']],
+    B=>[name=>'Sandy']]
 ```
 Tags on the same arm nest in walk order. In the next read, Mesa contributes
-`mesa=>[S=>[T=>temp=>18]]`. Ending the uri in `/` binds the full listed relation at that endpoint,
-so the key `mesa/temp` comes along with its value.
+`mesa=>[S=>[T=>[temp=>18]]]`. Ending the uri in `/` binds the listed entry at that endpoint, a rec of one key,
+so the key `mesa/temp` comes along with its value: `[T=>[mesa/temp=>18]]`.
 
 ```mtron
 mtron> stations -> [mesa=>[temp=>18],taos=>[temp=>23]]
 ==>[mesa=>[temp=>18],taos=>[temp=>23]]
 mtron> *<stations/+:S/temp:T>
-==>mesa=>[S=>[<T>=>temp=>18]]
-==>taos=>[S=>[<T>=>temp=>23]]
+==>mesa=>[S=>[<T>=>[temp=>18]]]
+==>taos=>[S=>[<T>=>[temp=>23]]]
 mtron> *<stations/+:S/temp:T/>
-==>mesa=>[S=>[<T>=>mesa/temp=>18]]
-==>taos=>[S=>[<T>=>taos/temp=>23]]
+==>mesa=>[S=>[<T>=>[mesa/temp=>18]]]
+==>taos=>[S=>[<T>=>[taos/temp=>23]]]
 ```
 Reusing a tag asks for the same value at both sites. Here only `2` occurs at both `start` and `end`.
 Both walks appear under `A`. A missing required arm contributes no match. Equal walks add their
@@ -155,7 +155,7 @@ coefficients, and a shared prefix is returned once.
 mtron> ranges -> [start=>{1,2},end=>{2,3}]
 ==>[start=>{1,2},end=>{2,3}]
 mtron> *<ranges/{start:A,end:A}>
-==>ranges=>[A=>{start=>2,end=>2}]
+==>ranges=>[A=>[start=>2,end=>2]]
 ```
 ## mtron crud cheat-sheet
 

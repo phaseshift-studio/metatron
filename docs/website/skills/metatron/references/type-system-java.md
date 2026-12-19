@@ -21,6 +21,7 @@ isa/m/type/impl/MObj.java      ← MObj: concrete Obj implementation
 isa/m/type/impl/MCode.java     ← MCode: concrete Code / mFluent base
 isa/m/type/impl/MInst.java     ← MInst: concrete Inst + factory methods
 isa/m/type/impl/MRec.java      ← MRec: concrete Rec + rec() factories
+isa/m/type/impl/MRecSingle.java ← MRecSingle: a rec of one entry, a step of a walk ([a=>[b=>c]]) + single()
 isa/m/type/impl/MLst.java      ← MLst: concrete Lst + lst() factories
 isa/m/type/impl/MUri.java      ← MUri: concrete Uri + uri() factories
 isa/m/parser/mFluent.java      ← Fluent builder + StartLess entry points
@@ -398,7 +399,7 @@ A span of one copy (the unit, the obj, its converse) reads no state:
 
 ```java
 fURI.Helper.power(path, Typer.Helper.unfolds(Typer.UNFOLD_URI, n));   // <w>{n}: |n| copies of the path, or a fail
-Rec.Helper.power(rec, cInt.of(2L));                                     // [a=>b,b=>c]{2}: the join's square, [a=>(b=>c)]
+Rec.Helper.power(rec, cInt.of(2L));                                     // [a=>b,b=>c]{2}: the join's square, [a=>[b=>c]]
 ```
 
 ## Common gotchas

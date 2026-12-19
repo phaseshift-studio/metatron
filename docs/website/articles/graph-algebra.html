@@ -682,7 +682,7 @@ theories in metatron today, and the expression after it reads the same hierarchy
 rewrite op(id) =&gt; id().]</p>
 <pre><code class="language-mtron">mtron&gt; *monoid_theory
 ==&gt;magma_theory::T[?[op=&gt;inst::T,
-                     id=&gt;&lt;#&gt;::T,
+                     id=&gt;#::T,
                      {?}law=&gt;[monoidic,unit],
                      {?}rule=&gt;[
                       unit=&gt;[
@@ -696,7 +696,7 @@ rewrite op(id) =&gt; id().]</p>
 inverse, and its rewrites cancel an element against its inverse.]</p>
 <pre><code class="language-mtron">mtron&gt; *group_theory
 ==&gt;monoid_theory::T[?[op=&gt;inst::T,
-                      id=&gt;&lt;#&gt;::T,
+                      id=&gt;#::T,
                       inv=&gt;inst::T,
                       {?}law=&gt;[inverse],
                       {?}rule=&gt;[inverse=&gt;[*$a.$op(*$a.$inv()).eq(*$id),
@@ -712,8 +712,8 @@ group: its add_group component is a commutative_group_theory over the ring's add
 <pre><code class="language-mtron">mtron&gt; *rig_theory
 ==&gt;theory::T[?[add=&gt;inst::T,
                mul=&gt;inst::T,
-               zero=&gt;&lt;#&gt;::T,
-               one=&gt;&lt;#&gt;::T,
+               zero=&gt;#::T,
+               one=&gt;#::T,
                {?}law=&gt;[
                 monoidic,
                 unit,
@@ -740,8 +740,8 @@ group: its add_group component is a commutative_group_theory over the ring's add
 <pre><code class="language-mtron">mtron&gt; *ring_theory
 ==&gt;rig_theory::T[?[add=&gt;inst::T,
                    mul=&gt;inst::T,
-                   zero=&gt;&lt;#&gt;::T,
-                   one=&gt;&lt;#&gt;::T,
+                   zero=&gt;#::T,
+                   one=&gt;#::T,
                    {?}law=&gt;[inverse],
                    {?}theory=&gt;[add_group=&gt;[type=&gt;/m/theory/commutative_group_theory,
                                            role=&gt;[op=&gt;add,id=&gt;zero,inv=&gt;[add_group,inv]]]]]]@/m/theory/ring_theory
@@ -849,7 +849,7 @@ argument, has no instruction, while <code>+ (2 * 4)</code> is valid as <code>+</
 <code>$op</code> and <code>$id</code>:</p>
 <pre><code class="language-mtron">mtron&gt; *monoid_theory
 ==&gt;magma_theory::T[?[op=&gt;inst::T,
-                     id=&gt;&lt;#&gt;::T,
+                     id=&gt;#::T,
                      {?}law=&gt;[monoidic,unit],
                      {?}rule=&gt;[
                       unit=&gt;[
@@ -903,12 +903,12 @@ mtron&gt; *$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))
             add=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
             mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+            one=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A())],
            polynomial=&gt;polynomial_theory::[
             add=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
             mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A(),
+            one=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A()),
             expand=&gt;!*&lt;/m/inst/split?rng=/m/rel{*}&amp;dom=/m/rel&gt;,
             factor=&gt;!*&lt;/m/inst/merge?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;],
            lattice=&gt;lattice_theory::[
@@ -940,10 +940,10 @@ mtron&gt; *$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))
             add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
             mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+            one=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A())],
            shuffle_monoid=&gt;monoid_theory::[
             op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
-            id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+            id=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A())],
            ...(1 more)]]
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; (a =&gt; b) * (b =&gt; c)

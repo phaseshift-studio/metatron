@@ -66,10 +66,12 @@ and a stream of rels multiplies by composition, which keeps the ends and counts 
 
 ```mtron
 mtron> [p=>q,q=>r] * [p=>q,q=>r]
-==>[p=>q=>r]
+==>[p=>[q=>r]]
 mtron> [p=>p,p=>q,q=>p].{3}mult([p=>p,p=>q,q=>p])
-==>[p=>{p=>{p=>{p=>{p,q},q=>p},q=>p=>{p,q}},q=>p=>{p=>{p,q},q=>p}},
-    q=>p=>{p=>{p=>{p,q},q=>p},q=>p=>{p,q}}]
+==>[p=>[
+     p=>[p=>[p=>{p,q},q=>p],q=>[p=>{p,q}]],
+     q=>[p=>[p=>{p,q},q=>p]]],
+    q=>[p=>[p=>[p=>{p,q},q=>p],q=>[p=>{p,q}]]]]
 ```
 # Span and Point
 

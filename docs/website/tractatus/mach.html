@@ -592,64 +592,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *virtual
 ==&gt;/m/mach/thread::T[][ctor?virtual&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/thread/virtual
 mtron&gt; *machine
-==&gt;rec::T[?[{?}instset=&gt;rec::T[?[
-     {?}pattern=&gt;uri::T,
-     {?}const=&gt;[&lt;#{?}&gt;::T],
-     {?}type=&gt;{?}[&lt;#{*}&gt;::T],
-     {?}inst=&gt;{?}[inst::T],
-     {?}rewrite=&gt;{?}[inst::T],
-     {?}sugar=&gt;{?}[lst::T],
-     {?}reference=&gt;uri{*}::T,
-     {?}prefix=&gt;[uri::T=&gt;uri::T]]][ctor?/m/instset&lt;=(#{*}::T){&lt;j&gt;}]@/m/instset,
-            {?}compiler=&gt;component::T[?[
-             {?}analyzer=&gt;component::T[?[
-              {?}state=&gt;uri::T,
-              {?}format=&gt;&lt;#&gt;::T,
-              {?}analysis=&gt;&lt;#&gt;::T,
-              {?}step=&gt;int::T,
-              {?}profile=&gt;uri::T,
-              {?}peer=&gt;rec::T,
-              {?}mute=&gt;&lt;#&gt;::T,
-              {?}cap=&gt;&lt;#&gt;::T,
-              {?}request=&gt;&lt;#&gt;::T]][ctor?analyzer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/analyzer,
-             {?}process=&gt;component::T[?[
-              {?}parser=&gt;parser::T,
-              {?}rewriter=&gt;rewriter::T,
-              {?}resolver=&gt;resolver::T,
-              {?}typer=&gt;typer::T]][ctor?process&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/process,
-             {?}structure=&gt;component::T[?[
-              {?}partitioner=&gt;component::T[?[
-               {?}apply=&gt;inst::T,
-               {?}projection=&gt;inst::T]][ctor?partitioner&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure/partitioner,
-              {?}assigner=&gt;component::T[?[{?}apply=&gt;inst::T,{?}router=&gt;inst::T]][ctor?assigner&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure/assigner,
-              {?}referencer=&gt;component::T[?[{?}apply=&gt;inst::T,{?}rewrite=&gt;inst::T]][ctor?referencer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure/referencer,
-              {?}validator=&gt;component::T[?[{?}apply=&gt;inst::T,{?}sample=&gt;inst::T]][ctor?validator&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure/validator]][ctor?structure&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure,
-             {?}decider=&gt;component::T[?[{?}apply=&gt;inst::T,{?}policy=&gt;uri::T]][ctor?decider&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/decider]][ctor?compiler&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/compiler,
-            {?}mem=&gt;component::T[][ctor?memory&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/memory,
-            {?}net=&gt;component::T[?[
-             {?}pattern=&gt;uri::T,
-             {?}host=&gt;uri::T,
-             {?}roster=&gt;[
-              {?}discover=&gt;rec{*}::T[?[status=&gt;bool::T]]@/m/web/discovery,
-              {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;[uri::T=&gt;uri{+}::T]]]],
-             {?}peer=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
-              origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-              {?}host=&gt;uri::T,
-              {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
-             {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
-              origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-              {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
-              {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
-              {?}status=&gt;bool::T]]@/m/mach/listener],
-             {?}session=&gt;[uri::T=&gt;[location=&gt;uri::T]],
-             {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
-             {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
-             {?}status=&gt;inst::T,
-             {?}topology=&gt;inst::T,
-             ...(1 more)]][ctor?network&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/network,
-            {?}proc=&gt;component::T[?[
-             {?}tracer=&gt;tracer::T,
-             {?}analyzer=&gt;analyzer::T]]@/m/mach/component/processor]][ctor?machine&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/machine</code></pre>
+==&gt;rec::T[?[{?}instset=&gt;/m/instset::T,
+            {?}compiler=&gt;compiler::T,
+            {?}mem=&gt;memory::T,
+            {?}net=&gt;network::T,
+            {?}proc=&gt;processor::T]][ctor?machine&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/machine</code></pre>
 </div>
 </div>
 <div class="paragraph">

@@ -74,15 +74,7 @@ consulted by the instset's resolver; the three slots are disjoint, so the order 
 
 ```mtron
 mtron> */m/instset?docq
-==>docs::[obj=>rec::T[?[
-     {?}pattern=>uri::T,
-     {?}const=>[<#{?}>::T],
-     {?}type=>{?}[<#{*}>::T],
-     {?}inst=>{?}[inst::T],
-     {?}rewrite=>{?}[inst::T],
-     {?}sugar=>{?}[lst::T],
-     {?}reference=>uri{*}::T,
-     {?}prefix=>[uri::T=>uri::T]]][ctor?/m/instset<=(#{*}::T){<j>}]@/m/instset,
+==>docs::[obj=>/m/instset::T,
           dom=>'an extension of space with structural requirements regardin...',
           rng=>'creates the instset and registers it with the global router',
           args=>[
@@ -147,30 +139,7 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
 
 ```mtron
 mtron> */m/mach/component/compiler?docq
-==>docs::[obj=>component::T[?[
-     {?}analyzer=>component::T[?[
-      {?}state=>uri::T,
-      {?}format=><#>::T,
-      {?}analysis=><#>::T,
-      {?}step=>int::T,
-      {?}profile=>uri::T,
-      {?}peer=>rec::T,
-      {?}mute=><#>::T,
-      {?}cap=><#>::T,
-      {?}request=><#>::T]][ctor?analyzer<=(#{*}::T){<j>}]@/m/mach/component/analyzer,
-     {?}process=>component::T[?[
-      {?}parser=>parser::T,
-      {?}rewriter=>rewriter::T,
-      {?}resolver=>resolver::T,
-      {?}typer=>typer::T]][ctor?process<=(#{*}::T){<j>}]@/m/mach/component/process,
-     {?}structure=>component::T[?[
-      {?}partitioner=>component::T[?[
-       {?}apply=>inst::T,
-       {?}projection=>inst::T]][ctor?partitioner<=(#{*}::T){<j>}]@/m/mach/component/structure/partitioner,
-      {?}assigner=>component::T[?[{?}apply=>inst::T,{?}router=>inst::T]][ctor?assigner<=(#{*}::T){<j>}]@/m/mach/component/structure/assigner,
-      {?}referencer=>component::T[?[{?}apply=>inst::T,{?}rewrite=>inst::T]][ctor?referencer<=(#{*}::T){<j>}]@/m/mach/component/structure/referencer,
-      {?}validator=>component::T[?[{?}apply=>inst::T,{?}sample=>inst::T]][ctor?validator<=(#{*}::T){<j>}]@/m/mach/component/structure/validator]][ctor?structure<=(#{*}::T){<j>}]@/m/mach/component/structure,
-     {?}decider=>component::T[?[{?}apply=>inst::T,{?}policy=>uri::T]][ctor?decider<=(#{*}::T){<j>}]@/m/mach/component/decider]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
+==>docs::[obj=>compiler::T,
           args=>[
            {?}analyzer=>'lifetime process and structure statistics at ~::compiler/an...',
            {?}process=>'compiles source to code',
@@ -386,18 +355,16 @@ mtron> <a/b>{2}
 mtron> [5{3}]
 ==>[5,5,5]
 mtron> [a=>b,b=>c]{+}
-==>[a=>{b,b=>c},b=>c]
+==>[a=>{b,[b=>c]},b=>c]
 ```
 ## processor
 
 ```mtron
 mtron> */m/mach/component/processor?docq
-==>docs::[obj=>component::T[?[
-     {?}tracer=>tracer::T,
-     {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
+==>docs::[obj=>processor::T,
           args=>[
-           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
+           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            comp=>'the computers this processor minted, one per evaluation, by...',
            fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
@@ -516,16 +483,12 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::ne
 
 ```mtron
 mtron> */m/mach/thread?docq
-==>docs::[obj=>rec::T[?[
-     code=><#>::T,
-     {?}source=>uri::T,
-     {?}loop=>real::T@/m/math/time,
-     {?}rhs=><#{*}>::T]]@/m/mach/thread,
+==>docs::[obj=>/m/mach/thread::T,
           args=>[
-           {?}time=>'the datetime::T when the thread was started',
-           code=>"the thread's executing code",
            {?}rhs=>'the right-hand side: the last result the thread produced, p...',
-           {?}loop=>'delay to repeat code evaluation (default is evaluate once)'],
+           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
+           {?}time=>'the datetime::T when the thread was started',
+           code=>"the thread's executing code"],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -549,7 +512,7 @@ dropped from it is deleted at its vid, its doc with it.
 
 ```mtron
 mtron> */m/mach/component/memory?docq
-==>docs::[obj=>component::T[][ctor?memory<=(#{*}::T){<j>}]@/m/mach/component/memory,
+==>docs::[obj=>memory::T,
           args=>[
            space=>'the absolute spaces mounted at this level, by vid; an instr...',
            redirect=>'the redirect table: a short name to its home path, resolved...',
@@ -578,36 +541,16 @@ dom/rng types) is a data read, so instruction memory is not re-entered.
 
 ```mtron
 mtron> */m/mach/component/network?docq
-==>docs::[obj=>component::T[?[
-     {?}pattern=>uri::T,
-     {?}host=>uri::T,
-     {?}roster=>[
-      {?}discover=>rec{*}::T[?[status=>bool::T]]@/m/web/discovery,
-      {?}machine=>[uri::T=>[uri::T=>[uri::T=>uri{+}::T]]]],
-     {?}peer=>[uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/uri/path_encoding=>rec::T[?[
-      origin=>uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/uri/origin,
-      {?}host=>uri::T,
-      {?}client=><#>::T]]@/m/mach/peer],
-     {?}listener=>[uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/uri/path_encoding=>rec::T[?[
-      origin=>uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/uri/origin,
-      {?}route=>[uri::T=><#>::T],
-      {?}machine=>[uri::T=>[uri::T=><#>::T]],
-      {?}status=>bool::T]]@/m/mach/listener],
-     {?}session=>[uri::T=>[location=>uri::T]],
-     {?}supervisor=>rec::T[?[status=>union(supervising,closed)]][ctor?network_supervisor<=(#{*}::T){<j>}]@/m/mach/network_supervisor,
-     {?}prefix=>{?}[uri::T=>uri::T],
-     {?}status=>inst::T,
-     {?}topology=>inst::T,
-     ...(1 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
+==>docs::[obj=>network::T,
           args=>[
+           {?}listener=>'the sockets this machine serves through, one per authority:...',
+           {?}session=>"the sessions this machine's routes serve, one per live conn...",
            {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
            {?}roster=>'what the system knows, connectionless, one listing at the r...',
            {?}topology=>'the directed topology visible from this frame, read at ~::n...',
            {?}pattern=>'the branch this network answers as a space: <location>net/#...',
            {?}status=>'the health method — an auto inst closing over this network,...',
-           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
-           {?}listener=>'the sockets this machine serves through, one per authority:...',
-           {?}session=>"the sessions this machine's routes serve, one per live conn..."],
+           {?}peer=>"machine's own connections, one per surface: <dial as a path..."],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
@@ -760,7 +703,7 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 
 ```mtron
 mtron> */m/mach/network_supervisor?docq
-==>docs::[obj=>rec::T[?[status=>union(supervising,closed)]][ctor?network_supervisor<=(#{*}::T){<j>}]@/m/mach/network_supervisor,
+==>docs::[obj=>network_supervisor::T,
           args=>[status=>'supervising / closed — the liveness marker, updated on close'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]

@@ -222,11 +222,11 @@ mtron> [a=>1,b=>[c=>2,d=>[e=>4]]]>>a/b
 mtron> [a=>1,b=>[c=>2,d=>[e=>4]]]>>a/b/d
 mtron> [a=>1,b=>[c=>2,d=>[e=>4]]]>>a/b/d/e
 mtron> [a=>b,b=>c]{2}                [-- a span after the brackets is a power of the walk join: two hops --]
-==>[a=>b=>c]
+==>[a=>[b=>c]]
 mtron> [a=>b,b=>c]{-1}               [-- a negative span is the converse: each walk reversed --]
 ==>[b=>a,c=>b]
 mtron> [a=>b,b=>c]{+}                [-- a range is the sum of its powers: {+} is the transitive closure --]
-==>[a=>{b,b=>c},b=>c]
+==>[a=>{b,[b=>c]},b=>c]
 mtron> [a=>{{2}b,c}].meet([a=>{b,d}])  [-- the lattice of walks: meet keeps the walks both hold, at the lesser mass --]
 ==>[a=>b]
 mtron> [a=>{{2}b,c}].join([a=>{b,d}])  [-- join keeps the walks either holds, at the greater mass --]
@@ -255,8 +255,8 @@ a duo of ninjas: the brackets name the slots a and b, the shape types them
 mtron> ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja
 ==>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja
 mtron> duo -> rec[a,b]::T[?[a=>ninja::T,b=>ninja::T]]@duo
-==>rec[a,b]::T[?[a=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja,
-                 b=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja]]@duo
+==>rec[a,b]::T[?[a=>ninja::T,
+                 b=>ninja::T]]@duo
 mtron> |inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt
 ==>inst?ninja<=ninja(x=>int::T){update([hp=>minus(*x)])}
 mtron> |inst?ninja{?}<=ninja(){ is(>>hp.gt(60)) }@slay

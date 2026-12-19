@@ -616,7 +616,7 @@ is what makes a <code>_?incrq</code> write assign its own key (see <em>keys the 
 </tbody>
 </table>
 <pre><code class="language-mtron">mtron&gt; *tblespace?docq      [-- the type, its ctor, and the space's own summary --]
-==&gt;docs::[obj=&gt;/m/space::T[?[host=&gt;uri::T,driver=&gt;uri::T]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace,
+==&gt;docs::[obj=&gt;tblespace::T,
           args=&gt;[
            host=&gt;'the location of the backing database',
            driver=&gt;'the provider-specific uri reference for the connecting to t...'],
@@ -879,7 +879,7 @@ mtron&gt; *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
             ...(9 more)]]@/m/db/tble,
           desc=&gt;'relational tables, typed rows, and SQL rewrites within the ...',
           example=&gt;['*acme:customer.where[person=&gt;[name=&gt;_=&gt;age=&gt;?&gt;29]]'],
-          space=&gt;[tblespace=&gt;docs::[obj=&gt;/m/space::T[?[host=&gt;uri::T,driver=&gt;uri::T]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace,
+          space=&gt;[tblespace=&gt;docs::[obj=&gt;tblespace::T,
                                     args=&gt;[
                                      host=&gt;'the location of the backing database',
                                      driver=&gt;'the provider-specific uri reference for the connecting to t...'],
@@ -957,14 +957,14 @@ the space has not read yet: on a scheme like <code>tbledoc:</code> it is spelled
 <code>*/usr/dr/?typeq</code>. A pattern without the trailing <code>/</code>, <code>*tbledoc:+?typeq</code>, asks what is declared for the tables as a
 level, which is nothing here:</p>
 <pre><code class="language-mtron">mtron&gt; *tbledoc:+/?typeq            [-- every table's type, by table --]
-==&gt;note=&gt;{2}rec{*}::T[?[body=&gt;str::T,uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;tbledoc:note?typeq&gt;
+==&gt;note=&gt;{2}rec{*}::T[?[body=&gt;str::T,uri{?}::T=&gt;#::T]]@&lt;tbledoc:note?typeq&gt;
 ==&gt;award=&gt;{2}rec{*}::T[?[trophy=&gt;str::T,
                   recipient=&gt;isa(person/+/id).!*id(),
-                  uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;tbledoc:award?typeq&gt;
+                  uri{?}::T=&gt;#::T]]@&lt;tbledoc:award?typeq&gt;
 ==&gt;person=&gt;{2}rec{*}::T[?[name=&gt;str::T,
                   age=&gt;int::T,
                   {?}skill=&gt;str::T,
-                  uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;tbledoc:person?typeq&gt;
+                  uri{?}::T=&gt;#::T]]@&lt;tbledoc:person?typeq&gt;
 </code></pre>
 <p>Reading the schema is how you meet a table you have never seen: each entry is a refinement of <code>rec::T</code> naming every
 column, <code>name=&gt;str::T</code> when every row holds a name and <code>{?}name=&gt;str::T</code> when some row does not (a SQL NULL is an absent
@@ -1013,9 +1013,9 @@ mtron&gt; *tbledoc:person/5
 database says <em>what its key is</em>. Two things have to be true for it to work: the space must declare the <code>incrq</code> query
 processor (<code>q =&gt; [incrq::[=&gt;]]</code>, in the setup block above), and the write must ask for it with <code>?incrq</code>:</p>
 <pre><code class="language-mtron">mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'a note with a database-assigned key']
-==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/19
+==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/21
 mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'another one']
-==&gt;[body=&gt;'another one']@tbledoc:note/20
+==&gt;[body=&gt;'another one']@tbledoc:note/22
 mtron&gt; *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==&gt;1
 ==&gt;2
@@ -1037,6 +1037,8 @@ mtron&gt; *tbledoc:note/+/id                                    [-- the keys the
 ==&gt;18
 ==&gt;19
 ==&gt;20
+==&gt;21
+==&gt;22
 </code></pre>
 <h3>taking the space down</h3>
 <p>A space is a <strong>mount</strong>, not a copy. Writing <code>noobj</code> to its vid takes it down: the pattern stops routing, the JDBC

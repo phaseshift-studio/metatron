@@ -140,11 +140,11 @@ mtron> /dev/scratch/src/Echo()
               {?}preamble=>str::T,
               {?}postscript=>str::T]]@/m/dev/ide/java
      ───────────────────────────────────────────────────────────────────────────────────────
-     [noobj=>(X=>classes)=>noobj=>X=>[<#>::T=>lst::T],
-      noobj=>(==>{?}package)=>noobj=>/=>str::T,
-      noobj=>(==>{?}imports)=>noobj=>/=>lst::T,
-      noobj=>(==>{?}preamble)=>noobj=>/=>str::T,
-      noobj=>(==>{?}postscript)=>noobj=>/=>str::T]]
+     [[noobj=>[X=>classes]]=>[noobj=>[X=>[<#>::T=>lst::T]]],
+      [noobj=>[==>{?}package]]=>[noobj=>[/=>str::T]],
+      [noobj=>[==>{?}imports]]=>[noobj=>[/=>lst::T]],
+      [noobj=>[==>{?}preamble]]=>[noobj=>[/=>str::T]],
+      [noobj=>[==>{?}postscript]]=>[noobj=>[/=>str::T]]]]
      predicate apply failed on execution (at λ)]
 mtron> */dev/scratch/code/0
 mtron> */dev/scratch/idx/Echo

@@ -718,7 +718,7 @@ mtron&gt; &lt;//io::lander::/quakes//.//..//europa&gt;
 ==&gt;//europa::lander::/quakes
 [== the walk comes back ==]
 mtron&gt; *&lt;resonance/{io:A,ganymede:A}&gt;
-==&gt;resonance=&gt;[A=&gt;{io=&gt;europa,ganymede=&gt;europa}]
+==&gt;resonance=&gt;[A=&gt;[io=&gt;europa,ganymede=&gt;europa]]
 </code></pre>
 <p>The first three lines compute with addresses alone. The sum of two moons' addresses is one address, its shared path
 factored around a branch. The product of an address and a place puts the hop to Juno in the location, and the data stays
@@ -2294,8 +2294,8 @@ type, and so is a Saturn with one moon of unknown size: the type holds every moo
 mtron&gt; rec::T[?[radius=&gt;nat::T,
                 {?}moons=&gt;[{*}uri::T=&gt;rec::T[?[radius=&gt;nat::T]]@moon]]]@planet
 mtron&gt; solar:planets?typeq -&gt; {2}planet{*}::T
-==&gt;{2}rec{*}::T[?[radius=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
-                  {?}moons=&gt;[{*}uri::T=&gt;rec::T[?[radius=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat]]@moon]]]@planet
+==&gt;{2}rec{*}::T[?[radius=&gt;nat::T,
+                  {?}moons=&gt;[{*}uri::T=&gt;moon::T]]]@planet
 [== mtron writes three rows ==]
 mtron&gt; solar:planets/earth -&gt; [radius=&gt;6371,moons=&gt;[moon=&gt;[radius=&gt;1737]]]
 ==&gt;[radius=&gt;6371,
@@ -2837,26 +2837,29 @@ side by side. Arms may differ in length. Mars' radius and its moons' radii share
 of Mars serves both walks. Tags in series nest in walk order, the moons' walks inside the planet's.</p>
 <pre><code class="language-mtron">[== two arms, one record per body ==]
 mtron&gt; *&lt;bodies/+/{radius:R,period:Y}&gt;
-==&gt;earth=&gt;[R=&gt;radius=&gt;6371,Y=&gt;period=&gt;365.256]
-==&gt;mars=&gt;[R=&gt;radius=&gt;3390,Y=&gt;period=&gt;686.98]
-==&gt;jupiter=&gt;[R=&gt;radius=&gt;69911,Y=&gt;period=&gt;4332.589]
+==&gt;earth=&gt;[R=&gt;[radius=&gt;6371],Y=&gt;[period=&gt;365.256]]
+==&gt;mars=&gt;[R=&gt;[radius=&gt;3390],Y=&gt;[period=&gt;686.98]]
+==&gt;jupiter=&gt;[R=&gt;[radius=&gt;69911],
+    Y=&gt;[period=&gt;4332.589]]
 [== arms of two lengths: a planet and its moons ==]
 mtron&gt; *&lt;bodies/mars/{radius:P,moons/+/radius:M}&gt;
-==&gt;mars=&gt;[P=&gt;radius=&gt;3390,
-    M=&gt;moons=&gt;{phobos=&gt;radius=&gt;11,deimos=&gt;radius=&gt;6}]
+==&gt;mars=&gt;[P=&gt;[radius=&gt;3390],
+    M=&gt;[moons=&gt;[phobos=&gt;[radius=&gt;11],
+                deimos=&gt;[radius=&gt;6]]]]
 [== tags in series nest in walk order ==]
 mtron&gt; *&lt;bodies/mars:P/moons/+:M/radius&gt;
-==&gt;bodies=&gt;[P=&gt;mars=&gt;moons=&gt;[M=&gt;{phobos=&gt;radius=&gt;11,deimos=&gt;radius=&gt;6}]]
+==&gt;bodies=&gt;[P=&gt;[mars=&gt;[moons=&gt;[M=&gt;[phobos=&gt;[radius=&gt;11],
+                           deimos=&gt;[radius=&gt;6]]]]]]
 </code></pre>
 <p><strong>The key comes back as data.</strong> A trailing <code>/</code> returns each walk's key as a uri: Io's radius comes back on the arrow
 from <code>io/radius</code>, the part of the reference that found it. Extended by that key, the head <code>bodies/jupiter/moons</code> names
 the reading again. A value alone could not, since it holds no address and two bodies may share one.</p>
 <pre><code class="language-mtron">[== each key comes back as a uri ==]
 mtron&gt; *&lt;bodies/jupiter/moons/+/radius:R/&gt;
-==&gt;io=&gt;[R=&gt;io/radius=&gt;1822]
-==&gt;europa=&gt;[R=&gt;europa/radius=&gt;1561]
-==&gt;ganymede=&gt;[R=&gt;ganymede/radius=&gt;2631]
-==&gt;callisto=&gt;[R=&gt;callisto/radius=&gt;2410]
+==&gt;io=&gt;[R=&gt;[io/radius=&gt;1822]]
+==&gt;europa=&gt;[R=&gt;[europa/radius=&gt;1561]]
+==&gt;ganymede=&gt;[R=&gt;[ganymede/radius=&gt;2631]]
+==&gt;callisto=&gt;[R=&gt;[callisto/radius=&gt;2410]]
 [== the head extended by a key names the reading again ==]
 mtron&gt; from(&lt;bodies/jupiter/moons&gt;.mult(&lt;io/radius&gt;))
 ==&gt;1822
@@ -2868,19 +2871,20 @@ Read</a>, the one where Europa and Ganymede line up is the one where their angle
 at 180°, on the far side of Jupiter from Io.</p>
 <pre><code class="language-mtron">[== Europa, in resonance with both ==]
 mtron&gt; *&lt;resonance/{io:A,ganymede:A}&gt;
-==&gt;resonance=&gt;[A=&gt;{io=&gt;europa,ganymede=&gt;europa}]
+==&gt;resonance=&gt;[A=&gt;[io=&gt;europa,ganymede=&gt;europa]]
 [== each walk keeps its own point ==]
 mtron&gt; *&lt;resonance/{{2}io:A,ganymede:A}&gt;
-==&gt;resonance=&gt;[A=&gt;{{2}(io=&gt;europa),ganymede=&gt;europa}]
+==&gt;resonance=&gt;[A=&gt;[io=&gt;{2}europa,ganymede=&gt;europa]]
 [== Io and Europa share no partner ==]
 mtron&gt; *&lt;resonance/{io:A,europa:A}&gt;.count()
 ==&gt;0
 [== distinct tags bind nothing ==]
 mtron&gt; *&lt;resonance/{europa:A,io:B}&gt;
-==&gt;resonance=&gt;[A=&gt;europa=&gt;{io,ganymede},B=&gt;io=&gt;europa]
+==&gt;resonance=&gt;[A=&gt;[europa=&gt;{io,ganymede}],
+    B=&gt;[io=&gt;europa]]
 [== where Europa and Ganymede line up ==]
 mtron&gt; *&lt;laplace/+/{europa:A,ganymede:A}&gt;
-==&gt;t2=&gt;[A=&gt;{europa=&gt;180,ganymede=&gt;180}]
+==&gt;t2=&gt;[A=&gt;[europa=&gt;180,ganymede=&gt;180]]
 </code></pre>
 <p>::: <strong>Definition 14</strong> (Binding). Below a key \(k\), let the arms \(a_1, \ldots, a_n\) of a reference carry the tags
 \(X_1, \ldots, X_n\), and let \(r_i = \sum_w c_w\, w\) be what \(a_i\) reads, a sum of walks, each walk \(w\) ending at a value
@@ -2932,7 +2936,7 @@ mtron&gt; *lite.sql(&quot;SELECT a.partner FROM resonance a JOIN resonance b ON 
 ==&gt;[partner=&gt;'europa']
 [== mtron ==]
 mtron&gt; *&lt;resonance/{io:A,ganymede:A}&gt;
-==&gt;resonance=&gt;[A=&gt;{io=&gt;europa,ganymede=&gt;europa}]
+==&gt;resonance=&gt;[A=&gt;[io=&gt;europa,ganymede=&gt;europa]]
 [== SQL: Io and Europa share no partner ==]
 mtron&gt; *lite.sql(&quot;SELECT COUNT(*) AS n FROM resonance a JOIN resonance b ON a.partner = b.partner
                   WHERE a.moon = 'io' AND b.moon = 'europa'&quot;)
@@ -2945,7 +2949,7 @@ mtron&gt; *lite.sql(&quot;SELECT t FROM laplace WHERE europa = ganymede&quot;)
 ==&gt;[t=&gt;2]
 [== mtron ==]
 mtron&gt; *&lt;laplace/+/{europa:A,ganymede:A}&gt;
-==&gt;t2=&gt;[A=&gt;{europa=&gt;180,ganymede=&gt;180}]
+==&gt;t2=&gt;[A=&gt;[europa=&gt;180,ganymede=&gt;180]]
 </code></pre>
 <p><strong>Where SQL stops.</strong> A key column is a value. A tag's key comes back as a uri, and extended by it the head names the
 reading again: what was found is an address.</p>
@@ -3090,7 +3094,7 @@ mtron&gt; &lt;//mars//{phobos,deimos}/radius&gt;.localize()
 mtron&gt; *bodies&gt;&gt;jupiter&gt;&gt;radius
 ==&gt;69911
 mtron&gt; *&lt;resonance/{io:A,ganymede:A}&gt;
-==&gt;resonance=&gt;[A=&gt;{io=&gt;europa,ganymede=&gt;europa}]
+==&gt;resonance=&gt;[A=&gt;[io=&gt;europa,ganymede=&gt;europa]]
 </code></pre>
 <h2 id="sec-references">References</h2>
 <ol>

@@ -811,7 +811,7 @@ mtron&gt; &lt;/a/b&gt;{-1}
 mtron&gt; [a=&gt;b] + [b=&gt;c]
 ==&gt;[a=&gt;b,b=&gt;c]
 mtron&gt; [a=&gt;b] * [b=&gt;c]
-==&gt;[a=&gt;b=&gt;c]
+==&gt;[a=&gt;[b=&gt;c]]
 </code></pre>
 <p>The sum merges entries. The product is the <strong>walk join</strong>: an entry whose value is \(b\) extends by the entry keyed \(b\),
 and
@@ -836,12 +836,12 @@ mtron&gt; [a=&gt;{b,c}].conv()
             add=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
             mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+            one=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A())],
            polynomial=&gt;polynomial_theory::[
             add=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
             mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A(),
+            one=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A()),
             expand=&gt;!*&lt;/m/inst/split?rng=/m/rel{*}&amp;dom=/m/rel&gt;,
             factor=&gt;!*&lt;/m/inst/merge?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;],
            lattice=&gt;lattice_theory::[
@@ -873,10 +873,10 @@ mtron&gt; [a=&gt;{b,c}].conv()
             add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
             mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+            one=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A())],
            shuffle_monoid=&gt;monoid_theory::[
             op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
-            id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+            id=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A())],
            ...(1 more)]]
 mtron&gt; (a=&gt;b) + (b=&gt;c)
 ==&gt;a=&gt;b
@@ -1008,13 +1008,13 @@ mtron&gt; *k&gt;-[#=&gt;_]
 </code></pre>
 <h3 id="sec-powers-are-walks-of-a-length">Powers are walks of a length</h3>
 <pre><code class="language-mtron">mtron&gt; *g * *g
-==&gt;[a=&gt;{b=&gt;{c,d},c=&gt;{a,d}},
-    b=&gt;c=&gt;{a,d},
-    c=&gt;a=&gt;{b,c,d}]
+==&gt;[a=&gt;[b=&gt;{c,d},c=&gt;{a,d}],
+    b=&gt;[c=&gt;{a,d}],
+    c=&gt;[a=&gt;{b,c,d}]]
 mtron&gt; *g.{1}mult(*g)
-==&gt;[a=&gt;{b=&gt;{c,d},c=&gt;{a,d}},
-    b=&gt;c=&gt;{a,d},
-    c=&gt;a=&gt;{b,c,d}]
+==&gt;[a=&gt;[b=&gt;{c,d},c=&gt;{a,d}],
+    b=&gt;[c=&gt;{a,d}],
+    c=&gt;[a=&gt;{b,c,d}]]
 mtron&gt; *k * *k
 ==&gt;a=&gt;c
 ==&gt;{2}(a=&gt;d)
@@ -1032,7 +1032,7 @@ instruction: <code>.{1}mult(*g)</code> multiplies by \(\mathbf{A}\) once more, a
 <p>A one-row matrix is a traversal's frontier, the energy vector \(\pi\) of <a href="#references">[8]</a>, and a step is
 \(\pi^{(t)} = \pi^{(t-1)}\,\mathbf{A}\):</p>
 <pre><code class="language-mtron">mtron&gt; [s=&gt;a] * *g
-==&gt;[s=&gt;a=&gt;{b,c,d}]
+==&gt;[s=&gt;[a=&gt;{b,c,d}]]
 mtron&gt; (s=&gt;a) * *k
 ==&gt;s=&gt;b
 ==&gt;s=&gt;c
@@ -1085,7 +1085,7 @@ mtron&gt; [marko=&gt;lop,josh=&gt;{ripple,lop},peter=&gt;lop]@created
     josh=&gt;{ripple,lop},
     peter=&gt;lop]@created
 mtron&gt; *knows * *created
-==&gt;[marko=&gt;josh=&gt;{ripple,lop}]
+==&gt;[marko=&gt;[josh=&gt;{ripple,lop}]]
 mtron&gt; {marko=&gt;vadas,marko=&gt;josh} * {marko=&gt;lop,josh=&gt;ripple,josh=&gt;lop,peter=&gt;lop}
 ==&gt;marko=&gt;ripple
 ==&gt;marko=&gt;lop
@@ -1102,9 +1102,9 @@ co-creation in the modern graph: who made what someone made, without themselves.
 <pre><code class="language-mtron">mtron&gt; *created.conv()
 ==&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]
 mtron&gt; *created.mult(*created.conv())
-==&gt;[marko=&gt;lop=&gt;{marko,josh,peter},
-    josh=&gt;{ripple=&gt;josh,lop=&gt;{marko,josh,peter}},
-    peter=&gt;lop=&gt;{marko,josh,peter}]
+==&gt;[marko=&gt;[lop=&gt;{marko,josh,peter}],
+    josh=&gt;[ripple=&gt;josh,lop=&gt;{marko,josh,peter}],
+    peter=&gt;[lop=&gt;{marko,josh,peter}]]
 </code></pre>
 <table>
 <thead>
@@ -1163,7 +1163,7 @@ mtron&gt; (s=&gt;josh).mult(*knowsR.conv())
 mtron&gt; *g:V/4.both(knows)&gt;&gt;name
 ==&gt;'marko'
 mtron&gt; [s=&gt;josh].mult(*knows.plus(*knows.conv()))
-==&gt;[s=&gt;josh=&gt;marko]
+==&gt;[s=&gt;[josh=&gt;marko]]
 mtron&gt; *g:V/1.outE(knows)
 ==&gt;knows::[weight=&gt;0.5]@g:E/7
 ==&gt;knows::[weight=&gt;1.0]@g:E/8
@@ -1184,7 +1184,7 @@ mtron&gt; *g:V/1.out(knows).out(created).path()
 ==&gt;software::[name=&gt;'lop',
               lang=&gt;'java']@g:V/3
 mtron&gt; [s=&gt;marko] * *knows * *created
-==&gt;[s=&gt;marko=&gt;josh=&gt;{ripple,lop}]
+==&gt;[s=&gt;[marko=&gt;[josh=&gt;{ripple,lop}]]]
 </code></pre>
 <p>The order of the steps is the order of the factors, and the product does not commute. The software marko created knows
 no one, so $\mathcal{A}^{\texttt{created}},\mathcal{A}^{\texttt{knows}} \neq
@@ -1204,7 +1204,7 @@ the rec says which:</p>
 <pre><code class="language-mtron">mtron&gt; {a=&gt;b,a=&gt;c,b=&gt;d,c=&gt;d} * {a=&gt;b,a=&gt;c,b=&gt;d,c=&gt;d}
 ==&gt;{2}(a=&gt;d)
 mtron&gt; [a=&gt;b,a=&gt;c,b=&gt;d,c=&gt;d] * [a=&gt;b,a=&gt;c,b=&gt;d,c=&gt;d]
-==&gt;[a=&gt;{b=&gt;d,c=&gt;d}]
+==&gt;[a=&gt;[b=&gt;d,c=&gt;d]]
 </code></pre>
 <p>A vertex that either stays or steps, \(\mathbf{P} = \sum_{j} \mathbf{E}_{j,j} + \mathbf{E}_{j,j+1}\), counts binomially:</p>
 <p>\[
@@ -1225,7 +1225,8 @@ mtron&gt; (0=&gt;0) * *p * *p * *p
 mtron&gt; [0=&gt;{0,1},1=&gt;{1,2},2=&gt;{2,3}]@pr
 ==&gt;[0=&gt;{0,1},1=&gt;{1,2},2=&gt;{2,3}]@pr
 mtron&gt; [0=&gt;0] * *pr * *pr * *pr
-==&gt;[0=&gt;0=&gt;{0=&gt;{0=&gt;{0,1},1=&gt;{1,2}},1=&gt;{1=&gt;{1,2},2=&gt;{2,3}}}]
+==&gt;[0=&gt;[0=&gt;[0=&gt;[0=&gt;{0,1},1=&gt;{1,2}],
+            1=&gt;[1=&gt;{1,2},2=&gt;{2,3}]]]]
 </code></pre>
 <p>The bag computes a row of Pascal's triangle. The rec enumerates the \(2^{t}\) walks whose count, under \(\varphi\), is that
 row.</p>
@@ -1321,7 +1322,7 @@ modern graph only one is not zero, \((\Delta_{1}\mathbf{A})(\Delta_{0}\mathbf{A}
 other order the product is zero, as software points to no one. A product of two blocks runs where its left factor
 lives, and reads the right one by its address, so the first product runs at place 1:</p>
 <pre><code class="language-mtron">mtron&gt; *//1/data/g * *//0/data/g
-==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; *//0/data/g * *//1/data/g
 ==&gt;[=&gt;]
 mtron&gt; *//1/data/g.mult(*//0/data/g).explain()&gt;&gt;format
@@ -1361,7 +1362,7 @@ when the graph is kept whole, so no sum is written:</p>
 <pre><code class="language-mtron">mtron&gt; g -&gt; |!*/data/g
 ==&gt;!*/data/g
 mtron&gt; *g * *g
-==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; *g * *g.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom        rng        args                                                                                                                              f    desc      c_dom  c_rng  c_out 
@@ -1409,25 +1410,25 @@ key's name, alike in every data set, so the route keeps each row of \(\mathbf{C}
 it. Home starts each step, and no walk comes home:</p>
 <pre><code class="language-mtron">mtron&gt; */data/c * */data/c.to(/data/c2);
 mtron&gt; *//0/data/c2
-==&gt;[josh=&gt;ripple=&gt;marko,
-    ripple=&gt;marko=&gt;{lop,josh,vadas}]
+==&gt;[josh=&gt;[ripple=&gt;marko],
+    ripple=&gt;[marko=&gt;{lop,josh,vadas}]]
 mtron&gt; *//1/data/c2
-==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; */data/c2 * */data/c.to(/data/c3);
 mtron&gt; */data/c3 * */data/c.to(/data/c4);
 mtron&gt; *//0/data/c4
-==&gt;[josh=&gt;ripple=&gt;marko=&gt;josh=&gt;{lop,ripple},
-    ripple=&gt;marko=&gt;josh=&gt;ripple=&gt;marko]
+==&gt;[josh=&gt;[ripple=&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]],
+    ripple=&gt;[marko=&gt;[josh=&gt;[ripple=&gt;marko]]]]
 mtron&gt; *//1/data/c4
-==&gt;[marko=&gt;josh=&gt;ripple=&gt;marko=&gt;{lop,josh,vadas}]
+==&gt;[marko=&gt;[josh=&gt;[ripple=&gt;[marko=&gt;{lop,josh,vadas}]]]]
 mtron&gt; */data/c4
-==&gt;[josh=&gt;ripple=&gt;marko=&gt;josh=&gt;{lop,ripple},
-    ripple=&gt;marko=&gt;josh=&gt;ripple=&gt;marko,
-    marko=&gt;josh=&gt;ripple=&gt;marko=&gt;{lop,josh,vadas}]
+==&gt;[josh=&gt;[ripple=&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]],
+    ripple=&gt;[marko=&gt;[josh=&gt;[ripple=&gt;marko]]],
+    marko=&gt;[josh=&gt;[ripple=&gt;[marko=&gt;{lop,josh,vadas}]]]]
 mtron&gt; *looped * *looped * *looped * *looped
-==&gt;[marko=&gt;josh=&gt;ripple=&gt;marko=&gt;{lop,josh,vadas},
-    josh=&gt;ripple=&gt;marko=&gt;josh=&gt;{lop,ripple},
-    ripple=&gt;marko=&gt;josh=&gt;ripple=&gt;marko]
+==&gt;[marko=&gt;[josh=&gt;[ripple=&gt;[marko=&gt;{lop,josh,vadas}]]],
+    josh=&gt;[ripple=&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]],
+    ripple=&gt;[marko=&gt;[josh=&gt;[ripple=&gt;marko]]]]
 </code></pre>
 <p>The places' rows of \(\mathbf{C}^{(4)}\) sum to the power home computes from <code>looped</code>, the same graph as a value.</p>
 <p>Each step reads \(\mathbf{C}\) where it lives, so an iterated power reads its right factor again at every step. Copy
@@ -1473,11 +1474,11 @@ read of a copy at every place names no place, so each lane reads <code>/data/a</
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
 mtron&gt; */data/g * */data/a.to(/data/g2);
-==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/5
+==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/6
 mtron&gt; *//1/data/g2
 mtron&gt; */data/g2
 mtron&gt; *modern * *modern
-==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 </code></pre>
 <p>marko's walks through josh land at place 1, which owns marko's row; place 0's rows have no walks of length two. A
 third step can multiply by any slice, and through the transpose it walks back along an edge.
@@ -1489,7 +1490,7 @@ runs, so the step stays local:</p>
 mtron&gt; *//1/data/g3
 mtron&gt; */data/g3
 mtron&gt; *modern.mult(*modern).mult(*modern.conv())
-==&gt;[marko=&gt;josh=&gt;{lop=&gt;{marko,josh,peter},ripple=&gt;josh}]
+==&gt;[marko=&gt;[josh=&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]]]
 </code></pre>
 <p>Each copy costs \(|E|\) at every place, once, and no step after ships it.</p>
 <h3 id="sec-walks-through-a-place-mathbfadeltapmathbfa">Walks through a place: \(\mathbf{A}\,(\Delta_{p}\mathbf{A})\)</h3>
@@ -1500,7 +1501,7 @@ factor, each place joins it with the rows it owns, and home adds the places' wal
 \(\mathbf{A}(\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}) = \mathbf{A}\Delta_{0}\mathbf{A} + \mathbf{A}\Delta_{1}\mathbf{A}\):</p>
 <p><img src="images/graph-traversal-rings/fig-04.svg" alt="figure 4" /></p>
 <pre><code class="language-mtron">mtron&gt; *g.sum() * *g
-==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; *g.sum() * *g.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom        rng        args                                       f    desc      c_dom  c_rng  c_out 
@@ -1520,7 +1521,7 @@ mtron&gt; *g.sum() * *g.explain()&gt;&gt;format
 <p>Capped with <code>;</code> (<code>end()</code>), the product answers nothing, so nothing comes home: each place keeps the walks it answers.</p>
 <pre><code class="language-mtron">mtron&gt; *g.sum() * *g.to(/n/m2);
 mtron&gt; *//0/n/m2
-==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; *//1/n/m2
 ==&gt;[=&gt;]
 </code></pre>
@@ -1547,13 +1548,13 @@ edges are a stream, each a walk of length one written as a rec, <code>[i=&gt;l]<
 ==&gt;[josh=&gt;lop]
    ...
 mtron&gt; *m * *g.sum()
-==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; *m * *g.sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op         dom        rng        args                                                                                                          f    desc      c_dom  c_rng  c_out 
-    from       #{?}::T    rec{*}::T  [m]                                                                                                           &lt;j&gt;  standard  {?}    {*}    {*}   
-    partition  rec{*}::T  #{*}::T    [rshift().hash(&lt;//{0,1}/data/+&gt;)=&gt;{&lt;//0?hop=0&gt;=&gt;mult(*&lt;/data/g?hop=0&gt;),&lt;//1?hop=0&gt;=&gt;mult(*&lt;/data/g?hop=0&gt;)}]  &lt;j&gt;  gather    {*}    {*}    {*}   
-    sum        #{*}::T    #::T                                                                                                                     &lt;?&gt;  reducer   {*}    {1}    {1}   
+    op         dom        rng        args                                                                                                              f    desc      c_dom  c_rng  c_out 
+    from       #{?}::T    rec{*}::T  [m]                                                                                                               &lt;j&gt;  standard  {?}    {*}    {*}   
+    partition  rec{*}::T  #{*}::T    [rshift().hash(&lt;//{0,1}/data/+&gt;)=&gt;{(&lt;//0?hop=0&gt;=&gt;mult(*&lt;/data/g?hop=0&gt;)),(&lt;//1?hop=0&gt;=&gt;mult(*&lt;/data/g?hop=0&gt;))}]  &lt;j&gt;  gather    {*}    {*}    {*}   
+    sum        #{*}::T    #::T                                                                                                                         &lt;?&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─┐
    {*}──┤              ├─►//local─{*}─{*}
@@ -1574,7 +1575,8 @@ extended at its last vertex, so the place that extends it is the owner of its en
 start. The converse exchanges the two. A rec's span \(\{-1\}\) reverses each of its walks and keys it by the vertex it
 ends at, so a walk with several ends becomes one walk per end:</p>
 <pre><code class="language-mtron">mtron&gt; [marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]{-1}
-==&gt;[lop=&gt;josh=&gt;marko,ripple=&gt;josh=&gt;marko]
+==&gt;[lop=&gt;[josh=&gt;marko],
+    ripple=&gt;[josh=&gt;marko]]
 </code></pre>
 <p>The product reverses with it:</p>
 <p>\[
@@ -1630,13 +1632,13 @@ mtron&gt; *//1/i/w2
     josh=&gt;[marko=&gt;ripple],
     lop=&gt;[marko=&gt;ripple]]
 mtron&gt; */i/w2.conv()
-==&gt;[marko=&gt;josh=&gt;{ripple,lop},
-    josh=&gt;ripple=&gt;marko,
-    ripple=&gt;marko=&gt;{vadas,josh,lop}]
+==&gt;[marko=&gt;[josh=&gt;{ripple,lop}],
+    josh=&gt;[ripple=&gt;marko],
+    ripple=&gt;[marko=&gt;{vadas,josh,lop}]]
 mtron&gt; *looped * *looped
-==&gt;[marko=&gt;josh=&gt;{lop,ripple},
-    josh=&gt;ripple=&gt;marko,
-    ripple=&gt;marko=&gt;{lop,josh,vadas}]
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}],
+    josh=&gt;[ripple=&gt;marko],
+    ripple=&gt;[marko=&gt;{lop,josh,vadas}]]
 </code></pre>
 <p>Read and reversed back, the inbox is \(\mathbf{C}^{(2)}\), the square home computes from <code>looped</code>. The shuffle is the
 third

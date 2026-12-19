@@ -782,11 +782,11 @@ mtron&gt; [a=&gt;1,b=&gt;[c=&gt;2,d=&gt;[e=&gt;4]]]&gt;&gt;a/b
 mtron&gt; [a=&gt;1,b=&gt;[c=&gt;2,d=&gt;[e=&gt;4]]]&gt;&gt;a/b/d
 mtron&gt; [a=&gt;1,b=&gt;[c=&gt;2,d=&gt;[e=&gt;4]]]&gt;&gt;a/b/d/e
 mtron&gt; [a=&gt;b,b=&gt;c]{2}                [-- a span after the brackets is a power of the walk join: two hops --]
-==&gt;[a=&gt;b=&gt;c]
+==&gt;[a=&gt;[b=&gt;c]]
 mtron&gt; [a=&gt;b,b=&gt;c]{-1}               [-- a negative span is the converse: each walk reversed --]
 ==&gt;[b=&gt;a,c=&gt;b]
 mtron&gt; [a=&gt;b,b=&gt;c]{+}                [-- a range is the sum of its powers: {+} is the transitive closure --]
-==&gt;[a=&gt;{b,b=&gt;c},b=&gt;c]
+==&gt;[a=&gt;{b,[b=&gt;c]},b=&gt;c]
 mtron&gt; [a=&gt;{{2}b,c}].meet([a=&gt;{b,d}])  [-- the lattice of walks: meet keeps the walks both hold, at the lesser mass --]
 ==&gt;[a=&gt;b]
 mtron&gt; [a=&gt;{{2}b,c}].join([a=&gt;{b,d}])  [-- join keeps the walks either holds, at the greater mass --]
@@ -812,8 +812,8 @@ its path's powers, so <code>node[next{+}]</code> reads every node of a list. The
 mtron&gt; ninja -&gt; rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
 ==&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
 mtron&gt; duo -&gt; rec[a,b]::T[?[a=&gt;ninja::T,b=&gt;ninja::T]]@duo
-==&gt;rec[a,b]::T[?[a=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,
-                 b=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja]]@duo
+==&gt;rec[a,b]::T[?[a=&gt;ninja::T,
+                 b=&gt;ninja::T]]@duo
 mtron&gt; |inst?ninja&lt;=ninja(x=&gt;int::T){ &gt;&gt;= [hp=&gt; - *x] }@hurt
 ==&gt;inst?ninja&lt;=ninja(x=&gt;int::T){update([hp=&gt;minus(*x)])}
 mtron&gt; |inst?ninja{?}&lt;=ninja(){ is(&gt;&gt;hp.gt(60)) }@slay

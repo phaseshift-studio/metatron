@@ -624,7 +624,7 @@ core types fall into these kinds:</p>
 instruction sets add their own types (<code>nat</code>, <code>datetime</code>, the units of time, <code>json</code>, ...). Read a stock type's
 documentation at its address before you use it:</p>
 <pre><code class="language-mtron">mtron&gt; */m/math/nat?docq
-==&gt;docs::[obj=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+==&gt;docs::[obj=&gt;nat::T,
           desc=&gt;'[structural] a positive integer greater than 0 \(\mathbb{N}...']
 </code></pre>
 <h4>names</h4>
@@ -683,10 +683,10 @@ like:</p>
      rec::T[?[age=&gt;int::T,
               name=&gt;str::T[/m/inst/has('[a-z]+\s[a-z]+')],
               friend=&gt;human{*}::T]]@human
-     ─────────────────────────────────────────────────────
-     [noobj=&gt;(X=&gt;age)=&gt;noobj=&gt;X=&gt;int::T,
-      name=&gt;(/=&gt;name)=&gt;'marko'=&gt;X=&gt;str::T,
-      noobj=&gt;(/=&gt;friend)=&gt;noobj=&gt;==&gt;human{*}::T]]
+     ──────────────────────────────────────────────────────────────────────────
+     [[noobj=&gt;[X=&gt;age]]=&gt;[noobj=&gt;[X=&gt;int::T]],
+      [name=&gt;[/=&gt;name]]=&gt;['marko'=&gt;[X=&gt;str::T[/m/inst/has('[a-z]+\s[a-z]+')]]],
+      [noobj=&gt;[/=&gt;friend]]=&gt;[noobj=&gt;[==&gt;human{*}::T]]]]
      predicate apply failed on execution
    	while parsing: human::[name=&gt;'marko']]
 mtron&gt; human::[name=&gt;'lady mam',age=&gt;30]@mam
@@ -758,9 +758,9 @@ mtron&gt; vitals::[name=&gt;'a b',age=&gt;150,nick=&gt;'ab']
          X=&gt;
      rec::T[?[name=&gt;str::T,{*}uri::T=&gt;int::T]]@vitals
      ────────────────────────────────────────────────
-     [name=&gt;(==&gt;name)=&gt;'a b'=&gt;==&gt;str::T,
-      age=&gt;(==&gt;{*}uri::T)=&gt;150=&gt;==&gt;int::T,
-      nick=&gt;(/=&gt;{*}uri::T)=&gt;'ab'=&gt;X=&gt;int::T]]
+     [[name=&gt;[==&gt;name]]=&gt;['a b'=&gt;[==&gt;str::T]],
+      [age=&gt;[==&gt;{*}uri::T]]=&gt;[150=&gt;[==&gt;int::T]],
+      [nick=&gt;[/=&gt;{*}uri::T]]=&gt;['ab'=&gt;[X=&gt;int::T]]]]
      predicate apply failed on execution
    	while parsing: vitals::[name=&gt;'a b',age=&gt;150,nick=&gt;'ab']]
 </code></pre>
@@ -994,7 +994,7 @@ overloads.</p>
 <p>The values of a type come with operations, and a type's <strong>algebra</strong> states which of those operations form which
 structures. A type declares its algebra once, at its address, in its <code>?decq</code>:</p>
 <pre><code class="language-mtron">mtron&gt; */m/math/nat?decq
-==&gt;decs::[obj=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+==&gt;decs::[obj=&gt;nat::T,
           theory=&gt;[
            rig=&gt;rig_theory::[
             add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
@@ -1095,7 +1095,7 @@ negative, a rig, as <code>nat</code> is. A type refining <code>nat</code> would 
 ring and must state its own:</p>
 <pre><code class="language-mtron">mtron&gt; int::T[?&gt;=0]@/farm/eggs
 mtron&gt; /farm/eggs?decq -&gt; decs::[obj=&gt;/farm/eggs::T,theory=&gt;[rig=&gt;rig_theory::[add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,mul=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,zero=&gt;0,one=&gt;1],add_monoid=&gt;monoid_theory::[op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,id=&gt;0],mul_monoid=&gt;monoid_theory::[op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,id=&gt;1],poset=&gt;poset_theory::[order=&gt;id()]]]
-==&gt;decs::[obj=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/farm/eggs,
+==&gt;decs::[obj=&gt;/farm/eggs::T,
           theory=&gt;[
            rig=&gt;rig_theory::[
             add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
@@ -1120,7 +1120,7 @@ age:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
 ==&gt;fail::[inst apply failure: rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
 mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
-==&gt;decs::[obj=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen,
+==&gt;decs::[obj=&gt;/farm/hen::T,
           theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
 mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
 ==&gt;[/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2],
@@ -1188,7 +1188,7 @@ derivations that <code>derivation_contraction</code> reads, and the rewrites tha
 <h3>auditing a type and verifying its theories</h3>
 <p>The typer's <code>audit(T)</code> reports where <code>T</code>'s algebra comes from:</p>
 <pre><code class="language-mtron">mtron&gt; ~::compiler/process/typer/audit(/farm/grams::T)
-==&gt;[type=&gt;real::T@/farm/grams,
+==&gt;[type=&gt;/farm/grams::T,
     obj=&gt;real::T,
     theory=&gt;[
      field,
@@ -1288,7 +1288,7 @@ mtron&gt; lst[{2}int,str]::[1,'a']          [-- one int is an int{1}: too few fo
          X=&gt;
      lst[{2}int,str]::T
      ──────────────────
-     [X=&gt;1,==&gt;'a']]
+     [[X=&gt;1],[==&gt;'a']]]
      predicate apply failed on poly
    	while parsing: lst[{2}int,str]::[1,'a']]
 mtron&gt; lst[int{2},str]::[{1,2},'a']      [-- two ints at one position are no run of two positions --]
@@ -1296,8 +1296,8 @@ mtron&gt; lst[int{2},str]::[{1,2},'a']      [-- two ints at one position are no 
      [[{1,2},'a']
          X=&gt;
      lst[int{2},str]::T
-     ──────────────────
-     [X=&gt;{1,2},==&gt;'a']]
+     ─────────────────────
+     [[X=&gt;{1,2}],[==&gt;'a']]]
      predicate apply failed on poly
    	while parsing: lst[int{2},str]::[{1,2},'a']]
 mtron&gt; rel[int,{2}wayfarer]::(1=&gt;wayfarer::[name=&gt;'bob'])   [-- one wayfarer is too few for a vertex holding two --]
@@ -1305,8 +1305,8 @@ mtron&gt; rel[int,{2}wayfarer]::(1=&gt;wayfarer::[name=&gt;'bob'])   [-- one way
      [1=&gt;wayfarer::[name=&gt;'bob']
          X=&gt;
      rel[int,{2}wayfarer]::T
-     ─────────────────────────────────
-     [==&gt;1,X=&gt;wayfarer::[name=&gt;'bob']]]
+     ─────────────────────────────────────
+     [[==&gt;1],[X=&gt;wayfarer::[name=&gt;'bob']]]]
      predicate apply failed on poly
    	while parsing: rel[int,{2}wayfarer]::(1=&gt;wayfarer::[name=&gt;'bob'])]
 </code></pre>
@@ -1393,7 +1393,7 @@ mtron&gt; box[,]::[obj=&gt;32,fiber=&gt;[obj=&gt;22]]&gt;&gt;obj               [
 mtron&gt; box::[obj=&gt;32,fiber=&gt;[obj=&gt;22]] &gt;&gt;= [obj=&gt;plus(1)]    [-- an update writes the key where it lives --]
 ==&gt;box::[obj=&gt;33,fiber=&gt;[obj=&gt;23]]
 mtron&gt; box::[a=&gt;b,fiber=&gt;[c=&gt;d]]&lt;&lt;d                          [-- the converse answers the path it walked --]
-==&gt;c=&gt;fiber
+==&gt;[c=&gt;fiber]
 mtron&gt; nest -&gt; rec[fiber2]::T@nest
 ==&gt;rec[fiber2]::T@nest
 mtron&gt; box::[a=&gt;1,fiber=&gt;nest::[a=&gt;2,fiber2=&gt;[a=&gt;3]]]&gt;&gt;a              [-- one level: the fiber's fiber2 is the fiber's --]
@@ -1610,17 +1610,17 @@ mtron&gt; position -&gt; rec::T@position
 ==&gt;rec::T@position
 mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,role=&gt;ninja::T,position=&gt;position::T]]@person
 ==&gt;rec[role,position]::T[?[name=&gt;str::T,
-                           age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
-                           role=&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja,
-                           position=&gt;rec::T@position]]@person
+                           age=&gt;nat::T,
+                           role=&gt;ninja::T,
+                           position=&gt;position::T]]@person
 mtron&gt; marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
 ==&gt;fail::[error at line 1, col 1: obj does not match ninja::T
      [[name=&gt;'dark_assassin']
          X=&gt;
      rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
-     ──────────────────────────────────────────
-     [noobj=&gt;(X=&gt;hp)=&gt;noobj=&gt;X=&gt;int::T,
-      noobj=&gt;(X=&gt;weapon)=&gt;noobj=&gt;X=&gt;uri::T]]
+     ────────────────────────────────────────────
+     [[noobj=&gt;[X=&gt;hp]]=&gt;[noobj=&gt;[X=&gt;int::T]],
+      [noobj=&gt;[X=&gt;weapon]]=&gt;[noobj=&gt;[X=&gt;uri::T]]]]
      predicate apply failed on execution
    	while parsing: marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko]
 mtron&gt; *marko&gt;&gt;name

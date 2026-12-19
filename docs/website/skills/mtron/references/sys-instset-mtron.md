@@ -55,8 +55,8 @@ mtron> *bash?docq
           dom=>'maybe an obj',
           rng=>'a lst[str] of results',
           args=>[
-           {?}timeout=>'a real number denoting timeout of the process (default: /m/...',
-           cmd=>"the terminal command to evaluate (uses bash('-c',${cmd}) be..."],
+           cmd=>"the terminal command to evaluate (uses bash('-c',${cmd}) be...",
+           {?}timeout=>'a real number denoting timeout of the process (default: /m/...'],
           desc=>'evaluate bash command. *important* the timeout argument tak...',
           example=>["bash('ls')                                           [-- re..."]]
 ```
@@ -79,12 +79,12 @@ mtron> bash('df -h')
 ==>['Filesystem             Size  Used Avail Use% Mounted on',
     'tmpfs                  6.1G  6.9M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme0n1p2         916G  659G  210G  76% /',
-    'tmpfs                   31G  276M   31G   1% /dev/shm',
+    '/dev/nvme0n1p2         916G  661G  209G  77% /',
+    'tmpfs                   31G  221M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
     '/dev/nvme0n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  308K  6.1G   1% /run/user/1000',
+    'tmpfs                  6.1G  328K  6.1G   1% /run/user/1000',
     '/dev/nvme1n1p2         932G  240G  692G  26% /media/hdd0',
     ...(1 more)]
 ```
@@ -272,18 +272,18 @@ One read each: the environment, the thread count, and the executor's own summary
 mtron> */sys/env/HOME
 ==>'/home/killswitch'
 mtron> */sys/thread/+.count()
-==>377
+==>388
 mtron> sys_stat()
-==>[total_mem_jvm=>mB::584.0,
-    free_mem_jvm=>mB::406.0918,
+==>[total_mem_jvm=>mB::568.0,
+    free_mem_jvm=>mB::478.0456,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::177.9081,
+    used_mem_jvm=>mB::89.9543,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::69,
-    free_mach=>percent::98,
+    free_jvm=>percent::84,
+    free_mach=>percent::99,
     ...(9 more)]
 ```
 # file system space (`fsspace::T`)

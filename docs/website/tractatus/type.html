@@ -761,8 +761,8 @@ mtron&gt; chicken::[name=&gt;'punky',age=&gt;'four']     ​7​
          X=&gt;
      rec::T[?[name=&gt;str::T,age=&gt;int::T]]@chicken
      ───────────────────────────────────────────
-     [name=&gt;(==&gt;name)=&gt;'punky'=&gt;==&gt;str::T,
-      age=&gt;(/=&gt;age)=&gt;'four'=&gt;X=&gt;int::T]]
+     [[name=&gt;[==&gt;name]]=&gt;['punky'=&gt;[==&gt;str::T]],
+      [age=&gt;[/=&gt;age]]=&gt;['four'=&gt;[X=&gt;int::T]]]]
      predicate apply failed on execution
    	while parsing: chicken::[name=&gt;'punky',age=&gt;'four']]</code></pre>
 </div>
@@ -839,10 +839,10 @@ mtron&gt; chicken::[name=&gt;'punky',age=&gt;444]     ​8​
      [[name=&gt;'punky',age=&gt;444]
          X=&gt;
      rec::T[?[name=&gt;str::T,
-              age=&gt;nat::T[/m/inst/is(/m/inst/lt(120))]@age]]@chicken
-     ───────────────────────────────────────────────────────────────
-     [name=&gt;(==&gt;name)=&gt;'punky'=&gt;==&gt;str::T,
-      age=&gt;(/=&gt;age)=&gt;444=&gt;X=&gt;age::T]]
+              age=&gt;age::T]]@chicken
+     ───────────────────────────────────────────
+     [[name=&gt;[==&gt;name]]=&gt;['punky'=&gt;[==&gt;str::T]],
+      [age=&gt;[/=&gt;age]]=&gt;[444=&gt;[X=&gt;age::T]]]]
      predicate apply failed on execution
    	while parsing: chicken::[name=&gt;'punky',age=&gt;444]]</code></pre>
 </div>
@@ -1153,7 +1153,7 @@ mtron&gt; minute::1.0.as(second::T)     ​3​
 <div class="paragraph">
 <p>While every <code>type</code> is an <code>obj</code>, not every <code>obj</code> is a <code>type</code>.
 Those <code>objs</code> that are not <code>types</code> are <em>instances</em> of some <code>type</code>.
-This is the foundation for all other <code>objs</code> in {{c}}m{{m}}E{{g}}T{{g}}A{{m}}t{{m}}r{{b}}o{{b}}N{{X}}.</p>
+This is the foundation for all other <code>objs</code> in {{r}}m{{m}}e{{r}}T{{c}}A{{m}}t{{b}}r{{y}}O{{y}}N{{X}}.</p>
 </div>
 <h3 id="sec-algebras" class="discrete">Algebras</h3>
 <div class="paragraph">
@@ -1349,7 +1349,7 @@ mtron&gt; {/farm/age::29,/farm/age::7}.order()     ​3​
 mtron&gt; /farm/age::100 + 30     ​4​
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron&gt; */m/math/nat?decq     ​5​
-==&gt;decs::[obj=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+==&gt;decs::[obj=&gt;nat::T,
           theory=&gt;[
            rig=&gt;rig_theory::[
             add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
@@ -1630,8 +1630,8 @@ mtron&gt; lst[{2}str,str]::['snowbutt','fuzzy feet']     ​3​
      [['snowbutt','fuzzy feet']
          X=&gt;
      lst[{2}str,str]::T
-     ───────────────────────────────
-     [X=&gt;'snowbutt',==&gt;'fuzzy feet']]
+     ───────────────────────────────────
+     [[X=&gt;'snowbutt'],[==&gt;'fuzzy feet']]]
      predicate apply failed on poly
    	while parsing: lst[{2}str,str]::['snowbutt','fuzzy feet']]
 mtron&gt; lst[str,{?}int]::['snowbutt']     ​4​
@@ -1641,8 +1641,8 @@ mtron&gt; lst[str,{?}int]::['snowbutt','seven']     ​5​
      [['snowbutt','seven']
          X=&gt;
      lst[str,{?}int]::T
-     ──────────────────────────
-     [==&gt;'snowbutt',X=&gt;'seven']]
+     ──────────────────────────────
+     [[==&gt;'snowbutt'],[X=&gt;'seven']]]
      predicate apply failed on poly
    	while parsing: lst[str,{?}int]::['snowbutt','seven']]
 mtron&gt; lst[str{2}]::['snowbutt','punky',7]     ​6​
@@ -1652,8 +1652,8 @@ mtron&gt; lst[str{*}]::['snowbutt','punky',7]     ​7​
      [['snowbutt','punky',7]
          X=&gt;
      lst[str{*}]::T
-     ───────────────────────────────
-     [==&gt;'snowbutt',==&gt;'punky',X=&gt;7]]
+     ─────────────────────────────────────
+     [[==&gt;'snowbutt'],[==&gt;'punky'],[X=&gt;7]]]
      predicate apply failed on poly
    	while parsing: lst[str{*}]::['snowbutt','punky',7]]</code></pre>
 </div>
@@ -1711,20 +1711,20 @@ mtron&gt; coop::[snowbutt=&gt;7,punky=&gt;'two']     ​5​
 ==&gt;fail::[error at line 1, col 1: obj does not match coop::T
      [[snowbutt=&gt;7,punky=&gt;'two']
          X=&gt;
-     rec::T[?[{*}uri::T=&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat]]@coop
-     ────────────────────────────────────────────────────────────────────────
-     [snowbutt=&gt;(==&gt;{*}uri::T)=&gt;7=&gt;==&gt;nat::T,
-      punky=&gt;(/=&gt;{*}uri::T)=&gt;'two'=&gt;X=&gt;nat::T]]
+     rec::T[?[{*}uri::T=&gt;nat::T]]@coop
+     ───────────────────────────────────────────────
+     [[snowbutt=&gt;[==&gt;{*}uri::T]]=&gt;[7=&gt;[==&gt;nat::T]],
+      [punky=&gt;[/=&gt;{*}uri::T]]=&gt;['two'=&gt;[X=&gt;nat::T]]]]
      predicate apply failed on execution
    	while parsing: coop::[snowbutt=&gt;7,punky=&gt;'two']]
 mtron&gt; coop::[snowbutt=&gt;7,445=&gt;2]     ​6​
 ==&gt;fail::[error at line 1, col 1: obj does not match coop::T
      [[snowbutt=&gt;7,445=&gt;2]
          X=&gt;
-     rec::T[?[{*}uri::T=&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat]]@coop
-     ────────────────────────────────────────────────────────────────────────
-     [snowbutt=&gt;(==&gt;{*}uri::T)=&gt;7=&gt;==&gt;nat::T,
-      445=&gt;(X=&gt;{*}uri::T)=&gt;2=&gt;==&gt;nat::T]]
+     rec::T[?[{*}uri::T=&gt;nat::T]]@coop
+     ──────────────────────────────────────────────
+     [[snowbutt=&gt;[==&gt;{*}uri::T]]=&gt;[7=&gt;[==&gt;nat::T]],
+      [445=&gt;[X=&gt;{*}uri::T]]=&gt;[2=&gt;[==&gt;nat::T]]]]
      predicate apply failed on execution
    	while parsing: coop::[snowbutt=&gt;7,445=&gt;2]]
 mtron&gt; rec::T[?[name=&gt;str::T,{*}uri::T=&gt;nat::T]]@tally     ​7​
@@ -1737,10 +1737,10 @@ mtron&gt; tally::[name=&gt;'coop a',punky=&gt;'two']     ​9​
      [[name=&gt;'coop a',punky=&gt;'two']
          X=&gt;
      rec::T[?[name=&gt;str::T,
-              {*}uri::T=&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat]]@tally
-     ─────────────────────────────────────────────────────────────────────────
-     [name=&gt;(==&gt;name)=&gt;'coop a'=&gt;==&gt;str::T,
-      punky=&gt;(/=&gt;{*}uri::T)=&gt;'two'=&gt;X=&gt;nat::T]]
+              {*}uri::T=&gt;nat::T]]@tally
+     ───────────────────────────────────────────────
+     [[name=&gt;[==&gt;name]]=&gt;['coop a'=&gt;[==&gt;str::T]],
+      [punky=&gt;[/=&gt;{*}uri::T]]=&gt;['two'=&gt;[X=&gt;nat::T]]]]
      predicate apply failed on execution
    	while parsing: tally::[name=&gt;'coop a',punky=&gt;'two']]</code></pre>
 </div>
@@ -1841,9 +1841,9 @@ mtron&gt; lst[str{2},{0}#{*}]::['snowbutt','punky','fuzzy feet']     ​4​
          X=&gt;
      lst[str{2},{0}#{*}]::T
      ─────────────────────────────────
-     [==&gt;'snowbutt',
-      ==&gt;'punky',
-      X=&gt;'fuzzy feet']]
+     [[==&gt;'snowbutt'],
+      [==&gt;'punky'],
+      [X=&gt;'fuzzy feet']]]
      predicate apply failed on poly
    	while parsing: lst[str{2},{0}#{*}]::['snowbutt','punky','fuzzy feet']]</code></pre>
 </div>
@@ -1919,8 +1919,8 @@ mtron&gt; labeled::[age=&gt;7]     ​3​
      [[age=&gt;7]
          X=&gt;
      rec::T[?[uri::T=&gt;str::T]]@labeled
-     ─────────────────────────────────
-     [age=&gt;(/=&gt;uri::T)=&gt;7=&gt;X=&gt;str::T]]
+     ──────────────────────────────────────
+     [[age=&gt;[/=&gt;uri::T]]=&gt;[7=&gt;[X=&gt;str::T]]]]
      predicate apply failed on execution
    	while parsing: labeled::[age=&gt;7]]
 mtron&gt; labeled::T[?[name=&gt;str::T]]@hen     ​4​
@@ -1933,9 +1933,9 @@ mtron&gt; hen::[nick=&gt;'snowy',age=&gt;7]     ​7​
      [[nick=&gt;'snowy',age=&gt;7]
          X=&gt;
      labeled::T[?[name=&gt;str::T]]@hen
-     ───────────────────────────────────────
-     [noobj=&gt;(X=&gt;name)=&gt;noobj=&gt;X=&gt;str::T,
-      nick=&gt;(==&gt;uri::T)=&gt;'snowy'=&gt;==&gt;str::T]]
+     ─────────────────────────────────────────────
+     [[noobj=&gt;[X=&gt;name]]=&gt;[noobj=&gt;[X=&gt;str::T]],
+      [nick=&gt;[==&gt;uri::T]]=&gt;['snowy'=&gt;[==&gt;str::T]]]]
      predicate apply failed on execution
    	while parsing: hen::[nick=&gt;'snowy',age=&gt;7]]
 mtron&gt; [nick=&gt;'snowy',name=&gt;'snowbutt'].isa([{2}uri::T=&gt;str::T])     ​8​

@@ -618,8 +618,8 @@ type readable as the contract:</p>
 mtron&gt; */m/sys/ui/widget/tree_widget        [-- root and max required; code/flatten/xref/expand optional --]
 ==&gt;widget::T[?[root=&gt;uri::T,
                max=&gt;int::T,
-               {?}code=&gt;&lt;#&gt;::T,
-               {?}on_select=&gt;&lt;#&gt;::T,
+               {?}code=&gt;#::T,
+               {?}on_select=&gt;#::T,
                {?}flatten=&gt;bool::T,
                {?}xref=&gt;rec::T,
                {?}expand=&gt;uri{*}::T]][ctor?tree_widget&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/ui/widget/tree_widget
@@ -628,17 +628,7 @@ mtron&gt; */m/sys/ui/widget/tree_widget        [-- root and max required; code/f
 its own example. It is the fastest way to answer &quot;what can I put in this thing&quot;, and it is generated from
 the same declarations the type checker uses:</p>
 <pre><code class="language-mtron">mtron&gt; */m/sys/ui/widget?docq
-==&gt;docs::[obj=&gt;rec::T[?[{?}style=&gt;rec::T[?[{?}border=&gt;str::T,
-                                           {?}background=&gt;str::T,
-                                           {?}foreground=&gt;str::T,
-                                           {?}divider=&gt;str::T,
-                                           {?}headerDivider=&gt;str::T,
-                                           {?}pointer=&gt;str::T,
-                                           {?}leftMargin=&gt;int::T,
-                                           {?}rightMargin=&gt;int::T,
-                                           {?}topMargin=&gt;int::T,
-                                           {?}bottomMargin=&gt;int::T,
-                                           ...(10 more)]][ctor?style&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/ui/style]]@/m/sys/ui/widget,
+==&gt;docs::[obj=&gt;widget::T,
           args=&gt;[{?}style=&gt;'the style specification for the widget'],
           desc=&gt;'the base widget type']
 </code></pre>
@@ -780,9 +770,9 @@ mtron&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_r
          X=&gt;
      widget::T[?[{?}grid=&gt;lst::T,{?}title=&gt;str::T]][ctor?matrix_widget&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/ui/widget/matrix_widget
      ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-     [grid=&gt;(==&gt;{?}grid)=&gt;!*/usr/uidoc/g10=&gt;==&gt;lst::T,
-      noobj=&gt;(==&gt;{?}title)=&gt;noobj=&gt;/=&gt;str::T,
-      style=&gt;(/=&gt;{?}style)=&gt;[anchor=&gt;top_right,border=&gt;continuous]=&gt;X=&gt;style::T]]
+     [[grid=&gt;[==&gt;{?}grid]]=&gt;[!*/usr/uidoc/g10=&gt;[==&gt;lst::T]],
+      [noobj=&gt;[==&gt;{?}title]]=&gt;[noobj=&gt;[/=&gt;str::T]],
+      [style=&gt;[/=&gt;{?}style]]=&gt;[[anchor=&gt;top_right,border=&gt;continuous]=&gt;[X=&gt;style::T]]]]
      predicate apply failed on execution (at /m/inst/ctor)&quot;&quot;&quot;]
    	while parsing: matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board]
 mtron&gt; @/usr/uidoc/board.display()             [-- pin it once              --]

@@ -752,13 +752,13 @@ the walk join keeps the middle, a value record never closes a walk,
 \([a \Rightarrow 1] \cdot [1 \Rightarrow 1] = [a \Rightarrow 1 \Rightarrow 1]\), extending it instead. The record
 \([1 \Rightarrow 1]\) is the diagonal as one finite record, the unity of the record ring, and no value record is it.</p>
 <pre><code class="language-mtron">mtron&gt; [a=&gt;b].mult([b=&gt;c])
-==&gt;[a=&gt;b=&gt;c]
+==&gt;[a=&gt;[b=&gt;c]]
 mtron&gt; [a=&gt;b].mult([id()=&gt;id()])
 ==&gt;[a=&gt;b]
 mtron&gt; [id()=&gt;id()].mult([a=&gt;b])
 ==&gt;[a=&gt;b]
 mtron&gt; [a=&gt;1].mult([1=&gt;1])
-==&gt;[a=&gt;1=&gt;1]
+==&gt;[a=&gt;[1=&gt;1]]
 </code></pre>
 <p>The collapse is not the unity's alone: \(1 \Rightarrow b\) is the graph of \(b\), so composing with it evaluates \(b\) at the
 one object the arrow meets, \((x \Rightarrow y) \cdot (1 \Rightarrow b) = x \Rightarrow b (y)\). Where that object is

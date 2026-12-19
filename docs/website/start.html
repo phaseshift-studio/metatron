@@ -793,7 +793,7 @@ marko=&gt;lop</code></pre>
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">[rec::T[?[name=&gt;str::T,
           age=&gt;int::T,
-          uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;g:person?typeq&gt;]</code></pre>
+          uri{?}::T=&gt;#::T]]@&lt;g:person?typeq&gt;]</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;while a structural type system protects the data&#8217;s integrity</p></td>
@@ -1090,7 +1090,7 @@ mtron&gt; *//0/data/g     ​5​
 mtron&gt; *//1/data/g     ​6​
 ==&gt;[marko=&gt;{josh,lop,vadas}]
 mtron&gt; */data/g * */data/g     ​7​
-==&gt;[marko=&gt;josh=&gt;{lop,ripple}]</code></pre>
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]</code></pre>
 </div>
 </div>
 <div class="colist arabic">

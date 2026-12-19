@@ -52,8 +52,8 @@ mtron> */m/sys/ui/widget/panel_widget       [-- title and body, both optional; c
 mtron> */m/sys/ui/widget/tree_widget        [-- root and max required; code/flatten/xref/expand optional --]
 ==>widget::T[?[root=>uri::T,
                max=>int::T,
-               {?}code=><#>::T,
-               {?}on_select=><#>::T,
+               {?}code=>#::T,
+               {?}on_select=>#::T,
                {?}flatten=>bool::T,
                {?}xref=>rec::T,
                {?}expand=>uri{*}::T]][ctor?tree_widget<=(#{*}::T){<j>}]@/m/sys/ui/widget/tree_widget
@@ -64,17 +64,7 @@ the same declarations the type checker uses:
 
 ```mtron
 mtron> */m/sys/ui/widget?docq
-==>docs::[obj=>rec::T[?[{?}style=>rec::T[?[{?}border=>str::T,
-                                           {?}background=>str::T,
-                                           {?}foreground=>str::T,
-                                           {?}divider=>str::T,
-                                           {?}headerDivider=>str::T,
-                                           {?}pointer=>str::T,
-                                           {?}leftMargin=>int::T,
-                                           {?}rightMargin=>int::T,
-                                           {?}topMargin=>int::T,
-                                           {?}bottomMargin=>int::T,
-                                           ...(10 more)]][ctor?style<=(#{*}::T){<j>}]@/m/sys/ui/style]]@/m/sys/ui/widget,
+==>docs::[obj=>widget::T,
           args=>[{?}style=>'the style specification for the widget'],
           desc=>'the base widget type']
 ```
@@ -231,9 +221,9 @@ mtron> matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=
          X=>
      widget::T[?[{?}grid=>lst::T,{?}title=>str::T]][ctor?matrix_widget<=(#{*}::T){<j>}]@/m/sys/ui/widget/matrix_widget
      ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-     [grid=>(==>{?}grid)=>!*/usr/uidoc/g10=>==>lst::T,
-      noobj=>(==>{?}title)=>noobj=>/=>str::T,
-      style=>(/=>{?}style)=>[anchor=>top_right,border=>continuous]=>X=>style::T]]
+     [[grid=>[==>{?}grid]]=>[!*/usr/uidoc/g10=>[==>lst::T]],
+      [noobj=>[==>{?}title]]=>[noobj=>[/=>str::T]],
+      [style=>[/=>{?}style]]=>[[anchor=>top_right,border=>continuous]=>[X=>style::T]]]]
      predicate apply failed on execution (at /m/inst/ctor)"""]
    	while parsing: matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board]
 mtron> @/usr/uidoc/board.display()             [-- pin it once              --]

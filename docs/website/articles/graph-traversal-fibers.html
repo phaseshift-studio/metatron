@@ -654,10 +654,12 @@ mtron&gt; [p=&gt;q].{0,3}plus(-&lt;[_ =&gt; &gt;&gt;]).sum?rec&lt;=rec{*}()
 walks, \([p \Rightarrow q, q \Rightarrow r] \cdot [p \Rightarrow q, q \Rightarrow r] = [p \Rightarrow q \Rightarrow r]\),
 and a stream of rels multiplies by composition, which keeps the ends and counts the walks between them.]</p>
 <pre><code class="language-mtron">mtron&gt; [p=&gt;q,q=&gt;r] * [p=&gt;q,q=&gt;r]
-==&gt;[p=&gt;q=&gt;r]
+==&gt;[p=&gt;[q=&gt;r]]
 mtron&gt; [p=&gt;p,p=&gt;q,q=&gt;p].{3}mult([p=&gt;p,p=&gt;q,q=&gt;p])
-==&gt;[p=&gt;{p=&gt;{p=&gt;{p=&gt;{p,q},q=&gt;p},q=&gt;p=&gt;{p,q}},q=&gt;p=&gt;{p=&gt;{p,q},q=&gt;p}},
-    q=&gt;p=&gt;{p=&gt;{p=&gt;{p,q},q=&gt;p},q=&gt;p=&gt;{p,q}}]
+==&gt;[p=&gt;[
+     p=&gt;[p=&gt;[p=&gt;{p,q},q=&gt;p],q=&gt;[p=&gt;{p,q}]],
+     q=&gt;[p=&gt;[p=&gt;{p,q},q=&gt;p]]],
+    q=&gt;[p=&gt;[p=&gt;[p=&gt;{p,q},q=&gt;p],q=&gt;[p=&gt;{p,q}]]]]
 </code></pre>
 <h2 id="sec-span-and-point">Span and Point</h2>
 <p>[To be written: the span and point coefficient algebra on graphs <a href="#references">[10]</a>. A range of spans is the sum of

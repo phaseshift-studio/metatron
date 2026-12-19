@@ -306,16 +306,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[7517,//1/data/weather]
-==>[7003,//1/data/weather]
-==>[5491,//1/data/weather]
-==>[7984,//1/data/weather]
-==>[7838,//0/data/weather]
-==>[2123,//0/data/weather]
-==>[2768,//0/data/weather]
-==>[4451,//0/data/weather]
-==>[1328,//0/data/weather]
-==>[1541,//1/data/weather]
+==>[2107,//0/data/weather]
+==>[5297,//0/data/weather]
+==>[2727,//0/data/weather]
+==>[6827,//1/data/weather]
+==>[2366,//0/data/weather]
+==>[1229,//0/data/weather]
+==>[5093,//1/data/weather]
+==>[4411,//0/data/weather]
+==>[7914,//0/data/weather]
+==>[9891,//0/data/weather]
 ```
 </aside>
 
@@ -331,15 +331,16 @@ mtron> *</data/weather/+/temp>
 ==>23
 ==>32
 mtron> *</data/weather/+/temp:A>
-==>mesa_ridge=>[A=>temp=>18]
-==>taos=>[A=>temp=>23]
-==>santa_fe=>[A=>temp=>18]
-==>nvidia_blackwell=>[A=>temp=>32]
+==>mesa_ridge=>[A=>[temp=>18]]
+==>taos=>[A=>[temp=>23]]
+==>santa_fe=>[A=>[temp=>18]]
+==>nvidia_blackwell=>[A=>[temp=>32]]
 mtron> *</data/weather/+/{name:B,temp:A}>
-==>mesa_ridge=>[B=>name=>'Mesa Ridge',A=>temp=>18]
-==>taos=>[B=>name=>'Taos',A=>temp=>23]
-==>santa_fe=>[B=>name=>'Santa Fe',A=>temp=>18]
-==>nvidia_blackwell=>[B=>name=>'NvidiaBlackwell',A=>temp=>32]
+==>mesa_ridge=>[B=>[name=>'Mesa Ridge'],A=>[temp=>18]]
+==>taos=>[B=>[name=>'Taos'],A=>[temp=>23]]
+==>santa_fe=>[B=>[name=>'Santa Fe'],A=>[temp=>18]]
+==>nvidia_blackwell=>[B=>[name=>'NvidiaBlackwell'],
+    A=>[temp=>32]]
 ```
 The temperature read includes `{2}18`. The final read pairs each temperature with its station name,
 including distinct relations for Mesa Ridge and Santa Fe. Name and temperature can now
@@ -512,9 +513,9 @@ mtron> *</data/weather/+/>.(station=>rel::T){
 mtron> [santa_fe=>'Santa Fe'].to(by_station)
 ==>[santa_fe=>'Santa Fe']
 mtron> *by_reading.mult(*by_station).to(named_readings)
-==>[16=>santa_fe=>'Santa Fe',
-    18=>santa_fe=>'Santa Fe',
-    15=>santa_fe=>'Santa Fe']
+==>[16=>[santa_fe=>'Santa Fe'],
+    18=>[santa_fe=>'Santa Fe'],
+    15=>[santa_fe=>'Santa Fe']]
 ```
 The product keeps the station key in each walk, as in `15=>santa_fe=>'Santa Fe'`. The three reading arrows
 share the same name lookup $n$. Distributivity gives $(a+b+c)\,n=an+bn+cn$, so `*named_readings` can
@@ -658,9 +659,9 @@ mtron> *//1/data/new/+/temp
 ==>{2}18
 ==>32
 mtron> *</data/weather/taos/{name:B,temp:A}>
-==>taos=>[B=>name=>'Taos',A=>temp=>23]
+==>taos=>[B=>[name=>'Taos'],A=>[temp=>23]]
 mtron> *</data/new/taos/{name:B,temp:A}>
-==>taos=>[B=>name=>'Taos',A=>temp=>23]
+==>taos=>[B=>[name=>'Taos'],A=>[temp=>23]]
 ```
 Both named reads pair `'Taos'` with `23`. An implementation that copied every field to both peers could
 pass the equality check. The direct peer reads show that names are absent from peer 1 and
@@ -688,7 +689,7 @@ mtron> *names.plus(*temps).to(reassembled)
 ==>[taos=>[name=>'Taos',temp=>23],
     santa_fe=>[name=>'Santa Fe',temp=>18]]
 mtron> *<reassembled/taos/{name:B,temp:A}>
-==>taos=>[B=>name=>'Taos',A=>temp=>23]
+==>taos=>[B=>[name=>'Taos'],A=>[temp=>23]]
 ```
 Suppose the receiver keeps only the two columns of values. It can now also assemble the following
 record, in which the two temperatures have traded stations. Which read detects the exchange?
@@ -704,7 +705,7 @@ mtron> *crossed/+/temp
 ==>18
 ==>23
 mtron> *<crossed/taos/{name:B,temp:A}>
-==>taos=>[B=>name=>'Taos',A=>temp=>18]
+==>taos=>[B=>[name=>'Taos'],A=>[temp=>18]]
 ```
 Both pairings produce the same name and temperature bags. The named read returns $23$ for Taos in the
 first record and $18$ in the second. It retains the station key beside the value.
@@ -819,13 +820,13 @@ Read the join again, then read the product stored before the rename.
 mtron> by_station/santa_fe -> 'Santa Fe Central'
 ==>'Santa Fe Central'
 mtron> *by_reading * *by_station
-==>[16=>santa_fe=>'Santa Fe Central',
-    18=>santa_fe=>'Santa Fe Central',
-    15=>santa_fe=>'Santa Fe Central']
+==>[16=>[santa_fe=>'Santa Fe Central'],
+    18=>[santa_fe=>'Santa Fe Central'],
+    15=>[santa_fe=>'Santa Fe Central']]
 mtron> *named_readings
-==>[16=>santa_fe=>'Santa Fe',
-    18=>santa_fe=>'Santa Fe',
-    15=>santa_fe=>'Santa Fe']
+==>[16=>[santa_fe=>'Santa Fe'],
+    18=>[santa_fe=>'Santa Fe'],
+    15=>[santa_fe=>'Santa Fe']]
 ```
 Let $R$ take a reading to its station key and $N$ take that key to a name. The stored walks are
 the product $R\cdot N$. If $w$ renames the station and $\widehat w$ updates the stored walks,
@@ -958,11 +959,11 @@ matrix entries. Different middles that connect the same endpoints each contribut
 
 ```mtron
 mtron> [a=>b,c=>d] * [b=>e,d=>f]
-==>[a=>b=>e,c=>d=>f]
+==>[a=>[b=>e],c=>[d=>f]]
 mtron> [1=>2] * [?>1=>3]
-==>[1=>2=>3]
+==>[1=>[2=>3]]
 mtron> [a=>b,a=>c] * [b=>e,c=>e]
-==>[a=>{b=>e,c=>e}]
+==>[a=>[b=>e,c=>e]]
 ```
 The second join keeps `2` because it satisfies `?>1`. In the third, the two walks through `b` and `c`
 contract to `[a=>{2}e]`. Negation places the point on the range of each arrow, so
@@ -999,9 +1000,9 @@ Longer graph traversals repeat the same join [[13]](./graph-traversal-rings.md).
 mtron> [a=>b]{-1}
 ==>[b=>a]
 mtron> [a=>b,b=>c]{2}
-==>[a=>b=>c]
+==>[a=>[b=>c]]
 mtron> [a=>b,b=>c]{+}
-==>[a=>{b,b=>c},b=>c]
+==>[a=>{b,[b=>c]},b=>c]
 ```
 These answer `[b=>a]`, `[a=>b=>c]`, and `[a=>{b,b=>c},b=>c]`, every walk the arrows draw, which contract to every
 pair they connect.
@@ -1209,7 +1210,7 @@ their type, as a parser does when it receives a str.
 mtron> (a=>2) * (?int::T => plus(1))
 ==>a=>3
 mtron> [[a=>2],[int::T=>plus(1)]]>|
-==>[a=>2=>plus(1)]
+==>[a=>[2=>plus(1)]]
 ```
 The arrow product applies `plus(1)` to `2`. The folded records keep the walk `a=>2=>plus(1)`.
 In the weather join, the middle is the station key. After the rename, compare a list that reads each table
@@ -1219,13 +1220,13 @@ with one that reads the index and passes it into the join.
 mtron> [*by_reading,*by_station]>|
 ==>[santa_fe=>'Santa Fe Central']
 mtron> [*by_reading,mult(*by_station)]>|
-==>[16=>santa_fe=>'Santa Fe Central',
-    18=>santa_fe=>'Santa Fe Central',
-    15=>santa_fe=>'Santa Fe Central']
+==>[16=>[santa_fe=>'Santa Fe Central'],
+    18=>[santa_fe=>'Santa Fe Central'],
+    15=>[santa_fe=>'Santa Fe Central']]
 mtron> *named_readings
-==>[16=>santa_fe=>'Santa Fe',
-    18=>santa_fe=>'Santa Fe',
-    15=>santa_fe=>'Santa Fe']
+==>[16=>[santa_fe=>'Santa Fe'],
+    18=>[santa_fe=>'Santa Fe'],
+    15=>[santa_fe=>'Santa Fe']]
 ```
 The first program ends with the name table. The second carries the readings through the station key.
 Follow the walk starting at $15$. The join now reaches `'Santa Fe Central'`. The product stored before

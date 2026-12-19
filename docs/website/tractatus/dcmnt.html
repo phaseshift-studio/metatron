@@ -666,16 +666,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                  host=&gt;uri::T,
                  {?}serializer=&gt;uri::T,
                  route=&gt;[uri::T=&gt;uri::T],
-                 {?}root=&gt;&lt;#&gt;::T,
-                 {?}schema=&gt;rec::T[?[
-                  {?}pattern=&gt;uri::T,
-                  {?}const=&gt;[&lt;#{?}&gt;::T],
-                  {?}type=&gt;{?}[&lt;#{*}&gt;::T],
-                  {?}inst=&gt;{?}[inst::T],
-                  {?}rewrite=&gt;{?}[inst::T],
-                  {?}sugar=&gt;{?}[lst::T],
-                  {?}reference=&gt;uri{*}::T,
-                  {?}prefix=&gt;[uri::T=&gt;uri::T]]][ctor?/m/instset&lt;=(#{*}::T){&lt;j&gt;}]@/m/instset]][inst?dcmntspace&lt;=(rec::T){&lt;j&gt;}]@/m/db/dcmnt/space/dcmntspace</code></pre>
+                 {?}root=&gt;#::T,
+                 {?}schema=&gt;/m/instset::T]][inst?dcmntspace&lt;=(rec::T){&lt;j&gt;}]@/m/db/dcmnt/space/dcmntspace</code></pre>
 </div>
 </div>
 <table class="tableblock frame-all grid-all stretch table-bordered center">

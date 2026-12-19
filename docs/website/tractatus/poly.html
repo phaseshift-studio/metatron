@@ -774,7 +774,7 @@ Composition distributes over `</code>, so composing with a table is composing wi
 mtron&gt; [a=&gt;b] + [b=&gt;c] + [c=&gt;a] + [c=&gt;d] + [d=&gt;b]     ​2​
 ==&gt;[a=&gt;b,b=&gt;c,c=&gt;{a,d},d=&gt;b]
 mtron&gt; [a=&gt;b] * [b=&gt;c]     ​3​
-==&gt;[a=&gt;b=&gt;c]</code></pre>
+==&gt;[a=&gt;[b=&gt;c]]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -805,7 +805,7 @@ Here the locations and codes are names; a location may be a machine and a code a
 mtron&gt; 1.plus(2).-&lt;[|# =&gt; _] * [1 =&gt; a =&gt; codeA,
                                 2 =&gt; b =&gt; codeB,
                                 3 =&gt; c =&gt; codeC]     ​2​
-==&gt;[&lt;#&gt;=&gt;3=&gt;c=&gt;codeC]
+==&gt;[&lt;#&gt;=&gt;[3=&gt;[c=&gt;codeC]]]
 mtron&gt; 1.plus(2).-&lt;[|# =&gt; _] * [1 =&gt; a =&gt; codeA,
                                 2 =&gt; b =&gt; codeB,
                                 3 =&gt; c =&gt; codeC].{3}&gt;&gt;     ​3​
@@ -918,7 +918,7 @@ A selection that must name its miss uses the sentinel <code>none</code>, which i
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; [x =&gt; noobj] * [1 =&gt; a =&gt; codeA, none =&gt; d =&gt; codeD]     ​1​
 ==&gt;[=&gt;]
 mtron&gt; [x =&gt; none] * [1 =&gt; a =&gt; codeA, none =&gt; d =&gt; codeD]     ​2​
-==&gt;[x=&gt;none=&gt;d=&gt;codeD]
+==&gt;[x=&gt;[none=&gt;[d=&gt;codeD]]]
 mtron&gt; 8.-&lt;[|# =&gt; _] * [?&gt;9 =&gt; a =&gt; codeA, ?&gt;10 =&gt; b =&gt; codeB].{3}&gt;&gt;     ​3​</code></pre>
 </div>
 </div>
@@ -973,7 +973,7 @@ A map from keys to locations, composed with a map from locations to code, keeps 
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; 1.-&lt;[|# =&gt; _] * [1 =&gt; east, 2 =&gt; west] * [east =&gt; codeA, west =&gt; codeB]     ​1​
-==&gt;[&lt;#&gt;=&gt;1=&gt;east=&gt;codeA]
+==&gt;[&lt;#&gt;=&gt;[1=&gt;[east=&gt;codeA]]]
 mtron&gt; [1 =&gt; east, 2 =&gt; west]@placement     ​2​
 ==&gt;[1=&gt;east,2=&gt;west]@placement
 mtron&gt; 2.-&lt;[|# =&gt; _] * *placement * [east =&gt; codeA, west =&gt; codeB].{3}&gt;&gt;     ​3​
