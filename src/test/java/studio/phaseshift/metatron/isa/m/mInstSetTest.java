@@ -1633,7 +1633,12 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[a=>1,b=>2]<<{1,2}                                   % {a,b}",
             "[a=>{1,2},b=>2]<<2                                   % {a,b}",
             "[a=>{1,2},b=>2]<<{1,2}                               % {{2}a,b}",
-            "[a=>{1,2},b=>2]<<#                                   % {a,b}",
+            // a key carries its row's mass: it is as many as the monomials it heads (Marko, 2026-12-18)
+            "[a=>{1,2},b=>2]<<#                                   % {{2}a,b}",
+            "[a=>{1,2,3,4}]<<                                     % {4}a",
+            "[a=>{2}1]<<                                          % {2}a",
+            "{3}[a=>1]<<                                          % {3}a",
+            "[{2}b=>c]<<                                          % {2}b",
             "[a=>{2}1,b=>1]<<1                                    % {{2}a,b}",
             "[a=>1,b=>2]<<{1,1}                                   % {2}a",
             "[1=>a,2=>b]>>{1,1}                                   % {2}a",

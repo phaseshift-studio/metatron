@@ -1076,8 +1076,12 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * a type, a poly or a pattern, fails the lookup whatever the selector.
          */
         public static Obj lshiftRec(final Rec lhs, final Obj arg) {
+            // A KEY CARRIES ITS ROW'S MASS (Marko, 2026-12-18: [a=>{1,2,3,4}].<< is {4}a): a key is as many as the
+            // monomials it heads, so the count on a row's values moves onto its key, as a point moves through a walk
+            // ({c}[x=>y] = [{c}x=>y]), and the keys of every value answer as a lookup of every value does
             if (arg.isNoObj() || (arg.isUri() && arg.c().isOne() && HASH_FURI.equals(arg.uriValue())))
-                return objs(lhs.keys());
+                return objs(lhs.elements().flatMap(row -> row.second().stream()
+                        .<Obj>map(value -> row.firstDirect().c(c -> c.mult(value.c())))));
             final Rec back = conv(lhs, Helper::letterConverse);
             return objs(arg.stream().map(value -> {
                 if (!value.isUri() || value.uriValue().isBranch() || HASH_FURI.equals(value.uriValue()) || PLUS_FURI.equals(value.uriValue()))

@@ -690,7 +690,8 @@ trailing `/`, `..`, keys with queries, rel steps, and steps into graph elements 
 
 ### recs
 
-Bare `>>` and `>>#` enumerate the values, as `rng()` does. Bare `<<` and `<<#` enumerate the keys, as `dom()` does.
+Bare `>>` and `>>#` enumerate the values, as `rng()` does. Bare `<<` and `<<#` enumerate the keys, each as many as
+the values it heads, so a key carries its row's mass.
 A selector can be one object or a stream. Each selected value contributes its matching keys, so a key that matches
 two selected values contributes twice. A uri selects by value, never by address: `<</m/inst` answers the keys whose
 value is that path, `<</m/inst/+` the keys of the values one segment below it, and a relative path walks back
@@ -702,7 +703,7 @@ reversed.
 [a=>1,b=>2,c=>[d=>[e=>3]]]>>c/d/e [-- 3 --]
 [a=>{1,2},b=>2]<<2                [-- {a,b} --]
 [a=>{1,2},b=>2]<<{1,2}            [-- {{2}a,b} --]
-[a=>{1,2},b=>2]<<#                [-- {a,b} --]
+[a=>{1,2},b=>2]<<#                [-- {{2}a,b} --]
 [inst=></m/inst>,plus=></m/inst/plus>]<</m/inst    [-- inst --]
 [inst=></m/inst>,plus=></m/inst/plus>]<</m/inst/+  [-- plus --]
 [a/b=>c]<<c                       [-- b/a --]
