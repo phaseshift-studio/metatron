@@ -169,7 +169,7 @@ anchored by it. The membership is declared where the operations are registered (
 `as`, `type()`, `vid()` and `tid()`), staged with an instruction's other declaration facets, and drained to
 `?lawq` beside them. A contract may state its own form, too: one operation can take another form on another carrier,
 so `plus` is a `mapper` on an int or a rec and a `gather` on a rel, whose sum is its bag of rels, so it sums its stream
-whole and is never dealt to a lane in parts.
+whole and, like any `gather`, anchors the run rather than floating in it.
 
 ### the dual incidence
 

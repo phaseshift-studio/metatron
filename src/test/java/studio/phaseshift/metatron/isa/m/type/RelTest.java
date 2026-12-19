@@ -442,6 +442,8 @@ public class RelTest extends AbstractObjTest {
             "(a=>(b=>c)).plus((a=>(b=>d)).plus((a=>(b=>e))))               % (a=>(b=>{c,d,e}))",
             // a coefficient is its own monomial's (Marko, 2026-12-18), so the argument's arrow is added once
             "{2}(a=>b).plus((a=>c))                                        % (a=>{{2}b,c})",
+            // an argument that reads the lhs reads the polynomial the lhs is, its coefficient with it
+            "{2}(a=>b).plus(conv())                                        % {{2}(a=>b),{2}(b=>a)}",
             // a later addend is added once to the lhs bag taken whole, however the bag couples
             "(a=>b).plus((a=>c)).plus((e=>f))                              % {(a=>{b,c}),(e=>f)}",
             "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),(c=>d),(e=>f)}",

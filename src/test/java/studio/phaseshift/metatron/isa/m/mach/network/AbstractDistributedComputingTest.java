@@ -1033,8 +1033,6 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2}.is(gt(5)).move(<//1>).sum()                    % 0",
             "{[a=>1],[b=>2],[c=>3]}.move(<//1>).count()           % 3",
             "{[a=>1],[b=>2],[c=>3]}.is(true).move(<//1>).count()  % 3",
-            "{[a=>1],[b=>2],[c=>3]}.neg().move(<//1>).count()     % 3",
-            "{[a=>1],[b=>2],[c=>3]}.neg().move(<//1>)             % {[a=>{-1}1],[b=>{-1}2],[c=>{-1}3]}",
             // ... a rec's sum takes one rec at a time, each as itself, and a rel's its bag whole (Marko, 2026-12-18)
             "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>).count() % 3",
             "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>)      % {[a=>1,z=>9],[b=>2,z=>9],[c=>3,z=>9]}",

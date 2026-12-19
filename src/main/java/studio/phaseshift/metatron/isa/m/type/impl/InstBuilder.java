@@ -118,10 +118,18 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     private static final Set<fURI> STATED_FORMS = ConcurrentHashMap.newKeySet();
 
     /**
-     * the operations with a contract that states a one-obj-at-a-time form over a dom that admits any count
-     * ({@link #takesEachWhole})
+     * the contracts that state a one-obj-at-a-time form over a dom that admits any count ({@link #takesEachWhole}), keyed
+     * as {@link #CONTRACT_FORMS} keys them
      */
     private static final Set<fURI> EACH_WHOLE = ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@link #takesEachWhole}'s answer per call tid: the processor asks it of every monad a gather-shaped call meets
+     * ({@code Inst.isGather}), so it is read once, forgotten when a contract registers, and bounded
+     */
+    private static final Map<fURI, Boolean> EACH_WHOLE_READS = new ConcurrentHashMap<>();
+
+    private static final int EACH_WHOLE_READS_MAX = 4096;
 
     /**
      * FORGET EVERY DECLARED FORM — the build-time index of the forms an {@code ?decq} claim states. Part of
@@ -134,6 +142,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         WHOLE_FORMS.clear();
         STATED_FORMS.clear();
         EACH_WHOLE.clear();
+        EACH_WHOLE_READS.clear();
     }
 
     private fURI dom;
@@ -347,10 +356,16 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
      * never copies of the sum and never the stream whole
      */
     public static boolean takesEachWhole(final fURI instTid) {
-        if (null == instTid || !instTid.hasDom() || !EACH_WHOLE.contains(instTid.basePath()))
+        if (null == instTid || !instTid.hasDom())
             return false;
-        final Inst.Form stated = CONTRACT_FORMS.get(contract(instTid));
-        return null != stated && stated.isFloatable();
+        final Boolean read = EACH_WHOLE_READS.get(instTid);
+        if (null != read)
+            return read;
+        final boolean each = EACH_WHOLE.contains(contract(instTid));
+        if (EACH_WHOLE_READS.size() >= EACH_WHOLE_READS_MAX)
+            EACH_WHOLE_READS.clear();
+        EACH_WHOLE_READS.put(instTid, each);
+        return each;
     }
 
     /**
@@ -416,9 +431,11 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         final fURI op = keyed.basePath();
         if (null != this.form) {
             CONTRACT_FORMS.put(contract(keyed), this.form);
-            if (this.form.isFloatable() && null != this.dom && null == this.dom.c().max())
-                EACH_WHOLE.add(op);
-            if (!WHOLE_FORMS.contains(op) && (STATED_FORMS.add(op) || this.form == DECLARED_FORMS.get(op)))
+            if (this.form.isFloatable() && null != this.dom && null == this.dom.c().max()) {
+                EACH_WHOLE.add(contract(keyed));
+                EACH_WHOLE_READS.clear();
+            }
+            if (!WHOLE_FORMS.contains(op) && STATED_FORMS.add(op))
                 DECLARED_FORMS.put(op, this.form);
         } else if (!WHOLE_FORMS.contains(op))
             // never displacing one: a formless contract at a stated contract's dom and rng would read that form

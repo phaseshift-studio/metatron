@@ -314,18 +314,16 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * THE SUM OF RECS (Marko, 2026-12-18): one rec, the deep merge of them all, each rec's coefficient carried onto
-         * its monomials before it merges, as the polynomial coefficient distributes across them, {c}[x=>y,w=>z] =
-         * [x=>{c}y,w=>{c}z] ({@link Poly.Helper#distributed}), so a counted rec and the copies it stands for sum alike:
-         * {2}[a=>b] + [b=>c] is [a=>{2}b,b=>c]. A lone rec on the left keeps its type and vid, so an edit writes back to its
-         * place ({@code @x >>= +[y=>1]}); the sum of several keeps the first one's type and no vid, as it is none of
-         * them; and no rec at all is the empty rec.
+         * THE SUM OF A REC AND THE ARGUMENT (Marko, 2026-12-18: "it can be expanded or factored, but its one rec"): the deep
+         * merge of the rec and the argument's recs, each coefficient carried onto its monomials before it merges, as the
+         * polynomial coefficient distributes across them, {c}[x=>y,w=>z] = [x=>{c}y,w=>{c}z] ({@link Poly.Helper#distributed}),
+         * so a counted rec and the copies it stands for sum alike: {2}[a=>b] + [b=>c] is [a=>{2}b,b=>c]. The rec keeps its
+         * type and vid, so an edit writes back to its place ({@code @x >>= +[y=>1]}). A stream is summed a rec at a time,
+         * never merged into one: no rec is another's monomial.
          */
-        public static Rec sum(final Obj lhs, final Obj arg) {
-            final List<Obj> recs = lhs.stream().toList();
-            final Rec sum = Stream.concat(recs.stream(), arg.stream()).map(Poly.Helper::distributed).map(Obj::asRec)
-                    .reduce(Rec::plus).orElseGet(MRec::rec);
-            return recs.size() > 1 && null != sum.vid() ? sum.selfVID(null).asRec() : sum;
+        public static Obj sum(final Obj lhs, final Obj arg) {
+            return objs(lhs.stream().<Obj>map(rec -> Stream.concat(Stream.of(rec), arg.stream()).map(Poly.Helper::distributed)
+                    .map(Obj::asRec).reduce(Rec::plus).orElseThrow()));
         }
 
         /**

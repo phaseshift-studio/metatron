@@ -1932,6 +1932,26 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
+     * A CONTRACT STATES ITS OWN FORM (Marko, 2026-12-18), and an operation declared as a whole answers its own for every
+     * contract: as is a typer, though its inst to rec contract states a mapper. Each row: the op % its dom % its rng %
+     * the form it answers.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "plus   % /m/int   % /m/int   % mapper",
+                    "plus   % /m/rec   % /m/rec   % mapper",
+                    "plus   % /m/rel   % /m/rel   % gather",
+                    "eq     % /m/rel   % /m/bool  % gather",
+                    "as     % /m/inst  % /m/rec   % typer",
+            },
+            delimiter = '%')
+    void testAContractStatesItsOwnForm(final String op, final String dom, final String rng, final String form) {
+        final Inst inst = instB(M_ISA_INST_TID.extend(op).dom(f(dom)).rng(f(rng)), lst());
+        checkEquality(LOG, str(form), str(Inst.Form.of(inst).name()), true);
+    }
+
+    /**
      * {@code law_monoidic} — a fold of a fold is the fold ({@code reducer}/{@code join} form, declared
      * {@code monoidic}).
      */

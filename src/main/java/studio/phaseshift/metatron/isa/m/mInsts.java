@@ -126,10 +126,10 @@ public final class mInsts {
     /**
      * eq or neq over a stream of rels, taken whole: a rel's sum is its bag of rels, so the stream is one polynomial
      */
-    private static Inst polynomialEquality(final fURI op, final fURI carrier, final BiFunction<Obj, Inst, Obj> predicate, final String answer) {
+    private static Inst polynomialEquality(final fURI op, final BiFunction<Obj, Inst, Obj> predicate, final String answer) {
         return InstBuilder.build()
                 .tid(op)
-                .dom(carrier.any(), "the lhs stream, one polynomial")
+                .dom(REL_TID.any(), "the lhs stream, one polynomial")
                 .rng(BOOL_TID, answer)
                 .argLst(T(A), "the rhs obj")
                 .body(predicate)
@@ -3302,8 +3302,8 @@ public final class mInsts {
                                 // obj, so its equality stays one obj at a time and barriers nothing, as a stream-wide
                                 // instruction does (Marko: "we want to avoid stream wide as much as possible"); a stream of
                                 // recs compares as one polynomial once merged, {[a=>b],[a=>c]}>-.eq([a=>{b,c}])
-                                polynomialEquality(EQ_INST_TID, REL_TID, EQ_PREDICATE, "true if the lhs rels, one polynomial, equal the rhs"),
-                                polynomialEquality(NEQ_INST_TID, REL_TID, NEQ_PREDICATE, "true if the lhs rels, one polynomial, do not equal the rhs"),
+                                polynomialEquality(EQ_INST_TID, EQ_PREDICATE, "true if the lhs rels, one polynomial, equal the rhs"),
+                                polynomialEquality(NEQ_INST_TID, NEQ_PREDICATE, "true if the lhs rels, one polynomial, do not equal the rhs"),
                                 // THE ORDER A TYPE DECLARES (Marko, 2026-12-02): one comparison of each kind for every
                                 // type,
                                 // read through the order projection its poset states in its ?decq

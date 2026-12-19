@@ -360,6 +360,8 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{3}1.take(2)                                                                   % {2}1",
             "{3}1.skip(2)                                                                   % 1",
             "{3}1.take(7)                                                                   % {3}1",
+            // a gather's argument reads the whole lhs, its count with it
+            "{3}5.take(count())                                                             % {3}5",
             "{3}1.skip(3)                                                                   % noobj",
             "{3}1.skip(7)                                                                   % noobj",
             "{1,2}.take(1).take(5)                                                          % 1",

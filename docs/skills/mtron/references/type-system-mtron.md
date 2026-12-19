@@ -369,7 +369,9 @@ Read an instruction's contract and documentation before you call it:
 ```
 
 `reduce?A<=A{*}(#{?}::T)` reads: from maybe some of a type `A`, one `A`. `A` is a **generic**, bound per call to the
-type of what arrives, and the `{*}` on the dom is a barrier that gathers the stream before the instruction runs.
+type of what arrives, and the `{*}` on the dom is a barrier that gathers the stream before the instruction runs. A
+contract that states a one-obj form over such a dom is no barrier: rec's `plus?rec<=rec{*}` takes each rec whole, its
+count with it.
 
 A side of a contract may be a coefficient alone: the unstated `#` in that amount. `?<={*}` is a barrier on any type,
 `?<={2,3}` takes two or three, and `{0}` is the zero type, so `?{0}<=str` is a terminal and `?int{*}<={0}` an

@@ -1847,6 +1847,18 @@ public class RecTest extends AbstractObjTest {
         assertEquals(expectedObj, result, expression);
     }
 
+    /**
+     * A STORED REC'S SUM KEEPS ITS VID (2026-12-18): rec's sum takes one rec whole and keeps its vid, so an edit of a
+     * stored rec writes back to its place.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "x -> [a=>1];@x >>= +[y=>1];*x            % [a=>1,y=>1]",
+    })
+    void anEditOfAStoredRecWritesBack(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     // ── >- (MERGE) ── coalesces Objs into a poly, returns Objs if not coalescable
 
     @ParameterizedTest
@@ -2779,21 +2791,6 @@ public class RecTest extends AbstractObjTest {
     }, delimiter = '%', quoteCharacter = '~')
     public void testASubRefinementTakesItsParentsOverload(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-    /**
-     * A SUM OF SEVERAL RECS IS NONE OF THEM (2026-12-18): the sum keeps the first rec's type, and its vid only when that
-     * rec is the lhs's one, so an edit of a stored rec writes back to its place ({@code @x >>= +[y=>1]}) while the sum of
-     * several stored recs claims no place of theirs.
-     */
-    @Test
-    public void testASumKeepsALoneRecsVid() {
-        final Rec one = rec(uri("a"), jnt(1)).selfVID(f("/sum/1")).asRec();
-        final Rec two = rec(uri("b"), jnt(2)).selfVID(f("/sum/2")).asRec();
-        assertEquals(f("/sum/1"), Rec.Helper.sum(one, rec(uri("c"), jnt(3))).vid());
-        final Rec both = Rec.Helper.sum(objs(one, two), rec(uri("c"), jnt(3)));
-        assertNull(both.vid());
-        checkEquality(LOG, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3)), both, true);
     }
 
     private static final String POINT_GAP = "a sum's coefficient is its monomials' while polynomial coefficients settle";

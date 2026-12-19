@@ -321,7 +321,8 @@ coefficient is the interference:
 **The barrier** -- look at the dom of `*reduce`: `reduce?rng=A&dom=A{*}(#{?}::T)`.
 The `*` in `dom=A{*}` is a **barrier** that greedily aggregates the dom, and the rng
 being `A` (i.e. `A{1}`) means the barrier is *reducing* -- it takes many to one.
-`sum`, `prod`, and `reduce` are the same instruction in different clothing.
+`sum`, `prod`, and `reduce` are the same instruction in different clothing. A contract that states a one-obj form
+over a `{*}` dom is no barrier: rec's `plus?rec<=rec{*}` takes each rec whole, its count with it.
 
 **Types and validation** -- create a type with `tid::T[predicate][constructor]@vid` (stock types the VM and the
 loaded modules already provide, like `person`, never need creating), then build values under it — construction

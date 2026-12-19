@@ -855,6 +855,7 @@ the two walks multiply. The identity is `id()=>id()`, and the zero absorbs on ei
 
 Shuffle distributes over sums written as streams and over stream ends. Rel `plus` takes its lhs
 stream whole and adds its argument once, so two shuffle results add with `plus` or as one stream.
+A stream the compiler cannot type, such as a read `*x`, is added one rel at a time, the argument to each.
 
 ```mtron_pre
 (p=>q).shuffle((x=>y))                [-- the two paths around the square --]
