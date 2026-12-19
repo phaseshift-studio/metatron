@@ -1696,13 +1696,13 @@ public class LstTest extends AbstractObjTest {
     @CsvSource(
             value = {
                     // code                              % the report pairs each index with its value
-                    "lst[int,int,str]::[1,2,3.5]         % [==>1,==>2,X=>3.5]",
-                    "lst[int,str]::[1,2]                 % [==>1,X=>2]",
+                    "lst[int,int,str]::[1,2,3.5]         % [[==>1],[==>2],[X=>3.5]]",
+                    "lst[int,str]::[1,2]                 % [[==>1],[X=>2]]",
                     // an index that admits many elements (int{*}) takes the conforming run (Marko, 2026-12-02): only what
                     // breaks it
                     // is marked
-                    "lst[int{*}]::[1,2,a]                % [==>1,==>2,X=>a]",
-                    "lst[int{*}]::[1,2,3,a,b]            % [==>1,==>2,==>3,X=>a,X=>b]",
+                    "lst[int{*}]::[1,2,a]                % [[==>1],[==>2],[X=>a]]",
+                    "lst[int{*}]::[1,2,3,a,b]            % [[==>1],[==>2],[==>3],[X=>a],[X=>b]]",
             },
             delimiter = '%')
     public void testPolyMismatchNamesTheFailingIndex(final String code, final String reported) {
