@@ -1298,6 +1298,10 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             sb.append(")");
         } else if (null != v && v.isObjs() && !v.isNoObj())
             this.generateObjs(sb, v.as(), depth, anchor, true);
+        // A TYPE A REC HOLDS IS DRAWN BY ITS NAME, as a rel's side is (generateRelSide), Marko 2026-12-19: a diff's rows
+        // are recs of one key since nested rec::T, and their marks point at types the report has already drawn whole
+        else if (null != v && v.isType())
+            this.renderInstArg(sb, depth, anchor, v);
         else
             this.renderValue(sb, depth, anchor, v);
     }

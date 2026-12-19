@@ -531,6 +531,8 @@ class UiWriter {
             this.generateRel(v, depth, anchor);
             this.sb += ')';
         } else if (v != null && v.isObjs()) this.generateObjs(v, depth, anchor, true);
+        /* a type a rec holds is drawn by its name, as a rel's side is (ObjmtronUISerializer.renderRecValue) */
+        else if (v != null && v.isType()) this.renderInstArg(depth, anchor, v);
         else this.renderValue(depth, anchor, v);
     }
 
