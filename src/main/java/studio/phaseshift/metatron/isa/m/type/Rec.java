@@ -1065,8 +1065,19 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * An explicit value selects through the converse. With no selector or with #, enumerate the domain,
-         * so a key appears once even when it reaches several values. A uri selects, among the walks the lookup's
+         * THE KEYS OF A REC, EACH AS MANY AS THE MONOMIALS IT HEADS (Marko, 2026-12-18: [a=>{1,2,3,4}].<< is {4}a): the
+         * count on a row's values moves onto its key with the row's own point, as {c}[x=>y] = [{c}x=>y], so the keys
+         * count as the values do ([a=>{1,2},b=>2] has the keys {{2}a,b} and the values {1,{2}2}), and the keys of every
+         * value answer as a lookup of every value does.
+         */
+        public static Obj keys(final Rec rec) {
+            return objs(rec.elements().flatMap(row -> row.second().stream()
+                    .<Obj>map(value -> row.firstDirect().c(c -> c.mult(value.c())))));
+        }
+
+        /**
+         * An explicit value selects through the converse. With no selector or with #, enumerate the keys, each as many as
+         * the values it heads ({@link #keys}), as the lookup of every value answers them. A uri selects, among the walks the lookup's
          * converse lists ({@link #letterConverse}), those whose end it bimatches, its dot segments folded, never an
          * address (Marko, 2026-12-15): {@code *<::mem/redirect>.<</m/inst} is {@code inst}, the name of that home alone,
          * and {@code .<</m/inst/+} the names of the homes one segment below it. A relative path walks back reversed, so
@@ -1076,12 +1087,8 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * a type, a poly or a pattern, fails the lookup whatever the selector.
          */
         public static Obj lshiftRec(final Rec lhs, final Obj arg) {
-            // A KEY CARRIES ITS ROW'S MASS (Marko, 2026-12-18: [a=>{1,2,3,4}].<< is {4}a): a key is as many as the
-            // monomials it heads, so the count on a row's values moves onto its key, as a point moves through a walk
-            // ({c}[x=>y] = [{c}x=>y]), and the keys of every value answer as a lookup of every value does
             if (arg.isNoObj() || (arg.isUri() && arg.c().isOne() && HASH_FURI.equals(arg.uriValue())))
-                return objs(lhs.elements().flatMap(row -> row.second().stream()
-                        .<Obj>map(value -> row.firstDirect().c(c -> c.mult(value.c())))));
+                return keys(lhs);
             final Rec back = conv(lhs, Helper::letterConverse);
             return objs(arg.stream().map(value -> {
                 if (!value.isUri() || value.uriValue().isBranch() || HASH_FURI.equals(value.uriValue()) || PLUS_FURI.equals(value.uriValue()))

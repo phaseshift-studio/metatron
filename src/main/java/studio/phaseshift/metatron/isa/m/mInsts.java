@@ -2671,11 +2671,11 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(DOM_INST_TID, "the keys of the lhs rec")
+                        .tid(DOM_INST_TID, "the keys of the lhs rec, each as many as the values it heads")
                         .dom(REC_TID, "the lhs rec")
                         .rng(A.maybeSome(), "the keys of the rec")
                         .argLst()
-                        .body((lhs, inst) -> objs(lhs.asRec().elements().map(Rel::first)))
+                        .body((lhs, inst) -> Rec.Helper.keys(lhs.asRec()))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
