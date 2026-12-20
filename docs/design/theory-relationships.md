@@ -49,9 +49,9 @@ The inspection record is keyed by theory address. Each entry gives the nominal p
 URI rotation names the integer monoid that acts on URIs. The first lookup returns `add_monoid`. The second shows its `op` and `id`.
 
 ```mtron
-*uri?decq.>>theory/monoid_action/monoid
+*uri?decq.>>theory/monoid_action_a/monoid
 *int?decq.>>theory/add_monoid
-*uri?decq.>>theory/monoid_action.verify(carriers=>[uri::T,int::T],samples=>[[<a/b>,<c/d>],[0,1]])
+*uri?decq.>>theory/monoid_action_a.verify(carriers=>[uri::T,int::T],samples=>[[<a/b>,<c/d>],[0,1]])
 ```
 
 For a semimodule, `scalar_add` binds scalar addition and `monoid` names scalar multiplication on the second carrier. The projection preserves the action, carrier addition and carrier zero. Its carrier identity is `id()`. A full verification requires the scalar monoid. URI selection currently lacks one for unrestricted masks. For example, its composition implementation has no product for `[e,_]` followed by `[g]`.

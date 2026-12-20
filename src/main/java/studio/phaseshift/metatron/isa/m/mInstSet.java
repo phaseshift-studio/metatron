@@ -123,6 +123,8 @@ public class mInstSet extends AbstractInstSet {
     // name (Marko, 2026-12-11): uri's shuffle is a second product beside mult, its ring shuffle_ring. Every declaration
     // and every reader keys by these, never by a string literal
     public static final fURI RING_FORM = f("ring");
+    public static final fURI RING_FORM_A = f("ring_theory_a");
+    public static final fURI RING_FORM_B = f("ring_theory_b");
     public static final fURI FIELD_FORM = f("field");
     public static final fURI RIG_FORM = f("rig");
     public static final fURI BOOLEAN_FORM = f("boolean");
@@ -143,6 +145,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI POLYNOMIAL_FORM = f("polynomial");
     public static final fURI ACTION_FORM = f("action");
     public static final fURI MONOID_ACTION_FORM = f("monoid_action");
+    public static final fURI MONOID_ACTION_FORM_A = f("monoid_action_a");
     public static final fURI MONOID_ACTION_FORM_B = f("monoid_action_b");
     public static final fURI SHUFFLE_RIG_FORM = f("shuffle_rig");
     public static final fURI SHUFFLE_RING_FORM = f("shuffle_ring");
@@ -211,6 +214,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI REASSOC_INST_TID = M_ISA_INST_TID.extend("reassoc");
     public static final fURI CYCLE_INST_TID = M_ISA_INST_TID.extend("cycle");
     public static final fURI MULT_INST_TID = M_ISA_INST_TID.extend("mult");
+    public static final fURI LINK_INST_TID = M_ISA_INST_TID.extend("link");
     public static final fURI SHUFFLE_INST_TID = M_ISA_INST_TID.extend("shuffle");
     public static final fURI DIV_INST_TID = M_ISA_INST_TID.extend("div");
     public static final fURI INV_INST_TID = M_ISA_INST_TID.extend("inv");
@@ -984,10 +988,10 @@ public class mInstSet extends AbstractInstSet {
      * is refused.
      */
     public static final Type THEORY_FORM_TYPE = TypeBuilder.build().tid(URI_TID).vid(THEORY_FORM_TID).predicate(
-            union_(Stream.of(RING_FORM, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
+            union_(Stream.of(RING_FORM, RING_FORM_A, RING_FORM_B, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
                              ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
                              MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
-                             GRAPH_FORM, TENSOR_FORM, POLYNOMIAL_FORM, ACTION_FORM, MONOID_ACTION_FORM, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
+                             GRAPH_FORM, TENSOR_FORM, POLYNOMIAL_FORM, ACTION_FORM, MONOID_ACTION_FORM, MONOID_ACTION_FORM_A, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
                              SHUFFLE_RING_FORM, SHUFFLE_MONOID_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM)
                            .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
 

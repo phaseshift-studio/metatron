@@ -1150,6 +1150,17 @@ public final class mInsts {
                         .desc("a product function \\(f(x, y) \\mapsto xy\\): concatenates the rhs uri path onto the lhs uri path, an rhs authority as a hop that switches machines: //0 * //1/b is //0//1/b. a uri is a pair, its location and its data, so the hop goes in before the data, which concatenates: //a/b/c * //d/e is //a//d/b/c/e, and a //.. drops the stop before it: //1//2/c/d * //.. is //1/c/d")
                         .law(Law.monoidic, Law.absorbing, Law.pure)
                         .create(),
+                InstBuilder.build()
+                        .tid(LINK_INST_TID, "compose uri walks at their shared endpoint")
+                        .dom(URI_TID, "the first walk")
+                        .rng(URI_TID, "the linked walks")
+                        .argLst(T(URI_TID.any()), "the second walk, counted by its point")
+                        .body((lhs, inst) -> {
+                            final Obj rhs = inst.arg(0);
+                            return lhs.asUri().jvm(Uri.Helper.link(lhs.uriValue(), rhs.uriValue().p(rhs.uriValue().p().mult(rhs.c()))));
+                        })
+                        .law(Law.pure)
+                        .create(),
                 // the shuffle product (Marko, 2026-12-11): a second product over the path ring's sum, the sum of every
                 // interleaving of the two uris' data at one place (Uri.Helper.shuffle). uri declares it beside mult's
                 // ring, as shuffle_ring and as a commutative monoid (mTypes), and each law of it is judged in those

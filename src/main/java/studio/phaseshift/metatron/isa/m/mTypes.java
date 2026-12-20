@@ -278,11 +278,17 @@ public final class mTypes {
         // address: a rec drops a noobj value (this declaration would lose it) and a noobj operand flows nothing. A
         // RING (Marko, 2026-12-16): the sum is a group, <a/b/c> - <a/b/c> being the hole <noobj>
         declare(URI_TYPE, rec(mutableMap(
-                uri(RING_FORM), rec(mutableMap(
+                uri(RING_FORM_A), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(Tokens.ZERO), Uri.ZERO,
                                 uri(Tokens.ONE), uri()),
+                        RING_THEORY_TID, null),
+                uri(RING_FORM_B), rec(mutableMap(
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                uri(MUL), auto_from_(LINK_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                uri(Tokens.ZERO), Uri.ZERO,
+                                uri(Tokens.ONE), uri(PLUS_FURI)),
                         RING_THEORY_TID, null),
                 uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
@@ -331,7 +337,7 @@ public final class mTypes {
                 // acting through their add_monoid (plus adds two shifts, 0 is the shift that leaves a uri), a monoid
                 // action with no sum of scalars. Its one is of the carrier (Marko: a role holds a uri, or a function into
                 // one): the identity function, id(), which the identity shift acts as
-                uri(MONOID_ACTION_FORM), rec(mutableMap(
+                uri(MONOID_ACTION_FORM_A), rec(mutableMap(
                                 uri(ACTION), auto_from_(ROT_INST_TID.dom(URI_TID).rng(URI_TID.maybe())
                                         .args(INT_TID)).tryToInst(),
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),

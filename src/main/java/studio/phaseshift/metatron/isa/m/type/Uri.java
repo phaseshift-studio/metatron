@@ -551,6 +551,38 @@ public interface Uri extends Mono, Comparable<Uri> {
             return termwise(left, first -> rights.stream().flatMap(second -> fURI.Helper.shuffle(first, second)));
         }
 
+        /** Compose pairs of walks at a common endpoint and sum their points. */
+        public static fURI link(final fURI left, final fURI right) {
+            final fURI rhs = withoutHoles(right);
+            if (isHole(rhs))
+                return ZERO.uriValue();
+            final List<fURI> rights = rhs.resolve().branches().map(fURI::resolve).toList();
+            return termwise(left, first -> rights.stream().flatMap(second -> {
+                final cInt point = first.p().mult(second.p());
+                if (first.p(cInt.ONE()).equals(PLUS_FURI))
+                    return Stream.of(second.p(point));
+                if (second.p(cInt.ONE()).equals(PLUS_FURI))
+                    return Stream.of(first.p(point));
+                final List<String> u = fURI.Helper.positions(first);
+                final List<String> v = fURI.Helper.positions(second);
+                if (u.contains("#") || v.contains("#"))
+                    throw MTronException.of("link of recursive uri patterns is undefined: %s and %s", first, second);
+                if (u.isEmpty() || v.isEmpty())
+                    return Stream.empty();
+                final String tail = u.getLast();
+                final String head = v.getFirst();
+                if (!tail.equals(head) && !"+".equals(tail) && !"+".equals(head))
+                    return Stream.empty();
+                final List<String> walk = new ArrayList<>(u);
+                walk.set(walk.size() - 1, "+".equals(tail) ? head : tail);
+                walk.addAll(v.subList(1, v.size()));
+                final fURI result = fURI.Helper.respelled(first, walk).p(cInt.ONE());
+                if (!result.equals(fURI.Helper.respelled(second, walk).p(cInt.ONE())))
+                    return Stream.empty();
+                return Stream.of(result.p(point));
+            }));
+        }
+
         private static final Pattern DATA_LETTER = Pattern.compile("[a-zA-Z0-9_-]+");
         private static final Pattern DATA_CHOICE = Pattern.compile("\\{[a-zA-Z_][a-zA-Z0-9_-]*(?:,[a-zA-Z_][a-zA-Z0-9_-]*)+\\}");
 

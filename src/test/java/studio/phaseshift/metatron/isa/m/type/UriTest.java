@@ -57,6 +57,30 @@ import studio.phaseshift.metatron.algebra.AlgebraTester;
  */
 public class UriTest extends AbstractObjTest {
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*uri?decq.>>theory/ring_theory_b.verify(carrier=>[uri::T],sample=>[[<a/+>,<b/c>,<+/d>]]) % true",
+            "<a/b>.link(<b/c>) % <a/b/c>",
+            "<a/b{2}>.link(<b/c{-3}>) % <a/b/c{-6}>",
+            "<a/b>.link(<b/c>).link(<d/e>) % <noobj>",
+            "<a/b>.link(<b/c>).link(<c/d>) % <a/b/c/d>",
+            "<a/+>.link(<b/c>) % <a/b/c>",
+            "<a/b>.link(<+/c>) % <a/b/c>",
+            "<a/+>.link(<+/c>) % <a/+/c>",
+            "<a/+>.link(<{c,d,e}>) % <a/{c,d,e}>",
+            "<a/{b,c}>.link(<c/d>) % <a/c/d>",
+            "<noobj>.link(<a/+>) % <noobj>",
+            "<a/+>.link(<noobj>) % <noobj>",
+            "<+>.link(<a/#>) % <a/#>",
+            "<a/#>.link(<+>) % <a/#>",
+            "<a/#>.link(<noobj>) % <noobj>",
+            "<noobj>.link(<#>) % <noobj>",
+            "<a/b/#>.link(<c/d/e>) % <ERROR>"
+    })
+    void testLink(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     @TestData({"paths -> </a/{{2}b,c}/d>"})
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -1763,6 +1787,7 @@ public class UriTest extends AbstractObjTest {
     protected AlgebraTester algebra() {
         return new AlgebraTester()
                 .register(URI_TYPE, idem(f("/a/b")), idem(f("/c/d")))
+                .register(URI_TYPE, idem(f("a/+")), idem(f("b/c")), idem(f("+/d")))
                 .register(URI_TYPE, idem(f("//0//1/a/b")), idem(f("/c/d")));
     }
 }

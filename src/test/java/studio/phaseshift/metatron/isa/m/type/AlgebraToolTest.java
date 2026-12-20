@@ -43,7 +43,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BOUNDED_LATTICE_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MEET_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MINUS_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM_A;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.THEORY_TID;
@@ -310,9 +310,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>].verify(carrier=>[bool::T],sample=>[[false,true]]) % true",
         "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,id=>true].verify(carrier=>[bool::T],sample=>[[false,true]]) % false",
         "action_theory::[action=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,zero=>0,one=>1,scalar_add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,monoid=>mul_monoid].verify(carrier=>[int::T,int::T],sample=>[[1,2],[0,2,3]]) % true",
-        "*uri?decq.>>theory/monoid_action.verify(carrier=>[uri::T,int::T],sample=>[[<a/b>,<c/d>],[0,1]]) % true",
+        "*uri?decq.>>theory/monoid_action_a.verify(carrier=>[uri::T,int::T],sample=>[[<a/b>,<c/d>],[0,1]]) % true",
         // uri is a ring: its sum is a group, <a/b/c> - <a/b/c> being the hole, and so is its shuffle ring
-        "*uri?decq.>>theory/ring.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
+        "*uri?decq.>>theory/ring_theory_a.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
         "*uri?decq.>>theory/shuffle_ring.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
         "*bool?decq.>>theory/boolean.verify(carrier=>[bool::T],sample=>[[false,true]]) % true",
         "*int?decq.>>theory/ring.verify(carrier=>[int::T],sample=>[[-2,0,3]]) % true",
@@ -526,7 +526,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final Type type = TypeBuilder.build().tid(INT_TID).vid(scalar)
                 .law(rec(uri(ADD_MONOID_FORM), subtraction)).create();
         PendingWrites.drainUnder(f("/m/algebratool"));
-        final Rec action = TheoryHelper.instance(URI_TYPE, MONOID_ACTION_FORM);
+        final Rec action = TheoryHelper.instance(URI_TYPE, MONOID_ACTION_FORM_A);
         assertFalse(AlgebraTool.verify(action, List.of(URI_TYPE, type),
                 List.of(List.of(uri("a/b")), List.of(jnt(1).tid(scalar), jnt(2).tid(scalar)))));
     }
@@ -1731,9 +1731,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final fURI address = URI_TID.addQ(DECQ);
         final Obj original = Machine.read(address);
         final Map<Obj, Obj> theories = mutableMap(original.asRec().atDirect(uri(THEORY)).asRec().jvm());
-        final Map<Obj, Obj> action = mutableMap(theories.get(uri(MONOID_ACTION_FORM)).asRec().jvm());
+        final Map<Obj, Obj> action = mutableMap(theories.get(uri(MONOID_ACTION_FORM_A)).asRec().jvm());
         action.put(uri(MONOID), ObjmtronSerializer.parse(named));
-        theories.put(uri(MONOID_ACTION_FORM), rec(action, MONOID_ACTION_THEORY_TID, null));
+        theories.put(uri(MONOID_ACTION_FORM_A), rec(action, MONOID_ACTION_THEORY_TID, null));
         final Map<Obj, Obj> claim = mutableMap(original.asRec().jvm());
         claim.put(uri(THEORY), rec(theories));
         try {

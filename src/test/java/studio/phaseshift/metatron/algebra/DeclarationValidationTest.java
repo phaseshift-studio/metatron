@@ -162,6 +162,10 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             "free_groupoid           % true",
             "action                  % true",
             "monoid_action           % true",
+            "monoid_action_a         % true",
+            "monoid_action_b         % true",
+            "ring_theory_a           % true",
+            "ring_theory_b           % true",
             // a second structure over one sum is keyed by its operation's family and its theory's name
             "shuffle_rig             % true",
             "shuffle_ring            % true",
@@ -245,7 +249,7 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
     void testAMonoidActionNamesItsMonoidByForm(final String monoid, final boolean admitted) {
         final Obj declared = Machine.read(URI_TID.addQ(DECQ));
         assertTrue(declared.isRec(), "uri declares its algebra, got " + declared);
-        final Obj action = declared.asRec().atDirect(uri(THEORY)).asRec().atDirect(uri(mInstSet.MONOID_ACTION_FORM));
+        final Obj action = declared.asRec().atDirect(uri(THEORY)).asRec().atDirect(uri(mInstSet.MONOID_ACTION_FORM_A));
         assertTrue(action.isRec(), "uri models a monoid_action, got " + declared);
         final Map<Obj, Obj> roles = mutableMap(action.asRec().jvm());
         roles.put(uri(MONOID), ObjmtronSerializer.parse(monoid));

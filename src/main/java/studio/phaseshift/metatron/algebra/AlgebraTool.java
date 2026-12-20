@@ -133,7 +133,7 @@ public final class AlgebraTool {
      * operation bound by a lattice, boolean or plain monoid has no group inverse, so the group equation is not its law:
      * the claim is UNCHECKABLE there, never failed.
      */
-    private static final List<fURI> GROUP_FORMS = List.of(mInstSet.RING_FORM, mInstSet.FIELD_FORM, mInstSet.NEAR_RING_FORM,
+    private static final List<fURI> GROUP_FORMS = List.of(mInstSet.RING_FORM, mInstSet.RING_FORM_A, mInstSet.RING_FORM_B, mInstSet.FIELD_FORM, mInstSet.NEAR_RING_FORM,
                                                           mInstSet.ADD_GROUP_FORM, mInstSet.MUL_GROUP_FORM, mInstSet.FREE_GROUPOID_FORM);
     /**
      * The additive roles of a theory instance.
