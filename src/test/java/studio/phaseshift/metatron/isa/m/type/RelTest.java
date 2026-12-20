@@ -84,6 +84,29 @@ public class RelTest extends AbstractObjTest {
 ///////////////////////////////////////////////////////////////////////////
 // BASIC CONSTRUCTION AND ACCESSORS
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "(a=>b){0}             % 0   % 1",
+            "(a=>b){2}             % 2   % 1",
+            "{3}(a=>b){-1}         % -1  % 3",
+            "(a=>b){*}             % *   % 1",
+            "(a=>b)                % 1   % 1"
+    })
+    void testRelationValueSpan(final String code, final String span, final String point) {
+        final Rel arrow = Machine.parse(code).asRel();
+        assertEquals(REL_TID.s(cInt.of(span)).p(cInt.of(point)), arrow.tid());
+        assertEquals(uri("a"), arrow.jvm().get0());
+        assertEquals(uri("b"), arrow.jvm().get1());
+    }
+
+    @Test
+    void testNestedRelationValueSpan() {
+        final Rel outer = Machine.parse("((a=>b){0}=>(c=>d){2})").asRel();
+        assertEquals(REL_TID.s(cInt.ZERO()), outer.jvm().get0().tid());
+        assertEquals(REL_TID.s(cInt.of(2)), outer.jvm().get1().tid());
+        assertEquals(outer, Machine.parse(ObjmtronSerializer.single().write(outer)));
+    }
+
     /// ////////////////////////////////////////////////////////////////////////
 
     ///

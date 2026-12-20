@@ -224,6 +224,7 @@ team -> duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai
 
 ```mtron_pre             
 name=>'marko'
+(a=>b){0}                  [-- the arrow a=>b with span zero on its type --]
 name=>'marko'=>age=>29
 name=>'marko'=>age=>29.>>.>>.>>
 a=>(b=>(c=>b))             [-- a chain: the tail a, then b, c and b --]

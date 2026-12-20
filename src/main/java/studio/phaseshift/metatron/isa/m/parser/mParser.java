@@ -43,7 +43,6 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.*;
 import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.util.Tuple;
 
 import java.nio.ByteBuffer;
 import java.util.*;
@@ -250,12 +249,20 @@ public class mParser {
         // A TYPED ARROW NAMES ITS TYPE AS A TYPE DOES, {span}type{point} (Marko, 2026-12-09): {-1}created::(lop=>marko)
         // is an arrow of created's converse, the span its label's power, as the writer prints the tid, and
         // created{-1}::(lop=>marko) is the arrow's point, its additive inverse. A coefficient with no type after it is
-        // the point, {-1}(a=>b). A scalar's span is a count (m_value_span), so only an arrow's type takes a power
-        rel_parser.set(seq(choice(m_type_prefix(null), m_type_prefix(Tokens.REL_TID)),
-                           m_paren_wrap(seq(obj_rel_back_parser, of("=>").trim(), m_obj()))).map(
-                t -> rel(Tuple.Pair.with(pick(pick(t, 1), 0), pick(pick(t, 1), 2)), pick(t, 0), null)));
+        // the point, {-1}(a=>b). A coefficient after the closing parenthesis is the relation value's span.
+        final Parser ends = seq(obj_rel_back_parser, of("=>").trim(), m_obj());
+        final Parser relType = choice(m_type_prefix(null), m_type_prefix(Tokens.REL_TID));
+        rel_parser.set(seq(relType, choice(seq(m_paren_wrap(ends, true), opt(m_furi_coefficient(), null),
+                                               choice(of('{'), of("=>")).not()), ends.map(pair -> Arrays.asList(pair, null)))).map(t -> {
+            final List<?> body = pick(t, 1);
+            final List<?> pair = pick(body, 0);
+            final fURI tid = pick(t, 0);
+            return rel(pick(pair, 0), pick(pair, 2),
+                       null == pick(body, 1) ? tid : tid.s(coefficientOrOne(pick(body, 1))), null);
+        }));
+        final Parser groupedRel = m_paren_wrap(m_rel(), true);
         obj_no_call_parser.set(
-                choice(m_comment(), m_type(), m_rec(), m_paren_wrap(m_rel(), true), m_fail(), m_noobj(), m_bytes(),
+                choice(m_comment(), m_type(), m_rec(), groupedRel, m_fail(), m_noobj(), m_bytes(),
                        m_bool(), m_real(), m_int(), m_str(), m_lst(), m_uri(), m_objs()));
         obj_no_code_parser.set(
                 choice(m_comment(), m_type(), m_rec(), m_rel(), m_fail(), m_noobj(), m_bytes(), m_bool(), m_real(),
@@ -264,10 +271,10 @@ public class mParser {
                 choice(m_comment(), m_type(), m_rec(), m_rel(), m_fail(), m_noobj(), m_bytes(), m_bool(), m_real(),
                        m_int(), m_str(), m_code(), inst_parser, m_lst(), m_uri(), m_objs()));
         obj_rel_back_parser.set(
-                choice(m_comment(), m_type(), m_rec(), m_paren_wrap(m_rel(), true), m_fail(), m_noobj(), m_bytes(),
+                choice(m_comment(), m_type(), m_rec(), groupedRel, m_fail(), m_noobj(), m_bytes(),
                        m_bool(), m_real(), m_int(), m_str(), m_code(), m_lst(), m_uri(), m_objs()));
         obj_rel_back_parser2.set(
-                choice(m_comment(), m_type(), m_rec(), m_paren_wrap(m_rel(), true), m_fail(), m_noobj(), m_bytes(),
+                choice(m_comment(), m_type(), m_rec(), groupedRel, m_fail(), m_noobj(), m_bytes(),
                        m_bool(), m_real(), m_int(), m_str(), m_inst(), m_lst(), m_uri(), m_objs()));
         // a lst is the axis a value's span unfolds along (Lst.Helper.laid): the literal [3{2}] is [3,3]. A SPAN AFTER A
         // LST IS ITS POWER in the word ring (Marko, 2026-11-25, Lst.Helper.power), realized here as a rec's is:
@@ -789,11 +796,32 @@ public class mParser {
 
     public static Parser m_paren_wrap(final Parser parser, boolean forced) {
         // A GROUP FOLLOWED BY A BODY IS AN INSTRUCTION (Marko, 2026-12-03): (a=>int::T){ +*a } is inst(a=>int::T){ +*a
-        // }, so a group closes only where no body follows. A brace that reads as a coefficient is no body, so (x){2} is
-        // no instruction
-        return forced ? seq(of('(').trim(), parser, of(')').trim()).map(t -> pick(t, 1)) :
-                choice(seq(of('(').trim(), parser, of(')').trim(), seq(m_furi_coefficient().not(), of('{')).not()).map(
-                        t -> pick(t, 1)), parser);
+        // }, so leave a following brace to the more specific instruction or relation literal parser.
+        final Parser group = new RelationSpanParser(seq(of('(').trim(), parser, of(')').trim()).pick(1));
+        return forced ? group : choice(seq(group, of("=>").not(), seq(m_furi_coefficient().not(), of('{')).not()).pick(0), parser);
+    }
+
+    /** Only a relation value owns a coefficient after the group. Other groups leave it for their caller. */
+    private static final class RelationSpanParser extends Parser {
+        private final Parser group;
+        private final Parser span = m_furi_coefficient();
+
+        private RelationSpanParser(final Parser group) {
+            this.group = group;
+        }
+
+        @Override
+        public Result parseOn(final Context ctx) {
+            final Result result = this.group.parseOn(ctx);
+            if (result.isFailure() || !(result.get() instanceof Rel arrow)) return result;
+            final Result suffix = this.span.parseOn(result);
+            return suffix.isFailure() ? result : suffix.success(arrow.tid(arrow.tid().s(coefficientOrOne(suffix.get()))));
+        }
+
+        @Override
+        public Parser copy() {
+            return new RelationSpanParser(this.group.copy());
+        }
     }
 
     public static Parser m_call_prefix(final fURI headTID) {

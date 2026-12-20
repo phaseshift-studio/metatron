@@ -968,7 +968,7 @@ public interface Obj
             // A SPAN OF ZERO IS id() (Marko, 2026-11-17): {0}P{c} runs its filter zero times, so it holds any obj its
             // point does, {2}'a' being a {0}int{2}::T, as Type.apply and the lst index test read it. Its c(), span
             // times point, is 0, which would hold nothing
-            if (rhs.isType() && rhs.tid().s().isZero()) return lhs.c().within(rhs.tid().p());
+            if (rhs.isType() && rhs.tid().s().isZero()) return copies(lhs).within(rhs.tid().p());
             // a fibered rec is also what the object at one of its fibers is; the fiber of a multiplicity of recs is
             // that multiplicity of objects, judged apart so the stored object is never re-typed
             if (rhs.isType() && lhs.isRec() &&

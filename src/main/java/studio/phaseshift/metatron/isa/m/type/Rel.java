@@ -236,7 +236,8 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     }
 
     default boolean isNoObj() {
-        return this.isZero() || Poly.super.isNoObj();
+        // The point counts arrows. A span belongs to the arrow's type, including a span of zero.
+        return this.isZero() || this.tid().p().isZero();
     }
 
     /**
