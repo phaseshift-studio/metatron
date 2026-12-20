@@ -530,7 +530,7 @@ function featurePanel(id) {
             .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     };
     var links = function () {
-        document.querySelectorAll('.article-body aside.deep-dive').forEach(function (aside) {
+        document.querySelectorAll('.article-body aside.deep-dive, .markdown-body aside.deep-dive').forEach(function (aside) {
             // the title is a paragraph of bold text alone, so a box opening on a bold run-in has none
             var line = aside.querySelector(':scope > p:first-child');
             var title = line && line.querySelector(':scope > strong');

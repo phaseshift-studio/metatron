@@ -1355,6 +1355,26 @@ pre.nowrap > code {
     background-color: var(--mred);
 }
 
+/* A SKILL'S DEEP DIVE is an article's (theory-article.css, which only articles load): a call-out box set off from the
+ * page, written <aside class="deep-dive">, a blank line, the markdown, a blank line, </aside>, whose bold title line
+ * carries a link (metatron.js). */
+.markdown-body aside.deep-dive {
+    border: 1px solid var(--mmagenta, #9f4040);
+    border-left-width: 4px;
+    border-radius: 4px;
+    background: rgba(159, 64, 64, 0.05);
+    margin: 1.6em 0;
+    padding: 0.5em 1.2em 0.2em;
+}
+
+.markdown-body aside.deep-dive > p:first-child:hover .heading-anchor {
+    opacity: 1;
+}
+
+.markdown-body aside.deep-dive[id] {
+    scroll-margin-top: 65px;
+}
+
 pre.highlight {
     position: relative !important;
 }
