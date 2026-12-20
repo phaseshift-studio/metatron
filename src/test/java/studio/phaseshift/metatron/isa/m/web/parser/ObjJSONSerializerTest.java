@@ -146,6 +146,16 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
         return text;
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {"<a/b/s{*}>", "<a/b/+{*}/x/y>", "<a/{3}b>"})
+    void testTransparentUriRoundTrip(final String source) {
+        final Obj value = ObjmtronSerializer.parse(source);
+        final ObjJSONSerializer json = ObjJSONSerializer.simple();
+        final JsonElement written = json.write(value);
+        assertEquals(source, written.getAsString());
+        assertEquals(value, json.read(written));
+    }
+
     /* an obj written as lossless JSON text and read back from that text */
     private static Obj roundTrip(final Obj obj) throws IOException {
         return new ObjJSONSerializer().readString(strictJson(obj));

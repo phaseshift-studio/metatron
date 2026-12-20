@@ -157,6 +157,8 @@ public class fURITest extends AbstractMetatronTest {
             "a/b/x/y     % a/b/+{*}/x/y % true",
             "a/b/q/r/x/y % a/b/+{*}/x/y % true",
             "a/b/q/x/z   % a/b/+{*}/x/y % false",
+            "/a/         % /a/+{+}      % true",
+            "/a//x       % /a/+{+}/x    % true",
             "a/b/s/s/x   % a/b/s{+}/x   % true",
             "a/b/x       % a/b/s{+}/x   % false",
             "a/b/r/x     % a/b/s{*}/x   % false"

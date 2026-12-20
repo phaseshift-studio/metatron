@@ -2615,12 +2615,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // - port: stops at / to not consume path, allows ${...}
         // - path: allows ${...} and captures them fully (including at end of path)
         // - coefficient: only matches {..} NOT preceded by $ (negative lookbehind)
-        public static final Pattern FURI_TEMPLATE_PATTERN = Pattern.compile(
-                SPAN_PREFIX + "((?<scheme>\\$\\{[^}]+}|[^:/.]+):)?" + "(//((?<host>\\$\\{[^}]+}|" + IP_LITERAL +
+        public static final Pattern FURI_TEMPLATE_PATTERN = templatePattern(false);
+        private static final Pattern VALUE_TEMPLATE_PATTERN = templatePattern(true);
+
+        private static Pattern templatePattern(final boolean value) {
+            final String pathSlot = value ? "|\\{(?:" + COEFFICIENT_BODY + ")}" : "";
+            return Pattern.compile(SPAN_PREFIX + "((?<scheme>\\$\\{[^}]+}|[^:/.]+):)?" + "(//((?<host>\\$\\{[^}]+}|" + IP_LITERAL +
                         "|" + HOST_NAME + "|(?<=://)(?=/|$))(:(?<port>\\$\\{[^}]+}|\\d+))?))?" +
-                        "(?<path>([^?\\[&{]|\\$\\{[^}]+})+)?" + "(\\[(?<poly>[^]]+)])?" +
+                        "(?<path>([^?\\[&{]|\\$\\{[^}]+}" + pathSlot + ")+)?" + "(\\[(?<poly>[^]]+)])?" +
                         "((?<!\\$)\\{(?<coefficient>[^}\\]]+)})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" +
                         "&?" + "(?<query>.+)?)?");
+        }
+
         // The String -> fURI cache is not a grammar rule, so it is not here: see fURICache, whose only caller is
         // Singleton.of(String) below.
         public static final fURI ALL = new XXXPXXXfURI(List.of("#"));
@@ -2678,7 +2684,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return parse(body, true);
         }
 
-        private static fURI segmentCoefficients(final fURI value) {
+        /** Realize the points and spans on a value’s data segments once its templates have expanded. */
+        public static fURI segmentCoefficients(final fURI value) {
             if (value.hasTemplates()) return value;
             final List<String> data = Helper.positions(value);
             if (data.stream().anyMatch(segment -> segment.indexOf('{') >= 0 && NESTED_SEGMENT_SPAN.matcher(segment).find()))
@@ -2770,7 +2777,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
             // Quick check: does this fURI contain templates?
             final boolean hasTemplates = furiParse.contains("${");
-            final Matcher matcher = hasTemplates ? Singleton.FURI_TEMPLATE_PATTERN.matcher(furiParse) :
+            final Matcher matcher = hasTemplates ? (value ? VALUE_TEMPLATE_PATTERN : FURI_TEMPLATE_PATTERN).matcher(furiParse) :
                     (value ? VALUE_PATTERN : FURI_PATTERN).matcher(furiParse);
 
             if (!matcher.matches()) {
@@ -2823,10 +2830,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     null == pathGroup || hasTemplates || (null != scheme && null == host) ?
                             Tuple.Pair.with(List.of(), pathGroup) : machineOf(pathGroup);
             final String pathStr = located.get1();
+            final boolean templatePath = null != pathStr && hasTemplates && pathStr.contains("${");
             final List<String> path = null == pathStr ? List.of() :
-                    (hasTemplates && pathStr.contains("${")) ? List.of(pathStr) : splitPath(pathStr);
+                    templatePath ? List.of(pathStr) : splitPath(pathStr);
             if (null != pathStr) {
-                if (pathStr.endsWith("/")) path.add("");
+                if (!templatePath && pathStr.endsWith("/")) path.add("");
                 if (path.stream().allMatch(String::isEmpty)) {
                     path.clear();
                 }

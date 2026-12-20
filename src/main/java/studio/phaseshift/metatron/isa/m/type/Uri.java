@@ -323,7 +323,9 @@ public interface Uri extends Mono, Comparable<Uri> {
         // double-prepends the template path — so until that is resolved the rule lives at its call sites.
         if (null != host && !normalizedPath.isEmpty() && !normalizedPath.getFirst().isEmpty())
             normalizedPath.add(0, "");
-        return fURI.of(template.s(), scheme, host, finalPort, template.machine(), normalizedPath, template.p(), template.poly(), query, null);
+        final fURI expanded = fURI.of(template.s(), scheme, host, finalPort, template.machine(), normalizedPath,
+                                      template.p(), template.poly(), query, null);
+        return fURI.Singleton.segmentCoefficients(expanded);
     }
 
     /**

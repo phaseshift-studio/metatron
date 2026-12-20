@@ -743,8 +743,7 @@ public abstract class AbstractfURI implements fURI {
                 final long minimum = span.isZeroable() ? 0L : span.min() == null ? Math.abs(span.max()) : span.min();
                 int start = 0;
                 for (int end = 0; end <= path.size(); end++) {
-                    if (end > 0 && !atom.equals(path.get(end - 1)) &&
-                            !("+".equals(atom) && !path.get(end - 1).isEmpty())) start = end;
+                    if (end > 0 && !"+".equals(atom) && !atom.equals(path.get(end - 1))) start = end;
                     final int first = offsets.nextSetBit(start);
                     if (first >= 0 && end - (long) first >= minimum) next.set(end);
                 }

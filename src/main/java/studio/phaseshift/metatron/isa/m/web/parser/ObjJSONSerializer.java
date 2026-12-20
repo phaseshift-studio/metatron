@@ -256,8 +256,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
                 } else if (tid != null && T(tid).isRefinementOf(STR_TYPE)) {
                     obj = str(jpstr, tid, null);
                 } else if (tid != null && T(tid).isRefinementOf(URI_TYPE)) {
-                    String clean = (jpstr.startsWith("<") && jpstr.endsWith(">")) ? jpstr.substring(1, jpstr.length() - 1) : jpstr;
-                    obj = uri(f(clean), tid, null);
+                    obj = uri(fURI.Singleton.valueOf(jpstr), tid, null);
                 } else if (tid != null && T(tid).isRefinementOf(CODE_TYPE)) {
                     obj = ObjmtronSerializer.parse(jpstr);
                 } else if ((bid != null && T(bid).isRefinementOf(INST_TYPE)) || (tid != null && T(tid).isRefinementOf(INST_TYPE))) {
@@ -275,9 +274,8 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
                         if (Str.Helper.isQuoted(jpstr)) {
                             return str(Str.Helper.stripQuotes(jpstr));
                         } else if ((jpstr.startsWith("<") && jpstr.endsWith(">")) || jpstr.startsWith("http:") || jpstr.startsWith("https:") || jpstr.startsWith("uri::")) {
-                            String clean = (jpstr.startsWith("<") && jpstr.endsWith(">")) ? jpstr.substring(1, jpstr.length() - 1) :
-                                    (jpstr.startsWith("uri::") ? jpstr.substring(5) : jpstr);
-                            obj = uri(f(clean), tid, null);
+                            final String text = jpstr.startsWith("uri::") ? jpstr.substring(5) : jpstr;
+                            obj = uri(fURI.Singleton.valueOf(text), tid, null);
                         } else if (literalStr()) {
                             // literal(): an untyped string is a string. Only an address is recognised, because
                             // JSON has no uri type — nothing else in JSON looks like <x> or declares a scheme.
@@ -361,8 +359,8 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
         else if (obj.isInt()) element = new JsonPrimitive(obj.intValue());
         else if (obj.isReal()) element = new JsonPrimitive(obj.realValue());
         else if (obj.isUri()) {
-            String val = isWrapURI() ? "<" + obj.uriValue().toString() + ">" : obj.uriValue().toString();
-            element = new JsonPrimitive(val);
+            final String text = obj.uriValue().valueString();
+            element = new JsonPrimitive(isWrapURI() ? "<" + text + ">" : text);
         } else if (obj.isStr()) element = new JsonPrimitive(obj.strValue());
         else if (obj.isObjCall()) element = new JsonPrimitive(SERIALIZER.write(obj.<Call>as().tryToInst()));
         else if (obj.isRel()) {

@@ -1201,6 +1201,9 @@ public class UriTest extends AbstractObjTest {
             "5.map(<http://example.com/${mult(2)}/data>)                                  % <http://example.com/10/data>",
             "10.map(<http://api.com/v${plus(1)}/users>)                                   % <http://api.com/v11/users>",
 
+            "[user=>alice].map(<http://example.com/${>>user}/s{2}>)                       % <http://example.com/alice/s/s>",
+            "[user=>alice].map(<http://example.com/${>>user}/s{2}/z>)                     % <http://example.com/alice/s/s/z>",
+            "[user=>alice].map(<http://example.com/${>>user}{2}>)                         % <http://example.com/alice/alice>",
             // Variable reference in PATH
             "[user=>alice].map(<http://example.com/${>>user}>)                             % <http://example.com/alice>",
             "[user=>alice].map(<http://example.com/${user}>)                               % <http://example.com/user>",
