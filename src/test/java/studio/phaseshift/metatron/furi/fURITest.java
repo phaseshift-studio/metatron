@@ -139,7 +139,7 @@ public class fURITest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {
             "<a/b/s>{2} % <a/b/s/a/b/s>",
             "<a/b/s{2}> % <a/b/s/s>",
-            "{2}<a/b/s> % {2}<a/b/s>",
+            "{2}<a/b/s>.count() % 2",
             "<a/b/s{2}>{2} % <a/b/s/s/a/b/s/s>"
     })
     void testUriAndSegmentSpans(final String code, final String expected) {
