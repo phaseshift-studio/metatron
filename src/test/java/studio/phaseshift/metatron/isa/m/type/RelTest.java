@@ -1247,9 +1247,9 @@ public class RelTest extends AbstractObjTest {
                    doc.description());
         assertEquals(
                 List.of(
-                        "(a=>b=>c).reassoc()        [-- (a=>b)=>c      --]",
-                        "((a=>b)=>c).{-1}reassoc()  [-- a=>(b=>c)      --]",
-                        "(a=>b=>c=>d).reassoc(rng)  [-- a=>((b=>c)=>d) --]"),
+                        "(a=>b=>c).reassoc() [-- ((a=>b)=>c) --]",
+                        "((a=>b)=>c).{-1}reassoc() [-- a=>(b=>c) --]",
+                        "(a=>b=>c=>d).reassoc(rng) [-- a=>((b=>c)=>d) --]"),
                 doc.examples());
     }
 
