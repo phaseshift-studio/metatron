@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.type.InstSet.JREService;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -1237,10 +1238,12 @@ public class mathInstSet extends AbstractInstSet {
                                 .argLst(T(B.maybeSome()), "the code to apply to the lhs obj", TIME_TYPE, "the time the code may take")
                                 .desc("""
                                         a time-bounded function \\(f(x) \\mapsto \\mathrm{code}(x)\\): the code's answer if it gives one
-                                        within the time, and a catchable fail::T otherwise. The time runs out by interrupting the
-                                        evaluating thread, so the code stops where it next looks: a span walk once a run, a sleep or
-                                        a wait at once. The alarm that keeps the time is a thread listed under
-                                        /sys/thread/executor, and a stop on it runs the time out at once.""")
+                                        within the time, and a catchable fail::T otherwise. Every future the code waits on, a round
+                                        trip to a peer or a lane of a branch or a partition, waits until the time runs out, longer or
+                                        shorter than the tracer's timeout/future, and a timeout inside another keeps the earlier time.
+                                        The time runs out by interrupting the evaluating thread, so the code stops where it next looks:
+                                        a span walk once a run, a sleep or a wait at once. The alarm that keeps the time is a thread
+                                        listed under /sys/thread/executor, and a stop on it runs the time out at once.""")
                                 .example("1.timeout(plus(1),second::1.0)               [-- 2 --]",
                                         "1.timeout({*}neg(),millis::100.0).catch(0) [-- 0: the endless walk, 1 and -1 forever, is cut off --]")
                                 .body((lhs, inst) -> {
@@ -1270,9 +1273,16 @@ public class mathInstSet extends AbstractInstSet {
                                         return noobj();
                                     }));
                                     alarm.applyAsync();
+                                    // THE TIME IS THE CODE'S DEADLINE TOO (Marko, 2026-12-19: timeout() is the one timeout):
+                                    // every future the code waits on, a round trip, a lane's merge, a lane it starts, waits
+                                    // until then (Tracer.futureTimeoutMillis), longer or shorter than the tracer's setting,
+                                    // and an enclosing timeout's earlier deadline is kept
+                                    final long deadline = Math.min(System.currentTimeMillis() + Math.max(0L, millis),
+                                            Tracer.Helper.DEADLINE.isBound() ? Tracer.Helper.DEADLINE.get() : Long.MAX_VALUE);
                                     Obj answer;
                                     try {
-                                        answer = objs(inst.arg(0).apply(lhs).stream().toList());
+                                        answer = ScopedValue.where(Tracer.Helper.DEADLINE, deadline)
+                                                .call(() -> objs(inst.arg(0).apply(lhs).stream().toList()));
                                     } catch (final RuntimeException e) {
                                         answer = fail(e);
                                     }

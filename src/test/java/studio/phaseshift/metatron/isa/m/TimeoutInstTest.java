@@ -25,6 +25,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
@@ -43,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.MACH_ISA_TID;
 import static studio.phaseshift.metatron.Tokens.RUN;
 import static studio.phaseshift.metatron.Tokens.STOP;
+import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -62,9 +64,35 @@ public class TimeoutInstTest extends AbstractInstSetTest {
     }
 
     @BeforeAll
-    public static void importMach() {
-        // mtron's thread instructions (stop) live in /m/mach
+    public static void importInstSets() {
+        // mtron's thread instructions (stop) live in /m/mach, and sleep in /m/sys
         InstSet.importInstSet(MACH_ISA_TID);
+        InstSet.importInstSet(SYS_ISA_TID);
+    }
+
+    /**
+     * THE TIME IS THE CODE'S DEADLINE TOO (Marko, 2026-12-19: timeout() is the one timeout): every future the code waits
+     * on waits until the time runs out, longer than the tracer's timeout/future as well as shorter. With the setting at
+     * 1 ms, a partition's lane that sleeps 300 ms outlives the merge's wait, unless a timeout around the partition gives
+     * it longer, and a timeout around that one with less time keeps its earlier deadline. The rows are
+     * {@code code % what it answers}.
+     */
+    @ParameterizedTest
+    @Timeout(30)
+    @CsvSource(delimiter = '%', value = {
+            "1.partition(_ => sleep(millis::300.0))                                                       % <ERROR>",
+            "1.timeout(partition(_ => sleep(millis::300.0)),second::5.0)                                  % 1",
+            "1.timeout(timeout(partition(_ => sleep(millis::300.0)),second::5.0),millis::100.0).catch(7) % 7",
+    })
+    public void testTheTimeIsTheDeadlineOfEveryWaitInTheCode(final String code, final String expected) {
+        final Tracer tracer = Machine.current().processor().tracer();
+        final int setting = tracer.futureTimeoutMillis();
+        tracer.futureTimeoutMillis(1);
+        try {
+            checkCodeParseApply(LOG, code, expected);
+        } finally {
+            tracer.futureTimeoutMillis(setting);
+        }
     }
 
     /**
