@@ -912,7 +912,7 @@ public final class AlgebraTool {
      * for an operation used as a value (the code ring's {@code one => !*id}), the operation itself. Null when the
      * role is absent or names an operation the type does not register.
      */
-    private static Obj value(final Type type, final Rec block, final String... roles) {
+    static Obj value(final Type type, final Rec block, final String... roles) {
         if (null == block)
             return null;
         for (final String role : roles) {

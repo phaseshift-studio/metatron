@@ -42,6 +42,14 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
+import static studio.phaseshift.metatron.Tokens.ID;
+import static studio.phaseshift.metatron.Tokens.OP;
+import static studio.phaseshift.metatron.Tokens.ONE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
+import static studio.phaseshift.metatron.Tokens.REL_TID;
+import static studio.phaseshift.metatron.Tokens.URI_TID;
+import static studio.phaseshift.metatron.Tokens.ZERO;
 import static studio.phaseshift.metatron.Tokens.ROLE;
 import static studio.phaseshift.metatron.Tokens.REASON;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -308,6 +316,7 @@ public final class AlgebraTester {
             final Predicate<String> waits = check -> registration.waiting().stream().anyMatch(regex -> regex.matcher(check).find());
             final Machine machine = Machine.current().push(f("~::algebra_" + MACHINES.incrementAndGet() + "::"));
             try {
+                checkCoefficientIdentities(registration, instances, failures);
                 // A CLAIM WAITS ON ITS OWN (Marko, 2026-12-09): a waiting regex is found in "?decq <law>", so \?decq
                 // alone holds every claim back, while \?decq (monoidic|right_distributive) holds back only the claims a
                 // gap breaks, and the type is held to the rest
@@ -368,6 +377,47 @@ public final class AlgebraTester {
             }
         }
         assertTrue(failures.isEmpty(), () -> "types whose declared algebra does not hold:\n  " + String.join("\n  ", failures));
+    }
+
+    private static void checkCoefficientIdentities(final Registration registration, final Algebra instances, final List<String> failures) {
+        final Obj sample = registration.sample();
+        for (final fURI form : instances.theories()) {
+            final Rec block = instances.theory(form);
+            final fURI op = TheoryHelper.roleAddress(block, OP);
+            for (final String role : List.of(ZERO, ONE)) {
+                // An additive or multiplicative monoid spells its identity id.
+                final fURI operation = ZERO.equals(role) ? PLUS_INST_TID : MULT_INST_TID;
+                final boolean onCarrier = op != null && op.hasDom() && registration.type().pathIncludes(T(op.dom()));
+                final String slot = block.atDirect(uri(role)).isNoObj() && onCarrier && operation.equals(op.basePath()) ? ID : role;
+                final Obj holder = block.atDirect(uri(slot));
+                if (holder.isNoObj()) continue;
+                final String literal = coefficientLiteral(sample);
+                final String expression = ZERO.equals(role) ? "{0}" + literal : literal + "{0}";
+                final String equation = registration.type().namedType() + " " + form + "." + slot + ": " + expression;
+                try {
+                    final Obj actual = Machine.evaluate(expression);
+                    final Obj declared = AlgebraTool.value(registration.type(), block, slot);
+                    if (null == declared) {
+                        failures.add(equation + " could not resolve the declared identity " + holder);
+                        continue;
+                    }
+                    final Obj expected = Obj.Helper.getPointer(holder).isPresent() && !sample.isCode()
+                            ? declared.apply(sample) : declared;
+                    if (actual.isFail() || expected.isFail() || actual.isNoObj() != expected.isNoObj()
+                            || !AlgebraTool.equal(actual, expected))
+                        failures.add(equation + " (got " + actual + ", expected " + expected + ")");
+                } catch (final RuntimeException e) {
+                    failures.add(equation + " could not be evaluated: " + e.getMessage());
+                }
+            }
+        }
+    }
+
+    /** Delimit the whole URI or arrow so a trailing brace belongs to the value rather than its last segment or end. */
+    private static String coefficientLiteral(final Obj sample) {
+        if (URI_TID.equals(sample.tid())) return "<" + sample.asUri().uriValue().valueString() + ">";
+        final String text = ObjmtronSerializer.single().write(sample);
+        return REL_TID.equals(sample.tid()) ? "(" + text + ")" : text;
     }
 
     /**
