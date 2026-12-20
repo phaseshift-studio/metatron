@@ -229,7 +229,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         for (int i = 1; i <= 3; i++) {
             cluster.node(i).script("{" + i + "," + (10 * i) + "," + (100 * i) + "}.to?<=int{*}(/n/data)");
             cluster.node(i).script("{" + i + "," + (10 * i) + "}.to?<=int{*}(/n/kv/" + i + ")");
-            // the checkout at fs:, as a server mounts it, so a tail that lands here reads a .mtron bag file (T)
+            // the checkout at fs:, as a server mounts it, so a tail that lands here reads a .mtron bag file (T). The
+            // line is parsed on this machine (RemotePeerNode.script), which mounts it here too: stopPeers removes it
             cluster.node(i).script("fsspace::[pattern=>fs:#,route=>[fs:=><.>]]@::mem/space/fs");
         }
         // THE ROOT: this machine dials peers 1 and 2, the two lanes every row is written for; peer 3 it reaches only

@@ -8,19 +8,24 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.type.Bool;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
+import static studio.phaseshift.metatron.isa.m.type.impl.LazyObjs.lazyObjs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -150,6 +155,31 @@ public class TyperTest extends AbstractMetatronTest {
     public void testATypeValueInhabitsEachTypeOnItsPath(final String value, final String dom, final boolean admits) {
         assertEquals(admits, Typer.Helper.domRngMatch(ObjmtronSerializer.parse("*" + value).apply(), T(f(dom))),
                      value + " in " + dom);
+    }
+
+    /**
+     * A STREAM IS NEVER READ TO BE CHECKED (2026-12-19): a member looked at is a member taken, so the check judges a
+     * stream's count, {*}, against the type's, and reads none of its members: the stream answers all of them after. A
+     * stream of arrows was spent by the check under a generic range, as from()'s is. Each row: the type % whether the
+     * check admits a stream of three arrows.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '%',
+            value = {
+                    "B{*}    % true",
+                    "#{*}    % true",
+                    "/m/int  % false"
+            })
+    public void testAStreamIsNeverReadToBeChecked(final String type, final boolean admits) {
+        final AtomicInteger read = new AtomicInteger();
+        final Obj stream = lazyObjs(IntStream.rangeClosed(1, 3).mapToObj(i -> {
+            read.incrementAndGet();
+            return (Obj) rel(jnt(0), jnt(i));
+        }).iterator());
+        assertEquals(admits, Typer.Helper.domRngMatch(stream, T(f(type))), type);
+        assertEquals(2, read.get(), "the check reads none of the stream, which read two ahead to tell it is one");
+        assertEquals(3L, stream.stream().count(), "and the stream answers all of its members after");
     }
 
     /**

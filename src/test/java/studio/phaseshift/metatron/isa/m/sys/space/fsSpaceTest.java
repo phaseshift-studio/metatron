@@ -639,8 +639,8 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
      * so a fold pages it from its front (after a mapper too), a gather drains it, and a take reads no further than it
      * takes. A comma inside a string or a comment splits no member, and a member that does not parse is a caught fail
      * where it stands, never met by a take that stops before it. A uri a rec holds reads the stream as the uri does,
-     * typed as a move's tail ships it (rng?<=rec(), where *_ ranges over an unbound B{*}): the range check never reads
-     * the stream it checks. Each row: the expression % its answer.
+     * typed as a move's tail ships it (rng?<=rec()): the range check never reads the stream it checks. Each row: the
+     * expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
