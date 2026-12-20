@@ -39,12 +39,15 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.File;
 import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -202,7 +205,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
                 if (this.sleepBetweenReads > 0)
                     CommonUtil.sleepThread(this.sleepBetweenReads);
 
-                final Obj readObj = ObjmtronSerializer.parse(make(readExpression)).apply();
+                final Obj readObj = from_(ObjmtronSerializer.parse(make(readExpression))).tryToInst().apply();
                 final Obj expectedObj = ObjmtronSerializer.parse(make(expectedExpression)).apply();
 
                 LOG.none("{{G}}TEST[%d]{{X}}\n\twrite [%s]\n\tread [%s]\n\texpected [%s]\n",
@@ -283,7 +286,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
                 if (this.sleepBetweenReads > 0)
                     CommonUtil.sleepThread(this.sleepBetweenReads);
 
-                final Obj readObj = ObjmtronSerializer.parse(make(readExpression)).apply();
+                final Obj readObj = from_(ObjmtronSerializer.parse(make(readExpression))).tryToInst().apply();
                 final Obj expectedObj = ObjmtronSerializer.parse(make(expectedExpression)).apply();
 
                 if (!updateExpression.equals("."))
@@ -310,8 +313,8 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
      */
     private static void deleteMonoUpdateSeeds() {
         for (final String seeded : new String[]{"people", "companies"}) {
-            final java.nio.file.Path dir = TARGET_DIR.toPath().resolve(seeded);
-            if (java.nio.file.Files.exists(dir))
+            final Path dir = TARGET_DIR.toPath().resolve(seeded);
+            if (Files.exists(dir))
                 CommonUtil.deleteDirectory(dir);
         }
     }
@@ -672,8 +675,8 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
             final List<Obj> joined = new java.util.ArrayList<>();
             for (int i = 0; i < 4; i++) {
                 final Obj reference = four.get(jnt(i + 1));
-                assertTrue(reference.isInst(), reference::toString);
-                final fURI part = reference.asInst().arg(0).uriValue();
+                assertTrue(reference.isUri(), reference::toString);
+                final fURI part = reference.uriValue();
                 assertEquals(bytes.get(i), part.q("partq"));
                 final List<Obj> members = Machine.read(part).stream().toList();
                 assertEquals(List.of(273, 243, 242, 242).get(i), members.size());
@@ -681,8 +684,8 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
             }
             assertEquals(file, joined, "the parts in order are the file");
             final java.util.Map<Obj, Obj> weighted = Machine.evaluate("*<pq:output_1k.mtron?partq=[{2}//0,//1]>").jvmAs();
-            assertEquals(678L, Machine.read(weighted.get(uri("//0")).asInst().arg(0).uriValue()).stream().count());
-            assertEquals(322L, Machine.read(weighted.get(uri("//1")).asInst().arg(0).uriValue()).stream().count());
+            assertEquals(678L, Machine.read(weighted.get(uri("//0")).uriValue()).stream().count());
+            assertEquals(322L, Machine.read(weighted.get(uri("//1")).uriValue()).stream().count());
             final List<Obj> third = Machine.evaluate("*<pq:output_1k.mtron?partq=4/3>").stream().toList();
             assertEquals(file.subList(516, 758), third);
             final List<Obj> halves = new java.util.ArrayList<>(Machine.evaluate("*<pq:output_1k.mtron?partq=4/3/2/1>").stream().toList());
