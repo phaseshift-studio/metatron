@@ -2237,7 +2237,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 "*<~/thread/job>.await(second::5.0) [-- fails after five seconds, the job running on --]")
                                                         .body((lhs, inst) -> inst.arg(0).isNoObj()
                                                                 ? ((AbstractThread) lhs).await()
-                                                                : ((AbstractThread) lhs).await(inst.arg(0).as(MILLIS_TYPE).realValue().longValue()))
+                                                                : ((AbstractThread) lhs).await((long) millis(inst.arg(0))))
                                                         .create(),
                                                 InstBuilder.build()
                                                         .tid(CUT_INST_TID)

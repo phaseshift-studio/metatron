@@ -70,10 +70,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class BranchLaneTest extends AbstractMetatronTest {
 
     /**
-     * A TIMEOUT'S TIME IS A {@code time::T} ({@code second::n}), converted with {@code as(millis::T)}, and
-     * {@code timeout(code, time)} is {@code /m/math}'s, so the test mounts the ISA it reads rather than relying on
-     * whichever class in the fork happened to mount it first (an unmounted type converts nothing, and a lane waited its
-     * {@code second::20} as 20 ms). A home lane that runs long sleeps, which is {@code /m/sys}'s.
+     * A TIMEOUT'S TIME IS A {@code time::T} ({@code second::n}), read in its unit by {@code mathInstSet.millis}, which
+     * needs no mounted type (2026-12-19: converted through the type, an unmounted one converted nothing, and a lane
+     * waited its {@code second::20} as 20 ms). {@code timeout(code, time)} and its units are {@code /m/math}'s names, so
+     * the test mounts the ISA its rows parse rather than relying on whichever class in the fork happened to mount it
+     * first. A home lane that runs long sleeps, which is {@code /m/sys}'s.
      */
     @BeforeAll
     public static void importMathInstSet() {

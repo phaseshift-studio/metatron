@@ -38,7 +38,7 @@ import java.util.Optional;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_MILLIS_TID;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MILLIS_TYPE;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.millis;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
@@ -286,7 +286,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
                     this.complete(rhs);
                     if (!this.jvm().containsKey(uri(LOOP)))
                         break;
-                    this.rest(this.at(LOOP).as(MILLIS_TYPE).realValue().longValue());
+                    this.rest((long) millis(this.at(LOOP)));
                     if (this.stopping || this.thread.isInterrupted() || !this.park())
                         break;
                 }

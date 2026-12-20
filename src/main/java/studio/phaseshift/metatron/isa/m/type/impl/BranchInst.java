@@ -41,8 +41,8 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MOVE_INST_TID;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MILLIS_TYPE;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.TIMEOUT_INST_TID;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.millis;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.map_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -350,7 +350,7 @@ public class BranchInst extends MInst {
                 .filter(inst -> TIMEOUT_INST_TID.equals(inst.tid().basePath()))
                 .map(inst -> inst.arg(1).isNoObj() ? inst.arg(0) : inst.arg(1))
                 .filter(Obj::isReal)
-                .mapToLong(time -> time.as(MILLIS_TYPE).realValue().longValue())
+                .mapToLong(time -> (long) millis(time))
                 .max().orElse(-1L);
         final VirtualThread thread = VirtualThread.virtual(code);
         if (0 > millis) {

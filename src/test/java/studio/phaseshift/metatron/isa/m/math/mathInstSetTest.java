@@ -319,6 +319,14 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "kB::2048.0.normalize()    % mB::2.0",
                     "gB::4096.0.normalize()    % tB::4.0",
                     "tB::2048.0.normalize()    % pB::2.0",
+
+                    // a time steps up by each unit's size, never through the unit's type, which a VM without /m/math
+                    // lacks (a harvested peer read millis::5000.0 as day::5000.0)
+                    "millis::1500.0.normalize()       % millis::1500.0",
+                    "millis::5000.0.normalize()       % second::5.0",
+                    "millis::7200000.0.normalize()    % hour::2.0",
+                    "nanos::3000000000.0.normalize()  % second::3.0",
+                    "hour::72.0.normalize()           % day::3.0",
             },
             delimiter = '%',
             quoteCharacter = '~')

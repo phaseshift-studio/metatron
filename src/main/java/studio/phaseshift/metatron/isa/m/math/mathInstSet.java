@@ -498,22 +498,25 @@ public class mathInstSet extends AbstractInstSet {
      *   minutes ≥ 120  → hours
      *   hours   ≥ 48   → days
      * </pre>
-     * Recurses until the value stabilizes in the appropriate unit.
+     * Recurses until the value stabilizes in the appropriate unit. Each step divides by the next unit's size, so it needs
+     * no /m/math types and writes nothing: a step through the unit's type ({@code as(SECOND_TYPE)}) relabeled where
+     * /m/math is not imported (a harvested peer), {@code millis::5000.0} reading as {@code day::5000.0}, and saved its
+     * clone over a stored time.
      */
     public static Real normalizeTime(final Real time) {
         final double value = time.realValue();
         if (time.tid().test(MATH_NANOS_TID) && value >= 2000.0d)
-            return normalizeTime(time.as(MICROS_TYPE).asReal());
+            return normalizeTime(real(value / 1000.0d, MATH_MICROS_TID, null));
         if (time.tid().test(MATH_MICROS_TID) && value >= 2000.0d)
-            return normalizeTime(time.as(MILLIS_TYPE).asReal());
+            return normalizeTime(real(value / 1000.0d, MATH_MILLIS_TID, null));
         if (time.tid().test(MATH_MILLIS_TID) && value >= 2000.0d)
-            return normalizeTime(time.as(SECOND_TYPE).asReal());
+            return normalizeTime(real(value / 1000.0d, MATH_SECOND_TID, null));
         if (time.tid().test(MATH_SECOND_TID) && value >= 120.0d)
-            return normalizeTime(time.as(MINUTE_TYPE).asReal());
+            return normalizeTime(real(value / 60.0d, MATH_MINUTE_TID, null));
         if (time.tid().test(MATH_MINUTE_TID) && value >= 120.0d)
-            return normalizeTime(time.as(HOUR_TYPE).asReal());
+            return normalizeTime(real(value / 60.0d, MATH_HOUR_TID, null));
         if (time.tid().test(MATH_HOUR_TID) && value >= 48.0d)
-            return normalizeTime(time.as(DAY_TYPE).asReal());
+            return normalizeTime(real(value / 24.0d, MATH_DAY_TID, null));
 
         return time;
     }
@@ -1276,7 +1279,7 @@ public class mathInstSet extends AbstractInstSet {
                                     // never left interrupted. The alarm is a metatron thread, listed under /sys/thread/executor,
                                     // and A STOPPED ALARM FIRES: a stop from anywhere but the settled code brings the deadline
                                     // forward to now, and never takes it away.
-                                    final long millis = inst.arg(1).as(MILLIS_TYPE).realValue().longValue();
+                                    final long millis = (long) millis(inst.arg(1));
                                     final Machine at = Machine.current();
                                     final Thread evaluator = Thread.currentThread();
                                     final AtomicBoolean settled = new AtomicBoolean();

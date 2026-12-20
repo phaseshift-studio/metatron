@@ -148,7 +148,7 @@ public class sysInstSet extends AbstractInstSet {
     /*
         lst(() ->{ Space sys = new sysInstSet();
                Machine.authority().addSpace(sys);
-               Machine.write(sys); 
+               Machine.write(sys);
                }(),() -> {
                System.getenv().entrySet().stream()
                     .map(kv -> new AbstractMap.SimpleEntry<>(SYS_VID.extend("env").extend(kv.getKey()), str(kv.getValue())))
@@ -393,7 +393,7 @@ public class sysInstSet extends AbstractInstSet {
                                                     .withArg(command)
                                                     .withWorkingDirectory(new File(workingDirectory))
                                                     .withVars(envVars)
-                                                    .withTimeoutMillis(timeout.tid(MATH_MILLIS_TID).realValue().longValue())
+                                                    .withTimeoutMillis((long) millis(timeout))
                                                     .run();
                                             if (0 != result.getExitValue())
                                                 throw MTronException.of("bash exited %d after %s: [stderr] %s [stdout] %s",
@@ -410,7 +410,7 @@ public class sysInstSet extends AbstractInstSet {
                                                 a real number denoting timeout of the process (default: %s).
                                                 """.formatted(DEFAULT_TIMEOUT)),
                                 """
-                                        evaluate bash command. *important* the timeout argument takes a real not an int -- e.g. millis::1000.0 or second::1.0. 
+                                        evaluate bash command. *important* the timeout argument takes a real not an int -- e.g. millis::1000.0 or second::1.0.
                                         note that this field is optional, so when in doubt, just don't fill it out
                                         """,
                                 """
@@ -419,7 +419,7 @@ public class sysInstSet extends AbstractInstSet {
                                         ["ls","whoami","df -h"].mapp(-<[_ => bash(_)]).sum() [-- same as above but with lst of cmds            --]
                                         """),
                         docWrap(instC(SYS_INST_TID.extend("sleep").dom(A.maybe()).rng(A.maybe()), lst(TIME_TYPE), (lhs, inst) -> {
-                            CommonUtil.sleepThread(inst.arg(0).as(MILLIS_TYPE).realValue().intValue());
+                            CommonUtil.sleepThread((int) millis(inst.arg(0)));
                             return lhs;
                         }), "an obj", "the lhs obj", Map.of(jnt(0), "the amount of time to pause the current thread"), "pauses the current thread for arg amount of time"),
                         docWrap(instC(SYS_INST_TID.extend("stdout").dom(ALL.maybe()).rng(ALL.maybe()), lst(T(ALL.maybe())), (lhs, inst) -> {
