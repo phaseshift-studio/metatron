@@ -270,7 +270,7 @@ public class ObjBSONSerializer extends AbstractObjSerializer<BsonValue> {
             final byte[] b = bson.asBinary().getData();
             if (b.length < 1 || b[0] != URI_MAGIC_NUMBER)
                 return uri(NOOBJ_TID).c(cInt.ZERO()).as();
-            return uri(new String(b, 1, b.length - 1));
+            return uri(fURI.Singleton.storedValueOf(new String(b, 1, b.length - 1)));
         }
     }
 
@@ -391,7 +391,7 @@ public class ObjBSONSerializer extends AbstractObjSerializer<BsonValue> {
 
     @Override
     public BsonBinary writeUri(final Uri uri) {
-        return new BsonBinary(bytes(new byte[]{URI_MAGIC_NUMBER}).plus(bytes(uri.uriValue().toString().getBytes())).jvm().array());
+        return new BsonBinary(bytes(new byte[]{URI_MAGIC_NUMBER}).plus(bytes(uri.uriValue().storedValueString().getBytes())).jvm().array());
     }
 
     @Override

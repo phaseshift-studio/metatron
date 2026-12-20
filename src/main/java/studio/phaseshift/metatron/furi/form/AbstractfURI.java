@@ -509,7 +509,7 @@ public abstract class AbstractfURI implements fURI {
         boolean computed = Objects.equals(this.scheme(), "#") || Objects.equals(this.scheme(), "+")
                 || Objects.equals(this.host(), "#") || Objects.equals(this.host(), "+")
                 || this.machine().contains("#") || this.machine().contains("+")
-                || this.path().contains("#") || this.path().contains("+");
+                || this.path().contains("#") || this.path().contains("+") || this.path().stream().anyMatch(fURI.Singleton::openSpan);
         // plain loop over the query (a stream allocates a pipeline per call)
         for (final Map.Entry<String, String> kv : this.qMap().entrySet())
             computed |= kv.getValue().equals("#") || kv.getValue().equals("+") || kv.getKey().equals("#") || kv.getKey().equals("+");
@@ -702,18 +702,22 @@ public abstract class AbstractfURI implements fURI {
             return true;
         if (this.isAbsolute() != rhs.isAbsolute())
             return false;
-        for (int i = 0; i < rhs.path().size(); i++) {
-            if (rhs.path().get(i).equals("#")) // #
-                return true;
-            if (!rhs.path().get(i).equals("+")) {
-                if (this.pathLength() <= i) // a/b a/b/c
-                    return false;
-                else if (!this.path().get(i).equals(rhs.path().get(i))) // a a
-                    return false;
-            }  // +
+        if (rhs.path().stream().anyMatch(fURI.Singleton::openSpan)) {
+            if (!matchesSegmentSpans(this.path(), rhs.path())) return false;
+        } else {
+            for (int i = 0; i < rhs.path().size(); i++) {
+                if (rhs.path().get(i).equals("#")) // #
+                    return true;
+                if (!rhs.path().get(i).equals("+")) {
+                    if (this.pathLength() <= i) // a/b a/b/c
+                        return false;
+                    else if (!this.path().get(i).equals(rhs.path().get(i))) // a a
+                        return false;
+                }  // +
+            }
+            if (this.path().size() != rhs.path().size()) // && this.path().getLast().isEmpty() == rhs.path().getLast().isEmpty();
+                return false;
         }
-        if (this.path().size() != rhs.path().size()) // && this.path().getLast().isEmpty() == rhs.path().getLast().isEmpty();
-            return false;
         // TODO: this is a later addition to the matching semantics of furi.
         // currently this behavior is handled specially for inst sets (dom/rng-selection).
         // by having it here, this allows any space to leverage query pattern matching.
@@ -723,6 +727,34 @@ public abstract class AbstractfURI implements fURI {
                 return false;
         }
         return true;
+    }
+
+    /** Reachable offsets after each pattern segment. An open run may end at any offset after its minimum. */
+    private static boolean matchesSegmentSpans(final List<String> path, final List<String> pattern) {
+        BitSet offsets = new BitSet();
+        offsets.set(0);
+        for (final String segment : pattern) {
+            if ("#".equals(segment)) return !offsets.isEmpty();
+            final BitSet next = new BitSet();
+            if (fURI.Singleton.openSpan(segment)) {
+                final int brace = segment.lastIndexOf('{');
+                final String atom = segment.substring(0, brace);
+                final cInt span = cInt.of(segment.substring(brace + 1, segment.length() - 1));
+                final long minimum = span.isZeroable() ? 0L : span.min() == null ? Math.abs(span.max()) : span.min();
+                int start = 0;
+                for (int end = 0; end <= path.size(); end++) {
+                    if (end > 0 && !atom.equals(path.get(end - 1)) &&
+                            !("+".equals(atom) && !path.get(end - 1).isEmpty())) start = end;
+                    final int first = offsets.nextSetBit(start);
+                    if (first >= 0 && end - (long) first >= minimum) next.set(end);
+                }
+            } else {
+                for (int i = offsets.nextSetBit(0); i >= 0 && i < path.size(); i = offsets.nextSetBit(i + 1))
+                    if (segment.equals(path.get(i)) || "+".equals(segment)) next.set(i + 1);
+            }
+            offsets = next;
+        }
+        return offsets.get(path.size());
     }
 
     @Override

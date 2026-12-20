@@ -565,7 +565,8 @@ public interface Uri extends Mono, Comparable<Uri> {
                     return Stream.of(first.p(point));
                 final List<String> u = fURI.Helper.positions(first);
                 final List<String> v = fURI.Helper.positions(second);
-                if (u.contains("#") || v.contains("#"))
+                if (u.contains("#") || v.contains("#") ||
+                        u.stream().anyMatch(fURI.Singleton::openSpan) || v.stream().anyMatch(fURI.Singleton::openSpan))
                     throw MTronException.of("link of recursive uri patterns is undefined: %s and %s", first, second);
                 if (u.isEmpty() || v.isEmpty())
                     return Stream.empty();

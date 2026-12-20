@@ -1368,7 +1368,7 @@ public class mParser {
                                                                                         m_furi_internal(furiCharacterSet, polynomial, coefficient, query, false, value)).map(t -> {
             final String c = pick(t, 0);
             final fURI f = pick(t, 1);
-            return null == c ? f : f.p(coefficientOrOne(c));
+            return null == c ? f : f.p(value ? f.p().mult(coefficientOrOne(c)) : coefficientOrOne(c));
         }));
     }
 

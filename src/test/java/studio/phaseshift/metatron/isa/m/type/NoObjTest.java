@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -85,14 +85,14 @@ public class NoObjTest extends AbstractMetatronTest {
             "str{4}::'meta'      |str{0}::'tron'         |false",
             "'meta'              |'meta'                 |true",
             "'meta'              |str{0}::'meta'         |false",
-            "noobj               |#{0}                   |true",
+            "noobj               |{0}<#>                 |true",
             "noobj{0}            |noobj{0}               |true",
             "noobj{1}            |noobj{1}               |true",
             // the only zero is {0}: every zero-coefficient obj is the one zero, whatever its type or label
             "int{0}::10          |str{0}::'tron'         |true",
             "real{0}::1.5        |noobj                  |true",
-            "notnoobj{0}         |noobj                  |true",
-            "notnoobj{0}         |int{0}::10             |true",
+            "{0}<notnoobj>       |noobj                  |true",
+            "{0}<notnoobj>       |int{0}::10             |true",
             "0                   |noobj                  |false",
             "0                   |int{0}::0              |false"},
             delimiter = '|')
@@ -323,7 +323,7 @@ public class NoObjTest extends AbstractMetatronTest {
             "str{4}::'meta'      |str{0}::'tron'         |false",
             "'meta'              |'meta'                 |true",
             "'meta'              |str{0}::'meta'         |false",
-            "noobj               |#{0}                   |true",
+            "noobj               |{0}<#>                 |true",
             "noobj               |#{?}::a                |true",
             "#{?}::a             |noobj                  |true",
             "noobj{0}            |#{?}::a                |true",

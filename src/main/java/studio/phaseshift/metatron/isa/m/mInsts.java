@@ -1172,7 +1172,7 @@ public final class mInsts {
                         .argLst(T(URI_TID.any()), "the rhs uri, of any point")
                         .body((lhs, inst) -> lhs.asUri().jvm(Uri.Helper.shuffle(lhs.uriValue(), inst.arg(0).uriValue().p(inst.arg(0).uriValue().p().mult(inst.arg(0).c())))))
                         .desc("the shuffle product \\(f(x, y) \\mapsto x \\sqcup\\!\\sqcup\\, y\\): the sum of the interleavings of the lhs and rhs uris' data, each keeping the order of its own segments, at one place: a uri at no place (none, or the root alone) takes the other's, the root and the branch marker are kept if either has one, and two places (two hosts, two machines, two queries) interleave nothing (the zero). it is commutative and associative, \\(<>\\) is its one, and it distributes over the sum, a second ring on the path ring's sum")
-                        .example("<a>.shuffle(<b>)", "<{a/b,b/a}>", null).example("<a>.shuffle(<a>)", "<a/a{2}>", null).example("</a/b>.shuffle(<>)", "</a/b>", null)
+                        .example("<a>.shuffle(<b>)", "<{a/b,b/a}>", null).example("<a>.shuffle(<a>)", "<a/{2}a>", null).example("</a/b>.shuffle(<>)", "</a/b>", null)
                         .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1349,7 +1349,7 @@ public final class mInsts {
                                     : lhs.asUri().jvm(Uri.Helper.select(lhs.uriValue(), mask.asLst()));
                         })
                         .desc("an action \\(x \\cdot s\\) of masks on uris: a mask \\(s = [s_1, \\dots, s_n]\\) acts on the data of \\(x = l\\,d_1 \\cdots d_m\\), its location \\(l\\) kept, as \\(x \\cdot s = l\\,s_1(d_1) \\cdots s_k(d_k)\\) with \\(k = \\min(m, n)\\), linear in \\(x\\) and in \\(s\\): \\(x \\cdot 1 = x\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\), \\(x \\cdot (s + t) = x \\cdot s + x \\cdot t\\), \\(0 \\cdot s = 0\\), and \\((x \\cdot s) \\cdot t = x \\cdot (st)\\), slot by slot for masks that keep the length")
-                        .example("a/b/c ==[_,<>,_]", "a/c", null).example("/bodies/jupiter/moons/io ==[_,saturn,_,titan]", "/bodies/saturn/moons/titan", null).example("a/{b,d}/c ==[_,x,_]", "<a/x/c{2}>", null).example("/bodies/+/moons/+ ==[_,?(jupiter),_,_]", "/bodies/jupiter/moons/+", null).example("/bodies/jupiter/moons/io ==[{*}_,mult(radius)]", "/bodies/jupiter/moons/io/radius", null).example("/flybys/1 ==[_,plus(1)]", "/flybys/2", null)
+                        .example("a/b/c ==[_,<>,_]", "a/c", null).example("/bodies/jupiter/moons/io ==[_,saturn,_,titan]", "/bodies/saturn/moons/titan", null).example("a/{b,d}/c ==[_,x,_]", "<a/x/{2}c>", null).example("/bodies/+/moons/+ ==[_,?(jupiter),_,_]", "/bodies/jupiter/moons/+", null).example("/bodies/jupiter/moons/io ==[{*}_,mult(radius)]", "/bodies/jupiter/moons/io/radius", null).example("/flybys/1 ==[_,plus(1)]", "/flybys/2", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.left_distributive,
                              Law.right_distributive)
                         .create(),

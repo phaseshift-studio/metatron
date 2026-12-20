@@ -510,15 +510,15 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
             value = {"[a=>{[1,2,3],[2,3],[1,2,3]}] % [a=>{{2}[1,2,3],[2,3]}]", "{[1,2,3],[2,3],[1,2,3]}      % {{2}[1,2,3],[2,3]}",
                     // a uri's own point is drawn inside its brackets (in the notation a bare trailing {n} is a span's
                     // place), the obj's coefficient before them
-                    "/a/a/b{6}                    % </a/a/b{6}>",
-                    "{2}a/b/c{3}                  % {2}<a/b/c{3}>",
-                    "/a + /a                      % </a{2}>",
+                    "/a/a/{6}b                    % </a/a/{6}b>",
+                    "{2}a/b/{3}c                  % {2}<a/b/{3}c>",
+                    "/a + /a                      % </{2}a>",
                     "<{2}>                        % <{2}>",
                     "</a/{{6}a/b,b/c}>            % </a/{{6}a/b,b/c}>",
-                    "/a/b/c + /a/c/c/d + {2}/a/a/{3}b.-< % {</a/a/b{6}>,/a/b/c,/a/c/c/d}",
+                    "/a/b/c + /a/c/c/d + {2}/a/a/{3}b.-< % {</a/a/{6}b>,/a/b/c,/a/c/c/d}",
                     // a value that leads with its span keeps its brackets: bare, {2}/a/b is two /a/b
                     "<{2}/a/b>                    % <{2}/a/b>",
-                    "{3}<{2}/a/b{4}>              % {3}<{2}/a/b{4}>"},
+                    "{3}<{2}/a/{4}b>              % {3}<{2}/a/{4}b>"},
             delimiter = '%'
     )
     public void testValueBracesAreTextNotMarkup(final String code, final String expected) {

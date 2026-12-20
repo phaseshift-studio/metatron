@@ -469,12 +469,17 @@ Put the query after `*` and the address in parentheses. The `hop=0` parameter on
 *?hop=0(/deref-example/name)     [-- 'Taos' --]
 ```
 
+Inside a uri value, a point precedes the segment it counts and a span follows the segment it repeats.
+For example, `<a/b/s{2}>` spells `a/b/s/s`, while `<a/b/s>{2}` spells `a/b/s/a/b/s`.
+An open span such as `<a/b/+{*}/x/y>` keeps the repeated segment in the pattern.
+Types and instruction signatures retain the `{span}type{point}` spelling.
+
 A read counts as its uri counts: the copies of the uri value and an exact point on the address multiply what it
 reads, and a sum's terms count by their points. A ranged point (`{?}`) is no count.
 
 ```mtron_pre
 *({2}</deref-example/name>)      [-- {2}'Taos' --]
-*</deref-example/name{3}>        [-- {3}'Taos' --]
+*</deref-example/{3}name>        [-- {3}'Taos' --]
 ```
 
 uri wildcards:
@@ -563,7 +568,7 @@ a/b/c ==[_,<>,_]                                       [-- a/c --]
 <//jupiter//io::lander::/quakes/today> ==[_,yesterday] [-- the route rides along --]
 a/b/c ==[_,_]                                          [-- a/b (the positions present in both) --]
 a/b/c ==[1,_,3]                                        [-- <1/b/3> (a value replaces with the text it prints) --]
-<a/{b,d}/c> ==[_,x,_]                                  [-- <a/x/c{2}> (a branched position keeps its mass) --]
+<a/{b,d}/c> ==[_,x,_]                                  [-- <a/x/{2}c> (a branched position keeps its mass) --]
 </bodies/+/moons/+> ==[_,?(jupiter),_,_]               [-- /bodies/jupiter/moons/+ (what both share) --]
 /bodies/jupiter/moons/io ==[{*}_,mult(radius)]         [-- {*}_ keeps every segment but the last --]
 /flybys/1 ==[_,plus(1)]                                [-- /flybys/2 (plus(1) reads its segment as an int) --]

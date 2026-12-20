@@ -1103,9 +1103,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     default String valueString() {
         if (this.p().isOne()) return toString();
         final List<String> data = new ArrayList<>(Helper.positions(this));
-        if (data.isEmpty() || data.getLast().isEmpty() || data.getLast().contains("{")) return toString();
+        if (data.isEmpty() || data.getLast().isEmpty()) return toString();
+        final String last = data.getLast();
+        if (last.contains("{") && !Singleton.openSpan(last)) return toString();
         data.set(data.size() - 1, "{" + this.p() + "}" + data.getLast());
         return Helper.respelled(this.p(cInt.ONE()), data).toString();
+    }
+
+    /** Stored uri values use brackets when a symbolic segment span needs the value grammar on read. */
+    default String storedValueString() {
+        return this.path().stream().anyMatch(Singleton::containsOpenSpan) ? "<" + valueString() + ">" : toString();
     }
 
     default fURI trim() {
@@ -1793,6 +1800,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * under this uri's other components; a root branch expands to whole uris, whose own components win.
          */
         static List<fURI> branches(final fURI furi) {
+            return branches(furi, false);
+        }
+
+        private static List<fURI> branches(final fURI furi, final boolean valueSyntax) {
             if (!furi.hasBranches()) return List.of(furi);
             // A HOST BRANCH IS A SUM OF NAMES (Marko, 2026-11-26): //{ginger,chibi}/a is //ginger/a + //chibi/a. A host
             // holds no coefficient, so a numeric brace is names too ({0,1}, the names a spawn gives), never the range a
@@ -1803,7 +1814,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 for (final String element : Singleton.splitBranchElements(host.substring(1, host.length() - 1))) {
                     final int end = leadingCoefficient(element);
                     final cInt point = -1 == end ? cInt.ONE() : cInt.of(element.substring(1, end));
-                    terms.addAll(branches(furi.host(element.substring(end + 1)).p(furi.p().mult(point))));
+                    terms.addAll(branches(furi.host(element.substring(end + 1)).p(furi.p().mult(point)), valueSyntax));
                 }
                 return terms;
             }
@@ -1820,7 +1831,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     final List<String> labels = new ArrayList<>(machine);
                     labels.set(i, element.substring(end + 1));
                     terms.addAll(branches(furi.machine(labels)
-                                                  .p(furi.p().mult(-1 == end ? cInt.ONE() : cInt.of(element.substring(1, end))))));
+                                                  .p(furi.p().mult(-1 == end ? cInt.ONE() : cInt.of(element.substring(1, end)))), valueSyntax));
                 }
                 return terms;
             }
@@ -1835,7 +1846,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final boolean alone = null == furi.scheme() && null == furi.host() && !furi.hasMachine();
             for (final Tuple.Pair<String, cInt> term : expand(text, text.startsWith("//"))) {
                 if (alone) {
-                    final fURI element = Singleton.f(term.get0());
+                    final fURI element = valueSyntax || Singleton.containsOpenSpan(term.get0()) ?
+                            Singleton.valueOf(term.get0()) : Singleton.f(term.get0());
                     final fURI whole = fURI.of(element.s().isOne() ? furi.s() : element.s(),
                                                null == element.scheme() ? furi.scheme() : element.scheme(),
                                                null == element.host() ? furi.host() : element.host(),
@@ -1846,12 +1858,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                                                element.qMap().isEmpty() ? furi.qMap() : element.qMap(), furi.templates());
                     // a member that names a branch of hosts is a sum of its own, a numeric one too, which the text keeps
                     // whole as it reads like a coefficient there ({//{0,1}//2,//3}/x holds //0//2/x and //1//2/x)
-                    if (null != whole.host() && 0 <= whole.host().indexOf('{')) branches.addAll(branches(whole));
+                    if (null != whole.host() && 0 <= whole.host().indexOf('{')) branches.addAll(branches(whole, valueSyntax));
                     else branches.add(whole);
                 } else {
                     final fURI placed = furi.path(Singleton.pathOf(term.get0())).p(furi.p().mult(term.get1()));
                     branches.add(term.get0().contains("//.") || term.get0().contains("::.") ?
-                                         Singleton.f(placed.toString()) : placed);
+                                         (valueSyntax ? Singleton.valueOf(placed.valueString()) : Singleton.f(placed.toString())) :
+                                         valueSyntax ? Singleton.segmentCoefficients(placed) : placed);
                 }
             }
             return branches;
@@ -2559,6 +2572,21 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         private static final Pattern VALUE_SEGMENT = Pattern.compile(
                 "(?:\\{(" + COEFFICIENT_BODY + ")})?([^/{}]+?)(?:\\{(" + COEFFICIENT_BODY + ")})?");
 
+        private static final Pattern NESTED_SEGMENT_SPAN = Pattern.compile(
+                "[^/{},$:\\[\\]]\\{(?:" + COEFFICIENT_BODY + ")}(?=[/,}])");
+
+        private static final Pattern SEGMENT_SPAN = Pattern.compile("[^/{},$:\\[\\]]\\{(" + COEFFICIENT_BODY + ")}(?=$|[/,}])");
+
+        private static boolean containsOpenSpan(final String text) {
+            if (text.indexOf('{') < 0) return false;
+            final Matcher spans = SEGMENT_SPAN.matcher(text);
+            while (spans.find()) {
+                final cInt span = cInt.of(spans.group(1));
+                if (null == span.min() || null == span.max()) return true;
+            }
+            return false;
+        }
+
         /** An unbounded segment span stays symbolic when finite runs are expanded. */
         public static boolean openSpan(final String segment) {
             if (!segment.endsWith("}")) return false;
@@ -2630,6 +2658,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return fURICache.cached(furiParse, Singleton::parse);
         }
 
+        /** Read a serialized value, including unbracketed values written with a trailing walk point. */
+        public static fURI storedValueOf(final String source) {
+            return source.startsWith("<") && source.endsWith(">") ? valueOf(source) : f(source);
+        }
+
         /** Read a uri value. A data segment takes a point before its name and a span after it. */
         public static fURI valueOf(final String source) {
             if (null == source || source.indexOf('{') < 0) return f(source);
@@ -2646,7 +2679,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         private static fURI segmentCoefficients(final fURI value) {
+            if (value.hasTemplates()) return value;
             final List<String> data = Helper.positions(value);
+            if (data.stream().anyMatch(segment -> segment.indexOf('{') >= 0 && NESTED_SEGMENT_SPAN.matcher(segment).find()))
+                return Helper.sum(Helper.branches(value, true).stream());
             List<List<String>> words = new ArrayList<>();
             words.add(new ArrayList<>());
             cInt point = value.p();
@@ -2730,7 +2766,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // //mars//phobos/radius and //mars//deimos/radius, each member a route whose own braces expand in turn. It is
             // read as the root branch of those routes; a branch of names stays the host's
             final String routes = routeBranch(furiParse);
-            if (null != routes) return parse(routes);
+            if (null != routes) return parse(routes, value);
 
             // Quick check: does this fURI contain templates?
             final boolean hasTemplates = furiParse.contains("${");
@@ -2774,7 +2810,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 // location as a machine refuses it
                 if (!folded.get0().equals(location) || 0 < folded.get1()) {
                     final fURI parsed = parse(furiParse.substring(0, from) + folded.get0() +
-                                                      furiParse.substring(matcher.end(PATH)));
+                                                      furiParse.substring(matcher.end(PATH)), value);
                     return 0 == folded.get1() ? parsed : parsed.s(parsed.s().mult(cInt.of(-folded.get1())));
                 }
             }
@@ -3168,7 +3204,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * the hoist read as the paths {@code /chibi/a} and {@code /ginger/a}.
          */
         private static List<String> normalizeBranch(final String segment, final boolean leading) {
-            if (segment.length() < 2 || segment.charAt(0) != '{' || segment.charAt(segment.length() - 1) != '}')
+            if (segment.length() < 2 || segment.charAt(0) != '{' || segment.charAt(segment.length() - 1) != '}' ||
+                    Helper.closingBrace(segment, 0) != segment.length() - 1)
                 return List.of(segment);
             final List<String> elements = splitBranchElements(segment.substring(1, segment.length() - 1));
             final List<String> relative =

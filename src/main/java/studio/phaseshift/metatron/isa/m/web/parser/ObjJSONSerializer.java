@@ -558,7 +558,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
             });
             return entries;
         }
-        if (obj.isUri()) return new JsonPrimitive(obj.uriValue().toString());
+        if (obj.isUri()) return new JsonPrimitive(obj.uriValue().storedValueString());
         if (obj.isStr()) return new JsonPrimitive(obj.strValue());
         if (obj.isInt()) return exact(obj.intValue()) ? new JsonPrimitive(obj.intValue()) : new JsonPrimitive(Long.toString(obj.intValue()));
         if (obj.isReal())
@@ -703,7 +703,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
                     entries.put(this.decode(pair.get(0)), this.decode(pair.get(1)));
             }
             return rec(entries, tid, vid);
-        } else if (Tokens.URI_TID.equals(bid)) return uri(f(value.getAsString()), tid, vid);
+        } else if (Tokens.URI_TID.equals(bid)) return uri(fURI.Singleton.storedValueOf(value.getAsString()), tid, vid);
         else if (Tokens.STR_TID.equals(bid)) return str(value.getAsString(), tid, vid);
         else if (Tokens.INT_TID.equals(bid))
             return jnt(value.getAsJsonPrimitive().isString() ? Long.parseLong(value.getAsString()) : value.getAsLong(), tid, vid);

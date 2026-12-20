@@ -105,6 +105,10 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(f, f3);
         final fURI f4 = value ? mParser.m_value_furi().end().parse(furi).get()
                 : mParser.m_furi().parse(furi).get();
+        if (value) {
+            assertEquals(f, mParser.m_value_furi().end().parse("<" + f2 + ">").get());
+            assertEquals(f, fURI.Singleton.storedValueOf(f.storedValueString()));
+        }
         assertEquals(f, f4);
         assertEquals(f3, f4);
         //////////////////////////
@@ -122,20 +126,26 @@ public class fURITest extends AbstractMetatronTest {
             "{2}int{3}              % {int/int/int,int/int/int}",
             "<a{0,1}/a{0,1}/s>      % {s,a/s,a/s,a/a/s}",
             "<a/b/s{2}>             % a/b/s/s",
+            "<a/{s{2},t}/z>         % a/{s/s,t}/z",
+            "<a/{{2}s{2},t}/z>      % a/{{2}s/s,t}/z",
             "<a/b/s{2}/x/y>         % a/b/s/s/x/y",
             "<a{2}/b{2}/s>          % a/a/b/b/s",
             "<a/b{0}/s>             % a/s",
             "<a/b{0,1}/s>           % {a/s,a/b/s}",
+            "{2}a/{2}b/s            % {a/b/s,a/b/s,a/b/s,a/b/s}",
             "<{2}a/{2}b/s>          % {a/b/s,a/b/s,a/b/s,a/b/s}",
     })
     void testSegmentCoefficients(final String source, final String expected) {
         final fURI value = idemf(source, true);
         assertEquals(f(expected), value);
+        assertEquals(value, uri(source, URI_TID).uriValue());
     }
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            "<a/{s{*},t}>",
             "<a/b/+{*}/x/y>",
+            "<{2}a/b/s{*}>",
             "<a/b/s{*}/x/y>"
     })
     void testOpenSegmentSpanRoundTrip(final String source) {
@@ -144,6 +154,20 @@ public class fURITest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            "a/b/x/y     % a/b/+{*}/x/y % true",
+            "a/b/q/r/x/y % a/b/+{*}/x/y % true",
+            "a/b/q/x/z   % a/b/+{*}/x/y % false",
+            "a/b/s/s/x   % a/b/s{+}/x   % true",
+            "a/b/x       % a/b/s{+}/x   % false",
+            "a/b/r/x     % a/b/s{*}/x   % false"
+    })
+    void testOpenSegmentSpanMatches(final String path, final String pattern, final boolean matches) {
+        assertEquals(matches, f(path).test(idemf("<" + pattern + ">", true)));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "{2}int{3} % {2}<int/int/int>",
             "<a/b/s>{2} % <a/b/s/a/b/s>",
             "<a/b/s{2}> % <a/b/s/s>",
             "{2}<a/b/s>.count() % 2",

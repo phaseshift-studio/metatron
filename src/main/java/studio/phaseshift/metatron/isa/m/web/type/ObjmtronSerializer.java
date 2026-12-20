@@ -362,6 +362,10 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         return handleIds(uri, value.p().isOne() ? wrapUri(value) : "<" + value.valueString() + ">");
     }
 
+    protected String writeAddress(final Uri uri) {
+        return handleIds(uri, wrapUri(uri.uriValue()));
+    }
+
     // ── Cycle guard ──────────────────────────────────────────────
     // A writer descends into the values a poly holds, and a poly can reach itself: a mutable rec
     // set to hold itself, two recs that hold each other, a lst whose member is the lst.  The value
@@ -821,7 +825,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // uris where the serializer writes them.  Going around it left every vid -- and every type
         // named inside a refinement or a collection -- unclickable while plain uri values were fine
         final fURI vid = this.renderAddress(obj.vid());
-        return sb.append("@").append(this.writeUri(vid.toUri()));
+        return sb.append("@").append(this.writeAddress(vid.toUri()));
     }
 
     // ── Value rendering ──────────────────────────────────────────
@@ -969,8 +973,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // A LOCATED NAME IS BRACKETED, its point inside: after a location's data a ::T reads as data (ruling 6) and
         // after a part's label as a machine's (ruling 11), so a type named at a machine's location is <::mem/person>::T
         if (unpointed.hasMachine()) sb.append(this.handleIds(name.s(cInt.ONE()).toUri(), typeName(name.s(cInt.ONE()))));
-        else if (name.p().isOne() || requiresQuoting(unpointed)) sb.append(this.writeUri(name.s(cInt.ONE()).toUri()));
-        else sb.append(this.writeUri(unpointed.toUri())).append('{').append(name.p()).append('}');
+        else if (name.p().isOne() || requiresQuoting(unpointed)) sb.append(this.writeAddress(name.s(cInt.ONE()).toUri()));
+        else sb.append(this.writeAddress(unpointed.toUri())).append('{').append(name.p()).append('}');
         sb.append("::T");
         // the predicate and the constructor are the only places a type descends into objs, so the
         // guard belongs around them and not around a name that is written as text

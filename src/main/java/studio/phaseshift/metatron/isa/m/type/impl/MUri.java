@@ -95,7 +95,7 @@ public class MUri extends MObj implements Uri {
     }
 
     public static Uri uri(final String jvm) {
-        return uri(fURI.Singleton.valueOf(jvm), URI_TID, null);
+        return uri(jvm, URI_TID);
     }
 
     public static Uri uri() {
@@ -117,7 +117,7 @@ public class MUri extends MObj implements Uri {
     }
 
     public static Uri uri(final String jvm, final fURI tid) {
-        return uri(f(jvm), tid, null);
+        return uri(fURI.Singleton.valueOf(jvm), tid, null);
     }
 
     @Override

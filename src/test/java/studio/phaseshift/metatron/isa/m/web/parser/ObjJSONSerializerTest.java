@@ -187,6 +187,9 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
             '0xab'
             0xaf34
             <{2}/a/b>
+            <a/{2}b>
+            <{2}a/b/s{*}>
+            <a/b/+{*}/x/y>
             int::29@/usr/age
             [int::29@/usr/age]
             [{?}host=>uri::T,host=>uri::T]

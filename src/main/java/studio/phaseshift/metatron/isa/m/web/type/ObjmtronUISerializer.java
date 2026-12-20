@@ -901,10 +901,10 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         // uris where the serializer writes them.  Going around it left every vid -- and every type
         // named inside a refinement or a collection -- unclickable while plain uri values were fine
         final fURI vid = Machine.loaded() ? Machine.current().memory().redirect(obj.vid(), false) : obj.vid();
-        return sb.append("{{y}}@{{/y}}").append(this.writeUriExtension(vid.toUri(), "y", true));
+        return sb.append("{{y}}@{{/y}}").append(this.writeUriExtension(vid.toUri(), "y", true, true));
     }
 
-    protected String writeUriExtension(final Uri uri, final String color, final boolean big) {
+    protected String writeUriExtension(final Uri uri, final String color, final boolean big, final boolean address) {
         // THE QUOTING DECISION BELONGS TO THE VALUE. Asking super.writeUri and testing "starts with < and ends with >"
         // read the VALUE PLUS ITS VID — an addressed value ends with the vid, so the answer was FALSE and the
         // brackets were dropped: `<user@mail>@abc` was drawn as `user@mail`, a spelling that does not parse.
@@ -912,7 +912,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         // THE VALUE'S OWN POINT IS PART OF THE VALUE: a uri sum counts in its value (</a/{{6}a/b,b/c}>, and a split
         // hands back /a/a/b{6}), while the obj's coefficient is drawn by handleTID. Drawing one() dropped the count.
         final fURI value = big ? uri.uriValue().big() : uri.uriValue();
-        final String text = big ? value.toString() : value.valueString();
+        final String text = address ? value.toString() : value.valueString();
         final StringBuilder sb = new StringBuilder();
         this.handleTID(sb, uri, true);
         sb.append(quoted ? "<" : "");
@@ -930,8 +930,13 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
     }
 
     @Override
+    protected String writeAddress(final Uri uri) {
+        return this.postWrite(this.writeUriExtension(uri, "b", false, true));
+    }
+
+    @Override
     public String writeUri(final Uri uri) {
-        return this.postWrite(this.writeUriExtension(uri, "b", false));
+        return this.postWrite(this.writeUriExtension(uri, "b", false, false));
     }
 
 // ── Nesting detection ────────────────────────────────────────

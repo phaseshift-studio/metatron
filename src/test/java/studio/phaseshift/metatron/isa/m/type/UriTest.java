@@ -75,7 +75,8 @@ public class UriTest extends AbstractObjTest {
             "<a/#>.link(<+>) % <a/#>",
             "<a/#>.link(<noobj>) % <noobj>",
             "<noobj>.link(<#>) % <noobj>",
-            "<a/b/#>.link(<c/d/e>) % <ERROR>"
+            "<a/b/#>.link(<c/d/e>) % <ERROR>",
+            "<a/b/+{*}>.link(<c/d/e>) % <ERROR>"
     })
     void testLink(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
