@@ -442,6 +442,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // A LINK IS SUPERVISED FROM THE MOMENT IT IS INDEXED: what the index granted, the index keeps true -- a
         // failed connection is redialed, an owner's hang-up is retracted. Idempotent per level.
         if (client instanceof Link) NetworkSupervisor.watch(this);
+        if (client.isRec() && client.asRec().has(PREFIX) && client.asRec().has(HOST))
+            Machine.current().network().registerPrefix(client.asRec().at(PREFIX).uriValue(), client.asRec().at(HOST).uriValue());
         return peer;
     }
 

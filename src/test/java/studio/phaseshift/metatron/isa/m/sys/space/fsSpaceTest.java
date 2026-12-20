@@ -28,12 +28,12 @@ import studio.phaseshift.metatron.furi.q.LineQTest;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
 import studio.phaseshift.metatron.isa.SweepTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -41,9 +41,7 @@ import java.io.File;
 import java.nio.file.FileSystems;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
@@ -77,17 +75,17 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
 
     public fsSpaceTest() {
         super(f("test:"), () -> fsSpace.of(FileSystems.getDefault(), rec(
-                        uri(PATTERN), uri("test:#"),
-                        uri(QPROC), lst(QCollection.mimeQ()),
-                        uri(SCRIPT), rec(
-                                uri("sh"), uri("/bin/sh"),
-                                uri("bash"), uri("/bin/bash"),
-                                uri("zsh"), uri("/bin/zsh"),
-                                uri("python"), uri("/usr/bin/python3"),
-                                uri("perl"), uri("/usr/bin/perl"),
-                                uri("mtron"), uri("/bin/mtron")),
-                        uri(ROUTE), rec(uri("test:"), uri("/tmp/fsspace_test"))),
-                f("::mem/space/fs")));
+                                                   uri(PATTERN), uri("test:#"),
+                                                   uri(QPROC), lst(QCollection.mimeQ()),
+                                                   uri(SCRIPT), rec(
+                                                           uri("sh"), uri("/bin/sh"),
+                                                           uri("bash"), uri("/bin/bash"),
+                                                           uri("zsh"), uri("/bin/zsh"),
+                                                           uri("python"), uri("/usr/bin/python3"),
+                                                           uri("perl"), uri("/usr/bin/perl"),
+                                                           uri("mtron"), uri("/bin/mtron")),
+                                                   uri(ROUTE), rec(uri("test:"), uri("/tmp/fsspace_test"))),
+                                           f("::mem/space/fs")));
     }
 
     private static void wipeFsSpaceDir() {
@@ -184,10 +182,10 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
         ObjmtronSerializer.parse(make("$$/rootless/a -> 1")).apply();
         ObjmtronSerializer.parse(make("$$/rootless/b -> 2")).apply();
         final String[] value = {
-                "$$/rootless/c -> 3                                               % *$$/rootless/+                      % {1,2,3}",
-                ".                                                                 % *$$/rootless/a                    % 1",
-                ".                                                                 % *$$/rootless/c                    % 3",
-                "$$/rootless/nested/x/p -> 10                                      % *$$/rootless/nested/x/p           % 10",
+                "$$/rootless/c -> 3                                                % $$/rootless/+                      % {1,2,3}",
+                ".                                                                 % $$/rootless/a                    % 1",
+                ".                                                                 % $$/rootless/c                    % 3",
+                "$$/rootless/nested/x/p -> 10                                      % $$/rootless/nested/x/p           % 10",
         };
         int counter = 0;
         try {
@@ -208,9 +206,9 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
                 final Obj expectedObj = ObjmtronSerializer.parse(make(expectedExpression)).apply();
 
                 LOG.none("{{G}}TEST[%d]{{X}}\n\twrite [%s]\n\tread [%s]\n\texpected [%s]\n",
-                        counter, make(writeExpression), make(readExpression), make(expectedExpression));
+                         counter, make(writeExpression), make(readExpression), make(expectedExpression));
                 assertEquals(expectedObj, readObj,
-                        Graphitty.string("{{R}}TEST[" + counter + "]{{X}}: write: " + make(writeExpression) + " | read: " + make(readExpression)));
+                             Graphitty.string("{{R}}TEST[" + counter + "]{{X}}: write: " + make(writeExpression) + " | read: " + make(readExpression)));
             }
         } finally {
             Machine.current().memory().write(make("$$/rootless/#"), noobj());
@@ -268,8 +266,8 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
         // Router cycles through locateBasePoly → directReader → file walk → parse.
         // Only simple seed-data reads work.  See memSpaceTest for full testMonoUpdate.
         final String[] value = {
-                "*test:people/1                                                         %  *test:people/1/name                                               % \"Alice\"",
-                ".                                                                       %  *test:people/1/age                                                % 30",
+                "*test:people/1                                                         %  test:people/1/name                                               % \"Alice\"",
+                ".                                                                      %  test:people/1/age                                                % 30",
         };
         int counter = 0;
         try {
@@ -296,7 +294,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
                     PREVIOUS_LINE.set(2, make(expectedExpression));
 
                 LOG.none("{{G}}TEST[%d]{{X}}\n\tupdate [%s]\n\tread [%s]\n\texpected [%s]\n",
-                        counter, make(updateExpression), make(readExpression), make(expectedExpression));
+                         counter, make(updateExpression), make(readExpression), make(expectedExpression));
                 assertEquals(expectedObj, readObj, Graphitty.string("{{R}}TEST[" + counter + "]{{X}}: update: " + make(updateExpression) + " | read: " + make(readExpression)));
             }
         } finally {
@@ -376,51 +374,51 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
             // uri >> — the obj-less branch: child uris, no referents resolved;
             // directories carry the trailing / (a branch)
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly >>",
-                    "{test:treepoly/code,<test:treepoly/notes.md>}");
+                                                     "test:treepoly >>",
+                                                     "{test:treepoly/code,<test:treepoly/notes.md>}");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly/code >>",
-                    "{test:treepoly/code/main}");
+                                                     "test:treepoly/code >>",
+                                                     "{test:treepoly/code/main}");
 
             // uri << — pure uri arithmetic, the reference side's "go up"
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly/code/main <<",
-                    "test:treepoly/code");
+                                                     "test:treepoly/code/main <<",
+                                                     "test:treepoly/code");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly <<",
-                    "test:");
+                                                     "test:treepoly <<",
+                                                     "test:");
             // uri << <int> — retract n levels (a/b/c << 2 => a)
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly/code/main << 2",
-                    "test:treepoly");
+                                                     "test:treepoly/code/main << 2",
+                                                     "test:treepoly");
             // uri << <path> — retract a matching postfix (a/b/c/d << c/d => a/b)
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly/code/main << code/main",
-                    "test:treepoly");
+                                                     "test:treepoly/code/main << code/main",
+                                                     "test:treepoly");
             // uri >> <path> — navigate the path (a/b/c >><2> => a/b/c/2)
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly >><code>",
-                    "test:treepoly/code");
+                                                     "test:treepoly >><code>",
+                                                     "test:treepoly/code");
             // uri >> <int> and >> <pattern> — the walk: the descendants exactly N levels deep
             // (the depth-N leaves, referentially the >>.>> broadcast)
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly >> 2",
-                    "{test:treepoly/code/main}");
+                                                     "test:treepoly >> 2",
+                                                     "{test:treepoly/code/main}");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly >> <+/+>",
-                    "{test:treepoly/code/main}");
+                                                     "test:treepoly >> <+/+>",
+                                                     "{test:treepoly/code/main}");
             // the >>.>> broadcast and the >> N walk agree — which is what makes the
             // rshift_chain rewrite (>>.>>.>> => >> 3) semantically sound
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly >>.>>",
-                    "test:treepoly/code/main");
+                                                     "test:treepoly >>.>>",
+                                                     "test:treepoly/code/main");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly >>.>>.>>",
-                    "<test:treepoly/code/main/App.java>");
+                                                     "test:treepoly >>.>>.>>",
+                                                     "<test:treepoly/code/main/App.java>");
             // >> 0 is the identity — descend zero levels is the uri itself
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:treepoly >> 0",
-                    "test:treepoly");
+                                                     "test:treepoly >> 0",
+                                                     "test:treepoly");
         } finally {
             Machine.current().memory().write(make("$$/treepoly/#"), noobj());
         }
@@ -451,16 +449,16 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
             assertTrue(dir.asRec().at(uri("notes.md")).toString().contains("# notes"), "the subtree holds notes.md, got: " + dir);
             final Obj java = ObjmtronSerializer.parse("*test:dirpoly/code/main/java").apply();
             assertTrue(java.isRec() && java.asRec().at(uri("App.java")).toString().contains("class App"),
-                    "a nested directory reads as its subtree too, got: " + java);
+                       "a nested directory reads as its subtree too, got: " + java);
 
             // the reference walk reveals the structure: child uris, nothing resolved;
             // directories carry the trailing / (a branch), files are nodes
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:dirpoly >>",
-                    "{test:dirpoly/code,<test:dirpoly/notes.md>}");
+                                                     "test:dirpoly >>",
+                                                     "{test:dirpoly/code,<test:dirpoly/notes.md>}");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "test:dirpoly/code/ >>",
-                    "{test:dirpoly/code/main/}");
+                                                     "test:dirpoly/code/ >>",
+                                                     "{test:dirpoly/code/main/}");
 
             // / navigation descends to a file's content (the deliberate deref)
             final Obj app = ObjmtronSerializer.parse("*<test:dirpoly/code/main/java/App.java>").apply();
