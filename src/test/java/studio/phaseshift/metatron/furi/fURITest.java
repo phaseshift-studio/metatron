@@ -111,6 +111,21 @@ public class fURITest extends AbstractMetatronTest {
         return f;
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "<a/b/s{2}>             % a/b/s/s",
+            "<a/b/s{2}/x/y>         % a/b/s/s/x/y",
+            "<a{2}/b{2}/s>          % a/a/b/b/s",
+            "<a/b{0}/s>             % a/s",
+            "<a/b{0,1}/s>           % {a/s,a/b/s}",
+            "<{2}a/{2}b/s>          % {a/b/s,a/b/s,a/b/s,a/b/s}",
+    })
+    void testSegmentCoefficients(final String source, final String expected) {
+        final fURI value = idemf(source);
+        assertEquals(value, mParser.m_furi().end().parse(source).get());
+        assertEquals(f(expected), value);
+    }
+
     /**
      * ONLY A ZERO POINT IS ZERO (Marko, 2026-11-23). A zero point annihilates whatever its span, so every zero is the
      * one zero and compares equal to every other. A zero span is the identity ({0}a is a⁰ = 1), no zero, and compares as
