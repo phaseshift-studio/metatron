@@ -175,6 +175,33 @@ public final class Shard {
     }
 
     /**
+     * A LAYOUT A PLANNER MADE STATES ITS LANES' HOP BUDGET, where {@link #stampHop} and {@link Bsp} write it: a remote
+     * lane's on its target ({@code cut(<p?hop=n>, …)}, a route {@code <p?hop=n> => …}) and a home lane's on its head
+     * ({@code start(part)?hop=n}). A layout the program writes states none. Read off the layout's routes as written,
+     * where {@link BranchInst#lanes} would refuse a retired query here rather than where the layout runs.
+     */
+    static boolean planned(final Inst layout) {
+        return layout.args().<Obj>elements().anyMatch(Shard::stamped);
+    }
+
+    /**
+     * whether a route of a layout, or a lane it holds, states a hop budget: a target, a lane's head, or a route found in
+     * a table of routes (a partition's deal holds its routes under the hash that places them)
+     */
+    private static boolean stamped(final Obj route) {
+        if (route.isUri())
+            return route.uriValue().hasQ(HOP);
+        if (route.isRel())
+            return stamped(route.asRel().first()) || stamped(route.asRel().second());
+        if (route.isRec() || route.isLst() || route.isObjs())
+            return route.<Obj>elements().anyMatch(Shard::stamped);
+        if (!route.isCall() || route.asCall().insts().isEmpty())
+            return false;
+        final Inst head = route.asCall().insts().getFirst();
+        return head.tid().hasQ(HOP) || (CUT_INST_TID.equals(head.tid().basePath()) && stamped(head.arg(0)));
+    }
+
+    /**
      * WHERE THIS MACHINE'S PLAN ENDS: the first instruction that changes the current machine ({@link Law#nomadic}:
      * move, push, pop, cut), or -1. The nomadic extractor leaves a cut last, or before the explain() or profile() that
      * analyze the chain at home (Marko, 2026-11-24), so a cut can stand inside a run this rule would ship, and copied
@@ -194,11 +221,11 @@ public final class Shard {
      * ({@link #emit}) or left as written.
      */
     public static Code apply(final Plan plan, final Code code, final Env env) {
-        // A CHAIN THAT ALREADY BRANCHES BY PLACE IS A LAYOUT, NOT A FOLD TO PLAN: its branch routes its lanes where their
-        // cuts carry them (BranchInst#isLayout), and planning around it would wrap that branch in another. The fixpoint
-        // hands this rule every layout it emitted, so this is also where the shard's own output stops: one application
-        // plans every cut, so a layout holds nothing left to plan.
-        if (code.insts().stream().anyMatch(BranchInst::isLayout))
+        // A CHAIN A PLANNER LAID OUT IS PLANNED: the fixpoint hands this rule every layout it emitted (planned), and one
+        // application plans every cut, so such a layout holds nothing left to plan. What it kept home before that layout
+        // it kept for what follows it, which planning that stretch alone would not see: a pager before a step that does
+        // not float stays home, and alone it floats.
+        if (code.insts().stream().anyMatch(inst -> BranchInst.isLayout(inst) && planned(inst)))
             return code;
         // A MACHINE CHANGE ENDS WHAT IS PLANNED HERE (departure): the tail is the cut's argument, compiled where it
         // lands, and the cut and the explain() or profile() after it stay as written. This machine plans the stretch
@@ -213,6 +240,20 @@ public final class Shard {
             final List<Inst> relocated = new ArrayList<>(here.insts());
             relocated.addAll(code.insts().subList(departs, code.insts().size()));
             return code(relocated);
+        }
+        // A LAYOUT THE PROGRAM WRITES IS KEPT, AND THE PLAN STARTS AGAIN AFTER IT (Marko, 2026-12-19: "keep the layout
+        // prior, then compute a new one from there"): a branch by place routes its lanes where their cuts carry them
+        // (BranchInst#isLayout), so it stays as written, and planning around it would wrap it in another. The stretch
+        // before it is planned as a chain of its own, so a layout later in the chain no longer leaves the placed read
+        // before it at home, and so is the stretch after it, which starts from what the layout's lanes merged.
+        final int layout = IntStream.range(0, code.insts().size())
+                .filter(i -> BranchInst.isLayout(code.insts().get(i)))
+                .findFirst().orElse(-1);
+        if (0 <= layout) {
+            final List<Inst> planned = new ArrayList<>(apply(plan, code(new ArrayList<>(code.insts().subList(0, layout))), env).insts());
+            planned.add(code.insts().get(layout));
+            planned.addAll(apply(plan, code(new ArrayList<>(code.insts().subList(layout + 1, code.insts().size()))), env).insts());
+            return planned.equals(code.insts()) ? code : code(planned);
         }
         // a lone machine does not fan out (lone)
         if (lone(env.peers(), code))

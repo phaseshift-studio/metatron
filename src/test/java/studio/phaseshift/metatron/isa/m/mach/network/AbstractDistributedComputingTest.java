@@ -427,6 +427,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*//{east,west}/n/data.order()      % branch(from(</n/data>).order(),from(</n/data>).order()).kmerge()  % [1,2,10,20,100,200]",
             // a term with no host is this machine's own, a lane at distance zero
             "*<{/n/data,//east/n/data}>.count() % branch(from(</n/data>).count(),from(</n/data>).count()).sum()     % 5",
+            // a layout the program writes is kept as written, and the plan starts again around it (Marko, 2026-12-19):
+            // the read before it is still dealt, and so is an addressed read after it, which takes the merge as its input
+            "*//{east,west}/n/data.count().branch(//east => _, //west => _).sum() % branch(from(</n/data>).count(),from(</n/data>).count()).sum().branch().sum() % 12",
+            "1.branch(//east => _).from(<//{east,west}/n/data>).count()           % start().branch().branch(from(</n/data>).count(),from(</n/data>).count()).sum() % 6",
     }, delimiter = '%')
     void test_B_data_local_shard(final String code, final String expectedRewriteForm, final String expectedResult) {
         named(NAMES, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
