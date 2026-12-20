@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.util;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.dev.ide.parser.ObjJavaIDESerializer;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -41,6 +42,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.JAVA_TID;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
+@Isolated("Toggles the process-wide tree-sitter switch and probe")
 class TreeSitterUtilTest extends AbstractMetatronTest {
 
     @BeforeAll

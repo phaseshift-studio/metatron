@@ -18,11 +18,14 @@
 
 package studio.phaseshift.metatron.isa.m.web.type;
 
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractSerializerTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.dev.ide.parser.ObjJavaIDESerializer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.util.TreeSitterUtil;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -41,6 +44,12 @@ public abstract class AbstractJavaSerializerTest extends AbstractSerializerTest<
     protected AbstractJavaSerializerTest(final ObjSerializer<String> serializer,
                                          final fURI typeVid, final String typeName) {
         super(serializer, typeVid, typeName);
+    }
+
+    @BeforeEach
+    void requireTreeSitter() {
+        Assumptions.assumeTrue(TreeSitterUtil.available(),
+                () -> "tree-sitter java parser unavailable: " + TreeSitterUtil.unavailability());
     }
 
     @Override
@@ -184,12 +193,12 @@ public abstract class AbstractJavaSerializerTest extends AbstractSerializerTest<
                                   public class Point {
                                       private int x;
                                       private int y;
-                                  
+
                                       public Point(int x, int y) {
                                           this.x = x;
                                           this.y = y;
                                       }
-                                  
+
                                       public int getX() {
                                           return x;
                                       }
@@ -212,11 +221,11 @@ public abstract class AbstractJavaSerializerTest extends AbstractSerializerTest<
         assertRoundTripIdempotent("""
                                   public class Container<T extends Comparable<T>> {
                                       private T item;
-                                  
+
                                       public T get() {
                                           return item;
                                       }
-                                  
+
                                       public void set(T item) {
                                           this.item = item;
                                       }
@@ -228,11 +237,11 @@ public abstract class AbstractJavaSerializerTest extends AbstractSerializerTest<
         assertRoundTripIdempotent("""
                                   public class MyList extends java.util.AbstractList<String>
                                           implements java.util.RandomAccess {
-                                  
+
                                       public String get(int index) {
                                           return null;
                                       }
-                                  
+
                                       public int size() {
                                           return 0;
                                       }
