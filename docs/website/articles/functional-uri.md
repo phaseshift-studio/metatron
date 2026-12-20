@@ -6,18 +6,6 @@ author: |
   Dr. Stynx
 ---
 
-<!--
-DRAFT, 2026-12-11. Every section is in article form, the Outlook and the Notation included. Each section's open
-questions are kept in a GREEN FIELDS comment at its end, and the Outlook gathers them.
-
-Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
-A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. The fix session "Fix
-the fURI algebra gaps found probing the article" (branch drstynx/furi-arithmetic) closed issues 1-9, so every block
-shows what the machine prints today and no annotation waits on a fix.
-
-Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, not the TinkerPop modern graph.
--->
-
 [legend]
 
 [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) [[6]](#sec-references) specifies how to write a Uniform Resource
@@ -26,7 +14,8 @@ doesn't provide an arithmetic for adding two URIs, nor a means by which the path
 apparent how a family of addresses can be losslessly compressed into a single address. The URI specification, as it
 stands, renders the URI inert, waiting for something to resolve it. The **functional URI** (fURI) extends the URI with
 new structural components as well as a multi-theory algebra aimed at their construction, manipulation, and use in
-deductive processes. This article explores preliminary realizations of the entailments of the fURI and its axioms.
+deductive processes. This article explores preliminary realizations of the fURI: its axioms and the entailments they
+yield.
 
 ```mtron
 mtron> *uri?decq>>theory/+.-<[tid(),>>+]
@@ -57,13 +46,14 @@ mtron> *uri?decq>>theory/+.-<[tid(),>>+]
 ```
 # The Running Example
 
-The planets are places referred to by name (`//mercury` … `//neptune`). Each planet names its own
+The planets are places, each referred to by name (`//mercury` … `//neptune`). Each planet names its own
 moons, so a moon is a hop from its planet (`//mars//phobos`, `//jupiter//io`). Earth names its three Deep Space Network
-complexes, `//earth//{goldstone,madrid,canberra}`, built about 120° apart so that Earth's turn hands a spacecraft from
+complexes (`//earth//{goldstone,madrid,canberra}`), built about 120° apart so that Earth's turn hands a spacecraft from
 one
-to the next. Spacecraft and landers are machines at a place and instruments are their children:
+to the next. Spacecraft and landers are machines at a place, and instruments are their children:
 `//jupiter::juno::jiram::`
-(Juno's infrared mapper), `//mars::perseverance::supercam::`, and a lander on each Galilean moon, `//io::lander::arm::`.
+(Juno's infrared mapper), `//mars::perseverance::supercam::`, and a lander on each Galilean moon
+(`//io::lander::arm::`).
 An archive machine holds names and history: `::archive::/astronomers/galileo`.
 
 | body     | primary | mean radius (km) | sidereal period (days) | distance from primary (10⁶ km) |
@@ -106,7 +96,8 @@ mtron> resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
 ```
 > **Side note.** The planets also live in an SQLite database the page mounts at the namespace prefix `solar:` and calls
 > `lite`.
-> [The Read Evaluates](#sec-the-read-evaluates) ends by writing and reading them from SQL and from mtron alike: one
+> [The Read Evaluates](#sec-the-read-evaluates) ends by writing and reading the bodies from SQL and from mtron alike:
+> one
 > table, two languages, as a read runs on whatever space owns its address.
 
 # Introduction
@@ -311,14 +302,6 @@ mtron> <https://jpl.example.org:8443/missions/juno/flybys?moon=io>.as(lst::T)
 mtron> <//jupiter::juno::/flybys/1>.as(lst::T)
 ==>[//jupiter::juno::,flybys,<1>]
 ```
-<!--
-OPEN (2026-12-11; Marko: "as(rec::T) and select(rec::T) are out of date", carded as task_f16a9451). as(rec::T) is the
-RFC 3986 view (scheme, sub, host, port, authority, path, c, q; Uri.Helper.uriToRec): it drops the machine part, files
-later hops as empty path segments (<>,<>,<io::lander::>) and drops the poly, and the rec-to-uri converse loses ::juno::
-(//jupiter::juno::/flybys/1 comes back //jupiter/flybys/1). as(lst::T) and as(lst[real]::T) drop the poly too. When the
-rec view carries the tuple of the Definition, this section can print the anatomy as a rec.
--->
-
 # Sums Factor, Products Extend
 
 A fURI's data is a term of the reference ring of Ring Theoretic Distributed Structures
@@ -545,7 +528,7 @@ Figure 4's craft are the table `status(planet, craft, readings)`, two readings f
 Mars. In an SQLite database the page mounts as a `tblespace::T` with variable `lite` (relative uris exist in a machine's
 variable frame). Both SQL and mtron can evaluate against the space. In the examples below, both SQL and mtron answer the
 same questions, where SQL answers in rows and mtron in a sum of factored paths. In this section and others, realize that
-mtron need not touch the underlying data. the computation occurs completely in the uri arithmetic, agnostic to the
+mtron need not touch the underlying data: the computation occurs completely in the uri arithmetic, agnostic to the
 referents referenced.
 
 ```mtron
@@ -885,12 +868,6 @@ mtron> <earth>.{0,4}map(mult(mars).conv())
 ```
 </aside>
 
-<!--
-GREEN FIELDS (from the notes, 2026-12-10): weights other than ±1 along an orbit, to give binomial and Fibonacci families
-their generating functions; which families (regular, context-free, beyond) a span-iterated map can name, and how a
-space reads a family without expanding it.
--->
-
 ## Segments as Positions
 
 A term of a uri is a word, and a word is a function from positions to segments: `/bodies/jupiter/moons/io` sends 0 to
@@ -1167,13 +1144,6 @@ interleaving of two timelines, is a product SQL has no operator for.
 
 </aside>
 
-<!--
-GREEN FIELDS: sums of shifts (the group ring Z[t,t^-1]), which would move rot from monoid_action_theory to
-action_theory (until then a massed shift, rot({2}1), is refused); Lyndon words as a necklace's
-canonical names, and the Chen–Fox–Lyndon factorization of every path into them; the path-level ⊙ as its own
-instruction; a positional DFT, which needs complex points.
--->
-
 ## Points and Spans as Waves
 
 A point counts and a span repeats. Read as a wave, a point would be an amplitude, a span a frequency, and the split
@@ -1390,14 +1360,6 @@ points.
 
 </aside>
 
-<!--
-GREEN FIELDS (from the notes): two-dimensional spectra (location letters commute with data letters, so an island can be
-C[x] ⊗ C[w]); a ranged span after brackets, refused today (<b>{0,2} is a parse error) while record spans take ranges,
-so should <w>{0,n} be the box?; wildcard matching at every offset (#/x/+/z) is Fischer–Paterson's FFT matching with
-don't-cares, a note since paths are short. The characters of Z_n (rotations of a ring of places) are complex and need
-complex points.
--->
-
 # Location and Data
 
 A uri is a pair, its location and its data (ruling 20). The location is a word of stops, each a hop with its machine
@@ -1512,12 +1474,6 @@ mtron> <a>.mult(<//1>).mult(<//..>)
 mtron> <a>.mult(<//1>.mult(<//..>))
 ==>a
 ```
-<!--
-OPEN (from the notes): a variable on a later hop (a * //1 * //2) waits on §8 of the design document. Today
-[moons,<//jupiter>,io,<//juno>].as(uri::T) fails for that reason: moons before //jupiter is jupiter's variable, which
-the later hop //juno would carry. The trail for run-time //.. (design document, open 5).
--->
-
 # Here, Back, and the Crossroads
 
 A dot walks without naming anything: `.` is here, and `..` is one step back. Each dimension has its dots, `/..` in the
@@ -1550,7 +1506,7 @@ and one word $w \in \Sigma^*$, and its depth is $|w| - m$.
 stops. Two such factors could overlap only where one ends as the other starts, on a $q$ that would have to be a
 segment, so they never overlap: two rewrites at once commute, and by Newman's lemma every way of rewriting a word ends
 at one word. A word with no factor $\sigma q$ has each $q$ before each segment, so it is $q^m w$, one for each element.
-The depth is well defined, as $d(\sigma q) = 1 - 1 = 0 = d(1)$, and
+The depth is well-defined, as $d(\sigma q) = 1 - 1 = 0 = d(1)$, and
 $$
 \begin{equation*}
 \begin{array}{lclll} d(q^m w) &=& m\,d(q) + \sum_{\sigma \in w} d(\sigma) && [\text{$d$ is a homomorphism}] \\
@@ -1581,7 +1537,7 @@ mtron> </x> * <//..>
 mtron> <//1> * <//..>
 ==><>
 ```
-**Note.** As of the time of this writing, the concept of an anti-machine has yet to be understood. The initial
+**NOTE**: As of the time of this writing, the concept of an anti-machine has yet to be understood. The initial
 impression is that of a machine that runs backwards, easily realized in quantum metatron, where the coefficient ring's
 carrier is the complex numbers, $\mathcal C = \mathbb C$ with $i^2 = -1$. There a sum adds parts, a product multiplies
 by the rule $i^2 = -1$, and the product distributes over the sum:
@@ -1614,7 +1570,7 @@ mtron> <::a::b::> * <::..>
 mtron> <a/b> * <../..>
 ==><a/b/../..>
 ```
-**The crossroads.** On its own dimension `.` is here. On a dimension the walk has passed, it is a switch: each move
+**The crossroads** On its own dimension `.` is here. On a dimension the walk has passed, it is a switch: each move
 after it runs along its own dimension, and the other two ride along. Figure 6 walks a cube of eight addresses: a lander
 on Io and one on Europa, an arm on each lander, and two readings on each arm. The walk takes four edges, one dimension
 at a time.
@@ -1640,7 +1596,7 @@ mtron> <//io::lander::/quakes//.//..//europa::lander::arm::/heat>
 ```
 <aside class="deep-dive">
 
-**A Uri Is a Row**
+** Uri as Row**
 
 A uri is a pair (Proposition 9), so as data it is a row of two columns, its location and its data, and a product
 concatenates each column on its own: the locations chain and the data extends, and the two columns never interleave.
@@ -1687,11 +1643,6 @@ absorbs, a machine goes negative, and a step back across the network waits for t
 leaves.
 
 </aside>
-
-<!--
-GREEN FIELDS (from the notes): one eager normal form (should data dots fold to q^m w when a uri is made? today they
-fold only at read, while hops and machines fold at once); the trail for run-time //.. (design document, open 5).
--->
 
 # Topologies are Polynomials
 
@@ -1842,11 +1793,6 @@ place it reaches receives the rest of every route through it, one hop at a time.
 
 </aside>
 
-<!--
-GREEN FIELDS (from the notes): the landing map onto C[Z_n]; hypercubes and the Walsh–Hadamard transform; live peers in
-the article (harvested peers aliased as planets).
--->
-
 # The Read Evaluates
 
 Until now an address was a term to compute with. A read takes it to what it names, and the read is linear, so what the
@@ -1921,7 +1867,7 @@ there: `*//1::c::d::/zzz` is `move(//1::c::d::).*<~/zzz>`, each machine on the w
 
 <aside class="deep-dive">
 
-**A Read Is a Join**
+**A Read as Join**
 
 A reference is a table of its terms and their points, and a read is a join of that table with the data, linear as a
 join is: each term's point multiplies what it reads, and a sum of references reads as the union of their tables
@@ -2054,11 +2000,6 @@ mtron> *solar:planets/jupiter/moons/+/radius
 ==>2410
 ```
 </aside>
-
-<!--
-GREEN FIELDS (from the notes): !* references that name hosts are resolved where they are read, relative to that
-place (ruling 4); live peers in the article, the Quick Start's *<//+/x> + 25 with harvested peers aliased as planets.
--->
 
 # Search Before You Read
 
@@ -2744,55 +2685,26 @@ precedents: a scheme already selects a space (`g:V/1`), `self:/a` is an alias fo
 addresses, such as the period of a corpus, so that a planner folds a read in its quotient ring before it runs, as in
 `orbit://io/…`.
 
-**What stays open.** Each section leaves a question.
-
-- [Sums Factor, Products Extend](#sec-sums-factor-products-extend). Weights other than $\pm 1$ along an orbit would give
-  the binomial and Fibonacci families their generating functions. Which families can a span-iterated map name, regular,
-  context-free or beyond, and how does a space read one without expanding it?
-- [Segments as Positions](#sec-segments-as-positions). Sums of shifts, the group ring $\mathbb Z[t, t^{-1}]$, would
-  make rotation a ring action rather than a monoid action. Lyndon words name necklaces canonically, and the
-  Chen–Fox–Lyndon factorization writes every path in them.
-- [Points and Spans as Waves](#sec-points-and-spans-as-waves). Location letters commute with data letters, so an island
-  can be the two-dimensional $\mathbb C[x] \otimes \mathbb C[w]$. Matching a pattern at every offset is the matching
-  with don't-cares of Fischer and Paterson [[20]](#sec-references). The characters of $\mathbb Z_n$ are complex and
-  need complex points.
-- [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads). Data dots fold at the read, while hops and
-  machines fold when a uri is made, and one eager normal form would fold them alike. The anti-machine waits on complex
-  points too.
-- [Topologies are Polynomials](#sec-topologies-are-polynomials). A ring of places lands on $\mathbb C[\mathbb Z_n]$,
-  and a hypercube of places on the Walsh–Hadamard transform. Live peers, harvested and aliased as planets, would let
-  the article read a real cluster.
-- [The Read Evaluates](#sec-the-read-evaluates). A `!*` reference that names a host is resolved where it is read,
-  relative to that place.
-- [Search Before You Read](#sec-search-before-you-read). A space that declares its symmetry would let the planner fold a
-  read before it runs, a read could walk each shared prefix of its trie once, and Parseval would read
-  $\langle P, S\rangle$ spectrally once points are complex.
-- [The Walk Comes Back](#sec-the-walk-comes-back). Is a binding a generic instantiated at a walk, the parametric
-  identity of [Parametric Identities in Ring Theory](./parametric-identities-in-ring-theory.md)
-  [[21]](#sec-references)? A tag on a brace reads nothing today.
-
 # Notation
-
-The spellings the article uses, each with its place in the ring and the section that develops it.
 
 **The reference ring.**
 
-| spelling          | example                  | in the ring                                      | section                                                          |
-|-------------------|--------------------------|--------------------------------------------------|------------------------------------------------------------------|
-| a path            | `a/b/c`                  | the product $a\,b\,c$                            | [Anatomy of an Address](#sec-anatomy-of-an-address)              |
-| a branch          | `{a/b,c/d}`, `a/{b,c}/d` | the sums $a\,b + c\,d$ and $a\,(b + c)\,d$       | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| the empty uri     | `<>`                     | the one, $\varepsilon$                           | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| the hole          | `<noobj>`                | the zero                                         | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| a point           | `<a/b{2}>`, `a/{b,{2}c}` | a coefficient, $2\,a\,b$                         | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| copies            | `{2}<a/b>`               | two copies of the uri value, read as $2\,a\,b$   | [The Read Evaluates](#sec-the-read-evaluates)                    |
-| a span            | `<a/b>{2}`, `<a/b>{-1}`  | a power, $(a\,b)^2$, and the converse, $b\,a$    | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| a span over a map | `<earth>.{0,4}map(f)`    | an orbit (Definition 3)                          | [Generated Patterns](#sec-generated-patterns)                    |
-| the split         | `u.-<`                   | the terms of a sum                               | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| the quotient      | `u << v`                 | the right quotient (Definition 2)                | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| the select        | `u ==[_,x,_]`            | a mask, segment by segment (Definition 4)        | [Segments as Positions](#sec-segments-as-positions)              |
-| a rotation        | `u.rot(k)`               | a cyclic shift (Definition 5)                    | [Segments as Positions](#sec-segments-as-positions)              |
-| the shuffle       | `u.shuffle(v)`           | every interleaving                               | [Segments as Positions](#sec-segments-as-positions)              |
-| meet and join     | `u.meet(v)`, `u.join(v)` | the lesser and the greater point (Definition 12) | [Search Before You Read](#sec-search-before-you-read)            |
+| term            | example                  | in the ring                                      | section                                                          |
+|-----------------|--------------------------|--------------------------------------------------|------------------------------------------------------------------|
+| path            | `a/b/c`                  | the product $a\,b\,c$                            | [Anatomy of an Address](#sec-anatomy-of-an-address)              |
+| branch          | `{a/b,c/d}`, `a/{b,c}/d` | the sums $a\,b + c\,d$ and $a\,(b + c)\,d$       | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| the empty uri   | `<>`                     | the one, $\varepsilon$                           | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| the hole        | `<noobj>`                | the zero                                         | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| point           | `<a/b{2}>`, `a/{b,{2}c}` | a coefficient, $2\,a\,b$                         | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| copies          | `{2}<a/b>`               | two copies of the uri value, read as $2\,a\,b$   | [The Read Evaluates](#sec-the-read-evaluates)                    |
+| span            | `<a/b>{2}`, `<a/b>{-1}`  | a power, $(a\,b)^2$, and the converse, $b\,a$    | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| span over a map | `<earth>.{0,4}map(f)`    | an orbit (Definition 3)                          | [Generated Patterns](#sec-generated-patterns)                    |
+| split           | `u.-<`                   | the terms of a sum                               | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| quotient        | `u << v`                 | the right quotient (Definition 2)                | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| select          | `u ==[_,x,_]`            | a mask, segment by segment (Definition 4)        | [Segments as Positions](#sec-segments-as-positions)              |
+| rotation        | `u.rot(k)`               | a cyclic shift (Definition 5)                    | [Segments as Positions](#sec-segments-as-positions)              |
+| shuffle         | `u.shuffle(v)`           | every interleaving                               | [Segments as Positions](#sec-segments-as-positions)              |
+| meet and join   | `u.meet(v)`, `u.join(v)` | the lesser and the greater point (Definition 12) | [Search Before You Read](#sec-search-before-you-read)            |
 
 ```mtron
 mtron> <a/b> * <c/d>
@@ -2816,15 +2728,15 @@ mtron> <a/+>.meet(<+/b>)
 ```
 **Places.**
 
-| spelling       | example                                 | in the ring                                | section                                                             |
-|----------------|-----------------------------------------|--------------------------------------------|---------------------------------------------------------------------|
-| a stop         | `//jupiter`                             | a letter of the location (Definition 7)    | [Location and Data](#sec-location-and-data)                         |
-| a hop          | `//jupiter//juno`                       | a word of stops                            | [Location and Data](#sec-location-and-data)                         |
-| a machine      | `::juno::`, `::lander::arm::`           | a stop's machine part                      | [Anatomy of an Address](#sec-anatomy-of-an-address)                 |
-| a dot          | `..`                                    | a step back, the dot monoid (Definition 8) | [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads) |
-| a crossroads   | `//io::lander::/quakes//.//..//europa`  | a move along one dimension                 | [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads) |
-| a topology     | `//{earth//moon,mars//{phobos,deimos}}` | a polynomial in stops (Definition 9)       | [Topologies are Polynomials](#sec-topologies-are-polynomials)       |
-| a place's part | `u.localize()`                          | the derivative $\partial_h$                | [Topologies are Polynomials](#sec-topologies-are-polynomials)       |
+| term       | example                                 | in the ring                                | section                                                             |
+|------------|-----------------------------------------|--------------------------------------------|---------------------------------------------------------------------|
+| stop       | `//jupiter`                             | a letter of the location (Definition 7)    | [Location and Data](#sec-location-and-data)                         |
+| hop        | `//jupiter//juno`                       | a word of stops                            | [Location and Data](#sec-location-and-data)                         |
+| machine    | `::juno::`, `::lander::arm::`           | a stop's machine part                      | [Anatomy of an Address](#sec-anatomy-of-an-address)                 |
+| dot        | `..`                                    | a step back, the dot monoid (Definition 8) | [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads) |
+| crossroads | `//io::lander::/quakes//.//..//europa`  | a move along one dimension                 | [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads) |
+| topology   | `//{earth//moon,mars//{phobos,deimos}}` | a polynomial in stops (Definition 9)       | [Topologies are Polynomials](#sec-topologies-are-polynomials)       |
+| place      | `u.localize()`                          | the derivative $\partial_h$                | [Topologies are Polynomials](#sec-topologies-are-polynomials)       |
 
 ```mtron
 mtron> <//jupiter/moons/io> * <//juno>
@@ -2836,15 +2748,15 @@ mtron> <//mars//{phobos,deimos}/radius>.localize()
 ```
 **Reads.**
 
-| spelling          | example         | in the ring                                   | section                                         |
-|-------------------|-----------------|-----------------------------------------------|-------------------------------------------------|
-| the read          | `*u`, `from(u)` | linear, counted as $u$ counts (Definition 10) | [The Read Evaluates](#sec-the-read-evaluates)   |
-| the anchored read | `@u`            | the read, its address kept                    | [The Read Evaluates](#sec-the-read-evaluates)   |
-| a wildcard        | `+`, `#`        | a sum the space supplies (Proposition 12)     | [The Read Evaluates](#sec-the-read-evaluates)   |
-| a descent         | `*a>>b`         | the data as a module                          | [The Read Evaluates](#sec-the-read-evaluates)   |
-| a reference       | `!*<u>`         | the walk re-docks at $u$                      | [Introduction](#sec-introduction)               |
-| a tag             | `a/+:X/b`       | a named walk (Definition 14)                  | [The Walk Comes Back](#sec-the-walk-comes-back) |
-| a key             | `a/+/b/`        | the walk's key, a uri                         | [The Walk Comes Back](#sec-the-walk-comes-back) |
+| term             | example         | in the ring                                         | section                                         |
+|------------------|-----------------|-----------------------------------------------------|-------------------------------------------------|
+| read/dereference | `*u`, `from(u)` | linear, counted as $u$ counts (Definition 10)       | [The Read Evaluates](#sec-the-read-evaluates)   |
+| anchor/attach    | `@u`            | the read obj maintain reference to the source       | [The Read Evaluates](#sec-the-read-evaluates)   |
+| wildcard         | `+`, `#`        | a free variable the space resolves (Proposition 12) | [The Read Evaluates](#sec-the-read-evaluates)   |
+| project          | `*a>>b`         | data as a module                                    | [The Read Evaluates](#sec-the-read-evaluates)   |
+| auto from        | `!*<u>`         | the traversal jumps to $u$                          | [Introduction](#sec-introduction)               |
+| path variable    | `a/+:X/b`       | a named path segment (Definition 14)                | [The Walk Comes Back](#sec-the-walk-comes-back) |
+| key              | `a/+/b/`        | a constrained path as a specific uri                | [The Walk Comes Back](#sec-the-walk-comes-back) |
 
 ```mtron
 mtron> *<bodies/+/radius>

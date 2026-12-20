@@ -8,18 +8,7 @@ author: |
 
 [legend]
 
-**DRAFT**: This article is a scaffold. As of December 1, 2026, its sections are outlined and its examples run, and the
-distributed sections, from a graph partitioned by rows to a shuffle between places, are written; the prose of the
-others is to be written. The matrix notation follows the path algebra of [[8]](#references) and the distribution
-notation
-follows [[1]](./stream-ring-theory.md) and [[2]](./ring-theoretic-distributed-computing.md), so a reader can move
-between
-them.
-
 # Introduction
-
-[To be written: property graphs (TinkerPop's modern graph [[5]](#references)), traversals on one machine and across
-many, and the correspondence between a graph and its adjacency matrix that the rest of the article makes exact.]
 
 A graph $G = (V, E)$, with $E \subseteq (V \times V)$ and $n = |V|$, has the adjacency matrix
 $\mathbf{A} \in \{0,1\}^{n \times n}$, where $\mathbf{A}_{i,j} = 1$ when $(i,j) \in E$ [[8]](#references). By the rules
@@ -147,9 +136,6 @@ multiplication by the part of the diagonal a place
 owns, $\mathbf{R}_{V_{p}} \circ \mathbf{A} = \Delta_{V_{p}}\,\mathbf{A}$. Hence
 $\mathbf{A} = \Delta_{V}\,\mathbf{A} = \sum_{p}^{} \Delta_{V_{p}}\,\mathbf{A}$: one diagonal per place
 [[9]](./parametric-identities-in-ring-theory.md).
-
-[To be written: semirings (walk counting lives in $\mathbb{N}$, which has no additive inverses) against metatron's
-rings (the uri and rec rings declare `neg`), and why traversal only needs the semiring.]
 
 # Fundamental Types and their Algebras
 
@@ -325,8 +311,6 @@ its last vertex is the next entry's key.
 | `rec::T`              | entry merge        | walk join     | `[=>]`    | `[id()=>id()]` | kept               |
 | `rel::T`, in a stream | bag                | composition   | `zero()`  | `id()=>id()`   | forgotten, counted |
 
-[To be written: $\varphi$ as the homomorphism from rec::T's walks to the rel bags.]
-
 ```tikzd fig=fig-08 alt="One graph and its two projections. Above, the graph g on a slab in perspective: a points to b, c and d, b to c and d, and c to a and d. Projected one entry per tail, it is the adjacency list [a=>{b,c,d},b=>{c,d},c=>{a,d}], a rec::T; projected one rel per edge, it is the edge list {a=>b, a=>c, a=>d, b=>c, b=>d, c=>a, c=>d}, a rel{*}::T. Between them, -<.as(rel::T) expands the rec into the bag, and >-[=>] factors the bag back into the rec. a's out-edges are drawn in the accent: one entry of the rec, three rels of the bag."
 % one graph, flat 3D: g = [a=>b,a=>c,a=>d,b=>c,b=>d,c=>a,c=>d] on a slab, projected into its adjacency list (a rec,
 % one entry per tail) and its edge list (a bag of rels, one per edge); -<.as(rel::T) expands the rec into the bag and
@@ -400,8 +384,6 @@ its last vertex is the next entry's key.
 
 # Core Traversals
 
-[To be written: a rundown of what the three algebras express on one machine, before any distribution.]
-
 ## An edge list is an adjacency list
 
 A rec gathers entries that share a key (the rec's sum is a merge), so an edge list written as a rec is its adjacency
@@ -449,9 +431,6 @@ $\pi^{(t)} = \pi^{(t-1)}\,\mathbf{A}$:
 The coefficients are weights: $\pi_{a} = 2$ and $\pi_{b} = 3$ put $(\pi\mathbf{A})_{c} = 5$ at $c$ (and $5$ at $d$ as
 well).
 
-[To be written: closure `{+}` and range sums `{0,n}`; this graph is cyclic ($a \to c \to a$), so its closure does not
-terminate and a breadth-first search needs a bound or a visited set.]
-
 ## Transpose and degree
 
 The converse is the transpose $\mathbf{A}^{\top}$, and `conv()` takes it from a read (of the rec and of the bag alike):
@@ -469,9 +448,6 @@ The out-degree of $i$ is the row sum $\sum_{j}^{} \mathbf{A}_{i,j}$, the in-degr
 $\sum_{i}^{} \mathbf{A}_{i,j}$, and $|E|$ is the bag's count. The sum $\mathbf{A} + \mathbf{A}^{\top}$ is the graph
 without direction, with the coefficient $\{2\}$ where an edge runs both ways (here $a \to c$ and $c \to a$).
 
-[To be written: $|V|$ as the keys of $\mathbf{A} + \mathbf{A}^{\top}$ (an isolated vertex has none) and $v^{\pm}$ of
-[[8]](#references); bfs.]
-
 ## Multi-relational graphs
 
 A label is a slice of its own, and a path pattern is a word in the slices [[4]](#references), [[8]](#references). In the
@@ -488,7 +464,8 @@ $\mathcal{A}^{\texttt{knows}} \cdot \mathcal{A}^{\texttt{created}}$: the rec kee
 through, and the bag keeps only the endpoints (and the count of walks).
 
 **A multi-relational graph is a three-way tensor, and an abstract path is a program.** In the path algebra of
-[[8]](#references), a graph with $m$ labels is $\mathcal{A} \in \{0,1\}^{n \times n \times m}$. It has one adjacency slice
+[[8]](#references), a graph with $m$ labels is $\mathcal{A} \in \{0,1\}^{n \times n \times m}$. It has one adjacency
+slice
 $\mathcal{A}^{k}$ per label. An abstract path maps the tensor to a single-relational path matrix,
 $\sigma : \{0,1\}^{n \times n \times m} \rightarrow \mathbb{R}_{+}^{n \times n}$. An inverse label is a transpose,
 $\mathcal{A}^{\texttt{createdBy}} = {\mathcal{A}^{\texttt{created}}}^{\top}$ (`*created.conv()`). Coauthorship in
@@ -509,13 +486,8 @@ someone made, without themselves.
 | $\mathbf{A}^{\top}$                                | traverse backward         | `*a.conv()`                                      |
 | $\mathbf{A} + \mathbf{B}$                          | merge                     | `*a + *b`                                        |
 | $\lambda \mathbf{A}$                               | weight                    | a coefficient, `{2}(a=>b)`                       |
-| $\mathbf{A} \circ \mathbf{F}$, $n$, $c$, $v^{\pm}$ | filter, not, clip, vertex | [To be written]                                  |
+| $\mathbf{A} \circ \mathbf{F}$, $n$, $c$, $v^{\pm}$ | filter, not, clip, vertex | `{-1}knows`                                      |
 | $\pi^{(t)} = \pi^{(t-1)}\,\mathbf{A}$              | diffuse an energy vector  | a traversal vector, `{{2}(s=>a),{3}(s=>b)} * *k` |
-
-[To be written: where metatron goes past [[8]](#references). $\sigma$ is a matrix of counts and forgets the walk, which
-the rec keeps, so a path matrix $\mathbf{Z}$ is $\varphi$ of a rec program. The tensor's third index can be a path
-segment, slices at `/g/knows` and `/g/created`, so a merge of labels is an address sum read once, `*/g/{knows,created}`.
-And the weights of [[8]](#references) are real, $\mathbb{R}_{+}$, where a rel's coefficient is a natural number.]
 
 ## Graph motifs, two ways
 
@@ -573,10 +545,6 @@ no one, so $\mathcal{A}^{\texttt{created}}\,\mathcal{A}^{\texttt{knows}} \neq
 (s=>marko) * *createdR * *knowsR
 ```
 
-[To be written: `path()` over `g:` answers the walk's last vertices, not the walk, while path tracking's design is
-open; the rec algebra keeps the walk already. An edge over `g:` is a record with its properties (its weight) and its
-own address, `g:E/8`, where an arrow is its two ends.]
-
 ## Walks or counts: Pascal's triangle
 
 Two walks leave $a$ for $d$, one through $b$ and one through $c$, so $\mathbf{A}^{(2)}_{a,d} = 2$. The bag says $2$,
@@ -604,8 +572,6 @@ The bag computes a row of Pascal's triangle; the rec enumerates the $2^{t}$ walk
 row.
 
 ## A traversal and its plan
-
-[To be written: one complex traversal over the labels, and its plan with `.explain()>>format`.]
 
 # Distributed Traversals
 
@@ -983,7 +949,8 @@ edges are a stream, each a walk of length one written as a rec, `[i=>l]` (a fron
 A stream times the graph's read is this placement, and no partition is written. The planner routes each edge by its
 head, `rshift()`, through the route's own call. That call places the head where it places the head's row, just as
 `hash` places a uri by its name. Each place joins the edges it is sent with the rows it owns, so an edge answers there
-what it answers at home. An edge whose head has no row (here every edge into software) joins nothing where it lands. Home keys
+what it answers at home. An edge whose head has no row (here every edge into software) joins nothing where it lands.
+Home keys
 every edge and receives every lane's answer, so home is the shuffle at every step. Every edge crosses the wire twice:
 out to the place that owns its head, and back as walks.
 

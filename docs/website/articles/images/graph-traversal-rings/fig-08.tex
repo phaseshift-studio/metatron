@@ -1,0 +1,68 @@
+% one graph, flat 3D: g = [a=>b,a=>c,a=>d,b=>c,b=>d,c=>a,c=>d] on a slab, projected into its adjacency list (a rec,
+% one entry per tail) and its edge list (a bag of rels, one per edge); -<.as(rel::T) expands the rec into the bag and
+% >-[=>] factors the bag back into the rec. a's out-edges take the accent: one entry of the rec, three rels of the bag
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[
+        face/.style={draw, thin, line join=round},
+        disc/.style={draw, thick, fill, fill opacity=0.12},
+        vlabel/.style={font=\small\ttfamily},
+        edge/.style={thin, ->, >=stealth},
+        star/.style={line width=1.3pt, ->, >=stealth, color=lanecolor},
+        beam/.style={dashed, thin, opacity=0.45},
+        panel/.style={draw, rounded corners=3pt, thick},
+        heading/.style={font=\small, anchor=west},
+        code/.style={font=\small\ttfamily, anchor=west, inner sep=1pt},
+        map/.style={thick, ->, >=stealth},
+        note/.style={font=\small}
+    ]
+% ---- the slab: the front and right sides, then the top the graph lies on ----
+        \draw[face, fill, fill opacity=0.22] (3.55,4.25) -- (9.95,4.25) -- (9.95,3.95) -- (3.55,3.95) -- cycle;
+        \draw[face, fill, fill opacity=0.14] (9.95,4.25) -- (12.02,7.01) -- (12.02,6.71) -- (9.95,3.95) -- cycle;
+        \begin{scope}[shift={(3.55,4.25)}, x={(1cm,0cm)}, y={(0.45cm,0.6cm)}]
+            \draw[face, fill, fill opacity=0.06] (0,0) -- (6.4,0) -- (6.4,4.6) -- (0,4.6) -- cycle;
+% the vertices, discs lying in the plane
+            \draw[disc] (0.9,0.85) circle[radius=0.42];
+            \node[vlabel] at (0.9,0.85) {b};
+            \draw[disc] (5.5,0.85) circle[radius=0.42];
+            \node[vlabel] at (5.5,0.85) {d};
+            \draw[disc] (3.2,4) circle[radius=0.42];
+            \node[vlabel] at (3.2,4) {c};
+            \draw[disc, color=lanecolor] (3.2,1.9) circle[radius=0.42];
+            \node[vlabel, text=lanecolor] at (3.2,1.9) {a};
+% the edges, rim to rim in the plane: a's three out-edges, then the triangle b, c, d around it
+            \draw[star] (2.75,1.7) -- (1.35,1.05); % a=>b
+            \draw[star] (3.65,1.7) -- (5.05,1.05); % a=>d
+            \draw[edge] (1.39,0.85) -- (5.01,0.85); % b=>d
+            \draw[edge] (1.19,1.25) -- (2.91,3.6); % b=>c
+            \draw[edge] (3.49,3.6) -- (5.21,1.25); % c=>d
+            \draw[star] (3.38,2.35) .. controls (3.64,2.75) and (3.64,3.15) .. (3.38,3.55); % a=>c
+            \draw[edge] (3.02,3.55) .. controls (2.76,3.15) and (2.76,2.75) .. (3.02,2.35); % c=>a
+        \end{scope}
+        \node[note, anchor=south] at (8.82,7.13) {the graph \texttt{g}};
+% ---- the projections: the whole graph falls on each panel, gathered by tail on one and edge by edge on the other ----
+        \draw[beam] (3.55,3.95) -- (0,2.55);
+        \draw[beam] (9.95,3.95) -- (4.9,2.55);
+        \draw[beam] (3.55,3.95) -- (10.7,2.55);
+        \draw[beam] (9.95,3.95) -- (15.6,2.55);
+        \node[note, anchor=south] at (2.45,2.67) {one entry per tail};
+        \node[note, anchor=south] at (12.7,2.67) {one rel per edge};
+% ---- the rec: one entry per tail, the adjacency list ----
+        \draw[panel] (0,0) rectangle (4.9,2.55);
+        \node[heading] at (0.2,2.17) {adjacency list, \texttt{rec::T}};
+        \node[code] at (0.4,1.45) {[\textcolor{lanecolor}{a=>\char123b,c,d\char125},};
+        \node[code] at (0.4,0.95) {\phantom{[}b=>\char123c,d\char125,};
+        \node[code] at (0.4,0.45) {\phantom{[}c=>\char123a,d\char125]};
+% ---- the bag: one rel per edge, the edge list ----
+        \draw[panel] (10.7,0) rectangle (15.6,2.55);
+        \node[heading] at (10.9,2.17) {edge list, \texttt{rel\char123*\char125::T}};
+        \node[code] at (11.1,1.45) {\char123\textcolor{lanecolor}{a=>b, a=>c, a=>d},};
+        \node[code] at (11.1,0.95) {\phantom{\char123}b=>c, b=>d,};
+        \node[code] at (11.1,0.45) {\phantom{\char123}c=>a, c=>d\char125};
+% ---- the maps between them ----
+        \draw[map] (5.15,1.5) -- node[above, font=\small\ttfamily] {-<.as(rel::T)} node[below, note] {expand}
+            (10.45,1.5);
+        \draw[map] (10.45,0.55) -- node[above, note] {factor} node[below, font=\small\ttfamily] {>-[=>]}
+            (5.15,0.55);
+    \end{tikzpicture}
+\end{equation*}
