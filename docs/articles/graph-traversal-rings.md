@@ -327,79 +327,73 @@ its last vertex is the next entry's key.
 
 [To be written: $\varphi$ as the homomorphism from rec::T's walks to the rel bags.]
 
-```tikzd fig=fig-08 alt="One graph seen three ways: its paths in uri::T, its walks in rec::T, and its counts in rel::T; phi forgets the walk's interior and counts its ends."
-% one graph seen three ways: paths in uri::T, walks in rec::T, counts in rel::T; phi forgets the interior
-\definecolor{lanecolor}{RGB}{122,37,24}%
+```tikzd fig=fig-08 alt="One graph and its two projections. Above, the graph g on a slab in perspective: a points to b, c and d, b to c and d, and c to a and d. Projected one entry per tail, it is the adjacency list [a=>{b,c,d},b=>{c,d},c=>{a,d}], a rec::T; projected one rel per edge, it is the edge list {a=>b, a=>c, a=>d, b=>c, b=>d, c=>a, c=>d}, a rel{*}::T. Between them, -<.as(rel::T) expands the rec into the bag, and >-[=>] factors the bag back into the rec. a's out-edges are drawn in the accent: one entry of the rec, three rels of the bag."
+% one graph, flat 3D: g = [a=>b,a=>c,a=>d,b=>c,b=>d,c=>a,c=>d] on a slab, projected into its adjacency list (a rec,
+% one entry per tail) and its edge list (a bag of rels, one per edge); -<.as(rel::T) expands the rec into the bag and
+% >-[=>] factors the bag back into the rec. a's out-edges take the accent: one entry of the rec, three rels of the bag
 \begin{equation*}
+    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[
-        vertex/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=2.5pt},
+        face/.style={draw, thin, line join=round},
+        disc/.style={draw, thick, fill, fill opacity=0.12},
+        vlabel/.style={font=\small\ttfamily},
         edge/.style={thin, ->, >=stealth},
+        star/.style={line width=1.3pt, ->, >=stealth, color=lanecolor},
+        beam/.style={dashed, thin, opacity=0.45},
         panel/.style={draw, rounded corners=3pt, thick},
-        heading/.style={font=\small\itshape},
-        code/.style={font=\small\ttfamily},
-        note/.style={font=\scriptsize, align=center},
-        axis/.style={font=\scriptsize\ttfamily},
-        cell/.style={draw, thick, minimum size=0.42cm, inner sep=0pt, font=\small},
-        hot/.style={cell, fill=lanecolor, text=white, font=\small\bfseries},
-        lane/.style={very thick, ->, >=stealth, color=lanecolor},
-        link/.style={thin, ->, >=stealth, dashed, opacity=0.6}
+        heading/.style={font=\small, anchor=west},
+        code/.style={font=\small\ttfamily, anchor=west, inner sep=1pt},
+        map/.style={thick, ->, >=stealth},
+        note/.style={font=\small}
     ]
-% the graph: two walks from s to b
-        \draw[panel] (0,2.2) rectangle (4.4,9.2);
-        \node[heading] at (2.2,8.75) {one graph};
-        \node[vertex] (s) at (2.2,7.5) {s};
-        \node[vertex] (a) at (0.9,5.5) {a};
-        \node[vertex] (c) at (3.5,5.5) {c};
-        \node[vertex] (b) at (2.2,3.5) {b};
-        \draw[edge] (s) -- (a);
-        \draw[edge] (s) -- (c);
-        \draw[edge] (a) -- (b);
-        \draw[edge] (c) -- (b);
-        \node[note] at (2.2,2.75) {two walks $s \Rightarrow b$};
-% paths: uri::T
-        \draw[panel] (4.8,6.6) rectangle (15.8,9.2);
-        \node[heading, anchor=west] at (5.0,8.75) {paths, \texttt{uri::T}};
-        \node[code, anchor=west] at (5.2,7.9) {/s/a/b + /s/c/b};
-        \node[code, anchor=west] at (5.2,7.15) {= /s/\{a,c\}/b};
-        \node[note, anchor=east] at (15.55,7.55) {paths kept, branch factored};
-% walks: rec::T
-        \draw[panel] (4.8,1.0) rectangle (9.7,5.6);
-        \node[heading, anchor=west] at (5.0,5.15) {walks, \texttt{rec::T}};
-        \node[code, anchor=west] at (5.05,4.3) {[s=>[a=>b,c=>b]]};
-        \node[note, anchor=west, align=left] at (5.05,3.5) {both walks kept,\\interior included};
-% matrix: rel::T
-        \draw[panel] (11.5,1.0) rectangle (15.8,5.6);
-        \node[heading, anchor=west] at (11.7,5.15) {matrix, \texttt{rel::T}};
-        \node[axis] at (13.02,4.38) {s};
-        \node[axis] at (13.44,4.38) {a};
-        \node[axis] at (13.86,4.38) {c};
-        \node[axis] at (14.28,4.38) {b};
-        \node[axis, anchor=east] at (12.72,4.04) {s};
-        \node[axis, anchor=east] at (12.72,3.62) {a};
-        \node[axis, anchor=east] at (12.72,3.20) {c};
-        \node[axis, anchor=east] at (12.72,2.78) {b};
-        \node[cell] at (13.02,4.04) {$0$};
-        \node[cell] at (13.44,4.04) {$0$};
-        \node[cell] at (13.86,4.04) {$0$};
-        \node[hot]  at (14.28,4.04) {$2$};
-        \node[cell] at (13.02,3.62) {$0$};
-        \node[cell] at (13.44,3.62) {$0$};
-        \node[cell] at (13.86,3.62) {$0$};
-        \node[cell] at (14.28,3.62) {$0$};
-        \node[cell] at (13.02,3.20) {$0$};
-        \node[cell] at (13.44,3.20) {$0$};
-        \node[cell] at (13.86,3.20) {$0$};
-        \node[cell] at (14.28,3.20) {$0$};
-        \node[cell] at (13.02,2.78) {$0$};
-        \node[cell] at (13.44,2.78) {$0$};
-        \node[cell] at (13.86,2.78) {$0$};
-        \node[cell] at (14.28,2.78) {$0$};
-        \node[code] at (13.65,2.0) {$\{2\}(s \Rightarrow b)$};
-        \node[note] at (13.65,1.55) {counts of length-two walks};
-% the links and the homomorphism
-        \draw[link] (4.4,7.55) -- (4.8,7.55);
-        \draw[link] (4.4,3.3) -- (4.8,3.3);
-        \draw[lane] (9.7,3.3) -- node[above] {$\varphi$} node[below, note, align=center] {forget\\interior, count} (11.5,3.3);
+% ---- the slab: the front and right sides, then the top the graph lies on ----
+        \draw[face, fill, fill opacity=0.22] (3.55,4.25) -- (9.95,4.25) -- (9.95,3.95) -- (3.55,3.95) -- cycle;
+        \draw[face, fill, fill opacity=0.14] (9.95,4.25) -- (12.02,7.01) -- (12.02,6.71) -- (9.95,3.95) -- cycle;
+        \begin{scope}[shift={(3.55,4.25)}, x={(1cm,0cm)}, y={(0.45cm,0.6cm)}]
+            \draw[face, fill, fill opacity=0.06] (0,0) -- (6.4,0) -- (6.4,4.6) -- (0,4.6) -- cycle;
+% the vertices, discs lying in the plane
+            \draw[disc] (0.9,0.85) circle[radius=0.42];
+            \node[vlabel] at (0.9,0.85) {b};
+            \draw[disc] (5.5,0.85) circle[radius=0.42];
+            \node[vlabel] at (5.5,0.85) {d};
+            \draw[disc] (3.2,4) circle[radius=0.42];
+            \node[vlabel] at (3.2,4) {c};
+            \draw[disc, color=lanecolor] (3.2,1.9) circle[radius=0.42];
+            \node[vlabel, text=lanecolor] at (3.2,1.9) {a};
+% the edges, rim to rim in the plane: a's three out-edges, then the triangle b, c, d around it
+            \draw[star] (2.75,1.7) -- (1.35,1.05); % a=>b
+            \draw[star] (3.65,1.7) -- (5.05,1.05); % a=>d
+            \draw[edge] (1.39,0.85) -- (5.01,0.85); % b=>d
+            \draw[edge] (1.19,1.25) -- (2.91,3.6); % b=>c
+            \draw[edge] (3.49,3.6) -- (5.21,1.25); % c=>d
+            \draw[star] (3.38,2.35) .. controls (3.64,2.75) and (3.64,3.15) .. (3.38,3.55); % a=>c
+            \draw[edge] (3.02,3.55) .. controls (2.76,3.15) and (2.76,2.75) .. (3.02,2.35); % c=>a
+        \end{scope}
+        \node[note, anchor=south] at (8.82,7.13) {the graph \texttt{g}};
+% ---- the projections: the whole graph falls on each panel, gathered by tail on one and edge by edge on the other ----
+        \draw[beam] (3.55,3.95) -- (0,2.55);
+        \draw[beam] (9.95,3.95) -- (4.9,2.55);
+        \draw[beam] (3.55,3.95) -- (10.7,2.55);
+        \draw[beam] (9.95,3.95) -- (15.6,2.55);
+        \node[note, anchor=south] at (2.45,2.67) {one entry per tail};
+        \node[note, anchor=south] at (12.7,2.67) {one rel per edge};
+% ---- the rec: one entry per tail, the adjacency list ----
+        \draw[panel] (0,0) rectangle (4.9,2.55);
+        \node[heading] at (0.2,2.17) {adjacency list, \texttt{rec::T}};
+        \node[code] at (0.4,1.45) {[\textcolor{lanecolor}{a=>\char123b,c,d\char125},};
+        \node[code] at (0.4,0.95) {\phantom{[}b=>\char123c,d\char125,};
+        \node[code] at (0.4,0.45) {\phantom{[}c=>\char123a,d\char125]};
+% ---- the bag: one rel per edge, the edge list ----
+        \draw[panel] (10.7,0) rectangle (15.6,2.55);
+        \node[heading] at (10.9,2.17) {edge list, \texttt{rel\char123*\char125::T}};
+        \node[code] at (11.1,1.45) {\char123\textcolor{lanecolor}{a=>b, a=>c, a=>d},};
+        \node[code] at (11.1,0.95) {\phantom{\char123}b=>c, b=>d,};
+        \node[code] at (11.1,0.45) {\phantom{\char123}c=>a, c=>d\char125};
+% ---- the maps between them ----
+        \draw[map] (5.15,1.5) -- node[above, font=\small\ttfamily] {-<.as(rel::T)} node[below, note] {expand}
+            (10.45,1.5);
+        \draw[map] (10.45,0.55) -- node[above, note] {factor} node[below, font=\small\ttfamily] {>-[=>]}
+            (5.15,0.55);
     \end{tikzpicture}
 \end{equation*}
 ```
