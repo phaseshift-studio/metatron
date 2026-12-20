@@ -600,17 +600,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <div class="listingblock">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">[== spawn four machines ==]
-mtron&gt; {0,1,2,3}.harvest(*&lt;lib:+/+/clstr.instset.mtron&gt;)
+mtron&gt; {0,1,2,3}.harvest(*&lt;fs:lib/+/+/clstr.instset.mtron&gt;)
 ==&gt;[0=&gt;ws://localhost:1111/mtron,
     1=&gt;ws://localhost:1112/mtron,
     2=&gt;ws://localhost:1113/mtron,
     3=&gt;ws://localhost:1114/mtron]
-[== create a four machine connection mesh ==]
+[== connect four machine into a mesh ==]
 mtron&gt; {0,1,2,3}.move(&lt;//{0,1,2,3}&gt;).harvest()
-==&gt;{4}[//0=&gt;ws://localhost:1111/mtron,
-       //1=&gt;ws://localhost:1112/mtron,
-       //2=&gt;ws://localhost:1113/mtron,
-       //3=&gt;ws://localhost:1114/mtron]
+==&gt;{4}[0=&gt;ws://localhost:1111/mtron,
+       1=&gt;ws://localhost:1112/mtron,
+       2=&gt;ws://localhost:1113/mtron,
+       3=&gt;ws://localhost:1114/mtron]
 [== an execution plan across all four ==]
 mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 ==&gt;"""
@@ -674,7 +674,7 @@ mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">3</code></pre>
 </div>
 </div></div></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;dereference a remote uri so <code>plus()</code> can process its referent locally&#8230;&#8203;</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;dereference a remote uri so <code>plus()</code> can process its referent locally (data-to-process)&#8230;&#8203;</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">move<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
@@ -688,7 +688,7 @@ mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">11</code></pre>
 </div>
 </div></div></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or move to the remote machine and have <code>plus()</code> process it 'remotely-locally'&#8230;&#8203;</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or move to the remote machine and have <code>plus()</code> process it 'remotely-locally' (process-to-data)&#8230;&#8203;</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">nomadic<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
@@ -708,7 +708,7 @@ mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 <td class="tableblock halign-left valign-top"><p class="tableblock">partitions<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">*//{0,1}/x.sum()</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">*//+/x.sum()</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
@@ -774,7 +774,7 @@ marko=&gt;ripple</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or traverse it with a depth-first pointer chasing execution model&#8230;&#8203;</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">tensor&#160;product<sup><a href="articles/graph-traversal-rings.html">5</a>,<a href="articles/parametric-identities-in-ring-theory.html">6</a>,<a href="articles/tensor-product-computing-machine.html">7</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">tensor<sup><a href="articles/graph-traversal-rings.html">5</a>,<a href="articles/parametric-identities-in-ring-theory.html">6</a>,<a href="articles/tensor-product-computing-machine.html">7</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">(marko=&gt;marko) * *knowsR * *createdR</code></pre>
@@ -792,14 +792,14 @@ marko=&gt;lop</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">types<sup><a href="articles/ring-theoretic-distributed-structures.html">4</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">g.-&lt;[*g:person]</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">*g:person</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">[rec::T[?[name=&gt;str::T,
-          age=&gt;int::T,
-          uri{?}::T=&gt;#::T]]@&lt;g:person?typeq&gt;]</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">rec::T[?[name=&gt;str::T,
+         age=&gt;int::T,
+         uri{?}::T=&gt;#::T]]@&lt;g:person?typeq&gt;</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;while a structural type system protects the data&#8217;s integrity</p></td>
@@ -954,7 +954,7 @@ The web portal interface (<a href="http://localhost:8777/portal">http://localhos
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">$ bin/metatron "[boot=&gt;&lt;boot/peer.boot.mtron&gt;,log=&gt;info]"</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">$ bin/metatron "[boot=&gt;&lt;boot/boot.mtron&gt;,log=&gt;info]"</code></pre>
 </div>
 </div>
 <h3 id="sec-the-structure" class="discrete">The Structure</h3>
@@ -1076,12 +1076,12 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 <h3 id="sec-a-simple-distributed-computation" class="discrete">A Simple Distributed Computation</h3>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; {0,1}.harvest(*&lt;lib:+/+/clstr.instset.mtron&gt;)     ​1​
-==&gt;[//0=&gt;ws://localhost:1111/mtron,
-    //1=&gt;ws://localhost:1112/mtron]
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; {0,1}.harvest(*&lt;fs:lib/+/+/clstr.instset.mtron&gt;)     ​1​
+==&gt;[0=&gt;ws://localhost:1111/mtron,
+    1=&gt;ws://localhost:1112/mtron]
 mtron&gt; {0,1}.move(//{0,1}).harvest()     ​2​
-==&gt;{2}[//0=&gt;ws://localhost:1111/mtron,
-       //1=&gt;ws://localhost:1112/mtron]
+==&gt;{2}[0=&gt;ws://localhost:1111/mtron,
+       1=&gt;ws://localhost:1112/mtron]
 mtron&gt; move(//{local,0,1}).
         .memspace::[
           pattern=&gt; /data/#,

@@ -4,7 +4,7 @@
    ws/origin    => <ws://0.0.0.0:8555>],
  typer/check  => [inst_dom     => false, 
                   inst_rng     => false,
-                  type_pred    => false,
+                  type_pred    => true,
                   obj_write    => true,
                   code_resolve => false] 
 ]
@@ -25,28 +25,24 @@ print("{{r}}------------\n{{g}}*{{y}}boot/args{{X}}: ",
      "\n{{r}}------------{{X}}\n");
 [== mount instruction sets ==]
 print("{{y}}mounting instruction sets\n{{X}}");
-import(/m/web);
-import(/m/mach);
-import(/m/sys/ui);
+import(/m/web,web);
+import(/m/sys/ui,ui);
 import(/m/math,math);
 import(/m/web,web);
-import(/m/ai/llm);
-import(/m/db/tble);
+import(/m/db/tble,tble);
 [== mount computing spaces ==]
  memspace::[pattern   => /usr/#,                                 
-                  q   => [mintq::[=>],docq::[=>],subq::[=>],incrq::[=>]]]@~::mem/space/usr;       
- fsspace::[pattern    => local:#,
-            route     => [local:=><~/>]]@~::mem/space/fs/home;
+                  q   => [mintq::[=>],docq::[=>],subq::[=>],incrq::[=>]]]@~::mem/space/usr;
 [== the installation's files: bin/metatron runs from the installation's root ==]
  fsspace::[pattern    => fs:#,
-            q         => [mimeq::[=>]],
-            route     => [fs: => <.>]]@~::mem/space/fs/root;
+            q         => [mimeq::[=>], partq::[=>]],
+            route     => [fs: => <~/>]]@~::mem/space/fs;
 [== the web presence: the portal page and its sessions, mcp and the mtron repl ==]
 *boot/args/web/http/origin.<fs:boot/space/web/http.mtron>();
 *boot/args/web/ws/origin.<fs:boot/space/web/ws.mtron>();
 <fs:boot/space/web/default.mtron>.<fs:boot/space/web/portal.space.mtron>();
- http_client::[host   => <http://#>];
- http_client::[host   => <https://#>];
+http_client::[host   => <http://#>];
+http_client::[host   => <https://#>];
 mdns_discovery::[=>];
 console::[=>]@/sys/console;
 *boot/args.print(_,'\n');

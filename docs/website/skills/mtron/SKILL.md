@@ -500,11 +500,11 @@ The entry doc above is deliberately brief. These are the deep dives, keyed by ta
   with a default, so `compiler::[=>]` loads both branches with their default stages. Then the
   processor that runs what the compiler produced, the other slots, threads, and the recipe for hosting another
   language.
-* [distributed computing](references/distributed-computing-mtron.md) -- the pattern menu (A–S): distribution is a
-  theorem,
-  not a feature. One row per pattern — its algebraic law (Thm 5/6/16/17/19), the mtron you write *before* the rewrite,
-  and the sharded layout the rewrite emits — grounded in the machine nest, `Network`, the `rewriter::T` stage, and the
-  `plan::T` / `PlanBuilder` / `PlanInterpreter` / `Law.Helper`-combiner machinery. ✅ marks what is implemented today.
+* [distributed computing](references/distributed-computing-mtron.md) -- a practical guide, worked on the 108,818-edge
+  graph in `src/test/resources/output.mtron` over two local nodes: spawning and connecting nodes, choosing a data
+  placement, loading data from one source or many, adjacency list or edge list, `move()` as a parallel shell, `branch()`
+  and `partition()`, graph statistics and traversals, and what to watch for on a real cluster. Deep dives cover places
+  (roster, peer, prefix), the compilers behind `move`/`branch`/`partition`/`cut`, and collating analyses across peers.
 
 ### spaces & data sources
 
