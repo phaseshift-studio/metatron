@@ -263,9 +263,30 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    @ParameterizedTest
+    @TestData(value = {"/t/span/x/y/d -> 23", "/t/span/x/y/other -> 7"})
+    @CsvSource(delimiter = '%', value = {
+            "*</t/span/+{*}/d> % 23",
+            "</t/span/+{*}/d> -> 5; */t/span/d % 5",
+            "</t/span/+{*}/d> -> 5; */t/span/x/y/d % 5",
+            "</t/span/+{*}/d> -> 5; */t/span/x/y/other % 7",
+            "</t/unwritten/+{*}/d> -> 9; */t/unwritten/d % 9",
+            "*</t/span/+{+}/d> % 23",
+            "*</t/span/x{*}/y/d> % 23",
+            "*</t/span/+{3,}/d> % noobj",
+            "/t/span/d -> 17; *</t/span/+{+}/d> % 23",
+            "</t/span/+{*}/d> -> noobj; */t/span/x/y/d % noobj",
+            "*</t/span/+{*}/d/> % x/y/d=>23",
+            "*</t/span/+{*}/missing> % noobj",
+            "*</t/span/+{*}/+{*}/d> % {3}23"
+    })
+    void testOpenSegmentSpan(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     /**
      * A READ COUNTS AS ITS URI COUNTS (Marko, 2026-12-11): what a uri names comes back counted as the uri is, by the
-     * copies of the uri value ({2}<a>) and by a term's own exact point (<a{2}>, a branch member's {2}a), through from,
+     * copies of the uri value ({2}<a>) and by a term's own exact point (<{2}a>, a branch member's {2}a), through from,
      * at and a pattern alike, and the store is not written. Each row: the expression % its answer.
      */
     @ParameterizedTest()
@@ -273,7 +294,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "/t/members -> {[station=>[temp=>18]],[station=>[temp=>23]]}"})
     @CsvSource(value = {
             // a term's own point
-            "*</t/br/a/c{2}>                       % {2}23",
+            "*</t/br/a/{2}c>                       % {2}23",
             "*</t/br/{{2}a,b}/c>                   % {3}23",
             "*</t/br/{{-1}a,{2}b}/c>               % 23",
             "from(</t/br/a/c> + </t/br/a/c>)       % {2}23",
@@ -290,31 +311,31 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "@(*/t/refs).count()                   % 8",
             "{2}</t/br/a/c>.*_                     % {2}23",
             // at by its own point, a pattern by its point or its copies, and the anchor kept
-            "@</t/br/a/c{2}>.count()               % 2",
-            "@</t/br/+/c{2}>.count()               % 4",
+            "@</t/br/a/{2}c>.count()               % 2",
+            "@</t/br/+/{2}c>.count()               % 4",
             "@({2}</t/br/+/c>).count()             % 4",
             "@({2}</t/br/a/c>).vid()               % </t/br/a/c>",
-            "*</t/br/+/c{2}>                       % {4}23",
+            "*</t/br/+/{2}c>                       % {4}23",
             "*({2}</t/br/+/c>)                     % {4}23",
             // THE COUNT IS THE TID'S (Marko, 2026-12-11): @ anchors at the address, never its point, and * keeps no vid
             // two copies, each anchored at the bare address
-            "@</t/br/a/c{2}>.vid()                 % {2}</t/br/a/c>",
-            "@</t/br/a/c{2}>.cc()                  % 2",
+            "@</t/br/a/{2}c>.vid()                 % {2}</t/br/a/c>",
+            "@</t/br/a/{2}c>.cc()                  % 2",
             "*({2}</t/br/a/c>).cc()                % 2",
             "*({2}</t/br/a/c>).vid()               % noobj",
             // a pattern's zero point reads nothing, and a ranged point is no count: one copy per match
-            "@</t/br/+/c{0}>.count()               % 0",
-            "@</t/br/+/c{?}>.count()               % 2",
+            "@</t/br/+/{0}c>.count()               % 0",
+            "@</t/br/+/{?}c>.count()               % 2",
             "*</t/br/{{?}a,b}/c>                   % {2}23",
             // nothing counted is nothing
             "*({2}</t/absent>)                     % noobj",
             // a template's expansion keeps the uri's copies (Uri.apply), and @ anchors a point it does not count bare
             "c.*({2}</t/br/a/${_}>)                % {2}23",
-            "@</t/br/a/c{?}>.vid()                 % </t/br/a/c>",
+            "@</t/br/a/{?}c>.vid()                 % </t/br/a/c>",
             // a named read's arms are joined, not summed: its copies count once, on what the walks answer
             "*({2}</t/members/{+:B/,+/temp:T}>).count() % *</t/members/{+:B/,+/temp:T}>.count().mult(2)",
             // a counted read writes nothing, anchored or not
-            "*</t/br/a/c{2}>; */t/br/a/c           % 23",
+            "*</t/br/a/{2}c>; */t/br/a/c           % 23",
             "@({2}</t/br/a/c>); */t/br/a/c         % 23",
     }, delimiter = '%')
     void testAReadCountsAsItsUriCounts(final String code, final String expected) {

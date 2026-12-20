@@ -537,19 +537,11 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     private List<IdObj> walk(final fURI key, final boolean unroll) {
         final fURI keyQless = key.qLess();
         final fURI nodePattern = keyQless.asNode();
-        final Path walkRoot = Path.of(Space.Helper.routeFromSpace(keyQless.retractPattern(), this.routes())
-                                              .toString());
+        final fURI head = Space.Helper.head(nodePattern);
+        final Path walkRoot = Path.of(Space.Helper.routeFromSpace(head, this.routes()).toString());
         if (!Files.exists(walkRoot)) return List.of();
-        // The walk depth is the number of + wildcards in the pattern:
-        // +/ means direct children (depth 1), +/+ means grandchildren
-        // (depth 2), etc.  # means unbounded.
-        final int walkDepth = keyQless.hasPattern("#")
-                ? Integer.MAX_VALUE
-                : keyQless.hasPattern("+")
-                ? (int) keyQless.asNode().path().stream()
-                .filter("+"::equals)
-                .count()
-                : keyQless.asNode().path().size();
+        // Every segment past the literal head takes one level, including a literal after a wildcard.
+        final int walkDepth = keyQless.hasPattern("#") ? Integer.MAX_VALUE : nodePattern.segmentLength() - head.segmentLength();
         try (final Stream<Path> walk = Files.walk(walkRoot, walkDepth)) {
             return walk.filter(p -> {
                         try {

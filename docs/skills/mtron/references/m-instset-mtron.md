@@ -488,6 +488,19 @@ uri wildcards:
 */path/+/obj               [-- + matches one segment --]
 */path/+/+                 [-- ++, children at depth 2 --]
 */path/#                   [-- matches all remaining segments (recursive) --]
+*</path/+{*}/obj>          [-- obj at zero or more levels below /path --]
+```
+
+A space tries the zero-length arm first. Writing to `</path/+{*}/obj>` can therefore create `/path/obj`.
+The space discovers the lengths of the longer arms by listing children under `/path` before it writes.
+A level without an `obj` can still have children. The expansion ends when there are no children left to visit.
+
+```mtron_pre
+/deref-example/tree/x/y/d -> 23
+*</deref-example/tree/+{*}/d>       [-- 23 --]
+</deref-example/tree/+{*}/d> -> 7
+*/deref-example/tree/d              [-- 7 --]
+*/deref-example/tree/x/y/d          [-- 7 --]
 ```
 
 **uri::T** type drives URI-specific operations:
