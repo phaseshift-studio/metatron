@@ -94,12 +94,17 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     protected static fURI idemf(final String furi) {
+        return idemf(furi, false);
+    }
+
+    private static fURI idemf(final String furi, final boolean value) {
         if (furi == null) return f(null);
-        final fURI f = f(furi);
-        final String f2 = f.toString();
-        final fURI f3 = f(f2);
+        final fURI f = value ? fURI.Singleton.valueOf(furi) : f(furi);
+        final String f2 = value ? f.valueString() : f.toString();
+        final fURI f3 = value ? fURI.Singleton.valueOf(f2) : f(f2);
         assertEquals(f, f3);
-        final fURI f4 = mParser.m_furi().parse(furi).get();
+        final fURI f4 = value ? mParser.m_value_furi().end().parse(furi).get()
+                : mParser.m_furi().parse(furi).get();
         assertEquals(f, f4);
         assertEquals(f3, f4);
         //////////////////////////
@@ -113,6 +118,9 @@ public class fURITest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            "<{2}int{3}>            % {int/int/int,int/int/int}",
+            "{2}int{3}              % {int/int/int,int/int/int}",
+            "<a{0,1}/a{0,1}/s>      % {s,a/s,a/s,a/a/s}",
             "<a/b/s{2}>             % a/b/s/s",
             "<a/b/s{2}/x/y>         % a/b/s/s/x/y",
             "<a{2}/b{2}/s>          % a/a/b/b/s",
@@ -121,8 +129,7 @@ public class fURITest extends AbstractMetatronTest {
             "<{2}a/{2}b/s>          % {a/b/s,a/b/s,a/b/s,a/b/s}",
     })
     void testSegmentCoefficients(final String source, final String expected) {
-        final fURI value = idemf(source);
-        assertEquals(value, mParser.m_furi().end().parse(source).get());
+        final fURI value = idemf(source, true);
         assertEquals(f(expected), value);
     }
 
@@ -132,7 +139,7 @@ public class fURITest extends AbstractMetatronTest {
             "<a/b/s{*}/x/y>"
     })
     void testOpenSegmentSpanRoundTrip(final String source) {
-        assertEquals(idemf(source), mParser.m_furi().end().parse(source).get());
+        idemf(source, true);
     }
 
     @ParameterizedTest

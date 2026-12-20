@@ -358,7 +358,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     @Override
     public String writeUri(final Uri uri) {
-        return handleIds(uri, wrapUri(uri.uriValue()));
+        final fURI value = uri.uriValue();
+        return handleIds(uri, value.p().isOne() ? wrapUri(value) : "<" + value.valueString() + ">");
     }
 
     // ── Cycle guard ──────────────────────────────────────────────

@@ -233,7 +233,8 @@ public class mParser {
                                                     m_furi_internal(REDUCED_FURI_CHARS, false, true, false, true));
         private static final Parser SIGNATURE_SIDE = m_furi(REDUCED_FURI_CHARS, true, true, false);
         private static final Parser QUERY = m_furi_query();
-        private static final Parser VALUE = m_furi(REDUCED_FURI_CHARS, true, true, true);
+        private static final Parser ADDRESS = m_furi(REDUCED_FURI_CHARS, true, true, true);
+        private static final Parser URI_VALUE = m_furi(REDUCED_FURI_CHARS, true, true, true, true);
         private static final Parser VID_POSTFIX = m_vid_postfix();
     }
 
@@ -1283,6 +1284,12 @@ public class mParser {
 
     private static Parser m_furi_internal(final String furiCharacterSet, final boolean polynomial,
                                           final boolean coefficient, final boolean query, final boolean allowLeadingBranch) {
+        return m_furi_internal(furiCharacterSet, polynomial, coefficient, query, allowLeadingBranch, false);
+    }
+
+    private static Parser m_furi_internal(final String furiCharacterSet, final boolean polynomial,
+                                          final boolean coefficient, final boolean query, final boolean allowLeadingBranch,
+                                          final boolean value) {
         // a quoted uri reads every spelling of a location, :: included (<::a::{b,c}>, </a/b::x>); bare, a :: is a
         // type's (nat::29), so a bare location is read from its anchor (m_furi_location)
         final Parser element =
@@ -1298,7 +1305,8 @@ public class mParser {
                         m_furi_leading_coefficient_marked_atom()).or(element) : element;
         // a bare uri (m_furi_bare) keeps a '~' past its first character only before another uri character
         // (m_furi_rest); a quoted one has its own closer and keeps every '~'
-        final Parser contentParser = seq(first, (allowLeadingBranch ? element : m_furi_rest(element)).star()).flatten();
+        final Parser next = value ? element.or(m_furi_coefficient()) : element;
+        final Parser contentParser = seq(first, (allowLeadingBranch ? next : m_furi_rest(next)).star()).flatten();
         final Parser leadingBraceGuard = allowLeadingBranch ? of("") : of('{').not();
         // A POINT THE TEXT ITSELF SPELLS STANDS when none follows it here: past the data a // is data, so the brace
         // after it is the uri's own point (</a//{2}> is /a// with {2}), though the host branch took its text
@@ -1307,15 +1315,25 @@ public class mParser {
                                           opt(coefficient ? m_furi_coefficient() : none(), null), opt(query ? FuriRules.QUERY : none(), null)).map(
                 t -> {
                     final String point = pick(t, 4);
-                    final fURI read = f(pick(t, 2)).poly(pick(t, 3)).qString(pick(t, 5));
+                    final fURI read = (value ? fURI.Singleton.valueOf(pick(t, 2)) : f(pick(t, 2))).poly(pick(t, 3)).qString(pick(t, 5));
                     final fURI address = null == point ? read : read.p(coefficientOrOne(point));
                     final UnaryOperator<fURI> prefix = SOURCE_PREFIX.get();
                     return prefix == null ? address : prefix.apply(address);
                 }));
     }
 
+    /** A value's path coefficients have the opposite spelling to the coefficients of a type slot. */
+    public static Parser m_value_furi() {
+        return m_furi(FULL_FURI_CHARS, true, true, true, true);
+    }
+
     public static Parser m_furi(final String furiCharacterSet, final boolean polynomial, final boolean coefficient,
                                 final boolean query) {
+        return m_furi(furiCharacterSet, polynomial, coefficient, query, false);
+    }
+
+    private static Parser m_furi(final String furiCharacterSet, final boolean polynomial, final boolean coefficient,
+                                 final boolean query, final boolean value) {
         // {x}y BEFORE {0} (Marko, 2026-11-19): a coefficient leads the uri after it, a zero one too, so {0}3 is 3 with
         // a zero coefficient, as {2}2 is 2 with {2}. Only the zero has a form with no y, {0}, the noobj shorthand, so
         // it is tried last. Tried first, it took the {0} of a q value and left the rest unread: start?hop={0}3(…)
@@ -1329,13 +1347,13 @@ public class mParser {
                       // recurse
                       query ? seq(of('<'), opt(m_furi_coefficient(), null), FuriRules.QUERY, of('>')).map(
                               x -> empty().p(coefficientOrOne(pick(x, 1))).qString(pick(x, 2))) : none(),
-                      seq(of('<'), m_furi_internal(FULL_FURI_CHARS, polynomial, coefficient, query, true),
+                      seq(of('<'), m_furi_internal(FULL_FURI_CHARS, polynomial, coefficient, query, true, value),
                           labeledCloser(of('>'), "'>' to close the uri")).pick(1),
                       // A quoted URI can name only its poly positions, optionally with a point and query.
                       polynomial ? seq(of('<'), m_furi_poly_type(), opt(coefficient ? m_furi_coefficient() : none(), null),
                                        opt(query ? FuriRules.QUERY : none(), null), of('>')).map(
                               x -> empty().poly(pick(x, 1)).p(coefficientOrOne(pick(x, 2))).qString(pick(x, 3))) : none(),
-                      m_furi_bare(furiCharacterSet, polynomial, coefficient, query), of("{0}").trim().map(t -> NOOBJ));
+                      m_furi_bare(furiCharacterSet, polynomial, coefficient, query, value), of("{0}").trim().map(t -> NOOBJ));
     }
 
     /**
@@ -1345,9 +1363,9 @@ public class mParser {
      * a bracket entry, which names a slot ({@link #m_furi_poly_type()}).
      */
     private static Parser m_furi_bare(final String furiCharacterSet, final boolean polynomial,
-                                      final boolean coefficient, final boolean query) {
-        return m_furi_location(furiCharacterSet, polynomial, coefficient, query).or(seq(opt(m_furi_coefficient(), null),
-                                                                                        m_furi_internal(furiCharacterSet, polynomial, coefficient, query, false)).map(t -> {
+                                      final boolean coefficient, final boolean query, final boolean value) {
+        return m_furi_location(furiCharacterSet, polynomial, coefficient, query, value).or(seq(opt(m_furi_coefficient(), null),
+                                                                                        m_furi_internal(furiCharacterSet, polynomial, coefficient, query, false, value)).map(t -> {
             final String c = pick(t, 0);
             final fURI f = pick(t, 1);
             return null == c ? f : f.p(coefficientOrOne(c));
@@ -1364,7 +1382,7 @@ public class mParser {
      * ({@code </a/b::x>}).
      */
     private static Parser m_furi_location(final String furiCharacterSet, final boolean polynomial,
-                                          final boolean coefficient, final boolean query) {
+                                          final boolean coefficient, final boolean query, final boolean value) {
         final Parser host = seq(choice(m_furi_ip_literal(), m_furi_host_branch(),
                                        seq(of("//"), word().or(anyOf("~%$!#_-+*")).plus())), opt(seq(of(':'), digit().plus()), null));
         // a route's hosts lead its last one's machine part too (//0//1::b)
@@ -1373,12 +1391,12 @@ public class mParser {
                 .or(m_furi_template()).or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom())
                 .or(seq(of("->").not(), anyOf(furiCharacterSet)));
         // a point the text itself spells stands when none follows it, as in m_furi_internal (//0::a/x//{2})
-        return new FuriPolyRuleParser(seq(seq(anchor, m_furi_rest(element).star()).flatten(),
+        return new FuriPolyRuleParser(seq(seq(anchor, m_furi_rest(value ? element.or(m_furi_coefficient()) : element).star()).flatten(),
                                           opt(polynomial ? m_furi_poly_type() : none(), null),
                                           opt(coefficient ? m_furi_coefficient() : none(), null), opt(query ? FuriRules.QUERY : none(), null)).map(
                 t -> {
                     final String point = pick(t, 2);
-                    final fURI read = f(pick(t, 0)).poly(pick(t, 1)).qString(pick(t, 3));
+                    final fURI read = (value ? fURI.Singleton.valueOf(pick(t, 0)) : f(pick(t, 0))).poly(pick(t, 1)).qString(pick(t, 3));
                     return null == point ? read : read.p(coefficientOrOne(point));
                 }));
     }
@@ -1731,10 +1749,10 @@ public class mParser {
         // a type is {span}type{point}: a leading coefficient is the span (how many in a row), not the point that
         // m_furi_bare would read it as; `{0}::T` is the noobj type, so a coefficient right before `::` is not a span
         return (null == baseType) ? seq(opt(seq(m_furi_coefficient(), of("::").not()).pick(0), null),
-                                        FuriRules.VALUE, of("://").not(),
+                                        FuriRules.ADDRESS, of("://").not(),
                                         of(":").repeat(2, Integer.MAX_VALUE)).map(
                 t -> null == pick(t, 0) ? pick(t, 1) : mParser.<fURI>pick(t, 1).s(coefficientOrOne(pick(t, 0)))) :
-                opt(choice(seq(FuriRules.VALUE, of("://").not(),
+                opt(choice(seq(FuriRules.ADDRESS, of("://").not(),
                                of(":").repeat(2, Integer.MAX_VALUE)).pick(0), m_furi_coefficient().map(t -> {
                     try {
                         return baseType.p(coefficientOrOne(t));
@@ -1854,15 +1872,13 @@ public class mParser {
         // span its converse, and a span range the sum of its powers (Marko, 2026-12-15: <left>{3,5} is left/left/left +
         // left/left/left/left + left/left/left/left/left, the zeroth power the unit <>, an open range refused but on the
         // hole), realized here by Uri.Helper.power, before the uri is made, so a vid stores the power (a span a uri takes
-        // later is realized by MUri). It reads only after a quoted uri, the brackets marking the locus: inside them a
-        // trailing {n} is the path's own point, as a bare a/b{n}'s is, and a span written right after them is the uri's,
-        // so <a>{0,1}plus(<b>) is <{,a}>.plus(<b>), while <a>.{0,1}plus(<b>) is a run of plus. A quoted uri is read
-        // once, its span optional
+        // later is realized by MUri). Inside the brackets a data segment takes its point before its name and its span
+        // after it. FuriRules.ADDRESS retains the type and instruction spelling for signatures.
         return seq(m_type_prefix(Tokens.URI_TID),
-                   choice(seq(of('<').and(), FuriRules.VALUE, opt(m_furi_coefficient(), null)).map(
+                   choice(seq(of('<').and(), FuriRules.URI_VALUE, opt(m_furi_coefficient(), null)).map(
                                   t -> null == pick(t, 2) ? pick(t, 1) :
                                           Uri.Helper.power(pick(t, 1), cInt.of(mParser.<String>pick(t, 2)))),
-                          FuriRules.VALUE), FuriRules.VID_POSTFIX).map(
+                          FuriRules.URI_VALUE), FuriRules.VID_POSTFIX).map(
                 t -> mParser.<fURI>pick(t, 0).isZero() ? noobj() : new MUri(pick(t, 1), pick(t, 0), pick(t, 2)));
     }
 
@@ -1949,7 +1965,7 @@ public class mParser {
         // failed (docs/design/smooth-crumple-relations.md)
         // A CODE IS ITS CHAIN, one element at least and no brackets around it (Marko, 2026-11-24: the |[…]| brackets
         // are gone, and an empty code is the unit, spelled id())
-        final Parser prefixed = seq(seq(FuriRules.VALUE, of("://").not(),
+        final Parser prefixed = seq(seq(FuriRules.ADDRESS, of("://").not(),
                                         of(":").repeat(2, Integer.MAX_VALUE)).pick(0), m_chain_element().plus(), FuriRules.VID_POSTFIX);
         final Parser plain = seq(of("").map(t -> Tokens.CODE_TID), m_chain_element().plus(), FuriRules.VID_POSTFIX);
         return choice(prefixed, plain).map(t -> {

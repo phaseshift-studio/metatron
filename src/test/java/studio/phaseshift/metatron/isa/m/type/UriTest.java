@@ -61,7 +61,7 @@ public class UriTest extends AbstractObjTest {
     @CsvSource(delimiter = '%', value = {
             "*uri?decq.>>theory/ring_theory_b.verify(carrier=>[uri::T],sample=>[[<a/+>,<b/c>,<+/d>]]) % true",
             "<a/b>.link(<b/c>) % <a/b/c>",
-            "<a/b{2}>.link(<b/c{-3}>) % <a/b/c{-6}>",
+            "<a/{2}b>.link(<b/{-3}c>) % <a/b/{-6}c>",
             "<a/b>.link(<b/c>).link(<d/e>) % <noobj>",
             "<a/b>.link(<b/c>).link(<c/d>) % <a/b/c/d>",
             "<a/+>.link(<b/c>) % <a/b/c>",
@@ -210,13 +210,13 @@ public class UriTest extends AbstractObjTest {
             "a/b/c/d.plus(a/e/c/d)                                        | a/{b,e}/c/d",
             "a/c/c.plus(a/{b,d}/c)                                        | a/{b,c,d}/c",
             // a point the terms do not share stays in the branch, as each term's prefix
-            "a/b/c{2,3}.plus(a/d/c{-3,-2})                                | a/{{2,3}b,{-3,-2}d}/c",
-            "a/b/c{2}.plus(a/d/c{3})                                      | a/{{2}b,{3}d}/c",
-            "a/{b,d}/c{2}.plus(a/e/c{3})                                  | a/{{2}b,{2}d,{3}e}/c",
-            "a/e/c{2}.plus(a/{b,d}/c{3})                                  | a/{{3}b,{3}d,{2}e}/c",
+            "a/b/{2,3}c.plus(a/d/{-3,-2}c)                                | a/{{2,3}b,{-3,-2}d}/c",
+            "a/b/{2}c.plus(a/d/{3}c)                                      | a/{{2}b,{3}d}/c",
+            "a/{b,d}/{2}c.plus(a/e/{3}c)                                  | a/{{2}b,{2}d,{3}e}/c",
+            "a/e/{2}c.plus(a/{b,d}/{3}c)                                  | a/{{3}b,{3}d,{2}e}/c",
             // a point every term shares stays in the value, while the uri's own coefficient floats over the sum
             "a/b/c{2}.plus(a/d/c{2})                                      | a/{b,d}/c{2}",
-            "{2}a/b/c.plus(a/b/c)                                         | {2}a/b/c{2}",
+            "{2}a/b/c.plus(a/b/c)                                         | {2}a/b/{2}c",
             "a/b/c/d.plus(a/e/f/g)                                        | a/{b/c/d,e/f/g}",
             "<a/{b,d}/c>.mult(d/e).plus(a/c/c/d/e)                         | a/{b,c,d}/c/d/e",
             "a/b.mult(c/d)                                                | a/b/c/d",
@@ -296,7 +296,7 @@ public class UriTest extends AbstractObjTest {
             "<a/b>.plus(<a/b>.neg())                     % <noobj>",
             "<a/b>.neg().plus(<a/b>)                     % <noobj>",
             "<a/b>.minus(<a/b>)                          % <noobj>",
-            "<noobj>.minus(<a/b>)                        % <a/b{-1}>",
+            "<noobj>.minus(<a/b>)                        % <a/{-1}b>",
             "<a/b>.plus(<c/d>).minus(<c/d>)              % <a/b>",
             "<a/b>.neg().neg()                           % <a/b>",
             "<noobj>.neg()                               % <noobj>",
@@ -307,26 +307,26 @@ public class UriTest extends AbstractObjTest {
             // 2026-11-08)
             "</a/b/c>.plus(</a/{-1}b/c>)                 % <noobj>",
             "</a/b/c>.plus(</a/{-1}b/c>).plus(</x>)      % </x>",
-            "</a/b/c>.neg()                              % </a/b/c{-1}>",
-            "</a/b/c>.neg().plus(</a/{-1}b/c>)           % </a/b/c{-2}>",
+            "</a/b/c>.neg()                              % </a/b/{-1}c>",
+            "</a/b/c>.neg().plus(</a/{-1}b/c>)           % </a/b/{-2}c>",
             // the obj's coefficient is not the address's point (Marko: {-1}<a/b/c> is different than <{-1}a/b/c>):
             // neg negates the point, while a coefficient on the lhs floats over the sum, so it cancels nothing
             "<a/b/c>.plus(<{-1}a/b/c>)                   % <noobj>",
-            "<a/b/c>.neg().plus(<{-1}a/b/c>)             % <a/b/c{-2}>",
-            "{-1}<a/b/c>.plus(<a/b/c>)                   % {-1}<a/b/c{2}>",
+            "<a/b/c>.neg().plus(<{-1}a/b/c>)             % <a/b/{-2}c>",
+            "{-1}<a/b/c>.plus(<a/b/c>)                   % {-1}<a/b/{2}c>",
             // a product carries the argument's point (fURI's product), so it distributes over a sum whose terms
             // collapsed into one point, and x(-y) is -(xy)
-            "<a>.mult(<b>.neg())                         % <a/b{-1}>",
-            "<a>.neg().mult(<b>)                         % <a/b{-1}>",
-            "<a>.mult(<b>.plus(<b>))                     % <a/b{2}>",
-            "<a>.mult(<b>).plus(<a>.mult(<b>))           % <a/b{2}>",
-            "<a/b{2}>.mult(<a/b{2}>)                     % <a/b/a/b{4}>",
-            "<a{2}>.mult(<b{3}>)                         % <a/b{6}>",
+            "<a>.mult(<b>.neg())                         % <a/{-1}b>",
+            "<a>.neg().mult(<b>)                         % <a/{-1}b>",
+            "<a>.mult(<b>.plus(<b>))                     % <a/{2}b>",
+            "<a>.mult(<b>).plus(<a>.mult(<b>))           % <a/{2}b>",
+            "<a/{2}b>.mult(<a/{2}b>)                     % <a/b/a/{4}b>",
+            "<{2}a>.mult(<{3}b>)                         % <a/{6}b>",
             // the algebra is on the path (Marko, 2026-11-26): this uri's scheme, authority and root stay, the
             // argument's scheme and root are not read, and a product keeps the spelling of both paths. The argument's
             // authority is a hop (Marko, 2026-11-28), // switching machines, its scheme left to the prefix table
             "<http://h>.mult(<a>)                        % <http://h/a>",
-            "<http://h/x>.mult(<a>.neg())                % <http://h/x/a{-1}>",
+            "<http://h/x>.mult(<a>.neg())                % <http://h/x/{-1}a>",
             "</>.mult(<a>)                               % </a>",
             "</>.mult(</>)                               % </>",
             "<a/>.mult(<b>)                              % <a/b>",
@@ -430,7 +430,7 @@ public class UriTest extends AbstractObjTest {
             // by the unity and the negation as the rewriter keeps it, and so is a product that folds onto noobj, as the
             // product is associative on what it writes: (noobj/x)(..)(b) is noobj/x/../b however it is grouped
             "<a/noobj>.mult(<a>.one())                   % <a/noobj>",
-            "<a/noobj>.neg()                             % <a/noobj{-1}>",
+            "<a/noobj>.neg()                             % <a/{-1}noobj>",
             "<a/noobj>.plus(<b>)                         % <{a/noobj,b}>",
             "<http://h/noobj>.plus(<b>)                  % <{b,http://h/noobj}>",
             "<noobj/x>.mult(<..>).mult(<b>).as(str::T)   % 'noobj/x/../b'",
@@ -455,7 +455,7 @@ public class UriTest extends AbstractObjTest {
             "<noobj>.pow(-1)                             % <noobj>",
             "<noobj>.pow(0)                              % <>",
             // the sum and the product of a stream know the zero, as plus and mult do
-            "{<a/b>,<a/b{-1}>}.sum()                     % <noobj>",
+            "{<a/b>,<a/{-1}b>}.sum()                     % <noobj>",
             "{<a/b>,<noobj>}.sum()                       % <a/b>",
             "{<a/b>,<noobj>}.prod()                      % <noobj>",
             // plus and minus are each other's converse
@@ -478,12 +478,12 @@ public class UriTest extends AbstractObjTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "<a/b/b/c>.mult({-1}<a/b/b/c>{-1})                                  % <a/b/b/c/c/b/b/a{-1}>",
+            "<a/b/b/c>.mult({-1}<a/b/b/c>{-1})                                  % <a/b/b/c/c/b/b/{-1}a>",
             "<a/b/b/c>.mult({-1}<a/b/b/c>{-1}).plus(<a/b/b/c/c/b/b/a>)          % <noobj>",
-            "<a/b>.mult({3}<c/d>)                                               % <a/b/c/d{3}>",
+            "<a/b>.mult({3}<c/d>)                                               % <a/b/c/{3}d>",
             "{-1}<a/b>.mult(<c/d>)                                              % {-1}<a/b/c/d>",
-            "{2}<a/b>.mult({3}<c/d>)                                            % {2}<a/b/c/d{3}>",
-            "{-1}<a/b>.mult({-1}<c/d>)                                          % {-1}<a/b/c/d{-1}>",
+            "{2}<a/b>.mult({3}<c/d>)                                            % {2}<a/b/c/{3}d>",
+            "{-1}<a/b>.mult({-1}<c/d>)                                          % {-1}<a/b/c/{-1}d>",
             "<a/b>.mult(<c/d{-1}>)                                              % <a/b/c/d{-1}>",
             "<a/b>.mult(<c/d>.neg()).plus(<a/b/c/d>)                            % <noobj>",
             "<a/b/b/c> << <a/b/b/c>                                             % <>",
@@ -496,9 +496,9 @@ public class UriTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(value = {
             "/a/{b,c}/d . << % </a/{b,c}>",
-            "/a/{b,c}/d . << . << % </a{2}>",
-            "</a/{b,c}/d>.lshift(2) % </a{2}>",
-            "</a/{{2}b,{3}c}/d>.lshift(2) % </a{5}>",
+            "/a/{b,c}/d . << . << % </{2}a>",
+            "</a/{b,c}/d>.lshift(2) % </{2}a>",
+            "</a/{{2}b,{3}c}/d>.lshift(2) % </{5}a>",
             "</a/{b,{-1}c}/d>.lshift(2) % <noobj>",
             "</{a/b,c/d}/x>.lshift(2) % </{a,c}>",
             "</a/{b,c}>.lshift(0) % </a/{b,c}>",
@@ -527,13 +527,13 @@ public class UriTest extends AbstractObjTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "<x/{a,b,c}/y> << <{b,c}/y>                                         % <x{2}>",
-            "<x/{a,b,c}/y> << <{a,b,c}/y>                                       % <x{3}>",
+            "<x/{a,b,c}/y> << <{b,c}/y>                                         % <{2}x>",
+            "<x/{a,b,c}/y> << <{a,b,c}/y>                                       % <{3}x>",
             "<{io/radius,europa/period}> << <radius>                            % <io>",
             "<{a/b/c,d/b/c}> << <b/c>                                           % <{a,d}>",
             "<{a,d}/b/c> << <b/c>                                               % <{a,d}>",
             "<a/{x,b}/c> << <b/c>                                               % <a>",
-            "<a/{b,c}> << <{b,c}>                                               % <a{2}>",
+            "<a/{b,c}> << <{b,c}>                                               % <{2}a>",
             "<io/radius> << <dius>                                              % noobj",
             "</bodies/jupiter/moons/{{2}io,{3}europa}/radius> << <radius>       % </bodies/jupiter/moons/{{2}io,{3}europa}>",
             "<{{2}jupiter/moons/io,{3}jupiter/moons/europa,{5}mars/moons/phobos}>.conv().lshift(<jupiter/moons>.conv()).conv() % <{{2}io,{3}europa}>",
@@ -639,7 +639,7 @@ public class UriTest extends AbstractObjTest {
             "<a/b>.minus(<c>).count()                    % 1",
             "<a/b>.minus(<c>).plus(<d>)                  % <{a/b,{-1}c,d}>",
             "<a/b>.plus(<c>.neg())                       % <{a/b,{-1}c}>",
-            "{<a/b>,<c{-1}>}.sum()                       % <{a/b,{-1}c}>",
+            "{<a/b>,<{-1}c>}.sum()                       % <{a/b,{-1}c}>",
             "<{a/b,{-1}c}>                               % <{a/b,{-1}c}>",
             "<x/{a,{-1}b}/y>.count()                     % 1",
             "<{a,a{-1}}>                                 % noobj",
@@ -843,10 +843,10 @@ public class UriTest extends AbstractObjTest {
             "{2}<a/b>{2}                 % {2}a/b/a/b",
             "<{2}a/b>{2}                 % <{2}a/b/{2}a/b>",
             "{2}<a/b>{-2}                % {2}b/a/b/a",
-            "<{2}a/b>{-2}                % <b/a/b/a{4}>",
-            "<a/b{2}>{2}                 % <a/b/a/b{4}>",
-            "<a/b{2}>{-1}                % <b/a{2}>",
-            "<a/b{2}>{-2}                % <b/a/b/a{4}>",
+            "<{2}a/b>{-2}                % <b/a/b/{4}a>",
+            "<a/{2}b>{2}                 % <a/b/a/{4}b>",
+            "<a/{2}b>{-1}                % <b/{2}a>",
+            "<a/{2}b>{-2}                % <b/a/b/{4}a>",
             // inside the brackets a trailing {n} is still the path's own point
             "<a/b{2}>                    % <a/b{2}>",
             // a span a uri takes from its lhs is its power too, the lhs's point on the run
@@ -878,7 +878,7 @@ public class UriTest extends AbstractObjTest {
             "<{left,right}>{1,2}.-<                                   % {left,left/left,left/right,right,right/left,right/right}",
             "<a>{2,2}                                                 % a/a",
             // each power carries its own power of the point, and the obj's point before the brackets is on the sum
-            "<a/b{2}>{1,2}                                            % <a/b{{2},{4}/a/b}>",
+            "<a/{2}b>{1,2}                                            % <a/b{{2},{4}/a/b}>",
             "<a/b{2}>{1,2}.eq(<a/b{2}>.plus(<a/b{2}>{2}))             % true",
             "{2}<a>{1,2}                                              % {2}<a{,/a}>",
             // the zeroth power is the unit, the sum's empty member: the box, and two boxes convolve to the trapezoid
@@ -904,8 +904,8 @@ public class UriTest extends AbstractObjTest {
             "<noobj>{*}                                               % <>",
             "<{a,{-1}a}>{+}                                           % <noobj>",
             "<{a,{-1}a}>{0,2}                                         % <>",
-            "<a{0}>{2,3}                                              % <noobj>",
-            "<a{0}>{0,1}                                              % <>",
+            "<{0}a>{2,3}                                              % <noobj>",
+            "<{0}a>{0,1}                                              % <>",
             // a span written right after the brackets is the uri's, and one after a dot is the instruction's run
             "<a>{0,1}plus(<b>).eq(<{,a}>.plus(<b>))                   % true",
             "<a>.{0,1}plus(<b>).count()                               % 2",
@@ -1254,7 +1254,7 @@ public class UriTest extends AbstractObjTest {
             "a/b/c ==[_,?(x),_]                                     % <noobj>",                             // 12
             "a/b/c ==[_,count(),_]                                  % <a/1/c>",                             // 13
             "/flybys/1 ==[_,plus(1)]                                % /flybys/2",                           // 13b
-            "/flybys/1 ==[_,plus(<1>)]                              % </flybys/1{2}>",                      // 13c
+            "/flybys/1 ==[_,plus(<1>)]                              % </flybys/{2}1>",                      // 13c
             "/flybys/1 ==[_,plus(<2>)]                              % </flybys/1>.plus(</flybys/2>)",       // 13d
             // the location rides along
             "/a/b/c ==[_,<>,_]                                      % /a/c",                                // 14
@@ -1270,15 +1270,15 @@ public class UriTest extends AbstractObjTest {
             "/bodies/jupiter/moons/io ==[{*}_,mult(radius)]         % /bodies/jupiter/moons/io/radius",     // 23
             "<> ==[_,x]                                             % <>",                                  // 24
             // a branched position is one uri that keeps its mass
-            "<a/{b,d}/c> ==[_,x,_]                                  % <a/x/c{2}>",                          // 25
-            "<a/{b,d}/c> ==[_,<>,_]                                 % <a/c{2}>",                            // 26
-            "<a/{b,d}/..> ==[_]                                     % <a{2}>",                              // 26, its dots
+            "<a/{b,d}/c> ==[_,x,_]                                  % <a/x/{2}c>",                          // 25
+            "<a/{b,d}/c> ==[_,<>,_]                                 % <a/{2}c>",                            // 26
+            "<a/{b,d}/..> ==[_]                                     % <{2}a>",                              // 26, its dots
             "<a/{b,d}/c> ==[_,?(b),_]                               % a/b/c",                               // 27
             "<{a/b,c/d/e}> ==[_,x]                                  % <a/x>.plus(<c/x>)",                   // 28
             "</a/b>.plus(</c/d/e>).select([_,x])                    % </a/b>.select([_,x]).plus(</c/d/e>.select([_,x]))", // 29
             // coefficients
-            "<a/b/c{3}> ==[x,_,_]                                   % <x/b/c{3}>",                          // 30
-            "a/b/c ==[_,<x{2}>,_]                                   % <a/x/c{2}>",                          // 31
+            "<a/b/{3}c> ==[x,_,_]                                   % <x/b/{3}c>",                          // 30
+            "a/b/c ==[_,<{2}x>,_]                                   % <a/x/{2}c>",                          // 31
             "<a/b>{2} ==[_,_,x,_]                                   % a/b/x/b",                             // 32
             "<a/b/c?k=v> ==[_,_,x]                                  % <a/b/x?k=v>",                         // 33
             "<stations/+/temp:A> ==[_,_,heat]                       % <stations/+/heat>",                   // 34
@@ -1341,7 +1341,7 @@ public class UriTest extends AbstractObjTest {
             "</bodies/+/moons/+> ==[_,?(jupiter),_,_]  % </bodies/+/moons/+>",
             "/a/b/c ==[<>,<>,<>]                       % <>",
             "/flybys/1 ==[_,plus(1)]                   % </flybys/1{2}>",
-            "<a/b/c{-1}> ==[_,?(b),_]                  % a/b/c",
+            "<a/b/{-1}c> ==[_,?(b),_]                  % a/b/c",
             "/bodies/jupiter/moons/io ==[{2}_,<>,_]    % /bodies/moons",
     }, delimiter = '%')
     public void testASelectAnswersNoReadingMarkoRuledOut(final String code, final String not) {
@@ -1395,7 +1395,7 @@ public class UriTest extends AbstractObjTest {
             // the hole absorbs on either side, a sum of holes too, and a mass on either side rides, as mult's does
             "<a>.zero().shuffle(<a>)           % <a>.zero()",
             "<{noobj,noobj}>.shuffle(<a>)      % <a>.zero()",
-            "<a>.shuffle({3}<b>)               % <a/b{3}>.plus(<b/a{3}>)",
+            "<a>.shuffle({3}<b>)               % <a/{3}b>.plus(<b/{3}a>)",
             "{2}<a>.shuffle(<b>)               % {2}<a/b>.plus(<b/a>)",
             "<a>.plus(<b>).shuffle(<c>)        % <a/c>.plus(<c/a>).plus(<b/c>).plus(<c/b>)",
             "<a>.shuffle(<b>.neg())            % <a/b>.plus(<b/a>).neg()",
@@ -1432,7 +1432,7 @@ public class UriTest extends AbstractObjTest {
             "<//h/a>.deriv([<//h>,a]) % </>",
             "<a/b/c>.deriv([a,b]) % c",
             "<noobj>.deriv([a,b]) % <noobj>",
-            "<a/{b,c}/d>.deriv([a,<{b,c}>]) % <d{2}>",
+            "<a/{b,c}/d>.deriv([a,<{b,c}>]) % <{2}d>",
             "<a/b>.deriv([a,42]) % <ERROR>",
             "<//{0//a,1//b}> ∂ <//0> % //a",
             "<//h/a/b>.deriv(a) % <//h/b>",
@@ -1444,7 +1444,7 @@ public class UriTest extends AbstractObjTest {
             "<ws://h:1234/a>.deriv(<ws://h:1235>) % <noobj>",
             "<ws://h:1234/a>.deriv(<ws:>) % <noobj>",
             "<//h>.plus(<//h//a>).deriv(<//h>) % <>.plus(<//a>)",
-            "<{a,b}/x>.deriv(<{a,b}>) % <x{2}>",
+            "<{a,b}/x>.deriv(<{a,b}>) % <{2}x>",
             "<a/b>.deriv(a).deriv(b) % <>",
             "a.mult(<b/c>).deriv(a) % <b/c>",
             "<{a,b}/x>.deriv(a).eq(<{a,b}/x>.conv().lshift(a.conv()).conv()) % true",
@@ -1482,8 +1482,8 @@ public class UriTest extends AbstractObjTest {
             "<//h/x/y>.deriv(<//h/z>) % <noobj>",
             "<//h/x/y>.deriv([<//h/x>,y]) % </>",
             "a.plus(<>).mult(<a/b>).deriv(a) % <a/b>.plus(b)",
-            "a.shuffle(a).deriv(a) % <a{2}>",
-            "<{a,b}/x>.deriv(<{a,b}>).minus(<x{2}>) % <noobj>",
+            "a.shuffle(a).deriv(a) % <{2}a>",
+            "<{a,b}/x>.deriv(<{a,b}>).minus(<{2}x>) % <noobj>",
             "<a/b/c>.deriv(<b/c>) % <noobj>",
             "<//north//{leaf,peer}>.deriv(<//north>).deriv(<//leaf>) % <>",
             "<//north/a/b?q=here>.deriv(a) % <//north/b?q=here>",
@@ -1598,23 +1598,23 @@ public class UriTest extends AbstractObjTest {
             "<bodies/+/moons/io/radius>.join(<bodies/jupiter/moons/+/radius>)  % <bodies/+/moons/io/radius>.plus(<bodies/jupiter/moons/+/radius>).plus(<bodies/jupiter/moons/io/radius>.neg())",
             "<bodies/+/moons/io/radius>.plus(<bodies/jupiter/moons/+/radius>).eq(<bodies/+/moons/io/radius>.meet(<bodies/jupiter/moons/+/radius>).plus(<bodies/+/moons/io/radius>.join(<bodies/jupiter/moons/+/radius>)))  % true",
             "<bodies/jupiter/moons/{io,{-1}europa}/radius>.join(<noobj>)  % <bodies/jupiter/moons/io/radius>",
-            "<bodies/jupiter/moons/{io,{-1}europa}/radius>.meet(<noobj>)  % <bodies/jupiter/moons/europa/radius{-1}>",
+            "<bodies/jupiter/moons/{io,{-1}europa}/radius>.meet(<noobj>)  % <bodies/jupiter/moons/europa/{-1}radius>",
             "<bodies/jupiter/moons/{io,{-1}europa}/radius>.join(<noobj>).plus(<bodies/jupiter/moons/{io,{-1}europa}/radius>.meet(<noobj>)).eq(<bodies/jupiter/moons/{io,{-1}europa}/radius>)  % true",
             "<bodies/jupiter/moons/io/radius>.meet(<bodies/jupiter/moons/europa/radius>)  % <noobj>",
             "<a/+>.plus(<a/b>).meet(<a/b>)               % <a/b>",
             // with no wildcard, rec's rule: each walk at the lesser (the greater) of its two points
             "<a/{{3}b,c}>.meet(<a/{b,{2}d}>)             % <a/b>",
-            "<a/{{3}b,c}>.join(<a/{b,{2}d}>)             % <a/b{3}>.plus(<a/c>).plus(<a/d{2}>)",
-            "<a{-1}>.meet(<a{2}>)                        % <a{-1}>",
-            "<a{-1}>.join(<a{2}>)                        % <a{2}>",
-            "<a>.join({2}<a>)                            % <a{2}>",
-            "<a{3}>.meet({2}<a>)                         % <a{2}>",
-            "<a>.meet({-1}<a>)                           % <a{-1}>",
-            "{2}<a>.join({2}<a>)                         % {2}<a{2}>",
+            "<a/{{3}b,c}>.join(<a/{b,{2}d}>)             % <a/{3}b>.plus(<a/c>).plus(<a/{2}d>)",
+            "<{-1}a>.meet(<{2}a>)                        % <{-1}a>",
+            "<{-1}a>.join(<{2}a>)                        % <{2}a>",
+            "<a>.join({2}<a>)                            % <{2}a>",
+            "<{3}a>.meet({2}<a>)                         % <{2}a>",
+            "<a>.meet({-1}<a>)                           % <{-1}a>",
+            "{2}<a>.join({2}<a>)                         % {2}<{2}a>",
             // + meets a segment at that segment, # a tail, the empty one too
             "<a/+>.meet(<+/b>)                           % <a/b>",
             "<+/b>.meet(<a/+>)                           % <a/b>",
-            "<a/+>.join(<+/b>)                           % <a/+>.plus(<+/b>).plus(<a/b{-1}>)",
+            "<a/+>.join(<+/b>)                           % <a/+>.plus(<+/b>).plus(<a/{-1}b>)",
             "<a/+>.meet(<a/+/c>)                         % <noobj>",
             "<a/#>.meet(<a/b/c>)                         % <a/b/c>",
             "<a/#>.meet(<a>)                             % <a>",
@@ -1641,7 +1641,7 @@ public class UriTest extends AbstractObjTest {
             // the hole is the zero point
             "<noobj>.meet(<a>)                           % <noobj>",
             "<noobj>.join(<a>)                           % <a>",
-            "<noobj>.join(<a{-1}>)                       % <noobj>",
+            "<noobj>.join(<{-1}a>)                       % <noobj>",
             "<noobj>.meet(<noobj>)                       % <noobj>",
             "<a/+>.plus(<a/b>.neg()).join(<noobj>)       % <a/+>.plus(<a/b>.neg())",
             "<a/b>.plus(<a/+>.neg()).join(<noobj>)       % <noobj>",
@@ -1652,19 +1652,19 @@ public class UriTest extends AbstractObjTest {
             "<a/+>.meet(<a/+>.join(<+/b>))               % <a/+>",
             "<a/+>.join(<a/+>.meet(<+/b>))               % <a/+>",
             "<a/+>.meet(<+/b>.join(<a/c>))               % <a/+>.meet(<+/b>).join(<a/+>.meet(<a/c>))",
-            "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/b>))   % <a/b{2}>",
+            "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/b>))   % <a/{2}b>",
             // associative over three operands, overlapping, a tail and a negative point
             "<a/+>.join(<+/b>).join(<a/#>.plus(<a/b>.neg()))   % <a/#>.plus(<+/b>).plus(<a/b>.neg())",
             "<a/+>.join(<+/b>.join(<a/#>.plus(<a/b>.neg())))   % <a/#>.plus(<+/b>).plus(<a/b>.neg())",
-            "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/#>)).meet(<a/b{3}>.plus(<a/c>))   % <a/b{2}>.plus(<a/c>)",
-            "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/#>).meet(<a/b{3}>.plus(<a/c>)))   % <a/b{2}>.plus(<a/c>)",
+            "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/#>)).meet(<a/{3}b>.plus(<a/c>))   % <a/{2}b>.plus(<a/c>)",
+            "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/#>).meet(<a/{3}b>.plus(<a/c>)))   % <a/{2}b>.plus(<a/c>)",
             "<a/+/+>.plus(<+/b/+>).join(<+/+/c>)   % <a/+/+>.plus(<+/b/+>).plus(<+/+/c>).plus(<a/+/c>.neg()).plus(<+/b/c>.neg()).plus(<a/b/c>)",
             // the branch marker is part of a walk's place, past no data too
             "</#>.meet(</>)                              % </>",
             "</#/>.meet(</#>).meet(</>)                  % <noobj>",
             "</#/>.meet(</#>.meet(</>))                  % <noobj>",
             // a ranged point, a dot and a segment after a # are refused
-            "<a{2,5}>.meet(<a>)                          % <ERROR>",
+            "<{2,5}a>.meet(<a>)                          % <ERROR>",
             "<../a>.meet(<../a>)                         % <ERROR>",
             "<../a>.meet(<../b>)                         % <ERROR>",
             "<a/#/b>.meet(<a/c/b>)                       % <ERROR>",
@@ -1704,7 +1704,7 @@ public class UriTest extends AbstractObjTest {
             "<{a}> + <{b}>                  % <{a,b}>",
             "<> + <>                        % <{2}>",
             "<> + <> + <>                   % <{3}>",
-            "/a + /a + /a                   % </a{3}>",
+            "/a + /a + /a                   % </{3}a>",
             "/a + /a + a/                   % <{{2}/a,a/}>",
             "{2}a/b/c + <> + <>             % {2}<{{2},a/b/c}>",
             "<{a,b}/c> + <e/c/f>            % <{a/c,b/c,e/c/f}>",
@@ -1714,10 +1714,10 @@ public class UriTest extends AbstractObjTest {
             "<{a,b}> * c                    % <{a,b}/c>",
             "<{a,b}/c> * <>                 % <{a,b}/c>",
             "<> * <{a,b}/c>                 % <{a,b}/c>",
-            "<a/b/{{2}c,d}> * {4}e          % <a/b/{{2}c,d}/e{4}>",
+            "<a/b/{{2}c,d}> * {4}e          % <a/b/{{2}c,d}/{4}e>",
             "<a/b/{c,d}> * {10}<>           % <a/b/{c,d}{10}>",
             // a split hands every term back with its point, so a sum splits into what was added
-            "</a/{{2}b,c}>.-<               % {/a/b{2},/a/c}",
+            "</a/{{2}b,c}>.-<               % {/a/{2}b,/a/c}",
             "/a/b{2}.plus(/a/c).-<          % {/a/b{2},/a/c}",
             "/a/b{2}.plus(/a/c{2}).-<       % {/a/b{2},/a/c{2}}",
             // a host branch is a sum of names, a numeric one too, and hosts with a common path can be factored
@@ -1760,13 +1760,13 @@ public class UriTest extends AbstractObjTest {
             // a word of stops, branches on whole stops (issue 7); a sum that is no product stays as it was
             "<a/c> + <a/d> + <b/c> + <b/d>               % <{a,b}/{c,d}>",
             "</mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander> % </{jupiter,mars}/{lander,orbiter}>",
-            "<a/c{2}> + <a/d{6}> + <b/c{3}> + <b/d{9}>   % <{{2}a,{3}b}/{c,{3}d}>",
-            "<a/c{2}> + <a/d{6}> + <b/c{3}> + <b/d{8}>   % <{{2}a/c,{6}a/d,{3}b/c,{8}b/d}>",
+            "<a/{2}c> + <a/{6}d> + <b/{3}c> + <b/{9}d>   % <{{2}a,{3}b}/{c,{3}d}>",
+            "<a/{2}c> + <a/{6}d> + <b/{3}c> + <b/{8}d>   % <{{2}a/c,{6}a/d,{3}b/c,{8}b/d}>",
             "<{a,b}/{c,d}>.-<.sum()                      % <{a,b}/{c,d}>",
             "<a/{b,c}/{d,e}>.-<.sum()                    % <a/{b,c}/{d,e}>",
             "<//{a,b}//{c,d}/x>.-<.sum()                 % <//{a,b}//{c,d}/x>",
             "<//east//{1,2}/x>.-<.sum()                  % <//east//{1,2}/x>",
-            "<//a::c::/x{2}> + <//a::d::/x{4}> + <//b::c::/x{3}> + <//b::d::/x{6}> % <//{{2}a,{3}b}::{c,{2}d}::/x>",
+            "<//a::c::/{2}x> + <//a::d::/{4}x> + <//b::c::/{3}x> + <//b::d::/{6}x> % <//{{2}a,{3}b}::{c,{2}d}::/x>",
             "<//mars//{phobos,deimos}/radius>.plus(<//earth//moon/radius>) % <{//earth//moon/radius,//mars//deimos/radius,//mars//phobos/radius}>",
             // a host branch whose members are routes is a sum of routes (issue 9 of the probe, 2026-12-10)
             "<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count() % 7",

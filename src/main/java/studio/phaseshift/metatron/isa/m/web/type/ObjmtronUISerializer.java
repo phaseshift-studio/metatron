@@ -912,13 +912,14 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         // THE VALUE'S OWN POINT IS PART OF THE VALUE: a uri sum counts in its value (</a/{{6}a/b,b/c}>, and a split
         // hands back /a/a/b{6}), while the obj's coefficient is drawn by handleTID. Drawing one() dropped the count.
         final fURI value = big ? uri.uriValue().big() : uri.uriValue();
+        final String text = big ? value.toString() : value.valueString();
         final StringBuilder sb = new StringBuilder();
         this.handleTID(sb, uri, true);
         sb.append(quoted ? "<" : "");
         if (this.linking())
-            sb.append("{{").append(color).append("}}{{link}}").append(value).append("{{/link}}{{/").append(color).append("}}");
+            sb.append("{{").append(color).append("}}{{link}}").append(text).append("{{/link}}{{/").append(color).append("}}");
         else
-            sb.append("{{").append(color).append("}}").append(value).append("{{/").append(color).append("}}");
+            sb.append("{{").append(color).append("}}").append(text).append("{{/").append(color).append("}}");
 
         sb.append(quoted ? ">" : "");
         // THE VID IS PART OF THE VALUE'S SPELLING, so the renderer appends it exactly as every other type's does —

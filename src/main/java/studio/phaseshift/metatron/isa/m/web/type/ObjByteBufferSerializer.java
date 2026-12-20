@@ -129,7 +129,7 @@ public class ObjByteBufferSerializer extends AbstractObjSerializer<ByteBuffer> {
 
     @Override
     public ByteBuffer writeUri(final Uri uri) {
-        return ByteBuffer.wrap(handleIds(uri, "<" + uri.uriValue() + ">").getBytes());
+        return ByteBuffer.wrap(handleIds(uri, "<" + uri.uriValue().valueString() + ">").getBytes());
     }
 
     @Override
@@ -174,7 +174,7 @@ public class ObjByteBufferSerializer extends AbstractObjSerializer<ByteBuffer> {
                     final Obj key = o.asRel().first();
                     final String value = new String(this.write(o.asRel().second()).array());
                     if (key.isUri())
-                        return "<" + key.uriValue() + ">=>" + value;
+                        return "<" + key.uriValue().valueString() + ">=>" + value;
                     final String written = ObjmtronSerializer.single().write(key);
                     return (key.isRel() ? "(" + written + ")" : written) + "=>" + value;
                 })

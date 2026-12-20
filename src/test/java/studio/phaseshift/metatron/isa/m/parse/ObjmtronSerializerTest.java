@@ -466,19 +466,19 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', quoteCharacter = '`', value = {
-            // a sum's mass is the path's own point: <a/b/c> + <a/b/c> was written a/b/c{2}
-            "a/b/c + a/b/c             % <a/b/c{2}>",
-            "/a + /a + /a              % </a{3}>",
-            "<a/b/c{2}>                % <a/b/c{2}>",
-            "<a/b{-1}>                 % <a/b{-1}>",
-            "<a/b{2,3}>                % <a/b{2,3}>",
+            // a sum's mass is the path's own point: <a/b/c> + <a/b/c> was written a/b/{2}c
+            "a/b/c + a/b/c             % <a/b/{2}c>",
+            "/a + /a + /a              % </{3}a>",
+            "<a/b/{2}c>                % <a/b/{2}c>",
+            "<a/{-1}b>                 % <a/{-1}b>",
+            "<a/{2,3}b>                % <a/{2,3}b>",
             // past the data a // is data, so the brace after it is the path's point, kept across the wire
             "</a//{2}>                 % </a//{2}>",
             // the obj's coefficient before the brackets, the path's point inside them
-            "{3}<a/b{2}>               % {3}<a/b{2}>",
+            "{3}<a/{2}b>               % {3}<a/{2}b>",
             // the brackets travel with the uri into a lst slot and a rec value
-            "[<a/b{2}>,a/b]            % [<a/b{2}>,a/b]",
-            "[k=><a/b{2}>]             % [k=><a/b{2}>]",
+            "[<a/{2}b>,a/b]            % [<a/{2}b>,a/b]",
+            "[k=><a/{2}b>]             % [k=><a/{2}b>]",
             // what needs no brackets stays bare: a plain path, and one counted by the obj's own point
             "a/b/c                     % a/b/c",
             "{2}a/b                    % {2}a/b",
@@ -490,7 +490,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             // a span range is the sum of its powers, whose spellings the writer brackets: a factored sum, a point on
             // each power, the obj's point before the brackets, and the unit as an empty member
             "<a>{1,2}                  % <a{,/a}>",
-            "<a/b{2}>{1,2}             % <a/b{{2},{4}/a/b}>",
+            "<a/{2}b>{1,2}             % <a/b{{2},{4}/a/b}>",
             "{2}<a>{1,2}               % {2}<a{,/a}>",
             "<rev>{0,2}                % <{,rev,rev/rev}>",
             "<http://m.com/a>{0,1}     % <{,http://m.com/a}>",
