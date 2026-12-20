@@ -1497,15 +1497,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> a component&#39;s statistics, at ~::&lt;component&gt;/analyzer: its analysis (what it has measured, derived as it is read), the step it publishes that analysis at to ~::+/analyzer/analysis?subq subscribers, and a processor&#39;s, the uri it profiles every evaluation into. The producer records in java, where the thing it counts happens, and never through a write. Off is noobj: written at the analyzer, it removes it (a rec written later installs a new one); written at analysis/&lt;probe&gt;, it mutes that probe and its subtree, and any other value written there lifts the mute.</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}peer" class="text-light">{?}peer</a> <span class="text-light">=&gt;</span> <a href="#'the analyses of the places a profile is collated with, each under the name its writer gave it: format adds a column for each and one for the total'" class="text-info">&#39;the analyses of the places a profile is collated with, each under the name its writer gave it: format adds a column for each and one for the total&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}format" class="text-light">{?}format</a> <span class="text-light">=&gt;</span> <a href="#"a table of this analyzer's current meter readings"" class="text-info">&quot;a table of this analyzer&#39;s current meter readings&quot;</a>
+  <a href="#{?}cap" class="text-light">{?}cap</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: the cap its space declared, analq::[event=>meter::T, max=>int::T], the widest request an address may make"" class="text-info">&quot;an analq&#39;s analyzer only: the cap its space declared, analq::[event=&gt;meter::T, max=&gt;int::T], the widest request an address may make&quot;</a>
+  <a href="#{?}state" class="text-light">{?}state</a> <span class="text-light">=&gt;</span> <a href="#'active records measurements (default); inactive pauses and preserves the readings'" class="text-info">&#39;active records measurements (default); inactive pauses and preserves the readings&#39;</a>
+  <a href="#{?}peer" class="text-light">{?}peer</a> <span class="text-light">=&gt;</span> <a href="#'the analyses of the places a profile is collated with, each under the name its writer gave it: format adds a column for each and one for the total'" class="text-info">&#39;the analyses of the places a profile is collated with, each under the name its writer gave it: format adds a column for each and one for the total&#39;</a>
   <a href="#{?}profile" class="text-light">{?}profile</a> <span class="text-light">=&gt;</span> <a href="#'the uri a processor profiles every evaluation it mints into: the one analyzer kept there, written there when the uri holds nothing (absent, nothing is profiled); written again, the uri is looked up again'" class="text-info">&#39;the uri a processor profiles every evaluation it mints into: the one analyzer kept there, written there when the uri holds nothing (absent, nothing is profiled); written again, the uri is looked up again&#39;</a>
   <a href="#{?}analysis" class="text-light">{?}analysis</a> <span class="text-light">=&gt;</span> <a href="#'the analysis::T the component has measured, built from its meters each time it is read'" class="text-info">&#39;the analysis::T the component has measured, built from its meters each time it is read&#39;</a>
   <a href="#{?}request" class="text-light">{?}request</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: the addresses that asked to be measured, each => the analysis::[event=>meter::T] it asked for; their readings are under analysis__addr__<labels>__<path>"" class="text-info">&lt;path&gt;&quot;</a>
   <a href="#{?}step" class="text-light">{?}step</a> <span class="text-light">=&gt;</span> <a href="#'the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step'" class="text-info">&#39;the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step&#39;</a>
   <a href="#{?}mute" class="text-light">{?}mute</a> <span class="text-light">=&gt;</span> <a href="#"the probes muted (written noobj at analysis__<probe>), a lst of uris read as they stand; an analyzer built from another's rec, as a pushed machine's is, starts with its mutes"" class="text-info">&lt;probe&gt;), a lst of uris read as they stand; an analyzer built from another&#39;s rec, as a pushed machine&#39;s is, starts with its mutes&quot;</a>
-  <a href="#{?}format" class="text-light">{?}format</a> <span class="text-light">=&gt;</span> <a href="#"a table of this analyzer's current meter readings"" class="text-info">&quot;a table of this analyzer&#39;s current meter readings&quot;</a>
-  <a href="#{?}cap" class="text-light">{?}cap</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: the cap its space declared, analq::[event=>meter::T, max=>int::T], the widest request an address may make"" class="text-info">&quot;an analq&#39;s analyzer only: the cap its space declared, analq::[event=&gt;meter::T, max=&gt;int::T], the widest request an address may make&quot;</a>
-  <a href="#{?}state" class="text-light">{?}state</a> <span class="text-light">=&gt;</span> <a href="#'active records measurements (default); inactive pauses and preserves the readings'" class="text-info">&#39;active records measurements (default); inactive pauses and preserves the readings&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -2835,10 +2835,10 @@ the local read.
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#inst" class="text-light">inst</a> <span class="text-light">=&gt;</span> <a href="#"the identity mini-instset: { eval, from, to } — the instructions a wire client serves; eval runs the shipped program at the RECEIVER's root and leaves the caller where it stood, from__to answer as the local read__write"" class="text-info">write&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'true: the far side is this machine, live as long as the client exists'" class="text-info">&#39;true: the far side is this machine, live as long as the client exists&#39;</a>
+  <a href="#inst" class="text-light">inst</a> <span class="text-light">=&gt;</span> <a href="#"the identity mini-instset: { eval, from, to } — the instructions a wire client serves; eval runs the shipped program at the RECEIVER's root and leaves the caller where it stood, from__to answer as the local read__write"" class="text-info">write&quot;</a>
   <a href="#close" class="text-light">close</a> <span class="text-light">=&gt;</span> <a href="#'nothing to hang up'" class="text-info">&#39;nothing to hang up&#39;</a>
   <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'the dialed uri (identity: the local machine answers)'" class="text-info">&#39;the dialed uri (identity: the local machine answers)&#39;</a>
-  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'true: the far side is this machine, live as long as the client exists'" class="text-info">&#39;true: the far side is this machine, live as long as the client exists&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -3171,10 +3171,10 @@ machine sharing the socket, and the peer it makes joins that machine&#39;s netwo
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the socket's service uri as spelled, scheme:____host:port — the map key is its path encoding (`ws__localhost__8555`): one socket per authority on a physical machine"" class="text-info">8555`): one socket per authority on a physical machine&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'whether the socket is still served — live until it is released'" class="text-info">&#39;whether the socket is still served — live until it is released&#39;</a>
+  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the socket's service uri as spelled, scheme:____host:port — the map key is its path encoding (`ws__localhost__8555`): one socket per authority on a physical machine"" class="text-info">8555`): one socket per authority on a physical machine&quot;</a>
   <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#"each serving level's own routing table on the socket, <level> => <path> => target; a connection is answered as the machine whose row holds the matched route"" class="text-info">&quot;each serving level&#39;s own routing table on the socket, &lt;level&gt; =&gt; &lt;path&gt; =&gt; target; a connection is answered as the machine whose row holds the matched route&quot;</a>
   <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#"the one flat routing table on the socket, <path> => target; the union of every sharing machine's routes, answered by the most specific key across every machine sharing the socket"" class="text-info">&quot;the one flat routing table on the socket, &lt;path&gt; =&gt; target; the union of every sharing machine&#39;s routes, answered by the most specific key across every machine sharing the socket&quot;</a>
-  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'whether the socket is still served — live until it is released'" class="text-info">&#39;whether the socket is still served — live until it is released&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -4234,10 +4234,10 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> a rewrite rule as a first-class plan — the morphism of the rewrite category (path → path)</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#"the plan's name — the rewrite rule it embodies"" class="text-info">&quot;the plan&#39;s name — the rewrite rule it embodies&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}cut" class="text-light">{?}cut</a> <span class="text-light">=&gt;</span> <a href="#'the cut selector: the morphism classes (form + laws + theory) the plan anchors on'" class="text-info">&#39;the cut selector: the morphism classes (form + laws + theory) the plan anchors on&#39;</a>
+  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#"the plan's name — the rewrite rule it embodies"" class="text-info">&quot;the plan&#39;s name — the rewrite rule it embodies&quot;</a>
   <a href="#{?}result" class="text-light">{?}result</a> <span class="text-light">=&gt;</span> <a href="#'only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T'" class="text-info">&#39;only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T&#39;</a>
   <a href="#{?}where" class="text-light">{?}where</a> <span class="text-light">=&gt;</span> <a href="#"the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client's inst names them)"" class="text-info">&quot;the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client&#39;s inst names them)&quot;</a>
-  <a href="#{?}cut" class="text-light">{?}cut</a> <span class="text-light">=&gt;</span> <a href="#'the cut selector: the morphism classes (form + laws + theory) the plan anchors on'" class="text-info">&#39;the cut selector: the morphism classes (form + laws + theory) the plan anchors on&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__process">
@@ -5243,10 +5243,10 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> the swarm processor&#39;s computer: monads move along the instruction chain independently, a barrier gathers them, and the halted monads are the result</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}cache__run" class="text-light">run</a> <span class="text-light">=&gt;</span> <a href="#'the monads still computing (inst x obj)'" class="text-info">&#39;the monads still computing (inst x obj)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}cache" class="text-light">{?}cache</a> <span class="text-light">=&gt;</span> <a href="#'the three monad streams that are the state of the computation'" class="text-info">&#39;the three monad streams that are the state of the computation&#39;</a>
+  <a href="#{?}cache__run" class="text-light">run</a> <span class="text-light">=&gt;</span> <a href="#'the monads still computing (inst x obj)'" class="text-info">&#39;the monads still computing (inst x obj)&#39;</a>
   <a href="#{?}cache__barrier" class="text-light">barrier</a> <span class="text-light">=&gt;</span> <a href="#'the ordered barriers of the code, a lst[monad]'" class="text-info">&#39;the ordered barriers of the code, a lst[monad]&#39;</a>
   <a href="#{?}cache__halted" class="text-light">halted</a> <span class="text-light">=&gt;</span> <a href="#'the monads that halted, the result (inst0 x obj)'" class="text-info">&#39;the monads that halted, the result (inst0 x obj)&#39;</a>
-  <a href="#{?}cache" class="text-light">{?}cache</a> <span class="text-light">=&gt;</span> <a href="#'the three monad streams that are the state of the computation'" class="text-info">&#39;the three monad streams that are the state of the computation&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__processor__swarm_processor">
@@ -5478,10 +5478,10 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> a distribution of durations, in nanoseconds: how many were observed and their total, least and greatest</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#max" class="text-light">max</a> <span class="text-light">=&gt;</span> <a href="#'the longest, in nanoseconds'" class="text-info">&#39;the longest, in nanoseconds&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#min" class="text-light">min</a> <span class="text-light">=&gt;</span> <a href="#'the shortest, in nanoseconds'" class="text-info">&#39;the shortest, in nanoseconds&#39;</a>
+  <a href="#max" class="text-light">max</a> <span class="text-light">=&gt;</span> <a href="#'the longest, in nanoseconds'" class="text-info">&#39;the longest, in nanoseconds&#39;</a>
   <a href="#total" class="text-light">total</a> <span class="text-light">=&gt;</span> <a href="#'their sum, in nanoseconds (total__count is the mean)'" class="text-info">count is the mean)&#39;</a>
   <a href="#count" class="text-light">count</a> <span class="text-light">=&gt;</span> <a href="#'how many durations were observed'" class="text-info">&#39;how many durations were observed&#39;</a>
-  <a href="#min" class="text-light">min</a> <span class="text-light">=&gt;</span> <a href="#'the shortest, in nanoseconds'" class="text-info">&#39;the shortest, in nanoseconds&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__processor__tracer">
@@ -5877,7 +5877,9 @@ stopped mid-cycle, fails the await too.</p>
 move&#39;s target, and what follows the back() runs where the move was made, handed
 that stretch&#39;s answer. Each back() closes the nearest open move, so the pairs nest
 like parentheses and the code reads as the path it walks; a move left open runs to
-the end of the chain. A back() with no open move is left in the chain and refused where it runs.</p>
+the end of the chain. A back() closes a timeout of its tail, timeout(time), the
+same way: what follows it runs untimed. A back() with nothing open is left in the
+chain and refused where it runs.</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the answer of the stretch the move began, handed on where the move was made" class="text-info">the answer of the stretch the move began, handed on where the move was made</a> <span class="text-light">=&gt;</span> <a href="#the value, unchanged — the machine the matching move left becomes current again" class="text-success">the value, unchanged — the machine the matching move left becomes current again</a></pre>
 </div><div class="card-body border-top py-2">
@@ -5963,11 +5965,9 @@ of its terms, as the cut distributes over the sum: `cut(&lt;//{0,1}&gt;, tail)` 
 once, their answers merged as a branch merges its lanes, a term&#39;s point copies of
 what its lane answers, and the thread left where it stands. The tail
 ends at `explain()` and `profile()`, the return home: they stay after the cut
-and analyze it where the expression began. A cut holds every timeout:
-cut?timeout=n waits n seconds for its run and fails when it runs longer, stopping
-the run&#39;s thread here (a shipped program&#39;s peer is not reached), and a move&#39;s or
-a branch&#39;s ?timeout compiles onto its cut. The target&#39;s ?hop is the budget of
-what the cut compiles or ships.</p>
+and analyze it where the expression began. A timeout(code, time) around a cut
+times it, its round trips included. The target&#39;s ?hop is the budget of what
+the cut compiles or ships.</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the value the tail starts from: it is the lhs that the cut program was cut off of, gathered whole. A cut that replaces a move states the stream that flows into it where that is known (int for one int, int{4} for four)" class="text-info">the value the tail starts from: it is the lhs that the cut program was cut off of, gathered whole. A cut that replaces a move states the stream that flows into it where that is known (int for one int, int{4} for four)</a> <span class="text-light">=&gt;</span> <a href="#whatever the tail answers where it lands — at a peer, the one scattered lane, merged" class="text-success">whatever the tail answers where it lands — at a peer, the one scattered lane, merged</a></pre>
 </div><div class="card-body border-top py-2">
@@ -6083,7 +6083,7 @@ push(&lt;~::b::&gt;).plus(1)        [-- compiles to push(&lt;~::b::&gt;).cut(&lt
 against the current machine, and an address that walks past the root is the
 anti-machine, its span -n after n steps, which exists in theory but not in
 practice, so the move is refused (ruling 18). Followed by more of the chain, a move compiles to the
-cut that runs it there, which keeps the move&#39;s ?timeout=n and its target&#39;s ?hop
+cut that runs it there, which keeps its target&#39;s ?hop
 budget. A computed destination is evaluated against each input, which then flows
 into the tail at that place. Heading a branch member, a move to a written place other than ~ is
 a lane, handed the whole lhs, and its point is copies of what the lane answers,
@@ -6554,7 +6554,7 @@ does not exist (yet) is no one: the yield is then a pause.</p>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/mach/inst/rewrite/nomadic_extract?code{?}&lt;=code&amp;post=[/m](){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the nomadic extractor: code is never compiled past an instruction that changes the current machine (Law.nomadic: move, push, pop, cut), so the chain is cut there and the tail is compiled where it lands — a().move(&lt;t&gt;).c().d() becomes a().cut(&lt;t&gt;, c().d()), push(~::b::).c() becomes push(~::b::).cut(&lt;~&gt;, c()) — ahead of every other instruction set&#39;s rules. explain() and profile() are the return home: the tail ends before them, so a().move(&lt;t&gt;).c().explain() becomes a().cut(&lt;t&gt;, c()).explain(). A back() ends the tail too: it closes the nearest open move, and what follows runs where that move was made, so a().move(&lt;t&gt;).c().back().d() becomes a().cut(&lt;t&gt;, c()).cut(&lt;::&gt;, d()) from the root. A route moves hop by hop: move(&lt;//0::a:://1::b::&gt;) is move(&lt;//0::a::&gt;).move(&lt;//1::b::&gt;). A keyed branch is sugar for its lanes, each lane whole at its place: branch(&lt;p&gt; =&gt; a, &lt;q&gt; =&gt; b) becomes branch(cut(&lt;p&gt;, a), cut(&lt;q&gt;, b)), and a branch&#39;s ?timeout goes onto each lane&#39;s cut
+    <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the nomadic extractor: code is never compiled past an instruction that changes the current machine (Law.nomadic: move, push, pop, cut), so the chain is cut there and the tail is compiled where it lands — a().move(&lt;t&gt;).c().d() becomes a().cut(&lt;t&gt;, c().d()), push(~::b::).c() becomes push(~::b::).cut(&lt;~&gt;, c()) — ahead of every other instruction set&#39;s rules. explain() and profile() are the return home: the tail ends before them, so a().move(&lt;t&gt;).c().explain() becomes a().cut(&lt;t&gt;, c()).explain(). A back() ends the tail too: it closes the nearest open move, and what follows runs where that move was made, so a().move(&lt;t&gt;).c().back().d() becomes a().cut(&lt;t&gt;, c()).cut(&lt;::&gt;, d()) from the root. A route moves hop by hop: move(&lt;//0::a:://1::b::&gt;) is move(&lt;//0::a::&gt;).move(&lt;//1::b::&gt;). A keyed branch is sugar for its lanes, each lane whole at its place: branch(&lt;p&gt; =&gt; a, &lt;q&gt; =&gt; b) becomes branch(cut(&lt;p&gt;, a), cut(&lt;q&gt;, b))
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="m.html#__m__code" class="text-info">code</a> <span class="text-light">=&gt;</span> <a href="m.html#__m__code{?}" class="text-success">code{?}</a></pre>

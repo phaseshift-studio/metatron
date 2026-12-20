@@ -380,7 +380,7 @@ separate axes of a machine.
 | `raw_computer::T`                  | applies a stateless scalar chain directly to its objs |
 | `single_computer::T`               | advances one monad at a time and keeps local scatter continuations in encounter order |
 | `swarm_computer::T`                | schedules monads together when evaluation needs gather, reduction or shared state |
-| `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`, and timeouts at `~::proc/tracer/timeout` (`future`, how many milliseconds a future waits for its result, 5000 by default; inside a timed cut's run, the time the cut has left); a pushed machine's processor carries a copy of its parent's |
+| `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`, and timeouts at `~::proc/tracer/timeout` (`future`, how many milliseconds a future waits for its result, 5000 by default; inside a `timeout(code, time)`, the time it has left); a pushed machine's processor carries a copy of its parent's |
 | `analyzer::T`                      | any component's statistics at `~::<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`, `profile` and `peer`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
 
 The process compiler selects the computer from the resolved instruction forms, domain and range coefficients,
@@ -485,10 +485,10 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::ne
 mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
-           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
-           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
+           code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread was started',
-           code=>"the thread's executing code"],
+           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
+           {?}rhs=>'the right-hand side: the last result the thread produced, p...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -543,14 +543,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.
 mtron> */m/mach/component/network?docq
 ==>docs::[obj=>network::T,
           args=>[
-           {?}listener=>'the sockets this machine serves through, one per authority:...',
-           {?}session=>"the sessions this machine's routes serve, one per live conn...",
-           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
-           {?}roster=>'what the system knows, connectionless, one listing at the r...',
-           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
-           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
+           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
            {?}status=>'the health method — an auto inst closing over this network,...',
-           {?}peer=>"machine's own connections, one per surface: <dial as a path..."],
+           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
+           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
+           {?}roster=>'what the system knows, connectionless, one listing at the r...',
+           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
+           {?}session=>"the sessions this machine's routes serve, one per live conn...",
+           {?}listener=>'the sockets this machine serves through, one per authority:...'],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',

@@ -306,16 +306,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[2107,//0/data/weather]
-==>[5297,//0/data/weather]
-==>[2727,//0/data/weather]
-==>[6827,//1/data/weather]
-==>[2366,//0/data/weather]
-==>[1229,//0/data/weather]
-==>[5093,//1/data/weather]
-==>[4411,//0/data/weather]
-==>[7914,//0/data/weather]
-==>[9891,//0/data/weather]
+==>[344,//0/data/weather]
+==>[2067,//1/data/weather]
+==>[8053,//0/data/weather]
+==>[9380,//1/data/weather]
+==>[9358,//1/data/weather]
+==>[6596,//1/data/weather]
+==>[4451,//0/data/weather]
+==>[812,//1/data/weather]
+==>[8781,//1/data/weather]
+==>[8603,//1/data/weather]
 ```
 </aside>
 

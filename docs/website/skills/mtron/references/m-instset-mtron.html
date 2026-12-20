@@ -650,17 +650,14 @@ machine frame, then import it into the current machine to use its vocabulary.</p
 <pre><code class="language-mtron">mtron&gt; fsspace::[pattern=&gt;mtrxdoc:#,q=&gt;[mimeq::[=&gt;]],route=&gt;[mtrxdoc:=&gt;&lt;lib/phaseshift/mtrx&gt;]]@~::mem/space/mtrxdoc
 mtron&gt; mtest::[module=&gt;&lt;mtrxdoc:mtrx.instset.mtron&gt;].run()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;/phaseshift/mtrx
-     FAIL  matrix_product
-           source    &lt;mtrxdoc:test/mtrx.test.mtron&gt;
-           expected  mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;80],&lt;1&gt;=&gt;[&lt;0&gt;=&gt;304]]
-           actual    fail::['inst apply failure: [&lt;0&gt;=&gt;[&lt;0&gt;=&gt;{2}80],&lt;1&gt;=&gt;[&lt;0&gt;=&gt;{2}304]] is not a rec::T[/m/inst/branch(/m/inst/is(/m/inst/eq([=&gt;])),/m/inst/isa([uri::T=&gt;rec::T[?[uri::T=&gt;int::T]]]))]@mtrx [structural] (at /m/inst/as@5)']
+     PASS  matrix_product
      PASS  empty_identity
      PASS  identity
      PASS  hadamard
      PASS  hadamard_left
      PASS  hadamard_right
      PASS  hadamard_identity
-   6 passed, 1 failed
+   7 passed, 0 failed
    mtron wire round trip: OK&quot;&quot;&quot;
 mtron&gt; import(&lt;mtrxdoc:mtrx.instset.mtron&gt;,psmtrx).count()
 ==&gt;1

@@ -582,7 +582,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="instset-desc">the collection of mathematical instructions, algebraic and numeric data types, and associated constants</p>
     </div>
     <div class="instset-masthead-meta">
-        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">33</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">22</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">2</span><span class="instset-stat-l">consts</span></div><div class="instset-stat"><span class="instset-stat-n">25</span><span class="instset-stat-l">defined elsewhere</span></div></div>
+        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">33</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">23</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">2</span><span class="instset-stat-l">consts</span></div><div class="instset-stat"><span class="instset-stat-n">25</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/math-instset-mtron.md">md</a></div>
             <span class="instset-built">built December 19, 2026</span>
@@ -669,7 +669,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               zero?cmplx&lt;=cmplx(){&lt;j&gt;},
               sum?cmplx&lt;=cmplx{*}(){&lt;j&gt;},
               one?cmplx&lt;=cmplx(){&lt;j&gt;},
-              timeout?B{*}&lt;=A(B{*}::T,time::T){&lt;j&gt;},
+              timeout?B{*}&lt;=A{?}(B{*}::T,time::T){&lt;j&gt;},
+              timeout?A{?}&lt;=A{?}(time::T){&lt;j&gt;},
               abs?real&lt;=cmplx(){&lt;j&gt;},
               arg?real&lt;=cmplx(){&lt;j&gt;},
               plus?datetime&lt;=datetime(time::T){&lt;j&gt;},
@@ -3026,7 +3027,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div>
 </div>
 </div><div class="container-xxl mb-4" id="instructions">
-    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">22</span></h3>
+    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">23</span></h3>
     <p class="text-muted instset-doc-small-code" style="max-width:1100px;">
         An inst::T contributed by another instruction set is documented at the set that declared it.
     </p>
@@ -3038,7 +3039,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             placeholder="filter by keyword" autocomplete="off" spellcheck="false"
             aria-controls="instructions" aria-describedby="instset-inst-filter-count">
         <span id="instset-inst-filter-count" class="instset-inst-filter-count text-muted"
-            aria-live="polite" aria-atomic="true">showing 22 of 22</span>
+            aria-live="polite" aria-atomic="true">showing 23 of 23</span>
     </div>
 </div>
     <div class="card mb-3 instset-inst-card" id="__m__math__inst__abs">
@@ -3582,28 +3583,75 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">timeout</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">A</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">B{*}</span></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">A{?}</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">B{*}</span></span></span>
         </span>
         <small class="text-muted code">/m/math/timeout</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__math__timeout-doc-0-tab').click();document.getElementById('__m__math__timeout-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">timeout?B{*}&lt;=A(B{*}::T,time::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__math__timeout-doc-0-tab').click();document.getElementById('__m__math__timeout-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">timeout?B{*}&lt;=A{?}(B{*}::T,time::T){&lt;j&gt;}</code></pre>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
+</div>
+<div class="variant-row">
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__math__timeout-doc-1-tab').click();document.getElementById('__m__math__timeout-doc-1').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">timeout?A{?}&lt;=A{?}(time::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
     
+    <div class="card-body border-top p-0">
+    <ul class="nav nav-pills p-2 bg-dark" id="__m__math__timeout-pills" role="tablist">
+        <li class="nav-item disabled me-2">
+            <span class="nav-link disabled py-1 px-0 text-muted" style="font-size:0.75rem;">polymorph:</span>
+        </li>
+        <li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2 active text-start h-100"
+        id="__m__math__timeout-doc-0-tab" data-bs-toggle="pill" data-bs-target="#__m__math__timeout-doc-0"
+        type="button" role="tab" aria-selected="true"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 1
+    </button>
+</li><li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2  text-start h-100"
+        id="__m__math__timeout-doc-1-tab" data-bs-toggle="pill" data-bs-target="#__m__math__timeout-doc-1"
+        type="button" role="tab" aria-selected="false"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 2
+    </button>
+</li>
+    </ul>
+    <div class="tab-content" id="__m__math__timeout-content">
+        <div class="tab-pane fade show active" id="__m__math__timeout-doc-0" role="tabpanel" aria-labelledby="__m__math__timeout-doc-0-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> a time-bounded function \(f(x) \mapsto \mathrm{code}(x)\): the code&#39;s answer if it gives one
-within the time, and a catchable fail::T otherwise. The time runs out by interrupting the
-evaluating thread, so the code stops where it next looks: a span walk once a run, a sleep or
-a wait at once. The alarm that keeps the time is a thread listed under
-/sys/thread/executor, and a stop on it runs the time out at once.</p>
+within the time, and a catchable fail::T otherwise. Every future the code waits on, a round
+trip to a peer or a lane of a branch or a partition, waits until the time runs out, longer or
+shorter than the tracer&#39;s timeout/future, and a timeout inside another keeps the earlier time.
+The time runs out by interrupting the evaluating thread, so the code stops where it next looks:
+a span walk once a run, a sleep or a wait at once. The alarm that keeps the time is a thread
+listed under /sys/thread/executor, and a stop on it runs the time out at once. A dom that
+gathers (timeout?&lt;=int{*}) hands the code the whole stream, which it takes member by member.</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs obj" class="text-info">the lhs obj</a> <span class="text-light">=&gt;</span> <a href="#the rhs obj: the code's answer, or a fail::T once the time runs out" class="text-success">the rhs obj: the code&#39;s answer, or a fail::T once the time runs out</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#maybe the lhs obj: with none, the code runs from its own seed" class="text-info">maybe the lhs obj: with none, the code runs from its own seed</a> <span class="text-light">=&gt;</span> <a href="#the rhs obj: the code's answer, or a fail::T once the time runs out" class="text-success">the rhs obj: the code&#39;s answer, or a fail::T once the time runs out</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">1.timeout(plus(1),second::1.0)               [-- 2 --]
 1.timeout({*}neg(),millis::100.0).catch(0) [-- 0: the endless walk, 1 and -1 forever, is cut off --]</code></pre>
+</div>
+</div><div class="tab-pane fade " id="__m__math__timeout-doc-1" role="tabpanel" aria-labelledby="__m__math__timeout-doc-1-tab">
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> a time-bounded pipeline: timeout(time) times the rest of its pipeline, up to the back()
+that closes it, an explain() or a profile(), a ; or the pipeline&#39;s end, as
+timeout(code, time) times its code, the whole stream flowing in at once. A back() closes
+the nearest open timeout or move, so the pairs nest like parentheses, and what follows
+it runs untimed, where a catch() catches the timeout&#39;s fail.</p>
+</div><div class="card-body py-2">
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#maybe the lhs obj, the stream the rest of the pipeline takes" class="text-info">maybe the lhs obj, the stream the rest of the pipeline takes</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, handed on to the rest of the pipeline, which the timeout times" class="text-success">the lhs obj, handed on to the rest of the pipeline, which the timeout times</a></pre>
+</div><div class="card-body border-top py-2">
+    <small class="text-muted fw-bold">examples:</small>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{1,2,3}.timeout(second::1.0).plus(1).sum()        [-- 9: the whole stream is timed at once --]
+1.timeout(millis::100.0).{*}neg().back().catch(0) [-- 0: back() ends the timed part, so its fail is caught --]</code></pre>
+</div>
+</div>
+    </div>
 </div>
 </div>
 </div><div class="container-xxl mb-4" id="defined">

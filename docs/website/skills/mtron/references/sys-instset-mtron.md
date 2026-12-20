@@ -77,14 +77,14 @@ mtron> bash(cmd=>'whoami')
 ==>['killswitch']
 mtron> bash('df -h')
 ==>['Filesystem             Size  Used Avail Use% Mounted on',
-    'tmpfs                  6.1G  6.9M  6.1G   1% /run',
+    'tmpfs                  6.1G  7.0M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme0n1p2         916G  661G  209G  77% /',
-    'tmpfs                   31G  221M   31G   1% /dev/shm',
+    '/dev/nvme0n1p2         916G  661G  208G  77% /',
+    'tmpfs                   31G  230M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
     '/dev/nvme0n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  328K  6.1G   1% /run/user/1000',
+    'tmpfs                  6.1G  332K  6.1G   1% /run/user/1000',
     '/dev/nvme1n1p2         932G  240G  692G  26% /media/hdd0',
     ...(1 more)]
 ```
@@ -182,7 +182,7 @@ mtron> bash('ls').>>.bash("stat ${_}")    [-- drain: the full stat per entry --]
     '  Size: 8363      	Blocks: 24         IO Block: 4096   regu...',
     'Device: 259,5	Inode: 22888026    Links: 1',
     'Access: (0664/-rw-rw-r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-18 18:07:19.377909093 -0700',
+    'Access: 2026-12-19 19:01:50.003588389 -0700',
    ...
 ```
 ### a shape of its own
@@ -272,18 +272,18 @@ One read each: the environment, the thread count, and the executor's own summary
 mtron> */sys/env/HOME
 ==>'/home/killswitch'
 mtron> */sys/thread/+.count()
-==>388
+==>387
 mtron> sys_stat()
 ==>[total_mem_jvm=>mB::568.0,
-    free_mem_jvm=>mB::478.0456,
+    free_mem_jvm=>mB::214.3422,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::89.9543,
+    used_mem_jvm=>mB::353.6577,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::84,
-    free_mach=>percent::99,
+    free_jvm=>percent::37,
+    free_mach=>percent::97,
     ...(9 more)]
 ```
 # file system space (`fsspace::T`)

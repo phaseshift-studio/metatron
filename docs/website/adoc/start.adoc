@@ -49,6 +49,8 @@
 ----
 [NO_PROMPT][== spawn four machines ==]
 {0,1,2,3}.harvest(*<lib:+/+/clstr.instset.mtron>)
+[NO_PROMPT][== create a four machine connection mesh ==]
+{0,1,2,3}.move(<//{0,1,2,3}>).harvest()
 [NO_PROMPT][== an execution plan across all four ==]
 0.{0,100}plus(1).sum().explain()>>ext/topology/format
 ----
@@ -61,9 +63,9 @@ With these two technologies, it is possible to:
 ----
 [TABLE]
 1.to(//0/x); 2.to(//1/x)                                [-- remote{nbsp}write^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2]^ | write to a remote uri, then... --]
-*//0/x + 10                                             [-- remote{nbsp}read^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2]^  | ...dereference a remote uri so `plus()` can process its referent locally... --]
+*//0/x + *//1/x                                         [-- remote{nbsp}read^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2]^  | ...dereference a remote uri so `plus()` can process its referent locally... --]
 move(//0).*/x + 10                                      [-- move^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...or move to the remote machine and have `plus()` process it 'remotely-locally'... --]
-*//0/x.move(//0)+1.back().move(//1).plus(*/x).to(/y)    [-- nomadic^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...or lose all sense of local and remote moving between machines... --]
+10.move(//0)+*/x.move(//1)+*/x                          [-- nomadic^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...or lose all sense of local and remote moving between machines... --]
 *//{0,1}/x.sum()                                        [-- partitions^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...all regardless of where your data partitions lay within the cluster. --]
 ----
 

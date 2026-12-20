@@ -619,6 +619,37 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                pre_read=&gt;inst(uri::T){&lt;j&gt;},
                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                obj=&gt;/m/instset::[q=&gt;[,]]]],
+             rewrite=&gt;[
+              /m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
+              /m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;},
+              /m/inst/rewrite/form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;f::T]){&lt;j&gt;},
+              /m/inst/rewrite/law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;},
+              /m/inst/rewrite/law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/law_poset?code{?}&lt;=code([
+                                                       is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
+                                                       is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
+                                                       filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
+                                                       filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;},
+              /m/inst/rewrite/law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;},
+              /m/inst/rewrite/filter_float?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;},
+              /m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/derivation_contraction?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_collapse?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_inline?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
+              /m/inst/rewrite/explain_equation?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/explain_topology?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/pred_extract(){&lt;j&gt;},
+              /m/inst/rewrite/law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;},
+              /m/inst/rewrite/law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}],
              inst=&gt;[
               run?rec&lt;=mtest(){&lt;j&gt;},
               run?&lt;=mdoc(){&lt;j&gt;},
@@ -1460,38 +1491,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               qproc::T[][ctor?lineq&lt;=(){&lt;j&gt;}]@/m/qproc/lineq,
               qproc::T[][ctor?partq&lt;=(){&lt;j&gt;}]@/m/qproc/partq,
               qproc::T[][ctor?mimeq&lt;=(){&lt;j&gt;}]@/m/qproc/mimeq,
-              qproc::T[][ctor?lockq&lt;=(){&lt;j&gt;}]@/m/qproc/lockq],
-             rewrite=&gt;[
-              /m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
-              /m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;},
-              /m/inst/rewrite/form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;f::T]){&lt;j&gt;},
-              /m/inst/rewrite/law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;},
-              /m/inst/rewrite/law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/law_poset?code{?}&lt;=code([
-                                                       is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
-                                                       is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
-                                                       filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
-                                                       filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;},
-              /m/inst/rewrite/law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;},
-              /m/inst/rewrite/filter_float?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;},
-              /m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/derivation_contraction?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_collapse?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_inline?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
-              /m/inst/rewrite/explain_equation?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/explain_topology?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/pred_extract(){&lt;j&gt;},
-              /m/inst/rewrite/law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;},
-              /m/inst/rewrite/law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}]]@/m</code></pre>
+              qproc::T[][ctor?lockq&lt;=(){&lt;j&gt;}]@/m/qproc/lockq]]@/m</code></pre>
                     </div>
                 </div>
             </div>
@@ -6596,7 +6596,12 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
     <p class="mb-0 text-light"> a structured profile report produced by profile(); a distributed profile nests its places&#39; reports</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#cache" class="text-light">cache</a> <span class="text-light">=&gt;</span> <a href="#'type-graph cache hit__miss__hit-rate'" class="text-info">hit-rate&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#place" class="text-light">place</a> <span class="text-light">=&gt;</span> <a href="#"a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (____0, else ____host:port, ____local at home)"" class="text-info">local at home)&quot;</a>
+  <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#'the machine the report was made on: its host, its vid and its process id'" class="text-info">&#39;the machine the report was made on: its host, its vid and its process id&#39;</a>
+  <a href="#path" class="text-light">path</a> <span class="text-light">=&gt;</span> <a href="#'the critical path: the slowest place at each level, from here down to a leaf'" class="text-info">&#39;the critical path: the slowest place at each level, from here down to a leaf&#39;</a>
+  <a href="#insts" class="text-light">insts</a> <span class="text-light">=&gt;</span> <a href="#'the resolved instruction count'" class="text-info">&#39;the resolved instruction count&#39;</a>
+  <a href="#leaf" class="text-light">leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
+  <a href="#cache" class="text-light">cache</a> <span class="text-light">=&gt;</span> <a href="#'type-graph cache hit__miss__hit-rate'" class="text-info">hit-rate&#39;</a>
   <a href="#apply" class="text-light">apply</a> <span class="text-light">=&gt;</span> <a href="#'processor sub-stages (split__apply__next)'" class="text-info">next)&#39;</a>
   <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
   <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#'per-instruction monad__coefficient flow + time'" class="text-info">coefficient flow + time&#39;</a>
@@ -6606,11 +6611,6 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
   <a href="#flow" class="text-light">flow</a> <span class="text-light">=&gt;</span> <a href="#'bulk-compression flow (monads propagated vs coefficient sum)'" class="text-info">&#39;bulk-compression flow (monads propagated vs coefficient sum)&#39;</a>
   <a href="#stage" class="text-light">stage</a> <span class="text-light">=&gt;</span> <a href="#'per-pipeline-stage min__max wall-clock timings (rewrite__resolve__apply)'" class="text-info">apply)&#39;</a>
   <a href="#depth" class="text-light">depth</a> <span class="text-light">=&gt;</span> <a href="#'the levels of places below this report (a star is 1)'" class="text-info">&#39;the levels of places below this report (a star is 1)&#39;</a>
-  <a href="#place" class="text-light">place</a> <span class="text-light">=&gt;</span> <a href="#"a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (____0, else ____host:port, ____local at home)"" class="text-info">local at home)&quot;</a>
-  <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#'the machine the report was made on: its host, its vid and its process id'" class="text-info">&#39;the machine the report was made on: its host, its vid and its process id&#39;</a>
-  <a href="#path" class="text-light">path</a> <span class="text-light">=&gt;</span> <a href="#'the critical path: the slowest place at each level, from here down to a leaf'" class="text-info">&#39;the critical path: the slowest place at each level, from here down to a leaf&#39;</a>
-  <a href="#insts" class="text-light">insts</a> <span class="text-light">=&gt;</span> <a href="#'the resolved instruction count'" class="text-info">&#39;the resolved instruction count&#39;</a>
-  <a href="#leaf" class="text-light">leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -10838,9 +10838,9 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the rel" class="text-info">the rel</a> <span class="text-light">=&gt;</span> <a href="#the dom applied to the rng" class="text-success">the dom applied to the rng</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">(1=&gt;plus(2)=&gt;mult(3)).&gt;|            [-- 3=&gt;mult(3)          --]
-(1=&gt;plus(2)=&gt;mult(3)).{2}&gt;|         [-- 9                   --]
-(3=&gt;({mult(3),plus(5)}=&gt;neg())).&gt;|  [-- {9=&gt;neg(),8=&gt;neg()} --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">(1=&gt;plus(2)=&gt;mult(3)).&gt;| [-- 3=&gt;mult(3) --]
+(1=&gt;plus(2)=&gt;mult(3)).{2}&gt;| [-- 9 --]
+(3=&gt;({mult(3),plus(5)}=&gt;neg())).&gt;| [-- {9=&gt;neg(),8=&gt;neg()} --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__cascade-doc-1" role="tabpanel" aria-labelledby="__m__inst__cascade-doc-1-tab">
     <div class="card-body border-top py-2">
@@ -10849,8 +10849,8 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a lst of objs" class="text-info">a lst of objs</a> <span class="text-light">=&gt;</span> <a href="#the result of composing the objs of the lst through application" class="text-success">the result of composing the objs of the lst through application</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[1,plus(2),plus(3)].&gt;|       [-- 6 --]
-[1,plus(2),plus(3)].{*}&gt;|    [-- {[1,plus(2),plus(3)],6} --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[1,plus(2),plus(3)].&gt;| [-- 6 --]
+[1,plus(2),plus(3)].{*}&gt;| [-- {[1,plus(2),plus(3)],6} --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__cascade-doc-2" role="tabpanel" aria-labelledby="__m__inst__cascade-doc-2-tab">
     <div class="card-body border-top py-2">
@@ -10859,9 +10859,9 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the rec" class="text-info">the rec</a> <span class="text-light">=&gt;</span> <a href="#each key applied to its value" class="text-success">each key applied to its value</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[a=&gt;[b=&gt;c,d=&gt;e]].&gt;|                      [-- [b=&gt;c,d=&gt;e]      --]
-[1=&gt;[plus(1)=&gt;neg(),mult(5)=&gt;neg()]].&gt;|  [-- [2=&gt;neg(),5=&gt;neg()] --]
-[1=&gt;plus(1),2=&gt;mult(5)].&gt;|               [-- {2,10}           --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[a=&gt;[b=&gt;c,d=&gt;e]].&gt;| [-- [b=&gt;c,d=&gt;e] --]
+[1=&gt;[plus(1)=&gt;neg(),mult(5)=&gt;neg()]].&gt;| [-- [2=&gt;neg(),5=&gt;neg()] --]
+[1=&gt;plus(1),2=&gt;mult(5)].&gt;| [-- {2,10} --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__cascade-doc-3" role="tabpanel" aria-labelledby="__m__inst__cascade-doc-3-tab">
     <div class="card-body border-top py-2">
@@ -10870,9 +10870,9 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a mono" class="text-info">a mono</a> <span class="text-light">=&gt;</span> <a href="#the lhs" class="text-success">the lhs</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;|                              [-- 5 --]
-(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;|       [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
-(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;|      [-- 9 --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;| [-- 5 --]
+(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;| [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
+(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;| [-- 9 --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__cascade-doc-4" role="tabpanel" aria-labelledby="__m__inst__cascade-doc-4-tab">
     <div class="card-body border-top py-2">
@@ -10881,9 +10881,9 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a mono" class="text-info">a mono</a> <span class="text-light">=&gt;</span> <a href="#the lhs" class="text-success">the lhs</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;|                              [-- 5 --]
-(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;|       [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
-(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;|      [-- 9 --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;| [-- 5 --]
+(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;| [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
+(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;| [-- 9 --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__cascade-doc-5" role="tabpanel" aria-labelledby="__m__inst__cascade-doc-5-tab">
     <div class="card-body border-top py-2">
@@ -10892,9 +10892,9 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a mono" class="text-info">a mono</a> <span class="text-light">=&gt;</span> <a href="#the lhs" class="text-success">the lhs</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;|                              [-- 5 --]
-(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;|       [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
-(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;|      [-- 9 --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;| [-- 5 --]
+(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;| [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
+(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;| [-- 9 --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__cascade-doc-6" role="tabpanel" aria-labelledby="__m__inst__cascade-doc-6-tab">
     <div class="card-body border-top py-2">
@@ -10903,9 +10903,9 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a mono" class="text-info">a mono</a> <span class="text-light">=&gt;</span> <a href="#the lhs" class="text-success">the lhs</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;|                              [-- 5 --]
-(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;|       [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
-(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;|      [-- 9 --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;| [-- 5 --]
+(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;| [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
+(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;| [-- 9 --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__cascade-doc-7" role="tabpanel" aria-labelledby="__m__inst__cascade-doc-7-tab">
     <div class="card-body border-top py-2">
@@ -10914,9 +10914,9 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a mono" class="text-info">a mono</a> <span class="text-light">=&gt;</span> <a href="#the lhs" class="text-success">the lhs</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;|                              [-- 5 --]
-(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;|       [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
-(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;|      [-- 9 --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;| [-- 5 --]
+(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;| [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
+(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;| [-- 9 --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__cascade-doc-8" role="tabpanel" aria-labelledby="__m__inst__cascade-doc-8-tab">
     <div class="card-body border-top py-2">
@@ -10925,9 +10925,9 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a mono" class="text-info">a mono</a> <span class="text-light">=&gt;</span> <a href="#the lhs" class="text-success">the lhs</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;|                              [-- 5 --]
-(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;|       [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
-(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;|      [-- 9 --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.&gt;| [-- 5 --]
+(1=&gt;plus(2)=&gt;mult(3)).{*}&gt;| [-- {1=&gt;(plus(2)=&gt;mult(3)),3=&gt;mult(3),9} --]
+(1=&gt;plus(2)=&gt;mult(3)).{3,}&gt;| [-- 9 --]</code></pre>
 </div>
 </div>
     </div>
@@ -11017,9 +11017,9 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an obj, or a stream read as one obj" class="text-info">an obj, or a stream read as one obj</a> <span class="text-light">=&gt;</span> <a href="#the point coefficient of the lhs" class="text-success">the point coefficient of the lhs</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{3}5.cc()                    [-- 3 --]
-{1,1,2}.cc()                 [-- 3, the point coefficient of the stream --]
-{1,1,1,2,3,3}.order(cc())    [-- [2,{2}3,{3}1], sorted by point coefficient --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{3}5.cc() [-- 3 --]
+{1,1,2}.cc() [-- 3: the point coefficient of the stream --]
+{1,1,1,2,3,3}.order(cc()) [-- [2,{2}3,{3}1]: sorted by point coefficient --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__cc-doc-1" role="tabpanel" aria-labelledby="__m__inst__cc-doc-1-tab">
     <div class="card-body border-top py-2">
@@ -11028,9 +11028,9 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an obj, one copy at a time" class="text-info">an obj, one copy at a time</a> <span class="text-light">=&gt;</span> <a href="#the lhs with the coefficient the arg states" class="text-success">the lhs with the coefficient the arg states</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.cc(3)                                                [-- {3}5 --]
-{2}5.cc(3)                                             [-- {6}5: each of the two copies takes three --]
-{1,1,2}.split?&lt;=int{*}([mean(),count()]).cc(_&gt;&gt;1)&gt;&gt;0   [-- {3}1.333…: a part&#39;s mean weighted by its count --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.cc(3) [-- {3}5 --]
+{2}5.cc(3) [-- {6}5: each of the two copies takes three --]
+{1,1,2}.split?&lt;=int{*}([mean(),count()]).cc(_&gt;&gt;1)&gt;&gt;0 [-- {3}1.3333333333333333: a part&#39;s mean weighted by its count --]</code></pre>
 </div>
 </div>
     </div>
@@ -11225,8 +11225,8 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an obj, or a stream read as one obj" class="text-info">an obj, or a stream read as one obj</a> <span class="text-light">=&gt;</span> <a href="#the point coefficient of the lhs" class="text-success">the point coefficient of the lhs</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{3}5.cc()                    [-- 3 --]
-{1,1,1,2,3,3}.order(cc())    [-- [2,{2}3,{3}1], sorted by point coefficient --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{3}5.cc() [-- 3 --]
+{1,1,1,2,3,3}.order(cc()) [-- [2,{2}3,{3}1]: sorted by point coefficient --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__cs">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -11248,7 +11248,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an obj, or a stream read as one obj" class="text-info">an obj, or a stream read as one obj</a> <span class="text-light">=&gt;</span> <a href="#the lhs span coefficient" class="text-success">the lhs span coefficient</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5{3}.cs()                    [-- 3 --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5{3}.cs() [-- 3 --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__ctor">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -11470,7 +11470,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the uri polynomial" class="text-info">the uri polynomial</a> <span class="text-light">=&gt;</span> <a href="#the sum of the residuals" class="text-success">the sum of the residuals</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;//{0//a,1//b}&gt;.deriv(&lt;//0&gt;)   [-- //a --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;//{0//a,1//b}&gt;.deriv(&lt;//0&gt;) [-- //a --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__deriv-doc-3" role="tabpanel" aria-labelledby="__m__inst__deriv-doc-3-tab">
     <div class="card-body border-top py-2">
@@ -11479,7 +11479,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the uri polynomial" class="text-info">the uri polynomial</a> <span class="text-light">=&gt;</span> <a href="#the residual after the last prefix" class="text-success">the residual after the last prefix</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;//h/a/b&gt;.deriv([&lt;//h&gt;,a])   [-- /b --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;//h/a/b&gt;.deriv([&lt;//h&gt;,a]) [-- /b --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__deriv-doc-4" role="tabpanel" aria-labelledby="__m__inst__deriv-doc-4-tab">
     <div class="card-body border-top py-2">
@@ -11494,7 +11494,7 @@ retypes the obj&#39;s type/identity, not its value</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the word to differentiate" class="text-info">the word to differentiate</a> <span class="text-light">=&gt;</span> <a href="#the remaining suffix" class="text-success">the remaining suffix</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[a,b,c].deriv([a,b])   [-- [c] --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[a,b,c].deriv([a,b]) [-- [c] --]</code></pre>
 </div>
 </div>
     </div>
@@ -11704,15 +11704,47 @@ retypes the obj&#39;s type/identity, not its value</p>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__eq-doc-0-tab').click();document.getElementById('__m__inst__eq-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">eq?bool&lt;=rel{**}(A::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__eq-doc-1-tab').click();document.getElementById('__m__inst__eq-doc-1').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">eq?bool&lt;=rel{**}(A::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
     
+    <div class="card-body border-top p-0">
+    <ul class="nav nav-pills p-2 bg-dark" id="__m__inst__eq-pills" role="tablist">
+        <li class="nav-item disabled me-2">
+            <span class="nav-link disabled py-1 px-0 text-muted" style="font-size:0.75rem;">polymorph:</span>
+        </li>
+        <li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2 active text-start h-100"
+        id="__m__inst__eq-doc-0-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__eq-doc-0"
+        type="button" role="tab" aria-selected="true"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 1
+    </button>
+</li><li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2  text-start h-100"
+        id="__m__inst__eq-doc-1-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__eq-doc-1"
+        type="button" role="tab" aria-selected="false"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 2
+    </button>
+</li>
+    </ul>
+    <div class="tab-content" id="__m__inst__eq-content">
+        <div class="tab-pane fade show active" id="__m__inst__eq-doc-0" role="tabpanel" aria-labelledby="__m__inst__eq-doc-0-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> an equality function \(f(x) \mapsto x = \mathtt{arg}_0\): true when the lhs equals the arg, false otherwise</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any objs" class="text-info">any objs</a> <span class="text-light">=&gt;</span> <a href="#true if lhs equals rhs" class="text-success">true if lhs equals rhs</a></pre>
+</div>
+</div><div class="tab-pane fade " id="__m__inst__eq-doc-1" role="tabpanel" aria-labelledby="__m__inst__eq-doc-1-tab">
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> eq or neq over a stream of rels, taken whole: a rel&#39;s sum is its bag of rels, so the stream is one polynomial</p>
+</div><div class="card-body py-2">
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs stream, one polynomial" class="text-info">the lhs stream, one polynomial</a> <span class="text-light">=&gt;</span> <a href="#true if the lhs rels, one polynomial, equal the rhs" class="text-success">true if the lhs rels, one polynomial, equal the rhs</a></pre>
+</div>
+</div>
+    </div>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__eval">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -11840,9 +11872,9 @@ from(abc)   [-- obj at abc non-sugar form             --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any objs" class="text-info">any objs</a> <span class="text-light">=&gt;</span> <a href="#a rec of the grouped results" class="text-success">a rec of the grouped results</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{1,1,1,2,3,3}.group([mod(2)=&gt;count()])        [-- [1=&gt;5,0=&gt;1] --]
-{1,1,1,2,3,3}.group([mod(2)=&gt;mean()])         [-- [1=&gt;1.8,0=&gt;2.0], each group&#39;s mean weighed by its copies --]
-{1,2,3,4}.mod(2).group([cc()=&gt;count()])       [-- [2=&gt;4], each member keyed by its whole point coefficient --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{1,1,1,2,3,3}.group([mod(2)=&gt;count()]) [-- [1=&gt;5,0=&gt;1] --]
+{1,1,1,2,3,3}.group([mod(2)=&gt;mean()]) [-- [1=&gt;1.8,0=&gt;2.0]: each group&#39;s mean weighed by its copies --]
+{1,2,3,4}.mod(2).group([cc()=&gt;count()]) [-- [2=&gt;4]: each member keyed by its whole point coefficient --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__gt">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -12169,10 +12201,10 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to place" class="text-info">the obj to place</a> <span class="text-light">=&gt;</span> <a href="#one of the argument places, or every one for a pattern" class="text-success">one of the argument places, or every one for a pattern</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">mtron.hash(&lt;//0&gt;)                [-- //0: one place holds everything --]
-metatron.hash(&lt;//{0,1}&gt;)         [-- //0 or //1: the same on every call and on every machine --]
-marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs: a weight is a place&#39;s share --]
-&lt;/data/g/+&gt;.hash(&lt;//{0,1}&gt;)      [-- &lt;//{0,1}&gt;: a pattern names every key, so it is at every place --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">mtron.hash(&lt;//0&gt;) [-- //0: one place holds everything --]
+metatron.hash(&lt;//{0,1}&gt;) [-- //0: the same on every call and on every machine --]
+marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;]) [-- //1: a weight is a place&#39;s share --]
+&lt;/data/g/+&gt;.hash(&lt;//{0,1}&gt;) [-- &lt;//{0,1}&gt;: a pattern names every key, so it is at every place --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__host">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -12314,8 +12346,8 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#maybe some A to compare" class="text-info">maybe some A to compare</a> <span class="text-light">=&gt;</span> <a href="#the least A, or noobj for none" class="text-success">the least A, or noobj for none</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{3,1,4,1,5}.inf()          [-- 1 --]
-{&#39;b&#39;,&#39;a&#39;,&#39;c&#39;}.inf()        [-- &#39;a&#39; --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{3,1,4,1,5}.inf() [-- 1 --]
+{&#39;b&#39;,&#39;a&#39;,&#39;c&#39;}.inf() [-- &#39;a&#39; --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__inv">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -12540,11 +12572,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__isa-doc-1" role="tabpanel" aria-labelledby="__m__inst__isa-doc-1-tab">
     <div class="card-body border-top py-2">
@@ -12553,11 +12585,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__isa-doc-2" role="tabpanel" aria-labelledby="__m__inst__isa-doc-2-tab">
     <div class="card-body border-top py-2">
@@ -12566,11 +12598,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__isa-doc-3" role="tabpanel" aria-labelledby="__m__inst__isa-doc-3-tab">
     <div class="card-body border-top py-2">
@@ -12579,11 +12611,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__isa-doc-4" role="tabpanel" aria-labelledby="__m__inst__isa-doc-4-tab">
     <div class="card-body border-top py-2">
@@ -12592,11 +12624,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__isa-doc-5" role="tabpanel" aria-labelledby="__m__inst__isa-doc-5-tab">
     <div class="card-body border-top py-2">
@@ -12605,11 +12637,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__isa-doc-6" role="tabpanel" aria-labelledby="__m__inst__isa-doc-6-tab">
     <div class="card-body border-top py-2">
@@ -12618,11 +12650,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__isa-doc-7" role="tabpanel" aria-labelledby="__m__inst__isa-doc-7-tab">
     <div class="card-body border-top py-2">
@@ -12631,11 +12663,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__isa-doc-8" role="tabpanel" aria-labelledby="__m__inst__isa-doc-8-tab">
     <div class="card-body border-top py-2">
@@ -12644,11 +12676,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__isa-doc-9" role="tabpanel" aria-labelledby="__m__inst__isa-doc-9-tab">
     <div class="card-body border-top py-2">
@@ -12657,11 +12689,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__isa-doc-10" role="tabpanel" aria-labelledby="__m__inst__isa-doc-10-tab">
     <div class="card-body border-top py-2">
@@ -12670,11 +12702,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj, or noobj when it fails the test" class="text-success">the lhs obj, or noobj when it fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T)                 [-- 5 --]
-&#39;a&#39;.?(int::T)               [-- nothing: a str is not an int --]
-{1,&#39;a&#39;,2.5}.?(int::T)       [-- 1 --]
-[a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
-5.?(plus(1))                [-- 5: the code answers 6 on it --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.?(int::T) [-- 5 --]
+&#39;a&#39;.?(int::T) [-- noobj: a str is not an int --]
+{1,&#39;a&#39;,2.5}.?(int::T) [-- {1,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/isa?/m/int{?}&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].?([a=&gt;int::T]) [-- [a=&gt;1,b=&gt;2]: the arg names a, which holds an int --]
+5.?(plus(1)) [-- 5: the code answers 6 on it --]</code></pre>
 </div>
 </div>
     </div>
@@ -12748,7 +12780,7 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs bool" class="text-info">the lhs bool</a> <span class="text-light">=&gt;</span> <a href="#whether either bool is true" class="text-success">whether either bool is true</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">true.join(false)   [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">true.join(false) [-- true --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__join-doc-1" role="tabpanel" aria-labelledby="__m__inst__join-doc-1-tab">
     <div class="card-body border-top py-2">
@@ -12757,8 +12789,8 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a uri" class="text-info">a uri</a> <span class="text-light">=&gt;</span> <a href="#the walks of either uri" class="text-success">the walks of either uri</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;a/{b,{-1}c}&gt;.join(&lt;noobj&gt;)                          [-- &lt;a/b&gt;: the positive part --]
-&lt;a/+&gt;.meet(&lt;+/b&gt;).plus(&lt;a/+&gt;.join(&lt;+/b&gt;)).eq(&lt;a/+&gt;.plus(&lt;+/b&gt;))   [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;a/{b,{-1}c}&gt;.join(&lt;noobj&gt;) [-- &lt;a/b&gt;: the positive part --]
+&lt;a/+&gt;.meet(&lt;+/b&gt;).plus(&lt;a/+&gt;.join(&lt;+/b&gt;)).eq(&lt;a/+&gt;.plus(&lt;+/b&gt;)) [-- true --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__join-doc-2" role="tabpanel" aria-labelledby="__m__inst__join-doc-2-tab">
     <div class="card-body border-top py-2">
@@ -12773,8 +12805,8 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rec" class="text-info">the lhs rec</a> <span class="text-light">=&gt;</span> <a href="#the walks of either rec" class="text-success">the walks of either rec</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[a=&gt;{{2}b,c}].join([a=&gt;{b,d}])   [-- [a=&gt;{{2}b,c,d}] --]
-[a=&gt;1].join([a=&gt;1])              [-- [a=&gt;1]: idempotent, where plus gives [a=&gt;{2}1] --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[a=&gt;{{2}b,c}].join([a=&gt;{b,d}]) [-- [a=&gt;{{2}b,c,d}] --]
+[a=&gt;1].join([a=&gt;1]) [-- [a=&gt;1]: idempotent, where plus gives [a=&gt;{2}1] --]</code></pre>
 </div>
 </div>
     </div>
@@ -13289,7 +13321,7 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs bool" class="text-info">the lhs bool</a> <span class="text-light">=&gt;</span> <a href="#whether both bools are true" class="text-success">whether both bools are true</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">true.meet(false)   [-- false --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">true.meet(false) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__meet-doc-1" role="tabpanel" aria-labelledby="__m__inst__meet-doc-1-tab">
     <div class="card-body border-top py-2">
@@ -13298,9 +13330,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a uri" class="text-info">a uri</a> <span class="text-light">=&gt;</span> <a href="#the walks common to both uris" class="text-success">the walks common to both uris</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;bodies/+/moons/io&gt;.meet(&lt;bodies/jupiter/moons/+&gt;)   [-- &lt;bodies/jupiter/moons/io&gt; --]
-&lt;a/+&gt;.plus(&lt;a/b&gt;).meet(&lt;a/b&gt;)                        [-- &lt;a/b&gt;: walk by walk, not term by term --]
-&lt;a/b&gt;.meet(&lt;a/c&gt;)                                    [-- &lt;noobj&gt; --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;bodies/+/moons/io&gt;.meet(&lt;bodies/jupiter/moons/+&gt;) [-- &lt;bodies/jupiter/moons/io&gt; --]
+&lt;a/+&gt;.plus(&lt;a/b&gt;).meet(&lt;a/b&gt;) [-- &lt;a/b&gt;: walk by walk, not term by term --]
+&lt;a/b&gt;.meet(&lt;a/c&gt;) [-- &lt;noobj&gt; --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__meet-doc-2" role="tabpanel" aria-labelledby="__m__inst__meet-doc-2-tab">
     <div class="card-body border-top py-2">
@@ -13315,8 +13347,8 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rec" class="text-info">the lhs rec</a> <span class="text-light">=&gt;</span> <a href="#the walks common to both recs" class="text-success">the walks common to both recs</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[a=&gt;{{2}b,c}].meet([a=&gt;{b,d}])   [-- [a=&gt;b] --]
-[a=&gt;1].meet([a=&gt;5])              [-- [=&gt;]: no walk in common --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">[a=&gt;{{2}b,c}].meet([a=&gt;{b,d}]) [-- [a=&gt;b] --]
+[a=&gt;1].meet([a=&gt;5]) [-- [=&gt;]: no walk in common --]</code></pre>
 </div>
 </div>
     </div>
@@ -14075,15 +14107,47 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__neq-doc-0-tab').click();document.getElementById('__m__inst__neq-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">neq?bool&lt;=rel{**}(A::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__neq-doc-1-tab').click();document.getElementById('__m__inst__neq-doc-1').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">neq?bool&lt;=rel{**}(A::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
     
+    <div class="card-body border-top p-0">
+    <ul class="nav nav-pills p-2 bg-dark" id="__m__inst__neq-pills" role="tablist">
+        <li class="nav-item disabled me-2">
+            <span class="nav-link disabled py-1 px-0 text-muted" style="font-size:0.75rem;">polymorph:</span>
+        </li>
+        <li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2 active text-start h-100"
+        id="__m__inst__neq-doc-0-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__neq-doc-0"
+        type="button" role="tab" aria-selected="true"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 1
+    </button>
+</li><li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2  text-start h-100"
+        id="__m__inst__neq-doc-1-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__neq-doc-1"
+        type="button" role="tab" aria-selected="false"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 2
+    </button>
+</li>
+    </ul>
+    <div class="tab-content" id="__m__inst__neq-content">
+        <div class="tab-pane fade show active" id="__m__inst__neq-doc-0" role="tabpanel" aria-labelledby="__m__inst__neq-doc-0-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> an inequality function \(f(x) \mapsto x \neq \mathtt{arg}_0\): true when the lhs does not equal the arg, false otherwise</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any objs" class="text-info">any objs</a> <span class="text-light">=&gt;</span> <a href="#true if lhs does not equal rhs" class="text-success">true if lhs does not equal rhs</a></pre>
+</div>
+</div><div class="tab-pane fade " id="__m__inst__neq-doc-1" role="tabpanel" aria-labelledby="__m__inst__neq-doc-1-tab">
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> eq or neq over a stream of rels, taken whole: a rel&#39;s sum is its bag of rels, so the stream is one polynomial</p>
+</div><div class="card-body py-2">
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs stream, one polynomial" class="text-info">the lhs stream, one polynomial</a> <span class="text-light">=&gt;</span> <a href="#true if the lhs rels, one polynomial, do not equal the rhs" class="text-success">true if the lhs rels, one polynomial, do not equal the rhs</a></pre>
+</div>
+</div>
+    </div>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__not">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -14307,10 +14371,10 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#maybe some A to sort" class="text-info">maybe some A to sort</a> <span class="text-light">=&gt;</span> <a href="#a sorted lst of the lhs A{*}" class="text-success">a sorted lst of the lhs A{*}</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{3,1,2}.order()                            [-- [1,2,3] --]
-{3,1,2}.order(neg())                       [-- [3,2,1] --]
-{1,1,1,2,3,3}.order(cc())                  [-- [2,{2}3,{3}1]: by point coefficient, each value&#39;s whole point coefficient --]
-{1,1,1,2,3,3}.order(cc().neg())==[_]{2}    [-- [{3}1,{2}3]: the two heaviest --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{3,1,2}.order() [-- [1,2,3] --]
+{3,1,2}.order(neg()) [-- [3,2,1] --]
+{1,1,1,2,3,3}.order(cc()) [-- [2,{2}3,{3}1]: by point coefficient, each value&#39;s whole point coefficient --]
+{1,1,1,2,3,3}.order(cc().neg())==[_]{2} [-- [{3}1,{2}3]: the two heaviest --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__parse">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -14604,10 +14668,10 @@ parse(&#39;[a=&gt;[b=&gt;c]]&#39;)                     [-- [a=&gt;[b=&gt;c]]  --
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs int" class="text-info">the lhs int</a> <span class="text-light">=&gt;</span> <a href="#the result of the addition" class="text-success">the result of the addition</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">1.plus(2)          [-- 3                    --]
-1+2                [-- 3 sugar&#39;d form       --]
-1.plus(plus(1))    [-- 3 nested application --]
-1+(+1)             [-- 3 sugar nested form  --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">1.plus(2) [-- 3 --]
+1+2 [-- 3: sugar&#39;d form --]
+1.plus(plus(1)) [-- 3: nested application --]
+1+(+1) [-- 3: sugar nested form --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__plus-doc-1" role="tabpanel" aria-labelledby="__m__inst__plus-doc-1-tab">
     <div class="card-body border-top py-2">
@@ -15052,7 +15116,7 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any obj" class="text-info">any obj</a> <span class="text-light">=&gt;</span> <a href="#the obj stored at the address" class="text-success">the obj stored at the address</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">pure_from(&lt;ws://localhost:1111/data/g&gt;)   [-- the obj at /data/g on the machine listening at ws://localhost:1111 --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">pure_from(&lt;ws://localhost:1111/data/g&gt;) [-- the obj at /data/g on the machine listening at ws://localhost:1111 --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__q">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -15131,9 +15195,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a nested relation" class="text-info">a nested relation</a> <span class="text-light">=&gt;</span> <a href="#the reassociated relation, or noobj if the rotation is undefined" class="text-success">the reassociated relation, or noobj if the rotation is undefined</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">(a=&gt;b=&gt;c).reassoc()        [-- (a=&gt;b)=&gt;c      --]
-((a=&gt;b)=&gt;c).{-1}reassoc()  [-- a=&gt;(b=&gt;c)      --]
-(a=&gt;b=&gt;c=&gt;d).reassoc(rng)  [-- a=&gt;((b=&gt;c)=&gt;d) --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">(a=&gt;b=&gt;c).reassoc() [-- ((a=&gt;b)=&gt;c) --]
+((a=&gt;b)=&gt;c).{-1}reassoc() [-- a=&gt;(b=&gt;c) --]
+(a=&gt;b=&gt;c=&gt;d).reassoc(rng) [-- a=&gt;((b=&gt;c)=&gt;d) --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__reduce">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -15373,9 +15437,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a uri" class="text-info">a uri</a> <span class="text-light">=&gt;</span> <a href="#the uri with its data rotated" class="text-success">the uri with its data rotated</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;a/b/c&gt;.rot(1)            [-- &lt;c/a/b&gt; --]
-&lt;a/b/c&gt;.rot(-1)           [-- &lt;b/c/a&gt; --]
-&lt;/bodies/io&gt;.rot(1)       [-- &lt;/io/bodies&gt; --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;a/b/c&gt;.rot(1) [-- &lt;c/a/b&gt; --]
+&lt;a/b/c&gt;.rot(-1) [-- &lt;b/c/a&gt; --]
+&lt;/bodies/io&gt;.rot(1) [-- &lt;/io/bodies&gt; --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__rshift">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -15667,9 +15731,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a str to split by regex" class="text-info">a str to split by regex</a> <span class="text-light">=&gt;</span> <a href="#the regex capture groups (or full matches) of the lhs str" class="text-success">the regex capture groups (or full matches) of the lhs str</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&#39;abc.cde&#39;.regex(&#39;[^.]+&#39;) [-- [&#39;abc&#39;,&#39;cde&#39;] --]
-&#39;abc.cde&#39;.regex(&#39;.\..&#39;) [-- [&#39;c.c&#39;] --]
-&#39;241G&#39;.regex(&#39;(\d+)([KMGT])&#39;) [-- [[&#39;241G&#39;,&#39;241&#39;,&#39;G&#39;]] --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&#39;abc.cde&#39;.select(&#39;[^.]+&#39;) [-- [&#39;abc&#39;,&#39;cde&#39;] --]
+&#39;abc.cde&#39;.select(&#39;.\..&#39;) [-- [&#39;c.c&#39;] --]
+&#39;241G&#39;.select(&#39;(\d+)([KMGT])&#39;) [-- [[&#39;241G&#39;,&#39;241&#39;,&#39;G&#39;]] --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__select-doc-1" role="tabpanel" aria-labelledby="__m__inst__select-doc-1-tab">
     <div class="card-body border-top py-2">
@@ -15782,9 +15846,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a uri" class="text-info">a uri</a> <span class="text-light">=&gt;</span> <a href="#the sum of the interleavings" class="text-success">the sum of the interleavings</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;a&gt;.shuffle(&lt;b&gt;)        [-- &lt;{a/b,b/a}&gt; --]
-&lt;a&gt;.shuffle(&lt;a&gt;)        [-- &lt;a/a{2}&gt; --]
-&lt;/a/b&gt;.shuffle(&lt;&gt;)      [-- &lt;/a/b&gt; --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;a&gt;.shuffle(&lt;b&gt;) [-- &lt;{a/b,b/a}&gt; --]
+&lt;a&gt;.shuffle(&lt;a&gt;) [-- &lt;a/a{2}&gt; --]
+&lt;/a/b&gt;.shuffle(&lt;&gt;) [-- &lt;/a/b&gt; --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__shuffle-doc-1" role="tabpanel" aria-labelledby="__m__inst__shuffle-doc-1-tab">
     <div class="card-body border-top py-2">
@@ -16219,10 +16283,10 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#maybe some A to compare" class="text-info">maybe some A to compare</a> <span class="text-light">=&gt;</span> <a href="#the greatest A, or noobj for none" class="text-success">the greatest A, or noobj for none</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{3,1,4,1,5}.sup()          [-- 5 --]
-{{3}2,7}.sup()             [-- 7: a member&#39;s point coefficient does not weigh in --]
-{&#39;b&#39;,&#39;a&#39;,&#39;c&#39;}.sup()        [-- &#39;c&#39; --]
-{[a=&gt;3],[a=&gt;1]}.sup(_&gt;&gt;a)  [-- [a=&gt;3]: the argument is the comparator, as order&#39;s --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">{3,1,4,1,5}.sup() [-- 5 --]
+{{3}2,7}.sup() [-- 7: a member&#39;s point coefficient does not weigh in --]
+{&#39;b&#39;,&#39;a&#39;,&#39;c&#39;}.sup() [-- &#39;c&#39; --]
+{[a=&gt;3],[a=&gt;1]}.sup(_&gt;&gt;a) [-- [a=&gt;3]: the argument is the comparator, as order&#39;s --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__swap">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -16244,11 +16308,11 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs to swap for the swap arg" class="text-info">the lhs to swap for the swap arg</a> <span class="text-light">=&gt;</span> <a href="#the result of applying the swap arg to the lhs" class="text-success">the result of applying the swap arg to the lhs</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">abc.mult(xyz)             [-- abc/xyz --]
-abc.swap(|mult(xyz))      [-- xyz/abc --]
-abc.^mult(xyz)            [-- xyz/abc --]
-1.^plus({10,20})          [-- {11,21} --]
-|-&lt;[_,_].swap(6)          [-- [6,6]   --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">abc.mult(xyz) [-- abc/xyz --]
+abc.swap(|mult(xyz)) [-- xyz/abc --]
+abc.^mult(xyz) [-- xyz/abc --]
+1.^plus({10,20}) [-- {11,21} --]
+|-&lt;[_,_].swap(6) [-- [6,6] --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__take">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -16432,11 +16496,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__test-doc-2" role="tabpanel" aria-labelledby="__m__inst__test-doc-2-tab">
     <div class="card-body border-top py-2">
@@ -16445,11 +16509,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__test-doc-3" role="tabpanel" aria-labelledby="__m__inst__test-doc-3-tab">
     <div class="card-body border-top py-2">
@@ -16458,11 +16522,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__test-doc-4" role="tabpanel" aria-labelledby="__m__inst__test-doc-4-tab">
     <div class="card-body border-top py-2">
@@ -16471,11 +16535,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__test-doc-5" role="tabpanel" aria-labelledby="__m__inst__test-doc-5-tab">
     <div class="card-body border-top py-2">
@@ -16484,11 +16548,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__test-doc-6" role="tabpanel" aria-labelledby="__m__inst__test-doc-6-tab">
     <div class="card-body border-top py-2">
@@ -16497,11 +16561,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__test-doc-7" role="tabpanel" aria-labelledby="__m__inst__test-doc-7-tab">
     <div class="card-body border-top py-2">
@@ -16510,11 +16574,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__test-doc-8" role="tabpanel" aria-labelledby="__m__inst__test-doc-8-tab">
     <div class="card-body border-top py-2">
@@ -16523,11 +16587,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__test-doc-9" role="tabpanel" aria-labelledby="__m__inst__test-doc-9-tab">
     <div class="card-body border-top py-2">
@@ -16536,11 +16600,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__test-doc-10" role="tabpanel" aria-labelledby="__m__inst__test-doc-10-tab">
     <div class="card-body border-top py-2">
@@ -16549,11 +16613,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__test-doc-11" role="tabpanel" aria-labelledby="__m__inst__test-doc-11-tab">
     <div class="card-body border-top py-2">
@@ -16562,11 +16626,11 @@ abc.^mult(xyz)            [-- xyz/abc --]
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to test" class="text-info">the obj to test</a> <span class="text-light">=&gt;</span> <a href="#whether the lhs fails the test" class="text-success">whether the lhs fails the test</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T)                 [-- true  --]
-&#39;a&#39;.test(int::T)               [-- false --]
-{1,&#39;a&#39;,2.5}.test(int::T)       [-- true  --]
-[a=&gt;1,b=&gt;2].test([a=&gt;int::T])  [-- true: the arg names a, which holds an int --]
-5.test(plus(1))                [-- true --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.test(int::T) [-- true --]
+&#39;a&#39;.test(int::T) [-- false --]
+{1,&#39;a&#39;,2.5}.test(int::T) [-- {true,fail::[&#39;lhs range does not match inst domain: str::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;],fail::[&#39;lhs range does not match inst domain: real::T =&gt; int::T [/m/inst/test?/m/bool&lt;=/m/int(int::T)@&lt;1&gt;]&#39;]} --]
+[a=&gt;1,b=&gt;2].test([a=&gt;int::T]) [-- true: the arg names a, which holds an int --]
+5.test(plus(1)) [-- false --]</code></pre>
 </div>
 </div>
     </div>

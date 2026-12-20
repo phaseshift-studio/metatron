@@ -82,17 +82,14 @@ machine frame, then import it into the current machine to use its vocabulary.
 mtron> fsspace::[pattern=>mtrxdoc:#,q=>[mimeq::[=>]],route=>[mtrxdoc:=><lib/phaseshift/mtrx>]]@~::mem/space/mtrxdoc
 mtron> mtest::[module=><mtrxdoc:mtrx.instset.mtron>].run()>>format
 ==>"""/phaseshift/mtrx
-     FAIL  matrix_product
-           source    <mtrxdoc:test/mtrx.test.mtron>
-           expected  mtrx::[<0>=>[<0>=>80],<1>=>[<0>=>304]]
-           actual    fail::['inst apply failure: [<0>=>[<0>=>{2}80],<1>=>[<0>=>{2}304]] is not a rec::T[/m/inst/branch(/m/inst/is(/m/inst/eq([=>])),/m/inst/isa([uri::T=>rec::T[?[uri::T=>int::T]]]))]@mtrx [structural] (at /m/inst/as@5)']
+     PASS  matrix_product
      PASS  empty_identity
      PASS  identity
      PASS  hadamard
      PASS  hadamard_left
      PASS  hadamard_right
      PASS  hadamard_identity
-   6 passed, 1 failed
+   7 passed, 0 failed
    mtron wire round trip: OK"""
 mtron> import(<mtrxdoc:mtrx.instset.mtron>,psmtrx).count()
 ==>1

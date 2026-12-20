@@ -605,6 +605,12 @@ mtron&gt; {0,1,2,3}.harvest(*&lt;lib:+/+/clstr.instset.mtron&gt;)
     1=&gt;ws://localhost:1112/mtron,
     2=&gt;ws://localhost:1113/mtron,
     3=&gt;ws://localhost:1114/mtron]
+[== create a four machine connection mesh ==]
+mtron&gt; {0,1,2,3}.move(&lt;//{0,1,2,3}&gt;).harvest()
+==&gt;{4}[//0=&gt;ws://localhost:1111/mtron,
+       //1=&gt;ws://localhost:1112/mtron,
+       //2=&gt;ws://localhost:1113/mtron,
+       //3=&gt;ws://localhost:1114/mtron]
 [== an execution plan across all four ==]
 mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 ==&gt;"""
@@ -660,12 +666,12 @@ mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 <td class="tableblock halign-left valign-top"><p class="tableblock">remote&#160;read<sup><a href="articles/functional-uri.html">1</a>,<a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">*//0/x + 10</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">*//0/x + *//1/x</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">11</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">3</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;dereference a remote uri so <code>plus()</code> can process its referent locally&#8230;&#8203;</p></td>
@@ -688,12 +694,12 @@ mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 <td class="tableblock halign-left valign-top"><p class="tableblock">nomadic<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">*//0/x.move(//0)+1.back().move(//1).plus(*/x).to(/y)</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">10.move(//0)+*/x.move(//1)+*/x</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">4</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">13</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or lose all sense of local and remote moving between machines&#8230;&#8203;</p></td>
