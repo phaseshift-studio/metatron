@@ -298,14 +298,22 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // ::a:: ... then //local is ::a::"), so it aligns to here, which is located where it is used, as ~ is: //local
         // is ~, //local/x is ~/x, and a machine part is this host's own, //local::b:: being ::b::. A hop to the current
         // authority is no hop, so a route that leaves from //local is its next hops, //local//1/x being //1/x; a route
-        // that leaves from one of this host's machines has no spelling, as no host names it, and is refused
+        // that leaves from one of this host's machines has no spelling, as no host names it, and is refused.
+        // //LOCAL'S DATA IS THIS MACHINE'S PART (Marko, 2026-12-20: "if it is a data node, then *//local/data/g/+ should
+        // work"): an address a route places aligns placed (?hop=0, Space.Helper.placed), as one shipped to its place
+        // does, so this store serves it rather than the route, a read its own part and a write landing here. The route
+        // is asked of the address as its place spells it (localize), as ~ is located only where it is used, and the
+        // mark rides the ~. A ?hop the address states is kept as stated
         if (Helper.fromLocal(vid)) {
             final List<fURI> hops = vid.splitByAuthority();
-            if (1 == hops.size())
-                return Component.Prefix.Helper.substitute(
+            if (1 == hops.size()) {
+                final fURI here = Component.Prefix.Helper.substitute(
                         vid.hasMachine() ? fURI.Singleton.empty().machine(vid.machine()) : f("~"),
                         vid,
                         vid.pathString());
+                final String hop = vid.hasMachine() ? null : Space.Helper.placed(vid.localize()).q(HOP);
+                return null == hop ? here : here.q(HOP, hop);
+            }
             if (hops.getFirst().hasMachine())
                 throw MTronException.of("a route leaves //local from here, never from one of its machines: %s", vid);
             return this.alignPrefix(hops.subList(1, hops.size()).stream().reduce(fURI::mult).orElseThrow());

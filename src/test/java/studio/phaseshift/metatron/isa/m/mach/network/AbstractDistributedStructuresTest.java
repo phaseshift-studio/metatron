@@ -439,6 +439,11 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             "branch(<//1>=>from?hop=0(/data/weather/+/temp).sum()) % 73 % " + STATION_ROWS,
             "branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).sum()   % 91 % " + STATION_ROWS,
             "*/data/weather/+/temp.sum() % 91 % " + STATION_ROWS,
+            // at a place, //local is the place: its routed data is its own part
+            "move(<//0>)..*//local/data/weather/+/temp.sum() % 18 % " + STATION_ROWS,
+            "move(<//1>)..*//local/data/weather/+/temp.sum() % 73 % " + STATION_ROWS,
+            "{move(<//{0,1}>).*//local/data/weather/+/temp.sum()}.sum() % 91 % " + STATION_ROWS,
+            "0.move(<//0>).plus(*//local/data/weather/+/temp.sum()).move(<//1>).plus(*//local/data/weather/+/temp.sum()) % 91 % " + STATION_ROWS,
             "split_weather(); branch(<//0>=>from?hop=0(/data/new/+/temp).sum(),<//1>=>from?hop=0(/data/new/+/temp).sum()).sum() % 91 % " + SPLIT_STATIONS,
             "split_weather(); branch(<//0>=>from?hop=0(/data/new/+/temp).sum()) % 0 % " + SPLIT_STATIONS,
             "split_weather(); branch(<//1>=>from?hop=0(/data/new/+/temp).sum()) % 91 % " + SPLIT_STATIONS,
@@ -447,6 +452,17 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     void test_D_data_local_shard_and_routed_fiber(final String code, final String expected, final String layout) {
         checkCodeParseApply(LOG, code, expected);
         checkLayout(cluster, layout);
+    }
+
+    /** Write through //local at a place: a routed address lands in the place's own store, wherever its key is placed. */
+    @Test
+    void test_E_local_writes() {
+        final String taosHere = "[</data/weather/#>=>[[/data/weather=>[" + MESA + ",taos=>[wind_kph=>1.5]]],[/data/weather=>[" + TAOS
+                + "," + SANTA_FE + "," + NVIDIA + "]]]]";
+        checkCodeParseApply(LOG, "move(<//0>)..1.5.to(//local/data/weather/taos/wind_kph)", "1.5");
+        checkLayout(cluster, taosHere);
+        checkCodeParseApply(LOG, "//0/data/weather/taos -> noobj", "noobj");
+        checkLayout(cluster, STATION_ROWS);
     }
 
     /** Read the physical copies before replication, with Taos present on both peers, and after removal. */

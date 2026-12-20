@@ -295,9 +295,10 @@ public interface Machine extends Rec, AutoCloseable {
         // aligned form lands, on the wire and in the index alike.
         final fURI name = Helper.align(machine, vid);
         // ... //local, the current authority, aligns to here (Network.alignPrefix), ~/x or ::b::/x, and is written as ~
-        // is, the obj's own //local vid with it ("treat it like ~", Marko 2026-12-10)
+        // is, the obj's own //local vid located with it ("treat it like ~", Marko 2026-12-10), without the placed mark a
+        // routed address aligns with: the mark is the write's, never the obj's name
         if (Network.Helper.fromLocal(vid) && !name.hasHost()) {
-            if (vid.equals(obj.vid())) obj.selfVID(name);
+            if (vid.equals(obj.vid())) obj.selfVID(Helper.locate(machine.vid(), name.hasQ(HOP) ? name.removeQ(HOP) : name));
             return Machine.write(name, obj);
         }
         // ... and a sum of names, written term by term as a written sum is (see read)
