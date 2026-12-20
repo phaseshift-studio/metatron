@@ -21,7 +21,7 @@ them.
 [To be written: property graphs (TinkerPop's modern graph [[5]](#references)), traversals on one machine and across
 many, and the correspondence between a graph and its adjacency matrix that the rest of the article makes exact.]
 
-A graph $G = (V, E)$, $E \subseteq (V \times V)$, with $n = |V|$, is its adjacency matrix
+A graph $G = (V, E)$, with $E \subseteq (V \times V)$ and $n = |V|$, has the adjacency matrix
 $\mathbf{A} \in \{0,1\}^{n \times n}$, where $\mathbf{A}_{i,j} = 1$ when $(i,j) \in E$ [[8]](#references). By the rules
 of
 matrix multiplication,
@@ -30,9 +30,9 @@ $$
 \mathbf{A}^{(t)}_{i,j} = \sum_{l \in V} \mathbf{A}^{(t-1)}_{i,l} \cdot \mathbf{A}_{l,j} \qquad t \geq 2,
 $$
 
-is the number of walks of length $t$ from $i$ to $j$: a traversal is a product, and a step of a traversal is a
-multiplication by $\mathbf{A}$. Two algebras stand behind that sentence. One keeps the walks themselves, the other keeps
-only how many there are. metatron has both, as types.
+is the number of walks of length $t$ from $i$ to $j$ (with $\mathbf{A}^{(1)} = \mathbf{A}$ by convention). A traversal
+is therefore a product, and a step of a traversal is a multiplication by $\mathbf{A}$. Two algebras stand behind that
+claim: one keeps the walks themselves, and the other keeps only how many there are. metatron has both, as types.
 
 ```tikzd fig=fig-01 alt="figure 1"
 \begin{equation*}
@@ -107,30 +107,30 @@ only how many there are. metatron has both, as types.
 \end{equation*}
 ```
 
-Figure 1 draws one traversal both ways. On the left, a traverser walks the modern graph,
-`g:V/1.out(knows).out(created)`: from marko along a `knows` edge to josh, and on along josh's `created` edges to ripple
-and lop. The rec algebra keeps those walks, josh included. On the right, the label slices multiply, `*knows * *created`,
-and the product sums over the join vertex,
+Figure 1 draws one traversal in both forms. On the left, a traverser walks the modern graph,
+`g:V/1.out(knows).out(created)`: it leaves marko along a `knows` edge for josh, then follows josh's `created` edges to
+ripple and lop. The rec algebra keeps those walks, josh included (the join vertex isn't forgotten). On the right, the
+label slices multiply, `*knows * *created`. The product sums over the join vertex,
 $\mathbf{Z}_{i,j} = \sum_{l} \mathcal{A}^{\texttt{knows}}_{i,l}\, \mathcal{A}^{\texttt{created}}_{l,j}$, so it keeps how
-many walks join each pair and forgets which. $\varphi$, defined
-below, maps the one onto the other.
+many walks join each pair and forgets which walk it was. $\varphi$ (defined
+below) maps one expression onto the other.
 
 ## Rings and distributivity
 
-A ring $\langle R, +, \cdot, 0, 1 \rangle$ is an abelian group under $+$ and a monoid under $\cdot$, tied by the two
-distributive laws
+A ring $\langle R, +, \cdot, 0, 1 \rangle$ is an abelian group under $+$ and a monoid under $\cdot$, tied together by
+the two distributive laws
 
 $$
 a\,(b + c) = a\,b + a\,c \qquad\qquad (a + b)\,c = a\,c + b\,c.
 $$
 
 Read right to left, the laws factor: a sum of terms that share a factor becomes one term. Read left to right, they
-distribute: one term becomes a sum whose summands share nothing, and summands that share nothing can be computed
-anywhere [[1]](./stream-ring-theory.md), [[2]](./ring-theoretic-distributed-computing.md).
+distribute: one term becomes a sum of branches that can be computed independently, and independent branches can be
+computed anywhere [[1]](./stream-ring-theory.md), [[2]](./ring-theoretic-distributed-computing.md).
 
-A graph split by its rows is a sum. Let each place $p$ own the vertices $V_{p}$, $V = \bigcup_{p} V_{p}$, and write
+A graph split by its rows is a sum. Let each place $p$ own the vertices $V_{p}$, with $V = \bigcup_{p} V_{p}$, and write
 $\mathbf{R}_{V_{p}} = \sum_{i \in V_{p}} \mathbf{R}_{i}$ for the row filter of their rows [[8]](#references). The row
-filters sum to $\mathbf{1}$, and the Hadamard product $\circ$ distributes over $+$, so
+filters sum to the all-ones matrix $\mathbf{1}$, and the Hadamard product $\circ$ distributes over $+$, so
 
 $$
 \mathbf{A} = \mathbf{A} \circ \mathbf{1} = \sum_{p} \mathbf{R}_{V_{p}} \circ \mathbf{A}
@@ -138,13 +138,13 @@ $$
 \mathbf{A}\,\mathbf{A} = \sum_{p} (\mathbf{R}_{V_{p}} \circ \mathbf{A})\,\mathbf{A}
 $$
 
-by right distributivity: one product becomes one per place. This is the shard identity of
+by right distributivity: one product becomes one per place. This is, in effect, the shard identity of
 [[2]](./ring-theoretic-distributed-computing.md), with the seed's parts named by rows.
 
 The same partition splits the unity. The unity of relations is the diagonal
 $\Delta_{V} = \sum_{i \in V}^{} (i \Rightarrow i)$, the $\mathbf{I}$ of [[8]](#references), and a row filter is left
 multiplication by the part of the diagonal a place
-owns, $\mathbf{R}_{V_{p}} \circ \mathbf{A} = \Delta_{V_{p}}\,\mathbf{A}$. So
+owns, $\mathbf{R}_{V_{p}} \circ \mathbf{A} = \Delta_{V_{p}}\,\mathbf{A}$. Hence
 $\mathbf{A} = \Delta_{V}\,\mathbf{A} = \sum_{p}^{} \Delta_{V_{p}}\,\mathbf{A}$: one diagonal per place
 [[9]](./parametric-identities-in-ring-theory.md).
 
@@ -153,20 +153,20 @@ rings (the uri and rec rings declare `neg`), and why traversal only needs the se
 
 # Fundamental Types and their Algebras
 
-Every type declares its algebra in its declarations, read at `?decq`: which instruction is its sum, which is its
-product,
-and what its zero and one are.
+Every type declares its algebra in its declarations, read at `?decq`: the instruction that serves as its sum, the
+instruction that serves as its product, and its zero and one.
 
-**Zero is not noobj.** In Stream Ring Theory [[1]](./stream-ring-theory.md) the zero is a function, $0(x) = \emptyset$,
-and in mtron it is `noobj`: it outputs nothing, so a chain that meets it stops before its next instruction runs. A
-type's ring cannot name its zero as noobj itself, or $0 + a$ would never be computed. Each type names its zero by a
-value that stands for nothing: uri's sentinel `<noobj>`, lst's `[noobj]` (the lst of a hole), and rec's empty `[=>]`.
-rel has no such value. Its zero is no arrow at all, the empty bag, so its declaration names the zero by the operation
-that answers it, `zero()`, and a sum with that zero on its left is still never computed (*rel::T: relations*).
+**Zero is not noobj.** In Stream Ring Theory [[1]](./stream-ring-theory.md), the zero is a function, $0(x) = \emptyset$,
+and in mtron it is `noobj`: it outputs nothing, so a chain that meets it stops before the next instruction runs. A
+type's ring cannot name its zero as `noobj` itself, since $0 + a$ wouldn't then be computed. Each type instead names
+a value that stands for nothing: uri's sentinel `<noobj>`, lst's `[noobj]` (the lst of a hole), and rec's empty `[=>]`.
+rel has no such value (its zero is no arrow at all, the empty bag). Its declaration therefore names the zero by the
+operation that answers it, `zero()`, and a sum with that zero on its left is still never computed (*rel::T: relations*).
 
-**A ring has one inverse under each operation.** Under $+$ the inverse is the $-1$ point, the coefficient that cancels.
-Under $\cdot$ a type may have a *converse*, the span $-1$: a path reversed, a walk reversed, an arrow flipped. The
-converse is the transpose $\mathbf{A}^{\top}$ of [[8]](#references), an involution that reverses products,
+**Each addition has one inverse; a product may have a converse.** Under $+$, the inverse is the $-1$ point, the
+coefficient that cancels. Under $\cdot$, a type may carry a *converse*, the span $-1$: a path reversed, a walk
+reversed, an arrow flipped (not a multiplicative inverse, which a ring need not provide). The converse is the transpose
+$\mathbf{A}^{\top}$ of [[8]](#references), an involution that reverses products,
 $(r\,s)^{\smile} = s^{\smile}\,r^{\smile}$ [[3]](./span-and-point-coefficient-algebra.md).
 
 | type     | zero      | one            | the inverse under $+$        | the converse                       |
@@ -182,7 +182,7 @@ $(r\,s)^{\smile} = s^{\smile}\,r^{\smile}$ [[3]](./span-and-point-coefficient-al
 ```
 
 The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
-linear path that branches only where they differ:
+linear path (it branches only where the two paths differ):
 
 ```mtron_pre
 /a/b * /c/d
@@ -193,11 +193,11 @@ $$
 /a/b/c \;+\; /a/d/c \;=\; /a\,(b + d)\,/c
 $$
 
-The factored form is both distributive laws read right to left at once: many paths layered into one.
+The factored form reads both distributive laws from right to left at once: many paths, layered into one.
 
-The zero is `<noobj>` and the one is the empty path `<>`, the identity of concatenation. A span is a power, `{0}` is the
-one, the inverse under $+$ is the $-1$ point on the path's last segment, and the span $-1$ is the converse, the path
-reversed:
+The zero is `<noobj>`, and the one is the empty path `<>` (the identity of concatenation). A span is a power: `{0}` is
+the one, the inverse under $+$ is the $-1$ point on the path's last segment, and the span $-1$ is the converse (the path
+reversed):
 
 ```mtron_pre
 </a/b>{2}
@@ -215,12 +215,11 @@ reversed:
 [a=>b] * [b=>c]
 ```
 
-The sum merges entries. The product is the **walk join**: an entry whose value is $b$ extends by the entry keyed $b$,
-and
-the join vertex stays in the walk, $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$. The
-zero is the empty rec `[=>]` and the one is `[id()=>id()]`, the walk that goes nowhere, which the span `{0}` also
-answers. The inverse under $+$ puts the $-1$ point on every value, and the converse reverses every walk: the span `{-1}`
-on a rec literal, and `conv()` on any rec, a read's included.
+The sum merges entries; the product is the **walk join**. An entry whose value is $b$ extends by the entry keyed $b$,
+and the join vertex stays in the walk, $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$.
+The zero is the empty rec `[=>]`, and the one is `[id()=>id()]`, the walk that goes nowhere (the span `{0}` answers the
+same value). The inverse under $+$ puts the $-1$ point on every value. The converse reverses every walk, either by the
+span `{-1}` on a rec literal or by `conv()` on any rec, a read's included.
 
 ```mtron_pre
 [a=>b]{0}
@@ -237,17 +236,17 @@ on a rec literal, and `conv()` on any rec, a read's included.
 (a=>b) * (b=>c)
 ```
 
-A rel is an arrow, and a relation is a finite sum of arrows with coefficients, a bag of rels. Under composition,
+A rel is an arrow, and a relation is a finite sum of arrows with coefficients (a bag of rels). Under composition,
 relations form the ring of finitely supported matrices whose rows and columns are objects
-[[9]](./parametric-identities-in-ring-theory.md): the arrow $i \Rightarrow j$ is the matrix unit $\mathbf{E}_{i,j}$, a
-rel's coefficient is its entry, and composition, which forgets the join vertex,
-$(a \Rightarrow b) \cdot (b \Rightarrow c) = a \Rightarrow c$, distributes over the sum.
+[[9]](./parametric-identities-in-ring-theory.md). The arrow $i \Rightarrow j$ is the matrix unit $\mathbf{E}_{i,j}$, and
+a rel's coefficient is its entry. Composition (which forgets the join vertex) is
+$(a \Rightarrow b) \cdot (b \Rightarrow c) = a \Rightarrow c$, distributing over the sum.
 
 The unity is the diagonal $\Delta_{X} = \sum_{x \in X}^{} (x \Rightarrow x)$, which no finite sum holds when $X$ is
 infinite. The parametric unity `id()=>id()` is that diagonal as one arrow, with the identity instruction at both ends
-[[9]](./parametric-identities-in-ring-theory.md). The zero is no arrow, the empty bag, which prints nothing and
-counts as nothing. The $-1$ point cancels an arrow in a sum. The converse flips it, and composes back to the identity at
-the arrow's ends, $(a \Rightarrow b) \cdot (a \Rightarrow b)^{\smile} = a \Rightarrow a$:
+[[9]](./parametric-identities-in-ring-theory.md). The zero is no arrow at all (the empty bag, which prints nothing and
+counts as nothing). The $-1$ point cancels an arrow in a sum, and the converse flips the arrow, composing back to the
+identity at its ends, $(a \Rightarrow b) \cdot (a \Rightarrow b)^{\smile} = a \Rightarrow a$:
 
 ```mtron_pre
 (a=>b).one()
@@ -259,37 +258,37 @@ the arrow's ends, $(a \Rightarrow b) \cdot (a \Rightarrow b)^{\smile} = a \Right
 (a=>b).mult((a=>b).conv())
 ```
 
-`*rel?decq` declares the ring itself, as `*uri?decq` and `*rec?decq` do: `ring`, `add_group`, `add_monoid` and
-`add_commutative_monoid` beside the `mul_monoid` it once declared alone. Its `add` is `plus`, its `inv` is `neg`, its
-`mul` is composition and its `one` the parametric unity, while its `zero` points at the `zero` instruction rather than
-holding a value: no arrow is no value, so no record could keep it as an entry, and the declaration names it by the
-operation that answers it, as the parametric unity names the diagonal [[9]](./parametric-identities-in-ring-theory.md).
-The declaration runs ahead of the sum in three places, and mtron's tests record each one: a sum with the zero on its
-left answers nothing, as *Zero is not noobj* warns; an arrow with a point on the left of a sum weights a computed
-argument by that point; and a bag on the left of a sum adds the argument once per arrow, so $(x + y) + z$ holds $z$
-twice. All three close when the sum takes its left bag whole.
+The declaration `*rel?decq` reads much as `*uri?decq` and `*rec?decq` do. It carries `ring`, `add_group`, `add_monoid`,
+and `add_commutative_monoid` beside the `mul_monoid` it once declared alone. Its `add` is `plus`, its `inv` is `neg`,
+its `mul` is composition, and its `one` is the parametric unity. Its `zero` points at the `zero` instruction rather than
+holding a value, because no arrow is no value and no record could keep it as an entry. The declaration names the zero by
+the operation that answers it, just as the parametric unity names the diagonal
+[[9]](./parametric-identities-in-ring-theory.md). The declaration also runs ahead of the sum in three places (mtron's
+tests record each one). A sum with the zero on its left answers nothing, as *Zero is not noobj* warns. An arrow with a
+point on the left of a sum weights the computed argument by that point. A bag on the left of a sum adds the argument
+once per arrow, so $(x + y) + z$ holds $z$ twice. All three close once the sum takes that left bag whole.
 
 **Relations are graphs.** Read on a graph, each law of the relation ring is a fact about traversal.
 
 - *An arrow is an edge, and a relation is a graph.* The arrow $i \Rightarrow j$ is the edge from $i$ to $j$, the matrix
-  unit $\mathbf{E}_{i,j}$, and a bag of arrows is the graph they
-  draw, $\mathbf{A} = \sum_{(i,j) \in E}^{} \mathbf{E}_{i,j}$,
-  a coefficient counting parallel edges.
-- *The sum is the union of edge multisets.* Two graphs on one vertex set add entry by entry, $\mathbf{A} + \mathbf{B}$,
-  and an edge with the point $-1$ cancels its twin, so the sum is the free abelian group on edges.
+  unit $\mathbf{E}_{i,j}$. A bag of arrows is the graph they
+  draw, $\mathbf{A} = \sum_{(i,j) \in E}^{} \mathbf{E}_{i,j}$
+  (a coefficient counts parallel edges).
+- *The sum merges edge multisets.* Two graphs on one vertex set add entry by entry, $\mathbf{A} + \mathbf{B}$. An edge
+  with the point $-1$ cancels its twin, so the sum is, in effect, the free abelian group on edges.
 - *The product is a step.* $(\mathbf{A}\mathbf{B})_{i,j} = \sum_{l}^{} \mathbf{A}_{i,l}\,\mathbf{B}_{l,j}$ is one arrow
-  $i \Rightarrow j$ for each walk that takes an edge of $\mathbf{A}$ and then an edge of $\mathbf{B}$, counted in the
-  coefficient, its middle vertex forgotten. Edges that do not meet compose to nothing: a walk that reaches a vertex
-  with no next edge ends there, and the zero absorbs a product on either side.
+  $i \Rightarrow j$ for each walk that takes an edge of $\mathbf{A}$ and then an edge of $\mathbf{B}$. The coefficient
+  counts them, with the middle vertex forgotten. Edges that do not meet compose to nothing: a walk that reaches a
+  vertex with no next edge has no continuation, and the zero absorbs a product on either side.
 - *A branched arrow is a biclique.* A rel is bilinear in its ends, so `{a,b}=>{c,d}` is the four edges from
-  $\{a, b\}$ to $\{c, d\}$, the rank-one
+  $\{a, b\}$ to $\{c, d\}$ (the rank-one
   block $(\mathbf{e}_{a} + \mathbf{e}_{b})(\mathbf{e}_{c} + \mathbf{e}_{d})^{\top}$
-  of the adjacency matrix. Composition is bilinear in the middle, so it distributes over the branches, and two blocks
+  of the adjacency matrix). Composition is bilinear in the middle, so it distributes over the branches, and two blocks
   that meet at a hub compose to the block between their outer ends.
-- *The unity and the converse.* The unity `id()=>id()` is the graph with a loop at every vertex, $\mathbf{I}$, and the
+- *The unity and the converse.* The unity `id()=>id()` is the graph with a loop at every vertex, $\mathbf{I}$; the
   converse reverses every edge, the transpose $\mathbf{A}^{\top}$.
-- *Split and merge.* `-<` expands a factored relation into its edges, an edge list, and `>-[=>]` folds a bag of edges
-  into a record keyed by tail, an adjacency list. The fold is rec's own sum, so adjacency lists folded at each place
+- *Split and merge.* `-<` expands a factored relation into its edges (an edge list), and `>-[=>]` folds a bag of edges
+  into a record keyed by tail (an adjacency list). The fold is rec's own sum, so adjacency lists folded at each place
   merge into the whole graph's.
 
 ```mtron_pre
@@ -300,13 +299,14 @@ twice. All three close when the sum takes its left bag whole.
 {(a=>b),(a=>c),(b=>c)}>-[#=>_]
 ```
 
-These answer the biclique's four edges; the block from $\{a, b\}$ to $\{d, e\}$ through the hub $c$, written as the two
-factored arrows `{a,b}=>d` and `{a,b}=>e`; `0`, since $b$ is not $c$ and the walk ends; the adjacency list
-`[a=>{b,c},b=>c]`; and the same graph keyed by head, each head under the branch of its tails, `[a=>b,{a,b}=>c]`.
+These answer the biclique's four edges and the block from $\{a, b\}$ to $\{d, e\}$ through the hub $c$ (written as the
+two factored arrows `{a,b}=>d` and `{a,b}=>e`). They also answer `0` (since $b \neq c$, no next edge continues the
+walk). The adjacency list is `[a=>{b,c},b=>c]`, and the in-adjacency is `[a=>b,{a,b}=>c]` (one entry per head, with its
+tails gathered in the key).
 
 ## From walks to matrices
 
-Forgetting a walk's interior, keeping its first and last vertex, maps the walk algebra onto the matrix algebra:
+Forgetting a walk's interior and keeping only its first and last vertex maps the walk algebra onto the matrix algebra:
 
 $$
 \varphi(i \Rightarrow l_{1} \Rightarrow \cdots \Rightarrow j) = \mathbf{E}_{i,j} \qquad
@@ -314,7 +314,7 @@ $$
 \varphi(R \cdot S) = \varphi(R)\,\varphi(S)
 $$
 
-where $\mathbf{E}_{i,j}$, the entry filter of [[8]](#references), is the matrix
+where $\mathbf{E}_{i,j}$ (the entry filter of [[8]](#references)) is the matrix
 unit: $\mathbf{E}_{i,l}\,\mathbf{E}_{l,j}
 = \mathbf{E}_{i,j}$ and $\mathbf{E}_{i,l}\,\mathbf{E}_{l',j} = \mathbf{0}$ for $l \neq l'$. A walk extends exactly when
 its last vertex is the next entry's key.
@@ -334,17 +334,18 @@ ways (paths, walks, matrix).]
 
 ## An edge list is an adjacency list
 
-A rec gathers the entries that share a key, so an edge list written as a rec is its adjacency list. The same edges as a
-bag of rels are the matrix, and the barrier `?rel{*}<=rel{*}` writes the whole bag at one address:
+A rec gathers entries that share a key (the rec's sum is a merge), so an edge list written as a rec is its adjacency
+list. The same edges as a bag of rels are the matrix, and the barrier `?rel{*}<=rel{*}` writes the whole bag at one
+address:
 
 ```mtron_pre
 [a=>b,a=>c,a=>d,b=>c,b=>d,c=>a,c=>d]@g
 {a=>b,a=>c,a=>d,b=>c,b=>d,c=>a,c=>d}.to?rel{*}<=rel{*}(k)
 ```
 
-Folding the bag into a record makes the sentence an equation. Folded by tail, the bag `k` is the record `g`, and
-folded by head it is the graph's in-adjacency, each head under the branch of its tails. The fold by tail builds the
-rows of $\mathbf{A}$, which are the unit a row partition places (*A graph partitioned by its rows*):
+Folding the bag into a record makes the sentence an equation. Folded by tail, the bag `k` is the record `g`; folded by
+head, it is the graph's in-adjacency (one entry per head, with its tails gathered in the key). The fold by tail builds
+the rows of $\mathbf{A}$, which are the unit a row partition places (*A graph partitioned by its rows*):
 
 ```mtron_pre
 *k>-[=>]
@@ -359,9 +360,10 @@ rows of $\mathbf{A}$, which are the unit a row partition places (*A graph partit
 *k * *k
 ```
 
-$\mathbf{A}^{(2)}$ three ways: the rec keeps every walk of length two, and the bag keeps only $\mathbf{A}^{(2)}_{i,j}$,
-as a coefficient. A span after a read binds to the address, so a stored graph is powered by a span on the product's
-instruction: `.{1}mult(*g)` multiplies by $\mathbf{A}$ once more, and $\mathbf{A}^{(t)}$ is `*g.{t-1}mult(*g)`.
+$\mathbf{A}^{(2)}$ appears three ways: the rec keeps every walk of length two, and the bag keeps only
+$\mathbf{A}^{(2)}_{i,j}$, as a coefficient. A span after a read binds to the address, so a stored graph is powered by a
+span on the product's instruction: `.{1}mult(*g)` multiplies by $\mathbf{A}$ once more, and $\mathbf{A}^{(t)}$ is
+`*g.{t-1}mult(*g)`.
 
 ## A traversal is a vector
 
@@ -374,15 +376,15 @@ $\pi^{(t)} = \pi^{(t-1)}\,\mathbf{A}$:
 {{2}(s=>a),{3}(s=>b)} * *k
 ```
 
-The coefficients are weights: $\pi_{a} = 2$ and $\pi_{b} = 3$ put $(\pi\mathbf{A})_{c} = 5$ at $c$.
+The coefficients are weights: $\pi_{a} = 2$ and $\pi_{b} = 3$ put $(\pi\mathbf{A})_{c} = 5$ at $c$ (and $5$ at $d$ as
+well).
 
 [To be written: closure `{+}` and range sums `{0,n}`; this graph is cyclic ($a \to c \to a$), so its closure does not
 terminate and a breadth-first search needs a bound or a visited set.]
 
 ## Transpose and degree
 
-The converse is the transpose $\mathbf{A}^{\top}$, and `conv()` takes it from a read, of the rec and of the bag
-alike:
+The converse is the transpose $\mathbf{A}^{\top}$, and `conv()` takes it from a read (of the rec and of the bag alike):
 
 ```mtron_pre
 *g.conv()
@@ -393,9 +395,9 @@ alike:
 *g.plus(*g.conv())
 ```
 
-The out-degree of $i$ is the row sum $\sum_{j}^{} \mathbf{A}_{i,j}$, the in-degree of $j$ the column sum
-$\sum_{i}^{} \mathbf{A}_{i,j}$, and $|E|$ is the bag's count. $\mathbf{A} + \mathbf{A}^{\top}$ is the graph without
-direction, with $\{2\}$ where an edge runs both ways ($a \to c$ and $c \to a$).
+The out-degree of $i$ is the row sum $\sum_{j}^{} \mathbf{A}_{i,j}$, the in-degree of $j$ is the column sum
+$\sum_{i}^{} \mathbf{A}_{i,j}$, and $|E|$ is the bag's count. The sum $\mathbf{A} + \mathbf{A}^{\top}$ is the graph
+without direction, with the coefficient $\{2\}$ where an edge runs both ways (here $a \to c$ and $c \to a$).
 
 [To be written: $|V|$ as the keys of $\mathbf{A} + \mathbf{A}^{\top}$ (an isolated vertex has none) and $v^{\pm}$ of
 [[8]](#references); bfs.]
@@ -403,7 +405,7 @@ direction, with $\{2\}$ where an edge runs both ways ($a \to c$ and $c \to a$).
 ## Multi-relational graphs
 
 A label is a slice of its own, and a path pattern is a word in the slices [[4]](#references), [[8]](#references). In the
-modern graph, what marko's friends created:
+modern graph, consider what marko's friends created:
 
 ```mtron_pre
 [marko=>{vadas,josh}]@knows
@@ -413,15 +415,17 @@ modern graph, what marko's friends created:
 ```
 
 $\mathcal{A}^{\texttt{knows}} \cdot \mathcal{A}^{\texttt{created}}$: the rec keeps josh, the friend each walk passed
-through, and the bag keeps only the endpoints.
+through, and the bag keeps only the endpoints (and the count of walks).
 
 **A multi-relational graph is a three-way tensor, and an abstract path is a program.** In the path algebra of
-[[8]](#references), a graph with $m$ labels is $\mathcal{A} \in \{0,1\}^{n \times n \times m}$, one adjacency slice
-$\mathcal{A}^{k}$ per label, and an abstract path maps the tensor to a single-relational path matrix,
+[[8]](#references), a graph with $m$ labels is $\mathcal{A} \in \{0,1\}^{n \times n \times m}$. It has one adjacency slice
+$\mathcal{A}^{k}$ per label. An abstract path maps the tensor to a single-relational path matrix,
 $\sigma : \{0,1\}^{n \times n \times m} \rightarrow \mathbb{R}_{+}^{n \times n}$. An inverse label is a transpose,
-$\mathcal{A}^{\texttt{createdBy}} = {\mathcal{A}^{\texttt{created}}}^{\top}$, `*created.conv()`, and coauthorship,
-$\mathbf{Z} = \mathcal{A}^{\texttt{authored}} \cdot {\mathcal{A}^{\texttt{authored}}}^{\top} \circ n(\mathbf{I})$, is
-co-creation in the modern graph: who made what someone made, without themselves.
+$\mathcal{A}^{\texttt{createdBy}} = {\mathcal{A}^{\texttt{created}}}^{\top}$ (`*created.conv()`). Coauthorship in
+[[8]](#references) is $\mathbf{Z} = \mathcal{A}^{\texttt{authored}} \cdot
+{\mathcal{A}^{\texttt{authored}}}^{\top} \circ n(\mathbf{I})$; its counterpart in the modern graph is co-creation,
+$\mathcal{A}^{\texttt{created}} \cdot {\mathcal{A}^{\texttt{created}}}^{\top} \circ n(\mathbf{I})$: who made what
+someone made, without themselves.
 
 ```mtron_pre
 *created.conv()
@@ -446,11 +450,11 @@ And the weights of [[8]](#references) are real, $\mathbb{R}_{+}$, where a rel's 
 ## Graph motifs, two ways
 
 The steps of a graph traversal language [[5]](#references) are products in the matrix algebra [[8]](#references). A
-traverser at $v$ is a one-row matrix, the arrow $s \Rightarrow v$ from wherever it started, and a step multiplies it.
-`out` multiplies by a slice, `in` by the slice's transpose, and `both` by their sum. The `E` steps keep the arrows
-instead of their ends: the edges out of $v$ are $v$'s row, the diagonal at $v$ times the slice,
-$\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}$, and the edges into $v$ are its column, $\mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$.
-`path` is the walk itself, which the rec algebra keeps and $\varphi$ forgets.
+traverser at $v$ is a one-row matrix, the arrow $s \Rightarrow v$ from wherever it started, and each step multiplies
+it. The step `out` multiplies by a slice, `in` by that slice's transpose, and `both` by their sum. The `E` steps keep
+the arrows instead of their ends. The edges out of $v$ are $v$'s row (the diagonal at $v$ times the slice,
+$\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}$), and the edges into $v$ are its column ($\mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$).
+The step `path` is the walk itself, which the rec algebra keeps and $\varphi$ forgets.
 
 | motif      | pointer chasing the graph at `g:`       | matrix                                                                        | matrix operations over recs and rels                    |
 |------------|-----------------------------------------|-------------------------------------------------------------------------------|---------------------------------------------------------|
@@ -462,7 +466,8 @@ $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}$, and the edges into $v$ are its column, $
 | `bothE(ℓ)` | `*g:V/4.bothE(knows)`                   | $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell} + \mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$ | `start((josh=>josh) * *knowsR, *knowsR * (josh=>josh))` |
 | `path()`   | `*g:V/1.out(knows).out(created).path()` | the walk, which $\varphi$ forgets                                             | `[s=>marko] * *knows * *created`                        |
 
-The graph at `g:` is TinkerPop's modern graph, where vertex 1 is marko and vertex 4 is josh. Each motif in both forms:
+The graph at `g:` is TinkerPop's modern graph (vertex 1 is marko, and vertex 4 is josh), and each motif below appears
+in both forms:
 
 ```mtron_pre
 [HIDDEN]import(/m/db/grph)
@@ -488,7 +493,7 @@ start((josh=>josh) * *knowsR, *knowsR * (josh=>josh))
 [s=>marko] * *knows * *created
 ```
 
-The order of the steps is the order of the factors, and the product does not commute. The software marko created knows
+The order of the steps is the order of the factors, and the product doesn't commute. The software marko created knows
 no one, so $\mathcal{A}^{\texttt{created}}\,\mathcal{A}^{\texttt{knows}} \neq
 \mathcal{A}^{\texttt{knows}}\,\mathcal{A}^{\texttt{created}}$:
 
@@ -504,8 +509,8 @@ own address, `g:E/8`, where an arrow is its two ends.]
 
 ## Walks or counts: Pascal's triangle
 
-Two walks from $a$ reach $d$, one through $b$ and one through $c$, so $\mathbf{A}^{(2)}_{a,d} = 2$. The bag says $2$;
-the rec says which:
+Two walks leave $a$ for $d$, one through $b$ and one through $c$, so $\mathbf{A}^{(2)}_{a,d} = 2$. The bag says $2$,
+while the rec says which two walks they are:
 
 ```mtron_pre
 {a=>b,a=>c,b=>d,c=>d} * {a=>b,a=>c,b=>d,c=>d}
@@ -525,7 +530,7 @@ $$
 [0=>0] * *pr * *pr * *pr
 ```
 
-The bag computes a row of Pascal's triangle. The rec enumerates the $2^{t}$ walks whose count, under $\varphi$, is that
+The bag computes a row of Pascal's triangle; the rec enumerates the $2^{t}$ walks whose count under $\varphi$ is that
 row.
 
 ## A traversal and its plan
@@ -535,7 +540,7 @@ row.
 # Distributed Traversals
 
 A graph split across places multiplies in three ways, one for each way to put the unity between its factors. Let each
-place $p$ own the vertices $V_{p}$ and write $\Delta_{p} = \sum_{i \in V_{p}} \mathbf{E}_{i,i}$ for its part of the
+place $p$ own the vertices $V_{p}$, and write $\Delta_{p} = \sum_{i \in V_{p}} \mathbf{E}_{i,i}$ for its part of the
 diagonal. The parts sum to the unity and multiply as projections:
 
 $$
@@ -543,8 +548,8 @@ $$
 \;\; (p \neq q).
 $$
 
-$\Delta_{p}\mathbf{A}$ is $p$'s rows of $\mathbf{A}$, the row filter $\mathbf{R}_{V_{p}} \circ \mathbf{A}$ of
-[[8]](#references), and $\mathbf{A}\Delta_{p}$ is its columns. Putting the unity between the factors of
+Here $\Delta_{p}\mathbf{A}$ is $p$'s rows of $\mathbf{A}$ (the row filter $\mathbf{R}_{V_{p}} \circ \mathbf{A}$ of
+[[8]](#references)), and $\mathbf{A}\Delta_{p}$ is its columns. Putting the unity between the factors of
 $\mathbf{A}\,\mathbf{A}$ splits the product three ways:
 
 $$
@@ -554,8 +559,8 @@ $$
 = \sum_{p} (\mathbf{A}\Delta_{p})\,(\Delta_{p}\mathbf{A}).
 $$
 
-The first is right distributivity, the second left, and the third is both with $\Delta_{p}\Delta_{p} = \Delta_{p}$. Each
-is a placement: what a place needs, what it computes, and where its result lands.
+The first split is right distributivity, the second left, and the third is both together with $\Delta_{p}\Delta_{p} =
+\Delta_{p}$. Each split is a placement: what a place needs, what it computes, and where its result lands.
 
 | split                                            | place $p$ needs                           | place $p$ computes             | its result lands     | what moves                    |
 |--------------------------------------------------|-------------------------------------------|--------------------------------|----------------------|-------------------------------|
@@ -567,9 +572,9 @@ The sections below run each one on two places.
 
 ## Two places
 
-`harvest`, an instruction from Dr. Stynx's boot file
-[`drstynx.boot.mtron`](../skills/drstynx/assets/drstynx.boot.mtron), spawns a sibling JVM on this machine for each
-integer it is given, boots it from the file it is handed, and dials each one as a `ws_client` peer.
+`harvest` (an instruction from Dr. Stynx's boot file
+[`drstynx.boot.mtron`](../skills/drstynx/assets/drstynx.boot.mtron)) spawns a sibling JVM on this machine for each
+integer it is given. It boots each one from the file it is handed, and dials it as a `ws_client` peer.
 
 ```mtron_pre
 [MAXOUTPUT 5] harvest?rec<=int{*}(uri{?}::T){ /
@@ -578,9 +583,9 @@ integer it is given, boots it from the file it is handed, and dials each one as 
 {0,1}.harvest(<boot/space/grph/peer.boot.mtron>)
 ```
 
-Home dials both places, but neither place dials the other, and a read never dials. Each place harvests both, which are
-already up, so it dials them and names them in its prefix table, itself included, and `//0` and `//1` name the same
-machines at every place. A computation that reads by address assumes that every place it reaches can reach every
+Home dials both places, but neither place dials the other, and a read never dials. Each place harvests both peers (they
+are already up), so it dials them and names them in its prefix table, itself included. Then `//0` and `//1` name the
+same machines at every place. A computation that reads by address assumes that every place it reaches can reach every
 address it reads:
 
 ```mtron_pre
@@ -590,21 +595,21 @@ address it reads:
 
 ## A graph partitioned by its rows
 
-Each place holds the rows of the vertices it owns, and which place owns a vertex is the graph's placement, stored in
-the route of the space that holds it. A route maps a prefix to new prefixes, one at each place, and every data set below
-`/data` is placed by `hash(<//{0,1}/data/+>)`, which sends a row to the one new prefix its key hashes to:
-`/data/g/marko` is written at `//1/data/g/marko`, the data set's `+` carried into the new prefix. Every place boots the
-same memspace, and home mounts it too. Its route for `/data/a` is a copy at every place, used below:
+Each place holds the rows of the vertices it owns. Which place owns a vertex is the graph's placement, stored in the
+route of the space that holds it. A route maps a prefix to a new prefix at each place. Every data set below `/data` is
+placed by `hash(<//{0,1}/data/+>)`, which sends a row to the one new prefix its key hashes to. Thus `/data/g/marko` is
+written at `//1/data/g/marko`, with the data set's `+` carried into the new prefix. Every place boots the same
+memspace, and home mounts it too; its route for `/data/a` is a copy at every place, used below:
 
 ```mtron_pre
 memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}/data/+>),/data/a=><//{0,1}/data/a>]]@~::mem/space/data
 ```
 
-The graph is written once, at home, and each place is written its share, the rows whose keys hash to it, replacing the
-part it held. A route decides where a value is kept, never what it is: a read of the graph is the sum of the reads of
+The graph is written once, at home, and each place receives its share (the rows whose keys hash to it), replacing the
+part it held. A route decides where a value is kept, never what it is. A read of the graph is the sum of the reads of
 its parts under the rec's own sum, $\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)$
-[[2]](./ring-theoretic-distributed-computing.md), so it answers the graph as it was written, and a place's part is read
-at its address:
+[[2]](./ring-theoretic-distributed-computing.md), so the read answers the graph as it was written. A place's part is
+read at its address:
 
 ```mtron_pre
 [marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop]@modern
@@ -614,12 +619,12 @@ at its address:
 *//1/data/g
 ```
 
-The hash places a key by its name, so marko's row is at place 1, and josh's and peter's at place 0; lop, vadas and
-ripple have no out-edges, so no rows. $\mathbf{A} = \Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}$. The blocks multiply
-as they are read. $\mathbf{A}^{(2)} = (\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A})^{2}$ has four terms, and in the
-modern graph only one is not zero, $(\Delta_{1}\mathbf{A})(\Delta_{0}\mathbf{A})$: marko's walks through josh. In the
-other order the product is zero, as software points to no one. A product of two blocks runs where its left factor
-lives, and reads the right one by its address, so the first product runs at place 1:
+The hash places a key by its name, so marko's row is at place 1 and josh's and peter's rows are at place 0. lop, vadas,
+and ripple have no out-edges, so they have no rows. Thus $\mathbf{A} = \Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}$. The
+blocks multiply as they are read. The square $\mathbf{A}^{(2)} = (\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A})^{2}$ has
+four terms, and in the modern graph only one is not zero, $(\Delta_{1}\mathbf{A})(\Delta_{0}\mathbf{A})$ (marko's walks
+through josh). In the other order the product is zero, as software points to no one. A product of two blocks runs where
+its left factor lives and reads the right one by its address, so the first product runs at place 1:
 
 ```mtron_pre
 *//1/data/g * *//0/data/g
@@ -627,18 +632,18 @@ lives, and reads the right one by its address, so the first product runs at plac
 *//1/data/g.mult(*//0/data/g).explain()>>format
 ```
 
-A block times the whole graph is its place's rows of the square. Place 0's rows end at software, so its rows of the
-square are the empty rec, the zero of the rec's sum:
+A block times the whole graph is that place's rows of the square. Place 0's rows end at software, so its rows of the
+square are the empty rec (the zero of the rec's sum):
 
 ```mtron_pre
 *//0/data/g * */data/g
 ```
 
-The placements below split the whole product three ways, and each keeps the blocks where they are.
+The three placements below split the whole product, each keeping the blocks where they are.
 
 ## Rows stay where they are: $(\Delta_{p}\mathbf{A})\,\mathbf{A}$
 
-The product is associative, so a place's rows of the next power are its rows of this one times the whole graph:
+The product is associative, so a place's rows of the next power are its rows of this one multiplied by the whole graph:
 
 $$
 \Delta_{p}\,\mathbf{A}^{(t+1)} = (\Delta_{p}\,\mathbf{A}^{(t)})\,\mathbf{A}
@@ -646,15 +651,15 @@ $$
 \mathbf{A}^{(t+1)} = \sum_{p} (\Delta_{p}\,\mathbf{A}^{(t)})\,\mathbf{A}.
 $$
 
-The plain product of the graph is this placement, and no branch or partition is written. Name the graph by its read:
-`g -> |!*/data/g` binds `g` to an auto reference, which reads `/data/g` wherever `g` is read, so the product is written
-as the core traversals wrote it, `*g * *g`, and the planner reads the alias as the address it names. The graph's read
-is the sum of its parts, so the planner sends each place a program that multiplies the part it holds by the whole
-graph. The program reads its part marked placed, `?hop=0`, so the place serves it from its own store, where a read of
-the whole would count each walk once per place. It reads the whole graph by its address, as `pure_from` of the parts
-aligned against this machine's prefix table, so the read means the same at every place, the place's own part included.
-Each place answers its rows of the square, and the rows join at home into one rec, the square the product answers
-when the graph is kept whole, so no sum is written:
+The plain product of the graph is this placement, and no branch or partition is written. Naming the graph by its read,
+`g -> |!*/data/g`, binds `g` to an auto-reference, which reads `/data/g` wherever `g` is read. The product is then
+written as the core traversals wrote it, `*g * *g`, and the planner reads the alias as the address it names. The
+graph's read is the sum of its parts. The planner therefore sends each place a program that multiplies the part it
+holds by the whole graph. The program reads its part marked placed, `?hop=0`, so the place serves it from its own store.
+A read of the whole would count each walk once per place. It reads the whole graph by its address, as `pure_from` of
+the parts aligned against this machine's prefix table. The read then means the same at every place (the place's own
+part included). Each place answers its rows of the square, and the rows join at home into one rec. That rec is the
+square the product answers when the graph is kept whole, so no sum is written:
 
 ```tikzd fig=fig-02 alt="figure 2"
 % rows stay where they are: each place multiplies its rows by the whole graph, reading the other place's rows by
@@ -692,12 +697,12 @@ g -> |!*/data/g
 *g * *g.explain()>>format
 ```
 
-A step that does not distribute over that join, `count` of the set or a filter on it as a whole, reads the set at home,
-folded, where it answers what a set kept whole answers: `*g.count()` is 1, the graph being one rec, not one per
-place.
+A step that does not distribute over that join (a `count` of the set, or a filter on it as a whole) reads the set at
+home, folded. There it answers what the set answers when kept whole: `*g.count()` is 1, the graph being one rec, not
+one per place.
 
 The law holds at every $t$, so a power can be computed a step at a time and left where its rows are. The modern graph
-runs out of walks at the third step, $\mathbf{A}^{(3)} = \mathbf{0}$. Give ripple an edge back to marko and the walks
+runs out of walks at the third step, $\mathbf{A}^{(3)} = \mathbf{0}$. Give ripple an edge back to marko, and the walks
 loop, so every power of
 $\mathbf{C} = \mathbf{A} + \mathbf{e}_{\texttt{ripple}}\,\mathbf{e}_{\texttt{marko}}^{\top}$ has walks. Written below
 `/data`, its rows go to their places as the graph's did:
@@ -709,7 +714,7 @@ $\mathbf{C} = \mathbf{A} + \mathbf{e}_{\texttt{ripple}}\,\mathbf{e}_{\texttt{mar
 *//1/data/c
 ```
 
-A step that ends with `;` answers nothing, so the planner ships it whole, its write and its end included: each place
+A step that ends with `;` answers nothing, so the planner ships it whole (its write and its end included). Each place
 multiplies its rows of $\mathbf{C}^{(t)}$ by $\mathbf{C}$ and writes them below `/data`. The hash places a row by its
 key's name, alike in every data set, so the route keeps each row of $\mathbf{C}^{(t+1)}$ at the place that computed
 it. Home starts each step, and no walk comes home:
@@ -726,13 +731,13 @@ it. Home starts each step, and no walk comes home:
 *looped * *looped * *looped * *looped
 ```
 
-The places' rows of $\mathbf{C}^{(4)}$ sum to the power home computes from `looped`, the same graph as a value.
+The places' rows of $\mathbf{C}^{(4)}$ sum to the power home computes from `looped` (the same graph as a value).
 
 Each step reads $\mathbf{C}$ where it lives, so an iterated power reads its right factor again at every step. Copy
-the right factor to every place once instead, and every step after is local. A copy at every place is a placement, as
-the hash is, and it is stated in the route: a route whose value is an address that names places,
+the right factor to every place once instead, and every step after that is local. A copy at every place is a
+placement, as the hash is, and it is stated in the route. A route whose value is an address that names places,
 `/data/a => <//{0,1}/data/a>`, keeps the whole data set below its prefix at each place it names. A write reaches every
-copy, and a read is served by one, the reader's own when it is a place, as the sum of the copies would count each walk
+copy, and a read is served by one (the reader's own when it is a place). The sum of the copies would count each walk
 once per place. Written once at home, $\mathbf{A}$ is at both places, and a read of it is one copy:
 
 ```mtron_pre
@@ -742,9 +747,9 @@ once per place. Written once at home, $\mathbf{A}$ is at both places, and a read
 */data/a
 ```
 
-With $\mathbf{A}$ copied, the plain product is the placement again: each place multiplies its rows by its own copy, and
-the rows of $\mathbf{A}^{(t)}$ are where the rows of $\mathbf{A}$ are, at every $t$. The planner reads the route, and a
-read of a copy at every place names no place, so each lane reads `/data/a` where it runs:
+With $\mathbf{A}$ copied, the plain product is the placement again. Each place multiplies its rows by its own copy,
+and the rows of $\mathbf{A}^{(t)}$ are where the rows of $\mathbf{A}$ are, at every $t$. The planner reads the route,
+and a read of a copy at every place names no place, so each lane reads `/data/a` where it runs:
 
 ```tikzd fig=fig-03 alt="figure 3"
 % rows stay, the copy: home moves the whole graph to every place once, and each step after is local, each place
@@ -786,10 +791,10 @@ read of a copy at every place names no place, so each lane reads `/data/a` where
 
 marko's walks through josh land at place 1, which owns marko's row; place 0's rows have no walks of length two. A
 third step can multiply by any slice, and through the transpose it walks back along an edge.
-$\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ asks who else made what marko's friend made, and
+The product $\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ asks who made what marko's friends made, and
 $\Delta_{p}(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}) = (\Delta_{p}\mathbf{A}^{(2)})\,\mathbf{A}^{\top}$. The
-transpose is the converse of the copy of $\mathbf{A}$ each place holds, taken in the product's argument where the step
-runs, so the step stays local:
+transpose is the converse of the copy of $\mathbf{A}$ each place holds. It is taken in the product's argument where the
+step runs, so the step stays local:
 
 ```mtron_pre
 */data/g2.mult(*/data/a.conv()).to(/data/g3);
@@ -798,14 +803,14 @@ runs, so the step stays local:
 *modern.mult(*modern).mult(*modern.conv())
 ```
 
-Each copy costs $|E|$ at every place, once, and no step after ships it.
+Each copy costs $|E|$ at every place, once, and no later step ships $\mathbf{A}$.
 
 ## Walks through a place: $\mathbf{A}\,(\Delta_{p}\mathbf{A})$
 
 Left distributivity splits the other factor. Each place composes the whole graph with its own rows, which gives the
 walks whose middle vertex it owns. The whole graph is one rec, `*g.sum()`, and multiplying it by the graph's read is
-this placement, again with no branch written: the planner copies the rec to every place that holds a part of the right
-factor, each place joins it with the rows it owns, and home adds the places' walks,
+this placement, again with no branch written. The planner copies the rec to every place that holds a part of the right
+factor. Each place joins it with the rows it owns, and home adds the places' walks,
 $\mathbf{A}(\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}) = \mathbf{A}\Delta_{0}\mathbf{A} + \mathbf{A}\Delta_{1}\mathbf{A}$:
 
 ```tikzd fig=fig-04 alt="figure 4"
@@ -843,7 +848,7 @@ $\mathbf{A}(\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}) = \mathbf{A}\Delta_{0}\
 *g.sum() * *g.explain()>>format
 ```
 
-Capped with `;` (`end()`), the product answers nothing, so nothing comes home: each place keeps the walks it answers.
+Capped with `;` (`end()`), the product answers nothing, so nothing comes home; each place keeps the walks it answers.
 
 ```mtron_pre
 *g.sum() * *g.to(/n/m2);
@@ -851,14 +856,14 @@ Capped with `;` (`end()`), the product answers nothing, so nothing comes home: e
 *//1/n/m2
 ```
 
-The walks now land at place 0, which owns josh, the vertex they pass through; no walk passes through marko, so place 1
+The walks now land at place 0, which owns josh (the vertex they pass through); no walk passes through marko, so place 1
 has none. The whole graph is needed on the left. A place that composes only the other place's rows with its own
 computes the cross terms, $(\Delta_{1}\mathbf{A})(\Delta_{0}\mathbf{A})$
-and $(\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})$,
-and misses the walks that stay on one place, $(\Delta_{0}\mathbf{A})(\Delta_{0}\mathbf{A})$ and
+and $(\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})$. It misses the walks that stay on one place,
+$(\Delta_{0}\mathbf{A})(\Delta_{0}\mathbf{A})$ and
 $(\Delta_{1}\mathbf{A})(\Delta_{1}\mathbf{A})$, which are zero in the modern graph and not in general.
 
-The walks land by their middle vertex, not their first, so they are not where a next step needs them:
+The walks land by their middle vertex, not their first, so they are not where a next step needs them.
 $\mathbf{A}^{(3)} = \mathbf{A}^{(2)}\mathbf{A}$ wants each walk at the place that owns its last vertex, and
 $\mathbf{A}\,\mathbf{A}^{(2)}$ at the place that owns its first. The row split never moves its results; this split moves
 them at every step.
@@ -866,8 +871,8 @@ them at every step.
 ## Home as the shuffle: $(\mathbf{A}\Delta_{p})\,(\Delta_{p}\mathbf{A})$
 
 The third split sends each edge $i \Rightarrow l$ to the place that owns $l$, which composes it with its own rows. The
-edges are a stream, each a walk of length one written as a rec, `[i=>l]`, a frontier of the traversal vector of
-[[8]](#references), kept at home:
+edges are a stream, each a walk of length one written as a rec, `[i=>l]` (a frontier of the traversal vector of
+[[8]](#references)), kept at home:
 
 ```tikzd fig=fig-05 alt="figure 5"
 % home as the shuffle: home sends each edge to the place that owns its tail, the edges into a place's vertices, and
@@ -906,18 +911,18 @@ edges are a stream, each a walk of length one written as a rec, `[i=>l]`, a fron
 ```
 
 A stream times the graph's read is this placement, and no partition is written. The planner routes each edge by its
-tail, `rshift()`, through the route's own call, which places the tail where it places the tail's row, as `hash` places
-a uri by its name, and each place joins the edges it is sent with the rows it owns: an edge answers there what it
-answers at home. An edge whose tail has no row, here every edge into software, joins nothing where it lands. Home keys
-every edge and receives every lane's answer, so home is the shuffle at every step, and every edge crosses the wire
-twice: out to the place that owns its tail, and back as walks.
+head, `rshift()`, through the route's own call. That call places the head where it places the head's row, just as
+`hash` places a uri by its name. Each place joins the edges it is sent with the rows it owns, so an edge answers there
+what it answers at home. An edge whose head has no row (here every edge into software) joins nothing where it lands. Home keys
+every edge and receives every lane's answer, so home is the shuffle at every step. Every edge crosses the wire twice:
+out to the place that owns its head, and back as walks.
 
 ## The shuffle between places
 
 Capped with `;`, a step's walks stay at the places that answer them, and the next step starts where they are. A walk is
-extended at its last vertex, so the place that extends it is the owner of its end, while a route places a walk by its
-start. The converse exchanges the two. A rec's span $\{-1\}$ reverses each of its walks and keys it by the vertex it
-ends at, so a walk with several ends becomes one walk per end:
+extended at its last vertex, so the place that extends it is the owner of its end. A route, in contrast, places a walk
+by its start. The converse exchanges the two. A rec's span $\{-1\}$ reverses each of its walks and keys it by the
+vertex it ends at, so a walk with several ends becomes one walk per end:
 
 ```mtron_pre
 [marko=>{josh=>lop,josh=>ripple}]{-1}
@@ -930,10 +935,10 @@ $$
 = \sum_{p} (\Delta_{p}\mathbf{A})^{\top}\,(\Delta_{p}\mathbf{W}^{\top}).
 $$
 
-It is the third split once more, with each term at the place that holds both of its factors:
+This is the third split once more, with each term at the place that holds both of its factors.
 $(\Delta_{p}\mathbf{A})^{\top}$ is the converse of $p$'s own rows, and $\Delta_{p}\mathbf{W}^{\top}$ is the reversed
 walks that end at $p$'s vertices. Each place joins the two and sends the longer walks to the places that own their new
-ends, place to place, and home starts each step and reads the end.
+ends, place to place. Home starts each step and reads the end.
 
 ```tikzd fig=fig-06 alt="figure 6"
 % the shuffle between places: each place sends the walks it extends, reversed and keyed by their last vertex, into its
@@ -964,21 +969,20 @@ ends, place to place, and home starts each step and reads the end.
 \end{equation*}
 ```
 
-A step is one stage of two steps, as in message passing: a place drains its inbox, the walks the places sent it, and
-sends what it computes into the inboxes of the places that own the new ends. Each walk is written below its new end and
-the vertex that sent it, the vertex whose row extended it. A sender vertex is extended only at the place that owns it,
-so
-no two places write one address, and the walks two places send to one end land side by side under it. Read, a step's
-inbox is its reversed walks, $\mathbf{W}^{\top}$, keyed by their ends and then by their senders.
+A step is one stage of two steps, as in message passing. A place drains its inbox (the walks the other places sent it)
+and sends what it computes into the inboxes of the places that own the new ends. Each walk is written below its new end
+and the vertex that sent it, the vertex whose row extended it. A sender vertex is extended only at the place that owns
+it, so no two places write one address. The walks two places send to one end land side by side under it. Read back, a
+step's inbox is its reversed walks, $\mathbf{W}^{\top}$, keyed by their ends and then by their senders.
 
-In mtron, the inboxes are the space below `/i`, a walk at `/i/<step>/<end>/<sender>` placed by its end (`/i/+`), every
-place booting the same memspace and home mounting it too. A rec written at an address that ends in `/` is laid out
-below it, a merge: each key is written at its own address and what the rec does not name is kept, where a write at the
-address itself replaces it. Home writes the walks of $\mathbf{C}$, the looping graph of the powers above, reversed into
-the first inbox. A step is then the plain product of the rows' converse with the inbox, and no branch is written: the
-converse keys each of a place's rows by its tail, a vertex the place owns, and the inbox is hashed over the same places,
-so the planner runs each place's converse against its own part of the inbox. Capped with `;`, each place writes the
-longer walks into the next inbox, below their new ends, and no walk comes home:
+In mtron, the inboxes are the space below `/i`, with a walk at `/i/<step>/<end>/<sender>` placed by its end (`/i/+`).
+Every place boots the same memspace, and home mounts it too. A rec written at an address that ends in `/` is laid out
+below it, a merge. Each key is written at its own address, and what the rec does not name is kept. A write at the
+address itself, by contrast, replaces it. Home writes the walks of $\mathbf{C}$ (the looping graph of the powers above),
+reversed, into the first inbox. A step is then the plain product of the rows' converse with the inbox, and no branch is
+written. The converse keys each of a place's rows by its tail (a vertex the place owns), and the inbox is hashed over
+the same places. The planner therefore runs each place's converse against its own part of the inbox. Capped with `;`,
+each place writes the longer walks into the next inbox, below their new ends, and no walk comes home:
 
 ```mtron_pre
 memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~::mem/space/i
@@ -992,20 +996,19 @@ memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~::mem/space/i
 ```
 
 Read and reversed back, the inbox is $\mathbf{C}^{(2)}$, the square home computes from `looped`. The shuffle is the
-third
-split without home in the middle: a walk crosses the wire once per step, from the place that extends it to the place
-that owns its new end, and home sends each step its code and reads the end.
+third split without home in the middle. A walk crosses the wire once per step, from the place that extends it to the
+place that owns its new end. Home sends each step its code and reads the end.
 
-The address is the protocol. A walk travels in no envelope, and no routing, matching or mailbox system is bolted on
-beside the language: each part of a walk's address is matched by what a place already has, a name in its prefix table,
-a space's pattern, a route's hash, its own store. That is the fURI machinery every read and every write in metatron
-goes through, so a walk finds its place by pure uri reference. Figure 7 takes apart the address of one walk from the run
-above, the walk //0 writes into marko's inbox at step w2, as marko's place reads it. `//1` is the place, a name every
-place's prefix table holds; `/i` is the space whose pattern covers the path, the inbox; `w2` is the step, an inbox per
-step; `marko` is the end, which the route hashes to the place that owns marko's row; `ripple` is the sender, the vertex
-whose row extended the walk, which only its own place, //0, writes below; and `?hop=0` is the placed mark, which the
-place serves from its own store, keeping what hashes to it. The value is the walk itself, reversed: what is left of it
-past its sender.
+The address is, in effect, the protocol. A walk travels in no envelope, and no routing, matching, or mailbox system is
+bolted on beside the language. Each part of a walk's address is matched by what a place already has: a name in its
+prefix table, a space's pattern, a route's hash, its own store. That is the fURI machinery every read and every write in
+metatron goes through, so a walk finds its place by pure uri reference. Figure 7 takes apart the address of one walk
+from the run above, the walk that `//0` writes into marko's inbox at step `w2` as marko's place reads it. `//1` is the
+place (a name every place's prefix table holds), `/i` is the space whose pattern covers the path (the inbox), and `w2`
+is the step (an inbox per step). Then `marko` is the end (which the route hashes to the place that owns marko's row),
+and `ripple` is the sender (the vertex whose row extended the walk, which only its own place, `//0`, writes below).
+Finally, `?hop=0` is the placed mark (which the place serves from its own store, keeping what hashes to it). The value
+is the walk itself, reversed: what is left of it past its sender.
 
 ```tikzd fig=fig-07 alt="figure 7"
 % a uri's parts on a place: the walk //0 sends into marko's inbox at step 2, its address read part by part, and what of
@@ -1094,15 +1097,15 @@ $$
 \varphi(\Delta_{p}\mathbf{W}) = \Delta_{p}\,\varphi(\mathbf{W}),
 $$
 
-and each split above holds of the bags as it holds of the walks. A place answers one arrow per pair of ends, counted,
-rather than one walk per path, so walks that meet are summed where they meet, before they cross the wire.
-$\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ walks from marko to josh twice, through lop and through ripple, so marko's
-place answers one arrow counted twice, $\{2\}(\texttt{marko} \Rightarrow \texttt{josh})$. The arrow crosses the wire
-with its count, and with the tag of the trip that asked for it on its last end.
+and each split above holds of the bags as it holds of the walks. A place answers one arrow per pair of ends, counted
+(rather than one walk per path), so walks that meet are summed where they meet, before they cross the wire. The product
+$\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ walks from marko to josh twice, through lop and through ripple. marko's
+place therefore answers one arrow counted twice, $\{2\}(\texttt{marko} \Rightarrow \texttt{josh})$. The arrow crosses
+the wire with its count, and with the tag of the trip that asked for it on its last end.
 
 The bag is placed as the graph was. Written below `/data`, each arrow is kept at the place its tail hashes to, as each
-row was kept at the place its key hashes to, and the plain product is the row split once more, with no branch written:
-each place multiplies its own arrows by the bag and the bag's converse, read by their address:
+row was kept at the place its key hashes to. The plain product is the row split once more, with no branch written: each
+place multiplies its own arrows by the bag and the bag's converse, read by their address:
 
 ```mtron_pre
 [NO_OUTPUT]{marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop}.to?rel{*}<=rel{*}(modernR)
@@ -1114,8 +1117,8 @@ each place multiplies its own arrows by the bag and the bag's converse, read by 
 *modernR.mult(*modernR).mult(*modernR.conv())
 ```
 
-Place 1 answers marko's row of the count matrix, the arrow to josh counted twice, and place 0's rows have no walks of
-length three. The rows are the counts home computes from the whole bag.
+Place 1 answers marko's row of the count matrix, with the arrow to josh counted twice, and place 0's rows have no walks
+of length three. The rows are the counts home computes from the whole bag.
 
 # Conclusion
 
