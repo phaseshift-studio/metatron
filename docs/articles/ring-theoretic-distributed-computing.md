@@ -38,13 +38,13 @@ fold's declared laws, *monoidic* and *commutative*, are the license; no other fe
 
 ```tikzd fig=fig-01 alt="figure 1"
 \begin{equation*}
-% the lanes take the site's --mred (#7a2518); the link boxes are white-outlined, filled with the ink's complement
-\definecolor{lanecolor}{RGB}{122,37,24}\colorlet{paper}{-.}%
+% the lanes take mred; the link boxes are white-outlined, filled with the ink's complement
+\colorlet{paper}{-.}%
 \begin{tikzpicture}[
   inst/.style={draw, rounded corners=2pt, thick, minimum width=7mm, minimum height=8mm, font=\small},
   fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
   hop/.style={thick, ->, >=stealth},
-  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  lane/.style={thick, ->, >=stealth, color=mred},
   link/.style={draw, fill=paper, thick, rounded corners=0.5pt, minimum width=2.8mm,
                minimum height=1.9mm, inner sep=0pt},
   note/.style={font=\scriptsize}
@@ -354,13 +354,13 @@ still ships.
 
 ```tikzd fig=fig-02 alt="figure 2"
 \begin{equation*}
-% the lanes take the site's --mred (#7a2518); the link boxes are white-outlined, filled with the ink's complement
-\definecolor{lanecolor}{RGB}{122,37,24}\colorlet{paper}{-.}%
+% the lanes take mred; the link boxes are white-outlined, filled with the ink's complement
+\colorlet{paper}{-.}%
 \begin{tikzpicture}[
   inst/.style={draw, rounded corners=2pt, thick, minimum width=7mm, minimum height=8mm, font=\small},
   fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
   hop/.style={thick, ->, >=stealth},
-  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  lane/.style={thick, ->, >=stealth, color=mred},
   link/.style={draw, fill=paper, thick, rounded corners=0.5pt, minimum width=2.8mm,
                minimum height=1.9mm, inner sep=0pt},
   note/.style={font=\scriptsize}
@@ -434,13 +434,13 @@ $n$-fold product $x\,f^{n}$.
 
 ```tikzd fig=fig-06 alt="figure 5"
 \begin{equation*}
-% the lanes take the site's --mred (#7a2518); the link boxes are white-outlined, filled with the ink's complement
-\definecolor{lanecolor}{RGB}{122,37,24}\colorlet{paper}{-.}%
+% the lanes take mred; the link boxes are white-outlined, filled with the ink's complement
+\colorlet{paper}{-.}%
 \begin{tikzpicture}[
   inst/.style={draw, rounded corners=2pt, thick, minimum width=7mm, minimum height=8mm, font=\small},
   fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
   hop/.style={thick, ->, >=stealth},
-  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  lane/.style={thick, ->, >=stealth, color=mred},
   link/.style={draw, fill=paper, thick, rounded corners=0.5pt, minimum width=2.8mm,
                minimum height=1.9mm, inner sep=0pt},
   note/.style={font=\scriptsize}
@@ -545,14 +545,14 @@ the frontier down the tree and merges it back up (figure 6). The root's merge is
 
 ```tikzd fig=fig-07 alt="figure 6"
 \begin{equation*}
-% the lanes take the site's --mred (#7a2518); the link boxes are white-outlined, filled with the ink's complement
-\definecolor{lanecolor}{RGB}{122,37,24}\colorlet{paper}{-.}%
+% the lanes take mred; the link boxes are white-outlined, filled with the ink's complement
+\colorlet{paper}{-.}%
 \begin{tikzpicture}[
   inst/.style={draw, rounded corners=2pt, thick, minimum width=7mm, minimum height=8mm, font=\small},
   fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
-  place/.style={circle, fill=lanecolor, minimum size=2mm, inner sep=0pt},
+  place/.style={circle, fill=mred, minimum size=2mm, inner sep=0pt},
   hop/.style={thick, ->, >=stealth},
-  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  lane/.style={thick, ->, >=stealth, color=mred},
   link/.style={draw, fill=paper, thick, rounded corners=0.5pt, minimum width=2.8mm,
                minimum height=1.9mm, inner sep=0pt},
   note/.style={font=\scriptsize}
@@ -666,13 +666,12 @@ $a\{p\} = a\{p_1\} + a\{p_2\}$ with $p = p_1 + p_2$, so the places take even sha
 
 ```tikzd fig=fig-05 alt="figure 7"
 \begin{equation*}
-% the lanes take the site's --mred (#7a2518)
-\definecolor{lanecolor}{RGB}{122,37,24}%
+% the lanes take mred
 \begin{tikzpicture}[
   obj/.style={draw, circle, thick, minimum size=7mm, font=\small},
   run/.style={draw, rounded corners=2pt, thick, minimum width=15mm, minimum height=7mm, font=\small},
   fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
-  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  lane/.style={thick, ->, >=stealth, color=mred},
   hop/.style={thick, ->, >=stealth},
   note/.style={font=\small}
 ]

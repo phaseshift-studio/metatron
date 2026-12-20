@@ -45,11 +45,10 @@ that adds itself as a vertex grows by its own snapshots.]
 % THE POWERS OF A CYCLE FILL THE COMPLETE RELATION. The 3-cycle C, its square and its cube, each a sum of arrows, and
 % their sum, every arrow among p, q and r: C + C^2 + C^3 = J, what {p=>q,q=>r,r=>p}.{0,2}mult({p=>q,q=>r,r=>p}) answers.
 % The sum takes the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         lbl/.style={font=\small},
         sign/.style={font=\small}
     ]
@@ -129,12 +128,11 @@ x/y/x/y.{0,3}rot(1)
 % THE POINT COUNTS THE WALKS. G = {p=>q, p=>r, q=>r}; its square is the one arrow p => r, the walk through q (dashed);
 % their sum is what {p=>q,p=>r,q=>r}.{0,1}mult({p=>q,p=>r,q=>r}) answers, {p=>q,{2}(p=>r),q=>r}: the span {0,1} sums
 % the two powers, and the point {2} counts the two walks from p to r. The sum takes the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
         walk/.style={arr, densely dashed},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=1pt},
         lbl/.style={font=\small},
         sign/.style={font=\small}
@@ -163,7 +161,7 @@ x/y/x/y.{0,3}rot(1)
         \node[v] (r3) at (15.6, 0) {r};
         \draw[whole] (p3) -- (q3);
         \draw[whole] (q3) -- (r3);
-        \draw[whole] (p3) -- node[coef, below, text=lanecolor] {\char123 2\char125} (r3);
+        \draw[whole] (p3) -- node[coef, below, text=mred] {\char123 2\char125} (r3);
         \node[lbl] at (13.8, -1.0) {$G + G^{2}$};
     \end{tikzpicture}
 \end{equation*}
@@ -192,11 +190,10 @@ traversals keep their own variables, and $(G \otimes H)^{2} = G^{2} \otimes H^{2
 % compose to nothing, (p => q)(x => y) = 0. Right, the tensor pairs any two arrows: the nine pairs of {p,q,r} and
 % {x,y,z} are vertices, the factors run along the top and the left, and each arrow pair is one diagonal step,
 % {p/x=>q/y,q/x=>r/y,p/y=>q/z,q/y=>r/z}, what the inst() tensor of the two graphs answers. Answers take the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         lbl/.style={font=\small},
         sign/.style={font=\small}
     ]
@@ -270,11 +267,10 @@ inverse as instructions; the cascade's flattening, `[a=>[b=>c,d=>e]]>|`, which w
 % walk, {2}{1} = {2} and {3}{-1} = {-3}, so {{2}(s=>x/1),{3}(s=>x/i)}.mult(I) is {{2}(s=>x/i),{-3}(s=>x/1)}, -3 + 2i.
 % Right, four steps of I carry s => x/1 around the basis and its negatives back to itself, {(s=>x/1)}.{4}mult(I).
 % Answers take the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=1pt},
         lbl/.style={font=\small},
         sign/.style={font=\small}
@@ -296,8 +292,8 @@ inverse as instructions; the cascade's flattening, `[a=>[b=>c,d=>e]]>|`, which w
         \node[v] (t) at (6.9, 0) {s};
         \node[v] (c1) at (9.0, 0.9) {x/1};
         \node[v] (ci) at (9.0, -0.9) {x/i};
-        \draw[whole] (t) -- node[coef, above left, text=lanecolor] {\char123 -3\char125} (c1);
-        \draw[whole] (t) -- node[coef, below left, text=lanecolor] {\char123 2\char125} (ci);
+        \draw[whole] (t) -- node[coef, above left, text=mred] {\char123 -3\char125} (c1);
+        \draw[whole] (t) -- node[coef, below left, text=mred] {\char123 2\char125} (ci);
         \node[lbl] at (7.95, -1.9) {$-3 + 2i$};
         % four steps of I
         \node[v] (k0) at (14.6, 0) {x/1};
@@ -341,11 +337,10 @@ vertex ring's one, a unit parametric in its operand [[11]](#references).]
 % or the inner step first, p/x => p/y => q/y; both end at p/x => q/y, so the ends are {2}(p/x=>q/y), twice the tensor.
 % Right, (p=>q=>r).shuffle((x=>y)): the three walks, the inner step taken last, second or first, one per lattice,
 % binomial(3,1) = 3. The lattice off a walk is faint. Ends and walks take the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=1pt},
         faint/.style={opacity=0.4},
         dot/.style={circle, fill, inner sep=0pt, minimum size=3.4pt},
@@ -360,7 +355,7 @@ vertex ring's one, a unit parametric in its operand [[11]](#references).]
         \draw[arr] (qx) -- (qy);
         \draw[arr] (px) -- (py);
         \draw[arr] (py) -- (qy);
-        \draw[whole] (px) -- node[coef, pos=0.4, above right, text=lanecolor] {\char123 2\char125} (qy);
+        \draw[whole] (px) -- node[coef, pos=0.4, above right, text=mred] {\char123 2\char125} (qy);
         \node[lbl] at (1.4, -1.9) {$(p \Rightarrow q) \sqcup\!\sqcup\, (x \Rightarrow y)$};
         % three lattices, one walk each
         \foreach \i/\ox in {0/5.4, 1/9.2, 2/13.0} {
@@ -414,11 +409,10 @@ outer one instead, $\sum_{j} A_{j} \otimes (j \Rightarrow j')$.]
 % and (q => p) (x) B2, what the inst() tensor builds for each. Right, their product, the walk once around the cycle,
 % (p => p) (x) B1 B2 = {p/x=>p/x,p/y=>p/z,p/z=>p/y}: the cycle returns the inner state transformed. The answer takes
 % the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=3pt},
         lbl/.style={font=\small},
         sign/.style={font=\small}
@@ -476,12 +470,11 @@ x/y/x/y.{0,3}rot(1)-<(_ => _.rot(1))
 % the steps 0 and 2 give x/y/x/y, the steps 1 and 3 give y/x/y/x, so the steps fall into two fibers (boxed), each of
 % two steps, the stabilizer. Right, the orbit they project onto: -<(_ => _.rot(1)) sends each step's arrow to the orbit's
 % arrow, four onto two, {{2}(x/y/x/y=>y/x/y/x),{2}(y/x/y/x=>x/y/x/y)}. The orbit takes the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         k/.style={font=\small, inner sep=2pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=2pt},
         fiber/.style={dashed, rounded corners=6pt},
         lbl/.style={font=\small}
@@ -504,8 +497,8 @@ x/y/x/y.{0,3}rot(1)-<(_ => _.rot(1))
         % the orbit
         \node[v] (w0) at (13.3, 0.9) {x/y/x/y};
         \node[v] (w1) at (13.3, -0.9) {y/x/y/x};
-        \draw[whole] ([xshift=-4pt]w0.south) -- node[coef, left, text=lanecolor] {\char123 2\char125} ([xshift=-4pt]w1.north);
-        \draw[whole] ([xshift=4pt]w1.north) -- node[coef, right, text=lanecolor] {\char123 2\char125} ([xshift=4pt]w0.south);
+        \draw[whole] ([xshift=-4pt]w0.south) -- node[coef, left, text=mred] {\char123 2\char125} ([xshift=-4pt]w1.north);
+        \draw[whole] ([xshift=4pt]w1.north) -- node[coef, right, text=mred] {\char123 2\char125} ([xshift=4pt]w0.south);
         \node[lbl] at (13.3, -2.0) {the orbit of $\mathtt{x/y/x/y}$};
     \end{tikzpicture}
 \end{equation*}
@@ -535,10 +528,9 @@ cell -> rec::T[?[val=>int::T]]@cell
 % one and two steps over {left,right}, the places left, right, left/left, left/right and right/right (ringed), and not
 % the root. Right, what *oak.as(tree[{left,right}{1,2}]::T).grow() answers: grow adds 100 to val at each place, on what
 % the bundle held there, and the root, the bundle itself, keeps 1. The places take the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         nd/.style={circle, draw, font=\small\ttfamily, inner sep=1pt, minimum size=8.5mm},
-        place/.style={nd, color=lanecolor},
+        place/.style={nd, color=mred},
         edge/.style={font=\small\ttfamily, inner sep=2pt},
         lbl/.style={font=\small},
         sign/.style={font=\small}
@@ -598,11 +590,10 @@ makes the whole friend graph.]
 % person to each topic they like, then its converse, each topic back to the people who like it. Right, L L^T, what
 % L.mult(L.conv()) answers: two people related by each topic they share (one each here), and each person related to
 % themselves by the two topics they like, {2}(ana=>ana). The friend graph takes the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=2pt},
         lbl/.style={font=\small},
         sign/.style={font=\small}
@@ -641,9 +632,9 @@ makes the whole friend graph.]
         \draw[whole] (fbo) to[bend left=12] (fana);
         \draw[whole] (fbo) to[bend left=12] (fcy);
         \draw[whole] (fcy) to[bend left=12] (fbo);
-        \draw[whole] (fana) to[loop above, looseness=8] node[coef, above, text=lanecolor] {\char123 2\char125} (fana);
-        \draw[whole] (fbo) to[loop left, looseness=8] node[coef, left, text=lanecolor] {\char123 2\char125} (fbo);
-        \draw[whole] (fcy) to[loop right, looseness=8] node[coef, right, text=lanecolor] {\char123 2\char125} (fcy);
+        \draw[whole] (fana) to[loop above, looseness=8] node[coef, above, text=mred] {\char123 2\char125} (fana);
+        \draw[whole] (fbo) to[loop left, looseness=8] node[coef, left, text=mred] {\char123 2\char125} (fbo);
+        \draw[whole] (fcy) to[loop right, looseness=8] node[coef, right, text=mred] {\char123 2\char125} (fcy);
         \node[lbl] at (12.4, -2.2) {$L L^{\top}$};
     \end{tikzpicture}
 \end{equation*}
@@ -678,11 +669,10 @@ themselves by their own topics.]
 % one of them holds alone is labeled by who holds it. Middle, the meet's walks, *ana.meet(*bo).{0,1}mult(...), three of
 % them, so the arrow from ana to bo has point {3}. Right, every pair at once: the friend graph whose points are the
 % shared walks, {4} and {5} and {4} each person's own, {3} ana and bo, 1 ana and cy, and nothing between bo and cy.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=2pt},
         who/.style={font=\small\ttfamily, inner sep=2pt},
         lbl/.style={font=\small}
@@ -714,10 +704,10 @@ themselves by their own topics.]
         \draw[whole] (fb) to[bend left=14] (fa);
         \draw[whole] (fa) to[bend left=14] (fc);
         \draw[whole] (fc) to[bend left=14] (fa);
-        \node[coef, text=lanecolor] at (11.7, 0.3) {\char123 3\char125};
-        \draw[whole] (fa) to[loop above, looseness=8] node[coef, above, text=lanecolor] {\char123 4\char125} (fa);
-        \draw[whole] (fb) to[loop left, looseness=8] node[coef, left, text=lanecolor] {\char123 5\char125} (fb);
-        \draw[whole] (fc) to[loop right, looseness=8] node[coef, right, text=lanecolor] {\char123 4\char125} (fc);
+        \node[coef, text=mred] at (11.7, 0.3) {\char123 3\char125};
+        \draw[whole] (fa) to[loop above, looseness=8] node[coef, above, text=mred] {\char123 4\char125} (fa);
+        \draw[whole] (fb) to[loop left, looseness=8] node[coef, left, text=mred] {\char123 5\char125} (fb);
+        \draw[whole] (fc) to[loop right, looseness=8] node[coef, right, text=mred] {\char123 4\char125} (fc);
         \node[lbl] at (13.0, -2.2) {every pair};
     \end{tikzpicture}
 \end{equation*}
@@ -743,11 +733,10 @@ a friend forgets the friend by the mask that deletes the middle vertex, and that
 % accent, bo and cy reaching each other through ana at {3} = 3 times 1, and each person back to themselves, {10} ana
 % (9 + 1), {9} bo, 1 cy. Right, one walk through a friend, bo => ana => cy, and the mask [_,<>,_] deleting the friend
 % in the middle: bo => cy, the composition. Additions take the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=2pt},
         lbl/.style={font=\small}
     ]
@@ -772,9 +761,9 @@ a friend forgets the friend by the mask that deletes the middle vertex, and that
         \node[coef] at (5.5, 0.3) {\char123 3\char125};
         \draw[whole] (b2) to[bend left=14] (c2);
         \draw[whole] (c2) to[bend left=14] (b2);
-        \node[coef, text=lanecolor] at (7.0, -1.55) {\char123 3\char125};
-        \draw[whole] (a2) to[loop above, looseness=8] node[coef, above, text=lanecolor] {\char123 10\char125} (a2);
-        \draw[whole] (b2) to[loop left, looseness=8] node[coef, left, text=lanecolor] {\char123 9\char125} (b2);
+        \node[coef, text=mred] at (7.0, -1.55) {\char123 3\char125};
+        \draw[whole] (a2) to[loop above, looseness=8] node[coef, above, text=mred] {\char123 10\char125} (a2);
+        \draw[whole] (b2) to[loop left, looseness=8] node[coef, left, text=mred] {\char123 9\char125} (b2);
         \draw[whole] (c2) to[loop right, looseness=8] (c2);
         \node[lbl] at (7.0, -2.2) {$F + F^{2}$};
         % one walk through a friend, the friend deleted

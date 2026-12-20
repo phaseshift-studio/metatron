@@ -3,11 +3,10 @@
 % or the inner step first, p/x => p/y => q/y; both end at p/x => q/y, so the ends are {2}(p/x=>q/y), twice the tensor.
 % Right, (p=>q=>r).shuffle((x=>y)): the three walks, the inner step taken last, second or first, one per lattice,
 % binomial(3,1) = 3. The lattice off a walk is faint. Ends and walks take the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=1pt},
         faint/.style={opacity=0.4},
         dot/.style={circle, fill, inner sep=0pt, minimum size=3.4pt},
@@ -22,7 +21,7 @@
         \draw[arr] (qx) -- (qy);
         \draw[arr] (px) -- (py);
         \draw[arr] (py) -- (qy);
-        \draw[whole] (px) -- node[coef, pos=0.4, above right, text=lanecolor] {\char123 2\char125} (qy);
+        \draw[whole] (px) -- node[coef, pos=0.4, above right, text=mred] {\char123 2\char125} (qy);
         \node[lbl] at (1.4, -1.9) {$(p \Rightarrow q) \sqcup\!\sqcup\, (x \Rightarrow y)$};
         % three lattices, one walk each
         \foreach \i/\ox in {0/5.4, 1/9.2, 2/13.0} {

@@ -86,11 +86,10 @@ theories in metatron today, and the expression after it reads the same hierarchy
 \begin{equation*}
 % The refinement hierarchy of the theories under /m/theory. An arrow runs from a theory to a theory that refines it
 % (the refinement's tid => its vid, as the query after the figure reads them); siblings share one rail. Names drop the
-% _theory suffix. The theories the article studies take the accent (#d65c5c, legible in either ink).
-    \definecolor{lanecolor}{RGB}{214,92,92}%
+% _theory suffix. The theories the article studies take the accent (mred).
     \begin{tikzpicture}[x=1cm, y=-0.6cm, font=\small\ttfamily,
         th/.style={anchor=west, inner sep=2pt},
-        focus/.style={th, text=lanecolor},
+        focus/.style={th, text=mred},
         edge/.style={->, >=stealth, shorten >=1pt}
     ]
         % the rails between the columns
@@ -132,7 +131,7 @@ theories in metatron today, and the expression after it reads the same hierarchy
         % how to read it
         \node[anchor=west, font=\small\rmfamily] at (8.75, 10) {\texttt{a} $\rightarrow$ \texttt{b}: \texttt{b} refines \texttt{a}};
         \node[anchor=west, font=\small\rmfamily] at (8.75, 11) {each node \texttt{n} is the type \texttt{/m/theory/n\_theory}};
-        \node[anchor=west, font=\small\rmfamily, text=lanecolor] at (8.75, 12) {the theories this article studies};
+        \node[anchor=west, font=\small\rmfamily, text=mred] at (8.75, 12) {the theories this article studies};
     \end{tikzpicture}
 \end{equation*}
 ```

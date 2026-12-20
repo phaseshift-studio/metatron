@@ -1,12 +1,12 @@
 \begin{equation*}
-% the lanes take the site's --mred (#7a2518); the link boxes are white-outlined, filled with the ink's complement
-\definecolor{lanecolor}{RGB}{122,37,24}\colorlet{paper}{-.}%
+% the lanes take mred; the link boxes are white-outlined, filled with the ink's complement
+\colorlet{paper}{-.}%
 \begin{tikzpicture}[
   inst/.style={draw, rounded corners=2pt, thick, minimum width=7mm, minimum height=8mm, font=\small},
   fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
-  place/.style={circle, fill=lanecolor, minimum size=2mm, inner sep=0pt},
+  place/.style={circle, fill=mred, minimum size=2mm, inner sep=0pt},
   hop/.style={thick, ->, >=stealth},
-  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  lane/.style={thick, ->, >=stealth, color=mred},
   link/.style={draw, fill=paper, thick, rounded corners=0.5pt, minimum width=2.8mm,
                minimum height=1.9mm, inner sep=0pt},
   note/.style={font=\scriptsize}

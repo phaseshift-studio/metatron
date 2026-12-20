@@ -2,16 +2,15 @@
 % segments on the edges (Marko, 2026-12-11: diagram the written form, not a form no spelling has). Top left, the four paths
 % /jupiter/orbiter/status, /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status as written: four
 % disjoint lines, 16 nodes. Top right, what + computes, /{jupiter,mars}/{lander,orbiter}/status: a two-terminal
-% series-parallel graph of 4 nodes, where the nodes in the accent (a light red, #d65c5c) are the ones several parents
+% series-parallel graph of 4 nodes, where the nodes in the accent (mred) are the ones several parents
 % reach, where the paths pinch (Marko's word). Below, the same sum with points, as computed. With the same mix under
 % each planet (2 and 2 at Jupiter, 3 and 3 at Mars) it pinches twice, the points moving onto the planets. Change one
 % count (Mars' lander to 1) and the craft no longer pinch, but status, which every path ends in, still does: four
 % paths run apart into one node. A shared end always factors out; a shared middle needs the same mix. No italics
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[
         dot/.style={circle, fill, inner sep=1.6pt},
-        shared/.style={circle, fill=lanecolor, inner sep=2.2pt},
+        shared/.style={circle, fill=mred, inner sep=2.2pt},
         seg/.style={font=\footnotesize\ttfamily, inner sep=1.5pt},
         caption/.style={font=\footnotesize, align=center}
     ]
@@ -76,7 +75,7 @@
             \draw (ds) -- node[seg, above, sloped, pos=.66] {\char123 2\char125 jupiter} (d1);
             \draw (ds) -- node[seg, above, sloped, pos=.66] {\char123 2\char125 jupiter} (d2);
             \draw (ds) -- node[seg, below, sloped, pos=.66] {mars} (d3);
-            \draw (ds) -- node[seg, below, sloped, pos=.66] {\textcolor{lanecolor}{\char123 3\char125}mars} (d4);
+            \draw (ds) -- node[seg, below, sloped, pos=.66] {\textcolor{mred}{\char123 3\char125}mars} (d4);
             \draw (d1) -- node[seg, above, sloped, pos=.4] {lander} (dx);
             \draw (d2) -- node[seg, above, sloped, pos=.4] {orbiter} (dx);
             \draw (d3) -- node[seg, below, sloped, pos=.4] {lander} (dx);

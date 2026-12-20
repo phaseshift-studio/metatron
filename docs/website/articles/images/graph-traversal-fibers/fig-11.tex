@@ -4,11 +4,10 @@
 % accent, bo and cy reaching each other through ana at {3} = 3 times 1, and each person back to themselves, {10} ana
 % (9 + 1), {9} bo, 1 cy. Right, one walk through a friend, bo => ana => cy, and the mask [_,<>,_] deleting the friend
 % in the middle: bo => cy, the composition. Additions take the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=2pt},
         lbl/.style={font=\small}
     ]
@@ -33,9 +32,9 @@
         \node[coef] at (5.5, 0.3) {\char123 3\char125};
         \draw[whole] (b2) to[bend left=14] (c2);
         \draw[whole] (c2) to[bend left=14] (b2);
-        \node[coef, text=lanecolor] at (7.0, -1.55) {\char123 3\char125};
-        \draw[whole] (a2) to[loop above, looseness=8] node[coef, above, text=lanecolor] {\char123 10\char125} (a2);
-        \draw[whole] (b2) to[loop left, looseness=8] node[coef, left, text=lanecolor] {\char123 9\char125} (b2);
+        \node[coef, text=mred] at (7.0, -1.55) {\char123 3\char125};
+        \draw[whole] (a2) to[loop above, looseness=8] node[coef, above, text=mred] {\char123 10\char125} (a2);
+        \draw[whole] (b2) to[loop left, looseness=8] node[coef, left, text=mred] {\char123 9\char125} (b2);
         \draw[whole] (c2) to[loop right, looseness=8] (c2);
         \node[lbl] at (7.0, -2.2) {$F + F^{2}$};
         % one walk through a friend, the friend deleted

@@ -129,14 +129,13 @@ locks into its own site, the way a folded protein's residues lock into theirs.
 % one address docking into a cluster (Marko, 2026-12-10: "a single uri matching to a host, then to a machine, then to a
 % rec, then to a field in the rec, then with a !* a jump to another rec and then with another !* a jump to another machine
 % and a single str::T ... like molecules locking into their spot"). The address *<//jupiter::juno::/flybys/1/target/
-% discoverer> is cut into cells, each latched (a light red, #d65c5c, legible in either ink) on to its site: the place,
+% discoverer> is cut into cells, each latched (mred) on to its site: the place,
 % the machine, the flyby's record, its target field. The dashed arrows are the !* references the walk follows inside
 % the cluster: into Io's record, whose discoverer field it reads, and from there into the archive machine's str.
 % Cells and sites keep the address's left-to-right order, so no two latches cross. Sized (Marko, 2026-12-11) to about
 % 90% of the article column: the page zooms every figure by 0.75, so about 1150 px natural shows about 864 of 960 px,
 % and the text is a size up from the first draft's
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[scale=0.758, transform shape,
         box/.style={draw, rounded corners=3pt, thick},
         mbox/.style={draw, rounded corners=3pt},
@@ -145,8 +144,8 @@ locks into its own site, the way a folded protein's residues lock into theirs.
         fld/.style={font=\footnotesize\ttfamily, anchor=west, inner sep=1.5pt},
         cell/.style={draw, font=\normalsize\ttfamily, inner sep=3pt, minimum height=6.5mm, minimum width=2.3cm, anchor=west},
         role/.style={font=\footnotesize, align=center, anchor=north},
-        latch/.style={thick, ->, >=stealth, color=lanecolor},
-        bridge/.style={thick, ->, >=stealth, dashed, color=lanecolor}
+        latch/.style={thick, ->, >=stealth, color=mred},
+        bridge/.style={thick, ->, >=stealth, dashed, color=mred}
     ]
         % the place and what it runs
         \draw[box] (0, 2.7) rectangle (18.6, 8.8);
@@ -248,19 +247,18 @@ has no counterpart.
 % 3986 URL from the running example cut as RFC 3986 section 3 cuts it, the way Wikipedia's figure does: userinfo, host
 % and port over the authority, and scheme, authority, path, query and fragment under the string. Below, a fURI cut the
 % same way: its scheme, location, data, poly, point and query over the string, the parts of each stop under it, and the
-% stops under those. The accent arrows (a light red, #d65c5c, legible in either ink) say what each RFC part becomes: the
+% stops under those. The accent arrows (mred) say what each RFC part becomes: the
 % scheme and the query are kept (an unannotated arrow), the authority grows into a location, a word of stops, and the path into data, a
 % polynomial. The fragment has none. The strings are monospace, so every cell is as wide as its text and the cells
 % chain end to end into one unbroken address
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[scale=0.98, transform shape,
         str/.style={font=\footnotesize\ttfamily, inner sep=0pt, outer sep=0pt, text height=1.6ex, text depth=0.45ex,
             anchor=base west},
         lbl/.style={font=\scriptsize, inner sep=1.5pt},
         title/.style={font=\footnotesize, anchor=base east},
-        conn/.style={thick, ->, >=stealth, color=lanecolor, shorten >=1pt, shorten <=1pt},
-        note/.style={font=\scriptsize, text=lanecolor, inner sep=2pt}
+        conn/.style={thick, ->, >=stealth, color=mred, shorten >=1pt, shorten <=1pt},
+        note/.style={font=\scriptsize, text=mred, inner sep=2pt}
     ]
         % RFC 3986: https://juno@jpl.example.org:8443/missions/juno/flybys?moon=io&sort=newest#latest
         \node[title] at (-0.3, 4.3) {RFC 3986};
@@ -636,16 +634,15 @@ draws the last sum as written and as computed, and again with points.
 % segments on the edges (Marko, 2026-12-11: diagram the written form, not a form no spelling has). Top left, the four paths
 % /jupiter/orbiter/status, /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status as written: four
 % disjoint lines, 16 nodes. Top right, what + computes, /{jupiter,mars}/{lander,orbiter}/status: a two-terminal
-% series-parallel graph of 4 nodes, where the nodes in the accent (a light red, #d65c5c) are the ones several parents
+% series-parallel graph of 4 nodes, where the nodes in the accent (mred) are the ones several parents
 % reach, where the paths pinch (Marko's word). Below, the same sum with points, as computed. With the same mix under
 % each planet (2 and 2 at Jupiter, 3 and 3 at Mars) it pinches twice, the points moving onto the planets. Change one
 % count (Mars' lander to 1) and the craft no longer pinch, but status, which every path ends in, still does: four
 % paths run apart into one node. A shared end always factors out; a shared middle needs the same mix. No italics
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[
         dot/.style={circle, fill, inner sep=1.6pt},
-        shared/.style={circle, fill=lanecolor, inner sep=2.2pt},
+        shared/.style={circle, fill=mred, inner sep=2.2pt},
         seg/.style={font=\footnotesize\ttfamily, inner sep=1.5pt},
         caption/.style={font=\footnotesize, align=center}
     ]
@@ -710,7 +707,7 @@ draws the last sum as written and as computed, and again with points.
             \draw (ds) -- node[seg, above, sloped, pos=.66] {\char123 2\char125 jupiter} (d1);
             \draw (ds) -- node[seg, above, sloped, pos=.66] {\char123 2\char125 jupiter} (d2);
             \draw (ds) -- node[seg, below, sloped, pos=.66] {mars} (d3);
-            \draw (ds) -- node[seg, below, sloped, pos=.66] {\textcolor{lanecolor}{\char123 3\char125}mars} (d4);
+            \draw (ds) -- node[seg, below, sloped, pos=.66] {\textcolor{mred}{\char123 3\char125}mars} (d4);
             \draw (d1) -- node[seg, above, sloped, pos=.4] {lander} (dx);
             \draw (d2) -- node[seg, above, sloped, pos=.4] {orbiter} (dx);
             \draw (d3) -- node[seg, below, sloped, pos=.4] {lander} (dx);
@@ -1622,12 +1619,11 @@ Figure 5 draws the first word falling into its two lanes.
 % letters. Its letters fall into two lanes, the stops into the location lane and the segments into the data lane, so
 % //juno crosses left past moons and io: a stop and a segment of absolute data commute (a trace). Below, the uri the
 % lanes spell, //jupiter//juno/moons/io, location then data. A product appends lane by lane. The location is in the
-% accent (a light red, #d65c5c). No italics
+% accent (mred). No italics
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[
         letter/.style={draw, rounded corners=2pt, minimum height=0.64cm, minimum width=1.95cm, font=\ttfamily\small},
-        stop/.style={letter, draw=lanecolor, text=lanecolor},
+        stop/.style={letter, draw=mred, text=mred},
         lanename/.style={font=\footnotesize, anchor=east},
         caption/.style={font=\footnotesize, anchor=west, align=left},
         fall/.style={-{Stealth[length=2.2mm]}, semithick, shorten >=2pt, shorten <=2pt}
@@ -1641,23 +1637,23 @@ Figure 5 draws the first word falling into its two lanes.
         \node[font=\ttfamily] at (8.8, 2.6) {]};
         \node[caption] at (9.4, 2.6) {a word of letters, \texttt{lst::T}};
         % the two lanes
-        \node[lanename, text=lanecolor] at (-0.6, 0.7) {location};
+        \node[lanename, text=mred] at (-0.6, 0.7) {location};
         \node[lanename] at (-0.6, -0.55) {data};
         \node[stop] (l1) at (0.9, 0.7) {//jupiter};
         \node[stop] (l2) at (3.1, 0.7) {//juno};
         \node[letter] (d1) at (5.3, -0.55) {moons};
         \node[letter] (d2) at (7.5, -0.55) {io};
         % each lane a rail between its letters
-        \draw[lanecolor, thin] (-0.5, 0.7) -- (l1.west) (l1.east) -- (l2.west) (l2.east) -- (8.9, 0.7);
+        \draw[mred, thin] (-0.5, 0.7) -- (l1.west) (l1.east) -- (l2.west) (l2.east) -- (8.9, 0.7);
         \draw[thin] (-0.5, -0.55) -- (d1.west) (d1.east) -- (d2.west) (d2.east) -- (8.9, -0.55);
         \node[caption] at (9.4, 0.08) {a stop and a segment\\pass each other;\\stops keep their order,\\as segments do};
         % the letters fall into their lanes, //juno crossing left past the data
-        \draw[fall, lanecolor] (w1) -- (l1);
+        \draw[fall, mred] (w1) -- (l1);
         \draw[fall] (w2) -- (d1);
         \draw[fall] (w3) -- (d2);
-        \draw[fall, lanecolor] (w4) -- (l2);
+        \draw[fall, mred] (w4) -- (l2);
         % the uri the lanes spell
-        \node[font=\ttfamily] (uri) at (4.2, -2.0) {\textcolor{lanecolor}{//jupiter//juno}/moons/io};
+        \node[font=\ttfamily] (uri) at (4.2, -2.0) {\textcolor{mred}{//jupiter//juno}/moons/io};
         \node[caption] at (9.4, -2.0) {a pair, location then data, \texttt{uri::T}};
         \draw[fall] (4.2, -1.0) -- (uri);
     \end{tikzpicture}
@@ -1839,12 +1835,11 @@ at a time.
 ```tikzd fig=fig-05 alt="The crossroads cube: a lander on Io and on Europa, an arm on each lander, two readings on each arm, eight uris at the corners of a cube whose edges are the network, machine and data dimensions. The walk moves along one dimension at a time while the other two ride along: across the network from Io to Europa, down the machine to the arm, along the data from quakes to heat, and back across the network to Io. The corners off the walk are faint."
 % the crossroads cube: a uri is a point on a grid of three dimensions, network (//), machine (::) and data (/), and a
 % crossroads (.) moves it along one dimension while the other two ride along. A lander on each of two moons, an arm on
-% each lander, two readings on each arm: eight uris, the cube's corners. The walk (a light red, #d65c5c, legible in either ink) takes
+% each lander, two readings on each arm: eight uris, the cube's corners. The walk (mred) takes
 % four edges, each move the text a docs run folds: <//io::lander::/quakes//.//..//europa> is //europa::lander::/quakes,
 % then ::.::lander::arm:: moves the machine, ::./heat the data, and //.//..//io goes back to Io. The corners off the
 % walk are drawn faint: the grid holds them whether or not a walk stands on them
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[scale=0.76,
         vtx/.style={circle, fill, inner sep=1.4pt},
         ghost/.style={circle, draw, fill=none, inner sep=1.2pt, opacity=0.5},
@@ -1852,9 +1847,9 @@ at a time.
         glbl/.style={font=\small\ttfamily, text opacity=0.55},
         cube/.style={opacity=0.45},
         hid/.style={dashed, opacity=0.3},
-        walk/.style={line width=1.6pt, ->, >=stealth, color=lanecolor, shorten >=3pt, shorten <=3pt},
-        move/.style={font=\small\ttfamily, text=lanecolor, inner sep=1.5pt},
-        dim/.style={font=\small, text=lanecolor, inner sep=1.5pt}
+        walk/.style={line width=1.6pt, ->, >=stealth, color=mred, shorten >=3pt, shorten <=3pt},
+        move/.style={font=\small\ttfamily, text=mred, inner sep=1.5pt},
+        dim/.style={font=\small, text=mred, inner sep=1.5pt}
     ]
         % the corners: (network, machine, data), each coordinate one of two values
         \coordinate (000) at (0, 0);
@@ -2007,16 +2002,15 @@ Figure 7 draws the trie, each planet's part boxed.
 % //{earth//moon, mars//{phobos,deimos}, jupiter//{io,europa,ganymede,callisto}}/radius factored on the left: from the
 % cluster's root a stop reaches each planet, and each planet receives its derivative, the part of the topology below
 % it, boxed, which it reads through its own door (localize). Each label sits beside its node, across its line. The
-% stops are in the accent (a light red, #d65c5c). Seven moons, seven routes. No italics
+% stops are in the accent (mred). Seven moons, seven routes. No italics
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[scale=1.06,
         place/.style={circle, fill, inner sep=1.6pt},
         rootnode/.style={circle, draw, inner sep=2.2pt},
-        stop/.style={font=\small\ttfamily, text=lanecolor, inner sep=2pt},
+        stop/.style={font=\small\ttfamily, text=mred, inner sep=2pt},
         leaf/.style={font=\small\ttfamily, align=center, anchor=north, inner sep=2pt},
         part/.style={draw, dashed, rounded corners=4pt, opacity=0.5},
-        partname/.style={font=\small, text=lanecolor, align=center, anchor=north, inner sep=2pt},
+        partname/.style={font=\small, text=mred, align=center, anchor=north, inner sep=2pt},
         caption/.style={font=\small, align=center}
     ]
         % the cluster's root
@@ -2035,7 +2029,7 @@ Figure 7 draws the trie, each planet's part boxed.
         % the moons, each a stop from its planet and read at /radius, written under the moon
         \foreach \m/\x in {moon/0, phobos/2.3, deimos/4.3, io/6.6, europa/8.6, ganymede/10.6, callisto/12.6} {
             \node[place] (\m) at (\x, -3.7) {};
-            \node[leaf] at ([yshift=-3pt]\m) {\textcolor{lanecolor}{//\m}\\/radius};
+            \node[leaf] at ([yshift=-3pt]\m) {\textcolor{mred}{//\m}\\/radius};
         }
         \draw (earth) -- (moon);
         \draw (mars) -- (phobos);
@@ -2469,15 +2463,14 @@ backwards, `com.cnn.www`, for the same reason: a domain becomes a prefix [[24]](
 % "a strip of furis side by side. Then another one that comes in from the side and traverses all of the other's 1
 % segment ... a grid." Each row is a craft's fURI as the dataset writes it, the rows split into the shards early and
 % late; each column comes in from the side and crosses every row at one planet. A dot is a path craft/planet, sixteen
-% in all. Saturn's column, a right quotient, and Voyager 2's row, a left quotient, are in the accent (#d65c5c); they
+% in all. Saturn's column, a right quotient, and Voyager 2's row, a left quotient, are in the accent (mred); they
 % cross at voyager2/saturn. No italics
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[
         dot/.style={circle, fill, inner sep=1.6pt},
-        hot/.style={circle, fill=lanecolor, inner sep=1.9pt},
+        hot/.style={circle, fill=mred, inner sep=1.9pt},
         rail/.style={opacity=0.35},
-        hotrail/.style={draw=lanecolor, line width=0.9pt},
+        hotrail/.style={draw=mred, line width=0.9pt},
         planet/.style={font=\small\ttfamily, anchor=south, inner sep=2pt},
         craft/.style={font=\small\ttfamily, anchor=east, inner sep=2pt},
         uri/.style={font=\small\ttfamily, anchor=west, inner sep=2pt},
@@ -2492,7 +2485,7 @@ backwards, `com.cnn.www`, for the same reason: a domain becomes a prefix [[24]](
             \draw[rail] (\x, 0.3) -- (\x, -5.4);
         \draw[hotrail] (1.3, 0.3) -- (1.3, -5.4);
         \node[planet] at (0, 0.35) {jupiter};
-        \node[planet, text=lanecolor] at (1.3, 0.35) {saturn};
+        \node[planet, text=mred] at (1.3, 0.35) {saturn};
         \node[planet] at (2.6, 0.35) {uranus};
         \node[planet] at (3.9, 0.35) {neptune};
         \node[planet] at (5.2, 0.35) {pluto};
@@ -2503,7 +2496,7 @@ backwards, `com.cnn.www`, for the same reason: a domain becomes a prefix [[24]](
             \node[craft] at (-0.4, \y) {\c};
         }
         \draw[hotrail] (-0.3, -1.8) -- (5.5, -1.8);
-        \node[craft, text=lanecolor] at (-0.4, -1.8) {voyager2};
+        \node[craft, text=mred] at (-0.4, -1.8) {voyager2};
         % the sixteen paths craft/planet
         \foreach \x/\y in {0/0, 0/-0.6, 0/-1.2, 0/-2.7, 0/-3.3, 0/-3.9, 0/-4.5, 0/-5.1, 5.2/-4.5}
             \node[dot] at (\x, \y) {};
@@ -2513,7 +2506,7 @@ backwards, `com.cnn.www`, for the same reason: a domain becomes a prefix [[24]](
         \node[uri] at (5.9, 0) {pioneer10/jupiter};
         \node[uri] at (5.9, -0.6) {pioneer11/\char123jupiter,saturn\char125};
         \node[uri] at (5.9, -1.2) {voyager1/\char123jupiter,saturn\char125};
-        \node[uri, text=lanecolor] at (5.9, -1.8) {voyager2/\char123jupiter,saturn,uranus,neptune\char125};
+        \node[uri, text=mred] at (5.9, -1.8) {voyager2/\char123jupiter,saturn,uranus,neptune\char125};
         \node[uri] at (5.9, -2.7) {galileo/jupiter};
         \node[uri] at (5.9, -3.3) {ulysses/jupiter};
         \node[uri] at (5.9, -3.9) {cassini/\char123jupiter,saturn\char125};
@@ -2527,7 +2520,7 @@ backwards, `com.cnn.www`, for the same reason: a domain becomes a prefix [[24]](
         % a column read: who reached Saturn
         \node[note, anchor=north] at (1.3, -5.65)
             {a column: who reached Saturn\\
-            \texttt{\textcolor{lanecolor}{<\char123cassini,pioneer11,voyager1,voyager2\char125>}}};
+            \texttt{\textcolor{mred}{<\char123cassini,pioneer11,voyager1,voyager2\char125>}}};
     \end{tikzpicture}
 \end{equation*}
 ```
@@ -2572,15 +2565,14 @@ giants -> <{jupiter,saturn,uranus,neptune}>
 % a query mapped into the grid of fURIs (Search Before You Read, the Web Search for a Planet box, Figure 9). Marko,
 % 2026-12-11: "mapping an inverted index and a query string into the grid." The grid is Figure 8's, the rows in the same
 % places. The columns together are the inverted index, a posting list per planet. The query, the giant planets,
-% comes in from the top and selects four columns (the accent, #d65c5c); the posting lists add along each row, and each
+% comes in from the top and selects four columns (the accent, mred); the posting lists add along each row, and each
 % row ends in its term of the quotient as metatron prints it. Voyager 2 alone holds the query's full mass. No italics
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[
         dot/.style={circle, fill, inner sep=1.6pt},
-        hot/.style={circle, fill=lanecolor, inner sep=1.9pt},
+        hot/.style={circle, fill=mred, inner sep=1.9pt},
         rail/.style={opacity=0.35},
-        hotrail/.style={draw=lanecolor, line width=0.9pt},
+        hotrail/.style={draw=mred, line width=0.9pt},
         planet/.style={font=\small\ttfamily, anchor=south, inner sep=2pt},
         craft/.style={font=\small\ttfamily, anchor=east, inner sep=2pt},
         uri/.style={font=\small\ttfamily, anchor=west, inner sep=2pt},
@@ -2588,16 +2580,16 @@ giants -> <{jupiter,saturn,uranus,neptune}>
     ]
         % the query, written as a uri, comes in from the top and selects four columns
         \node[note, anchor=south] at (1.95, 1.75) {the query};
-        \node[font=\small\ttfamily, text=lanecolor, anchor=south, inner sep=2pt] at (1.95, 1.3)
+        \node[font=\small\ttfamily, text=mred, anchor=south, inner sep=2pt] at (1.95, 1.3)
             {<\char123jupiter,saturn,uranus,neptune\char125>};
         \foreach \x in {0, 1.3, 2.6, 3.9}
-            \draw[->, draw=lanecolor] (\x, 1.3) -- (\x, 0.8);
+            \draw[->, draw=mred] (\x, 1.3) -- (\x, 0.8);
         % the columns, one posting list per planet: the four the query selects, and Pluto's
         \foreach \x in {0, 1.3, 2.6, 3.9}
             \draw[hotrail] (\x, 0.3) -- (\x, -5.4);
         \draw[rail] (5.2, 0.3) -- (5.2, -5.4);
         \foreach \p/\x in {jupiter/0, saturn/1.3, uranus/2.6, neptune/3.9}
-            \node[planet, text=lanecolor] at (\x, 0.35) {\p};
+            \node[planet, text=mred] at (\x, 0.35) {\p};
         \node[planet, opacity=0.5] at (5.2, 0.35) {pluto};
         % the rows, one per craft, in Figure 8's places
         \foreach \c/\y in {pioneer10/0, pioneer11/-0.6, voyager1/-1.2, voyager2/-1.8, galileo/-2.7, ulysses/-3.3,
@@ -2615,7 +2607,7 @@ giants -> <{jupiter,saturn,uranus,neptune}>
         \node[uri] at (5.9, 0) {pioneer10};
         \node[uri] at (5.9, -0.6) {\char123 2\char125 pioneer11};
         \node[uri] at (5.9, -1.2) {\char123 2\char125 voyager1};
-        \node[uri, text=lanecolor] at (5.9, -1.8) {\char123 4\char125 voyager2};
+        \node[uri, text=mred] at (5.9, -1.8) {\char123 4\char125 voyager2};
         \node[uri] at (5.9, -2.7) {galileo};
         \node[uri] at (5.9, -3.3) {ulysses};
         \node[uri] at (5.9, -3.9) {\char123 2\char125 cassini};

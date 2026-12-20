@@ -3,11 +3,10 @@
 % person to each topic they like, then its converse, each topic back to the people who like it. Right, L L^T, what
 % L.mult(L.conv()) answers: two people related by each topic they share (one each here), and each person related to
 % themselves by the two topics they like, {2}(ana=>ana). The friend graph takes the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=2pt},
         lbl/.style={font=\small},
         sign/.style={font=\small}
@@ -46,9 +45,9 @@
         \draw[whole] (fbo) to[bend left=12] (fana);
         \draw[whole] (fbo) to[bend left=12] (fcy);
         \draw[whole] (fcy) to[bend left=12] (fbo);
-        \draw[whole] (fana) to[loop above, looseness=8] node[coef, above, text=lanecolor] {\char123 2\char125} (fana);
-        \draw[whole] (fbo) to[loop left, looseness=8] node[coef, left, text=lanecolor] {\char123 2\char125} (fbo);
-        \draw[whole] (fcy) to[loop right, looseness=8] node[coef, right, text=lanecolor] {\char123 2\char125} (fcy);
+        \draw[whole] (fana) to[loop above, looseness=8] node[coef, above, text=mred] {\char123 2\char125} (fana);
+        \draw[whole] (fbo) to[loop left, looseness=8] node[coef, left, text=mred] {\char123 2\char125} (fbo);
+        \draw[whole] (fcy) to[loop right, looseness=8] node[coef, right, text=mred] {\char123 2\char125} (fcy);
         \node[lbl] at (12.4, -2.2) {$L L^{\top}$};
     \end{tikzpicture}
 \end{equation*}

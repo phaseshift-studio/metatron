@@ -1,4 +1,6 @@
 % Pandoc LaTeX preamble for the theory-article PDF surface: load tikz-cd so
 % the ```tikz fences (passed through as raw LaTeX by docs/articles/tikz.lua)
-% render as commutative diagrams.
+% render as commutative diagrams, and define the colors every figure shares
+% (tikz-variables.tex, found from this directory, where pandoc runs).
 \usepackage{tikz-cd}
+\input{tikz-variables.tex}

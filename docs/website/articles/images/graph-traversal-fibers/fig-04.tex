@@ -4,11 +4,10 @@
 % walk, {2}{1} = {2} and {3}{-1} = {-3}, so {{2}(s=>x/1),{3}(s=>x/i)}.mult(I) is {{2}(s=>x/i),{-3}(s=>x/1)}, -3 + 2i.
 % Right, four steps of I carry s => x/1 around the basis and its negatives back to itself, {(s=>x/1)}.{4}mult(I).
 % Answers take the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=1pt},
         lbl/.style={font=\small},
         sign/.style={font=\small}
@@ -30,8 +29,8 @@
         \node[v] (t) at (6.9, 0) {s};
         \node[v] (c1) at (9.0, 0.9) {x/1};
         \node[v] (ci) at (9.0, -0.9) {x/i};
-        \draw[whole] (t) -- node[coef, above left, text=lanecolor] {\char123 -3\char125} (c1);
-        \draw[whole] (t) -- node[coef, below left, text=lanecolor] {\char123 2\char125} (ci);
+        \draw[whole] (t) -- node[coef, above left, text=mred] {\char123 -3\char125} (c1);
+        \draw[whole] (t) -- node[coef, below left, text=mred] {\char123 2\char125} (ci);
         \node[lbl] at (7.95, -1.9) {$-3 + 2i$};
         % four steps of I
         \node[v] (k0) at (14.6, 0) {x/1};

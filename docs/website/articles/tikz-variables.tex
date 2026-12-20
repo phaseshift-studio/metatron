@@ -1,0 +1,5 @@
+% The colors every TikZ figure on the site shares, named after the CSS variables in docs/website/css/metatron.css.
+% bin/render-tikz.py adds them to each figure's preamble and tikz-header.tex inputs them for the PDF, so a figure uses
+% them without \definecolor. The names drop the CSS -- prefix because xcolor reads a leading - as the complement.
+\definecolor{mred}{HTML}{8D2C1D}%      --mred (#7A2518), lighter so thin lines and small text show on the black page
+\definecolor{linkcolor}{HTML}{6C7293}% --linkcolor

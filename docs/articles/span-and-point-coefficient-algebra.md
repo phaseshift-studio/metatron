@@ -75,10 +75,10 @@ role in mechanical induction.
 
 ```tikzd fig=fig-01 alt="figure 1"
 \begin{equation*}
-% coefficient positions: the span (S, the site --mred) is the run of the description, the point (P, a dark
+% coefficient positions: the span (S, mred) is the run of the description, the point (P, a dark
 % green) the copies at one address. a type or instruction writes {span}x{point}; a value writes
 % {point}value{span}. ink is white because the article page is dark (render-tikz.py --ink white).
-\definecolor{spanC}{RGB}{122,37,24}%
+\colorlet{spanC}{mred}%
 \definecolor{pointC}{RGB}{38,107,51}%
 \begin{tikzpicture}[
   token/.style={font=\large, inner sep=2pt},
@@ -1099,9 +1099,8 @@ siblings where $a$ collapses two objects into one.
 
 ```tikzd fig=fig-02 alt="figure 2"
 \begin{equation*}
-% two function tables: the solid arrows are f, the bowed ones its converse, in the site's --mred
-% (#7a2518). ink is white because the article page is dark (render-tikz.py --ink white).
-\definecolor{mred}{RGB}{122,37,24}%
+% two function tables: the solid arrows are f, the bowed ones its converse, in mred.
+% ink is white because the article page is dark (render-tikz.py --ink white).
 \begin{tikzpicture}[
   fwd/.style={thick, ->, >=stealth},
   bwd/.style={thick, ->, >=stealth, color=mred, line width=1.1pt},

@@ -2,12 +2,11 @@
 % THE POINT COUNTS THE WALKS. G = {p=>q, p=>r, q=>r}; its square is the one arrow p => r, the walk through q (dashed);
 % their sum is what {p=>q,p=>r,q=>r}.{0,1}mult({p=>q,p=>r,q=>r}) answers, {p=>q,{2}(p=>r),q=>r}: the span {0,1} sums
 % the two powers, and the point {2} counts the two walks from p to r. The sum takes the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
         walk/.style={arr, densely dashed},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=1pt},
         lbl/.style={font=\small},
         sign/.style={font=\small}
@@ -36,7 +35,7 @@
         \node[v] (r3) at (15.6, 0) {r};
         \draw[whole] (p3) -- (q3);
         \draw[whole] (q3) -- (r3);
-        \draw[whole] (p3) -- node[coef, below, text=lanecolor] {\char123 2\char125} (r3);
+        \draw[whole] (p3) -- node[coef, below, text=mred] {\char123 2\char125} (r3);
         \node[lbl] at (13.8, -1.0) {$G + G^{2}$};
     \end{tikzpicture}
 \end{equation*}

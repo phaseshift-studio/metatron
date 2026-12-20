@@ -3,16 +3,15 @@
 % //{earth//moon, mars//{phobos,deimos}, jupiter//{io,europa,ganymede,callisto}}/radius factored on the left: from the
 % cluster's root a stop reaches each planet, and each planet receives its derivative, the part of the topology below
 % it, boxed, which it reads through its own door (localize). Each label sits beside its node, across its line. The
-% stops are in the accent (a light red, #d65c5c). Seven moons, seven routes. No italics
+% stops are in the accent (mred). Seven moons, seven routes. No italics
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[scale=1.06,
         place/.style={circle, fill, inner sep=1.6pt},
         rootnode/.style={circle, draw, inner sep=2.2pt},
-        stop/.style={font=\small\ttfamily, text=lanecolor, inner sep=2pt},
+        stop/.style={font=\small\ttfamily, text=mred, inner sep=2pt},
         leaf/.style={font=\small\ttfamily, align=center, anchor=north, inner sep=2pt},
         part/.style={draw, dashed, rounded corners=4pt, opacity=0.5},
-        partname/.style={font=\small, text=lanecolor, align=center, anchor=north, inner sep=2pt},
+        partname/.style={font=\small, text=mred, align=center, anchor=north, inner sep=2pt},
         caption/.style={font=\small, align=center}
     ]
         % the cluster's root
@@ -31,7 +30,7 @@
         % the moons, each a stop from its planet and read at /radius, written under the moon
         \foreach \m/\x in {moon/0, phobos/2.3, deimos/4.3, io/6.6, europa/8.6, ganymede/10.6, callisto/12.6} {
             \node[place] (\m) at (\x, -3.7) {};
-            \node[leaf] at ([yshift=-3pt]\m) {\textcolor{lanecolor}{//\m}\\/radius};
+            \node[leaf] at ([yshift=-3pt]\m) {\textcolor{mred}{//\m}\\/radius};
         }
         \draw (earth) -- (moon);
         \draw (mars) -- (phobos);

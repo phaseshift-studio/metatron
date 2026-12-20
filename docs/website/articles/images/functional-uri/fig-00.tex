@@ -1,14 +1,13 @@
 % one address docking into a cluster (Marko, 2026-12-10: "a single uri matching to a host, then to a machine, then to a
 % rec, then to a field in the rec, then with a !* a jump to another rec and then with another !* a jump to another machine
 % and a single str::T ... like molecules locking into their spot"). The address *<//jupiter::juno::/flybys/1/target/
-% discoverer> is cut into cells, each latched (a light red, #d65c5c, legible in either ink) on to its site: the place,
+% discoverer> is cut into cells, each latched (mred) on to its site: the place,
 % the machine, the flyby's record, its target field. The dashed arrows are the !* references the walk follows inside
 % the cluster: into Io's record, whose discoverer field it reads, and from there into the archive machine's str.
 % Cells and sites keep the address's left-to-right order, so no two latches cross. Sized (Marko, 2026-12-11) to about
 % 90% of the article column: the page zooms every figure by 0.75, so about 1150 px natural shows about 864 of 960 px,
 % and the text is a size up from the first draft's
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[scale=0.758, transform shape,
         box/.style={draw, rounded corners=3pt, thick},
         mbox/.style={draw, rounded corners=3pt},
@@ -17,8 +16,8 @@
         fld/.style={font=\footnotesize\ttfamily, anchor=west, inner sep=1.5pt},
         cell/.style={draw, font=\normalsize\ttfamily, inner sep=3pt, minimum height=6.5mm, minimum width=2.3cm, anchor=west},
         role/.style={font=\footnotesize, align=center, anchor=north},
-        latch/.style={thick, ->, >=stealth, color=lanecolor},
-        bridge/.style={thick, ->, >=stealth, dashed, color=lanecolor}
+        latch/.style={thick, ->, >=stealth, color=mred},
+        bridge/.style={thick, ->, >=stealth, dashed, color=mred}
     ]
         % the place and what it runs
         \draw[box] (0, 2.7) rectangle (18.6, 8.8);

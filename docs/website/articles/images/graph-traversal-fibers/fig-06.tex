@@ -4,11 +4,10 @@
 % and (q => p) (x) B2, what the inst() tensor builds for each. Right, their product, the walk once around the cycle,
 % (p => p) (x) B1 B2 = {p/x=>p/x,p/y=>p/z,p/z=>p/y}: the cycle returns the inner state transformed. The answer takes
 % the accent.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=3pt},
         lbl/.style={font=\small},
         sign/.style={font=\small}

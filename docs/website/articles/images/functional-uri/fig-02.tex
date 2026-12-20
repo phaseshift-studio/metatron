@@ -2,19 +2,18 @@
 % 3986 URL from the running example cut as RFC 3986 section 3 cuts it, the way Wikipedia's figure does: userinfo, host
 % and port over the authority, and scheme, authority, path, query and fragment under the string. Below, a fURI cut the
 % same way: its scheme, location, data, poly, point and query over the string, the parts of each stop under it, and the
-% stops under those. The accent arrows (a light red, #d65c5c, legible in either ink) say what each RFC part becomes: the
+% stops under those. The accent arrows (mred) say what each RFC part becomes: the
 % scheme and the query are kept (an unannotated arrow), the authority grows into a location, a word of stops, and the path into data, a
 % polynomial. The fragment has none. The strings are monospace, so every cell is as wide as its text and the cells
 % chain end to end into one unbroken address
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[scale=0.98, transform shape,
         str/.style={font=\footnotesize\ttfamily, inner sep=0pt, outer sep=0pt, text height=1.6ex, text depth=0.45ex,
             anchor=base west},
         lbl/.style={font=\scriptsize, inner sep=1.5pt},
         title/.style={font=\footnotesize, anchor=base east},
-        conn/.style={thick, ->, >=stealth, color=lanecolor, shorten >=1pt, shorten <=1pt},
-        note/.style={font=\scriptsize, text=lanecolor, inner sep=2pt}
+        conn/.style={thick, ->, >=stealth, color=mred, shorten >=1pt, shorten <=1pt},
+        note/.style={font=\scriptsize, text=mred, inner sep=2pt}
     ]
         % RFC 3986: https://juno@jpl.example.org:8443/missions/juno/flybys?moon=io&sort=newest#latest
         \node[title] at (-0.3, 4.3) {RFC 3986};

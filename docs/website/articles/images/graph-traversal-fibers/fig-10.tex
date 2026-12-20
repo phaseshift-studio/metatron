@@ -4,11 +4,10 @@
 % one of them holds alone is labeled by who holds it. Middle, the meet's walks, *ana.meet(*bo).{0,1}mult(...), three of
 % them, so the arrow from ana to bo has point {3}. Right, every pair at once: the friend graph whose points are the
 % shared walks, {4} and {5} and {4} each person's own, {3} ana and bo, 1 ana and cy, and nothing between bo and cy.
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[x=1cm, y=1cm,
         v/.style={font=\small\ttfamily, inner sep=1.5pt},
         arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
-        whole/.style={arr, color=lanecolor},
+        whole/.style={arr, color=mred},
         coef/.style={font=\small\ttfamily, inner sep=2pt},
         who/.style={font=\small\ttfamily, inner sep=2pt},
         lbl/.style={font=\small}
@@ -40,10 +39,10 @@
         \draw[whole] (fb) to[bend left=14] (fa);
         \draw[whole] (fa) to[bend left=14] (fc);
         \draw[whole] (fc) to[bend left=14] (fa);
-        \node[coef, text=lanecolor] at (11.7, 0.3) {\char123 3\char125};
-        \draw[whole] (fa) to[loop above, looseness=8] node[coef, above, text=lanecolor] {\char123 4\char125} (fa);
-        \draw[whole] (fb) to[loop left, looseness=8] node[coef, left, text=lanecolor] {\char123 5\char125} (fb);
-        \draw[whole] (fc) to[loop right, looseness=8] node[coef, right, text=lanecolor] {\char123 4\char125} (fc);
+        \node[coef, text=mred] at (11.7, 0.3) {\char123 3\char125};
+        \draw[whole] (fa) to[loop above, looseness=8] node[coef, above, text=mred] {\char123 4\char125} (fa);
+        \draw[whole] (fb) to[loop left, looseness=8] node[coef, left, text=mred] {\char123 5\char125} (fb);
+        \draw[whole] (fc) to[loop right, looseness=8] node[coef, right, text=mred] {\char123 4\char125} (fc);
         \node[lbl] at (13.0, -2.2) {every pair};
     \end{tikzpicture}
 \end{equation*}

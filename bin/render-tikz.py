@@ -12,7 +12,10 @@ therefore wraps it into a standalone document first:
     ("Bad math environment delimiter");
   * the expanded `\\end{tikzcd}` tail the article was pasted with
     (`\\pgfmatrixendrow\\egroup;` / `\\tikzcd@finalize%` / `\\endtikzpicture`) is
-    restored to the `\\end{tikzcd}` it expands from.
+    restored to the `\\end{tikzcd}` it expands from;
+  * the colors every figure shares (`docs/website/articles/tikz-variables.tex`: `mred`,
+    `linkcolor`) are defined in the preamble, so a sidecar uses them without
+    `\\definecolor`. The PDF surface defines them through `tikz-header.tex`.
 
 The page is left unpainted and the ink is `--ink` (white by default), because the
 website is dark red and black: black line art is invisible on it, and painting the page
@@ -69,10 +72,12 @@ PREAMBLE = r"""\documentclass[border=4pt]{standalone}
 \usepackage{tikz-cd}
 \usepackage{amsmath,amssymb}
 \usepackage{xcolor}
+%VARIABLES%
 \begin{document}
 \color{%INK%}%
 \tikzset{every node/.append style={fill=none}}%
 """
+VARIABLES = Path(__file__).resolve().parent.parent / 'docs' / 'website' / 'articles' / 'tikz-variables.tex'
 EXPANDED_TAIL = re.compile(
     r'(?m)^[ \t]*%[ \t]*\n'
     r'[ \t]*\\pgfmatrixendrow\\egroup;%[ \t]*\n'
@@ -86,7 +91,8 @@ def standalone(tex: str, ink: str) -> str:
     opens = body.count('\\begin{equation*}')
     assert opens == body.count('\\end{equation*}'), "unbalanced equation* in sidecar"
     body = body.replace('\\begin{equation*}', '$').replace('\\end{equation*}', '$')
-    return PREAMBLE.replace('%INK%', ink) + body.strip('\n') + '\n\\end{document}\n'
+    preamble = PREAMBLE.replace('%INK%', ink).replace('%VARIABLES%', VARIABLES.read_text(encoding='utf-8').strip('\n'))
+    return preamble + body.strip('\n') + '\n\\end{document}\n'
 
 
 def host_path(path: Path) -> Path:

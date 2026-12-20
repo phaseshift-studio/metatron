@@ -1,11 +1,10 @@
 % the crossroads cube: a uri is a point on a grid of three dimensions, network (//), machine (::) and data (/), and a
 % crossroads (.) moves it along one dimension while the other two ride along. A lander on each of two moons, an arm on
-% each lander, two readings on each arm: eight uris, the cube's corners. The walk (a light red, #d65c5c, legible in either ink) takes
+% each lander, two readings on each arm: eight uris, the cube's corners. The walk (mred) takes
 % four edges, each move the text a docs run folds: <//io::lander::/quakes//.//..//europa> is //europa::lander::/quakes,
 % then ::.::lander::arm:: moves the machine, ::./heat the data, and //.//..//io goes back to Io. The corners off the
 % walk are drawn faint: the grid holds them whether or not a walk stands on them
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[scale=0.76,
         vtx/.style={circle, fill, inner sep=1.4pt},
         ghost/.style={circle, draw, fill=none, inner sep=1.2pt, opacity=0.5},
@@ -13,9 +12,9 @@
         glbl/.style={font=\small\ttfamily, text opacity=0.55},
         cube/.style={opacity=0.45},
         hid/.style={dashed, opacity=0.3},
-        walk/.style={line width=1.6pt, ->, >=stealth, color=lanecolor, shorten >=3pt, shorten <=3pt},
-        move/.style={font=\small\ttfamily, text=lanecolor, inner sep=1.5pt},
-        dim/.style={font=\small, text=lanecolor, inner sep=1.5pt}
+        walk/.style={line width=1.6pt, ->, >=stealth, color=mred, shorten >=3pt, shorten <=3pt},
+        move/.style={font=\small\ttfamily, text=mred, inner sep=1.5pt},
+        dim/.style={font=\small, text=mred, inner sep=1.5pt}
     ]
         % the corners: (network, machine, data), each coordinate one of two values
         \coordinate (000) at (0, 0);
