@@ -34,13 +34,13 @@ deductive processes. This article explores preliminary realizations of the entai
 
 # The Running Example
 
-The planets are places referred to by name (`//mercury` … `//neptune`). Each planet names its own
+The planets are places, each referred to by name (`//mercury` … `//neptune`). Each planet names its own
 moons, so a moon is a hop from its planet (`//mars//phobos`, `//jupiter//io`). Earth names its three Deep Space Network
-complexes, `//earth//{goldstone,madrid,canberra}`, built about 120° apart so that Earth's turn hands a spacecraft from
+complexes (`//earth//{goldstone,madrid,canberra}`), built about 120° apart so that Earth's turn hands a spacecraft from
 one
-to the next. Spacecraft and landers are machines at a place and instruments are their children:
+to the next. Spacecraft and landers are machines at a place, and instruments are their children:
 `//jupiter::juno::jiram::`
-(Juno's infrared mapper), `//mars::perseverance::supercam::`, and a lander on each Galilean moon, `//io::lander::arm::`.
+(Juno's infrared mapper), `//mars::perseverance::supercam::`, and a lander on each Galilean moon (`//io::lander::arm::`).
 An archive machine holds names and history: `::archive::/astronomers/galileo`.
 
 | body     | primary | mean radius (km) | sidereal period (days) | distance from primary (10⁶ km) |
@@ -84,7 +84,7 @@ resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
 
 > **Side note.** The planets also live in an SQLite database the page mounts at the namespace prefix `solar:` and calls
 > `lite`.
-> [The Read Evaluates](#sec-the-read-evaluates) ends by writing and reading them from SQL and from mtron alike: one
+> [The Read Evaluates](#sec-the-read-evaluates) ends by writing and reading the bodies from SQL and from mtron alike: one
 > table, two languages, as a read runs on whatever space owns its address.
 
 # Introduction
@@ -911,7 +911,7 @@ Figure 4's craft are the table `status(planet, craft, readings)`, two readings f
 Mars. In an SQLite database the page mounts as a `tblespace::T` with variable `lite` (relative uris exist in a machine's
 variable frame). Both SQL and mtron can evaluate against the space. In the examples below, both SQL and mtron answer the
 same questions, where SQL answers in rows and mtron in a sum of factored paths. In this section and others, realize that
-mtron need not touch the underlying data. the computation occurs completely in the uri arithmetic, agnostic to the
+mtron need not touch the underlying data: the computation occurs completely in the uri arithmetic, agnostic to the
 referents referenced.
 
 ```mtron_pre
