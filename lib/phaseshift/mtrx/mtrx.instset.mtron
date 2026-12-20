@@ -37,7 +37,7 @@
               1-<[<${*k}>=> *left.rshift(*i).rshift(*j).mult(*right.rshift(*j).rshift(*k))]
             }
           }.sum?rec<=rec{*}().(column=>rec::T){
-            *column.dom().(k=>uri::T){ 1-<[<${*k}>=> *column.rshift(*k).sum()] }.
+            *column.dom().dedup().(k=>uri::T){ 1-<[<${*k}>=> *column.rshift(*k).sum()] }.
               sum?rec<=rec{*}()
           }.(product=>rec::T){ 1-<[<${*i}>=>*product] }
         }.sum?rec<=rec{*}().as(mtrx:mtrx::T)
