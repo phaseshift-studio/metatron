@@ -21,12 +21,16 @@ package studio.phaseshift.metatron;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.Tokens.TRACER;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TRACER_TID;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_SECOND_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +41,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.CommandPalette;
+import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
@@ -130,5 +135,25 @@ public class TracerTest extends AbstractMetatronTest {
         final long seen = lane.await(10_000L).intValue();
         checkEquality(LOG, bool(true), bool(50_000 < seen && seen <= 60_000), true);
         checkEquality(LOG, jnt(setting), jnt(tracer.futureTimeoutMillis()), true);
+    }
+
+    /**
+     * THE FUTURE TIMEOUT IS READ IN THE UNIT IT NAMES, AND READING IT WRITES NOTHING (Marko, 2026-12-19: a harvested
+     * peer's {@code second::120.0} waited 120 ms). This VM mounts no /m/math, as a harvested peer mounts none, where a
+     * time converted through its type is relabeled, never converted, and the relabeled clone was saved over the
+     * setting: {@code second::2.0} is 2000 ms, and the setting still names seconds once it has been read.
+     */
+    @Test
+    public void aFutureTimeoutIsReadInTheUnitItNames() {
+        final Tracer tracer = Machine.current().processor().tracer();
+        final int setting = tracer.futureTimeoutMillis();
+        final fURI slot = f(TRACER).extend(Tracer.Helper.TIMEOUT_FUTURE);
+        Machine.current().processor().at(slot, real(2.0, MATH_SECOND_TID, null), Poly.MUTABLE);
+        try {
+            checkEquality(LOG, jnt(2000), jnt(tracer.futureTimeoutMillis()), true);
+            checkEquality(LOG, uri(MATH_SECOND_TID), uri(Machine.current().processor().at(slot).tid().basePath()), true);
+        } finally {
+            tracer.futureTimeoutMillis(setting);
+        }
     }
 }

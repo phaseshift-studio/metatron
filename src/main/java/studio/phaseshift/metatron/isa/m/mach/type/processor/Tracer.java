@@ -33,6 +33,7 @@ import static studio.phaseshift.metatron.Tokens.PROC;
 import static studio.phaseshift.metatron.Tokens.TRACER;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_MILLIS_TID;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.millis;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -131,12 +132,16 @@ public interface Tracer extends Component {
      * where it is the time left before the timeout's deadline ({@link Helper#DEADLINE}, Marko 2026-12-11: "have the cut
      * pass its deadline down to transport"; 2026-12-19: timeout() is the one timeout), longer or shorter than the
      * setting. Every transport's wait reads this (a ws round trip, an mqtt reply, a future resolved as an argument, a
-     * lane's merge), so a {@code timeout(code, time)} governs them all.
+     * lane's merge), so a {@code timeout(code, time)} governs them all. The setting is read in the unit it names
+     * ({@code second::120.0} is 120000), computed and never converted through the type: that needs /m/math's types
+     * mounted, which a harvested peer lacks, and saved the clone over the setting, so a peer's {@code second::120.0}
+     * became {@code millis::120.0} on its first read (Marko, 2026-12-19).
      */
     default int futureTimeoutMillis() {
         if (Helper.DEADLINE.isBound())
             return (int) Math.clamp(Helper.DEADLINE.get() - System.currentTimeMillis(), 1L, Integer.MAX_VALUE);
-        return Machine.current().processor().at(f(TRACER).extend(Helper.TIMEOUT_FUTURE)).orElse(real(5000.0, MATH_MILLIS_TID, null)).tid(MATH_MILLIS_TID).asReal().realValue().intValue();
+        return (int) Math.clamp((long) millis(Machine.current().processor().at(f(TRACER).extend(Helper.TIMEOUT_FUTURE))
+                .orElse(real(5000.0, MATH_MILLIS_TID, null))), 1L, Integer.MAX_VALUE);
     }
 
     default void futureTimeoutMillis(final int timeout) {

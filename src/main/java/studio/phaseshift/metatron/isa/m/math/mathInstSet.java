@@ -231,17 +231,31 @@ public class mathInstSet extends AbstractInstSet {
             .tid(MATH_TIME_TID)
             .vid(MATH_MILLIS_TID)
             .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_NANOS_STRING -> arg.jvm(arg.asReal().jvm() / 1_000_000.0d);
-                    case MATH_MICROS_STRING -> arg.jvm(arg.asReal().jvm() / 1000.0d);
-                    case MATH_SECOND_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d);
-                    case MATH_MINUTE_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d * 60.0d);
-                    case MATH_HOUR_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d * 60.0d * 60.0d);
-                    case MATH_DAY_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d * 60.0d * 60.0d * 24.0d);
-                    default -> arg;
-                };
+                // the one table of units (millis): a millis or a unitless time stands as it is
+                final double millis = millis(arg);
+                return arg.asReal().realValue() == millis ? arg : arg.jvm(millis);
             }).create();
+
+    /**
+     * A TIME AS MILLISECONDS, by the unit its tid names: {@code second::2.0} is 2000, and a millis or a unitless real is
+     * as it stands. The one table of units: {@link #MILLIS_TYPE} converts by it, and a reader that must neither depend on
+     * /m/math's types being mounted nor build an obj does too. Converting through the type ({@code tid()} or {@code as()})
+     * finds the constructor among the mounted types, so where /m/math is not imported (a harvested peer) a time was
+     * relabeled, never converted ({@code second::120.0} read as {@code millis::120.0}), and the clone, keeping its vid,
+     * was saved over the value it was read from (Marko, 2026-12-19: a peer's timeout/future became 120 ms).
+     */
+    public static double millis(final Obj time) {
+        final double value = time.asReal().realValue();
+        return switch (time.tid().basePath().toString()) {
+            case MATH_NANOS_STRING -> value / 1_000_000.0d;
+            case MATH_MICROS_STRING -> value / 1000.0d;
+            case MATH_SECOND_STRING -> value * 1000.0d;
+            case MATH_MINUTE_STRING -> value * 1000.0d * 60.0d;
+            case MATH_HOUR_STRING -> value * 1000.0d * 60.0d * 60.0d;
+            case MATH_DAY_STRING -> value * 1000.0d * 60.0d * 60.0d * 24.0d;
+            default -> value;
+        };
+    }
 
     public static final Type SECOND_TYPE = TypeBuilder.build()
             .tid(MATH_TIME_TID)
