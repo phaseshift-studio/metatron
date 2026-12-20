@@ -325,8 +325,84 @@ its last vertex is the next entry's key.
 | `rec::T`              | entry merge        | walk join     | `[=>]`    | `[id()=>id()]` | kept               |
 | `rel::T`, in a stream | bag                | composition   | `zero()`  | `id()=>id()`   | forgotten, counted |
 
-[To be written: $\varphi$ as the homomorphism from rec::T's walks to the rel bags, and a figure of one graph seen three
-ways (paths, walks, matrix).]
+[To be written: $\varphi$ as the homomorphism from rec::T's walks to the rel bags.]
+
+```tikzd fig=fig-08 alt="One graph seen three ways: its paths in uri::T, its walks in rec::T, and its counts in rel::T; phi forgets the walk's interior and counts its ends."
+% one graph seen three ways: paths in uri::T, walks in rec::T, counts in rel::T; phi forgets the interior
+\definecolor{lanecolor}{RGB}{122,37,24}%
+\begin{equation*}
+    \begin{tikzpicture}[
+        vertex/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=2.5pt},
+        edge/.style={thin, ->, >=stealth},
+        panel/.style={draw, rounded corners=3pt, thick},
+        heading/.style={font=\small\itshape},
+        code/.style={font=\small\ttfamily},
+        note/.style={font=\scriptsize, align=center},
+        axis/.style={font=\scriptsize\ttfamily},
+        cell/.style={draw, thick, minimum size=0.42cm, inner sep=0pt, font=\small},
+        hot/.style={cell, fill=lanecolor, text=white, font=\small\bfseries},
+        lane/.style={very thick, ->, >=stealth, color=lanecolor},
+        link/.style={thin, ->, >=stealth, dashed, opacity=0.6}
+    ]
+% the graph: two walks from s to b
+        \draw[panel] (0,2.2) rectangle (4.4,9.2);
+        \node[heading] at (2.2,8.75) {one graph};
+        \node[vertex] (s) at (2.2,7.5) {s};
+        \node[vertex] (a) at (0.9,5.5) {a};
+        \node[vertex] (c) at (3.5,5.5) {c};
+        \node[vertex] (b) at (2.2,3.5) {b};
+        \draw[edge] (s) -- (a);
+        \draw[edge] (s) -- (c);
+        \draw[edge] (a) -- (b);
+        \draw[edge] (c) -- (b);
+        \node[note] at (2.2,2.75) {two walks $s \Rightarrow b$};
+% paths: uri::T
+        \draw[panel] (4.8,6.6) rectangle (15.8,9.2);
+        \node[heading, anchor=west] at (5.0,8.75) {paths, \texttt{uri::T}};
+        \node[code, anchor=west] at (5.2,7.9) {/s/a/b + /s/c/b};
+        \node[code, anchor=west] at (5.2,7.15) {= /s/\{a,c\}/b};
+        \node[note, anchor=east] at (15.55,7.55) {paths kept, branch factored};
+% walks: rec::T
+        \draw[panel] (4.8,1.0) rectangle (9.7,5.6);
+        \node[heading, anchor=west] at (5.0,5.15) {walks, \texttt{rec::T}};
+        \node[code, anchor=west] at (5.05,4.3) {[s=>[a=>b,c=>b]]};
+        \node[note, anchor=west, align=left] at (5.05,3.5) {both walks kept,\\interior included};
+% matrix: rel::T
+        \draw[panel] (11.5,1.0) rectangle (15.8,5.6);
+        \node[heading, anchor=west] at (11.7,5.15) {matrix, \texttt{rel::T}};
+        \node[axis] at (13.02,4.38) {s};
+        \node[axis] at (13.44,4.38) {a};
+        \node[axis] at (13.86,4.38) {c};
+        \node[axis] at (14.28,4.38) {b};
+        \node[axis, anchor=east] at (12.72,4.04) {s};
+        \node[axis, anchor=east] at (12.72,3.62) {a};
+        \node[axis, anchor=east] at (12.72,3.20) {c};
+        \node[axis, anchor=east] at (12.72,2.78) {b};
+        \node[cell] at (13.02,4.04) {$0$};
+        \node[cell] at (13.44,4.04) {$0$};
+        \node[cell] at (13.86,4.04) {$0$};
+        \node[hot]  at (14.28,4.04) {$2$};
+        \node[cell] at (13.02,3.62) {$0$};
+        \node[cell] at (13.44,3.62) {$0$};
+        \node[cell] at (13.86,3.62) {$0$};
+        \node[cell] at (14.28,3.62) {$0$};
+        \node[cell] at (13.02,3.20) {$0$};
+        \node[cell] at (13.44,3.20) {$0$};
+        \node[cell] at (13.86,3.20) {$0$};
+        \node[cell] at (14.28,3.20) {$0$};
+        \node[cell] at (13.02,2.78) {$0$};
+        \node[cell] at (13.44,2.78) {$0$};
+        \node[cell] at (13.86,2.78) {$0$};
+        \node[cell] at (14.28,2.78) {$0$};
+        \node[code] at (13.65,2.0) {$\{2\}(s \Rightarrow b)$};
+        \node[note] at (13.65,1.55) {counts of length-two walks};
+% the links and the homomorphism
+        \draw[link] (4.4,7.55) -- (4.8,7.55);
+        \draw[link] (4.4,3.3) -- (4.8,3.3);
+        \draw[lane] (9.7,3.3) -- node[above] {$\varphi$} node[below, note, align=center] {forget\\interior, count} (11.5,3.3);
+    \end{tikzpicture}
+\end{equation*}
+```
 
 # Core Traversals
 
