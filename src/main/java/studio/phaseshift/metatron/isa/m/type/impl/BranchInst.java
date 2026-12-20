@@ -23,10 +23,10 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Shard;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -35,13 +35,14 @@ import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MOVE_INST_TID;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MILLIS_TYPE;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.TIMEOUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.map_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -64,16 +65,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *     never the instruction's own default. An ORDERED call is the local branch: each member applied where the code
  *     stands. A branch deals nothing: a deal is a {@link PartitionInst}'s,
  *     {@code partition(hash(<places>) => {<place> => code, …})}, and the retired {@code ?split} is refused by name
- *     ({@link #lanes}).</li>
+ *     ({@link #lanes}), as is the retired {@code ?timeout}: a timeout is {@code timeout(code, time)}'s.</li>
  *     <li>A LAYOUT routes its lanes ({@link #lanes}): a member headed by a move, or the cut it compiles to, runs where
  *     that cut carries it, a path to that local machine, a host to that peer, every machine change on the one
  *     mechanism, and a member headed by neither is a home lane; a lane's point is copies of what it answers. A KEYED
  *     call is read as the lanes it means, {@code <p> => program} the lane {@code cut(<p>, program)}, and a lane keyed
- *     {@code <~>} or {@code <//local>} a home lane (timed by a cut that stays). A branch that takes nothing, its every
+ *     {@code <~>} or {@code <//local>} a home lane. A branch that takes nothing, its every
  *     lane starting from its own part, is the deal a plan already made, and is a layout too ({@link #isLayout}).</li>
  *     <li>EVERY LANE IS A {@code virtual::T}, submitted before any is awaited, so the lanes overlap and the branch
- *     waits once, for the slowest; each answers through its {@code rhs} (the {@code >>rhs} await). A lane's
- *     {@code ?timeout} is its cut's to keep ({@link #lane}).</li>
+ *     waits once, for the slowest; each answers through its {@code rhs} (the {@code >>rhs} await). A
+ *     {@code timeout(code, time)} in a lane times it, and the merge waits as long as it may run ({@link #run}).</li>
  * </ul>
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -85,10 +86,9 @@ public class BranchInst extends MInst {
     }
 
     /**
-     * The keyed routes, {@code place => program}, as each lane sees them: the args of a keyed call, each key carrying the branch's own query as its default.
-     * {@code branch?timeout=24(...)} times every lane, while a key's own query overrides the branch's (Marko,
-     * 2026-11-05). An ordered call has none. Any keyed branch has them, bound or as written: a branch inside a repeat's
-     * blocked code is never bound.
+     * The keyed routes, {@code place => program}, as each lane sees them: the args of a keyed call, each key carrying the branch's own query as its default,
+     * which a key's own query overrides (Marko, 2026-11-05). An ordered call has none. Any keyed branch has them, bound
+     * or as written: a branch inside a repeat's blocked code is never bound.
      */
     public static Rec routes(final Inst branch) {
         final Map<String, String> defaults = branch.tid().qMap();
@@ -122,14 +122,13 @@ public class BranchInst extends MInst {
      * THE BRANCH'S LANES, in order (Marko, 2026-11-24): a lane is a MEMBER HEADED BY A MOVE, or the cut a move
      * compiles to, so its place is the cut's target and the program is the cut's tail. A member headed by neither is a
      * HOME LANE, and so is one whose move's target is computed when it runs (it names no place yet), as is a cut to
-     * {@code <~>} (a stay, which a timed home member is). Every lane is handed the whole lhs: a lane's point is copies
-     * of what it answers ("cut{2}() will duplicate data"), never a share of the lhs. A KEYED branch is read as the lanes
-     * it means: each key {@code <p>} the lane {@code cut(<p>, program)}, and its {@code ?timeout} (the key's, else the
-     * branch's) the cut's; a home key's ({@code <~>} or {@code <//local>}) program is timed by a cut that stays,
-     * {@code cut(<~>, program)}, as every
-     * timeout is a cut's. A DESIGNATOR KEY, {@code <peer>} or {@code <#>}, is a lane at each place it names when the
-     * branch runs, as {@code ?place} resolves it: no place, no lane. A {@code ?split}, on the branch or on a key, is
-     * refused: the deal it stated is a partition's (Marko, 2026-11-28).
+     * {@code <~>} (a stay). Every lane is handed the whole lhs: a lane's point is copies of what it answers ("cut{2}()
+     * will duplicate data"), never a share of the lhs. A KEYED branch is read as the lanes it means: each key
+     * {@code <p>} the lane {@code cut(<p>, program)}, and a home key's ({@code <~>} or {@code <//local>}) program the
+     * home lane. A DESIGNATOR KEY, {@code <peer>} or {@code <#>}, is a lane at each place it names when the branch
+     * runs, as {@code ?place} resolves it: no place, no lane. A {@code ?split}, on the branch or on a key, is refused:
+     * the deal it stated is a partition's (Marko, 2026-11-28). So is a {@code ?timeout}: a timeout is
+     * {@code timeout(code, time)}'s (Marko, 2026-12-19).
      */
     public static List<Lane> lanes(final Inst branch) {
         // a partition is a layout too, and its lanes are its routes (PartitionInst#lanes)
@@ -140,11 +139,14 @@ public class BranchInst extends MInst {
         if (branch.tid().hasQ(SPLIT) || routes(branch).<Rel>elements().anyMatch(route -> route.first().uriValue().hasQ(SPLIT)))
             throw MTronException.of("a branch hands every lane its whole lhs and states no ?%s: deal the lhs by partition(hash(<places>) => {<place> => code, ...}): %s",
                                     SPLIT, branch);
+        // ?timeout IS RETIRED (Marko, 2026-12-19): a timeout is timeout(code, time)'s, so one stated on the branch or on a
+        // key is refused by name, where silence would leave the lane waiting the machine's future timeout
+        if (branch.tid().hasQ(TIMEOUT) || routes(branch).<Rel>elements().anyMatch(route -> route.first().uriValue().hasQ(TIMEOUT)))
+            throw MTronException.of("?%s is retired: time the code with timeout(code, time): %s", TIMEOUT, branch);
         if (branch.args().isRec()) {
             return routes(branch).<Rel>elements().flatMap(route -> {
                 final fURI key = route.first().uriValue();
                 final List<Inst> program = program(route.second());
-                final fURI cut = null == key.q(TIMEOUT) ? CUT_INST_TID : CUT_INST_TID.q(TIMEOUT, key.q(TIMEOUT));
                 final Obj tail = program.isEmpty() ? code(new ArrayList<>()) : code(program).tryToInst();
                 // A DESIGNATOR KEY NAMES ITS PLACES WHEN THE BRANCH RUNS (stage 3): peer is every dialed peer and # every
                 // reachable place, as ?place resolves them (PlaceResolver), one lane at each; any other key is the one
@@ -153,16 +155,16 @@ public class BranchInst extends MInst {
                         ? PlaceResolver.resolve(PlaceSet.of(uri(key.qLess())), Env.snapshot()).stream().map(PlaceResolver.ResolvedPlace::authority).toList()
                         : Collections.singletonList(home(key) ? null : key.qLess());
                 // a home program whose head names another place would read as a lane there once its key is gone, so a cut
-                // that stays keeps it home, as it times a home key's program; a head that names home or a computed place
-                // reads as home already, and stays bare. Either way the lane's thread reads every timed cut in it (lane)
+                // that stays keeps it home; a head that names home or a computed place reads as home already, and stays
+                // bare
                 final fURI headed = program.isEmpty() ? null : headed(program.getFirst());
                 final boolean leaves = null != headed && !home(headed);
                 return places.stream().map(at -> {
                     // the hop budget the key states rides with its place
                     final fURI place = null == at || null == key.q(HOP) ? at : at.q(HOP, key.q(HOP));
                     return new Lane(place, program,
-                                    null != place ? instB(cut, lst(uri(Machine.Helper.align(Machine.current(), place)), tail))
-                                            : null == key.q(TIMEOUT) && !leaves ? tail : instB(cut, lst(uri(fURI.Singleton.f("~")), tail)));
+                                    null != place ? instB(CUT_INST_TID, lst(uri(Machine.Helper.align(Machine.current(), place)), tail))
+                                            : !leaves ? tail : instB(CUT_INST_TID, lst(uri(fURI.Singleton.f("~")), tail)));
                 });
             }).toList();
         }
@@ -315,8 +317,8 @@ public class BranchInst extends MInst {
      * A MOVE (Law.nomadic, stage 2): its member is headed by the cut its move compiles to ({@code <p> => program} is
      * {@code cut(<p>, program)}), so the cut routes it as it routes any move: a path is a machine of this server's tree
      * ({@code <~::..>} its parent, {@code <::>} the root, {@code <::abc::>} from the root, {@code <~::abc::>} a child), switched to
-     * and compiled there, and a host is a peer, which compiles what it is shipped; and the cut times it, as it holds the
-     * lane's {@code ?timeout}. The member runs over {@code start(input)}, so a {@code {*}} dom's bag reaches a
+     * and compiled there, and a host is a peer, which compiles what it is shipped. The member runs over
+     * {@code start(input)}, so a {@code {*}} dom's bag reaches a
      * {@code {1}} program member by member and the input's coefficient rides the start; a SEEDED lane starts from its own
      * part, so its member runs as it stands. A keyed lane's program is its cut's whole tail: its own {@code explain()}
      * or {@code profile()} run where the lane runs (a profiled lane answers its place's report, which nests the place's
@@ -333,26 +335,30 @@ public class BranchInst extends MInst {
 
     /**
      * A LANE STARTED: {@code code} on a {@code virtual::T} of its own, submitted and not awaited, with the wait the merge
-     * gives it read off {@code member} before anything runs, so a {@code ?timeout} that is no time refuses the lane
-     * unstarted. A branch's lane and each lane of a cut whose place spells a sum ({@code machInstSet}) start here.
+     * gives it read off {@code member} before anything runs. A branch's lane and each lane of a cut whose place spells
+     * a sum ({@code machInstSet}) start here.
      */
     public static Run run(final Obj member, final Obj code) {
-        // THE MERGE WAITS FOR THE LANE AS LONG AS ITS CUTS MAY RUN, and a second more: a cut times its own run from when
-        // it starts, after the lane has compiled, so the branch's wait (the machine's future timeout, else) must not cut
-        // a timed lane short; the cut's wait is the one that times out. A move or a branch not yet compiled to its cuts
-        // times the same, a keyed branch by its keys, wherever in the lane it stands (insts): a stay's tail, an argument's
-        // code
-        final long seconds = insts(member)
-                .flatMap(inst -> BRANCH_INST_TID.equals(inst.tid().basePath()) && inst.args().isRec()
-                        ? routes(inst).<Rel>elements().map(route -> route.first().uriValue().q(TIMEOUT))
-                        : List.of(CUT_INST_TID, MOVE_INST_TID, BRANCH_INST_TID).contains(inst.tid().basePath()) ? Stream.of(inst.tid().q(TIMEOUT))
-                        : Stream.empty())
-                .filter(Objects::nonNull)
-                .mapToLong(timeout -> machInstSet.Helper.seconds(timeout).realValue().longValue())
+        // THE MERGE WAITS FOR THE LANE AS LONG AS ITS TIMEOUTS MAY RUN, and a second more (Marko, 2026-12-19: timeout()
+        // is the one timeout): a timeout(code, time) written in the lane, wherever it stands (insts), times its code from
+        // when it starts, after the lane has compiled, so the merge must not cut a timed lane short, and the lane's thread
+        // runs under that deadline, so a placed lane's round trip from here waits as long as the timeout it ships may run
+        // there. An enclosing deadline that comes first is kept. A lane with no written time waits the machine's future
+        // timeout (an enclosing timeout's time left, else the tracer's setting)
+        final long millis = insts(member)
+                .filter(inst -> TIMEOUT_INST_TID.equals(inst.tid().basePath()) && inst.arg(1).isReal())
+                .mapToLong(inst -> inst.arg(1).as(MILLIS_TYPE).realValue().longValue())
                 .max().orElse(-1L);
         final VirtualThread thread = VirtualThread.virtual(code);
-        thread.apply(noobj());
-        return new Run(thread, 0 > seconds ? thread.future().timeout() : TimeUnit.SECONDS.toMillis(seconds + 1));
+        if (0 > millis) {
+            thread.apply(noobj());
+            return new Run(thread, thread.future().timeout());
+        }
+        final long now = System.currentTimeMillis();
+        final long deadline = Math.min(now + millis + 1000L,
+                Tracer.Helper.DEADLINE.isBound() ? Tracer.Helper.DEADLINE.get() : Long.MAX_VALUE);
+        ScopedValue.where(Tracer.Helper.DEADLINE, deadline).run(() -> thread.apply(noobj()));
+        return new Run(thread, Math.max(1L, deadline - now));
     }
 
     /**

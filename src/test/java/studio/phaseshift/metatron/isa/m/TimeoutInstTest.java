@@ -74,15 +74,17 @@ public class TimeoutInstTest extends AbstractInstSetTest {
      * THE TIME IS THE CODE'S DEADLINE TOO (Marko, 2026-12-19: timeout() is the one timeout): every future the code waits
      * on waits until the time runs out, longer than the tracer's timeout/future as well as shorter. With the setting at
      * 1 ms, a partition's lane that sleeps 300 ms outlives the merge's wait, unless a timeout around the partition gives
-     * it longer, and a timeout around that one with less time keeps its earlier deadline. The rows are
-     * {@code code % what it answers}.
+     * it longer, or a timeout in the lane does (the merge waits as long as the lane's timeouts may run), and a timeout
+     * around that one with less time keeps its earlier deadline. The rows are {@code code % what it answers}.
      */
     @ParameterizedTest
     @Timeout(30)
     @CsvSource(delimiter = '%', value = {
             "1.partition(_ => sleep(millis::300.0))                                                       % <ERROR>",
             "1.timeout(partition(_ => sleep(millis::300.0)),second::5.0)                                  % 1",
+            "1.partition(_ => timeout(sleep(millis::300.0),second::5.0))                                  % 1",
             "1.timeout(timeout(partition(_ => sleep(millis::300.0)),second::5.0),millis::100.0).catch(7) % 7",
+            "1.timeout(partition(_ => timeout(sleep(millis::300.0),second::5.0)),millis::100.0).catch(7) % 7",
     })
     public void testTheTimeIsTheDeadlineOfEveryWaitInTheCode(final String code, final String expected) {
         final Tracer tracer = Machine.current().processor().tracer();
@@ -96,14 +98,34 @@ public class TimeoutInstTest extends AbstractInstSetTest {
     }
 
     /**
+     * ?timeout IS RETIRED (Marko, 2026-12-19): a timeout is {@code timeout(code, time)}'s, so a {@code ?timeout} on any
+     * instruction, on a partition's place or on a branch's key is refused by name, never dropped in silence. The rows are
+     * {@code code % what it answers}.
+     */
+    @ParameterizedTest
+    @Timeout(30)
+    @CsvSource(delimiter = '%', value = {
+            "1.plus?timeout=5(1)                             % <ERROR>",
+            "1.partition?timeout=5(_ => plus(1))             % <ERROR>",
+            "1.partition(_ => <//local?timeout=5> => plus(1)) % <ERROR>",
+            "1.branch(<~?timeout=5> => plus(1))              % <ERROR>",
+            "1.partition(_ => plus(1))                       % 2",
+    })
+    public void testAQueryTimeoutIsRefused(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * The rows are {@code code % what it answers}. A time with a unit is converted to milliseconds
-     * ({@code second::1.0} is a thousand). The lhs is fed one obj at a time, each with the whole time, and an inner
-     * timeout that runs out is caught inside the outer one, whose time it does not touch.
+     * ({@code second::1.0} is a thousand). The lhs is fed one obj at a time, each with the whole time, and with none,
+     * at the head of a chain, the code runs from its own seed. An inner timeout that runs out is caught inside the outer
+     * one, whose time it does not touch.
      */
     @ParameterizedTest
     @Timeout(30)
     @CsvSource(delimiter = '%', value = {
             "1.timeout(plus(1),second::1.0)                                    % 2",
+            "timeout(start(5).plus(1),second::1.0)                             % 6",
             "1.timeout(plus(1).mult(3),millis::1000.0)                         % 6",
             "{1,2,3}.timeout(plus(1),second::1.0)                              % {2,3,4}",
             "1.timeout({0,3}plus(1),second::1.0)                               % {1,2,3,4}",

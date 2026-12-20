@@ -79,9 +79,9 @@ public class BranchInstTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             "~                  % true",
-            "~?timeout=2        % true",
+            "~?hop=2            % true",
             "//local            % true",
-            "//local?timeout=2  % true",
+            "//local?hop=2      % true",
             "//local::a::       % false",
             "//local/x          % false",
             "//local:8555       % false",

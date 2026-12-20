@@ -127,10 +127,11 @@ public interface Tracer extends Component {
     }
 
     /**
-     * HOW LONG A FUTURE MAY BE WAITED ON: {@code tracer/timeout/future}, 5 s by default, EXCEPT INSIDE A TIMED CUT'S RUN,
-     * where it is the time left before the cut's deadline ({@link Helper#DEADLINE}, Marko 2026-12-11: "have the cut
-     * pass its deadline down to transport"), longer or shorter than the setting. Every transport's wait reads this (a
-     * ws round trip, an mqtt reply, a future resolved as an argument), so a cut's {@code ?timeout} governs them all.
+     * HOW LONG A FUTURE MAY BE WAITED ON: {@code tracer/timeout/future}, 5 s by default, EXCEPT INSIDE A TIMEOUT'S CODE,
+     * where it is the time left before the timeout's deadline ({@link Helper#DEADLINE}, Marko 2026-12-11: "have the cut
+     * pass its deadline down to transport"; 2026-12-19: timeout() is the one timeout), longer or shorter than the
+     * setting. Every transport's wait reads this (a ws round trip, an mqtt reply, a future resolved as an argument, a
+     * lane's merge), so a {@code timeout(code, time)} governs them all.
      */
     default int futureTimeoutMillis() {
         if (Helper.DEADLINE.isBound())
@@ -151,9 +152,11 @@ public interface Tracer extends Component {
         public static final fURI TIMEOUT_FUTURE = f("timeout/future");
 
         /**
-         * THE DEADLINE OF THE TIMED CUT WHOSE RUN THIS IS, in epoch millis: bound by the cut around its run
-         * ({@code machInstSet}) and carried into every thread the run starts ({@code ThreadExecutor}), so a lane of a
-         * branch or a sum inside the cut keeps it. A nested timed cut binds the earlier of its own and this one.
+         * THE DEADLINE OF THE TIMEOUT WHOSE CODE THIS IS, in epoch millis: bound by {@code timeout(code, time)} around its
+         * code ({@code mathInstSet}), and by a lane whose code states a timeout around the lane's thread
+         * ({@code BranchInst.run}), and carried into every thread the code starts ({@code ThreadExecutor}), so a lane of
+         * a branch, a partition or a sum inside the timeout keeps it. A nested timeout binds the earlier of its own and
+         * this one.
          */
         public static final ScopedValue<Long> DEADLINE = ScopedValue.newInstance();
 

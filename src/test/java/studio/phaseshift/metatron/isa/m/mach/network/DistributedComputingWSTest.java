@@ -76,19 +76,20 @@ public class DistributedComputingWSTest extends AbstractDistributedComputingTest
     }
 
     /**
-     * W, A TIMED CUT PASSES ITS DEADLINE TO THE TRANSPORT (Marko, 2026-12-11: "have the cut pass its deadline down to
-     * transport"): with this machine's future timeout at 1 ms, a move with no {@code ?timeout} fails on its round trip,
-     * while the same move with one waits for the peer as long as the cut may run ({@code Tracer.futureTimeoutMillis}).
-     * Over ws alone: an mcp tool call waits on its library's own timeout.
+     * W, A TIMEOUT PASSES ITS DEADLINE TO THE TRANSPORT (Marko, 2026-12-11: "have the cut pass its deadline down to
+     * transport"; 2026-12-19: timeout() is the one timeout): with this machine's future timeout at 1 ms, a move with no
+     * timeout fails on its round trip, while the same move inside {@code timeout(code, time)} waits for the peer as long
+     * as the timeout may run ({@code Tracer.futureTimeoutMillis}). Over ws alone: an mcp tool call waits on its
+     * library's own timeout.
      */
     @Test
-    void test_W_a_timed_cut_passes_its_deadline_to_the_transport() {
+    void test_W_a_timeout_passes_its_deadline_to_the_transport() {
         final int setting = Machine.current().processor().tracer().futureTimeoutMillis();
         final String peer = cluster.node(1).authority().toString();
         Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::1.0]]");
         try {
             checkCodeParseApply(LOG, "5.move(<" + peer + ">).plus(1)", "<ERROR>");
-            checkCodeParseApply(LOG, "5.move?timeout=10(<" + peer + ">).plus(1)", "6");
+            checkCodeParseApply(LOG, "5.timeout(move(<" + peer + ">).plus(1),second::10.0)", "6");
         } finally {
             Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::" + setting + ".0]]");
         }

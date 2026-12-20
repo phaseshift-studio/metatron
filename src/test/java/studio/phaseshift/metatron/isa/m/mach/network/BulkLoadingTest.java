@@ -63,7 +63,7 @@ public class BulkLoadingTest extends AbstractMetatronTest {
                 <//{local,0,1,2,3}::proc/analyzer/profile> -> /data/results/run_1;
                 [== each node reads its quarter of the edge list, folds it into an adjacency list and writes it through its route ==]
                 *<fs:src/test/resources/output.mtron?partq=4>.-<.
-                  partition(<//${dom()-1}?timeout=600> => {_ => rng().apply().sum().to(/data/g/).count()}).print(_);
+                  partition(<//${dom()-1}> => {_ => timeout(rng().apply().sum().to(/data/g/).count(),second::600.0)}).print(_);
                 <//{local,0,1,2,3}::proc/analyzer/profile> -> noobj;
                 [== the peers' analyses, collated at this machine's under the names it gives them, printed as one table ==]
                 /data/results/run_1/peer -> *::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum();

@@ -70,7 +70,6 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
@@ -94,7 +93,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjFactory.M_FACTORY_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -1987,7 +1985,7 @@ public class machInstSet extends AbstractInstSet {
                                                                       against the current machine, and an address that walks past the root is the
                                                                       anti-machine, its span -n after n steps, which exists in theory but not in
                                                                       practice, so the move is refused (ruling 18). Followed by more of the chain, a move compiles to the
-                                                                      cut that runs it there, which keeps the move's ?timeout=n and its target's ?hop
+                                                                      cut that runs it there, which keeps its target's ?hop
                                                                       budget. A computed destination is evaluated against each input, which then flows
                                                                       into the tail at that place. Heading a branch member, a move to a written place other than ~ is
                                                                       a lane, handed the whole lhs, and its point is copies of what the lane answers,
@@ -2277,11 +2275,9 @@ public class machInstSet extends AbstractInstSet {
                                                                       once, their answers merged as a branch merges its lanes, a term's point copies of
                                                                       what its lane answers, and the thread left where it stands. The tail
                                                                       ends at `explain()` and `profile()`, the return home: they stay after the cut
-                                                                      and analyze it where the expression began. A cut holds every timeout:
-                                                                      cut?timeout=n waits n seconds for its run and fails when it runs longer, stopping
-                                                                      the run's thread here (a shipped program's peer is not reached), and a move's or
-                                                                      a branch's ?timeout compiles onto its cut. The target's ?hop is the budget of
-                                                                      what the cut compiles or ships.""")
+                                                                      and analyze it where the expression began. A timeout(code, time) around a cut
+                                                                      times it, its round trips included. The target's ?hop is the budget of what
+                                                                      the cut compiles or ships.""")
                                                         .law(Law.nomadic)
                                                         .example(
                                                                 "5.move(<::a::>).plus(1)       [-- compiles to 5.cut?<=int(<::a::>, plus(1)): ::a:: compiles plus(1) --]")
@@ -2297,16 +2293,14 @@ public class machInstSet extends AbstractInstSet {
                                                             // A CUT WITH AN ABSENT TAIL ANSWERS THE ZERO
                                                             // (Marko, 2026-11-25): the tail arrives
                                                             // as noobj, the ring's zero, so the cut is lhs
-                                                            // times 0, and nothing runs or ships,
-                                                            // before any ?timeout is read. A tail that may run
+                                                            // times 0, and nothing runs or ships.
+                                                            // A tail that may run
                                                             // no times ({?}plus(1)) is no zero,
                                                             // and the EMPTY tail, the code a move that ends a
                                                             // chain gets, is the unit
                                                             if (inst.arg(1)
                                                                     .isNoObj()) return noobj();
                                                             final Obj placeArg = inst.arg(0);
-                                                            final String timeout = inst.tid()
-                                                                    .q(TIMEOUT);
                                                             // A CUT DISTRIBUTES OVER THE SUM ITS PLACE SPELLS
                                                             // (Marko, 2026-12-10): cut(<//{0,1}>, tail) is
                                                             // cut(<//0>, tail) + cut(<//1>, tail), as a branch
@@ -2316,9 +2310,9 @@ public class machInstSet extends AbstractInstSet {
                                                             // bare cut of the whole lhs, one step, started as a
                                                             // branch starts a lane (BranchInst.run: submitted
                                                             // before any is awaited, and waited on as long as
-                                                            // its cuts may run) and merged as a branch merges
+                                                            // its timeouts may run) and merged as a branch merges
                                                             // them, a term's point copies of what its lane
-                                                            // answers. The cut is bare, keeping only ?timeout,
+                                                            // answers. The cut is bare,
                                                             // as the dom this one states counts the stream,
                                                             // which the gathered lhs, handed whole, does not
                                                             // resolve against ({1,2,3} is no int{3} there). A
@@ -2335,17 +2329,12 @@ public class machInstSet extends AbstractInstSet {
                                                                                                         .isZero())
                                                                                                 .map(term -> {
                                                                                                     final Inst lane = instB(
-                                                                                                            null == timeout
-                                                                                                                    ? CUT_INST_TID
-                                                                                                                    : CUT_INST_TID.q(
-                                                                                                                    TIMEOUT,
-                                                                                                                    timeout),
+                                                                                                            CUT_INST_TID,
                                                                                                             lst(
                                                                                                                     uri(term.p(
                                                                                                                             cInt.ONE())),
                                                                                                                     inst.arg(1)));
-                                                                                                    // the lane is compiled, as a tail is, so its
-                                                                                                    // cut binds the ?timeout it states
+                                                                                                    // the lane is compiled, as a tail is
                                                                                                     return BranchInst.run(
                                                                                                             lane,
                                                                                                             instLambda((l, i) -> {
@@ -2363,55 +2352,6 @@ public class machInstSet extends AbstractInstSet {
                                                                                                             }));
                                                                                                 })
                                                                                                 .toList());
-                                                            // A CUT TIMES ITS RUN (Marko, 2026-11-24: all
-                                                            // timeout logic lives in the cut, and a
-                                                            // move's ?timeout, as a branch's, compiles onto
-                                                            // it). The run goes on a virtual::T the cut
-                                                            // awaits at most ?timeout whole seconds, held
-                                                            // as the time it is (second::n), as
-                                                            // a q value cannot carry a typed time yet; a local
-                                                            // cut's landing is this thread's, so
-                                                            // it persists its move as an untimed cut does
-                                                            if (null != timeout) {
-                                                                final Obj seconds = Helper.seconds(timeout);
-                                                                // the bare cut, as a sum's lane is: the dom this one
-                                                                // states counts the stream, which the gathered lhs,
-                                                                // applied whole, does not resolve against ({1,2,3} is
-                                                                // no int{3} there), and its point and span are the
-                                                                // outer call's
-                                                                final Inst untimed = instB(CUT_INST_TID, inst.args());
-                                                                final long millis = seconds.as(MILLIS_TYPE)
-                                                                        .realValue().longValue();
-                                                                // THE RUN KNOWS ITS DEADLINE (Marko, 2026-12-11:
-                                                                // "have the cut pass its deadline down to
-                                                                // transport"): every future its transport waits
-                                                                // on waits until then (Tracer.futureTimeoutMillis),
-                                                                // an enclosing cut's earlier deadline kept
-                                                                final long deadline = Math.min(
-                                                                        System.currentTimeMillis() + millis,
-                                                                        Tracer.Helper.DEADLINE.isBound()
-                                                                                ? Tracer.Helper.DEADLINE.get()
-                                                                                : Long.MAX_VALUE);
-                                                                final VirtualThread run = VirtualThread.virtual(
-                                                                        instLambda((l, i) -> ScopedValue.where(
-                                                                                        Tracer.Helper.DEADLINE, deadline)
-                                                                                .call(() -> untimed.apply(lhs))));
-                                                                run.apply(noobj());
-                                                                // A RUN THAT OUTLIVES ITS TIME IS STOPPED: the
-                                                                // caller is told it failed, so nothing
-                                                                // the run does after counts (a shipped
-                                                                // program's peer is not reached by the stop)
-                                                                final Obj answer;
-                                                                try {
-                                                                    answer = run.await(millis);
-                                                                } catch (final RuntimeException e) {
-                                                                    run.stop();
-                                                                    throw e;
-                                                                }
-                                                                if (null != run.landedPerspective())
-                                                                    Machine.current(run.landedPerspective());
-                                                                return answer;
-                                                            }
                                                             // THE TARGET'S QUERY IS NOT THE PLACE: its ?hop is
                                                             // the budget of what the cut compiles
                                                             // or ships (Marko, 2026-11-24: law_shard states a
@@ -2865,7 +2805,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 .extend("nomadic_extract")
                                                                 .q(POST, List.of(M_ISA_TID)),
                                                         Helper::extractNomadic),
-                                                "the nomadic extractor: code is never compiled past an instruction that changes the current machine (Law.nomadic: move, push, pop, cut), so the chain is cut there and the tail is compiled where it lands — a().move(<t>).c().d() becomes a().cut(<t>, c().d()), push(~::b::).c() becomes push(~::b::).cut(<~>, c()) — ahead of every other instruction set's rules. explain() and profile() are the return home: the tail ends before them, so a().move(<t>).c().explain() becomes a().cut(<t>, c()).explain(). A back() ends the tail too: it closes the nearest open move, and what follows runs where that move was made, so a().move(<t>).c().back().d() becomes a().cut(<t>, c()).cut(<::>, d()) from the root. A route moves hop by hop: move(<//0::a:://1::b::>) is move(<//0::a::>).move(<//1::b::>). A keyed branch is sugar for its lanes, each lane whole at its place: branch(<p> => a, <q> => b) becomes branch(cut(<p>, a), cut(<q>, b)), and a branch's ?timeout goes onto each lane's cut"))));
+                                                "the nomadic extractor: code is never compiled past an instruction that changes the current machine (Law.nomadic: move, push, pop, cut), so the chain is cut there and the tail is compiled where it lands — a().move(<t>).c().d() becomes a().cut(<t>, c().d()), push(~::b::).c() becomes push(~::b::).cut(<~>, c()) — ahead of every other instruction set's rules. explain() and profile() are the return home: the tail ends before them, so a().move(<t>).c().explain() becomes a().cut(<t>, c()).explain(). A back() ends the tail too: it closes the nearest open move, and what follows runs where that move was made, so a().move(<t>).c().back().d() becomes a().cut(<t>, c()).cut(<::>, d()) from the root. A route moves hop by hop: move(<//0::a:://1::b::>) is move(<//0::a::>).move(<//1::b::>). A keyed branch is sugar for its lanes, each lane whole at its place: branch(<p> => a, <q> => b) becomes branch(cut(<p>, a), cut(<q>, b))"))));
         docWrap(
                 this,
                 "the machine instruction set for nesting machines and their components instset, compiler, memory, network, processor");
@@ -2971,8 +2911,8 @@ public class machInstSet extends AbstractInstSet {
          *       with more of the chain after it.</li>
          *   <li>A KEYED BRANCH IS SUGAR FOR ITS LANES (stage 3): {@code branch(<p> => a)} becomes
          *       {@code branch(cut(<p>, a))}, each lane whole at its place, its own {@code explain()} or {@code profile()}
-         *       run there ({@link #desugared}); and a branch's {@code ?timeout} goes onto its lanes' cuts ({@link #timed}).
-         *       Both happen to every branch before the first machine change, the one this machine compiles.</li>
+         *       run there ({@link #desugared}). It happens to every branch before the first machine change, the one this
+         *       machine compiles.</li>
          *   <li>THE TAIL ENDS AT HOME: {@code explain()} and {@code profile()} stay after the cut and analyze the chain
          *       where the expression began ({@link #isHome}), so {@code 1.move(<::a::>).plus(1).explain()} becomes
          *       {@code 1.cut?<=int(<a>, plus(1)).explain()}.</li>
@@ -2983,8 +2923,8 @@ public class machInstSet extends AbstractInstSet {
          * and a resolved tid carries its range and domain. A BACK() CLOSES THE NEAREST OPEN MOVE: the stretch from a
          * move to its matching back() is the cut's tail, and what follows runs where the move was made (a host cut
          * comes home by itself; an in-tree one is followed by {@code cut(<origin>, rest)}, which ends before an
-         * {@code explain()} or {@code profile()}); a move closed where it is made is dropped unless its span, point or
-         * {@code ?timeout} is the move's to run, and a back() with no open move is refused where it runs. A ROUTE MOVES
+         * {@code explain()} or {@code profile()}); a move closed where it is made is dropped unless its span or point is
+         * the move's to run, and a back() with no open move is refused where it runs. A ROUTE MOVES
          * HOP BY HOP everywhere in the chain: {@code move(<//0::a:://1::b::>)} is {@code move(<//0::a::>).move(<//1::b::>)}, its
          * names unaligned, so each machine on the route resolves its own hop. The extractor stops at the
          * first cut and returns the rest as written: the tail is a program, re-planned where it lands, so a nested move
@@ -3008,12 +2948,8 @@ public class machInstSet extends AbstractInstSet {
             final List<fURI> nomadic = Law.Helper.claimants(Law.nomadic).stream()
                     .map(term -> term.tid().basePath())
                     .toList();
-            // A KEYED BRANCH IS SUGAR FOR ITS LANES (desugared), and A BRANCH'S TIMEOUT IS ITS LANES' (Marko,
-            // 2026-11-24:
-            // "branch?timeout compiles to branch(cut?timeout, cut?timeout)"): the branch states it for the writer's
-            // convenience, and each lane's cut keeps it, so all of the timing is the cut's. Every branch before the
-            // first
-            // machine change is this machine's to compile
+            // A KEYED BRANCH IS SUGAR FOR ITS LANES (desugared). Every branch before the first machine change is this
+            // machine's to compile
             // A ROUTE MOVES HOP BY HOP (Marko, 2026-12-04: "we already support //.// snaking", as *//0//1/data/g
             // reads):
             // move(<//0::a::b:://1::c::d::>) is move(<//0::a::b::>).move(<//1::c::d::>), so each machine on the route
@@ -3041,14 +2977,17 @@ public class machInstSet extends AbstractInstSet {
                     .mapToObj(i -> {
                         if (i >= departs
                                 || !BRANCH_INST_TID.equals(given.get(i).tid().basePath())) return given.get(i);
-                        final Inst branch = given.get(i).args().isRec() ? desugared(given.get(i)) : given.get(i);
-                        return branch.tid().hasQ(TIMEOUT) && !branch.args().isRec() ? timed(branch) : branch;
+                        return given.get(i).args().isRec() ? desugared(given.get(i)) : given.get(i);
                     })
                     .toList();
             final Code code = insts.equals(source.insts()) ? source : code(insts);
             for (int i = 0; i < insts.size(); i++) {
                 final Inst inst = insts.get(i);
                 if (!nomadic.contains(inst.tid().basePath())) continue;
+                // ?timeout IS RETIRED (Marko, 2026-12-19): a timeout is timeout(code, time)'s, so a move, a cut, a push or
+                // a pop that states one is refused by name, where the cut minted here would drop it and time nothing
+                if (inst.tid().hasQ(TIMEOUT))
+                    throw MTronException.of("?%s is retired: time the code with timeout(code, time): %s", TIMEOUT, inst);
                 // THE STRETCH ENDS AT HOME: the remote part runs up to the first explain() or profile(), which stay
                 // after the cut and run here, or up to the back() that closes this move, each move in the stretch
                 // opening a pair a later back() closes (Marko, 2026-12-04: "back() would stop the cut()")
@@ -3154,11 +3093,7 @@ public class machInstSet extends AbstractInstSet {
                             inst.arg(0).tid().basePath()))
                             ? inst.arg(0)
                             : instB(MOVE_INST_TID.s(inst.tid().s()).p(inst.tid().p()), inst.args());
-                    cut.add(instB(
-                            inst.tid().hasQ(TIMEOUT)
-                                    ? CUT_INST_TID.q(TIMEOUT, inst.tid().q(TIMEOUT))
-                                    : CUT_INST_TID,
-                            lst(target, tail)));
+                    cut.add(instB(CUT_INST_TID, lst(target, tail)));
                     cut.addAll(returned);
                     return code(cut);
                 }
@@ -3178,8 +3113,7 @@ public class machInstSet extends AbstractInstSet {
                         // the instruction before the move, and the tail's folds count it (5.move{3}(<//h>).count() is
                         // 3).
                         // WITH NOTHING BEFORE IT the point stays on the cut, a branch member's head, where it is copies
-                        // of what the lane answers (Marko, 2026-11-24: "cut{2}() will duplicate data"); and the move's
-                        // ?timeout is its cut's to keep.
+                        // of what the lane answers (Marko, 2026-11-24: "cut{2}() will duplicate data").
                         // THE CUT'S DOM IS THE STREAM THAT FLOWS INTO THE MOVE (Marko, 2026-11-25: "the rng of the
                         // previous
                         // inst should be the dom of the next"). This rewrite mints the cut, so the resolver would bind
@@ -3221,10 +3155,7 @@ public class machInstSet extends AbstractInstSet {
                                 || !flows.c().isExact()
                                 ? null
                                 : flows;
-                        final fURI timed = inst.tid().hasQ(TIMEOUT)
-                                ? CUT_INST_TID.q(TIMEOUT, inst.tid().q(TIMEOUT))
-                                : CUT_INST_TID;
-                        final Inst moved = instB(null == dom ? timed : timed.dom(dom), lst(where, tail));
+                        final Inst moved = instB(null == dom ? CUT_INST_TID : CUT_INST_TID.dom(dom), lst(where, tail));
                         if (!inst.tid().p().isOne() && !cut.isEmpty()) {
                             final Inst before = cut.getLast();
                             cut.set(
@@ -3240,26 +3171,19 @@ public class machInstSet extends AbstractInstSet {
                         return code(cut);
                     }
                 }
-                // a move closed where it is made goes nowhere: the pair is dropped, unless the move walks, counts or
-                // times, whose span, point and ?timeout are the move's to run, so it stays a move and its back()
-                // returns
+                // a move closed where it is made goes nowhere: the pair is dropped, unless the move walks or counts,
+                // whose span and point are the move's to run, so it stays a move and its back() returns
                 if (last
                         && !(closed
                         && moving
                         && !(inst.tid().s().isOne()
-                        && inst.tid().p().isOne()
-                        && !inst.tid().hasQ(TIMEOUT))))
+                        && inst.tid().p().isOne())))
                     return closed
                             ? code(new ArrayList<>(
                             Stream.concat(cut.stream(), home.stream()).toList()))
                             : code;
-                // a move that stays a move hands its ?timeout to the cut after it, which times the tail
-                cut.add(inst.tid().hasQ(TIMEOUT) ? instB(inst.tid().removeQ(TIMEOUT), inst.args()) : inst);
-                cut.add(instB(
-                        inst.tid().hasQ(TIMEOUT)
-                                ? CUT_INST_TID.q(TIMEOUT, inst.tid().q(TIMEOUT))
-                                : CUT_INST_TID,
-                        lst(uri(HERE), tail)));
+                cut.add(inst);
+                cut.add(instB(CUT_INST_TID, lst(uri(HERE), tail)));
                 cut.addAll(moving ? returned : home);
                 return code(cut);
             }
@@ -3269,53 +3193,24 @@ public class machInstSet extends AbstractInstSet {
         /**
          * A KEYED BRANCH IS SUGAR (Law.nomadic, stage 3; Marko, 2026-11-24: "whole lane at p straight to cut"): each key
          * {@code <p> => program} is the lane {@code cut(<p>, program)}, whole at p (its own explain() or profile() run
-         * there), the key's {@code ?timeout} the cut's and its {@code ?hop} the target's, and the home key
-         * ({@code <~>}) is its program, in a cut that stays when it states a timeout or when the program's head names
-         * another place, which would otherwise read as a lane there ({@link BranchInst#lanes}). Every lane is handed the
-         * whole lhs, keyed or not. A branch its lanes refuse (a {@code ?split}, retired: a deal is a partition's) stays
-         * keyed here and is refused where it runs ({@link BranchInst#lanes}), and so does a key that is a designator
-         * itself ({@code peer}, {@code #}), which names its places only then.
+         * there), its {@code ?hop} the target's, and the home key ({@code <~>}) is its program, in a cut that stays
+         * when the program's head names another place, which would otherwise read as a lane there
+         * ({@link BranchInst#lanes}). Every lane is handed the whole lhs, keyed or not. A branch its lanes refuse (a
+         * {@code ?split}, retired: a deal is a partition's; a {@code ?timeout}, retired: a timeout is
+         * {@code timeout(code, time)}'s) stays keyed here and is refused where it runs ({@link BranchInst#lanes}), and
+         * so does a key that is a designator itself ({@code peer}, {@code #}), which names its places only then.
          */
         private static Inst desugared(final Inst branch) {
             if (BranchInst.designated(branch)) return branch;
-            // a branch its lanes refuse (a ?split) stays keyed: it refuses where it runs, and only there, where a throw
-            // here would leave the whole chain as written, every later move uncut
+            // a branch its lanes refuse (a ?split or a ?timeout) stays keyed: it refuses where it runs, and only there,
+            // where a throw here would leave the whole chain as written, every later move uncut
             final List<BranchInst.Lane> lanes;
             try {
                 lanes = BranchInst.lanes(branch);
             } catch (final MTronException e) {
                 return branch;
             }
-            return instB(
-                    branch.tid().removeQ(TIMEOUT),
-                    lst(lanes.stream().map(BranchInst.Lane::member).toList()));
-        }
-
-        /**
-         * A branch whose {@code ?timeout} its lanes carry, the branch stating none: a member headed by a move or a cut
-         * that states no {@code ?timeout} of its own takes the branch's, and a home member, which has no move, is
-         * timed by a cut that stays, {@code cut?timeout=n(<~>, member)}, as every timeout is a cut's.
-         */
-        private static Inst timed(final Inst branch) {
-            final String timeout = branch.tid().q(TIMEOUT);
-            return instB(
-                    branch.tid().removeQ(TIMEOUT),
-                    lst(branch.args()
-                                .<Obj>elements()
-                                .map(member -> {
-                                    final List<Inst> insts = BranchInst.program(member);
-                                    final Inst head = insts.isEmpty() ? null : insts.getFirst();
-                                    if (null == head || head.tid().hasQ(TIMEOUT)) return member;
-                                    if (!CUT_INST_TID.equals(head.tid().basePath())
-                                            && !MOVE_INST_TID.equals(head.tid().basePath()))
-                                        return (Obj) instB(
-                                                CUT_INST_TID.q(TIMEOUT, timeout),
-                                                lst(uri(HERE), code(insts).tryToInst()));
-                                    final List<Inst> lane = new ArrayList<>(insts);
-                                    lane.set(0, instB(head.tid().q(TIMEOUT, timeout), head.args()));
-                                    return member.isInst() ? (Obj) lane.getFirst() : code(lane);
-                                })
-                                .toList()));
+            return instB(branch.tid(), lst(lanes.stream().map(BranchInst.Lane::member).toList()));
         }
 
         /**
@@ -3326,16 +3221,6 @@ public class machInstSet extends AbstractInstSet {
          */
         public static boolean isSum(final fURI place) {
             return place.hasBranches() || !place.p().isOne();
-        }
-
-        /**
-         * A {@code ?timeout} as the time it is, {@code second::n}: whole seconds, as a q value cannot carry a typed time
-         * yet (Marko, 2026-11-05). Anything else is refused before anything runs.
-         */
-        public static Obj seconds(final String timeout) {
-            final Obj seconds = ObjmtronSerializer.parse(timeout);
-            if (!seconds.isInt()) throw MTronException.of("?%s=%s is not a whole number of seconds", TIMEOUT, timeout);
-            return real(seconds.intValue().doubleValue(), MATH_SECOND_TID, null);
         }
 
         /**

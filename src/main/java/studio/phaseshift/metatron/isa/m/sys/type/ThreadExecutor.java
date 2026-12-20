@@ -229,8 +229,8 @@ public class ThreadExecutor extends AbstractExecutorService implements Rec {
         // OBSERVATION'S is carried the same way (Analyzer.OBSERVING): a delivery's threads are marked as it was.
         final Machine perspective = Machine.current();
         final boolean observing = Analyzer.OBSERVING.get();
-        // ... AND SO IS A TIMED CUT'S DEADLINE (Tracer.Helper.DEADLINE): a lane the cut's run starts waits on its futures
-        // no longer than the cut may run
+        // ... AND SO IS A TIMEOUT'S DEADLINE (Tracer.Helper.DEADLINE): a lane the timeout's code starts waits on its
+        // futures as long as the timeout may run
         final Long deadline = Tracer.Helper.DEADLINE.isBound() ? Tracer.Helper.DEADLINE.get() : null;
         final Runnable within = null == deadline ? wrapped : () -> ScopedValue.where(Tracer.Helper.DEADLINE, deadline).run(wrapped);
         if (thread instanceof VirtualThread) {

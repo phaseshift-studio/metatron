@@ -70,10 +70,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class BranchLaneTest extends AbstractMetatronTest {
 
     /**
-     * A KEY'S {@code ?timeout} IS A {@code time::T} ({@code second::n}) and its await converts it with
-     * {@code as(millis::T)}: those types are {@code /m/math}'s, so the test mounts the ISA it reads rather than
-     * relying on whichever class in the fork happened to mount it first (an unmounted type converts nothing, and the
-     * key waited its {@code second::20} as 20 ms). A home lane that runs long sleeps, which is {@code /m/sys}'s.
+     * A TIMEOUT'S TIME IS A {@code time::T} ({@code second::n}), converted with {@code as(millis::T)}, and
+     * {@code timeout(code, time)} is {@code /m/math}'s, so the test mounts the ISA it reads rather than relying on
+     * whichever class in the fork happened to mount it first (an unmounted type converts nothing, and a lane waited its
+     * {@code second::20} as 20 ms). A home lane that runs long sleeps, which is {@code /m/sys}'s.
      */
     @BeforeAll
     public static void importMathInstSet() {
@@ -224,10 +224,10 @@ public class BranchLaneTest extends AbstractMetatronTest {
      * is each dialed peer). A DEAL IS A PARTITION BY HASH, the placement function: each obj goes down the lane of the
      * place it hashes to, a hosted key's lane runs at its place, a label ({@code <local>}) runs here, and a weight is a
      * place's share ({@code {2}<loop://right>} draws 8 and 10 from left: 7, 8, 10 and 12 hash to left over the two
-     * places weighing one, 9 and 11 to right). A POINT IS COPIES, NEVER A SHARE ("cut{2}() will duplicate data"), a
-     * hosted key's {@code ?timeout} is its lane's cut's, and a lone lane taking one obj at a time counts each obj.
-     * {@code ?split} IS RETIRED: a branch, or a key of one, that states a deal is refused. Each row: the expression %
-     * its answer.
+     * places weighing one, 9 and 11 to right). A POINT IS COPIES, NEVER A SHARE ("cut{2}() will duplicate data"), and a
+     * lone lane taking one obj at a time counts each obj. {@code ?split} IS RETIRED: a branch, or a key of one, that
+     * states a deal is refused, and so is a key that states a {@code ?timeout}, a timeout being
+     * {@code timeout(code, time)}'s. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -237,7 +237,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
             "{7,8,9,10,11,12}.partition(hash([<loop://left>,{2}<loop://right>]) => {<loop://left> => count(), <loop://right> => count()})      % {2,4}",
             "{7,8,9,10,11,12}.partition(hash([<loop://left>,<local>]) => {<loop://left> => count(), <local> => sum()})                          % {4,20}",
             "{7,8,9,10,11,12}.partition(hash([<loop://left>,<loop://right>]) => {<loop://left> => count(), <loop://right> => count{2}()})      % {4,{2}2}",
-            "{7,8,9,10,11,12}.partition(hash([<loop://left>,<loop://right>]) => {<loop://left?timeout=20> => sum(), <loop://right> => count()}) % {37,2}",
+            "{7,8,9,10,11,12}.partition(hash([<loop://left>,<loop://right>]) => {<loop://left?timeout=20> => sum(), <loop://right> => count()}) % <ERROR>",
             "{1,2,3,4}.partition?<=int{?}(hash([<local>]) => {<local> => count()})                                                             % {4}1",
             "{7,8,9,10,11,12}.branch?<=int{*}(<loop://left?split=part> => count(),<loop://right?split={2}part> => count())                     % <ERROR>",
             "{7,8,9,10,11,12}.branch?<=int{*}&split=part(<peer> => count())                                                                     % <ERROR>",
@@ -277,13 +277,12 @@ public class BranchLaneTest extends AbstractMetatronTest {
 
     /**
      * WHAT A BRANCH COMPILES TO, its instructions by name, rewritten only and never run. A branch its lanes refuse (a
-     * {@code ?split}, retired) compiles as it stands, refused where it runs, and no rule drops its pass for it: a lone
-     * refused key is not inlined while the lone branch after it is, and the move after a refused keyed branch is still cut.
-     * A lone member that changes machines is never inlined, a move anywhere in it, an argument's code included: the
-     * branch's merge returns home, where an inlined move would leave the caller wherever it moved. The cut that stays,
-     * which a timed home member is, moves nowhere, so a timed lone fold inlines as its cut and folds the whole lhs,
-     * unless its tail moves; and a designator, which names its places when the branch runs, is never inlined, nor does
-     * it drop the pass when it names none. Each row: the chain % its compiled instructions % its answer, if it runs.
+     * {@code ?split} or a {@code ?timeout}, retired) compiles as it stands, refused where it runs, and no rule drops its
+     * pass for it: a lone refused key is not inlined while the lone branch after it is, and the move after a refused
+     * keyed branch is still cut. A lone member that changes machines is never inlined, a move anywhere in it, an
+     * argument's code included: the branch's merge returns home, where an inlined move would leave the caller wherever
+     * it moved. A designator, which names its places when the branch runs, is never inlined, nor does it drop the pass
+     * when it names none. Each row: the chain % its compiled instructions % its answer, if it runs.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -295,11 +294,9 @@ public class BranchLaneTest extends AbstractMetatronTest {
             "5.branch(repeat(code=>move(<~::branch_away::>).plus(1),until=>loop()?>0))         % start().branch()        %",
             "5.branch(push(<~::branch_kid::>).plus(1))                                         % start().branch()        %",
             "5.branch(pop().plus(1))                                                      % start().branch()        %",
-            "1.branch(<~?timeout=5> => move(<~::branch_away::>).plus(1))                       % start().branch()        %",
+            "5.branch(<~?timeout=5> => plus(1)).branch(plus(2))                            % start().branch().plus() %",
             "{1,2}.branch?<=int{*}(<peer> => count()).branch(plus(2))                      % start().branch().plus() %",
             "1.branch(plus(2))                                                             % start().plus()          % 3",
-            "{1,2,3}.branch?timeout=5(sum())                                               % start().cut()           % 6",
-            "{1,2,3}.branch(<~?timeout=5> => sum())                                        % start().cut()           % 6",
     }, delimiter = '%')
     public void testWhatABranchCompilesTo(final String chain, final String compiled, final String answer) {
         AbstractMetatronTest.checkCodeRewrite(LOG, chain.trim(), compiled.trim(), null == answer ? null : answer.trim(), true);
@@ -371,74 +368,75 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testAKeyTimesItsLane() {
-        // the place answers after a little over a second: a key that waits one second gives up, a key that waits two
-        // answers, and a timeout that is not a whole number of seconds is refused before anything ships
+    public void testATimeoutTimesItsLanes() {
+        // the place answers after a little over a second: a timeout of one second gives up, a timeout of two answers
         dial("loop://slow", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> {
             CommonUtil.sleepThread(1200);
             return Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
         })));
         try {
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<loop://slow?timeout=1> => plus(1))", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<loop://slow?timeout=20> => plus(1))", "2");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<loop://slow?timeout=soon> => plus(1))", "<ERROR>");
-            // a timeout on the branch itself is every key's, and a key's own overrides it
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?timeout=1(<loop://slow> => plus(1))", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?timeout=1(<loop://slow?timeout=2> => plus(1))", "2");
-            // THE CUT HOLDS THE TIMEOUT (Marko, 2026-11-24): a move's compiles onto its cut, branch or no branch; a
-            // branch's is copied onto each lane's cut, a lane's own winning; and a wait longer than a thread's own
-            // default (five seconds) is the cut's, which the lane's thread does not cut short
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=1(<loop://slow>).plus(1)", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=2(<loop://slow>).plus(1)", "2");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?timeout=1(move(<loop://slow>).plus(1))", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?timeout=1(move?timeout=2(<loop://slow>).plus(1))", "2");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=soon(<loop://slow>).plus(1)", "<ERROR>");
-            // A HOME LANE HAS NO MOVE, so a cut that stays times it, a key's as a member's: it answers in time or fails
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~?timeout=1> => sleep(second::3.0))", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~?timeout=5> => sleep(second::3.0))", "1");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?timeout=1(sleep(second::3.0))", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?timeout=5(sleep(second::3.0))", "1");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?timeout=2(sleep(second::3.0),move(<loop://slow>).plus(1))", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?timeout=5(sleep(second::3.0),move(<loop://slow>).plus(1))", "{1,2}");
+            // A TIMEOUT AROUND A BRANCH TIMES EVERY LANE (Marko, 2026-12-19: timeout() is the one timeout), a moved one
+            // and a home one, and a timeout inside a lane keeps the earlier deadline of the two
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(branch(<loop://slow> => plus(1)),second::1.0)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(branch(<loop://slow> => plus(1)),second::20.0)", "2");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(branch(<loop://slow> => timeout(plus(1),second::2.0)),second::1.0)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(move(<loop://slow>).plus(1),second::1.0)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(move(<loop://slow>).plus(1),second::2.0)", "2");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(branch(move(<loop://slow>).plus(1)),second::1.0)", "<ERROR>");
+            // A TIMEOUT IN A HOME LANE TIMES IT: it answers in time or fails
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => timeout(sleep(second::3.0),second::1.0))", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => timeout(sleep(second::3.0),second::5.0))", "1");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(branch(sleep(second::3.0)),second::1.0)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(branch(sleep(second::3.0)),second::5.0)", "1");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(branch(sleep(second::3.0),move(<loop://slow>).plus(1)),second::2.0)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(branch(sleep(second::3.0),move(<loop://slow>).plus(1)),second::5.0)", "{1,2}");
+            // ?timeout IS RETIRED: on a branch, a key or a move it is refused by name, never silently dropped
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<loop://slow?timeout=20> => plus(1))", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?timeout=20(<loop://slow> => plus(1))", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=20(<loop://slow>).plus(1)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~?timeout=5> => sleep(second::3.0))", "<ERROR>");
         } finally {
             Machine.current().network().drop(f("loop://slow"));
         }
     }
 
     /**
-     * A WAIT LONGER THAN A THREAD'S OWN DEFAULT (five seconds) IS THE CUT'S: a lane's thread waits as long as any of its
-     * cuts may run, wherever in the lane it stands, so a place that answers in six seconds answers a lane that waits ten,
-     * shipped or home, keyed or moved, and a home lane that moves after its head, beside a lane at the place.
+     * A WAIT LONGER THAN THE MACHINE'S FUTURE TIMEOUT (five seconds) IS A TIMEOUT'S (Marko, 2026-12-19): a timeout around
+     * the branch gives every lane its time, and a timeout written in a lane, wherever in the lane it stands, gives that
+     * lane its own: the merge waits as long as it may run, and the lane's thread runs under its deadline, so a place
+     * that answers in six seconds answers a lane that waits ten, shipped or home, keyed or moved, and a home lane that
+     * moves after its head, beside a lane at the place.
      */
     @Test
-    public void testALongWaitIsTheCuts() {
+    public void testALongWaitIsATimeouts() {
         dial("loop://slower", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> {
             CommonUtil.sleepThread(6000);
             return Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
         })));
         try {
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<loop://slower?timeout=10> => plus(1))", "2");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(move?timeout=10(<loop://slower>).plus(1),plus(2))", "{2,3}");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?timeout=10(<~> => sleep(second::6.0))", "1");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<loop://slower> => plus(1))", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(branch(<loop://slower> => plus(1)),second::10.0)", "2");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<loop://slower> => timeout(plus(1),second::10.0))", "2");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(timeout(move(<loop://slower>).plus(1),second::10.0),plus(2))", "{2,3}");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(branch(<~> => sleep(second::6.0)),second::10.0)", "1");
             // a home key whose program starts with a move to another place is kept home by a cut that stays, and one whose
-            // head names home stays bare: either way every timed move in the lane is in sight of its wait, the head's or a
-            // later one's, wherever it stands
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => move?timeout=10(<loop://slower>).plus(1),<loop://slower?timeout=10> => plus(2))", "{2,3}");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => move(<~>).move?timeout=10(<loop://slower>).plus(1),<loop://slower?timeout=10> => plus(2))", "{2,3}");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => move(<::>).move?timeout=10(<loop://slower>).plus(1),<loop://slower?timeout=10> => plus(2))", "{2,3}");
-            // a branch in the lane, not yet compiled to its cuts, is timed by its keys or by its own timeout
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => branch(<loop://slower?timeout=10> => plus(2)),<loop://slower?timeout=10> => plus(1))", "{3,2}");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => branch?timeout=10(move(<loop://slower>).plus(2)),<loop://slower?timeout=10> => plus(1))", "{3,2}");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~?timeout=10> => sleep(second::6.0),<loop://slower?timeout=10> => plus(1))", "{1,2}");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => plus(1).move?timeout=10(<loop://slower>).plus(1),<loop://slower?timeout=10> => plus(2))", "{2}3");
+            // head names home stays bare: either way every timeout in the lane is in sight of its wait, wherever it stands
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => timeout(move(<loop://slower>).plus(1),second::10.0),<loop://slower> => timeout(plus(2),second::10.0))", "{2,3}");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => move(<~>).timeout(move(<loop://slower>).plus(1),second::10.0),<loop://slower> => timeout(plus(2),second::10.0))", "{2,3}");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => move(<::>).timeout(move(<loop://slower>).plus(1),second::10.0),<loop://slower> => timeout(plus(2),second::10.0))", "{2,3}");
+            // a branch in the lane is timed by the timeouts in its own lanes, or by one around it
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => branch(<loop://slower> => timeout(plus(2),second::10.0)),<loop://slower> => timeout(plus(1),second::10.0))", "{3,2}");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => timeout(branch(move(<loop://slower>).plus(2)),second::10.0),<loop://slower> => timeout(plus(1),second::10.0))", "{3,2}");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => timeout(sleep(second::6.0),second::10.0),<loop://slower> => timeout(plus(1),second::10.0))", "{1,2}");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => plus(1).timeout(move(<loop://slower>).plus(1),second::10.0),<loop://slower> => timeout(plus(2),second::10.0))", "{2}3");
         } finally {
             Machine.current().network().drop(f("loop://slower"));
         }
     }
 
     /**
-     * A RUN THAT OUTLIVES ITS TIME IS STOPPED (the cut's): the caller is told it failed and stays where it stood, as only
-     * a run that answers in time persists its move, and the run's thread is stopped before it writes.
+     * A CODE THAT OUTLIVES ITS TIMEOUT IS STOPPED: the caller is told it failed and stays where it stood, as only a code
+     * that answers in time persists its move, and the code is interrupted before it writes.
      */
     @Test
     public void testATimedOutRunIsStopped() {
@@ -446,7 +444,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
         final Machine late = root.push(f("~::branch_late::"));
         Machine.current(root);
         try {
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=1(<~::branch_late::>).sleep(second::2.0).to(<~/branch/late>)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(move(<~::branch_late::>).sleep(second::2.0).to(<~/branch/late>),second::1.0)", "<ERROR>");
             AbstractMetatronTest.checkEquality(LOG, uri(root.vid()), uri(Machine.current().vid()), true);
             CommonUtil.sleepThread(4000);
             Machine.Helper.evalAt(late, () -> {
@@ -454,7 +452,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
                 return noobj();
             });
             // the same run given the time it needs writes, so the write above was stopped, not missed
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=5(<~::branch_late::>).sleep(second::2.0).to(<~/branch/late>)", "1");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(move(<~::branch_late::>).sleep(second::2.0).to(<~/branch/late>),second::5.0)", "1");
             Machine.Helper.evalAt(late, () -> {
                 AbstractMetatronTest.checkCodeParseApply(LOG, "*<~/branch/late>", "1");
                 return noobj();
@@ -467,8 +465,9 @@ public class BranchLaneTest extends AbstractMetatronTest {
 
     /**
      * A SUM'S LANES ARE TIMED AS A BRANCH'S ARE (2026-12-10): a cut whose place spells a sum runs a lane at each of its
-     * terms, and each lane keeps the cut's {@code ?timeout} and is waited on as long as any cut in it may run and a
-     * second more, never the thread's own five seconds alone, so a timed move later in the lane is in sight of its wait.
+     * terms, each lane waited on as long as a timeout around the cut has left, or as long as any timeout in the lane may
+     * run and a second more, never the machine's five seconds alone, so a timeout later in the lane is in sight of its
+     * wait.
      */
     @Test
     public void testASumsLanesAreTimedAsABranchsAre() {
@@ -481,11 +480,11 @@ public class BranchLaneTest extends AbstractMetatronTest {
                 })
                 .toList();
         try {
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=1(<~::{sum_a,sum_b}::>).sleep(second::3.0)", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=7(<~::{sum_a,sum_b}::>).sleep(second::6.0)", "{2}1");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move(<~::{sum_a,sum_b}::>).move?timeout=10(<::sum_c::>).sleep(second::6.0)", "{2}1");
-            // a timeout that is no time is refused before any lane starts
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=soon(<~::{sum_a,sum_b}::>).plus(1)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(move(<~::{sum_a,sum_b}::>).sleep(second::3.0),second::1.0)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.timeout(move(<~::{sum_a,sum_b}::>).sleep(second::6.0),second::7.0)", "{2}1");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move(<~::{sum_a,sum_b}::>).timeout(move(<::sum_c::>).sleep(second::6.0),second::10.0)", "{2}1");
+            // ?timeout is retired: a move that states one is refused before any lane starts
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=7(<~::{sum_a,sum_b}::>).plus(1)", "<ERROR>");
         } finally {
             pushed.forEach(machine -> Machine.Helper.evalAt(machine, () -> Machine.current().pop()));
             Machine.current(root);
@@ -493,10 +492,10 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A LANE THE LAYOUT GAVE UP ON IS STOPPED: a lane with no timed cut is waited the thread's own five seconds, and one
-     * that runs longer fails the layout and is stopped before its write, where the same lane in time writes. A
-     * partition's lane runs on a thread of its own even here ({@code _} routes every obj down its one lane), and a cut
-     * that stays times it, as every timeout is a cut's.
+     * A LANE THE LAYOUT GAVE UP ON IS STOPPED: a lane with no timeout is waited the machine's five seconds, and one that
+     * runs longer fails the layout and is stopped before its write, where the same lane in time writes. A partition's
+     * lane runs on a thread of its own even here ({@code _} routes every obj down its one lane), and a timeout in the
+     * lane times it (Marko, 2026-12-19: timeout() is the one timeout).
      */
     @Test
     public void testALaneTheBranchGaveUpOnIsStopped() {
@@ -504,7 +503,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
             AbstractMetatronTest.checkCodeParseApply(LOG, "3.partition(_ => sleep(second::7.0).to(</branch/given_up>))", "<ERROR>");
             CommonUtil.sleepThread(5000);
             AbstractMetatronTest.checkCodeParseApply(LOG, "*</branch/given_up>", "noobj");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "3.partition(_ => cut?timeout=10(<~>,sleep(second::7.0).to(</branch/given_up>)))", "3");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "3.partition(_ => timeout(sleep(second::7.0).to(</branch/given_up>),second::10.0))", "3");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*</branch/given_up>", "3");
         } finally {
             Machine.write(f("/branch/given_up"), noobj());
@@ -663,7 +662,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
             "5.branch(<~::branch_away::> => *<~/branch/where>,<~> => *<~/branch/where>)    % {2,1}",
             "5.branch(<~> => move(<~::branch_away::>).plus(1)).map(*<~/branch/where>)       % 1",
             "5.branch(map(move(<~::branch_away::>).plus(1))).map(*<~/branch/where>)        % 1",
-            "5.branch(<~?timeout=5> => move(<~::branch_away::>).plus(1)).map(*<~/branch/where>) % 1",
+            "5.branch(<~> => timeout(move(<~::branch_away::>).plus(1),second::5.0)).map(*<~/branch/where>) % 1",
     }, delimiter = '%')
     public void testTheMergeIsAReturnHome(final String mtron, final String answer) {
         final Machine root = Machine.current();

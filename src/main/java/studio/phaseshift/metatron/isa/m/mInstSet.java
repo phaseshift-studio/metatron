@@ -1883,10 +1883,8 @@ public class mInstSet extends AbstractInstSet {
                         // lane that never changes machines (BranchInst#moves) inlines:
                         // the branch's merge returns home (Marko, 2026-11-24), where an
                         // inlined lane keyed to another place, or a member that moves,
-                        // would run here or leave the caller wherever it moved. A home
-                        // key's ?timeout is the cut that stays, cut?timeout=n(<~>,
-                        // program), which moves nowhere, so it inlines as the lane,
-                        // never dropped. A SPANNED ONE-TERM SUM IS A RUN of the frame,
+                        // would run here or leave the caller wherever it moved. A
+                        // SPANNED ONE-TERM SUM IS A RUN of the frame,
                         // never a point on its member (Marko, 2026-11-15): {2}branch(b)
                         // is b.b, so it stays for Inst.Helper.runs to walk, where
                         // folding its c() (span x point) in made {2}branch(plus{3}(34))

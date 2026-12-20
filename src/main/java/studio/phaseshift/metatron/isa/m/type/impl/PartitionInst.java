@@ -79,8 +79,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *     <li>A WALK RUNS ITS CODE AT THE LAST PLACE IT PASSES: {@code 0 => //ginger => plus(1)} runs {@code plus(1)} at
  *     {@code //ginger}, a hosted route key ({@code //1 => code}) is the place of its own lane, and a selector that
  *     answers a place ({@code <//${mod(2)}>}) runs the code its route names there, unless the route brings it home
- *     ({@code _ => <~> => code}). The place's {@code ?timeout} times the lane's cut, and its {@code ?hop} rides with it.
- *     A walk that passes no place runs here.</li>
+ *     ({@code _ => <~> => code}). The place's {@code ?hop} rides with it, and a {@code ?timeout} on a place is refused:
+ *     a timeout is {@code timeout(code, time)}'s (Marko, 2026-12-19). A walk that passes no place runs here.</li>
  *     <li>A PARTITION IS A BARRIER INSTRUCTION (Marko, 2026-11-27): its dom, {@code {*}} by default, gathers the whole
  *     lhs once, so each lane receives its share once, where a branch's default is one member at a time. A smaller
  *     maximum makes it a lazy barrier: {@code {n}} buckets a page of n, and {@code {?}} routes one member at a time. A
@@ -157,6 +157,12 @@ public class PartitionInst extends MInst {
         return partition.args().<Obj>elements().map(arg -> {
             if (!arg.isRel())
                 throw MTronException.of("a partition's args are relations, k => v, never a bare %s: %s", arg, partition.args());
+            // ?timeout IS RETIRED (Marko, 2026-12-19): a timeout is timeout(code, time)'s, so a key or a place on a walk
+            // that states one is refused by name, where silence would leave its lane waiting the machine's future timeout
+            if (Stream.concat(Stream.of(arg), table(arg.asRel().second()).stream())
+                    .flatMap(relation -> walk(relation).stream())
+                    .anyMatch(step -> step.isUri() && step.uriValue().hasQ(TIMEOUT)))
+                throw MTronException.of("?%s is retired: time the code with timeout(code, time): %s", TIMEOUT, arg);
             return arg.asRel();
         }).toList();
     }
@@ -201,7 +207,7 @@ public class PartitionInst extends MInst {
 
     /**
      * WHETHER A ROUTE KEY NAMES A PLACE — a hosted uri ({@code //a}, {@code ws://host:port}), which is its lane's place
-     * and carries that place's qualifiers ({@code ?hop}, {@code ?timeout}) the walk must keep.
+     * and carries that place's qualifiers ({@code ?hop}) the walk must keep.
      */
     private static boolean hosted(final Obj key) {
         return key.isUri() && key.uriValue().hasHost();
@@ -271,9 +277,8 @@ public class PartitionInst extends MInst {
     }
 
     /**
-     * A LANE running {@code code} at {@code place} or here: at a place, the cut its program runs in, timed by the
-     * place's {@code ?timeout} as a keyed branch's lane is (BranchInst#lanes), the place's {@code ?hop} riding with it.
-     * A place a key template computes per member is drawn as written.
+     * A LANE running {@code code} at {@code place} or here: at a place, the cut its program runs in, the place's
+     * {@code ?hop} riding with it. A place a key template computes per member is drawn as written.
      */
     private static BranchInst.Lane lane(final fURI place, final Obj code) {
         final List<Inst> program = BranchInst.program(code);
@@ -281,7 +286,7 @@ public class PartitionInst extends MInst {
         if (null == place)
             return new BranchInst.Lane(null, program, tail);
         final fURI at = null == place.q(HOP) ? place.qLess() : place.qLess().q(HOP, place.q(HOP));
-        return new BranchInst.Lane(at, program, instB(null == place.q(TIMEOUT) ? CUT_INST_TID : CUT_INST_TID.q(TIMEOUT, place.q(TIMEOUT)),
+        return new BranchInst.Lane(at, program, instB(CUT_INST_TID,
                 lst(uri(place.hasTemplates() ? at : Machine.Helper.align(Machine.current(), at)), tail)));
     }
 }

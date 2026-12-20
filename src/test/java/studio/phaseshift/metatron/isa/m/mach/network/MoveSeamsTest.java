@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.network;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -52,6 +54,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 
 /**
@@ -152,6 +155,14 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
 public class MoveSeamsTest extends AbstractMetatronTest {
 
     /**
+     * {@code timeout(code, time)} and the time it takes ({@code second::n}) are {@code /m/math}'s.
+     */
+    @BeforeAll
+    public static void importMathInstSet() {
+        InstSet.importInstSet(MATH_ISA_TID);
+    }
+
+    /**
      * The client half of the crossing rule needs a peer; the loops below dial the identity client at the root. Tests
      * that need the REFUSAL use origins this never dials.
      */
@@ -187,16 +198,16 @@ public class MoveSeamsTest extends AbstractMetatronTest {
      * A HOST-LESS MOVE IS NOT A BOUNDARY: it re-homes THIS thread and it persists past the expression. That is the
      * state a boundary ISOLATES (where the other half keeps it), which is why the distinction is worth a test at all.
      * A move with a tail is the cut, which moves the thread as the move does and runs the tail where it landed; a
-     * timed cut runs on a thread of its own and moves the caller once the run answers in time. Each row: the expression
-     * % its answer.
+     * timeout's code runs on the caller's thread, so a move in it persists once the code answers in time. Each row: the
+     * expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.move(<~::persist::>)                           % 5",
-            "5.move(<~::persist::>).plus(1)                   % 6",
-            "5.move(<~::persist::>).plus(1).mult(2)           % 12",
-            "5.move?timeout=2(<~::persist::>).plus(1)         % 6",
-            "5.move?timeout=2(<~::persist::>).plus(1).mult(2) % 12",
+            "5.move(<~::persist::>)                                          % 5",
+            "5.move(<~::persist::>).plus(1)                                  % 6",
+            "5.move(<~::persist::>).plus(1).mult(2)                          % 12",
+            "5.timeout(move(<~::persist::>).plus(1),second::2.0)             % 6",
+            "5.timeout(move(<~::persist::>).plus(1).mult(2),second::2.0)     % 12",
     }, delimiter = '%')
     void aHostlessMoveRehomesAndPersists(final String mtron, final int answer) {
         final Machine before = Machine.current();

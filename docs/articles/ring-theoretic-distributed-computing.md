@@ -311,12 +311,12 @@ $(3 \cdot 1 + 5)/4 = 2$, where the plain mean of the two answers would be 3.
 budget `?hop` states how many levels a plan may take (the menu's entry E): `law_shard` reads it off the fold, and every
 lane carries it one level down, on its head, so a leaf states `?hop=0` and plans nothing further. To grow a tree, each
 peer harvests two peers of its own, with the `harvest` its boot file defines. A peer booting two more takes longer than
-a lane's default wait of five seconds, so the branch states its own `?timeout`, in seconds:
+a lane's default wait of five seconds, so the branch runs inside a `timeout` of its own:
 
 ```mtron_pre
 [HIDDEN] @::proc/tracer/timeout/future + second::60.0
-branch?timeout=60(<//0> => start({2,3}).harvest(<boot/space/grph/peer.boot.mtron>), /
-                  <//1> => start({4,5}).harvest(<boot/space/grph/peer.boot.mtron>))
+timeout(branch(<//0> => start({2,3}).harvest(<boot/space/grph/peer.boot.mtron>), /
+               <//1> => start({4,5}).harvest(<boot/space/grph/peer.boot.mtron>)),second::60.0)
 ```
 
 Now `//0` holds `//2` and `//3`, and `//1` holds `//4` and `//5`. Each level is the shard identity again: a place deals

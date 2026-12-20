@@ -371,6 +371,10 @@ public interface Inst extends Call {
      */
     default Inst resolve(final Obj lhs, final Selector sel, final Binder binder) {
         if (this.hasf()) return this;
+        // ?timeout IS RETIRED (Marko, 2026-12-19): a timeout is timeout(code, time)'s, so a call that states one is
+        // refused by name, before the selector's catch, where its query would ride onto the contract and time nothing
+        if (this.tid().hasQ(TIMEOUT))
+            throw MTronException.of("?%s is retired: time the code with timeout(code, time): %s", TIMEOUT, this);
         final GraphittyLogger LOG = Graphitty.log(lhs);
 
         // Resolution cache: DISABLED

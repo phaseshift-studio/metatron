@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.type.InstSet.JREService;
@@ -1233,7 +1234,9 @@ public class mathInstSet extends AbstractInstSet {
                                 .create(),
                         InstBuilder.build()
                                 .tid(TIMEOUT_INST_TID)
-                                .dom(A, "the lhs obj")
+                                // maybe an obj, as a branch's dom is: with nothing flowing in (the head of a chain), the
+                                // code runs from its own seed
+                                .dom(A.maybe(), "maybe the lhs obj: with none, the code runs from its own seed")
                                 .rng(B.maybeSome(), "the rhs obj: the code's answer, or a fail::T once the time runs out")
                                 .argLst(T(B.maybeSome()), "the code to apply to the lhs obj", TIME_TYPE, "the time the code may take")
                                 .desc("""
@@ -1256,6 +1259,7 @@ public class mathInstSet extends AbstractInstSet {
                                     // and A STOPPED ALARM FIRES: a stop from anywhere but the settled code brings the deadline
                                     // forward to now, and never takes it away.
                                     final long millis = inst.arg(1).as(MILLIS_TYPE).realValue().longValue();
+                                    final Machine at = Machine.current();
                                     final Thread evaluator = Thread.currentThread();
                                     final AtomicBoolean settled = new AtomicBoolean();
                                     final AtomicBoolean stopped = new AtomicBoolean();
@@ -1298,6 +1302,9 @@ public class mathInstSet extends AbstractInstSet {
                                         }
                                     }
                                     Thread.interrupted();
+                                    // A CODE THAT OUTLIVES ITS TIME LEAVES THE CALLER WHERE IT STOOD, as a timed cut's run
+                                    // did: a move the code made persists only when it answers in time
+                                    Machine.current(at);
                                     return stopped.get()
                                             ? fail("%s was stopped before %s ran out", inst.arg(0), inst.arg(1))
                                             : fail("%s took more than %s", inst.arg(0), inst.arg(1));
