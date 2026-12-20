@@ -844,9 +844,11 @@ public interface Space extends Addressable, Rec, Closeable {
 
         private static Obj resolveRead(final fURI requested, final Function<fURI, Iterator<IdObj>> directReader) {
             final fURI pattern = fURI.Helper.literalTagPath(requested, false);
-            final Stream<IdObj> found = pattern.hasPattern() && pattern.path().stream().anyMatch(fURI.Singleton::openSpan)
-                    ? spanPatterns(pattern, directReader).stream().flatMap(arm -> readEntries(arm, directReader).stream())
-                    : readEntries(pattern, directReader).stream();
+            final Stream<IdObj> found;
+            if (hasOpenSpan(pattern)) {
+                final Function<fURI, Iterator<IdObj>> reader = spanReader(pattern, directReader);
+                found = spanPatterns(pattern, reader).stream().flatMap(arm -> readEntries(arm, reader).stream());
+            } else found = readEntries(pattern, directReader).stream();
             // each answer is STAMPED with the address it was found at (stamp): a copy, so the store keeps no vid
             if (!pattern.isBranch())
                 return objs(found.map(id -> stamp(id.obj().autoResolve(id.obj()), fURI.Helper.literalTagPath(id.furi(), true))).toList());
@@ -1205,6 +1207,41 @@ public interface Space extends Addressable, Rec, Closeable {
             return new ArrayList<>(located(pattern.asNode().resolve(), space.directReader()).keySet());
         }
 
+        static boolean hasOpenSpan(final fURI pattern) {
+            return pattern.hasPattern() && pattern.path().stream().anyMatch(fURI.Singleton::openSpan);
+        }
+
+        static Obj writeSpan(final Space space, final fURI pattern, final Obj obj) {
+            final List<fURI> arms = spanPatterns(pattern, spanReader(pattern, space.directReader()));
+            for (final fURI arm : arms) {
+                final Obj result = space.write(arm, obj);
+                if (result.isFail()) return result;
+            }
+            return obj;
+        }
+
+        /** A flat store may list a direct child beside a deeper key whose intervening prefixes it does not store. */
+        private static Function<fURI, Iterator<IdObj>> spanReader(final fURI pattern, final Function<fURI, Iterator<IdObj>> directReader) {
+            final fURI base = head(pattern);
+            final Map<fURI, Set<fURI>> interior = new HashMap<>();
+            directReader.apply(base.extend(fURI.Singleton.ALL)).forEachRemaining(id -> {
+                if (!id.furi().hasQ() && runsThrough(base, id.furi())) {
+                    fURI parent = base;
+                    for (int depth = base.segmentLength() + 1; depth < id.furi().segmentLength(); depth++) {
+                        final fURI child = id.furi().head(depth);
+                        interior.computeIfAbsent(parent.extend(fURI.Singleton.WILD_ONE), ignored -> new LinkedHashSet<>()).add(child);
+                        parent = child;
+                    }
+                }
+            });
+            return at -> {
+                final Iterator<IdObj> rows = directReader.apply(at);
+                final Set<fURI> implicit = interior.get(at);
+                return null == implicit ? rows : Stream.concat(IteratorUtil.stream(rows),
+                        implicit.stream().map(child -> IdObj.of(child, noobj()))).iterator();
+            };
+        }
+
         /**
          * Expand an open segment span to the ordinary address patterns supported by this space. Zero copies
          * name the literal arm even when the prefix is absent. Another copy needs another child in the
@@ -1223,6 +1260,8 @@ public interface Space extends Addressable, Rec, Closeable {
                 final List<String> suffix = path.subList(index + 1, path.size());
                 final fURI start = pattern.qLess().path(prefix);
                 Set<fURI> frontier = located(start, directReader).keySet();
+                final Set<Set<fURI>> levels = new HashSet<>();
+                levels.add(frontier);
                 final List<fURI> arms = new ArrayList<>();
                 for (long depth = 0; ; depth++) {
                     final boolean forward = span.contains(cInt.of(depth));
@@ -1238,7 +1277,8 @@ public interface Space extends Addressable, Rec, Closeable {
                     for (final fURI parent : frontier)
                         for (final fURI child : children(parent, directReader).keySet())
                             if ("+".equals(atom) || atom.equals(child.name())) next.add(child);
-                    if (next.isEmpty()) break;
+                    // A provider can return an address elsewhere. Once an entire level recurs it can discover no new level.
+                    if (next.isEmpty() || !levels.add(next)) break;
                     frontier = next;
                     prefix.add(atom);
                 }
@@ -1637,11 +1677,6 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         public static Obj resolveWrite(final GraphittyLogger LOG, final Space space, final fURI vid, Obj obj, final BiFunction<fURI, Obj, Obj> directWriter, final Function<fURI, Iterator<IdObj>> directReader, final boolean replace) {
-            if (vid.hasPattern() && vid.path().stream().anyMatch(fURI.Singleton::openSpan)) {
-                for (final fURI arm : spanPatterns(vid, directReader))
-                    resolveWrite(LOG, space, arm, obj, directWriter, directReader, replace);
-                return obj;
-            }
             // if (Obj.Helper.isAuto(obj)) {
             //   LOG.info("evaluating auto %s and yielding result to: %s", obj, vid);
             //     obj = obj.apply();

@@ -36,16 +36,23 @@ import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.io.File;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.Tokens.DATA;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
+import static studio.phaseshift.metatron.Tokens.REC_TID;
+import static studio.phaseshift.metatron.Tokens.ROOT;
 import static studio.phaseshift.metatron.Tokens.SUPER;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -282,6 +289,43 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
     })
     void testOpenSegmentSpan(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    void testSpanWithSparseAndCyclicListings() {
+        final fURI base = f("/flat");
+        final fURI deep = f("/flat/x/y/d");
+        final fURI cycle = f("/flat/loop");
+        final AtomicInteger visits = new AtomicInteger();
+        final memSpace flat = new memSpace(mutableMap(uri(PATTERN), uri("/flat/#")), MEM_SPACE_TID, f("::mem/flat"), false) {
+            @Override
+            public Function<fURI, Iterator<IdObj>> directReader() {
+                return pattern -> {
+                    if (pattern.equals(cycle.extend("+"))) {
+                        if (visits.incrementAndGet() > 40) throw new AssertionError("repeated the cycle");
+                        return IdObj.of(cycle, uri("here")).iterator();
+                    }
+                    return this.sjvm().entrySet().stream().filter(entry -> entry.getKey().test(pattern))
+                            .map(entry -> IdObj.of(entry.getKey(), entry.getValue())).iterator();
+                };
+            }
+        };
+        flat.write(cycle, uri("here"));
+        flat.write(deep, uri("before"));
+        final fURI span = fURI.Singleton.valueOf("/flat/+{*}/d");
+        assertEquals(uri("before"), flat.read(span).selfVID(null));
+        flat.write(span, uri("after"));
+        assertEquals(uri("after"), flat.read(deep).selfVID(null));
+        assertEquals(uri("after"), flat.read(base.extend("d")).selfVID(null));
+    }
+
+    @Test
+    void testSpanChecksTheRootConstraintOnItsZeroArm() {
+        final memSpace constrained = memSpace.unregistered(rec(uri(PATTERN), uri("flat:#"), uri(ROOT), T(REC_TID)), f("::mem/constrained"));
+        final fURI root = f("flat:col/id");
+        assertEquals(true, constrained.write(root, uri("value")).isFail());
+        assertEquals(true, constrained.write(fURI.Singleton.valueOf("flat:col/+{*}/id"), uri("value")).isFail());
+        assertEquals(noobj(), constrained.read(root));
     }
 
     /**

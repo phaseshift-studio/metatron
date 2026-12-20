@@ -104,6 +104,7 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
+        if (Space.Helper.hasOpenSpan(vid)) return Space.Helper.writeSpan(this, vid, obj);
         // A WRITE PLACED ELSEWHERE REPLACES ITS SHARES (Space.Helper.shares): each place is written its share of the value,
         // whole and in the shape written, and a refused share is never hidden
         final Map<fURI, Obj> shares = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.shares(this.routes(), vid, obj) : Map.of();
