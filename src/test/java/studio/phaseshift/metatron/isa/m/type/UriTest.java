@@ -643,8 +643,9 @@ public class UriTest extends AbstractObjTest {
             "{<a/b>,<{-1}c>}.sum()                       % <{a/b,{-1}c}>",
             "<{a/b,{-1}c}>                               % <{a/b,{-1}c}>",
             "<x/{a,{-1}b}/y>.count()                     % 1",
-            "<{a,a{-1}}>                                 % noobj",
-            "<{a,a{-1}}>.count()                         % 0",
+            "<{a,{-1}a}>                                 % noobj",
+            "<{a,a{-1}}>                                 % <{2}a>",
+            "<{a,{-1}a}>.count()                         % 0",
     }, delimiter = '%')
     public void testAUriIsNoObjOnlyWhenNoTermSurvives(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
