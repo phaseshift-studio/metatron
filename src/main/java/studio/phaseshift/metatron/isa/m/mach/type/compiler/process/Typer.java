@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -622,6 +623,12 @@ public interface Typer extends Component, Compiler.Stage<Code> {
         }
 
         public static boolean domRngMatch(final Obj obj, final Type type) {
+            // A STREAM IS NEVER READ TO BE CHECKED (2026-12-19): a member looked at is a member taken, so a range check
+            // that tested a from()'s stream (a .mtron bag) member by member handed the next instruction nothing: where
+            // inst_rng held, [1=><fs:…>].rng?<=rec().*_.count(), a move's tail as it ships, counted 0, its from()
+            // ranging over an unbound B{*}. Its count is judged here, and its members meet the dom of the instruction
+            // that takes them
+            if (obj instanceof LazyObjs) return obj.c().within(type.c());
             if (type.tid().poly().isEmpty()
                     // identity, not a claim: erasure is explicit here
                     && Type.Helper.testByIdentity(Obj.Helper.specificTypeId(obj), Obj.Helper.specificTypeId(type))

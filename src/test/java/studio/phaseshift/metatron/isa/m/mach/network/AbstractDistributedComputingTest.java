@@ -229,6 +229,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         for (int i = 1; i <= 3; i++) {
             cluster.node(i).script("{" + i + "," + (10 * i) + "," + (100 * i) + "}.to?<=int{*}(/n/data)");
             cluster.node(i).script("{" + i + "," + (10 * i) + "}.to?<=int{*}(/n/kv/" + i + ")");
+            // the checkout at fs:, as a server mounts it, so a tail that lands here reads a .mtron bag file (T)
+            cluster.node(i).script("fsspace::[pattern=>fs:#,route=>[fs:=><.>]]@::mem/space/fs");
         }
         // THE ROOT: this machine dials peers 1 and 2, the two lanes every row is written for; peer 3 it reaches only
         // through them
@@ -295,7 +297,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @AfterAll
     static void stopPeers() {
         Machine.write(f("/n/data"), noobj());
-        Stream.of("::mem/space/d", "::mem/space/g", "::mem/space/i", "::mem/space/q").forEach(space -> Machine.current().memory().removeSpace(f(space)));
+        Stream.of("::mem/space/d", "::mem/space/g", "::mem/space/i", "::mem/space/q", "::mem/space/fs").forEach(space -> Machine.current().memory().removeSpace(f(space)));
         for (final AutoCloseable client : clients)
             try {
                 client.close();
@@ -1023,7 +1025,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * peer has no objs to type the tail by. Each tail instruction states the types this machine resolved, so a fold over
      * a stream emptied before the move folds its own seed at the peer, 0.0 for reals, where untyped it folded the int 0.
      * Recs a step computed reach the peer as that many recs, each as itself, never joined into one, and an emptied rec
-     * stream folds the rec seed [=>], over ws and mcp. Each row: the expression % its answer.
+     * stream folds the rec seed [=>], over ws and mcp. A uri a shipped rec holds reads its .mtron bag file at the peer
+     * as the uri shipped alone does. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -1038,6 +1041,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>)      % {[a=>1,z=>9],[b=>2,z=>9],[c=>3,z=>9]}",
             "{(a=>1),(b=>2),(c=>3)}.plus((z=>9)).move(<//1>)      % {a=>1,b=>2,c=>3,z=>9}",
             "{[a=>1],[b=>2],[c=>3]}.is(false).move(<//1>).sum()   % [=>]",
+            "<fs:src/test/resources/output_100.mtron>.move(<//1>).*_.count()                % 100",
+            "[1=><fs:src/test/resources/output_100.mtron>]-<.move(<//1>).rng().*_.count()   % 100",
     })
     void test_T_a_moves_tail_ships_typed(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
