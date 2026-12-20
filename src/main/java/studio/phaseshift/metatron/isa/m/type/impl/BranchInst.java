@@ -344,10 +344,13 @@ public class BranchInst extends MInst {
         // when it starts, after the lane has compiled, so the merge must not cut a timed lane short, and the lane's thread
         // runs under that deadline, so a placed lane's round trip from here waits as long as the timeout it ships may run
         // there. An enclosing deadline that comes first is kept. A lane with no written time waits the machine's future
-        // timeout (an enclosing timeout's time left, else the tracer's setting)
+        // timeout (an enclosing timeout's time left, else the tracer's setting). A lane holds its program as written, so
+        // a timeout of its tail, timeout(time), is read too: its time is its one argument
         final long millis = insts(member)
-                .filter(inst -> TIMEOUT_INST_TID.equals(inst.tid().basePath()) && inst.arg(1).isReal())
-                .mapToLong(inst -> inst.arg(1).as(MILLIS_TYPE).realValue().longValue())
+                .filter(inst -> TIMEOUT_INST_TID.equals(inst.tid().basePath()))
+                .map(inst -> inst.arg(1).isNoObj() ? inst.arg(0) : inst.arg(1))
+                .filter(Obj::isReal)
+                .mapToLong(time -> time.as(MILLIS_TYPE).realValue().longValue())
                 .max().orElse(-1L);
         final VirtualThread thread = VirtualThread.virtual(code);
         if (0 > millis) {

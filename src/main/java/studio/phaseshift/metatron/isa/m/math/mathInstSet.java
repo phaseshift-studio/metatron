@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
+import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.InstSet.JREService;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Real;
@@ -41,6 +42,7 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
@@ -55,6 +57,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -1246,7 +1249,8 @@ public class mathInstSet extends AbstractInstSet {
                                         shorter than the tracer's timeout/future, and a timeout inside another keeps the earlier time.
                                         The time runs out by interrupting the evaluating thread, so the code stops where it next looks:
                                         a span walk once a run, a sleep or a wait at once. The alarm that keeps the time is a thread
-                                        listed under /sys/thread/executor, and a stop on it runs the time out at once.""")
+                                        listed under /sys/thread/executor, and a stop on it runs the time out at once. A dom that
+                                        gathers (timeout?<=int{*}) hands the code the whole stream, which it takes member by member.""")
                                 .example("1.timeout(plus(1),second::1.0)               [-- 2 --]",
                                         "1.timeout({*}neg(),millis::100.0).catch(0) [-- 0: the endless walk, 1 and -1 forever, is cut off --]")
                                 .body((lhs, inst) -> {
@@ -1283,10 +1287,17 @@ public class mathInstSet extends AbstractInstSet {
                                     // and an enclosing timeout's earlier deadline is kept
                                     final long deadline = Math.min(System.currentTimeMillis() + Math.max(0L, millis),
                                             Tracer.Helper.DEADLINE.isBound() ? Tracer.Helper.DEADLINE.get() : Long.MAX_VALUE);
+                                    // A GATHERED STREAM STARTS THE CODE: a timeout whose dom gathers, as timeout(time) folded
+                                    // with its tail does (machInstSet.Helper.tailTimeouts), is handed the whole stream at
+                                    // once, and its code takes it member by member, as the chain would have
+                                    final Obj program = inst.arg(0);
                                     Obj answer;
                                     try {
                                         answer = ScopedValue.where(Tracer.Helper.DEADLINE, deadline)
-                                                .call(() -> objs(inst.arg(0).apply(lhs).stream().toList()));
+                                                .call(() -> objs((inst.isGather() && program.isCall()
+                                                        ? Machine.evaluate(noobj(), Code.wrapStart(lhs, program.isCode() ? program.asCode()
+                                                        : code(new ArrayList<>(List.of(program.asInst())))))
+                                                        : program.apply(lhs)).stream().toList()));
                                     } catch (final RuntimeException e) {
                                         answer = fail(e);
                                     }
@@ -1309,6 +1320,26 @@ public class mathInstSet extends AbstractInstSet {
                                             ? fail("%s was stopped before %s ran out", inst.arg(0), inst.arg(1))
                                             : fail("%s took more than %s", inst.arg(0), inst.arg(1));
                                 })
+                                .law(Law.pure)
+                                .create(),
+                        // A TIMEOUT OF THE TAIL (Marko, 2026-12-19: "timeout(60).a.b.c.d would be nice"): timeout(time)
+                        // times the rest of its pipeline, which the compiler folds into the timeout above
+                        // (machInstSet.Helper.tailTimeouts, the nomadic extractor's first step); run as it stands, it
+                        // has no tail to time and hands its lhs on
+                        InstBuilder.build()
+                                .tid(TIMEOUT_INST_TID)
+                                .dom(A.maybe(), "maybe the lhs obj, the stream the rest of the pipeline takes")
+                                .rng(A.maybe(), "the lhs obj, handed on to the rest of the pipeline, which the timeout times")
+                                .argLst(TIME_TYPE, "the time the rest of the pipeline may take")
+                                .desc("""
+                                        a time-bounded pipeline: timeout(time) times the rest of its pipeline, up to the back()
+                                        that closes it, an explain() or a profile(), a ; or the pipeline's end, as
+                                        timeout(code, time) times its code, the whole stream flowing in at once. A back() closes
+                                        the nearest open timeout or move, so the pairs nest like parentheses, and what follows
+                                        it runs untimed, where a catch() catches the timeout's fail.""")
+                                .example("{1,2,3}.timeout(second::1.0).plus(1).sum()        [-- 9: the whole stream is timed at once --]",
+                                        "1.timeout(millis::100.0).{*}neg().back().catch(0) [-- 0: back() ends the timed part, so its fail is caught --]")
+                                .body((lhs, inst) -> lhs)
                                 .law(Law.pure)
                                 .create(),
                         docWrap(instC(MATH_ABS_INST_TID.dom(CMPLX_TID).rng(REAL_TID), lst(), (lhs, inst) -> {

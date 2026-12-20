@@ -212,6 +212,10 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "'>'.move(<//self//self::s::>).plus(*~/who)                                                                                          % '>s'",
             "'>'.move(<//self::p:://self::s:://self::r::>).plus(*~/who).back().back().plus(*~/who)                                                     % '>rp'",
             "'>'.move(<::p::>).plus(*~/who).move(<//self::s:://self::r::>).plus(*~/who).back().back().plus(*~/who).back().plus(*~/who)                 % '>prph'",
+            // a back() closes the nearest open timeout or move (Marko, 2026-12-19): a move and its back() inside a timed
+            // tail, and a timed tail inside a move
+            "'>'.timeout(second::5.0).move(<::p::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                          % '>phh'",
+            "'>'.move(<::p::>).timeout(second::5.0).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                          % '>pph'",
             "1.branch(move(<//self::p:://self::s::>).plus(1),plus(2))                                                                               % {2,3}",
             // a branch member is a chain of its own: its back() returns to the machine the member started in
             "'>'.move(<::p::>).plus(*~/who).branch(plus(*~/who),move(<::s::>).plus(*~/who).back().plus(*~/who)).plus(*~/who)                        % {'>ppp','>pspp'}",

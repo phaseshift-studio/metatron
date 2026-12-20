@@ -2039,7 +2039,9 @@ public class machInstSet extends AbstractInstSet {
                                                                       move's target, and what follows the back() runs where the move was made, handed
                                                                       that stretch's answer. Each back() closes the nearest open move, so the pairs nest
                                                                       like parentheses and the code reads as the path it walks; a move left open runs to
-                                                                      the end of the chain. A back() with no open move is left in the chain and refused where it runs.""")
+                                                                      the end of the chain. A back() closes a timeout of its tail, timeout(time), the
+                                                                      same way: what follows it runs untimed. A back() with nothing open is left in the
+                                                                      chain and refused where it runs.""")
                                                         .example(
                                                                 "1.move(<//a>).plus(1).back().plus(2)                  [-- plus(1) runs at //a, plus(2) here: 4 --]")
                                                         .example(
@@ -2048,7 +2050,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 "1.move(<::a::>).move(<::a::b::>).back().move(<::a::c::>).back().back()   [-- a path: a, b, a, c, a, home --]")
                                                         .body((lhs, inst) -> {
                                                             throw MTronException.of(
-                                                                    "back() closes a move, and none is open in %s",
+                                                                    "back() closes a move or a timeout, and none is open in %s",
                                                                     inst);
                                                         })
                                                         .create(),
@@ -2916,6 +2918,9 @@ public class machInstSet extends AbstractInstSet {
          *   <li>THE TAIL ENDS AT HOME: {@code explain()} and {@code profile()} stay after the cut and analyze the chain
          *       where the expression began ({@link #isHome}), so {@code 1.move(<::a::>).plus(1).explain()} becomes
          *       {@code 1.cut?<=int(<a>, plus(1)).explain()}.</li>
+         *   <li>A TIMEOUT OF ITS TAIL IS FOLDED FIRST ({@link #tailTimeouts}): {@code a().timeout(time).c().back().d()}
+         *       becomes {@code a().timeout?<=#{*}(c(), time).d()} before any move is cut, so a back() closes the
+         *       nearest open timeout or move, and a move inside a timed tail is cut when the tail runs.</li>
          * </ul>
          * A nomadic instruction that ends the chain has no tail and is left as written, except a move to a host: the
          * move instruction re-homes a thread inside this server and never leaves it, so only a cut reaches a peer, and
@@ -2944,7 +2949,11 @@ public class machInstSet extends AbstractInstSet {
          * frames and thread away and back), while a cut into this server's tree re-homes the running thread and
          * persists, as a move does. The COMPILATION boundary is every machine change.
          */
-        static Code extractNomadic(final Code source) {
+        static Code extractNomadic(final Code unfolded) {
+            // THE TIMEOUTS OF TAILS ARE FOLDED FIRST (tailTimeouts): a back() closes the nearest open timeout or move, so
+            // each timed tail is carved out before any move is cut, where a cut's return would swallow the back() that
+            // closes the timeout around it
+            final Code source = tailTimeouts(unfolded);
             final List<fURI> nomadic = Law.Helper.claimants(Law.nomadic).stream()
                     .map(term -> term.tid().basePath())
                     .toList();
@@ -3249,6 +3258,51 @@ public class machInstSet extends AbstractInstSet {
             return EXPLAIN_INST_TID.equals(base)
                     || PROFILE_INST_TID.equals(base)
                     || (PROFILE_COLLATE_TID.equals(base) && inst.args().isEmpty());
+        }
+
+        /**
+         * Whether {@code inst} is a timeout of its tail, {@code timeout(time)}: one argument, the time, where
+         * {@code timeout(code, time)} has two.
+         */
+        private static boolean timesTail(final Inst inst) {
+            return TIMEOUT_INST_TID.equals(inst.tid().basePath()) && inst.arg(1).isNoObj();
+        }
+
+        /**
+         * THE TIMEOUT OF A TAIL (Marko, 2026-12-19: "timeout(60).a.b.c.d would be nice"; "; or an end of a pipeline is
+         * its boundary"): each {@code timeout(time)} folds the tail after it, up to the back() that closes it, an
+         * explain() or a profile() ({@link #isHome}, which analyze the whole expression), an end() (a {@code ;}) or the
+         * pipeline's end, into {@code timeout?<=#{*}(tail, time)}, whose dom gathers the stream, so the tail takes all of
+         * it at once, as the chain would have. A back() closes the nearest open timeout or move, so the pairs nest like
+         * parentheses, and a timeout inside the tail is folded when the tail runs.
+         */
+        private static Code tailTimeouts(final Code source) {
+            final List<Inst> insts = new ArrayList<>(source.insts());
+            boolean folded = false;
+            for (int i = 0; i < insts.size(); i++) {
+                if (!timesTail(insts.get(i)))
+                    continue;
+                int end = i + 1;
+                int open = 0;
+                while (end < insts.size() && !isHome(insts.get(end))
+                        && !END_INST_TID.equals(insts.get(end).tid().basePath())) {
+                    final Inst step = insts.get(end);
+                    if (BACK_INST_TID.equals(step.tid().basePath())) {
+                        if (0 == open)
+                            break;
+                        open--;
+                    } else if (MOVE_INST_TID.equals(step.tid().basePath()) || timesTail(step))
+                        open++;
+                    end++;
+                }
+                final boolean closed = end < insts.size() && BACK_INST_TID.equals(insts.get(end).tid().basePath());
+                final Inst timed = instB(TIMEOUT_INST_TID.dom(ALL.maybeSome()),
+                        lst(code(new ArrayList<>(insts.subList(i + 1, end))), insts.get(i).arg(0)));
+                insts.subList(i, closed ? end + 1 : end).clear();
+                insts.add(i, timed);
+                folded = true;
+            }
+            return folded ? code(insts) : source;
         }
 
         /**

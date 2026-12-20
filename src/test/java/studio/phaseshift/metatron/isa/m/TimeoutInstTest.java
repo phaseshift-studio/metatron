@@ -83,6 +83,7 @@ public class TimeoutInstTest extends AbstractInstSetTest {
             "1.partition(_ => sleep(millis::300.0))                                                       % <ERROR>",
             "1.timeout(partition(_ => sleep(millis::300.0)),second::5.0)                                  % 1",
             "1.partition(_ => timeout(sleep(millis::300.0),second::5.0))                                  % 1",
+            "1.partition(_ => timeout(second::5.0).sleep(millis::300.0))                                  % 1",
             "1.timeout(timeout(partition(_ => sleep(millis::300.0)),second::5.0),millis::100.0).catch(7) % 7",
             "1.timeout(partition(_ => timeout(sleep(millis::300.0),second::5.0)),millis::100.0).catch(7) % 7",
     })
@@ -95,6 +96,31 @@ public class TimeoutInstTest extends AbstractInstSetTest {
         } finally {
             tracer.futureTimeoutMillis(setting);
         }
+    }
+
+    /**
+     * A TIMEOUT OF ITS TAIL (Marko, 2026-12-19: "timeout(60).a.b.c.d would be nice"): {@code timeout(time)} times the rest
+     * of its pipeline, the whole stream at once, up to the back() that closes it, a {@code ;} or the pipeline's end, as a
+     * gathering {@code timeout(code, time)} times its code. What follows its back() runs untimed, so a catch() there
+     * catches the timeout's fail, where a catch() inside the tail is part of what is timed. The rows are
+     * {@code code % what it answers}.
+     */
+    @ParameterizedTest
+    @Timeout(30)
+    @CsvSource(delimiter = '%', value = {
+            "1.timeout(second::1.0).plus(1)                                                            % 2",
+            "{1,2,3}.timeout(second::1.0).plus(1)                                                      % {2,3,4}",
+            "{1,2,3}.timeout(second::1.0).plus(1).sum()                                                % 9",
+            "{1,2,3}.timeout?<=int{*}(sum(),second::1.0)                                               % 6",
+            "timeout(second::1.0).map(5)                                                               % 5",
+            "1.timeout(second::1.0).plus(1).back().plus(10)                                            % 12",
+            "1.timeout(millis::100.0).{*}neg().back().catch(5)                                         % 5",
+            "1.timeout(millis::100.0).{*}neg().catch(5)                                                % <ERROR>",
+            "1.timeout(second::5.0).plus(1).timeout(second::5.0).plus(2).back().plus(3).back().plus(4) % 11",
+            "1.timeout(millis::200.0).plus(1); 7.sleep(millis::500.0)                                  % 7",
+    })
+    public void testATimeoutOfItsTailTimesTheRestOfThePipeline(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
     }
 
     /**
