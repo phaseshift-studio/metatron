@@ -838,6 +838,18 @@ a/b/c.split(/).merge(/)            [-- a/b/c --]
 a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
 ```
 
+### link
+
+`a/b ~* b/c` spells `a/b.link(b/c)`. The last segment on the left meets the first on the right.
+The linked path includes their shared endpoint once. A `+` at either endpoint accepts the other segment.
+A mismatch returns the uri zero, `<noobj>`.
+
+```mtron_pre
+a/b ~* b/c ~* c/d          [-- a/b/c/d --]
+a/b ~* b/c ~* d/e          [-- <noobj> --]
+<a/+> ~* <b/c>             [-- a/b/c --]
+```
+
 ### shuffle (the shuffle product)
 
 `u.shuffle(v)` sums every interleaving of the two uris' data, each keeping the order of its own segments. It is a

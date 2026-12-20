@@ -921,6 +921,9 @@ public class mParserTest extends AbstractMetatronTest {
     @Test
     void testPathSugars() {
         new studio.phaseshift.metatron.isa.m.db.grph.grphInstSet(); // registers its sugars, a no-op once registered
+        final Obj linked = ObjmtronSerializer.parse("a/b ~* b/c ~* c/d");
+        assertEquals(List.of("start", "link", "link"), linked.asCall().insts().stream()
+                .map(inst -> inst.tid().name()).toList());
         final Obj walk = ObjmtronSerializer.parse("x.~knows~.~created~>.>>name");
         final List<Inst> insts = walk.asCall().insts();
         final List<String> ops = insts.stream().map(i -> i.tid().segments().getLast()).toList();
