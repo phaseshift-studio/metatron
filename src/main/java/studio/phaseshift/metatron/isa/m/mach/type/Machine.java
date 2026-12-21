@@ -300,7 +300,8 @@ public interface Machine extends Rec, AutoCloseable {
         // is, the obj's own //local vid located with it ("treat it like ~", Marko 2026-12-10), without the placed mark a
         // routed address aligns with: the mark is the write's, never the obj's name
         if (Network.Helper.fromLocal(vid) && !name.hasHost()) {
-            if (vid.equals(obj.vid())) obj.selfVID(Helper.locate(machine.vid(), name.hasQ(HOP) ? name.removeQ(HOP) : name));
+            if (vid.equals(obj.vid()))
+                obj.selfVID(Helper.locate(machine.vid(), name.hasQ(HOP) ? name.removeQ(HOP) : name));
             return Machine.write(name, obj);
         }
         // ... and a sum of names, written term by term as a written sum is (see read)
@@ -1045,7 +1046,7 @@ public interface Machine extends Rec, AutoCloseable {
                 return machine.memory().write(vid, obj);
             if (address.isBranch() && obj.isRec()) {
                 obj.asRec().elements().forEach(entry -> merge(machine,
-                        address.qLess().extend(Space.Helper.keyPath(entry.first())).asNode().q(vid.qMap()), entry.secondDirect()));
+                                                              address.qLess().extend(Space.Helper.keyPath(entry.first())).asNode().q(vid.qMap()), entry.secondDirect()));
                 return obj;
             }
             // the sum replaces the slot: a plain write into a rec's slot would append it to the bag the slot holds
@@ -1055,7 +1056,9 @@ public interface Machine extends Rec, AutoCloseable {
             }
         }
 
-        /** whether a write names the condition its replace holds to: a {@code ?replace} with a value */
+        /**
+         * whether a write names the condition its replace holds to: a {@code ?replace} with a value
+         */
         public static boolean conditional(final fURI vid) {
             final String condition = vid.q(REPLACE);
             return null != condition && !condition.isEmpty();
@@ -1076,7 +1079,7 @@ public interface Machine extends Rec, AutoCloseable {
             if (null != space && !Space.Helper.places(space.routes(), address, true).isEmpty())
                 return machine.memory().write(vid, obj);
             if (address.isBranch() && obj.isRec()) {
-                final List<Rel> landed = obj.asRec().elements().map(entry -> entry.asRel())
+                final List<Rel> landed = obj.asRec().elements().map(Obj::asRel)
                         .filter(entry -> !replace(machine, address.qLess().extend(Space.Helper.keyPath(entry.first())).asNode()
                                 .q(vid.qMap()), entry.secondDirect()).isNoObj())
                         .toList();
@@ -1105,7 +1108,8 @@ public interface Machine extends Rec, AutoCloseable {
             final Object y = held.jvm();
             if (x instanceof Long a && y instanceof Long b) return Long.compare(a, b);
             if (x instanceof Number a && y instanceof Number b) return Double.compare(a.doubleValue(), b.doubleValue());
-            if (x instanceof Comparable && null != y && x.getClass().equals(y.getClass())) return ((Comparable<Object>) x).compareTo(y);
+            if (x instanceof Comparable && null != y && x.getClass().equals(y.getClass()))
+                return ((Comparable<Object>) x).compareTo(y);
             throw MTronException.of("min and max compare two ordered values, not %s and %s", value, held);
         }
 

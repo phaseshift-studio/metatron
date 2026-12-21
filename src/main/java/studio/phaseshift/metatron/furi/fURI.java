@@ -635,6 +635,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         return factors;
     }
 
+    default fURI location() {
+        return f().scheme(this.scheme()).authority(this.authority()).machine(this.machine());
+    }
+
+    default fURI location(final fURI location) {
+        return this.scheme(location.scheme()).authority(location.authority()).machine(location.machine());
+    }
+
     boolean test(final fURI lhs);
 
     fURI extend(final String segment);
@@ -1095,11 +1103,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         if (null != host && 0 <= host.indexOf('{')) return true;
         for (int i = 0; i < this.machine().size(); i++)
             if (this.machine().get(i).indexOf('{') >= 0) return true;
-        for (final String segment : this.path()) if (segment.indexOf('{') >= 0 && !Singleton.openSpan(segment)) return true;
+        for (final String segment : this.path())
+            if (segment.indexOf('{') >= 0 && !Singleton.openSpan(segment)) return true;
         return false;
     }
 
-    /** The spelling of a uri value, with its walk point on a data segment. */
+    /**
+     * The spelling of a uri value, with its walk point on a data segment.
+     */
     default String valueString() {
         if (this.p().isOne()) return toString();
         final List<String> data = new ArrayList<>(Helper.positions(this));
@@ -1110,7 +1121,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         return Helper.respelled(this.p(cInt.ONE()), data).toString();
     }
 
-    /** Stored uri values use brackets when a symbolic segment span needs the value grammar on read. */
+    /**
+     * Stored uri values use brackets when a symbolic segment span needs the value grammar on read.
+     */
     default String storedValueString() {
         return this.path().stream().anyMatch(Singleton::containsOpenSpan) ? "<" + valueString() + ">" : toString();
     }
@@ -1858,7 +1871,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                                                element.qMap().isEmpty() ? furi.qMap() : element.qMap(), furi.templates());
                     // a member that names a branch of hosts is a sum of its own, a numeric one too, which the text keeps
                     // whole as it reads like a coefficient there ({//{0,1}//2,//3}/x holds //0//2/x and //1//2/x)
-                    if (null != whole.host() && 0 <= whole.host().indexOf('{')) branches.addAll(branches(whole, valueSyntax));
+                    if (null != whole.host() && 0 <= whole.host().indexOf('{'))
+                        branches.addAll(branches(whole, valueSyntax));
                     else branches.add(whole);
                 } else {
                     final fURI placed = furi.path(Singleton.pathOf(term.get0())).p(furi.p().mult(term.get1()));
@@ -2503,7 +2517,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // branch or a span after it ({left,right}/val{+})
         public static final Pattern POLY_PATTERN =
                 Pattern.compile("(?<poly>(?:\\{[^{}]*})?\\{[^{}]*[^{}0-9,\\-?*+\\s][^{}]*}(?:[^,{]|\\{[^{}]*})*"
-                        + "|(\\{[^}\\]]+})?[^\\[{?&*+},]+(\\{([^}\\]]+))?}?[^,]*)");
+                                        + "|(\\{[^}\\]]+})?[^\\[{?&*+},]+(\\{([^}\\]]+))?}?[^,]*)");
         // OLD FURI_PATTERN (pre-branch): the path excluded `{`, so a trailing `{...}` was always the coefficient.
         // Kept for reference; replaced below by the branch-aware pattern that admits `{c,d}` segments in the path.
         /*public static final Pattern FURI_PATTERN = Pattern.compile(
@@ -2587,7 +2601,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return false;
         }
 
-        /** An unbounded segment span stays symbolic when finite runs are expanded. */
+        /**
+         * An unbounded segment span stays symbolic when finite runs are expanded.
+         */
         public static boolean openSpan(final String segment) {
             if (!segment.endsWith("}")) return false;
             final Matcher slot = VALUE_SEGMENT.matcher(segment);
@@ -2600,14 +2616,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String span = value ? "(?:\\{(?<span>" + COEFFICIENT_BODY + ")}(?=/|~?::))?" : SPAN_PREFIX;
             final String segmentSpan = value ? "(?<=[^/{}:])\\{(?:" + COEFFICIENT_BODY + ")}|" : "";
             return Pattern.compile(
-                span + "((?<scheme>(?!\\{|~::)[^:/.]+):)?" + "(//((?<host>" + IP_LITERAL +
-                        "|" + HOST_NAME + "|(?<=://)(?=/|$))(:(?<port>\\d+))?))?" +
-                        "(?<path>(?://(?:\\{(?:[^{}]++|\\{[^{}]*})*}(?=[/:?\\[{]|$))?[^/?\\[{&]*+)*(?:" + segmentSpan + "[^?\\[{&]++|(?<=::)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" +
-                        COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY +
-                        ")}[^/{}?&]+)*)?" + "(\\[(?<poly>[^]]+)])?" + "(\\{(?<coefficient>" + COEFFICIENT_BODY +
-                        ")})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" + "&?" +
-                        "(?<query>[^&=]+(?:=(?:\\[[^]]*]|[^&=]+))?(&[^&=]+(?:=(?:\\[[^]]*]|[^&=]+))?)*)?)?");
+                    span + "((?<scheme>(?!\\{|~::)[^:/.]+):)?" + "(//((?<host>" + IP_LITERAL +
+                            "|" + HOST_NAME + "|(?<=://)(?=/|$))(:(?<port>\\d+))?))?" +
+                            "(?<path>(?://(?:\\{(?:[^{}]++|\\{[^{}]*})*}(?=[/:?\\[{]|$))?[^/?\\[{&]*+)*(?:" + segmentSpan + "[^?\\[{&]++|(?<=::)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" +
+                            COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY +
+                            ")}[^/{}?&]+)*)?" + "(\\[(?<poly>[^]]+)])?" + "(\\{(?<coefficient>" + COEFFICIENT_BODY +
+                            ")})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" + "&?" +
+                            "(?<query>[^&=]+(?:=(?:\\[[^]]*]|[^&=]+))?(&[^&=]+(?:=(?:\\[[^]]*]|[^&=]+))?)*)?)?");
         }
+
         // Template-aware pattern: allows ${...} in scheme, host, port, path, query components
         // Key differences from FURI_PATTERN:
         // - scheme: allows ${...} via alternation
@@ -2621,10 +2638,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         private static Pattern templatePattern(final boolean value) {
             final String pathSlot = value ? "|\\{(?:" + COEFFICIENT_BODY + ")}" : "";
             return Pattern.compile(SPAN_PREFIX + "((?<scheme>\\$\\{[^}]+}|[^:/.]+):)?" + "(//((?<host>\\$\\{[^}]+}|" + IP_LITERAL +
-                        "|" + HOST_NAME + "|(?<=://)(?=/|$))(:(?<port>\\$\\{[^}]+}|\\d+))?))?" +
-                        "(?<path>([^?\\[&{]|\\$\\{[^}]+}" + pathSlot + ")+)?" + "(\\[(?<poly>[^]]+)])?" +
-                        "((?<!\\$)\\{(?<coefficient>[^}\\]]+)})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" +
-                        "&?" + "(?<query>.+)?)?");
+                                           "|" + HOST_NAME + "|(?<=://)(?=/|$))(:(?<port>\\$\\{[^}]+}|\\d+))?))?" +
+                                           "(?<path>([^?\\[&{]|\\$\\{[^}]+}" + pathSlot + ")+)?" + "(\\[(?<poly>[^]]+)])?" +
+                                           "((?<!\\$)\\{(?<coefficient>[^}\\]]+)})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" +
+                                           "&?" + "(?<query>.+)?)?");
         }
 
         // The String -> fURI cache is not a grammar rule, so it is not here: see fURICache, whose only caller is
@@ -2664,12 +2681,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return fURICache.cached(furiParse, Singleton::parse);
         }
 
-        /** Read a serialized value, including unbracketed values written with a trailing walk point. */
+        /**
+         * Read a serialized value, including unbracketed values written with a trailing walk point.
+         */
         public static fURI storedValueOf(final String source) {
             return source.startsWith("<") && source.endsWith(">") ? valueOf(source) : f(source);
         }
 
-        /** Read a uri value. A data segment takes a point before its name and a span after it. */
+        /**
+         * Read a uri value. A data segment takes a point before its name and a span after it.
+         */
         public static fURI valueOf(final String source) {
             if (null == source || source.indexOf('{') < 0) return f(source);
             final String body = source.startsWith("<") && source.endsWith(">")
@@ -2684,7 +2705,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return parse(body, true);
         }
 
-        /** Realize the points and spans on a value’s data segments once its templates have expanded. */
+        /**
+         * Realize the points and spans on a value’s data segments once its templates have expanded.
+         */
         public static fURI segmentCoefficients(final fURI value) {
             if (value.hasTemplates()) return value;
             final List<String> data = Helper.positions(value);
