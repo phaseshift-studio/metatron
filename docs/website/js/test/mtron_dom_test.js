@@ -18,6 +18,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { f } from '../sdk/furi.js';
 import { ICONS, iconButton, toElement } from '../ui/mtron-dom.js';
 
 function fakeDocument() {
@@ -75,8 +76,7 @@ test('mtron-dom — an icon button carries its mark, its label and its click', (
 
 test('mtron-dom — a uri button opens the uri, its docs on alt-click', () => {
     withDocument(() => {
-        const docUri = {toString: () => '/a?docq'};
-        const uri = {toString: () => '/a', doc: () => docUri};
+        const uri = f('/a');
         const calls = [];
         const button = toElement(uri, (value) => calls.push(value));
         assert.equal(button.className, 'obj-link');
@@ -85,7 +85,7 @@ test('mtron-dom — a uri button opens the uri, its docs on alt-click', () => {
         let stopped = 0;
         button.click({altKey: false, preventDefault() { prevented += 1; }, stopPropagation() { stopped += 1; }});
         button.click({altKey: true, preventDefault() {}, stopPropagation() {}});
-        assert.deepEqual(calls, [uri, docUri]);
+        assert.deepEqual(calls.map(String), ['/a', '/a?docq'], 'the alt-click opens the address with ?docq added');
         assert.equal(prevented, 1);
         assert.equal(stopped, 1);
         assert.equal(toElement(uri, null, 'mine').className, 'mine');

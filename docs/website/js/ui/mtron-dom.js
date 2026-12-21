@@ -16,7 +16,7 @@ function toElement(uri, open, cls) {
     b.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        if (open) open(ev.altKey ? uri.doc() : uri);
+        if (open) open(ev.altKey ? uri.addQ('docq') : uri);
     });
     return b;
 }

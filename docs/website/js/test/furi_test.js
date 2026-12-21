@@ -18,7 +18,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {cInt, f} from '../sdk/furi.js';
+import { cInt, f, fURI } from '../sdk/furi.js';
 import { sharedRows as resourceRows } from './shared_rows.js';
 
 /* the rows Java's fURITest reads (@CsvFileSource): one file, two ports, so a grammar change reaches both.
@@ -34,90 +34,90 @@ function t(cond, label) { assert.ok(cond, label); }
 
 test('furi', () => {
     /* ---- builder ---- */
-eq(f().scheme('http').host('localhost').port(8555).path(['a', 'b']).toString(),
-    'http://localhost:8555/a/b', 'builder scheme/host/port/path');
-eq(f('').scheme('http').host('localhost').port(8555).toString(), 'http://localhost:8555', 'builder authority only');
-eq(f().scheme('http').host('ginger').toString(), 'http://ginger', 'builder no port');
+    eq(f().scheme('http').host('localhost').port(8555).path(['a', 'b']).toString(),
+        'http://localhost:8555/a/b', 'builder scheme/host/port/path');
+    eq(f('').scheme('http').host('localhost').port(8555).toString(), 'http://localhost:8555', 'builder authority only');
+    eq(f().scheme('http').host('ginger').toString(), 'http://ginger', 'builder no port');
 
-/* ---- parse / round-trip ---- */
-for (const s of [
-    'http://localhost:8555/a/b',
-    'ws://hostB:8555/usr/x',
-    'loop:/x',
-    'fs:README.txt',
-    '/usr/marko/age',
-    'relative/path',
-    'person[ninja]',
-    '/a/{b,c}/d',
-    '/m/int{3}',
-    '{2}int{3}',
-    '//ginger/mtron',
-    '[::1]:8555/x',
-    '/a/',
-]) {
-    eq(f(s).toString(), s, 'round-trip ' + s);
-}
+    /* ---- parse / round-trip ---- */
+    for (const s of [
+        'http://localhost:8555/a/b',
+        'ws://hostB:8555/usr/x',
+        'loop:/x',
+        'fs:README.txt',
+        '/usr/marko/age',
+        'relative/path',
+        'person[ninja]',
+        '/a/{b,c}/d',
+        '/m/int{3}',
+        '{2}int{3}',
+        '//ginger/mtron',
+        '[::1]:8555/x',
+        '/a/',
+    ]) {
+        eq(f(s).toString(), s, 'round-trip ' + s);
+    }
 
-/* ---- canonical query ordering (rng, dom, args, then reverse-alpha) ---- */
-eq(f('inst?dom=int&rng=int&z=9&a=1').toString(), 'inst?rng=int&dom=int&z=9&a=1', 'query canonical order');
-eq(f('inst?int<=int').toString(), 'inst?rng=int&dom=int', 'rng<=dom shorthand canonicalizes');
-eq(f('inst?rng=int&dom=int&args=[int,rec]').toString(), 'inst?rng=int&dom=int&args=[int,rec]', 'args component');
-eq(f('/a?k=v').q('k2', 'v2').toString(), '/a?k2=v2&k=v', 'addQ sorts into canonical position');
-eq(f('/a?k=v').removeQ('k').toString(), '/a', 'removeQ');
+    /* ---- canonical query ordering (rng, dom, args, then reverse-alpha) ---- */
+    eq(f('inst?dom=int&rng=int&z=9&a=1').toString(), 'inst?rng=int&dom=int&z=9&a=1', 'query canonical order');
+    eq(f('inst?int<=int').toString(), 'inst?rng=int&dom=int', 'rng<=dom shorthand canonicalizes');
+    eq(f('inst?rng=int&dom=int&args=[int,rec]').toString(), 'inst?rng=int&dom=int&args=[int,rec]', 'args component');
+    eq(f('/a?k=v').q('k2', 'v2').toString(), '/a?k2=v2&k=v', 'addQ sorts into canonical position');
+    eq(f('/a?k=v').removeQ('k').toString(), '/a', 'removeQ');
 
-/* ---- matching ---- */
-t(f('/a/b').test(f('/a/+')), 'path + wildcard matches one');
-t(f('/a/b/c').test(f('/a/#')), 'path # wildcard matches rest');
-t(!f('/a').test(f('/a/b')), 'shorter does not match longer');
-t(!f('/a/b').test(f('/a')), 'longer does not match shorter');
-t(f('/a/b').test(f('#')), '# matches anything');
-t(f('/a/b').bimatches(f('/a/+')), 'bimatches');
-t(f('ws://host:8555/a').test(f('ws://+:8555/a')), 'host + wildcard');
-t(f('/a{2}').test(f('/a{1,3}')), 'coefficient within');
+    /* ---- matching ---- */
+    t(f('/a/b').test(f('/a/+')), 'path + wildcard matches one');
+    t(f('/a/b/c').test(f('/a/#')), 'path # wildcard matches rest');
+    t(!f('/a').test(f('/a/b')), 'shorter does not match longer');
+    t(!f('/a/b').test(f('/a')), 'longer does not match shorter');
+    t(f('/a/b').test(f('#')), '# matches anything');
+    t(f('/a/b').bimatches(f('/a/+')), 'bimatches');
+    t(f('ws://host:8555/a').test(f('ws://+:8555/a')), 'host + wildcard');
+    t(f('/a{2}').test(f('/a{1,3}')), 'coefficient within');
 
-/* ---- path ops ---- */
-eq(f('a/b').extend('c').toString(), 'a/b/c', 'extend');
-eq(f('a/b').extend('c/').toString(), 'a/b/c/', 'extend branch');
-eq(f('a/b/c').retract(1).toString(), 'a/b', 'retract');
-eq(f('a/b/c').pretract(1).toString(), 'b/c', 'pretract');
-eq(f('a/b').prepend('x').toString(), 'x/a/b', 'prepend');
-eq(f('a/b/c').head(2).toString(), 'a/b', 'head');
-eq(f('a/b/c').tail(2).toString(), 'b/c', 'tail');
-eq(f('a/b').asAbsolute().toString(), '/a/b', 'asAbsolute');
-eq(f('/a/b').asRelative().toString(), 'a/b', 'asRelative');
-eq(f('a/b').asBranch().toString(), 'a/b/', 'asBranch');
-eq(f('a/b/').asNode().toString(), 'a/b', 'asNode');
-eq(f('a//b').trim().toString(), 'a/b', 'trim');
+    /* ---- path ops ---- */
+    eq(f('a/b').extend('c').toString(), 'a/b/c', 'extend');
+    eq(f('a/b').extend('c/').toString(), 'a/b/c/', 'extend branch');
+    eq(f('a/b/c').retract(1).toString(), 'a/b', 'retract');
+    eq(f('a/b/c').pretract(1).toString(), 'b/c', 'pretract');
+    eq(f('a/b').prepend('x').toString(), 'x/a/b', 'prepend');
+    eq(f('a/b/c').head(2).toString(), 'a/b', 'head');
+    eq(f('a/b/c').tail(2).toString(), 'b/c', 'tail');
+    eq(f('a/b').asAbsolute().toString(), '/a/b', 'asAbsolute');
+    eq(f('/a/b').asRelative().toString(), 'a/b', 'asRelative');
+    eq(f('a/b').asBranch().toString(), 'a/b/', 'asBranch');
+    eq(f('a/b/').asNode().toString(), 'a/b', 'asNode');
+    eq(f('a//b').trim().toString(), 'a/b', 'trim');
 
-/* ---- dot resolution / identity ---- */
-eq(f('a/b/../c').resolve().toString(), 'a/c', 'resolve dot fold');
-eq(f('a/./b').resolve().toString(), 'a/b', 'resolve . fold');
-t(f('.').isId(), '`.` is the identity');
-t(f('a/b/../c').equals(f('a/c')), 'equality after resolve');
-t(f('a/{c,b}').equals(f('a/{b,c}')) === false, 'unresolved branches differ by spelling');
+    /* ---- dot resolution / identity ---- */
+    eq(f('a/b/../c').resolve().toString(), 'a/c', 'resolve dot fold');
+    eq(f('a/./b').resolve().toString(), 'a/b', 'resolve . fold');
+    t(f('.').isId(), '`.` is the identity');
+    t(f('a/b/../c').equals(f('a/c')), 'equality after resolve');
+    t(f('a/{c,b}').equals(f('a/{b,c}')) === false, 'unresolved branches differ by spelling');
 
-/* ---- coefficients ---- */
-eq(f('/a').any().toString(), '/a{**}', 'any coefficient');
-eq(f('/a').some().toString(), '/a{+}', 'some coefficient');
-eq(f('/a').maybe().toString(), '/a{?}', 'maybe coefficient');
-eq(f('/a').zero().toString(), '/a{0}', 'zero coefficient');
-eq(f('/a{2}').c().toString(), '2', 'count');
-eq(cInt.of('{1,3}'.slice(1, -1)).toString(), '1,3', 'cInt range');
-eq(cInt.of('*').toString(), '*', 'cInt star');
-eq(cInt.of('+').toString(), '+', 'cInt plus');
+    /* ---- coefficients ---- */
+    eq(f('/a').any().toString(), '/a{**}', 'any coefficient');
+    eq(f('/a').some().toString(), '/a{+}', 'some coefficient');
+    eq(f('/a').maybe().toString(), '/a{?}', 'maybe coefficient');
+    eq(f('/a').zero().toString(), '/a{0}', 'zero coefficient');
+    eq(f('/a{2}').c().toString(), '2', 'count');
+    eq(cInt.of('{1,3}'.slice(1, -1)).toString(), '1,3', 'cInt range');
+    eq(cInt.of('*').toString(), '*', 'cInt star');
+    eq(cInt.of('+').toString(), '+', 'cInt plus');
 
-/* ---- misc ---- */
-eq(f('ws://hostB:8555/usr/x').localize().toString(), '/usr/x', 'localize');
-eq(f('ws://peer.local:8555/mtron?clientq=me').pathEncoding().toString(), 'ws/peer/local/8555/mtron', 'pathEncoding');
-eq(f('a/b').name(), 'b', 'name');
-eq(f('http://a.b.c/').domain(), 'b', 'domain');
-eq(f('http://a.b.c/').tldomain(), 'c', 'tldomain');
-eq(f('http://a.b.c/').segments().join('/'), '', 'segments of root');
-eq(f('/a/b/').segmentLength(), 2, 'segmentLength');
-t(f('@a/b').hasAnchor(), 'hasAnchor');
-eq(f('@a/b').stripAnchor().toString(), 'a/b', 'stripAnchor');
-t(f('127.0.0.1').isLoopbackHost() === false && f('//localhost/a').isLoopbackHost(), 'loopback');
-eq(f('').isEmpty(), true, 'empty isEmpty');
+    /* ---- misc ---- */
+    eq(f('ws://hostB:8555/usr/x').localize().toString(), '/usr/x', 'localize');
+    eq(f('ws://peer.local:8555/mtron?clientq=me').pathEncoding().toString(), 'ws/peer/local/8555/mtron', 'pathEncoding');
+    eq(f('a/b').name(), 'b', 'name');
+    eq(f('http://a.b.c/').domain(), 'b', 'domain');
+    eq(f('http://a.b.c/').tldomain(), 'c', 'tldomain');
+    eq(f('http://a.b.c/').segments().join('/'), '', 'segments of root');
+    eq(f('/a/b/').segmentLength(), 2, 'segmentLength');
+    t(f('@a/b').hasAnchor(), 'hasAnchor');
+    eq(f('@a/b').stripAnchor().toString(), 'a/b', 'stripAnchor');
+    t(f('127.0.0.1').isLoopbackHost() === false && f('//localhost/a').isLoopbackHost(), 'loopback');
+    eq(f('').isEmpty(), true, 'empty isEmpty');
 
 });
 test('furi — a machine part is a sub-authority (the rows fURITest reads)', () => {
@@ -305,4 +305,120 @@ test('furi — a machine part that breaks the rule is refused, not misread', () 
     assert.throws(() => f('::a:c'), /the part ::a keeps no variable/, 'a variable hangs from a machine (::a:::c), never a part');
     assert.throws(() => f('fs:README').machine(['', 'a', '']), /a scheme with no authority takes no machine part/);
     assert.throws(() => f('::a::::b'), /an empty machine label/);
+});
+
+test('furi — writing the count floats it into the point (the rows of fURITest.testCountWrite)', () => {
+    /* a coefficient floats: c(k) writes it into the point, over the span and the branch points when they divide it,
+       else alone; a range never divides one nonzero count, and a range divides a range only in order */
+    const wrong = [];
+    for (const [uri, count, expected] of [
+        ['a/b', '3', 'a/b{3}'], ['a/b{3}', '1', 'a/b'],
+        ['<{2}/m/int{3}>', '6', '{2}/m/int{3}'], ['<{2}/m/int{3}>', '8', '{2}/m/int{4}'],
+        ['<{2}/m/int{3}>', '7', '/m/int{7}'], ['<{2}/m/int{3}>', '0,8', '{2}/m/int{0,4}'],
+        ['<a/{{2}b,c}>', '6', 'a/{{2}b,c}{2}'], ['<a/{{2}b,c}>', '3', 'a/{{2}b,c}'],
+        ['<a/{b,c}{2}>', '8', 'a/{b,c}{4}'], ['<a/{{2}b,c}>', '5', 'a/{{2}b,c}{5}'], ['<a/{b,c}{2}>', '1', 'a/{b,c}'],
+        ['<{1,2}/m/inst/count>', '1', '/m/inst/count'], ['<{1,3}/a/b>', '6', '/a/b{6}'], ['<{-3,-1}/a/b>', '1', '/a/b'],
+        ['<{+}/a/b>', '1', '/a/b'], ['<{2,3}/a/b>', '1', '/a/b'],
+        ['<{1,3}/a/b>', '1,2', '/a/b{1,2}'], ['<{1,3}/a/b>', '0,1', '/a/b{?}'], ['<{-3,-1}/a/b>', '-2,-1', '/a/b{-2,-1}'],
+        ['<{1,3}/a/b{2}>', '2,5', '/a/b{2,5}'],
+        ['<{2,3}/a/b>', '4,9', '{2,3}/a/b{2,3}'], ['<{1,2}/a/b>', '0', '{1,2}/a/b{0}'], ['<{3}/a/b>', '6', '{3}/a/b{2}'],
+    ]) {
+        const written = f(uri).c(cInt.of(count));
+        if (!written.equals(f(expected)) || !written.c().equals(f(expected).c()))
+            wrong.push(uri + ' at ' + count + ': ' + written + ' wanted ' + expected);
+    }
+    assert.deepEqual(wrong, []);
+});
+
+test('furi — the query reads and writes as the Java q overloads do', () => {
+    assert.equal(f('/a?k=v').q('k'), 'v', 'a key alone reads its value');
+    assert.equal(f('/a?k=v').q('x'), null, 'an absent key reads null');
+    assert.equal(f('/a?k=v').q(f('k')), 'v', 'a key may be a uri');
+    assert.equal(f('/a').q('k', 'v').toString(), '/a?k=v', 'a key and a value write the key');
+    assert.equal(f('/a').q(new Map([['k', 'v']])).toString(), '/a?k=v', 'a map writes the query');
+    assert.equal(f('/a?k=v').addQ('docq').toString(), '/a?k=v&docq', 'a key alone is added bare');
+    assert.equal(f('/a?k=v').addQ(new Map([['j', '1']])).toString(), '/a?k=v&j=1', 'a map is added entry by entry');
+    assert.equal(f('/a?k=v').addQ({}).toString(), '/a?k=v', 'an empty map adds nothing');
+    assert.equal(f('/a?k=v').removeQ(f('k')).toString(), '/a', 'a key to remove may be a uri');
+    assert.equal(f('a/b').extend(f('c?x=1')).toString(), 'a/b/c?x=1', 'a uri extends by its path and its query');
+    assert.equal(f('/a?n=3').qValue('n', Number), 3);
+    assert.equal(f('/a?t=/x/y').qValue('t', fURI).segmentLength(), 2);
+});
+
+test('furi — the argument types read and write as the Java args overloads do', () => {
+    assert.deepEqual(f('inst?args=[int,rec]').args().map(String), ['int', 'rec']);
+    assert.deepEqual(f('inst').args(), [], 'no key, no arguments');
+    assert.deepEqual(f('inst?args').args(), [], 'a bare key declares none');
+    assert.ok(f('inst?args').hasArgs() && !f('inst').hasArgs(), 'and hasArgs tells them apart');
+    assert.equal(f('inst').args([f('int'), f('lst[int,str]')]).toString(), 'inst?args=[int,lst[int,str]]');
+    assert.equal(f('inst').args(f('int'), f('rec')).toString(), 'inst?args=[int,rec]', 'the types alone set them too');
+    assert.equal(f('inst?args=[int]').args([]).toString(), 'inst', 'an empty list removes the key');
+    /* the body splits on its top-level commas: a poly's and a coefficient's stay in their element */
+    assert.deepEqual(fURI.Helper.args('[lst[int,str],A{2,3},rec]').map(String), ['lst[int,str]', 'A{2,3}', 'rec']);
+});
+
+test('furi — a path text is cut as the Java Helper.split cuts it', () => {
+    assert.deepEqual(fURI.Helper.split('a/{b/c,d}/e'), ['a', '{b/c,d}', 'e'], 'a branch of sub-paths is one segment');
+    assert.deepEqual(fURI.Helper.split('a/b/'), ['a', 'b'], 'trailing empty segments drop');
+    assert.deepEqual(fURI.Helper.split('/a'), ['', 'a'], 'a leading one stays: the root');
+    assert.deepEqual(fURI.Helper.split(''), [''], 'no / is the text itself');
+    assert.deepEqual(fURI.Helper.split('/'), [], 'the root alone is no segment');
+    assert.deepEqual(f('a').extend('{b/c,d}').path(), ['a', '{b/c,d}']);
+    assert.equal(f('a/b/c').retract('a/b/').toString(), 'a', 'a retract counts the segments split counts');
+    assert.equal(f('a/b').prepend('x/').toString(), 'x/a/b');
+    assert.deepEqual(f('/x').path('a/{b/c,d}').path(), ['a', '{b/c,d}']);
+});
+
+test('furi — every zero is the one zero, as the Java AbstractfURI.equals', () => {
+    assert.ok(f('a{0}').equals(f('b{0}')));
+    assert.ok(f('/x/y{0}').equals(f('<>').p(cInt.ZERO())));
+    assert.equal(f('a{0}').hashCode(), f('b{0}').hashCode(), 'every zero hashes alike');
+    assert.ok(!f('a{0}').equals(f('a')));
+});
+
+test('furi — a host\'s subdomain (the rows of fURITest.testSubdomain)', () => {
+    for (const [uri, subdomain] of [['http://abc.xyz.com', 'abc'], ['http://xyz.com', null], ['xyz://abc.xyz.com:90/x/y/z', 'abc'],
+        ['abc/xyz/com', null], ['ws://[::ffff:192.0.2.128]:80/a', null]])
+        assert.equal(f(uri).subdomain(), subdomain, uri);
+});
+
+test('furi — the authority and the location, as the Java fURI.authority and fURI.location', () => {
+    assert.equal(f('/x').authority('h:80').toString(), '//h:80/x');
+    assert.equal(f('ws:').authority('[::1]:8555').toString(), 'ws://[::1]:8555', 'an IP literal keeps its colons');
+    assert.equal(f('ws://h:8555/x').authority(null).toString(), 'ws:/x', 'null drops the authority');
+    assert.equal(f('/x').authority(null).toString(), '/x', 'and with none to drop, the uri is itself');
+    assert.throws(() => f('/x').authority('h:port'), /no port in the authority h:port/);
+    /* the location is the scheme, the authority and the machine part, the data aside */
+    for (const [uri, location] of [['ws://h:8555/mtron?x=1', 'ws://h:8555'], ['//0::a::/x', '//0::a::'],
+        ['::a::/x', '::a::'], ['~::net/x', '~::net'], ['/a/b', '']])
+        assert.equal(f(uri).location().toString(), location, uri);
+    assert.equal(f('/x').location(f('//0::a::')).toString(), '//0::a::/x', 'the data at another location');
+    assert.equal(f('//0::a::/x').location(null).toString(), '/x', 'null drops the location');
+});
+
+test('furi — a loopback host is one socket under many names, the wildcard\'s among them', () => {
+    for (const host of ['127.0.0.1', '[::1]', '[::]', '0.0.0.0'])
+        assert.equal(f('ws://' + host + ':8555/mtron').pathEncoding().toString(), 'ws/localhost/8555/mtron', host);
+});
+
+test('furi — a coefficient reads its bounds as the Java cInt does', () => {
+    const range = cInt.of('2,5');
+    assert.deepEqual([range.min(), range.max(), range.minName(), range.maxName()], [2, 5, null, null]);
+    assert.deepEqual([cInt.of('a,b').minName(), cInt.of('a,b').maxName(), cInt.of('a,b').min()], ['a', 'b', null]);
+    assert.equal(cInt.of('3,').toString(), '3,', 'an open maximum');
+    assert.equal(cInt.of(',5').toString(), ',5', 'an open minimum');
+    assert.ok(cInt.ANY().isExact() && !cInt.MAYBE().isExact() && cInt.MAYBE().isRange(), 'exact reads the bounds as one');
+    assert.ok(!cInt.of('a').isAny(), 'a variable is no shorthand');
+    /* the inverse of the interval product (the Java cInt.div's javadoc) */
+    assert.equal(cInt.of('4,9').div(cInt.of('-3,-2')).toString(), '-3,-2');
+    assert.equal(cInt.of(8).div(cInt.of(2)).toString(), '4');
+    assert.throws(() => cInt.of(1).div(cInt.ZERO()), /a zero has no inverse/);
+});
+
+test('furi — an address localizes as its authority\'s owner writes it (the Java fURI.localize javadoc)', () => {
+    for (const [uri, local, scheme] of [['//0//1/data/g', '//1/data/g', null], ['//0::a:://1/x', '::a:://1/x', null],
+        ['//host//fs:README.txt', 'fs:README.txt', 'fs'], ['//1//g:V/1', 'g:V/1', 'g'], ['ws://hostB:8555/usr/x', '/usr/x', null]]) {
+        const localized = f(uri).localize();
+        assert.deepEqual([localized.toString(), localized.scheme()], [local, scheme], uri);
+    }
 });

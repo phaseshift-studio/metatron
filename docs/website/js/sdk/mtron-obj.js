@@ -221,7 +221,7 @@ function of(objs) {
 function coefficientOf(bounds) {
     const [min, max] = bounds;
     if (typeof min === 'string' || typeof max === 'string')
-        return cInt.parse((min == null ? '' : String(min)) + ',' + (max == null ? '' : String(max)));
+        return cInt.of((min == null ? '' : String(min)) + ',' + (max == null ? '' : String(max)));
     return cInt.of(min, max);
 }
 
@@ -383,7 +383,7 @@ function fromJSON(json, redirect = (id) => id) {
 function toJSON(obj) {
     if (obj == null || obj.isNoObj()) return null;
     /* an id as its parts: its text, and its span and point as [min, max] where they are not one */
-    const bounds = (c) => [c.minName != null ? c.minName : c.min, c.maxName != null ? c.maxName : c.max];
+    const bounds = (c) => [c.minName() != null ? c.minName() : c.min(), c.maxName() != null ? c.maxName() : c.max()];
     const id = (furi) => {
         if (furi == null) return null;
         const parts = {uri: String(furi.s(null).p(null))};

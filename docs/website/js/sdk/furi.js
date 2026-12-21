@@ -5,12 +5,13 @@
  * authority (host:port), a path, a [poly] bracket, a {coefficient}, and a ?query —
  * with a canonical string form so that equal uris render identically.
  *
- * Ported faithfully from the Java contract (fURI.java + AbstractfURI.java + cInt.java).
+ * Ported faithfully from the Java contract (fURI.java + AbstractfURI.java + cInt.java), its methods under the
+ * Java names and its static algorithms under fURI.Helper, as Java keeps them.
  * Deliberately ELIDED (documented, not hidden): the full branch/sum stream-ring algebra
  * (Helper.sum / pathSum / plus), ${…} template *evaluation* (templates are parsed and
  * rendered, never run), the deep poly bracket-matching rule, coefficient variable names
- * beyond parsing, and the intern pool / memoization caches. Everything a caller uses to
- * BUILD and MATCH addresses is here.
+ * beyond parsing, open segment spans (Singleton.openSpan), and the intern pool /
+ * memoization caches. Everything a caller uses to BUILD and MATCH addresses is here.
  *
  * This program is free software: you can redistribute it and/or modify it under the
  * terms of the GNU Affero General Public License as published by the Free Software
@@ -48,12 +49,15 @@ const COEFFICIENT_BODY_RE = new RegExp('^(?:' + COEFFICIENT_BODY + ')$');
  * in the name. */
 const HOST_NAME_RE = new RegExp('^[^?[&<>:/](?:[^?[&<>:/{]+|\\{(?!(?:' + COEFFICIENT_BODY + ')\\}(?:\\?|$)))*');
 
+/* the loopback spellings, the wildcard's among them (the Java Helper's LOOPBACK_HOSTS): one socket, many names */
 const LOOPBACK_HOSTS = new Set([
-    '0.0.0.0', '127.0.0.1', 'localhost', '::1', '[::1]',
-    '0:0:0:0:0:0:0:1', '[0:0:0:0:0:0:0:1]',
+    '0.0.0.0', '127.0.0.1', 'localhost', '::1', '[::1]', '0:0:0:0:0:0:0:1', '[0:0:0:0:0:0:0:1]',
+    '::', '[::]', '0:0:0:0:0:0:0:0', '[0:0:0:0:0:0:0:0]',
 ]);
 
-const HOST_PATTERN = /((?:[^.]+\\.)+)([^.]+\.[^.]+)(?::(\d+))?/;
+/* a host's labels: the subdomain (one or more labels ending with a dot), the registered domain and an optional port,
+   matched whole as the Java Singleton's HOST_PATTERN is */
+const HOST_PATTERN = /^((?:[^.]+\.)+)([^.]+\.[^.]+)(?::(\d+))?$/;
 
 /* ---------------------------------------------------------------------------
  * Query ordering — the canonical spelling of a uri's query.
@@ -81,6 +85,11 @@ function canonicalQ(query) {
     if (entries.length === 0) return new Map();
     entries.sort((a, b) => compareQKeys(a[0], b[0]));
     return new Map(entries);
+}
+
+/* a query given whole, as a Map or a plain object of key => value, where a lone key (a string or a uri) is not */
+function isQueryMap(query) {
+    return query instanceof Map || (query != null && typeof query === 'object' && !(query instanceof fURI));
 }
 
 /* Percent-decode a query component: only %XX is special (a space is %20, + is a
@@ -115,58 +124,58 @@ function decodeUtf8(bytes) {
 /* ---------------------------------------------------------------------------
  * cInt — the {coefficient}: an integer interval [min, max], unbounded at either
  * end, with the shorthand spellings *, +, ?, ??, **, -, -?, -*, and ranges.
+ * Its accessors are the Java cInt's: min(), max(), minName(), maxName().
  * ------------------------------------------------------------------------- */
 class cInt {
     constructor(min, max, minName = null, maxName = null) {
         if (min != null && max != null && min > max)
             throw new Error('c min is greater than c max: ' + min + ' > ' + max);
-        this.min = min;
-        this.max = max;
-        this.minName = minName;
-        this.maxName = maxName;
+        this._min = min;
+        this._max = max;
+        /* a COEFFICIENT VARIABLE names a bound rather than stating it (null when the bound is stated) */
+        this._minName = minName;
+        this._maxName = maxName;
     }
 
     static ZERO() {
-        return cInt.ZERO_;
+        return C_ZERO;
     }
 
     static ONE() {
-        return cInt.ONE_;
+        return C_ONE;
     }
 
     static SOME() {
-        return cInt.SOME_;
+        return C_SOME;
     }
 
     static MAYBE() {
-        return cInt.MAYBE_;
+        return C_MAYBE;
     }
 
     static MAYBESOME() {
-        return cInt.MAYBESOME_;
+        return C_MAYBESOME;
     }
 
     static ANY() {
-        return cInt.ANY_;
+        return C_ANY;
     }
 
     static ANTIONE() {
         return cInt.of(-1, -1);
     }
 
+    /* the interval two bounds state (one bound states an exact count), or a coefficient body read as Java's
+       cInt.of(String) reads it: a bound may be NAMED rather than stated ({a} names a point, {a,b} a minimum and a
+       maximum, and a stated bound may sit beside a named one, {1,b}); else a shorthand, an exact count or a range */
     static of(min, max) {
-        if (typeof min === 'string') return cInt.parse(min);
-        if (min instanceof cInt) return min;
-        if (arguments.length >= 2) return new cInt(min, max);
-        return new cInt(min, min);
-    }
-
-    static parse(parse) {
-        if (parse == null || parse === '') return cInt.ONE_;
-        const comma = parse.indexOf(',');
-        const low = comma === -1 ? parse : parse.slice(0, comma);
-        const high = comma === -1 ? parse : parse.slice(comma + 1);
-        const isName = (b) => b !== '' && /[A-Za-z]/.test(b[0]) && [...b].every((c) => /[A-Za-z0-9_]/.test(c));
+        if (typeof min !== 'string') return arguments.length >= 2 ? new cInt(min, max) : new cInt(min, min);
+        const body = min;
+        if (body === '') return C_ONE;
+        const comma = body.indexOf(',');
+        const low = comma === -1 ? body : body.slice(0, comma);
+        const high = comma === -1 ? body : body.slice(comma + 1);
+        const isName = (bound) => bound !== '' && /[A-Za-z]/.test(bound[0]) && /^[A-Za-z0-9_]+$/.test(bound);
         if (isName(low) || isName(high)) {
             return new cInt(
                 isName(low) || low === '' ? null : Number(low),
@@ -174,88 +183,131 @@ class cInt {
                 isName(low) ? low : null,
                 isName(high) ? high : null);
         }
-        if (parse === '*') return cInt.of(0, null);        // maybeSome
-        if (parse === ',' || parse === '**') return cInt.of(null, null); // any
-        if (parse === '?') return cInt.of(0, 1);          // maybe
-        if (parse === '??') return cInt.of(-1, 1);        // anyMaybe
-        if (parse === '+') return cInt.of(1, null);       // some
-        if (parse === '-?') return cInt.of(-1, 0);        // antiMaybe
-        if (parse === '-') return cInt.of(null, -1);      // antiSome
-        if (parse === '-*') return cInt.of(null, 0);      // antiMaybeSome
-        if (!parse.includes(',')) return cInt.of(Number(parse));
-        const split = parse.split(',');
-        if (parse[0] === ',')
-            return parse.length === 1 ? cInt.of(null, null) : cInt.of(null, Number(split[1]));
-        if (split.length === 1) return cInt.of(Number(split[0]), null);
-        return cInt.of(Number(split[0]), Number(split[1]));
+        if (body === '*') return cInt.of(0, null);        // maybeSome
+        if (body === ',' || body === '**') return cInt.of(null, null); // any
+        if (body === '?') return cInt.of(0, 1);          // maybe
+        if (body === '??') return cInt.of(-1, 1);        // anyMaybe
+        if (body === '+') return cInt.of(1, null);       // some
+        if (body === '-?') return cInt.of(-1, 0);        // antiMaybe
+        if (body === '-') return cInt.of(null, -1);      // antiSome
+        if (body === '-*') return cInt.of(null, 0);      // antiMaybeSome
+        if (comma === -1) return cInt.of(Number(body));
+        if (low === '') return cInt.of(null, high === '' ? null : Number(high));
+        return cInt.of(Number(low), high === '' ? null : Number(high));
     }
 
+    min() {
+        return this._min;
+    }
+
+    max() {
+        return this._max;
+    }
+
+    minName() {
+        return this._minName;
+    }
+
+    maxName() {
+        return this._maxName;
+    }
+
+    /* the shorthand predicates compare the coefficient to the one they name, as Java's C does (Objects.equals), so a
+       variable is none of them; isZero and isMaybeSome read the bounds alone, as cInt overrides them */
     isZero() {
-        return this.max === 0 && this.min === 0;
+        return this._max === 0 && this._min === 0;
     }
 
     isOne() {
-        return this.min === 1 && this.max === 1;
+        return !this.isVariable() && this._min === 1 && this._max === 1;
     }
 
     isAny() {
-        return this.min == null && this.max == null;
+        return !this.isVariable() && this._min == null && this._max == null;
     }
 
     isMaybe() {
-        return this.min === 0 && this.max === 1;
+        return !this.isVariable() && this._min === 0 && this._max === 1;
     }
 
     isSome() {
-        return this.min === 1 && this.max == null;
+        return !this.isVariable() && this._min === 1 && this._max == null;
     }
 
     isMaybeSome() {
-        return this.min === 0 && this.max == null;
+        return this._min === 0 && this._max == null;
     }
 
+    /* the bounds are one, as Java's C.isExact reads them (Objects.equals): an unbounded interval is exact too */
     isExact() {
-        return this.min != null && this.min === this.max;
+        return this._min === this._max;
+    }
+
+    isRange() {
+        return !this.isExact();
     }
 
     isAnyMaybe() {
-        return this.min === -1 && this.max === 1;
+        return !this.isVariable() && this._min === -1 && this._max === 1;
     }
 
     isAntiMaybe() {
-        return this.min === -1 && this.max === 0;
+        return !this.isVariable() && this._min === -1 && this._max === 0;
     }
 
     isAntiSome() {
-        return this.min == null && this.max === -1;
+        return !this.isVariable() && this._min == null && this._max === -1;
     }
 
     isAntiMaybeSome() {
-        return this.min == null && this.max === 0;
+        return !this.isVariable() && this._min == null && this._max === 0;
     }
 
     isNeg() {
-        return (this.min == null || this.min < 0) && this.max != null && this.max < 0;
+        return (this._min == null || this._min < 0) && this._max != null && this._max < 0;
     }
 
     isZeroable() {
-        return (this.min == null || this.min <= 0) && (this.max == null || this.max >= 0);
+        return (this._min == null || this._min <= 0) && (this._max == null || this._max >= 0);
     }
 
     isVariable() {
-        return this.minName != null || this.maxName != null;
+        return this._minName != null || this._maxName != null;
     }
 
     plus(rhs) {
         return new cInt(
-            this.min == null || rhs.min == null ? null : this.min + rhs.min,
-            this.max == null || rhs.max == null ? null : this.max + rhs.max);
+            this._min == null || rhs._min == null ? null : this._min + rhs._min,
+            this._max == null || rhs._max == null ? null : this._max + rhs._max);
     }
 
     neg() {
         return new cInt(
-            this.max == null ? null : -this.max,
-            this.min == null ? null : -this.min);
+            this._max == null ? null : -this._max,
+            this._min == null ? null : -this._min);
+    }
+
+    /* THE INVERSE OF THE INTERVAL PRODUCT (Java's cInt.div): the x with x·rhs = this, where there is one. A negative x
+       times a non-negative [c,d] runs from x·d to x·c, so a negative bound divides by the divisor's other bound, and a
+       bound divides as Java's long division does, truncating toward zero */
+    div(rhs) {
+        /* x·rhs = this exactly when x·(-rhs) = -this, so a divisor at or below zero flips both sides */
+        const flip = rhs._max != null && rhs._max <= 0 && !rhs.isZero();
+        const lhs = flip ? this.neg() : this;
+        const divisor = flip ? rhs.neg() : rhs;
+        const nonNegative = divisor._min != null && divisor._min >= 0;
+        const minByMax = nonNegative && (lhs._min == null || lhs._min < 0);
+        const minRhs = minByMax ? divisor._max : divisor._min;
+        const maxRhs = nonNegative && lhs._max != null && lhs._max < 0 ? divisor._min : divisor._max;
+        if ((lhs._min !== 0 && minRhs === 0) || (lhs._max !== 0 && maxRhs === 0))
+            throw new Error('unable to divide {' + this + '} by {' + rhs + '}: a zero has no inverse');
+        /* zero over anything is zero (0/0 = 0), and an unbounded bound on either side stays unbounded */
+        const newMin = lhs._min === 0 ? 0 : lhs._min == null || minRhs == null ? null : Math.trunc(lhs._min / minRhs);
+        const newMax = lhs._max === 0 ? 0 : lhs._max == null || maxRhs == null ? null : Math.trunc(lhs._max / maxRhs);
+        /* ∞ over ∞ admits any bound past ±1: ±1 by convention (∞/∞ = 1, -∞/∞ = -1), or the other bound if it lies past */
+        return new cInt(
+            lhs._min == null && minRhs == null ? (minByMax ? Math.min(-1, newMax == null ? -1 : newMax) : 1) : newMin,
+            lhs._max == null && maxRhs == null ? Math.max(1, newMin == null ? 1 : newMin) : newMax);
     }
 
     mult(rhs) {
@@ -267,70 +319,70 @@ class cInt {
                 return (x < 0) === (y < 0) ? Infinity : -Infinity;
             return x * y;
         };
-        const a = this.min == null ? -Infinity : this.min;
-        const b = this.max == null ? Infinity : this.max;
-        const c = rhs.min == null ? -Infinity : rhs.min;
-        const d = rhs.max == null ? Infinity : rhs.max;
+        const a = this._min == null ? -Infinity : this._min;
+        const b = this._max == null ? Infinity : this._max;
+        const c = rhs._min == null ? -Infinity : rhs._min;
+        const d = rhs._max == null ? Infinity : rhs._max;
         const low = Math.min(product(a, c), product(a, d), product(b, c), product(b, d));
         const high = Math.max(product(a, c), product(a, d), product(b, c), product(b, d));
         return new cInt(low === -Infinity ? null : low, high === Infinity ? null : high);
     }
 
     within(rhs) {
-        const thisMin = this.min == null ? -Infinity : this.min;
-        const thisMax = this.max == null ? Infinity : this.max;
-        const rhsMin = rhs.min == null ? -Infinity : rhs.min;
-        const rhsMax = rhs.max == null ? Infinity : rhs.max;
+        const thisMin = this._min == null ? -Infinity : this._min;
+        const thisMax = this._max == null ? Infinity : this._max;
+        const rhsMin = rhs._min == null ? -Infinity : rhs._min;
+        const rhsMax = rhs._max == null ? Infinity : rhs._max;
         return thisMin >= rhsMin && thisMax <= rhsMax;
     }
 
     contains(rhs) {
-        const thisMin = this.min == null ? -Infinity : this.min;
-        const thisMax = this.max == null ? Infinity : this.max;
-        const rhsMin = rhs.min == null ? -Infinity : rhs.min;
-        const rhsMax = rhs.max == null ? Infinity : rhs.max;
+        const thisMin = this._min == null ? -Infinity : this._min;
+        const thisMax = this._max == null ? Infinity : this._max;
+        const rhsMin = rhs._min == null ? -Infinity : rhs._min;
+        const rhsMax = rhs._max == null ? Infinity : rhs._max;
         return thisMin <= rhsMin && thisMax >= rhsMax;
     }
 
     toString() {
         if (this.isVariable())
-            return (this.minName != null && this.minName === this.maxName ? this.minName
-                : (this.minName != null ? this.minName : this.min == null ? '' : '' + this.min) + ',' +
-                (this.maxName != null ? this.maxName : this.max == null ? '' : '' + this.max));
+            return (this._minName != null && this._minName === this._maxName ? this._minName
+                : (this._minName != null ? this._minName : this._min == null ? '' : '' + this._min) + ',' +
+                (this._maxName != null ? this._maxName : this._max == null ? '' : '' + this._max));
         if (this.isAny()) return '**';
         if (this.isMaybe()) return '?';
         if (this.isSome()) return '+';
         if (this.isMaybeSome()) return '*';
-        if (this.isExact()) return '' + this.min;
+        if (this.isExact()) return '' + this._min;
         if (this.isAnyMaybe()) return '??';
         if (this.isAntiMaybe()) return '-?';
         if (this.isAntiSome()) return '-';
         if (this.isAntiMaybeSome()) return '-*';
-        return (this.min == null ? '' : this.min) + ',' + (this.max == null ? '' : this.max);
+        return (this._min == null ? '' : this._min) + ',' + (this._max == null ? '' : this._max);
     }
 
     equals(other) {
         return other instanceof cInt &&
-            this.min === other.min && this.max === other.max &&
-            this.minName === other.minName && this.maxName === other.maxName;
+            this._min === other._min && this._max === other._max &&
+            this._minName === other._minName && this._maxName === other._maxName;
     }
 
     hashCode() {
         let h = 1;
-        h = 31 * h + (this.min == null ? 0 : this.min);
-        h = 31 * h + (this.max == null ? 0 : this.max);
-        h = 31 * h + (this.minName == null ? 0 : hashString(this.minName));
-        h = 31 * h + (this.maxName == null ? 0 : hashString(this.maxName));
+        h = 31 * h + (this._min == null ? 0 : this._min);
+        h = 31 * h + (this._max == null ? 0 : this._max);
+        h = 31 * h + (this._minName == null ? 0 : hashString(this._minName));
+        h = 31 * h + (this._maxName == null ? 0 : hashString(this._maxName));
         return h | 0;
     }
 }
 
-cInt.ZERO_ = new cInt(0, 0);
-cInt.ONE_ = new cInt(1, 1);
-cInt.SOME_ = new cInt(1, null);
-cInt.MAYBE_ = new cInt(0, 1);
-cInt.MAYBESOME_ = new cInt(0, null);
-cInt.ANY_ = new cInt(null, null);
+const C_ZERO = new cInt(0, 0);
+const C_ONE = new cInt(1, 1);
+const C_SOME = new cInt(1, null);
+const C_MAYBE = new cInt(0, 1);
+const C_MAYBESOME = new cInt(0, null);
+const C_ANY = new cInt(null, null);
 
 /* ---------------------------------------------------------------------------
  * Path / branch helpers (the string algebra shared by parse and render)
@@ -404,8 +456,8 @@ function splitPath(pathStr) {
 }
 
 /* Expand the first branch of a text, and recursively the rest, into every text it
-   spells with that text's point (mirror fURI.java:expand). */
-function _expand(text) {
+   spells with that text's point (the Java Helper.expand). */
+function expand(text) {
     let open = -1, close = -1, depth = 0, square = 0;
     for (let i = 0; i < text.length && close === -1; i++) {
         const ch = text[i];
@@ -416,10 +468,10 @@ function _expand(text) {
         else if (ch === '{') { if (depth === 0) open = i; depth++; }
         else if (ch === '}' && --depth === 0) close = i;
     }
-    if (close === -1) return [{str: text, point: cInt.ONE_}];
+    if (close === -1) return [{str: text, point: cInt.ONE()}];
     const head = text.slice(0, open);
     const body = text.slice(open + 1, close);
-    const tails = _expand(text.slice(close + 1));
+    const tails = expand(text.slice(close + 1));
     const expanded = [];
     if (COEFFICIENT_BODY_RE.test(body)) {
         const point = close + 1 < text.length && '/{},?[]&'.indexOf(text[close + 1]) < 0;
@@ -431,8 +483,8 @@ function _expand(text) {
     }
     for (const element of splitBranchElements(body)) {
         const end = leadingCoefficient(element);
-        const point = end === -1 ? cInt.ONE_ : cInt.of(element.slice(1, end));
-        for (const alternative of _expand(element.slice(end + 1)))
+        const point = end === -1 ? cInt.ONE() : cInt.of(element.slice(1, end));
+        for (const alternative of expand(element.slice(end + 1)))
             for (const tail of tails)
                 expanded.push({str: head + alternative.str + tail.str, point: point.mult(alternative.point).mult(tail.point)});
     }
@@ -497,7 +549,7 @@ function topLevelQuestion(text) {
    (the Java AbstractfURI.foldDotSegments), so the fold starts past them and a .. never pops one: //1//2/../x keeps
    its .., where popping the hop would spell the route //1//x */
 function foldDotSegments(path) {
-    const hops = hopsEnd(path);
+    const hops = Helper.hopsEnd(path);
     const from = 1 < hops ? hops : 0;
     let folded = null;
     for (let i = from; i < path.length; i++) {
@@ -538,16 +590,154 @@ function extractTemplates(schemeStr, hostStr, portStr, pathStr, queryStr) {
     return templates.length === 0 ? null : templates;
 }
 
-/* ---- THE MACHINE PART (docs/design/furi-location-data.md, the Java fURI.Helper) ----
-   a location's sub-authority, a machine on its host: the anchor (the host's root '' or here '~'), then one
-   label per step below it. A MACHINE CLOSES WITH :: (ruling 11): its closing is an empty last label (::a:: is
-   ['', 'a', '']), the anchor alone is a machine already (:: is ['']), and a label left unclosed is a part, a
-   component (::a::proc). Data hangs off either: ::a::/x is the machine's, ::a::proc/fail the part's. */
+/* ---- THE ALGORITHMS BEHIND THE CONTRACT, under the names the Java fURI.Helper gives them ----
+   THE MACHINE PART (docs/design/furi-location-data.md) is a location's sub-authority, a machine on its host: the anchor
+   (the host's root '' or here '~'), then one label per step below it. A MACHINE CLOSES WITH :: (ruling 11): its closing
+   is an empty last label (::a:: is ['', 'a', '']), the anchor alone is a machine already (:: is ['']), and a label left
+   unclosed is a part, a component (::a::proc). Data hangs off either: ::a::/x is the machine's, ::a::proc/fail the
+   part's. */
+const Helper = {
+    /* A PATH'S TEXT CUT INTO ITS SEGMENTS, as String.split("/") cuts it, but only at a / outside braces, so a branch of
+       sub-paths ({a/b,c/d}) stays one segment: no / answers the text itself, and trailing empty segments drop */
+    split(path) {
+        const segments = [];
+        let depth = 0;
+        let start = 0;
+        for (let i = 0; i < path.length; i++) {
+            const ch = path[i];
+            if (ch === '{') depth++;
+            else if (ch === '}') depth = Math.max(0, depth - 1);
+            else if (ch === '/' && depth === 0) {
+                segments.push(path.slice(start, i));
+                start = i + 1;
+            }
+        }
+        segments.push(path.slice(start));
+        if (segments.length === 1) return segments;
+        while (segments.length && segments[segments.length - 1] === '') segments.pop();
+        return segments;
+    },
 
-/* a machine part as written: the anchor, then :: before each label; nothing for none */
-function machineText(machine) {
-    return machine.length === 0 ? '' : machine[0] + '::' + machine.slice(1).join('::');
-}
+    /* the argument types an args value holds: absent, empty and [] are no arguments, and the body splits on its
+       top-level commas, so a coefficient (A{2,3}), a branch or a poly keeps its own */
+    args(value) {
+        if (value == null) return [];
+        let body = value.trim();
+        if (body.startsWith('[') && body.endsWith(']')) body = body.slice(1, -1);
+        if (body.trim() === '') return [];
+        const args = [];
+        let depth = 0;
+        let start = 0;
+        for (let i = 0; i < body.length; i++) {
+            const ch = body[i];
+            if (ch === '{' || ch === '[') depth++;
+            else if (ch === '}' || ch === ']') depth = Math.max(0, depth - 1);
+            else if (ch === ',' && depth === 0) {
+                args.push(f(body.slice(start, i).trim()));
+                start = i + 1;
+            }
+        }
+        args.push(f(body.slice(start).trim()));
+        return args;
+    },
+
+    /* argument types as the lst-valued text the args component stores: one uri per element, [int,rec] */
+    argsString(args) {
+        return '[' + args.map(String).join(',') + ']';
+    },
+
+    /* a machine part as written: the anchor, then :: before each label; nothing for none */
+    machineText(machine) {
+        return machine.length === 0 ? '' : machine[0] + '::' + machine.slice(1).join('::');
+    },
+
+    /* the machine part's rule, checked where every fURI is built. a label is a name or a sum of names in braces;
+       an empty label is a closing, so it ends the part and follows a label; a variable hangs from a machine
+       (::a:::c), never from a part; here hangs from no host, and a scheme with no authority (fs:README) or an
+       empty one takes no machine part. A bare root before data is unlocated: after a host it is that host's root
+       (//0:: is //0), with none it is this host's (ruling 9: ::/x is /x), unless relative data hangs from it
+       (:::c, the root's variable) or a hop follows it (:://1/x) */
+    machine(machine, scheme, host, path) {
+        if (machine == null || machine.length === 0) return [];
+        const anchor = machine[0];
+        if (anchor !== '' && anchor !== '~')
+            throw new Error('a machine part hangs from the root (::) or from here (~::), not from ' + anchor);
+        if ((host != null && (anchor !== '' || host === '')) || (scheme != null && host == null))
+            throw new Error((host == null ? 'a scheme with no authority' : host === '' ? 'an empty authority' : 'a host')
+                + ' takes no machine part ' + Helper.machineText(machine));
+        for (let i = 1; i < machine.length; i++) {
+            const label = machine[i];
+            if (label === '' ? (i === 1 || i < machine.length - 1)
+                : (label.includes('/') || label.includes(':')
+                    || (label.includes('{') && (label[0] !== '{' || label[label.length - 1] !== '}'))))
+                throw new Error("'" + label + "' is no machine label: a label is a name, or a sum of names in braces");
+        }
+        const relative = path != null && path.length !== 0 && path[0] !== '';
+        if (relative && machine.length > 1 && machine[machine.length - 1] !== '' && machine[machine.length - 1] !== '..')
+            throw new Error('the part ' + Helper.machineText(machine) + ' keeps no variable: a variable hangs from a '
+                + 'machine (' + Helper.machineText(machine) + '::)');
+        const hop = host == null && path != null && path.length > 1 && path[0] === '' && path[1] === '';
+        if (machine.length === 1 && anchor === '' && !relative && !hop
+            && (host != null || (path != null && path.length !== 0)))
+            return [];
+        return [...machine];
+    },
+
+    /* A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME ITS POINT LEADS: a brace in a host is the whole host, a branch of
+       names whose members are hosts in turn after the point each leads with, or a point leading a name ({2}east). A
+       point after a host is the uri's own and closes it, so //ginger{2}/data is no uri, and a brace of names glued to
+       a name (//peer{a,b}, //ginger{a}) names no host. Given the path, each later hop's host is held to the same rule.
+       A host that holds a template is the template's */
+    validateHost(host, path) {
+        if (path !== undefined) {
+            Helper.validateHost(host);
+            for (let at = 1, end = path == null ? 0 : Helper.hopsEnd(path); at < end; at += 2) {
+                const hop = path[at + 1];
+                Helper.validateHost(hop.slice(0, hostEnd(hop)));
+            }
+            return;
+        }
+        if (host == null || (!host.includes('{') && !host.includes('}')) || host.includes('${')) return;
+        const open = host.indexOf('{');
+        const close = closingBrace(host, open);
+        if (open === 0 && close === host.length - 1) {
+            for (const member of splitBranchElements(host.slice(1, close)))
+                Helper.validateHost(member.slice(leadingCoefficient(member) + 1));
+            return;
+        }
+        if (open === 0 && close !== -1 && COEFFICIENT_BODY_RE.test(host.slice(1, close))) {
+            const name = host.slice(close + 1);
+            if (!name.includes('{') && !name.includes('}')) return;
+        }
+        throw new Error(host + ' names no host: a brace in a host is the whole host ({a,b}) or a point before its name '
+            + '({2}east), and a point after it closes the uri (//ginger{2})');
+    },
+
+    /* where a route's hops end, the index of the first segment past them. A hop is an empty segment and then the
+       authority it switches to, a host and at most a numeric port, with its machine part (1::b::, [::1]:8555::b::); a
+       hop's variable waits for §8 (1:::c is no hop). The hops lead the path and end where its data begins:
+       //0//1::b::/x is ['', '', '1::b::', 'x'], its hops ending at 3 */
+    hopsEnd(path) {
+        if (path.length === 0 || path[0] !== '') return 0;
+        let at = 1;
+        for (; at + 1 < path.length && path[at] === ''; at += 2) {
+            const next = path[at + 1];
+            const bracket = next.startsWith('[') ? Math.max(0, next.indexOf(']')) : 0;
+            const machine = next.indexOf('::', bracket);
+            const authority = machine === -1 ? next : next.slice(0, machine);
+            const colon = next.startsWith('[') ? authority.indexOf(':', bracket) : authority.lastIndexOf(':');
+            if (authority === '' || authority === '.'
+                || (colon !== -1 && !/^[0-9]+$/.test(authority.slice(colon + 1)))
+                || (machine !== -1 && next.slice(machine).replaceAll('::', '').includes(':'))) break;
+        }
+        return at;
+    },
+
+    /* whether a bare host names loopback, one socket under several names */
+    isLoopbackHost(host) {
+        return host != null && LOOPBACK_HOSTS.has(host);
+    }
+};
 
 /* the machine part a location leads with, and the text after it. it opens with :: from the root or ~:: from
    here, takes one label after each ::, a brace whole (::a::{b,c}), and ends at the data: a / opens absolute
@@ -570,42 +760,6 @@ function machineOf(text) {
     return [machine, text.startsWith(':', i) ? text.slice(i + 1) : text.slice(i)];
 }
 
-/* the machine part's rule, checked where every fURI is built. a label is a name or a sum of names in braces;
-   an empty label is a closing, so it ends the part and follows a label; a variable hangs from a machine
-   (::a:::c), never from a part; here hangs from no host, and a scheme with no authority (fs:README) or an
-   empty one takes no machine part. A bare root before data is unlocated: after a host it is that host's root
-   (//0:: is //0), with none it is this host's (ruling 9: ::/x is /x), unless relative data hangs from it
-   (:::c, the root's variable) or a hop follows it (:://1/x) */
-/* A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME ITS POINT LEADS (the Java fURI.Helper.validateHost): a brace in a host
-   is the whole host, a branch of names whose members are hosts in turn after the point each leads with, or a point
-   leading a name ({2}east). A point after a host is the uri's own and closes it, so //ginger{2}/data is no uri, and a
-   brace of names glued to a name (//peer{a,b}, //ginger{a}) names no host. A later hop's host is held to the same
-   rule. A host that holds a template is the template's */
-function hostRule(host, path) {
-    hostName(host);
-    for (let at = 1, end = path == null ? 0 : hopsEnd(path); at < end; at += 2) {
-        const hop = path[at + 1];
-        hostName(hop.slice(0, hostEnd(hop)));
-    }
-}
-
-function hostName(host) {
-    if (host == null || (!host.includes('{') && !host.includes('}')) || host.includes('${')) return;
-    const open = host.indexOf('{');
-    const close = closingBrace(host, open);
-    if (open === 0 && close === host.length - 1) {
-        for (const member of splitBranchElements(host.slice(1, close)))
-            hostName(member.slice(leadingCoefficient(member) + 1));
-        return;
-    }
-    if (open === 0 && close !== -1 && COEFFICIENT_BODY_RE.test(host.slice(1, close))) {
-        const name = host.slice(close + 1);
-        if (!name.includes('{') && !name.includes('}')) return;
-    }
-    throw new Error(host + ' names no host: a brace in a host is the whole host ({a,b}) or a point before its name '
-        + '({2}east), and a point after it closes the uri (//ginger{2})');
-}
-
 /* the brace that closes the one opening at open, or -1 when none opens there or none closes it */
 function closingBrace(text, open) {
     for (let i = Math.max(0, open), depth = 0; open >= 0 && i < text.length; i++) {
@@ -626,35 +780,10 @@ function hostEnd(hop) {
     return hop.length;
 }
 
-function machineRule(machine, scheme, host, path) {
-    if (machine == null || machine.length === 0) return [];
-    const anchor = machine[0];
-    if (anchor !== '' && anchor !== '~')
-        throw new Error('a machine part hangs from the root (::) or from here (~::), not from ' + anchor);
-    if ((host != null && (anchor !== '' || host === '')) || (scheme != null && host == null))
-        throw new Error((host == null ? 'a scheme with no authority' : host === '' ? 'an empty authority' : 'a host')
-            + ' takes no machine part ' + machineText(machine));
-    for (let i = 1; i < machine.length; i++) {
-        const label = machine[i];
-        if (label === '' ? (i === 1 || i < machine.length - 1)
-            : (label.includes('/') || label.includes(':')
-                || (label.includes('{') && (label[0] !== '{' || label[label.length - 1] !== '}'))))
-            throw new Error("'" + label + "' is no machine label: a label is a name, or a sum of names in braces");
-    }
-    const relative = path != null && path.length !== 0 && path[0] !== '';
-    if (relative && machine.length > 1 && machine[machine.length - 1] !== '' && machine[machine.length - 1] !== '..')
-        throw new Error('the part ' + machineText(machine) + ' keeps no variable: a variable hangs from a machine ('
-            + machineText(machine) + '::)');
-    const hop = host == null && path != null && path.length > 1 && path[0] === '' && path[1] === '';
-    if (machine.length === 1 && anchor === '' && !relative && !hop && (host != null || (path != null && path.length !== 0)))
-        return [];
-    return [...machine];
-}
-
 /* a uri's data is made absolute where a location leads it: an authority with no machine part, or a machine
    part that holds no variable (::a::b:: extended by x is ::a::b::/x) */
 function located(uri) {
-    return uri._machine.length === 0 ? uri._host != null : !uri.isRelative();
+    return !uri.hasMachine() ? uri._host != null : !uri.isRelative();
 }
 
 /* a machine part on the right joins a location's below its closing, as the normal form appends it: ::a::b:: and
@@ -670,7 +799,7 @@ function joinMachine(left, right) {
    root (ruling 18: ::.. is {-1}::), and any other uri stands at none (the Java AbstractfURI.pastRoot) */
 function pastRoot(uri) {
     const span = uri.s();
-    return span.min != null && span.min === span.max && span.min < 0 ? -span.min : 0;
+    return span.min() != null && span.min() === span.max() && span.min() < 0 ? -span.min() : 0;
 }
 
 /* a machine part that steps up is a walk from the machine the left stands at (the Java AbstractfURI.walk): the right's
@@ -696,26 +825,6 @@ function walkMachine(left, past, right) {
     const machine = [anchor, ...labels];
     if (closed && labels.length && labels[labels.length - 1] !== '..') machine.push('');
     return {machine, past};
-}
-
-/* where a route's hops end, the index of the first segment past them (the Java fURI.Helper.hopsEnd). A hop is an
-   empty segment and then the authority it switches to, a host and at most a numeric port, with its machine part
-   (1::b::, [::1]:8555::b::); a hop's variable waits for §8 (1:::c is no hop). The hops lead the path and end where
-   its data begins: //0//1::b::/x is ['', '', '1::b::', 'x'], its hops ending at 3 */
-function hopsEnd(path) {
-    if (path.length === 0 || path[0] !== '') return 0;
-    let at = 1;
-    for (; at + 1 < path.length && path[at] === ''; at += 2) {
-        const next = path[at + 1];
-        const bracket = next.startsWith('[') ? Math.max(0, next.indexOf(']')) : 0;
-        const machine = next.indexOf('::', bracket);
-        const authority = machine === -1 ? next : next.slice(0, machine);
-        const colon = next.startsWith('[') ? authority.indexOf(':', bracket) : authority.lastIndexOf(':');
-        if (authority === '' || authority === '.'
-            || (colon !== -1 && !/^[0-9]+$/.test(authority.slice(colon + 1)))
-            || (machine !== -1 && next.slice(machine).replaceAll('::', '').includes(':'))) break;
-    }
-    return at;
 }
 
 /* a location's point after its closing, ::a::{2}: one whole number in braces, as a range reads as a branch of labels */
@@ -850,7 +959,7 @@ function crossroads(text) {
         const machine = machines[h];
         if (machine != null && !(hosts[h] != null && machine.length === 1 && machine[0] === ''
             && !(relative && data !== '' && h === hosts.length - 1)))
-            normal += machineText(machine);
+            normal += Helper.machineText(machine);
     }
     if (data !== '') {
         if (relative && hosts.length > 2)
@@ -915,12 +1024,12 @@ function distributed(prefix, location, pathStart, suffix) {
         /* like terms add their points (the Java Helper.sum keys a term by the uri without its point) */
         const sum = [];
         for (const term of terms) {
-            const like = sum.find((entry) => entry.uri.equals(term.p(cInt.ONE_)));
+            const like = sum.find((entry) => entry.uri.equals(term.p(cInt.ONE())));
             if (like) like.point = like.point.plus(term.p());
-            else sum.push({uri: term.p(cInt.ONE_), point: term.p()});
+            else sum.push({uri: term.p(cInt.ONE()), point: term.p()});
         }
         const live = sum.filter((entry) => !entry.point.isZero());
-        if (live.length === 0) return sum[0].uri.p(cInt.ZERO_);
+        if (live.length === 0) return sum[0].uri.p(cInt.ZERO());
         if (live.length === 1) return live[0].uri.p(live[0].point);
         throw new Error(prefix + location + suffix + ' distributes into a sum of uris, which only the Java port builds');
     }
@@ -947,24 +1056,24 @@ function parseQuery(query) {
  * ------------------------------------------------------------------------- */
 class fURI {
     constructor(span, scheme, host, port, machine, path, point, poly, query, templates) {
-        this._span = span == null ? cInt.ONE_ : span;   // the span {b}… (type slots)
+        this._span = span == null ? cInt.ONE() : span;   // the span {s}path: how many in a row
         this._scheme = scheme;                          // string | null
         /* an empty host is kept under a scheme: it is the empty authority of file:///a/b/c, which prints its // and
            names no machine. With no scheme it has no spelling (///a reads as a path), so it is no host */
         this._host = host === '' && scheme == null ? null : host;   // string | null
         this._port = this._host == null || port == null ? -1 : port; // int, -1 = absent
         this._path = path == null ? [] : path;          // string[] — the data
-        hostRule(this._host, this._path);
-        this._machine = machineRule(machine, scheme, host, this._path);   // string[] — the machine part, [] for none
-        this._point = point == null ? cInt.ONE_ : point; // the point …{d}
+        Helper.validateHost(this._host, this._path);
+        this._machine = Helper.machine(machine, scheme, host, this._path);   // string[] — the machine part, [] for none
+        this._point = point == null ? cInt.ONE() : point; // the point path{p}: how many at each
         this._poly = poly == null ? [] : poly;          // string[] (the [bracket])
         this._query = canonicalQ(query);                // Map (canonical order)
         this._templates = templates == null ? null : templates; // [{component, expr}]
     }
 
-    /* ---- the builder factory: f().scheme(HTTP).host(host).port(port) ---- */
-    static of(b, scheme, host, port, machine, path, d, poly, query, templates) {
-        return new fURI(b, scheme, host, port, machine, path, d, poly, query, templates);
+    /* ---- the builder factory, in the Java fURI.of's order: f().scheme(HTTP).host(host).port(port) ---- */
+    static of(span, scheme, host, port, machine, path, point, poly, query, templates) {
+        return new fURI(span, scheme, host, port, machine, path, point, poly, query, templates);
     }
 
     static empty() {
@@ -992,15 +1101,23 @@ class fURI {
     }
 
     /* the machine part: the anchor ('' the host's root, '~' here), then its labels, a closing :: an empty
-       last label (::a::b:: is ['', 'a', 'b', '']); [] when the uri names no machine */
-    machine(labels) {
-        if (arguments.length === 0) return this._machine;
-        return _of(this._span, this._scheme, this._host, this._port, labels, this._path, this._point, this._poly, this._query, this._templates);
+       last label (::a::b:: is ['', 'a', 'b', '']); [] when the uri names no machine. Set as a list or as the labels
+       themselves, as Java's machine(List) and machine(String...) set it */
+    machine(...labels) {
+        if (labels.length === 0) return this._machine;
+        const machine = labels.length === 1 && Array.isArray(labels[0]) ? labels[0] : labels;
+        if (arraysEqual(this._machine, machine)) return this;
+        return _of(this._span, this._scheme, this._host, this._port, machine, this._path, this._point, this._poly, this._query, this._templates);
+    }
+
+    /* whether the uri names a machine: its machine part is not empty (:: alone is the root's) */
+    hasMachine() {
+        return this._machine.length !== 0;
     }
 
     path(arg) {
         if (arguments.length === 0) return this._path;
-        if (typeof arg === 'string') return this.path(arg.split('/'));
+        if (typeof arg === 'string') return this.path(Helper.split(arg));
         let p = arg;
         if (located(this) && p.length && p[0] !== '' && !p[0].startsWith('/'))
             p = ['', ...p];
@@ -1017,7 +1134,7 @@ class fURI {
 
     s(span) {
         if (arguments.length === 0) return this._span;
-        if (this._span.equals(span == null ? cInt.ONE_ : span)) return this;
+        if (this._span.equals(span == null ? cInt.ONE() : span)) return this;
         return _of(span, this._scheme, this._host, this._port, this._machine, this._path, this._point, this._poly, this._query, this._templates);
     }
 
@@ -1027,15 +1144,30 @@ class fURI {
         return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, point, this._poly, this._query, this._templates);
     }
 
+    /* the COUNT: the coefficients written in place, the span and the point, multiplied and summed over the branches
+       ({2}int{3} counts 6). Given a count, this uri counting it (the Java AbstractfURI.c): a coefficient floats, so it
+       is written into the point, over the span and the branch points when they divide it ({2}int{3} at 8 is
+       {2}int{4}), else alone ({2}int{3} at 7 is int{7}); a branched uri whose points do not divide it keeps them. A
+       range never divides one nonzero count, and a range divides a range only in order */
     c(coefficient) {
         if (arguments.length === 0) {
-            // the COUNT: product of in-place coefficients, summed over branches
             if (this.hasBranches())
-                return this.branches().map((t) => t.s().mult(t.p())).reduce((a, b) => a.plus(b), cInt.ZERO_);
+                return this.branches().map((t) => t.s().mult(t.p())).reduce((a, b) => a.plus(b), cInt.ZERO());
             return this._span.isOne() ? this._point : this._span.mult(this._point);
         }
         if (this._span.isOne() && !this.hasBranches()) return this.p(coefficient);
-        return this.p(coefficient);
+        const count = coefficient == null ? cInt.ONE() : coefficient;
+        if (this.c().equals(count)) return this;
+        const rest = this.p(cInt.ONE()).c();
+        const flip = rest.max() != null && rest.max() < 0;
+        const k = flip ? count.neg() : count;
+        const r = flip ? rest.neg() : rest;
+        const crosses = k.min() != null && k.max() != null && r.min() != null && r.max() != null && k.min() >= 0
+            && r.min() > 0 && Math.trunc(k.min() / r.min()) > Math.trunc(k.max() / r.max());
+        if (!rest.isZeroable() && !crosses && (rest.isExact() || count.isRange() || count.isZero())
+            && rest.mult(count.div(rest)).equals(count))
+            return this.p(count.div(rest));
+        return this.hasBranches() ? this.p(count) : this.s(cInt.ONE()).p(count);
     }
 
     qMap() {
@@ -1067,6 +1199,10 @@ class fURI {
         return this._port !== -1;
     }
 
+    portOrDefault(defaultPort) {
+        return this.hasPort() ? this._port : defaultPort;
+    }
+
     hasAuthority() {
         return this._host != null && this._port !== -1;
     }
@@ -1075,10 +1211,11 @@ class fURI {
         return this._poly.length !== 0;
     }
 
+    /* whether the query holds a key (a string or a uri), or any key at all */
     hasQ(key) {
         if (arguments.length === 0)
             return this._query.size !== 0;
-        return this._query.has(typeof key === 'object' ? key.toString() : key);
+        return this._query.has(String(key));
     }
 
     hasTemplates() {
@@ -1086,7 +1223,7 @@ class fURI {
     }
 
     isEmpty() {
-        return !this.hasScheme() && !this.hasHost() && !this.hasPort() && this._machine.length === 0 &&
+        return !this.hasScheme() && !this.hasHost() && !this.hasPort() && !this.hasMachine() &&
             this._path.length === 0 && !this.hasQ();
     }
 
@@ -1123,16 +1260,38 @@ class fURI {
     }
 
     isLoopbackHost() {
-        return LOOPBACK_HOSTS.has(this._host);
+        return Helper.isLoopbackHost(this._host);
     }
 
     name() {
         return this._path.length === 0 ? '' : this._path[this._path.length - 1];
     }
 
-    authority() {
-        if (this.hasHost()) return this.hasPort() ? this._host + ':' + this._port : this._host;
-        return null;
+    /* the authority this uri reaches, host:port (the host alone when no port is stated), null when it names no host.
+       Given a text, this uri at that authority, an IP literal's colons its own ([::1]:8555); null drops the authority
+       (where the Java fURI.authority(String) dereferences a null when there is none to drop, this is the uri itself) */
+    authority(text) {
+        if (arguments.length === 0) {
+            if (this.hasHost()) return this.hasPort() ? this._host + ':' + this._port : this._host;
+            return null;
+        }
+        if (text == null)
+            return this._host == null ? this
+                : _of(this._span, this._scheme, null, -1, this._machine, this._path, this._point, this._poly, this._query, this._templates);
+        const colon = text.indexOf(':', text.startsWith('[') ? Math.max(0, text.indexOf(']')) : 0);
+        if (colon === -1) return this.host(text);
+        const port = Number(text.slice(colon + 1));
+        if (!Number.isInteger(port)) throw new Error('no port in the authority ' + text);
+        return this.host(text.slice(0, colon)).port(port);
+    }
+
+    /* THE LOCATION, the uri's data aside: its scheme, its authority and its machine part (the Java fURI.location()).
+       Given another uri, this uri's data at that one's location, null dropping it (location(fURI)) */
+    location(location) {
+        if (arguments.length === 0) return f().scheme(this._scheme).authority(this.authority()).machine(this._machine);
+        return this.scheme(location == null ? null : location.scheme())
+            .authority(location == null ? null : location.authority())
+            .machine(location == null ? [] : location.machine());
     }
 
     segments(index, defaultSegment) {
@@ -1179,15 +1338,21 @@ class fURI {
         return null;
     }
 
-    q(keyOrQuery, value) {
+    /* THE QUERY, as the Java fURI's q() overloads read and write it: q(key) is a key's value (null when absent), q(key,
+       value) this uri with the key set (a null value is the bare key), and q(map) this uri with that query. A key may be
+       a string or a uri */
+    q(key, value) {
         if (arguments.length >= 2) {
-            const newQ = canonicalQ(this._query);
-            newQ.set(typeof keyOrQuery === 'object' ? keyOrQuery.toString() : keyOrQuery, value == null ? '' : String(value));
-            return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, this._point, this._poly, newQ, this._templates);
+            const query = canonicalQ(this._query);
+            query.set(String(key), value == null ? '' : String(value));
+            return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, this._point, this._poly, query, this._templates);
         }
-        const newQ = canonicalQ(keyOrQuery);
-        if (mapsEqual(this._query, newQ)) return this;
-        return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, this._point, this._poly, newQ, this._templates);
+        if (isQueryMap(key)) {
+            const query = canonicalQ(key);
+            if (mapsEqual(this._query, query)) return this;
+            return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, this._point, this._poly, query, this._templates);
+        }
+        return key == null || !this._query.has(String(key)) ? null : this._query.get(String(key));
     }
 
     qString() {
@@ -1200,24 +1365,31 @@ class fURI {
         return sb;
     }
 
+    /* a key's value read as a type: a uri (fURI), a number or a boolean, else the string it is; null when absent */
     qValue(key, type) {
         if (!this.hasQ(key)) return null;
-        const v = this._query.get(key);
-        if (type === 'furi') return f(v);
-        if (type === 'number' || type === Number) return Number(v);
-        if (type === 'boolean' || type === Boolean) return v === 'true';
-        return v; // string (default)
+        const v = this._query.get(String(key));
+        if (type === fURI || type === 'furi') return f(v);
+        if (type === Number || type === 'number') return Number(v);
+        if (type === Boolean || type === 'boolean') return v === 'true';
+        return v;
     }
 
+    /* this uri with more query: a map's entries, or one key, bare when it has no value (the Java addQ overloads) */
     addQ(key, value) {
-        return this.q(key, value);
+        if (!isQueryMap(key)) return this.q(key, value);
+        const entries = key instanceof Map ? [...key] : Object.entries(key);
+        if (entries.length === 0) return this;
+        const query = canonicalQ(this._query);
+        for (const [k, v] of entries) query.set(k, v);
+        return this.q(query);
     }
 
     removeQ(key) {
-        if (this._query.size === 0 || !this._query.has(key)) return this;
-        const m = canonicalQ(this._query);
-        m.delete(key);
-        return this.q(m);
+        if (!this.hasQ(key)) return this;
+        const query = canonicalQ(this._query);
+        query.delete(String(key));
+        return this.q(query);
     }
 
     copyQ(other) {
@@ -1265,40 +1437,18 @@ class fURI {
         return this.hasQ('rng');
     }
 
-    args() {
-        return fURI.argsList(this.q('args'));
+    /* THE ARGUMENT TYPES an instruction signature declares, as the Java args() overloads read and set them: args() reads
+       them in order (none when the key is absent or bare), args(list) or args(type, …) sets them, and an empty list
+       removes the key, so a uri that declares no arguments writes no ?args. hasArgs() tells a bare key from none */
+    args(...types) {
+        if (types.length === 0) return Helper.args(this.q('args'));
+        const list = types.length === 1 && (types[0] == null || Array.isArray(types[0])) ? (types[0] || []) : types;
+        if (list.length === 0) return this.hasQ('args') ? this.removeQ('args') : this;
+        return this.q('args', Helper.argsString(list));
     }
 
     hasArgs() {
         return this.hasQ('args');
-    }
-
-    argsList(list) {
-        if (list == null || list.length === 0)
-            return this.hasQ('args') ? this.removeQ('args') : this;
-        const m = canonicalQ(this._query);
-        m.set('args', '[' + list.map((x) => x.toString()).join(',') + ']');
-        return this.q(m);
-    }
-
-    static argsList(value) {
-        if (value == null) return [];
-        let body = value.trim();
-        if (body.startsWith('[') && body.endsWith(']')) body = body.slice(1, -1);
-        if (body.trim() === '') return [];
-        const out = [];
-        let depth = 0, start = 0;
-        for (let i = 0; i < body.length; i++) {
-            const ch = body[i];
-            if (ch === '{') depth++;
-            else if (ch === '}') depth = Math.max(0, depth - 1);
-            else if (ch === ',' && depth === 0) {
-                out.push(f(body.slice(start, i).trim()));
-                start = i + 1;
-            }
-        }
-        out.push(f(body.slice(start).trim()));
-        return out;
     }
 
     constant() {
@@ -1311,19 +1461,19 @@ class fURI {
 
     /* ---- coefficient sugar ---- */
     any() {
-        return this.c(cInt.ANY_);
+        return this.c(cInt.ANY());
     }
 
     zero() {
-        return this.c(cInt.ZERO_);
+        return this.c(cInt.ZERO());
     }
 
     one() {
-        return this.c(cInt.ONE_);
+        return this.c(cInt.ONE());
     }
 
     maybe() {
-        return this.c(cInt.MAYBE_);
+        return this.c(cInt.MAYBE());
     }
 
     maybeMaybe() {
@@ -1331,11 +1481,11 @@ class fURI {
     }
 
     some() {
-        return this.c(cInt.SOME_);
+        return this.c(cInt.SOME());
     }
 
     maybeSome() {
-        return this.c(cInt.MAYBESOME_);
+        return this.c(cInt.MAYBESOME());
     }
 
     isZero() {
@@ -1410,27 +1560,25 @@ class fURI {
         return this;
     }
 
+    /* this uri's data extended by a segment's text (a number by its digits, a uri by its path and query), as the Java
+       AbstractfURI.extend: the text is cut as Helper.split cuts a path, a trailing / keeps the branch marker, the root
+       alone extends to the segment's own root (/ by /c is /c), and a location's data is absolute */
     extend(segment) {
         if (segment == null) return this;
         if (typeof segment === 'number') return this.extend('' + segment);
-        if (segment instanceof fURI) return this.extend(segment.pathString()).addQ(Object.fromEntries(segment.qMap()));
+        if (segment instanceof fURI) return this.extend(segment.pathString()).addQ(segment.qMap());
         if (segment === '' && this._path.length && this._path[this._path.length - 1] === '') return this.asBranch();
         const newPath = [...this._path];
-        let prefix = segment.split('/');
+        const prefix = Helper.split(segment);
         if (newPath.length && newPath[newPath.length - 1] === '') newPath.pop();
-        if (newPath.length && prefix.length && prefix[0] === '') prefix = prefix.slice(1);
+        if (newPath.length && prefix.length && prefix[0] === '') prefix.shift();
+        const rooted = newPath.length === 0 && prefix.length !== 0 && prefix[0] === '';
         newPath.push(...prefix);
-        if (this._path.length === 1 && this._path[0] === '') newPath.unshift('');
+        if (segment.endsWith('/')) newPath.push('');
+        if (this._path.length === 1 && this._path[0] === '' && !rooted) newPath.unshift('');
         if (located(this) && newPath.length && newPath[0] !== '') newPath.unshift('');
-        let f;
-        if (segment.includes('?')) {
-            const qs = canonicalQ(this._query);
-            for (const [k, v] of _parse(segment).qMap()) qs.set(k, v);
-            f = _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, qs, this._templates);
-        } else {
-            f = _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, this._query, this._templates);
-        }
-        return f;
+        const query = segment.includes('?') ? new Map([...this._query, ...f(segment).qMap()]) : this._query;
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, query, this._templates);
     }
 
     extendBranch(...siblings) {
@@ -1438,16 +1586,13 @@ class fURI {
         return this.extend('{' + siblings.join(',') + '}');
     }
 
+    /* this uri's data led by a segment's text, cut as Helper.split cuts a path; an authority's data stays absolute */
     prepend(segment) {
         if (segment == null) return this;
         if (segment === '' && this._path.length && this._path[0] === '') return this;
-        const newPath = [];
-        const prefix = segment.split('/');
-        if ((segment.startsWith('/') && !this.pathString().startsWith('/')) || located(this))
-            newPath.push('');
-        newPath.push(...prefix);
-        const rest = this._path.length && this._path[0] === '' ? this._path.slice(1) : this._path;
-        newPath.push(...rest);
+        const newPath = (segment.startsWith('/') && !this.pathString().startsWith('/')) || located(this) ? [''] : [];
+        newPath.push(...Helper.split(segment));
+        newPath.push(...(this._path.length && this._path[0] === '' ? this._path.slice(1) : this._path));
         return _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, this._query, this._templates);
     }
 
@@ -1480,7 +1625,7 @@ class fURI {
         if (typeof arg === 'string') {
             if (this.hasPrefix(arg))
                 return _of(this._span, this._scheme, this._host, this._port, this._machine,
-                    this._path.slice(0, this._path.length - arg.split('/').length),
+                    this._path.slice(0, this._path.length - Helper.split(arg).length),
                     this._point, this._poly, this._query, this._templates);
             return this;
         }
@@ -1509,12 +1654,12 @@ class fURI {
     }
 
     pretract(arg) {
+        if (arg == null) return this;
         if (typeof arg === 'string') {
-            if (arg == null) return this;
             if (arg === '' && this._path.length && this._path[0] === '')
                 return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path.slice(1),
                     this._point, this._poly, this._query, this._templates);
-            if (this.hasPrefix(arg)) return this.pretract(arg.split('/').length);
+            if (this.hasPrefix(arg)) return this.pretract(Helper.split(arg).length);
             return this;
         }
         const steps = arg;
@@ -1580,10 +1725,18 @@ class fURI {
         return _of(this._span, o.scheme(), o.host(), o.port(), this._machine, this._path, this._point, this._poly, this._query, this._templates);
     }
 
+    /* the address as the owner of its authority writes it, the scheme and the authority stripped (the Java
+       fURI.localize): a route localizes to its rest, the route past its first hop with the first machine part kept
+       (//0//1/data/g is //1/data/g), and a prefix path to the address it writes (//host//fs:README.txt is fs:README.txt) */
     localize() {
         if (this._scheme == null && this._host == null) return this;
-        if (this._path.length > 2 && this._path[0] === '' && this._path[1] === '')
-            return _of(this._span, null, null, -1, this._machine, this._path.slice(2), this._point, this._poly, this._query, this._templates);
+        if (Helper.hopsEnd(this._path) > 1)
+            return f(Helper.machineText(this._machine) + this._path.join('/')).p(this._point).q(this._query);
+        if (this._path.length > 2 && this._path[0] === '' && this._path[1] === '') {
+            const written = f(this._path.slice(2).join('/'));
+            return _of(this._span, written.scheme(), written.host(), written.port(), written.machine(), written.path(),
+                this._point, this._poly, this._query, this._templates);
+        }
         return _of(this._span, null, null, -1, this._machine, this._path, this._point, this._poly, this._query, this._templates);
     }
 
@@ -1640,7 +1793,7 @@ class fURI {
     branches() {
         if (!this.hasBranches()) return [this];
         const out = [];
-        for (const {str, point} of _expand(this.pathString())) {
+        for (const {str, point} of expand(this.pathString())) {
             const el = _parse(str);
             out.push(_of(
                 el.s().isOne() ? this._span : el.s(),
@@ -1761,7 +1914,7 @@ class fURI {
            (as /a/+ matches /a/), and # every one after it. unlocated data is the root's (ruling 9), so it meets a
            pattern that hangs from the root as the root does (/x under ::#/x) */
         const rhsMachine = rhs.machine();
-        const machine = this._machine.length === 0 && rhsMachine.length !== 0 && rhsMachine[0] === '' ? [''] : this._machine;
+        const machine = !this.hasMachine() && rhs.hasMachine() && rhsMachine[0] === '' ? [''] : this._machine;
         const rest = rhsMachine.indexOf('#');
         if (rest === -1 ? machine.length !== rhsMachine.length : machine.length < rest) return false;
         for (let i = 0; i < (rest === -1 ? rhsMachine.length : rest); i++)
@@ -1806,11 +1959,11 @@ class fURI {
            ::b:::c is ::b:::c, where extended under the location its variable would be rooted) */
         if (this.isEmpty() && this._span.isOne()) return other.p(this._point.mult(other.p()));
         const hop = (other.host() != null && other.host() !== '')
-            || (other.machine().length !== 0 && hopsEnd(other.path()) > 1);
+            || (other.hasMachine() && Helper.hopsEnd(other.path()) > 1);
         if (hop)
             throw new Error('a hop on the right switches machines, a product only the Java port carries: '
                 + this + ' times ' + other);
-        if (other.machine().length !== 0 && this.hasBranches()
+        if (other.hasMachine() && this.hasBranches()
             && this.branches().some((term) => term.path().length !== 0 && term.path()[0] === ''))
             throw new Error('a sum of rooted terms times a machine part is multiplied term by term, a product only the'
                 + ' Java port carries: ' + this + ' times ' + other);
@@ -1820,7 +1973,7 @@ class fURI {
         const last = this._path.length === 0 ? '' : this._path[this._path.length - 1];
         if (this.hasBranches() && other.path().length !== 0 && last !== ''
             && this.branches().some((term) => term.path().length === 0
-                ? other.isRelative() || this._host != null || this._machine.length !== 0
+                ? other.isRelative() || this._host != null || this.hasMachine()
                 : term.path()[term.path().length - 1] === ''))
             throw new Error('a sum holding the unit is multiplied term by term, a product only the Java port carries: '
                 + this + ' times ' + other);
@@ -1838,8 +1991,8 @@ class fURI {
         const newPath = [...this._path];
         let machine = this._machine;
         let span = this._span;
-        if (other.machine().length !== 0) {
-            const end = hopsEnd(newPath);
+        if (other.hasMachine()) {
+            const end = Helper.hopsEnd(newPath);
             const walks = pastRoot(other) > 0 || other.machine().includes('..');
             if (end > 1) {
                 const stop = _parse('//' + newPath[end - 1]);
@@ -1881,7 +2034,7 @@ class fURI {
             this._point.neg(), this._poly, this._query, this._templates);
     }
 
-    _template(component) {
+    _getTemplate(component) {
         if (!this._templates) return undefined;
         const t = this._templates.find((t) => t.component === component);
         return t ? '${' + t.expr + '}' : undefined;
@@ -1891,16 +2044,16 @@ class fURI {
         const sb = [];
         if (!this._span.isOne()) sb.push('{' + this._span.toString() + '}');
         if (this.hasTemplates()) {
-            const sch = this._template('SCHEME') ?? this._scheme;
+            const sch = this._getTemplate('SCHEME') ?? this._scheme;
             if (sch != null) sb.push(sch + ':');
-            const h = this._template('HOST') ?? this._host;
+            const h = this._getTemplate('HOST') ?? this._host;
             if (h != null) sb.push('//' + h);
-            const p = this._template('PORT') ?? (this._port === -1 ? null : '' + this._port);
+            const p = this._getTemplate('PORT') ?? (this._port === -1 ? null : '' + this._port);
             if (p != null) sb.push(':' + p);
-            sb.push(machineText(this._machine) + (this._machine.length !== 0 && this.isRelative() ? ':' : ''));
+            sb.push(Helper.machineText(this._machine) + (this.hasMachine() && this.isRelative() ? ':' : ''));
             if (this._path.length === 1 && this._path[0] === '') sb.push('/');
             else sb.push(this._path.join('/'));
-            const q = this._template('QUERY') ?? (this.qString() === '' ? null : this.qString());
+            const q = this._getTemplate('QUERY') ?? (this.qString() === '' ? null : this.qString());
             if (q != null) sb.push('?' + q);
         } else {
             if (this._scheme != null) sb.push(this._scheme + ':');
@@ -1908,7 +2061,7 @@ class fURI {
                 sb.push('//' + this._host);
                 if (this._port !== -1) sb.push(':' + this._port);
             }
-            sb.push(machineText(this._machine) + (this._machine.length !== 0 && this.isRelative() ? ':' : ''));
+            sb.push(Helper.machineText(this._machine) + (this.hasMachine() && this.isRelative() ? ':' : ''));
             if (this._path.length === 1 && this._path[0] === '') sb.push('/');
             else sb.push(this._path.join('/'));
             if (this._poly.length) sb.push('[' + this._poly.join(',') + ']');
@@ -1918,10 +2071,13 @@ class fURI {
         return sb.join('');
     }
 
+    /* equality of the folded spellings (the Java AbstractfURI.equals, a sum's normal form aside), where every zero is the
+       one zero: a zero point equals any other, whatever it is a point of */
     equals(other) {
         if (!(other instanceof fURI)) return false;
         if (this === other) return true;
         const a = this.folded(), b = other.folded();
+        if (a._point.isZero()) return b._point.isZero();
         return a._scheme === b._scheme &&
             a._host === b._host &&
             a._port === b._port &&
@@ -1936,20 +2092,17 @@ class fURI {
 
     hashCode() {
         const a = this.folded();
+        /* every zero is the one zero, so every zero hashes alike */
+        if (a._point.isZero()) return 1;
         let h = 1;
         h = 31 * h + (a._scheme == null ? 0 : hashString(a._scheme));
         h = 31 * h + hashArray(a._path);
-        if (a._machine.length) h = 31 * h + hashArray(a._machine);
+        if (a.hasMachine()) h = 31 * h + hashArray(a._machine);
         h = 31 * h + a._point.hashCode();
         h = 31 * h + a._span.hashCode();
         h = 31 * h + (a._templates == null ? 0 : hashArray(a._templates.map((t) => t.component + '\u0000' + t.expr)));
         if (h === 0) h = -1;
         return h | 0;
-    }
-
-    /* the same address, documented: append the ?docq qproc */
-    doc() {
-        return this.q('docq', '');
     }
 }
 
@@ -1960,8 +2113,8 @@ const _templatesEqual = (a, b) =>
  * Construction funnel + parser + factory
  * ------------------------------------------------------------------------- */
 
-function _of(b, scheme, host, port, machine, path, d, poly, query, templates) {
-    return new fURI(b, scheme, host, port, machine, path, d, poly, query, templates);
+function _of(span, scheme, host, port, machine, path, point, poly, query, templates) {
+    return new fURI(span, scheme, host, port, machine, path, point, poly, query, templates);
 }
 
 /* whether the text opens with a host branch some member of which is a route (//{earth//moon,mars}/radius), which the
@@ -1983,7 +2136,7 @@ function _parse(raw) {
     if (s.startsWith('<') && s.endsWith('>')) s = s.slice(1, -1);
     if (s === '') return fURI.EMPTY;
     if (s === '{0}') return fURI.NOOBJ;
-    if (s === '/') return _of(null, null, null, -1, [], ['', ''], cInt.ONE_, [], new Map(), null);
+    if (s === '/') return _of(null, null, null, -1, [], ['', ''], cInt.ONE(), [], new Map(), null);
     if (hostBranchOfRoutes(s))
         throw new Error(s + ' is a host branch of routes, a sum of uris, which only the Java port builds');
 
@@ -2013,7 +2166,7 @@ function _parse(raw) {
     q = canonicalQ(q);
 
     // 3. leading span {b} before a `/` or a lone atom (type slots)
-    let span = cInt.ONE_;
+    let span = cInt.ONE();
     let spanText = '';
     const spanMatch = /^\{([^{}]+)\}(?=\/|~?::|[^/{}?&[\]:]+($|[\{[?]))/.exec(head);
     if (spanMatch && COEFFICIENT_BODY_RE.test(spanMatch[1])) {
@@ -2082,7 +2235,7 @@ function _parse(raw) {
             pathStr = pathStr.slice(0, brace[0]);
         }
     }
-    let d = cInt.ONE_;
+    let d = cInt.ONE();
     if (coeffText && coeffText.startsWith('{') && coeffText.endsWith('}'))
         d = cInt.of(coeffText.slice(1, -1));
 
@@ -2141,10 +2294,11 @@ function f(arg) {
 }
 
 /* the empty uri is one shared value */
-fURI.EMPTY = new fURI(cInt.ONE_, null, null, -1, [], [], cInt.ONE_, [], new Map(), null);
-fURI.NOOBJ = new fURI(null, null, null, -1, [], ['noobj'], cInt.ZERO_, [], new Map(), null);
+fURI.EMPTY = new fURI(cInt.ONE(), null, null, -1, [], [], cInt.ONE(), [], new Map(), null);
+fURI.NOOBJ = new fURI(null, null, null, -1, [], ['noobj'], cInt.ZERO(), [], new Map(), null);
 fURI.ALL = f('#');
 fURI.WILD_ONE = f('+');
+fURI.Helper = Helper;
 
-export {fURI, cInt, f, topLevelQuestion};
+export {fURI, cInt, f, topLevelQuestion, COEFFICIENT_BODY_RE};
 export default fURI;
