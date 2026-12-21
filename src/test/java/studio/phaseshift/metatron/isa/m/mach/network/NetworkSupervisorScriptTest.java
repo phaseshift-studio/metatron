@@ -160,6 +160,10 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
                 () -> Network.Helper.online(this.peer(args[0]))));
         all.put("AWAIT_OFFLINE", args -> this.await(args[0] + " offline", AWAIT_LINK_MS,
                 () -> this.peer(args[0]).isRec() && !Network.Helper.online(this.peer(args[0]))));
+        all.put("AWAIT_RETRYING", args -> this.await("retrying " + args[0], AWAIT_LINK_MS,
+                () -> Machine.read(f("~::net/supervisor/retrying").extend(f(args[0]).pathEncoding())).isRec()));
+        all.put("AWAIT_RETRY_CLEARED", args -> this.await("cleared retry for " + args[0], AWAIT_LINK_MS,
+                () -> Machine.read(f("~::net/supervisor/retrying").extend(f(args[0]).pathEncoding())).isNoObj()));
         all.put("HANG_UP", args -> CommonUtil.close(this.client(args[0])));
         all.put("HOLD", args -> {
             this.held.put(args[1], this.client(args[0]));
@@ -254,8 +258,10 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[AWAIT_OFFLINE {{a}}]                         [-- the far side went away: the link is down --]",
             "[PROBE_PEERS]",
             "*/m/networkProbe/peers % 1                    [-- a failure, not a hang-up: the peer stays listed --]",
+            "[AWAIT_RETRYING {{a}}/mtron]",
             "[WS_SERVER_START a]",
             "[AWAIT_ONLINE {{a}}]                          [-- the supervisor redialed it, in place --]",
+            "[AWAIT_RETRY_CLEARED {{a}}/mtron]",
             "[PROBE_PEERS]",
             "*/m/networkProbe/peers % 1                    [-- the same one peer, never a second --]",
             "*<{{a}}/t/peer/x> % 42                        [-- and the wire answers again --]"
@@ -302,7 +308,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
         final NetworkSupervisor supervisor = network.read(f(SUPERVISOR)).as();
         final VirtualThread thread = Machine.read(f("~/sys/thread/supervisor_thread")).as();
         final fURI status = f("~::net/supervisor/status");
-        final fURI check = f("~::net/supervisor/last_check");
+        final fURI check = f("~::net/supervisor/last/check");
         try {
             this.await("first supervisor check", 5_000L, () -> MATH_DATETIME_TID.equals(Machine.read(check).tid()));
             thread.pause();
@@ -331,11 +337,24 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             assertEquals(false, link.inheritedDeadline.get(), "background redials outlive the request that indexed the peer");
             CommonUtil.sleepThread(2 * NetworkSupervisor.TICK_MS);
             assertEquals(1, link.attempts.get(), "ticks do not duplicate an outstanding attempt");
+            final fURI row = f("~::net/supervisor/retrying").extend(host.pathEncoding());
+            assertEquals(f(DIALING), Machine.read(row.extend(STATUS)).uriValue());
+            assertEquals(0L, Machine.read(row.extend(FAILURES)).intValue());
+            assertEquals(noobj(), Machine.read(row.extend(NEXT_RETRY)));
             link.answer.countDown();
+            this.await("a failed attempt waiting for its next redial", 5_000L, () ->
+                    MATH_DATETIME_TID.equals(Machine.read(row.extend(NEXT_RETRY)).tid()));
+            assertEquals(f(WAITING), Machine.read(row.extend(STATUS)).uriValue());
             this.await("the failed link to exhaust its retries", 25_000L,
                     () -> this.network().peer(host.pathEncoding()).isNoObj());
             assertEquals(5, link.attempts.get(), "the default retry limit");
-            assertEquals(host, Machine.read(f("~::net/supervisor/last_failure")).uriValue());
+            assertEquals(host, Machine.read(f("~::net/supervisor/last/failure/peer")).uriValue());
+            assertEquals(MATH_DATETIME_TID, Machine.read(f("~::net/supervisor/last/failure/time")).tid());
+            this.await("the supervisor to publish the drop", 5_000L, () ->
+                    !Machine.read(f("~::net/supervisor/last/drop/peer")).isNoObj() && Machine.read(row).isNoObj());
+            assertEquals(host, Machine.read(f("~::net/supervisor/last/drop/peer")).uriValue());
+            assertEquals(MATH_DATETIME_TID, Machine.read(f("~::net/supervisor/last/drop/time")).tid());
+            assertEquals(5L, Machine.read(f("~::net/supervisor/last/drop/failures")).intValue());
         } finally {
             link.answer.countDown();
             this.network().drop(host);

@@ -639,8 +639,12 @@ The network supervises each peer whose client holds a live connection (a link: `
 
 Set the limit with `network_supervisor::[retry=>3]`. Each machine defaults to five attempts per peer. Zero drops a down peer on the next check. An explicit limit updates the running supervisor. Read the current limit at `~::net/supervisor/retry`.
 
-Read `~::net/supervisor/status` for the thread state (`run`, `pause`, or `stop`), `last_check` for the time its latest
-check began, and `last_failure` for the endpoint of its most recent failed redial. Each observation appears after its first event.
+Read `~::net/supervisor/status` for the thread state (`run`, `pause`, or `stop`).
+Under `last`, `check` is the datetime when the latest check began. `failure` records the peer URI and time of the most recent
+failed redial. `drop` records the peer URI, time, and number of failed attempts when the supervisor gives up. Each appears
+after its first event. Under `retrying`, the same path key as in `~::net/peer` names the active retry. Its row gives the
+completed `failures`, the `status` (`waiting` or `dialing`), and `next_retry` when another attempt is scheduled.
+Recovery and removal clear the row.
 
 A dial made before the far side is up is an offline peer. Deleting the address that holds a client is the hang-up:
 

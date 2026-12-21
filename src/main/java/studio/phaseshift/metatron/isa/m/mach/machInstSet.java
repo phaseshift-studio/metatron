@@ -1563,12 +1563,17 @@ public class machInstSet extends AbstractInstSet {
                                                 .isaPredicate(
                                                         rec(uri(STATUS), union_(uri(RUN), uri(PAUSE), uri(STOP)).tryToInst(),
                                                                 uri(RETRY), NAT_TYPE,
-                                                                uri(LAST_CHECK).maybe(), DATETIME_TYPE,
-                                                                uri(LAST_FAILURE).maybe(), URI_TYPE),
+                                                                uri(LAST), rec(
+                                                                        uri(CHECK).maybe().asUri(), DATETIME_TYPE,
+                                                                        uri(FAILURE).maybe(), rec(uri(PEER), URI_TYPE, uri(TIME), DATETIME_TYPE),
+                                                                        uri(DROP).maybe(), rec(uri(PEER), URI_TYPE, uri(TIME), DATETIME_TYPE, uri(FAILURES), NAT_TYPE)),
+                                                                uri(RETRYING).maybe(), rec(URI_TYPE, rec(
+                                                                        uri(STATUS), union_(uri(WAITING), uri(DIALING)).tryToInst(),
+                                                                        uri(FAILURES), NAT_TYPE, uri(NEXT_RETRY).maybe(), DATETIME_TYPE))),
                                                         Map.of(uri(STATUS), "the supervisor thread's state: run, pause, or stop",
                                                                 uri(RETRY), "maximum consecutive failed redials per peer (default 5, zero drops a down peer immediately)",
-                                                                uri(LAST_CHECK), "when the supervisor last checked its peers",
-                                                                uri(LAST_FAILURE), "the dialed endpoint of the most recent failed redial"))
+                                                                uri(LAST), "check: time the latest check began; failure: peer and time of the last failed redial; drop: peer, time and failed attempts at retry exhaustion",
+                                                                uri(RETRYING), "active redials by peer key: failures completed, status waiting or dialing, and next_retry when another attempt is scheduled"))
                                                 // construction is connection, destruction is disconnect:
                                                 // minting starts the
                                                 // supervisor (and files it in ~::net/supervisor); writing noobj

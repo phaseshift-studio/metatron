@@ -29,12 +29,16 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.nowDatetime;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.buildDatetimeUri;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_MILLIS_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 
 import java.io.Closeable;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -142,6 +146,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
     private static Map<Obj, Obj> supervisorMap(final Obj retry) {
         final Map<Obj, Obj> jvm = new ConcurrentHashMap<>();
         jvm.put(uri(STATUS), uri(STOP));
+        jvm.put(uri(LAST), rec());
         jvm.put(uri(RETRY), retry.orElse(jnt(DEFAULT_RETRY)));
         return jvm;
     }
@@ -282,6 +287,8 @@ public final class NetworkSupervisor extends MRec implements Closeable {
             return;
         this.closed = true;
         this.thread.stop();
+        this.retries.clear();
+        this.publishRetries();
     }
 
     @Override
@@ -294,7 +301,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
 
     private void tick() {
         Machine.current(this.machine);
-        this.jvm().put(uri(LAST_CHECK), nowDatetime());
+        this.recordLast(CHECK, nowDatetime());
         final Network network = Machine.current().network();
         final Set<Network.Link> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         for (final Rel member : network.peers().elements().toList()) {
@@ -319,13 +326,14 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         // a member that left the map takes its schedule with it
         synchronized (this.retries) {
             this.retries.keySet().retainAll(seen);
+            this.publishRetries();
         }
     }
 
     private void redial(final Network network, final Obj service, final Obj endpoint, final Network.Link link) {
         final Retry retry = this.retries.computeIfAbsent(link, l -> {
             LOG.info("peer %s is offline: redialing", service);
-            return new Retry();
+            return new Retry(service);
         });
         if (retry.inFlight.get()) return;
         if (retry.failures >= this.atDirect(uri(RETRY)).intValue()) {
@@ -337,6 +345,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         // a metatron thread, listed under /sys/thread/executor while the attempt waits on the far side. Making one
         // writes it at its vid, here on the supervisor's thread: an attempt that cannot be made is a failed one, and its
         // claim is given back, else every tick after it finds the attempt in flight and the link is never redialed
+        this.publishRetries();
         final Machine owner = this.machine;
         try {
             docWrap(VirtualThread.virtual(instLambda(_ -> {
@@ -353,6 +362,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
                     this.failed(retry, endpoint);
                 } finally {
                     retry.release();
+                    this.publishRetries();
                 }
                 return noobj();
             })), "metatron-peer-redial-" + System.identityHashCode(link)).applyAsync();
@@ -360,20 +370,22 @@ public final class NetworkSupervisor extends MRec implements Closeable {
             LOG.debug("unable to schedule the redial of %s: %s", service, e.getMessage());
             this.failed(retry, endpoint);
             retry.release();
+            this.publishRetries();
         }
     }
 
     private void failed(final Retry retry, final Obj endpoint) {
-        this.jvm().put(uri(LAST_FAILURE), endpoint);
+        this.recordLast(FAILURE, rec(uri(PEER), endpoint, uri(TIME), nowDatetime()));
         retry.failed();
     }
 
     private void expire(final Network network, final fURI key, final Network.Link link, final long failures) {
+        final fURI endpoint;
         synchronized (network) {
             final Obj peer = network.peer(key);
             if (this.closed || !peer.isRec() || link != peer.asRec().atDirect(uri(CLIENT)) || link.connected())
                 return;
-            final fURI endpoint = peer.asRec().at(uri(HOST)).uriValue();
+            endpoint = peer.asRec().at(uri(HOST)).uriValue();
             final boolean last = network.peers().values().noneMatch(other ->
                     other.asRec().atDirect(uri(CLIENT)) != link
                             && endpoint.origin().equals(Network.Helper.originOf(other)));
@@ -386,7 +398,34 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         CommonUtil.close(link);
         retract(network, link);
         this.retries.remove(link);
+        this.recordLast(DROP, rec(uri(PEER), uri(endpoint), uri(TIME), nowDatetime(), uri(FAILURES), jnt(failures)));
         LOG.info("peer %s removed after %s failed redials", key, failures);
+    }
+
+    private void recordLast(final String event, final Obj value) {
+        this.jvm().compute(uri(LAST), (key, last) -> last.asRec().at(uri(event), value));
+    }
+
+    /** Publish one complete table, with the same flat path keys as the peer map. */
+    private void publishRetries() {
+        synchronized (this.retries) {
+            if (this.retries.isEmpty()) {
+                super.jvm().remove(uri(RETRYING));
+                return;
+            }
+            final Map<Obj, Obj> rows = new LinkedHashMap<>();
+            final long limit = this.atDirect(uri(RETRY)).intValue();
+            for (final Retry retry : this.retries.values()) {
+                final boolean dialing = retry.inFlight.get();
+                final Map<Obj, Obj> row = new LinkedHashMap<>();
+                row.put(uri(STATUS), uri(dialing ? DIALING : WAITING));
+                row.put(uri(FAILURES), jnt(retry.failures));
+                if (!dialing && retry.failures < limit)
+                    row.put(uri(NEXT_RETRY), buildDatetimeUri(Instant.ofEpochMilli(retry.dueAt).atZone(ZoneOffset.UTC)));
+                rows.put(retry.key, rec(row));
+            }
+            super.jvm().put(uri(RETRYING), rec(rows));
+        }
     }
 
     /**
@@ -395,10 +434,15 @@ public final class NetworkSupervisor extends MRec implements Closeable {
      */
     private static final class Retry {
 
+        private final Obj key;
         private final AtomicBoolean inFlight = new AtomicBoolean(false);
         private volatile long dueAt = System.currentTimeMillis();
         private volatile long failures;
         private volatile long delayMs = BACKOFF_MIN_MS;
+
+        Retry(final Obj key) {
+            this.key = key;
+        }
 
         boolean due() {
             return System.currentTimeMillis() >= this.dueAt;
