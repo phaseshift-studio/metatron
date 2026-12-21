@@ -387,6 +387,8 @@ test('furi — the authority and the location, as the Java fURI.authority and fU
     assert.equal(f('ws:').authority('[::1]:8555').toString(), 'ws://[::1]:8555', 'an IP literal keeps its colons');
     assert.equal(f('ws://h:8555/x').authority(null).toString(), 'ws:/x', 'null drops the authority');
     assert.equal(f('/x').authority(null).toString(), '/x', 'and with none to drop, the uri is itself');
+    assert.equal(f('file:///a').authority(null).toString(), 'file:///a', 'an empty authority names none to drop');
+    assert.equal(f('ws://localhost:1223/x').authority('1').toString(), 'ws://1/x', 'an authority written without a port has none');
     assert.throws(() => f('/x').authority('h:port'), /no port in the authority h:port/);
     /* the location is the scheme, the authority and the machine part, the data aside */
     for (const [uri, location] of [['ws://h:8555/mtron?x=1', 'ws://h:8555'], ['//0::a::/x', '//0::a::'],

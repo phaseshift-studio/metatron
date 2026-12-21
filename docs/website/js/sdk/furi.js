@@ -1268,18 +1268,19 @@ class fURI {
     }
 
     /* the authority this uri reaches, host:port (the host alone when no port is stated), null when it names no host.
-       Given a text, this uri at that authority, an IP literal's colons its own ([::1]:8555); null drops the authority
-       (where the Java fURI.authority(String) dereferences a null when there is none to drop, this is the uri itself) */
+       Given a text, this uri at that authority, an IP literal's colons its own ([::1]:8555), as the Java
+       fURI.authority(String): null drops the authority, a uri with none being itself, and an authority is its host and
+       its port, so one written without a port has none (//1 written over ws://localhost:1223 is //1) */
     authority(text) {
         if (arguments.length === 0) {
             if (this.hasHost()) return this.hasPort() ? this._host + ':' + this._port : this._host;
             return null;
         }
         if (text == null)
-            return this._host == null ? this
+            return this.authority() == null ? this
                 : _of(this._span, this._scheme, null, -1, this._machine, this._path, this._point, this._poly, this._query, this._templates);
         const colon = text.indexOf(':', text.startsWith('[') ? Math.max(0, text.indexOf(']')) : 0);
-        if (colon === -1) return this.host(text);
+        if (colon === -1) return this.host(text).port(-1);
         const port = Number(text.slice(colon + 1));
         if (!Number.isInteger(port)) throw new Error('no port in the authority ' + text);
         return this.host(text.slice(0, colon)).port(port);
