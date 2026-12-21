@@ -88,10 +88,13 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             }
             checkCodeParseApply(LOG, "{32,35}.harvest(root_port=>65535)", "<ERROR>");
             final var roster = Network.Helper.listed(frame.network());
-            // The first child's boot claims the next port after preflight. The batch must reap both attempts.
+            // Both boots claim the next port after preflight. Either child can lose that race.
             final String claimNext = "ws_server::[origin=><ws://0.0.0.0:" + (root + 1) + ">,route=>[/hold=>mtron_ws]];";
             final var failedFork = Machine.evaluate("{32,35}.harvest(root_port=>" + root + ",boot=>\"" + claimNext + "\")");
-            assertTrue(failedFork.isFail() && failedFork.toString().contains("node ws://localhost:" + (root + 1) + " "), failedFork::toString);
+            assertTrue(failedFork.isFail(), failedFork::toString);
+            final String failure = failedFork.toString();
+            assertTrue(failure.contains("node ws://localhost:" + root + " ") || failure.contains("node ws://localhost:" + (root + 1) + " "),
+                    failedFork::toString);
             assertFalse(RemotePeerNode.alive(f("ws://localhost:" + root)));
             assertFalse(RemotePeerNode.alive(f("ws://localhost:" + (root + 1))));
             assertEquals(roster, Network.Helper.listed(frame.network()));

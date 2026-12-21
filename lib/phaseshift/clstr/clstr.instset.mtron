@@ -15,7 +15,11 @@
     [== Each integer names a local JVM and selects its port (1111 + the integer). Collect the connected listeners by prefix. ==]
     clstr:inst/harvest?rec<=int{*}(#{?}::T){
       -<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().
-        /m/mach/inst/spawn?rec<=rec(-<[boot=>*args>>0,reuse=>true]).side(split().rng().-<[host=>_].as(ws_client::T))
+        /m/mach/inst/spawn?rec<=rec(-<[boot=>*args>>0,reuse=>true]).split().
+        -<[prefix=>dom(),listener=>rng().-<[host=>_].as(ws_client::T).barrier()>>host].
+        (member=>rec::T){
+          *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
+        }.sum?rec<=rec{*}()
     },
     [== Sort the distinct names; the position in that list is the offset from root_port. Spawn checks the whole plan first. ==]
     clstr:inst/harvest?rec<=int{*}(root_port=>?int::T.else(1111),boot=>?#::T.else('')){

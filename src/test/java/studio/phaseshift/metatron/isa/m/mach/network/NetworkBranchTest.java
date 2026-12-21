@@ -89,6 +89,7 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             final String names = "{//" + index + ",//" + (index + 1) + "}";
             checkCodeParseApply(LOG, first + ".harvest().dom()", names);
             checkCodeParseApply(LOG, first + ".harvest().dom()", names);
+            checkCodeParseApply(LOG, "1.cut(//" + index + ",plus(1))", "2");
             final var roster = Network.Helper.listed(child.network());
             final var prefixes = child.network().prefixes();
             // A failed new fork in a mixed batch must leave the reused peer and its original bindings intact.
