@@ -383,7 +383,7 @@ or a store that keeps a copy, profiles nothing and logs a warning. Each machine 
 `move(<//{local,0,1}>)..*::proc/analyzer/profile.*_.>>analysis` reads each one's analysis where it is kept, before the
 profile is turned off. Collated, the peers' analyses are written at the home analyzer's `peer`, each under the name the
 home machine gives that peer:
-`/data/results/run_1/peer -> *::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum()`, and
+`*::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum?rec<=rec{*}().to(/data/results/run_1/peer)`, and
 `*/data/results/run_1/format` prints one table: a row a probe, a column for the home machine
 (`//local`), one for each peer and one for the total. A `profile()`'s analyzer is held by the first computer its timed runs mint, at
 `*~::proc/comp/<n>/analyzer/analysis`, written as a component's analyzer is

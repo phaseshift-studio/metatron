@@ -463,7 +463,7 @@ runs from then on, and the analyses are collated at home under the names home gi
 <//{local,1,2,3,4}::proc/analyzer/profile> -> /data/results/run_1
 [-- run the workload --]
 <//{local,1,2,3,4}::proc/analyzer/profile> -> noobj
-/data/results/run_1/peer -> *::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum()
+*::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum?rec<=rec{*}().to(/data/results/run_1/peer)
 */data/results/run_1/format
 ```
 
