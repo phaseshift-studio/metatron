@@ -18,6 +18,34 @@
 
 package studio.phaseshift.metatron.isa.m.web.type;
 
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.ai.llm.type.mSkill;
+import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
+import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
+import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
+import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -41,34 +69,6 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_T
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_HANDLER_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.*;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.ai.llm.type.mSkill;
-import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
-import studio.phaseshift.metatron.isa.m.mach.type.Computer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Memory;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
-import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
-import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
-import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
-import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.util.MTronException;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -135,7 +135,7 @@ public final class mcpMetatronBuilder {
      * How long console_submit waits for a job's answer before it hands back the job's machine instead, in millis
      * (Marko, 2026-12-02: most jobs answer within it, and an answer saves the agent a status round trip).
      */
-    private static final long SUBMIT_WAIT = 3000L;
+    private static final long SUBMIT_WAIT = 5000L;
 
     /**
      * The VM's executor — the console named by an explicit {@code console} arg, read at its vid, else the live
@@ -519,7 +519,7 @@ public final class mcpMetatronBuilder {
                     uri(mTool.toolName(toolTid("console_submit"))),
                     docWrap(
                             instC(
-                                    toolTid("console_submit").dom(ALL.maybe()).rng(ALL.maybeSome()),
+                                    toolTid("console_submit").dom(ALL.maybe()).rng(ALL.maybeSome()).addQ(BLOCK),
                                     rec(
                                             uri(CODE),
                                             STR_TYPE,
@@ -591,7 +591,7 @@ public final class mcpMetatronBuilder {
                                     "the console to share (default the live console)",
                                     uri(MIME_ARG).maybe(),
                                     "result mime type (default application/x-mtron-ui)"),
-                            "run a job on the shared console: its answer when it finishes within 3 s, else its machine handle"),
+                            "run a job on the shared console: its answer when it finishes within 5 s, else its machine handle"),
                     MUTABLE);
 
             // console_job_status — a job's state while it runs; once it halted, its answer, as console_submit gives
