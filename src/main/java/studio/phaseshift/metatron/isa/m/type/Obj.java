@@ -1565,7 +1565,8 @@ public interface Obj
                                                            // the anchor is the address read, ~ resolved: an anchor never carries a relative ~
                                                            final fURI address =
                                                                    Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
-                                                           return Space.Helper.anchor(Machine.read(address).autoResolve(lhs), address);
+                                                           // the anchor names the address, never its point, as @'s does
+                                                           return Space.Helper.anchor(Machine.read(address).autoResolve(lhs), address.p(cInt.ONE()));
                                                        }).create(), InstBuilder.build().tid(AUTO_TO_INST_TID).dom(ALL.maybe(), "any obj")
                                                        .rng(ALL, "the uri (if possible) that refers to the obj arg")
                                                        .argLst(ALL_TYPE, "the obj to reference")

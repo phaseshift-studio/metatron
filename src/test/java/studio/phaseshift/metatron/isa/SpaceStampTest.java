@@ -39,6 +39,13 @@ import studio.phaseshift.metatron.isa.m.type.Fail;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
 /**
  * A STORED OBJ HAS NO VID (Marko, 2026-12-05): "vids are not store with an obj (nor internal to a poly's objs). The @
  * vid stamping is stripped (one write) and added (on read) at the Space.read/write boundary." So a write strips every
@@ -131,6 +138,61 @@ public class SpaceStampTest extends AbstractMetatronTest {
             delimiter = '%')
     void testAStoredObjHasNoVid(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * {@code ?update} applies the written code where the write lands (AbstractSpace#update): to the slot, read anchored
+     * as {@code @x} reads it, and the anchored answer writes itself back, so only a change of the slot's value is
+     * written.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "/stamp/ua -> 2; </stamp/ua?update> -> |plus(2); */stamp/ua                   % 4",
+                // the answer is the slot's, anchored there as @/stamp/ub.plus(2) answers
+                "/stamp/ub -> 2; </stamp/ub?update>.ref(|plus(2)).vid()                       % </stamp/ub>",
+                // _ is the slot's value, bound where the update lands
+                "/stamp/uc -> 2; </stamp/uc?update> -> |plus(_); */stamp/uc                   % 4",
+                "/stamp/ud -> 2; </stamp/ud?update> -> |plus(0); */stamp/ud                   % 2",
+                // count maps the slot to an int: it answers, and the slot is left as it was
+                "/stamp/ue -> {42,43,44}; </stamp/ue?update> -> |count()                      % 3",
+                "/stamp/uf -> {42,43,44}; </stamp/uf?update> -> |count(); */stamp/uf          % {42,43,44}",
+                // >>= runs at the slot as any instruction does
+                "/stamp/ug -> [a=>1,b=>2]; </stamp/ug?update> -> |update([a=>+2,b=>6]); */stamp/ug % [a=>3,b=>6]",
+                // an empty slot has nothing to update
+                "</stamp/uh?update> -> |plus(2); */stamp/uh                                   % noobj",
+            },
+            delimiter = '%')
+    void testAnUpdateAppliesWhereItLands(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A space applies its updates one at a time (AbstractSpace#update): threads that each add one to a single slot
+     * never read the same old value, so every addition lands.
+     */
+    @Test
+    void testConcurrentUpdatesOfOneSlotAllLand() throws Exception {
+        final int threads = 8;
+        final int rounds = 50;
+        final Machine machine = Machine.current();
+        ObjmtronSerializer.parse("/stamp/uz -> 0").apply();
+        final ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            final List<Future<?>> running = new ArrayList<>();
+            for (int t = 0; t < threads; t++)
+                running.add(pool.submit(() -> Machine.Helper.evalAt(machine, () -> {
+                    for (int r = 0; r < rounds; r++)
+                        ObjmtronSerializer.parse("</stamp/uz?update> -> |plus(1)").apply();
+                    return null;
+                })));
+            for (final Future<?> one : running)
+                one.get(120, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+            Machine.current(machine);
+        }
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/stamp/uz", String.valueOf(threads * rounds));
     }
 
     /**

@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Uri;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 import java.util.List;
@@ -44,6 +45,8 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
     protected fURI pattern;
     protected SJVM sjvm;
     protected GraphittyLogger LOG;
+    // held while an update reads, applies and writes back its slot ({@link #update})
+    private final Object updates = new Object();
 
     public AbstractSpace(final SJVM sjvm, final Map<Obj, Obj> config, final fURI tid, final fURI vid) {
         this(sjvm, config, tid, vid, true);
@@ -118,6 +121,7 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         final boolean replace = vid.hasQ(REPLACE);
         final fURI unplaced = vid.hasQ(HOP) ? vid.removeQ(HOP) : vid;
         final fURI address = replace ? unplaced.removeQ(REPLACE) : unplaced;
+        if (address.hasQ(UPDATE)) return this.update(address.removeQ(UPDATE), obj);
         // Root type enforcement: if this space declares a root type constraint and the write
         // targets a document root (1 or 2 non-branch path segments), reject non-conforming values.
         //   1-segment: e.g. mongo:ddd -> [...] (auto-generated document ID)
@@ -142,6 +146,21 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
             Space.Helper.resolveWrite(this.LOG, this, fURI.Helper.literalTagPath(address, false), Space.Helper.strip(obj), this.directWriter(), this.directReader(), replace);
             return obj;
         });
+    }
+
+    /**
+     * AN UPDATE IS APPLIED WHERE IT LANDS (Marko, 2026-12-21: "get whats at the uri, apply it to the obj, and put the
+     * result back at the uri"): {@code <x?update> -> |plus(2)} applies the written code to the slot, read anchored as
+     * {@code @x} reads it, and the anchored answer writes itself back as any anchored change does
+     * ({@link Obj.Helper#objCheckAndSave}: a vid and a changed jvm), so {@code plus(0)} writes nothing and
+     * {@code count()} leaves the slot as it was. A value is no code: it answers itself and writes nothing. The space
+     * applies its updates one at a time, so two updates of one slot never read the same old value.
+     */
+    private Obj update(final fURI address, final Obj obj) {
+        synchronized (this.updates) {
+            final Obj held = Space.Helper.anchor(this.read(address), address);
+            return obj.isCall() ? Machine.evaluate(held, MCode.code(obj.asCall())) : obj.apply(held);
+        }
     }
 
     /**
