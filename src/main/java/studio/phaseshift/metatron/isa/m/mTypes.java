@@ -333,7 +333,7 @@ public final class mTypes {
                 // acting through their add_monoid (plus adds two shifts, 0 is the shift that leaves a uri), a monoid
                 // action with no sum of scalars. Its one is of the carrier (Marko: a role holds a uri, or a function into
                 // one): the identity function, id(), which the identity shift acts as
-                uri(MONOID_ACTION_FORM), rec(mutableMap(
+                uri(MONOID_ACTION_FORM_A), rec(mutableMap(
                                                      uri(ACTION), auto_from_(ROT_INST_TID.dom(URI_TID).rng(URI_TID.maybe())
                                                                                      .args(INT_TID)).tryToInst(),
                                                      uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
