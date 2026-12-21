@@ -638,19 +638,30 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default fURI location() {
-        // ONE CONSTRUCTION, as origin() builds: an empty authority (file:///a) is a host of its own, which authority()
-        // reads as none
-        return fURI.of(null, this.scheme(), this.host(), this.port(), this.machine(), List.of(), null, null, Map.of(), null);
+        // A ROUTE IS LOCATED AT EVERY STOP (ruling 20; Marko, 2026-12-21): the location is the scheme, the authority, the
+        // machine part and a route's hops, which lead its path (Helper.hopsEnd), so //0//1/x is at //0//1, as
+        // <//0>.mult(<//1/x>) wrote it. ONE CONSTRUCTION, as origin() builds: an empty authority (file:///a) is a host of
+        // its own, which authority() reads as none
+        final int end = Helper.hopsEnd(this.path());
+        return fURI.of(null, this.scheme(), this.host(), this.port(), this.machine(),
+                       end < 2 ? List.of() : this.path().subList(0, end), null, null, Map.of(), null);
     }
 
     default fURI location(final fURI location) {
         // ONE CONSTRUCTION, as origin(fURI) builds: each setter checks the uri it builds (Helper.machine), so a scheme set
-        // over a machine part with no host yet, or a host set over a ~ machine, was refused part way
-        return null == location
-                ? fURI.of(this.s(), null, null, -1, List.of(), this.path(), this.p(), this.poly(), this.qMap(),
-                          this.templates())
-                : fURI.of(this.s(), location.scheme(), location.host(), location.port(), location.machine(), this.path(),
-                          this.p(), this.poly(), this.qMap(), this.templates());
+        // over a machine part with no host yet, or a host set over a ~ machine, was refused part way. The data is what
+        // follows a route's last hop, rooted, and it is written after the location's own hops
+        final List<String> path = this.path();
+        final int end = Helper.hopsEnd(path);
+        final List<String> past = path.subList(end, path.size());
+        final List<String> data = end < 2 ? path : past.isEmpty() ? List.of() :
+                Stream.concat(Stream.of(""), past.stream()).toList();
+        if (null == location)
+            return fURI.of(this.s(), null, null, -1, List.of(), data, this.p(), this.poly(), this.qMap(), this.templates());
+        final int stops = Helper.hopsEnd(location.path());
+        return fURI.of(this.s(), location.scheme(), location.host(), location.port(), location.machine(),
+                       stops < 2 ? data : Stream.concat(location.path().subList(0, stops).stream(), past.stream()).toList(),
+                       this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     boolean test(final fURI lhs);

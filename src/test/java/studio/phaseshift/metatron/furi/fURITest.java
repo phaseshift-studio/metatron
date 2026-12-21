@@ -687,6 +687,66 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A ROUTE IS LOCATED AT EVERY STOP (ruling 20; Marko, 2026-12-21: "recommended. today is bad."): a route's location
+     * is all its hops and its data is what follows the last one, so a route splits as {@link #testARouteSplitsAsItsProductJoins}
+     * writes it. Each row: the route % its location % its data. Java only until the JS port follows; then the rows join
+     * furi/location-and-data.csv.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//0//1/x                   % //0//1                   % /x",
+            "//0//1/x/y/z?k=v           % //0//1                   % /x/y/z?k=v",
+            "//0::a:://1::b::/x         % //0::a:://1::b::         % /x",
+            "ws://h:1//b:2/c            % ws://h:1//b:2            % /c",
+            "//0//1//2/x/               % //0//1//2                % /x/",
+            "//0//1                     % //0//1                   % ''",
+    })
+    public void testARouteIsLocatedAtEveryStop(final String route, final String location, final String data) {
+        final fURI written = f(route.trim());
+        assertEquals(location.trim(), written.location().toString());
+        assertEquals(f(location.trim()), written.location());
+        assertEquals(f(data.trim()), written.location(null));
+        assertEquals(written, written.location(null).location(written.location()));
+    }
+
+    /**
+     * A ROUTE SPLITS AS ITS PRODUCT JOINS (ruling 20: the product chains the locations and concatenates the data): the
+     * location of a product is the product of the locations, and its data the product of the data, so
+     * {@code //0/x/y * //1/z} is {@code //0//1/x/y/z}, at {@code //0//1} with the data {@code /x/y/z}. Each row: a uri %
+     * another.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//0                        % //1/x",
+            "//0/x/y                    % //1/z",
+            "//0::a::/x                 % //1::b::/y",
+            "//0//1/x                   % //2/y",
+    })
+    public void testARouteSplitsAsItsProductJoins(final String left, final String right) {
+        final fURI a = f(left.trim());
+        final fURI b = f(right.trim());
+        assertEquals(a.location().mult(b.location()), a.mult(b).location());
+        assertEquals(a.location(null).mult(b.location(null)), a.mult(b).location(null));
+    }
+
+    /**
+     * DATA IS WRITTEN AFTER A ROUTE'S STOPS ({@link fURI#location(fURI)}): data written at a route follows its last hop,
+     * and a route's data written at another location leaves its own hops behind. Each row: the uri % a location % the uri
+     * located there. Java only until the JS port follows; then the rows join furi/data-at-a-location.csv.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/x                         % //0//1                   % //0//1/x",
+            "//2/x?k=v                  % //0//1                   % //0//1/x?k=v",
+            "//0//1/x                   % //2                      % //2/x",
+            "//0//1/x                   % //2//3                   % //2//3/x",
+    })
+    public void testDataIsWrittenAfterARoutesStops(final String uri, final String location, final String located) {
+        assertEquals(f(located.trim()), f(uri.trim()).location(f(location.trim())));
+        assertEquals(located.trim(), f(uri.trim()).location(f(location.trim())).toString());
+    }
+
+    /**
      * AN AUTHORITY WRITTEN OVER ANOTHER REPLACES IT, its port included ({@link fURI#authority(String)}): one written
      * without a port has none, the scheme and the data stay, an IP literal keeps its colons, and none written over a uri
      * with no authority, an empty one among them, is that uri. Each row: the uri % the authority written % the uri it
