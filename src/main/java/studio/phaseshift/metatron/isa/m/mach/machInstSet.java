@@ -79,6 +79,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
@@ -2689,9 +2690,13 @@ public class machInstSet extends AbstractInstSet {
                                                         .tid(SPAWN_INST_TID)
                                                         .dom(REC_TID, "local prefix => explicitly ported spawn authority")
                                                         .rng(REC_TID, "the local prefixes and their new listener endpoints")
-                                                        .argLst(REC_TYPE, "local spawn options: optional boot data for each forked peer")
+                                                        .argLst(REC_TYPE, "local spawn options: boot data for each forked peer and reuse=>true to accept existing listeners")
                                                         .desc("Check all local ports, then start the peers in parallel on virtual threads. Publish the prefix bindings once every peer is ready. If startup fails, reap the children started by this request.")
-                                                        .body((lhs, inst) -> RemotePeerNode.spawnLocal(lhs.asRec(), inst.arg(0).asRec().atDirect(uri(BOOT))))
+                                                        .body((lhs, inst) -> {
+                                                            final Rec options = inst.arg(0).asRec();
+                                                            return RemotePeerNode.spawnLocal(lhs.asRec(), options.atDirect(uri(BOOT)),
+                                                                    options.atDirect(uri("reuse")).orElse(bool(false)).boolValue());
+                                                        })
                                                         .create(),
                                                 InstBuilder.build()
                                                         .tid(CLIQUE_INST_TID)

@@ -45,7 +45,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Function;
@@ -179,6 +178,10 @@ public final class RemotePeerNode implements PeerNode {
 
     /** Fork a plan of named local peers. An occupied port is a conflict, including between preflight and fork. */
     public static Rec spawnLocal(final Rec plan, final Obj boot) {
+        return spawnLocal(plan, boot, false);
+    }
+
+    public static Rec spawnLocal(final Rec plan, final Obj boot, final boolean reuse) {
         if (boot.isFail()) throw boot.asFail().asException();
         final Map<Obj, fURI> authorities = new LinkedHashMap<>();
         final Set<Integer> ports = new HashSet<>();
@@ -192,32 +195,37 @@ public final class RemotePeerNode implements PeerNode {
             authorities.put(entry.getKey(), resolve(authority));
         }
 
-        final Map<Obj, Future<fURI>> launches = new LinkedHashMap<>();
+        final Set<fURI> launches = new HashSet<>();
         final Map<Obj, Obj> endpoints = new LinkedHashMap<>();
         SPAWN_LOCK.writeLock().lock();
         try {
-            for (final fURI authority : authorities.values()) {
-                if (DECLARED.contains(authority.origin()) || FORKED.containsKey(authority.origin()))
-                    throw MTronException.of("spawn port %d is already declared", authority.port());
-                try (final ServerSocket socket = new ServerSocket(authority.port())) {
-                    // Probe the same wildcard bind that the child will request.
-                } catch (final IOException e) {
-                    throw MTronException.of(e, "spawn port %d is unavailable", authority.port());
+            if (!reuse) {
+                for (final fURI authority : authorities.values()) {
+                    if (DECLARED.contains(authority.origin()) || FORKED.containsKey(authority.origin()))
+                        throw MTronException.of("spawn port %d is already declared", authority.port());
+                    try (final ServerSocket socket = new ServerSocket(authority.port())) {
+                        // Probe the same wildcard bind that the child will request.
+                    } catch (final IOException e) {
+                        throw MTronException.of(e, "spawn port %d is unavailable", authority.port());
+                    }
                 }
             }
             final Machine owner = Machine.current();
             try (final var workers = Executors.newVirtualThreadPerTaskExecutor()) {
                 final var completions = new ExecutorCompletionService<fURI>(workers);
                 try {
-                    for (final var entry : authorities.entrySet()) {
-                        launches.put(entry.getKey(), completions.submit(() -> {
+                    for (final fURI authority : authorities.values()) {
+                        final fURI origin = authority.origin();
+                        if (reuse && (DECLARED.contains(origin) || FORKED.containsKey(origin))) continue;
+                        completions.submit(() -> {
                             Machine.current(owner);
-                            return spawn(entry.getValue(), boot.isNoObj() ? null : "-", boot, Rec.rec_noobj(), true);
-                        }));
+                            return spawn(authority, boot.isNoObj() ? null : "-", boot, Rec.rec_noobj(), !reuse);
+                        });
+                        launches.add(origin);
                     }
                     for (int i = 0; i < launches.size(); i++)
                         completions.take().get();
-                    launches.forEach((name, launch) -> endpoints.put(name, uri(launch.resultNow())));
+                    authorities.forEach((name, authority) -> endpoints.put(name, uri(address(authority))));
                 } catch (final InterruptedException | ExecutionException | RuntimeException e) {
                     workers.shutdownNow();
                     throw e;
@@ -240,7 +248,7 @@ public final class RemotePeerNode implements PeerNode {
             return rec(endpoints);
         } catch (final RuntimeException e) {
             // All submitted workers have ended before rollback, including siblings that finished after a failure.
-            launches.keySet().forEach(name -> cleanup(authorities.get(name).origin()));
+            launches.forEach(RemotePeerNode::cleanup);
             throw e;
         } finally {
             SPAWN_LOCK.writeLock().unlock();

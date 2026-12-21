@@ -30,8 +30,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -86,14 +84,13 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         try {
             this.script("[STATE] <0> -> |print('boot banner');");
             assertInstanceOf(Inst.class, Machine.read(f("0")), "the boot banner is bound at 0");
-            final String profile = Files.readString(Path.of("docs/skills/drstynx/assets/drstynx.boot.mtron"));
-            final int start = profile.indexOf("harvest?rec<=int");
-            final String terminator = "}@harvest;";
-            final int end = profile.indexOf(terminator, start) + terminator.length();
-            this.script("[STATE] " + profile.substring(start, end));
-            checkCodeParseApply(LOG, first + ".harvest().dom()", "{0,1}");
+            this.script("[STATE] fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
+            checkCodeParseApply(LOG, "import(<modules:clstr.instset.mtron>,clstr).count()", "1");
+            final String names = "{//" + index + ",//" + (index + 1) + "}";
+            checkCodeParseApply(LOG, first + ".harvest().dom()", names);
+            checkCodeParseApply(LOG, first + ".harvest().dom()", names);
             Machine.write(f("peer_program"), studio.phaseshift.metatron.isa.m.type.impl.MStr.str(boot));
-            checkCodeParseApply(LOG, booted + ".harvest(*peer_program).dom()", "{0,1}");
+            checkCodeParseApply(LOG, booted + ".harvest(*peer_program).dom()", "{//" + (index + 2) + ",//" + (index + 3) + "}");
             final fURI address = RemotePeerNode.address(f("ws://localhost:" + (portBase + 2)));
             try (final WebSocketRecClient client = new WebSocketRecClient(
                     new WebSocketRec(mutableMap(uri(HOST), uri(address)), WS_CLIENT_TID, null))) {

@@ -22,6 +22,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -56,8 +57,8 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 public class RemotePeerNodeTest extends AbstractMetatronTest {
 
     @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    public void testLocalSpawnBootsTogether(final boolean refuseFirst) throws Exception {
+    @CsvSource({"false,false", "true,false", "false,true"})
+    public void testLocalSpawnBootsTogether(final boolean refuseFirst, final boolean harvest) throws Exception {
         final fURI first = f("ws://localhost").port(generatePort()).extend("first");
         final fURI second = f("ws://localhost").port(generatePort()).extend("second");
         final CountDownLatch booting = new CountDownLatch(2);
@@ -87,7 +88,17 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
             final Machine frame = Machine.current().push(f("~::parallel_spawn::"));
             try {
                 final String boot = "http_client::[host=><http://#>]; *<http://127.0.0.1:" + gate.getAddress().getPort() + "/boot>";
-                final var result = Machine.evaluate("[//one=><" + first + ">,//two=><" + second + ">].spawn([boot=>'" + boot + "'])");
+                String firstName = "one";
+                String secondName = "two";
+                String call = "[//one=><" + first + ">,//two=><" + second + ">].spawn([boot=>'" + boot + "'])";
+                if (harvest) {
+                    Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
+                    checkCodeParseApply(LOG, "import(<modules:clstr.instset.mtron>,clstr).count()", "1");
+                    firstName = Integer.toString(first.port() - 1111);
+                    secondName = Integer.toString(second.port() - 1111);
+                    call = "{" + firstName + "," + secondName + "}.harvest('" + boot + "')";
+                }
+                final var result = Machine.evaluate(call);
                 assertEquals(0L, booting.getCount(), () -> "both children must reach the boot gate: " + result);
                 assertFalse(timedOut.get(), "neither boot can finish until both children have arrived");
                 if (refuseFirst) {
@@ -98,8 +109,8 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
                     assertTrue(Machine.read(f("~::net/prefix/two")).isNoObj());
                 } else {
                     assertTrue(result.isRec(), result::toString);
-                    assertEquals(RemotePeerNode.address(first), Machine.read(f("~::net/prefix/one")).uriValue());
-                    assertEquals(RemotePeerNode.address(second), Machine.read(f("~::net/prefix/two")).uriValue());
+                    assertEquals(RemotePeerNode.address(first), Machine.read(f("~::net/prefix/" + firstName)).uriValue());
+                    assertEquals(RemotePeerNode.address(second), Machine.read(f("~::net/prefix/" + secondName)).uriValue());
                 }
             } finally {
                 frame.pop();
