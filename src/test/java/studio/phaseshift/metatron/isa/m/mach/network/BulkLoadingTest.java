@@ -18,11 +18,13 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.parallel.Isolated;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import java.util.List;
@@ -31,6 +33,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 
 /**
  * Loads an edge list into a cluster of four harvested peers. Each pattern is one mtron script, written as a user writes
@@ -41,19 +44,25 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 @Isolated("Harvests four local peers on ports 1111 to 1114")
 public class BulkLoadingTest extends AbstractMetatronTest {
 
+    @BeforeAll
+    public static void importMath() {
+        // a server boots with /m/math; a script is read whole before it runs, so its second::120.0 names seconds
+        // only when /m/math was imported before the script, and otherwise is read as 120 ms
+        InstSet.importInstSet(MATH_ISA_TID);
+    }
+
     @Test
     @Timeout(value = 30, unit = TimeUnit.MINUTES)
     public void bulkLoad() {
         final String code = """
-                [== a server boots with fs:, the clstr module and /m/math, which a test VM lacks ==]
+                [== a server boots with fs: and the clstr module, which a test VM lacks ==]
                 fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;
                 import(<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
-                import(/m/math,math);
                 @::proc/tracer/timeout >>= [future=>second::120.0];
                 [== four local peers that boot the clstr module ==]
                 {0,1,2,3}.harvest(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>);
                 [== a peer boots as a test VM does: it names seconds once it imports /m/math, and waits as long as home ==]
-                move(<//{0,1,2,3}>)..import(/m/math,math);
+                move(<//{0,1,2,3}>).import(/m/math,math);
                 <//{0,1,2,3}::proc/tracer/timeout/future> -> second::120.0;
                 [== then a mesh: each peer names all four ==]
                 {0,1,2,3}.move(<//{0,1,2,3}>).harvest();
@@ -75,7 +84,8 @@ public class BulkLoadingTest extends AbstractMetatronTest {
                 */data/g/+.count().print(_)
                 """;
         final Obj stored = Machine.evaluate(code);
-        assertFalse(stored.isFail() || stored.isNoObj(), () -> "the script runs to its end: " + stored);
+        assertFalse(stored.isNoObj() || stored.stream().anyMatch(Obj::isFail),
+                    () -> "the script runs to its end: " + stored);
         // the collation holds a column a machine: home's, one for each peer it names, and the total
         final String header = Machine.read(f("/data/results/run_1/format")).strValue().lines()
                 .filter(line -> !line.isBlank()).findFirst().orElse("");
