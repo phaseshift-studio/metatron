@@ -359,6 +359,7 @@ public final class Tokens {
     public static final String FURI = "furi";
     public static final String OBJ = "obj";
     public static final String JDBC = "jdbc:";
+    public static final String RETRY = "retry";
     public static final String LAST_CHECK = "last_check";
     public static final String LAST_FAILURE = "last_failure";
     public static final String STATUS = "status";

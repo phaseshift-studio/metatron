@@ -153,7 +153,7 @@ tied with the best, where `instset()` answers every contract the dom admits.
 
 ## Peer supervision — the network's index kept true
 
-A failed link stays indexed while the supervisor redials it in place. Five consecutive failed redials withdraw the
+A failed link stays indexed while the supervisor redials it in place. Reaching the configured `retry` limit (five consecutive failed redials by default) withdraws the
 endpoint from the peer map, its local prefix bindings, and the shared roster. The owner's hang-up retracts it immediately.
 The close code cannot carry that distinction anyway: a metatron server shutting down closes its session cache before
 it stops, so its clients see `1000` whether it is restarting or gone.

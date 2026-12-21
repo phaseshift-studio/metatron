@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.network;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -43,6 +44,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.NETWORK_SUPERVISOR_TID;
 
@@ -57,7 +59,7 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.NETWORK_SUPERVIS
  *     <li><b>down</b> — a failure, whatever the far side did (restart, shutdown, crash, refusal). The member stays
  *     listed and is redialed IN PLACE on a capped exponential backoff: immediately, then {@link #BACKOFF_MIN_MS}
  *     doubling to {@link #BACKOFF_MAX_MS}, at most one attempt in flight, each attempt on its own virtual thread
- *     so one unreachable host cannot hold up the level's other links. After {@link #MAX_REDIAL_ATTEMPTS} failures the
+ *     so one unreachable host cannot hold up the level's other links. After the configured number of consecutive failures the
  *     supervisor closes the client and withdraws its endpoint.</li>
  * </ul>
  * A request does not wait for this schedule: a link that is down when a request needs it redials on demand (the
@@ -93,7 +95,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
      */
     public static final long BACKOFF_MAX_MS = 10_000L;
 
-    public static final int MAX_REDIAL_ATTEMPTS = 5;
+    private static final int DEFAULT_RETRY = 5;
 
     private static final GraphittyLogger LOG = Graphitty.log(NetworkSupervisor.class);
 
@@ -118,8 +120,8 @@ public final class NetworkSupervisor extends MRec implements Closeable {
     private final VirtualThread thread;
     private volatile boolean closed = false;
 
-    private NetworkSupervisor(final Network network) {
-        super(supervisorMap(), NETWORK_SUPERVISOR_TID, null);
+    private NetworkSupervisor(final Network network, final Obj retry) {
+        super(supervisorMap(retry), NETWORK_SUPERVISOR_TID, null);
         this.machine = network.machine();
         this.thread = VirtualThread.virtual(instLambda(_ -> {
             try {
@@ -137,9 +139,10 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         network.write(f(SUPERVISOR), this);
     }
 
-    private static Map<Obj, Obj> supervisorMap() {
+    private static Map<Obj, Obj> supervisorMap(final Obj retry) {
         final Map<Obj, Obj> jvm = new ConcurrentHashMap<>();
         jvm.put(uri(STATUS), uri(STOP));
+        jvm.put(uri(RETRY), retry.orElse(jnt(DEFAULT_RETRY)));
         return jvm;
     }
 
@@ -175,8 +178,20 @@ public final class NetworkSupervisor extends MRec implements Closeable {
      * Supervise this level — idempotent, so every index of a link may ask.
      */
     public static void watch(final Network network) {
-        SUPERVISORS.compute(network, (level, current) ->
-                null == current || !current.supervising() ? new NetworkSupervisor(level) : current);
+        watch(network, noobj());
+    }
+
+    /** An explicit retry limit updates this level. Indexing another link keeps the current limit. */
+    public static NetworkSupervisor watch(final Network network, final Obj retry) {
+        if (!retry.isNoObj() && (!retry.isInt() || retry.intValue() < 0))
+            throw MTronException.of("network supervisor retry must be a nonnegative integer: %s", retry);
+        return SUPERVISORS.compute(network, (level, current) -> {
+            if (null == current || !current.supervising())
+                return new NetworkSupervisor(level, retry);
+            if (!retry.isNoObj())
+                current.jvm().put(uri(RETRY), retry);
+            return current;
+        });
     }
 
     /**
@@ -312,8 +327,9 @@ public final class NetworkSupervisor extends MRec implements Closeable {
             LOG.info("peer %s is offline: redialing", service);
             return new Retry();
         });
-        if (retry.failures >= MAX_REDIAL_ATTEMPTS) {
-            this.expire(network, service.uriValue(), link);
+        if (retry.inFlight.get()) return;
+        if (retry.failures >= this.atDirect(uri(RETRY)).intValue()) {
+            this.expire(network, service.uriValue(), link, retry.failures);
             return;
         }
         if (!retry.due() || !retry.claim())
@@ -352,7 +368,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         retry.failed();
     }
 
-    private void expire(final Network network, final fURI key, final Network.Link link) {
+    private void expire(final Network network, final fURI key, final Network.Link link, final long failures) {
         synchronized (network) {
             final Obj peer = network.peer(key);
             if (this.closed || !peer.isRec() || link != peer.asRec().atDirect(uri(CLIENT)) || link.connected())
@@ -370,7 +386,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         CommonUtil.close(link);
         retract(network, link);
         this.retries.remove(link);
-        LOG.info("peer %s removed after %s failed redials", key, MAX_REDIAL_ATTEMPTS);
+        LOG.info("peer %s removed after %s failed redials", key, failures);
     }
 
     /**
@@ -381,7 +397,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
 
         private final AtomicBoolean inFlight = new AtomicBoolean(false);
         private volatile long dueAt = System.currentTimeMillis();
-        private volatile int failures;
+        private volatile long failures;
         private volatile long delayMs = BACKOFF_MIN_MS;
 
         boolean due() {

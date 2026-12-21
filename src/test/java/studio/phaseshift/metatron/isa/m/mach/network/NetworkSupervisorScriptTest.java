@@ -21,6 +21,8 @@ package studio.phaseshift.metatron.isa.m.mach.network;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.StatefulCSVSource;
@@ -332,11 +334,32 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             link.answer.countDown();
             this.await("the failed link to exhaust its retries", 25_000L,
                     () -> this.network().peer(host.pathEncoding()).isNoObj());
-            assertEquals(NetworkSupervisor.MAX_REDIAL_ATTEMPTS, link.attempts.get());
+            assertEquals(5, link.attempts.get(), "the default retry limit");
             assertEquals(host, Machine.read(f("~::net/supervisor/last_failure")).uriValue());
         } finally {
             link.answer.countDown();
             this.network().drop(host);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 2})
+    public void testConfiguredRetryLimit(final int limit) throws Exception {
+        final Network network = this.network();
+        final fURI host = f("loop://configured");
+        final DownLink link = new DownLink(host);
+        link.answer.countDown();
+        try {
+            NetworkSupervisor.watch(network);
+            Machine.evaluate("network_supervisor::[retry=>" + limit + "]");
+            network.index(link);
+            assertEquals((long) limit, Machine.read(f("~::net/supervisor/retry")).intValue());
+            this.await("peer removal at its configured retry limit", 10_000L,
+                    () -> network.peer(host.pathEncoding()).isNoObj());
+            assertEquals(limit, link.attempts.get());
+        } finally {
+            network.drop(host);
+            NetworkSupervisor.release(network);
         }
     }
 
@@ -570,7 +593,13 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[NETWORK_CLEAR]",
+            "[STATE] network_supervisor::[retry=>3]",
             "[STATE] network_supervisor::[=>]",
+            "*<~::net/supervisor/retry> % 3",
+            "network_supervisor::[retry=>-1] % <ERROR>",
+            "network_supervisor::[retry=>'five'] % <ERROR>",
+            "*<~::net/supervisor/retry> % 3",
+            "[STATE] network_supervisor::[retry=>5]",
             "*<~::net/supervisor/status> % <run>   [-- construction filed it, supervising --]"
     })
     public void testAConstructionFilesTheSupervisor() {

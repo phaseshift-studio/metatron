@@ -1556,15 +1556,17 @@ public class machInstSet extends AbstractInstSet {
                                                 .tid(REC_TID)
                                                 .vid(NETWORK_SUPERVISOR_TID, """
                                                         the per-level reconciler that keeps a network's index true: it supervises the
-                                                        machine's dialed peers (drops an unreachable endpoint after five failed redials, drops a hung-up one,
+                                                        machine's dialed peers (drops an unreachable endpoint at its configured retry limit, drops a hung-up one,
                                                         reports a recovered one online). One per level, minted on the first link it indexes
                                                         and closed with the level — construction is connection, destruction is disconnect.
                                                         """)
                                                 .isaPredicate(
                                                         rec(uri(STATUS), union_(uri(RUN), uri(PAUSE), uri(STOP)).tryToInst(),
+                                                                uri(RETRY), NAT_TYPE,
                                                                 uri(LAST_CHECK).maybe(), DATETIME_TYPE,
                                                                 uri(LAST_FAILURE).maybe(), URI_TYPE),
                                                         Map.of(uri(STATUS), "the supervisor thread's state: run, pause, or stop",
+                                                                uri(RETRY), "maximum consecutive failed redials per peer (default 5, zero drops a down peer immediately)",
                                                                 uri(LAST_CHECK), "when the supervisor last checked its peers",
                                                                 uri(LAST_FAILURE), "the dialed endpoint of the most recent failed redial"))
                                                 // construction is connection, destruction is disconnect:
@@ -1572,11 +1574,8 @@ public class machInstSet extends AbstractInstSet {
                                                 // supervisor (and files it in ~::net/supervisor); writing noobj
                                                 // there
                                                 // closes it.
-                                                .constructor(arg -> {
-                                                    final Network network = Machine.current().network();
-                                                    NetworkSupervisor.watch(network);
-                                                    return network.read(f(SUPERVISOR));
-                                                })
+                                                .constructor(arg -> NetworkSupervisor.watch(
+                                                        Machine.current().network(), arg.asRec().at(uri(RETRY))))
                                                 .example("network_supervisor::[=>] [-- start supervising the current machine's network --]")
                                                 .create(),
                                         MACH_DISCOVERY_TYPE = TypeBuilder.build()
