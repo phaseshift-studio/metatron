@@ -57,7 +57,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 public class RemotePeerNodeTest extends AbstractMetatronTest {
 
     @ParameterizedTest
-    @CsvSource({"false,false", "true,false", "false,true"})
+    @CsvSource(delimiter = '%', value = {"false % false", "true % false", "false % true"})
     public void testLocalSpawnBootsTogether(final boolean refuseFirst, final boolean harvest) throws Exception {
         final fURI first = f("ws://localhost").port(generatePort()).extend("first");
         final fURI second = f("ws://localhost").port(generatePort()).extend("second");

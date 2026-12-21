@@ -89,6 +89,14 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             final String names = "{//" + index + ",//" + (index + 1) + "}";
             checkCodeParseApply(LOG, first + ".harvest().dom()", names);
             checkCodeParseApply(LOG, first + ".harvest().dom()", names);
+            final var roster = Network.Helper.listed(child.network());
+            final var prefixes = child.network().prefixes();
+            // A failed new fork in a mixed batch must leave the reused peer and its original bindings intact.
+            checkCodeParseApply(LOG, "{" + index + "," + (index + 2) + "}.harvest('[== | [jvm=>[options=>\"-XX:InvalidOptionForHarvest\"]] | ==] 1')", "<ERROR>");
+            assertTrue(RemotePeerNode.alive(f("ws://localhost:" + portBase)));
+            assertFalse(RemotePeerNode.alive(f("ws://localhost:" + (portBase + 2))));
+            assertEquals(roster, Network.Helper.listed(child.network()));
+            assertEquals(prefixes, child.network().prefixes());
             Machine.write(f("peer_program"), studio.phaseshift.metatron.isa.m.type.impl.MStr.str(boot));
             checkCodeParseApply(LOG, booted + ".harvest(*peer_program).dom()", "{//" + (index + 2) + ",//" + (index + 3) + "}");
             final fURI address = RemotePeerNode.address(f("ws://localhost:" + (portBase + 2)));

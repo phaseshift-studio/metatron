@@ -2691,7 +2691,7 @@ public class machInstSet extends AbstractInstSet {
                                                         .dom(REC_TID, "local prefix => explicitly ported spawn authority")
                                                         .rng(REC_TID, "the local prefixes and their new listener endpoints")
                                                         .argLst(REC_TYPE, "local spawn options: boot data for each forked peer and reuse=>true to accept existing listeners")
-                                                        .desc("Check all local ports, then start the peers in parallel on virtual threads. Publish the prefix bindings once every peer is ready. If startup fails, reap the children started by this request.")
+                                                        .desc("By default require every port to be free. With reuse=>true, keep declared peers and adopt listening addresses. Start the remaining peers in parallel on virtual threads. Publish the prefix bindings once the new peers report ready. If startup fails, reap the children started by this request.")
                                                         .body((lhs, inst) -> {
                                                             final Rec options = inst.arg(0).asRec();
                                                             return RemotePeerNode.spawnLocal(lhs.asRec(), options.atDirect(uri(BOOT)),
