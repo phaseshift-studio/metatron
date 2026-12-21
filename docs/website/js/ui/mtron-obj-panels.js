@@ -1170,7 +1170,9 @@ function networkPanel(env, api) {
         led.title = "the supervisor's status is " + (status || "unknown");
         led.setAttribute("aria-label", status || "unknown");
         cell.appendChild(led);
-        cell.appendChild(document.createTextNode(write(supervisor)));
+        const written = write(supervisor);
+        cell.appendChild(document.createTextNode(clip(written, 80)));
+        cell.title = written;
         el.appendChild(cell);
         return el;
     }
@@ -3297,8 +3299,9 @@ function patternRoot(pattern) {
     }
 }
 
-/* ONE [+] CLICK'S REACH: every node costs one read, so expanding a deep or busy space is
-   bounded — what is past the budget stays collapsed and another [+] continues from there */
+/* ONE [+] CLICK'S REACH: every node costs one read (its `>>`), and a leaf the [+] reaches one
+   more (its value), so expanding a deep or busy space is bounded — what is past the budget
+   stays collapsed and another [+] continues from there */
 const SPACE_EXPAND_BUDGET = 300;
 
 /* ONE NODE of the tree: its name opens the uri's card, its toggle reads its children,
@@ -3310,9 +3313,9 @@ const SPACE_EXPAND_BUDGET = 300;
    children load on first open, a name that may open a card (no onOpen: the summary
    toggles), a [+] that walks the subtree inside the read budget, and a LEAF that stops
    being a disclosure when the load finds nothing under it. A leaf the [+] reaches is
-   resolved (resolve reads its value), and the value is written beside its name. the
+   resolved (value reads it), and the value is written beside its name. the
    classes are the space tree's (space-node…), so every tree wears the same look. */
-function treeNode({label, title, open = false, onOpen = null, load = null, resolve = null, budget = SPACE_EXPAND_BUDGET}) {
+function treeNode({label, title, open = false, onOpen = null, load = null, value = null, budget = SPACE_EXPAND_BUDGET}) {
     const details = document.createElement("details");
     details.className = "space-node";
     details.open = !!open;
@@ -3328,9 +3331,9 @@ function treeNode({label, title, open = false, onOpen = null, load = null, resol
         onOpen();
     });
     summary.appendChild(name);
-    const value = node("span", "space-node-value");
-    value.hidden = true;
-    summary.appendChild(value);
+    const shown = node("span", "space-node-value");
+    shown.hidden = true;
+    summary.appendChild(shown);
     const more = node("button", "space-node-expand", "+");
     more.type = "button";
     more.title = "expand this node and everything under it";
@@ -3378,16 +3381,16 @@ function treeNode({label, title, open = false, onOpen = null, load = null, resol
     details.childList = kids;
     /* THE LEAF'S VALUE, written beside its name: the obj at its address as the machine
        writes it ('marko' a str, marko a uri), nothing when the address holds none */
-    details.resolveValue = typeof resolve !== "function" ? null : async () => {
-        value.hidden = false;
-        value.textContent = "…";
+    details.resolveValue = typeof value !== "function" ? null : async () => {
+        shown.hidden = false;
+        shown.textContent = "…";
         try {
-            const written = String((await resolve()) || "");
-            value.textContent = clip(written, 80);
-            value.title = written;
-            value.hidden = !written;
+            const written = String((await value()) || "");
+            shown.textContent = clip(written, 80);
+            shown.title = written;
+            shown.hidden = !written;
         } catch (problem) {
-            value.textContent = clip(String(problem && problem.message ? problem.message : problem), 80);
+            shown.textContent = clip(String(problem && problem.message ? problem.message : problem), 80);
         }
     };
     details.addEventListener("toggle", () => {
@@ -3416,13 +3419,13 @@ function spaceNode(uri, api, open, label) {
             : null,
         load: async () => (await spaceChildren(api, String(uri)))
             .map((child) => spaceNode(child, api, false, null)),
-        resolve: api && typeof api.mtron === "function" ? () => spaceValue(api, String(uri)) : null
+        value: api && typeof api.mtron === "function" ? () => spaceValue(api, String(uri)) : null
     });
 }
 
 /* [+] ON A NODE: open it, read it, and do the same to every node under it — the whole
    subtree in one click, bounded by SPACE_EXPAND_BUDGET reads. A node the read finds
-   childless (`>>` answers noobj) is a leaf, and a leaf is resolved instead */
+   childless (`>>` gives noobj) is a leaf, and a leaf is resolved instead */
 async function expandAll(details, budget) {
     if (budget.left <= 0) return;
     budget.left -= 1;

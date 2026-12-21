@@ -892,6 +892,68 @@ test('space tree panel — [+] resolves a leaf it reaches and writes the obj bes
     }
 });
 
+test('space tree panel — [+] on leaves: noobj stays blank, a failed read says so, a known leaf is read again', async () => {
+    withFakeDocument();
+    try {
+        const reads = [];
+        const panel = await resolve('memspace').views.tree(
+            {vid: null, raw: '{2}/usr/marko/#'},
+            {mtron: (expr) => {
+                reads.push(expr);
+                if (expr === '</usr/marko> >>') return Promise.resolve('{/usr/marko/name,/usr/marko/empty,/usr/marko/broken}');
+                if (expr === '*</usr/marko/name>') return Promise.resolve("'marko'");
+                if (expr === '*</usr/marko/broken>') return Promise.reject(new Error('the socket closed'));
+                return Promise.resolve('noobj');
+            }});
+        await pause(20);
+        const plus = () => elementsIn(panel).find((el) => el.className === 'space-node-expand')
+            .listeners.click.forEach((fn) => fn({preventDefault() {}, stopPropagation() {}}));
+        const valueOf = (label) => {
+            const head = elementsIn(panel).find((el) => el.className === 'space-node-head'
+                && el.children.some((child) => child.className === 'space-node-name' && child.textContent === label));
+            const shown = head.children.find((child) => child.className === 'space-node-value');
+            return shown.hidden ? null : shown.textContent;
+        };
+        plus();
+        await pause(60);
+        assert.equal(valueOf('name'), "'marko'");
+        assert.equal(valueOf('empty'), null, 'a leaf that holds noobj stays blank');
+        assert.equal(valueOf('broken'), 'the socket closed', 'a read that fails says so beside the name');
+        /* the leaves are known now: a second [+] walks past their loads and reads their values again */
+        plus();
+        await pause(60);
+        assert.equal(reads.filter((expr) => expr === '*</usr/marko/name>').length, 2, 'a known leaf is resolved again');
+        assert.equal(reads.filter((expr) => expr === '</usr/marko/name> >>').length, 1, 'its children are not read again');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('space tree panel — [+] spends one read of its budget on each leaf it resolves', async () => {
+    withFakeDocument();
+    try {
+        const leaves = Array.from({length: 400}, (_, index) => '/w/k' + index);
+        let resolved = 0;
+        const panel = await resolve('memspace').views.tree(
+            {vid: null, raw: '/w/#'},
+            {mtron: (expr) => {
+                if (expr.startsWith('*')) {
+                    resolved += 1;
+                    return Promise.resolve('1');
+                }
+                return Promise.resolve(expr === '</w> >>' ? '{' + leaves.join(',') + '}' : 'noobj');
+            }});
+        await pause(20);
+        elementsIn(panel).find((el) => el.className === 'space-node-expand')
+            .listeners.click.forEach((fn) => fn({preventDefault() {}, stopPropagation() {}}));
+        await pause(200);
+        /* the budget is 300 reads: each leaf costs its `>>` and its value, so about 150 are resolved */
+        assert.ok(resolved >= 140 && resolved <= 150, 'two reads a leaf: ' + resolved + ' resolved');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
 test('space tree panel — [+] is bounded when a space never ends', async () => {
     withFakeDocument();
     try {
@@ -1556,7 +1618,10 @@ test('network panel — the supervisor follows discover, its LED green to run, y
         withFakeDocument();
         const life = new AbortController();
         try {
-            const supervisor = 'network_supervisor::[retry=>5,status=>' + status + ',last=>[check=>3]]';
+            /* as NetworkSupervisor writes it: its last check a datetime, and a row per link it is retrying */
+            const supervisor = 'network_supervisor::[retry=>5,status=>' + status
+                + ',last=>[check=>datetime::<//2026.12:21/14/55/10/887?tz=-0700>],retrying=>[ws/localhost/8556/mtron=>'
+                + '[status=>waiting,failures=>2,next_retry=>datetime::<//2026.12:21/21/55/40/000?tz=+0000>]]]';
             const panel = await resolve('/m/mach/component/network')({tid: '/m/mach/component/network', vid: '::net'}, {
                 data: (expr) => {
                     if (expr === '*<::net/roster>')
@@ -1575,8 +1640,42 @@ test('network panel — the supervisor follows discover, its LED green to run, y
             assert.deepEqual(keys.slice(-2), ['discover', 'supervisor'], status + ': the supervisor follows discover');
             const cell = rows[rows.length - 1].children.find((child) => child.className === 'mpanel-v');
             assert.equal(cell.children[0].className, led, status + ': the LED is its status');
-            assert.equal(cell.children.map((child) => child.textContent).join(''), supervisor,
-                status + ': the obj as the machine writes it');
+            assert.equal(cell.children.map((child) => child.textContent).join(''), supervisor.slice(0, 79) + '…',
+                status + ': the obj as the machine writes it, on one line');
+            assert.equal(cell.title, supervisor, status + ': its whole text in the title');
+        } finally {
+            life.abort();
+            globalThis.document = savedDocument;
+        }
+    }
+});
+
+test('network panel — a supervisor that will not read leaves its row off, and the roster stands', async () => {
+    for (const [label, reply] of [['an empty reply', () => Promise.resolve('')],
+        ['a fail', () => Promise.resolve(jsonOf("fail::['no supervisor']"))],
+        ['a rejected read', () => Promise.reject(new Error('the socket closed'))]]) {
+        withFakeDocument();
+        const life = new AbortController();
+        try {
+            const panel = await resolve('/m/mach/component/network')({tid: '/m/mach/component/network', vid: '::net'}, {
+                data: (expr) => {
+                    if (expr === '*<::net/roster>')
+                        return Promise.resolve(jsonOf('[discover=>{mdns_discovery::[status=>!λ?bool<=(){<j>}]},'
+                            + 'machine=>[<chibi.local>=>[mtron=>[ws=><ws://192.168.1.37:8555/mtron>]]]]'));
+                    if (expr === '*<::net/roster/discover>.status()') return Promise.resolve(jsonOf('{true}'));
+                    if (expr === '*<::net/supervisor>') return reply();
+                    return Promise.resolve('');
+                },
+                currentFrame: () => null,
+                signal: life.signal,
+                open: () => { }
+            });
+            await pause(20);
+            const parts = elementsIn(panel);
+            const keys = parts.filter((el) => el.className === 'mpanel-k').map((el) => el.textContent);
+            assert.ok(keys.includes('chibi.local') && keys.includes('discover'), label + ': the roster is drawn');
+            assert.ok(!keys.includes('supervisor'), label + ': no supervisor row');
+            assert.ok(!parts.some((el) => /cannot read the network/.test(el.textContent || '')), label + ': the panel stands');
         } finally {
             life.abort();
             globalThis.document = savedDocument;
