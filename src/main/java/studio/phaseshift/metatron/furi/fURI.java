@@ -640,10 +640,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     default fURI location() {
         // A ROUTE IS LOCATED AT EVERY STOP (ruling 20; Marko, 2026-12-21): the location is the scheme, the authority, the
         // machine part and a route's hops, which lead its path (Helper.hopsEnd), so //0//1/x is at //0//1, as
-        // <//0>.mult(<//1/x>) wrote it. ONE CONSTRUCTION, as origin() builds: an empty authority (file:///a) is a host of
-        // its own, which authority() reads as none
+        // <//0>.mult(<//1/x>) wrote it. A SCHEME COMES WITH AN AUTHORITY (Marko, 2026-12-21: "scheme is xyz:// ... xyz:abc
+        // is a ... namespace prefix"): ws://h:1/a is at ws://h:1 and file:///a at file://, while fs:README.txt has no
+        // location, its namespace prefix the data's. ONE CONSTRUCTION, as origin() builds: an empty authority (file:///a)
+        // is a host of its own, which authority() reads as none
         final int end = Helper.hopsEnd(this.path());
-        return fURI.of(null, this.scheme(), this.host(), this.port(), this.machine(),
+        return fURI.of(null, null == this.host() ? null : this.scheme(), this.host(), this.port(), this.machine(),
                        end < 2 ? List.of() : this.path().subList(0, end), null, null, Map.of(), null);
     }
 
@@ -656,12 +658,20 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final List<String> past = path.subList(end, path.size());
         final List<String> data = end < 2 ? path : past.isEmpty() ? List.of() :
                 Stream.concat(Stream.of(""), past.stream()).toList();
+        // a namespace prefix (fs:) is the data's, a scheme (ws://) the location's
+        final String prefix = null == this.host() ? this.scheme() : null;
         if (null == location)
-            return fURI.of(this.s(), null, null, -1, List.of(), data, this.p(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), prefix, null, -1, List.of(), data, this.p(), this.poly(), this.qMap(), this.templates());
+        // AT A HOST, A NAMESPACE PREFIX IS THE HOST'S OWN NAME (Marko, 2026-12-21): fs:a there is //h:::fs:a, which only
+        // the space that declares fs: on that host expands, so it is refused until such a relative name is resolved
+        if (null != prefix && null != location.host())
+            throw MTronException.of("%s has a namespace prefix, which %s would resolve as its own relative name (%s:::%s): not yet",
+                                    this, location, location, this);
         final int stops = Helper.hopsEnd(location.path());
         // the root alone keeps its marker after the hops: / at //0//1 is //0//1/, never //0//1
         final List<String> after = 1 == end && past.isEmpty() ? List.of("") : past;
-        return fURI.of(this.s(), location.scheme(), location.host(), location.port(), location.machine(),
+        return fURI.of(this.s(), null == location.host() ? prefix : location.scheme(), location.host(), location.port(),
+                       location.machine(),
                        stops < 2 ? data : Stream.concat(location.path().subList(0, stops).stream(), after.stream()).toList(),
                        this.p(), this.poly(), this.qMap(), this.templates());
     }

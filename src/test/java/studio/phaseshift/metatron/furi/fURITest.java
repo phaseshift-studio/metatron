@@ -709,6 +709,36 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A NAMESPACE PREFIX IS THE DATA'S (Marko, 2026-12-21: "scheme is xyz:// ... xyz:abc is a ... namespace prefix"): a
+     * scheme joins the location only with an authority, so fs:README.txt has no location and its data keeps its prefix,
+     * while ws://h:1/a is at ws://h:1. Each row: the uri % its location % its data. Java only until the JS port follows;
+     * then the rows join furi/location-and-data.csv.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "fs:README.txt              % ''                       % fs:README.txt",
+            "g:V/1                      % ''                       % g:V/1",
+            "mongo:kv_store/keys?k=v    % ''                       % mongo:kv_store/keys?k=v",
+            "ws://h:1/a                 % ws://h:1                 % /a",
+    })
+    public void testANamespacePrefixIsTheDatas(final String uri, final String location, final String data) {
+        final fURI written = f(uri.trim());
+        assertEquals(location.trim(), written.location().toString());
+        assertEquals(f(data.trim()), written.location(null));
+        assertEquals(data.trim(), written.location(null).toString());
+        assertEquals(written, written.location(null).location(written.location()));
+    }
+
+    /**
+     * A NAMESPACE PREFIX AT A HOST IS THE HOST'S OWN NAME: fs:a written at //1 is //1:::fs:a, which only the space that
+     * declares fs: there expands, so it is refused until such a relative name is resolved.
+     */
+    @Test
+    public void testANamespacePrefixIsNotYetWrittenAtAHost() {
+        assertThrows(MTronException.class, () -> f("fs:a/b").location(f("//1")));
+    }
+
+    /**
      * AN AUTHORITY WRITTEN OVER ANOTHER REPLACES IT, its port included ({@link fURI#authority(String)}): one written
      * without a port has none, the scheme and the data stay, an IP literal keeps its colons, and none written over a uri
      * with no authority, an empty one among them, is that uri. Each row: the uri % the authority written % the uri it
