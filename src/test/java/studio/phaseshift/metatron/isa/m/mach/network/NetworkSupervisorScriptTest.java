@@ -267,6 +267,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
         this.start("lost");
         final fURI endpoint = f("ws://localhost:" + this.ports.get("lost") + "/mtron");
         final fURI other = f("ws://localhost:" + generatePort() + "/mtron");
+        final Obj previousRoster = Machine.read(Network.ROOT_ROSTER);
         final fURI row = Network.ROOT_ROSTER.extend("machine/supervision_test");
         try {
             Network.Helper.connect(this.network(), endpoint, wsServer.WS_CLIENT_TID);
@@ -274,7 +275,10 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             assertTrue(link.connected(), "the peer is established before the outage");
             this.network().registerPrefix(f("//lost"), endpoint);
             this.network().registerPrefix(f("//other"), other);
-            Machine.write(row, rec(uri(MTRON), rec(uri("ws"), objs(uri(endpoint), uri(other)))));
+            Machine.write(Network.ROOT_ROSTER, this.network().roster().at(uri("machine/supervision_test"),
+                    rec(uri(MTRON), rec(uri("ws"), objs(uri(endpoint), uri(other))))));
+            assertEquals(java.util.Set.of(endpoint, other),
+                    java.util.Set.copyOf(Network.Helper.listed(this.network()).get(uri("supervision_test"))));
             CommonUtil.close(this.servers.remove("lost"));
             this.await("the exhausted websocket to leave the peer map", 45_000L,
                     () -> this.network().peer(endpoint.pathEncoding()).isNoObj());
@@ -285,7 +289,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
         } finally {
             this.network().unregisterPrefix(f("//lost"));
             this.network().unregisterPrefix(f("//other"));
-            Machine.write(row, noobj());
+            Machine.write(Network.ROOT_ROSTER, previousRoster);
         }
     }
 
