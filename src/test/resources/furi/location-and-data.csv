@@ -1,6 +1,7 @@
 # A URI IS ITS LOCATION AND ITS DATA (ruling 20; Marko, 2026-12-21: fURI.location() and location(fURI)), read by both
 # fURI ports: the location is the scheme, the authority and the machine part, location(null) is the data alone, and the
-# data written at its location again is the uri, compared as a uri and as text. A route's data is left open (Marko).
+# data written at its location again is the uri, compared as a uri and as text. An empty authority is a location of its
+# own (file:///a is at file://). A route's data is left open (Marko).
 #   Java: fURITest.testAUriIsItsLocationAndItsData (@CsvFileSource)
 #   JS:   docs/website/js/test/furi_test.js
 # columns: the uri % its location ("" none) % its data
@@ -11,5 +12,6 @@ ws://localhost:1223/a      % ws://localhost:1223      % /a
 //1::a::/x                 % //1::a::                 % /x
 ::a::/x                    % ::a::                    % /x
 ~::net/x                   % ~::net                   % /x
+file:///a                  % file://                  % /a
 /x                         % ""                       % /x
 x/y                        % ""                       % x/y

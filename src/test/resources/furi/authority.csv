@@ -1,0 +1,15 @@
+# AN AUTHORITY WRITTEN OVER ANOTHER REPLACES IT, its port included (fURI.authority(String)), read by both fURI ports:
+# one written without a port has none, the scheme and the data stay, an IP literal keeps its colons, and none written
+# over a uri with no authority, an empty one among them, is that uri.
+#   Java: fURITest.testAnAuthorityWrittenOverAnotherReplacesIt (@CsvFileSource, nullValues = "null")
+#   JS:   docs/website/js/test/furi_test.js
+# columns: the uri % the authority written (null for none) % the uri it gives, as it prints
+ws://localhost:1223/a      % 1                        % ws://1/a
+//h:9/a                    % h2                       % //h2/a
+//h:9/a                    % h2:7                     % //h2:7/a
+//h:9/a                    % null                     % /a
+/a                         % null                     % /a
+/x                         % h:80                     % //h:80/x
+ws://h:1/x                 % [::1]:8555               % ws://[::1]:8555/x
+ws://h:8555/x              % null                     % ws:/x
+file:///a                  % null                     % file:///a

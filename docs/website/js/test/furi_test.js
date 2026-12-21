@@ -369,13 +369,11 @@ test('furi — a host\'s subdomain (the rows fURITest reads)', () => {
         assert.equal(f(uri).subdomain(), subdomain, uri);
 });
 
-test('furi — the authority and the location, as the Java fURI.authority and fURI.location', () => {
-    assert.equal(f('/x').authority('h:80').toString(), '//h:80/x');
-    assert.equal(f('ws:').authority('[::1]:8555').toString(), 'ws://[::1]:8555', 'an IP literal keeps its colons');
-    assert.equal(f('ws://h:8555/x').authority(null).toString(), 'ws:/x', 'null drops the authority');
-    assert.equal(f('/x').authority(null).toString(), '/x', 'and with none to drop, the uri is itself');
-    assert.equal(f('file:///a').authority(null).toString(), 'file:///a', 'an empty authority names none to drop');
-    assert.equal(f('ws://localhost:1223/x').authority('1').toString(), 'ws://1/x', 'an authority written without a port has none');
+test('furi — an authority written over another replaces it (the rows fURITest reads)', () => {
+    for (const [uri, authority, written] of sharedRows('authority.csv')) {
+        assert.ok(f(uri).authority(authority).equals(f(written)), uri + ' at ' + authority);
+        assert.equal(f(uri).authority(authority).toString(), written, uri + ' at ' + authority);
+    }
     /* a port is its digits, as Integer.parseInt reads them */
     for (const authority of ['h:port', 'h:', 'h: 80', 'h:0x10', 'h:1e3'])
         assert.throws(() => f('/x').authority(authority), /no port in the authority/, authority);
@@ -387,6 +385,7 @@ test('furi — a uri is its location and its data (the rows fURITest reads)', ()
         const written = f(uri);
         assert.equal(written.location().toString(), location, uri);
         assert.equal(written.location(null).toString(), data, uri);
+        assert.ok(written.location(null).equals(f(data)), uri + ': the data compared as a uri');
         assert.ok(written.equals(written.location(null).location(written.location())), uri);
     }
 });
