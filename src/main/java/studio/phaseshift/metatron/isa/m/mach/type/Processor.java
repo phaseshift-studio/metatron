@@ -93,6 +93,20 @@ public interface Processor extends Component {
     }
 
     /**
+     * A PROFILED RUN'S STEPS, recorded by every computer into the run's profile ({@link Analyzer#PROFILE}) under the
+     * same probes, so a profile keeps a computer's plan (Marko, 2026-12-20): the stages ({@code apply/apply} each step's
+     * apply, {@code apply/next} a monad's move to its next instruction), the flow ({@code flow/monads} each propagation,
+     * {@code flow/c_sum} the coefficient magnitude it carried) and each instruction's flow, keyed by the resolved inst's
+     * vid (its index in the code): {@code per_inst/<vid>/monad_in}, {@code c_in}, {@code monad_out}, {@code c_out} and
+     * {@code time}. Held as paths so a step builds none.
+     */
+    fURI APPLY_APPLY_PROBE = f(APPLY).extend(APPLY);
+    fURI APPLY_NEXT_PROBE = f(APPLY).extend(NEXT);
+    fURI FLOW_MONADS_PROBE = f(FLOW).extend(MONADS);
+    fURI FLOW_C_SUM_PROBE = f(FLOW).extend(C_SUM);
+    fURI PER_INST_PROBE = f(PER_INST);
+
+    /**
      * INSTANTIATE — apply this architecture to {@code code} and mint a computing instance. The returned computer is
      * dormant until {@code apply}/{@code applyAsync} (inherited from {@code mThread}) starts it.
      */
@@ -126,6 +140,44 @@ public interface Processor extends Component {
     // ======================== runtime (computeArgs + apply) ========================
 
     class Helper {
+
+        // ======================== a profiled step (the probes above, into a non-null profile) ========================
+
+        /**
+         * the coefficient magnitude of an obj — its exact multiplicity when it has one, else 1 (the bulk it carries as a
+         * single monad)
+         */
+        public static long coeffMagnitude(final Obj obj) {
+            final cInt c = obj.c();
+            return null != c.min() && c.min().equals(c.max()) ? c.min() : 1L;
+        }
+
+        /** one more propagation, carrying {@code obj}'s coefficient magnitude */
+        public static void countPropagation(final Analyzer profile, final Obj obj) {
+            profile.incr(FLOW_MONADS_PROBE, 1L);
+            profile.incr(FLOW_C_SUM_PROBE, coeffMagnitude(obj));
+        }
+
+        /** a step's apply, {@code nanos} long: the stage, and the instruction's time when it has a vid */
+        public static void timeApply(final Analyzer profile, final Inst inst, final long nanos) {
+            profile.record(APPLY_APPLY_PROBE, nanos);
+            if (null != inst.vid())
+                profile.record(PER_INST_PROBE.extend(inst.vid().extend(TIME)), nanos);
+        }
+
+        /** {@code obj} leaving {@code inst}: its out-flow when it has a vid */
+        public static void flowOut(final Analyzer profile, final Inst inst, final Obj obj) {
+            if (null == inst.vid()) return;
+            profile.incr(PER_INST_PROBE.extend(inst.vid().extend(MONAD_OUT)), 1L);
+            profile.incr(PER_INST_PROBE.extend(inst.vid().extend(C_OUT)), coeffMagnitude(obj));
+        }
+
+        /** {@code obj} entering {@code inst}: its in-flow when it has a vid */
+        public static void flowIn(final Analyzer profile, final Inst inst, final Obj obj) {
+            if (null == inst.vid()) return;
+            profile.incr(PER_INST_PROBE.extend(inst.vid().extend(MONAD_IN)), 1L);
+            profile.incr(PER_INST_PROBE.extend(inst.vid().extend(C_IN)), coeffMagnitude(obj));
+        }
 
         private record PreparedArgument(Call call, ComputerPlan plan) {
             Obj apply(final Obj lhs) {

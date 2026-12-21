@@ -36,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import static studio.phaseshift.metatron.Tokens.COMP;
 import static studio.phaseshift.metatron.Tokens.PROC;
@@ -102,33 +103,41 @@ public class BasicSwarmProcessor extends Component.Base implements Processor {
         return new BasicSwarmProcessor(new LinkedHashMap<>(), MACH_SWARM_PROCESSOR_TID, Machine.Helper.part(Machine.current().vid(), PROC));
     }
 
-    /**
-     * Mint a computer for {@code code}. A PROCESSOR THAT PROFILES, its analyzer's {@code profile} naming a uri, mints every
-     * evaluation under the one analyzer kept there (Marko, 2026-12-18: "if the profile has a uri, it writes its analyzer
-     * to that uri"), so a run's profile is read at the address its user named. With no {@code profile} it profiles
-     * nothing, and either way the processor's own analyzer keeps the machine's totals. An evaluation already profiled is
-     * left to its profile (a {@code profile()} times its runs into an analyzer of its own; a nested evaluation records
-     * into its run's).
-     */
+    /** Mint a swarm computer for {@code code}, under the processor's profile ({@code minted}). */
     @Override
     public BasicSwarmComputer apply(final Code code) {
+        return this.minted(() -> BasicSwarmComputer.of(code));
+    }
+
+    /**
+     * Mint the computer the plan names. A PROFILE KEEPS THE PLAN (Marko, 2026-12-20): every computer records its steps
+     * into the run's profile ({@link Processor.Helper}), so a raw chain minted under a profile is still a raw computer.
+     */
+    @Override
+    public Computer apply(final Code code, final ComputerPlan plan) {
+        if (plan == ComputerPlan.SWARM)
+            return this.apply(code);
+        return this.minted(() -> plan == ComputerPlan.RAW ? RawComputer.of(code) : SingleComputer.of(code));
+    }
+
+    /**
+     * Mint a computer. A PROCESSOR THAT PROFILES, its analyzer's {@code profile} naming a uri, mints every evaluation
+     * under the one analyzer kept there (Marko, 2026-12-18: "if the profile has a uri, it writes its analyzer to that
+     * uri"), so a run's profile is read at the address its user named. With no {@code profile} it profiles nothing, and
+     * either way the processor's own analyzer keeps the machine's totals. An evaluation already profiled is left to its
+     * profile (a {@code profile()} times its runs into an analyzer of its own; a nested evaluation records into its
+     * run's).
+     */
+    private <C extends Computer> C minted(final Supplier<C> mint) {
         final Analyzer profile = null == Analyzer.PROFILE.get() ? this.profile() : null;
         if (null == profile)
-            return BasicSwarmComputer.of(code);
+            return mint.get();
         Analyzer.PROFILE.set(profile);
         try {
-            return BasicSwarmComputer.of(code);
+            return mint.get();
         } finally {
             Analyzer.PROFILE.remove();
         }
-    }
-
-    @Override
-    public Computer apply(final Code code, final ComputerPlan plan) {
-        // The profiled loop records the existing per-monad and per-instruction probes.
-        if (plan == ComputerPlan.SWARM || null != Analyzer.PROFILE.get() || null != this.profile())
-            return this.apply(code);
-        return plan == ComputerPlan.RAW ? RawComputer.of(code) : SingleComputer.of(code);
     }
 
     /**

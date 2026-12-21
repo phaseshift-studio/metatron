@@ -320,12 +320,9 @@ public class BasicSwarmComputer extends AbstractComputer {
                     final Obj result = barrier.inst().apply(barrier.obj());
                     // a gather emits one result monad carrying its coefficient — record its
                     // out-flow here (the barrier path bypasses StatefulMonad.next()).
-                    final fURI barVid = barrier.inst().vid();
                     final Analyzer profile = Analyzer.PROFILE.get();
-                    if (null != profile && null != barVid && !result.isNoObj()) {
-                        profile.incr(StatefulMonad.PER_INST_PROBE.extend(barVid.extend(MONAD_OUT)), 1L);
-                        profile.incr(StatefulMonad.PER_INST_PROBE.extend(barVid.extend(C_OUT)), StatefulMonad.coeffMagnitude(result));
-                    }
+                    if (null != profile && !result.isNoObj())
+                        Processor.Helper.flowOut(profile, barrier.inst(), result);
                     final Inst nextInst = code.nextInst(barrier.inst());
                     if (nextInst.isGather()) {
                         LOG.trace("  {{m}}==|{{/m}} passing barrier obj %s to %s", result, nextInst);

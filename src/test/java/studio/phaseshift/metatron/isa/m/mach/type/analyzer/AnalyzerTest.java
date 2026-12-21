@@ -28,12 +28,16 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ComputerPlan;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.RawComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
+import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -854,6 +858,69 @@ public class AnalyzerTest extends AbstractMetatronTest {
             final long fourth = read(kept.analysis(), monads);
             assertTrue(fourth > third, "the same uri named again resumes it: " + third + " then " + fourth);
             assertSame(kept, Machine.read(f("/p/run_1")), "into the analyzer kept there");
+            Machine.write(f("~::proc/analyzer/profile"), noobj());
+        } finally {
+            machine.pop();
+        }
+    }
+
+    /**
+     * A PROFILE KEEPS THE PLAN (Marko, 2026-12-20): every computer records its steps into the run's profile, so a raw
+     * chain minted under a profile is still a raw computer, and it records what a single computer's monads record for the
+     * same chain: each step's propagation and apply, and each instruction's flow out and in, under the same keys (the
+     * times are each run's own). An evaluation under a profile's uri keeps its raw plan too, and mints no swarm computer.
+     */
+    @Test
+    void shouldKeepTheRawPlanUnderAProfile() {
+        final Machine machine = Machine.current().push(f("~::analyzer_profile_raw::"));
+        try {
+            final Code compiled = machine.compiler().process().apply(Machine.parse("5.plus(1).mult(2)"));
+            assertEquals(ComputerPlan.RAW, machine.compiler().process().plan(compiled), "a stateless scalar chain plans raw");
+            final Analyzer raw = new BasicAnalyzer();
+            Analyzer.PROFILE.set(raw);
+            try {
+                final Computer computer = machine.processor().apply(compiled, ComputerPlan.RAW);
+                assertInstanceOf(RawComputer.class, computer, "minted under a profile, a raw chain is a raw computer");
+                assertEquals(12L, computer.apply(noobj()).intValue(), "and computes as one");
+            } finally {
+                Analyzer.PROFILE.remove();
+            }
+            final Analyzer single = new BasicAnalyzer();
+            Analyzer.PROFILE.set(single);
+            try {
+                assertEquals(12L, machine.processor().apply(compiled, ComputerPlan.SINGLE).apply(noobj()).intValue());
+            } finally {
+                Analyzer.PROFILE.remove();
+            }
+            for (final String probe : List.of(FLOW + "/" + MONADS, FLOW + "/" + C_SUM, APPLY + "/" + APPLY + "/" + COUNT))
+                assertEquals(read(single.analysis(), probe), read(raw.analysis(), probe), probe + ": " + raw.analysis());
+            assertTrue(read(raw.analysis(), FLOW + "/" + MONADS) > 0, "the raw run recorded its steps: " + raw.analysis());
+            final Obj perInst = single.analysis().at(uri(PER_INST));
+            assertFalse(perInst.isNoObj(), "the monads recorded each instruction's flow: " + single.analysis());
+            assertEquals(perInst.asRec().jvm().keySet(), raw.analysis().at(uri(PER_INST)).asRec().jvm().keySet(),
+                    "the raw run keys the same instructions: " + raw.analysis());
+            for (final Obj inst : perInst.asRec().jvm().keySet())
+                for (final String meter : List.of(MONAD_IN, C_IN, MONAD_OUT, C_OUT, TIME + "/" + COUNT)) {
+                    final String probe = PER_INST + "/" + inst.uriValue() + "/" + meter;
+                    assertEquals(read(single.analysis(), probe), read(raw.analysis(), probe), probe + ": " + raw.analysis());
+                }
+            Machine.evaluate("memspace::[pattern=>/p/#]@~::mem/space/p");
+            Machine.write(f("~::proc/analyzer/profile"), uri(f("/p/raw")));
+            Machine.evaluate("1.plus(1)");
+            final Analyzer kept = assertInstanceOf(Analyzer.class, Machine.read(f("/p/raw")),
+                    "the first evaluation writes an analyzer at the uri");
+            final String raws = COMPUTER + "/raw_computer/" + COUNT;
+            final String swarms = COMPUTER + "/swarm_computer/" + COUNT;
+            final long rawsBefore = read(machine.processor().analyzer().analysis(), raws);
+            final long swarmsBefore = read(machine.processor().analyzer().analysis(), swarms);
+            final long monadsBefore = read(kept.analysis(), FLOW + "/" + MONADS);
+            assertEquals(12L, Machine.evaluate("5.plus(1).mult(2)").intValue());
+            assertEquals(rawsBefore + 1, read(machine.processor().analyzer().analysis(), raws),
+                    "an evaluation under a profile's uri keeps its raw plan: " + machine.processor().analyzer().analysis());
+            assertEquals(swarmsBefore, read(machine.processor().analyzer().analysis(), swarms),
+                    "and mints no swarm computer: " + machine.processor().analyzer().analysis());
+            assertTrue(read(kept.analysis(), FLOW + "/" + MONADS) > monadsBefore,
+                    "while its steps record into the analyzer the uri keeps: " + kept.analysis());
             Machine.write(f("~::proc/analyzer/profile"), noobj());
         } finally {
             machine.pop();

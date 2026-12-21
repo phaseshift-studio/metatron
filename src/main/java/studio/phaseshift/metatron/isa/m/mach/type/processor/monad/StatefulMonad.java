@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Monad;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -44,33 +45,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MONAD_TID;
 
 /**
- * A monad that carries its state through the code — and, while a run is profiled ({@link Analyzer#PROFILE}), the
- * meters of that run: the processor stages ({@code apply/split}, {@code apply/apply}, {@code apply/next}), the
- * bulk-compression flow ({@code flow/monads} propagated vs {@code flow/c_sum}, the coefficient magnitude they carried)
- * and each instruction's flow, keyed by the resolved inst's vid (its index in the code sequence):
- * {@code per_inst/<vid>/monad_in}, {@code monad_out}, {@code c_in}, {@code c_out} and {@code time}. A run nobody
- * profiles reads the thread-local once per step and measures nothing.
+ * A monad that carries its state through the code — and, while a run is profiled ({@link Analyzer#PROFILE}), records
+ * its steps into that run as every computer does ({@link Processor.Helper}): its propagation, each apply, and each
+ * instruction's flow out and in, plus the move to the next instruction ({@code apply/next}), which only a monad makes.
+ * A run nobody profiles reads the thread-local once per step and measures nothing.
  */
 public interface StatefulMonad extends Monad<Lst> {
-
-    /**
-     * the per-step probes a profiled run records, held as paths so a step builds none: the stages and the flow, and
-     * the root every per-instruction probe ({@code per_inst/<vid>/…}) extends
-     */
-    fURI APPLY_APPLY_PROBE = f(APPLY).extend(APPLY);
-    fURI APPLY_NEXT_PROBE = f(APPLY).extend(NEXT);
-    fURI FLOW_MONADS_PROBE = f(FLOW).extend(MONADS);
-    fURI FLOW_C_SUM_PROBE = f(FLOW).extend(C_SUM);
-    fURI PER_INST_PROBE = f(PER_INST);
-
-    /**
-     * the coefficient magnitude of an obj — its exact multiplicity when it has one, else 1
-     * (the bulk it carries as a single monad).
-     */
-    static long coeffMagnitude(final Obj obj) {
-        final cInt c = obj.c();
-        return null != c.min() && c.min().equals(c.max()) ? c.min() : 1L;
-    }
 
     /**
      * diagnostic: record this monad's propagation into the run's profile — its coefficient magnitude (the number of
@@ -78,10 +58,8 @@ public interface StatefulMonad extends Monad<Lst> {
      */
     default void countPropagation() {
         final Analyzer profile = Analyzer.PROFILE.get();
-        if (null == profile)
-            return;
-        profile.incr(FLOW_MONADS_PROBE, 1L);
-        profile.incr(FLOW_C_SUM_PROBE, coeffMagnitude(this.obj()));
+        if (null != profile)
+            Processor.Helper.countPropagation(profile, this.obj());
     }
 
     @Override
@@ -101,17 +79,9 @@ public interface StatefulMonad extends Monad<Lst> {
         final long t0 = null == profile ? 0L : System.nanoTime();
         final Inst nxt = code.nextInst(this.inst());
         if (null != profile) {
-            profile.record(APPLY_NEXT_PROBE, System.nanoTime() - t0);
-            final fURI curVid = this.inst().vid();
-            if (null != curVid) {
-                profile.incr(PER_INST_PROBE.extend(curVid.extend(MONAD_OUT)), 1L);
-                profile.incr(PER_INST_PROBE.extend(curVid.extend(C_OUT)), coeffMagnitude(obj));
-            }
-            final fURI nxtVid = nxt.vid();
-            if (null != nxtVid) {
-                profile.incr(PER_INST_PROBE.extend(nxtVid.extend(MONAD_IN)), 1L);
-                profile.incr(PER_INST_PROBE.extend(nxtVid.extend(C_IN)), coeffMagnitude(obj));
-            }
+            profile.record(Processor.APPLY_NEXT_PROBE, System.nanoTime() - t0);
+            Processor.Helper.flowOut(profile, this.inst(), obj);
+            Processor.Helper.flowIn(profile, nxt, obj);
         }
         return this.jvm(lst(CommonUtil.arrayList(obj, nxt, state, code)));
     }
@@ -296,23 +266,15 @@ public interface StatefulMonad extends Monad<Lst> {
         final Obj result = written.tid().s().isOne()
                 ? this.inst().apply(input)
                 : written.apply(this.c().isOne() ? input : input.c(c -> c.mult(this.c())));
-        if (null != profile) {
-            final long elapsed = System.nanoTime() - t0;
-            profile.record(APPLY_APPLY_PROBE, elapsed);
-            final fURI vid = this.inst().vid();
-            if (null != vid)
-                profile.record(PER_INST_PROBE.extend(vid.extend(TIME)), elapsed);
-        }
+        if (null != profile)
+            Processor.Helper.timeApply(profile, this.inst(), System.nanoTime() - t0);
         // write lens: where the result lands (default obj). '+' = the monad's new contents,
         // returned raw for the machine to re-queue; other write-targets are future work.
         if (tid.hasQ(MONAD_OUT) && "+".equals(f(tid.q(MONAD_OUT)).name())) {
             // terminal output: next() is never called for this inst (no successor), so record its
             // out-flow here — a gather (sum?int<=int{*}) emits one monad carrying its coefficient.
-            final fURI outVid = this.inst().vid();
-            if (null != profile && null != outVid && !result.isNoObj()) {
-                profile.incr(PER_INST_PROBE.extend(outVid.extend(MONAD_OUT)), 1L);
-                profile.incr(PER_INST_PROBE.extend(outVid.extend(C_OUT)), coeffMagnitude(result));
-            }
+            if (null != profile && !result.isNoObj())
+                Processor.Helper.flowOut(profile, this.inst(), result);
             return result;
         }
         return this.next(result);
