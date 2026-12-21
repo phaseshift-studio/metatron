@@ -326,8 +326,8 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         // a member that left the map takes its schedule with it
         synchronized (this.retries) {
             this.retries.keySet().retainAll(seen);
-            this.publishRetries();
         }
+        this.publishRetries();
     }
 
     private void redial(final Network network, final Obj service, final Obj endpoint, final Network.Link link) {
@@ -345,7 +345,6 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         // a metatron thread, listed under /sys/thread/executor while the attempt waits on the far side. Making one
         // writes it at its vid, here on the supervisor's thread: an attempt that cannot be made is a failed one, and its
         // claim is given back, else every tick after it finds the attempt in flight and the link is never redialed
-        this.publishRetries();
         final Machine owner = this.machine;
         try {
             docWrap(VirtualThread.virtual(instLambda(_ -> {
@@ -362,7 +361,6 @@ public final class NetworkSupervisor extends MRec implements Closeable {
                     this.failed(retry, endpoint);
                 } finally {
                     retry.release();
-                    this.publishRetries();
                 }
                 return noobj();
             })), "metatron-peer-redial-" + System.identityHashCode(link)).applyAsync();
@@ -370,7 +368,6 @@ public final class NetworkSupervisor extends MRec implements Closeable {
             LOG.debug("unable to schedule the redial of %s: %s", service, e.getMessage());
             this.failed(retry, endpoint);
             retry.release();
-            this.publishRetries();
         }
     }
 
@@ -386,20 +383,34 @@ public final class NetworkSupervisor extends MRec implements Closeable {
             if (this.closed || !peer.isRec() || link != peer.asRec().atDirect(uri(CLIENT)) || link.connected())
                 return;
             endpoint = peer.asRec().at(uri(HOST)).uriValue();
-            final boolean last = network.peers().values().noneMatch(other ->
-                    other.asRec().atDirect(uri(CLIENT)) != link
-                            && endpoint.origin().equals(Network.Helper.originOf(other)));
+            final List<fURI> retained = endpoints(network, link);
             network.prefixes().elements()
-                    .filter(row -> Network.Helper.failedEndpoint(row.second(), endpoint, last))
+                    .filter(row -> Network.Helper.matchesEndpoint(row.second(), endpoint)
+                            && retained.stream().noneMatch(other -> Network.Helper.matchesEndpoint(row.second(), other)))
                     .map(row -> row.first().uriValue()).toList().forEach(network::unregisterPrefix);
-            Network.Helper.forgetEndpoint(network, endpoint, last);
         }
         // Closing a client retracts it from every level. Do that outside the level lock.
         CommonUtil.close(link);
         retract(network, link);
+        // Every level reads the root roster. A surviving dial in another level still needs its address.
+        synchronized (Network.ROOT_ROSTER) {
+            final List<Network> levels;
+            synchronized (SUPERVISORS) {
+                levels = new ArrayList<>(SUPERVISORS.keySet());
+            }
+            final List<fURI> retained = levels.stream().flatMap(level -> endpoints(level, link).stream()).toList();
+            Network.Helper.forgetEndpoint(network, endpoint, retained);
+        }
         this.retries.remove(link);
         this.recordLast(DROP, rec(uri(PEER), uri(endpoint), uri(TIME), nowDatetime(), uri(FAILURES), jnt(failures)));
         LOG.info("peer %s removed after %s failed redials", key, failures);
+    }
+
+    private static List<fURI> endpoints(final Network network, final Network.Link except) {
+        return network.peers().values()
+                .filter(peer -> peer.asRec().atDirect(uri(CLIENT)) != except)
+                .map(peer -> peer.asRec().<Obj>atDirect(uri(HOST)))
+                .filter(Obj::isUri).map(Obj::uriValue).toList();
     }
 
     private void recordLast(final String event, final Obj value) {

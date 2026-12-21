@@ -88,7 +88,8 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     private final Object redialLock = new Object();
 
     public WebSocketRecClient(final WebSocketRec wsclient) {
-        super(java.net.URI.create(wsclient.at(HOST).uriValue().toString()), new Draft_6455(), null, Machine.current().processor().tracer().futureTimeoutMillis());
+        super(java.net.URI.create(wsclient.at(HOST).uriValue().toString()), new Draft_6455(), null, Machine.current().processor().tracer().configuredFutureTimeoutMillis());
+        // The socket library reuses its TCP timeout on reconnect. Each handshake below has its own request deadline.
         this.wsclient = wsclient;
         // decided before the dial: the first frame can arrive as soon as the connection opens
         this.answersRequests = wsServer.wearsMtronHat(wsclient);

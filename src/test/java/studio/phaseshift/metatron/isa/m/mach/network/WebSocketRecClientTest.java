@@ -20,6 +20,19 @@ package studio.phaseshift.metatron.isa.m.mach.network;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
+
+import javax.net.SocketFactory;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.Socket;
+import java.net.SocketAddress;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
@@ -61,6 +74,52 @@ public class WebSocketRecClientTest extends AbstractClientTest {
     @Override
     protected Client newClient() {
         return new WebSocketRecClient(new WebSocketRec(mutableMap(uri(HOST), uri("ws://localhost:" + port + "/mtron")), WS_CLIENT_TID, null));
+    }
+
+    @Test
+    public void testReconnectUsesTheMachineTcpTimeout() {
+        final int configured = Machine.current().processor().tracer().futureTimeoutMillis();
+        final long deadline = System.currentTimeMillis() + configured + 60_000L;
+        try (final WebSocketRecClient client = ScopedValue.where(Tracer.Helper.DEADLINE, deadline)
+                .call(() -> (WebSocketRecClient) this.newClient())) {
+            assertTrue(client.connected());
+            final AtomicInteger timeout = new AtomicInteger();
+            client.setSocketFactory(new SocketFactory() {
+                @Override
+                public Socket createSocket() {
+                    return new Socket() {
+                        @Override
+                        public void connect(final SocketAddress address, final int millis) throws IOException {
+                            timeout.set(millis);
+                            super.connect(address, millis);
+                        }
+                    };
+                }
+
+                @Override
+                public Socket createSocket(final String host, final int port) throws IOException {
+                    return SocketFactory.getDefault().createSocket(host, port);
+                }
+
+                @Override
+                public Socket createSocket(final InetAddress host, final int port) throws IOException {
+                    return SocketFactory.getDefault().createSocket(host, port);
+                }
+
+                @Override
+                public Socket createSocket(final String host, final int port, final InetAddress local, final int localPort) throws IOException {
+                    return SocketFactory.getDefault().createSocket(host, port, local, localPort);
+                }
+
+                @Override
+                public Socket createSocket(final InetAddress host, final int port, final InetAddress local, final int localPort) throws IOException {
+                    return SocketFactory.getDefault().createSocket(host, port, local, localPort);
+                }
+            });
+            client.closeConnection(1001, "restart");
+            assertTrue(client.redial());
+            assertEquals(configured, timeout.get(), "the TCP connect on the replacement socket uses the machine setting");
+        }
     }
 
     @Override

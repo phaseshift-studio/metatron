@@ -274,29 +274,80 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
         this.reserve("lost");
         this.start("lost");
         final fURI endpoint = f("ws://localhost:" + this.ports.get("lost") + "/mtron");
-        final fURI other = f("ws://localhost:" + generatePort() + "/mtron");
+        final fURI alias = f("ws://127.0.0.1:" + endpoint.port() + "/mtron");
+        final fURI other = f("ws://localhost:" + endpoint.port() + "/eval");
+        final fURI http = f("http://127.0.0.1:" + endpoint.port() + "/mtron");
         final Obj previousRoster = Machine.read(Network.ROOT_ROSTER);
         final fURI row = Network.ROOT_ROSTER.extend("machine/supervision_test");
         try {
             Network.Helper.connect(this.network(), endpoint, wsServer.WS_CLIENT_TID);
             final Network.Link link = (Network.Link) this.client(endpoint.toString());
             assertTrue(link.connected(), "the peer is established before the outage");
-            this.network().registerPrefix(f("//lost"), endpoint);
+            this.network().registerPrefix(f("//lost"), alias);
+            this.network().registerPrefix(f("//http"), http);
             this.network().registerPrefix(f("//other"), other);
             Machine.write(Network.ROOT_ROSTER, this.network().roster().at(uri("machine/supervision_test"),
-                    rec(uri(MTRON), rec(uri("ws"), objs(uri(endpoint), uri(other))))));
-            assertEquals(java.util.Set.of(endpoint, other),
+                    rec(uri(MTRON), rec(uri("ws"), objs(uri(alias), uri(other))))));
+            assertEquals(java.util.Set.of(alias, other),
                     java.util.Set.copyOf(Network.Helper.listed(this.network()).get(uri("supervision_test"))));
             CommonUtil.close(this.servers.remove("lost"));
             this.await("the exhausted websocket to leave the peer map", 45_000L,
-                    () -> this.network().peer(endpoint.pathEncoding()).isNoObj());
+                    () -> this.network().peer(endpoint.pathEncoding()).isNoObj()
+                            && endpoint.equals(Machine.read(f("~::net/supervisor/last/drop/peer")).orElse(uri("pending")).uriValue()));
             assertTrue(link.hungUp(), "the exhausted connection is closed");
             assertEquals(noobj(), Machine.read(f("~::net/prefix/lost")));
             assertEquals(other, Machine.read(f("~::net/prefix/other")).uriValue());
+            assertEquals(http, Machine.read(f("~::net/prefix/http")).uriValue());
             assertEquals(other, Machine.read(row.extend("mtron/ws")).uriValue());
         } finally {
             this.network().unregisterPrefix(f("//lost"));
+            this.network().unregisterPrefix(f("//http"));
             this.network().unregisterPrefix(f("//other"));
+            Machine.write(Network.ROOT_ROSTER, previousRoster);
+        }
+    }
+
+    @Test
+    public void testChildExpiryPreservesTheParentsReachInTheSharedRoster() throws Exception {
+        this.reserve("shared");
+        this.start("shared");
+        final fURI endpoint = f("ws://localhost:" + this.ports.get("shared") + "/mtron");
+        final Obj previousRoster = Machine.read(Network.ROOT_ROSTER);
+        final Network parent = this.network();
+        try {
+            final Machine child = Machine.current().push(f("~::expiry::"));
+            try {
+                final Network network = child.network();
+                NetworkSupervisor.watch(network, jnt(0));
+                network.registerPrefix(f("//lost"), endpoint);
+                final VirtualThread supervisor = Machine.read(f("~/sys/thread/supervisor_thread")).as();
+                final Network.Link live;
+                synchronized (Network.ROOT_ROSTER) {
+                    network.index(new DownLink(endpoint));
+                    // The child has retracted its own peer and is waiting for our roster publication.
+                    this.await("child expiry to reach the shared roster", 5_000L, () ->
+                            network.peer(endpoint.pathEncoding()).isNoObj()
+                                    && supervisor.javaThread().getState() == Thread.State.BLOCKED);
+                    Machine.current(parent.machine());
+                    try {
+                        Network.Helper.connect(parent, endpoint, wsServer.WS_CLIENT_TID);
+                        live = (Network.Link) this.client(endpoint.toString());
+                        Machine.write(Network.ROOT_ROSTER, parent.roster().at(uri("machine/shared"),
+                                rec(uri(MTRON), rec(uri("ws"), uri(endpoint)))));
+                    } finally {
+                        Machine.current(child);
+                    }
+                }
+                this.await("child supervisor to record exhaustion", 5_000L,
+                        () -> network.read(f("supervisor/last/drop")).isRec());
+                assertEquals(noobj(), network.peer(endpoint.pathEncoding()));
+                assertEquals(noobj(), network.read(f("prefix/lost")));
+                assertEquals(endpoint, Machine.read(Network.ROOT_ROSTER.extend("machine/shared/mtron/ws")).uriValue());
+                assertTrue(live.connected(), "the parent still owns an open connection");
+            } finally {
+                child.pop();
+            }
+        } finally {
             Machine.write(Network.ROOT_ROSTER, previousRoster);
         }
     }
@@ -342,9 +393,12 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             assertEquals(0L, Machine.read(row.extend(FAILURES)).intValue());
             assertEquals(noobj(), Machine.read(row.extend(NEXT_RETRY)));
             link.answer.countDown();
-            this.await("a failed attempt waiting for its next redial", 5_000L, () ->
-                    MATH_DATETIME_TID.equals(Machine.read(row.extend(NEXT_RETRY)).tid()));
-            assertEquals(f(WAITING), Machine.read(row.extend(STATUS)).uriValue());
+            this.await("a failed attempt waiting for its next redial", 5_000L, () -> {
+                final Obj snapshot = Machine.read(row);
+                return snapshot.isRec()
+                        && uri(WAITING).equals(snapshot.asRec().at(uri(STATUS)))
+                        && MATH_DATETIME_TID.equals(snapshot.asRec().at(uri(NEXT_RETRY)).tid());
+            });
             this.await("the failed link to exhaust its retries", 25_000L,
                     () -> this.network().peer(host.pathEncoding()).isNoObj());
             assertEquals(5, link.attempts.get(), "the default retry limit");

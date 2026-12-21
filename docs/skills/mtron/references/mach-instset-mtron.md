@@ -633,7 +633,7 @@ The network supervises each peer whose client holds a live connection (a link: `
 | event                                                    | response                                                                                                         |
 |----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
 | the far side goes away                                   | the peer stays listed, offline, and is redialed in place, backoff $0.5\,\mathrm{s} \cdot 2^k \le 10\,\mathrm{s}$ |
-| consecutive failed redials reach `retry`                  | the connection closes and its endpoint leaves the peer map, local prefix bindings, and shared roster |
+| consecutive failed redials reach `retry`                  | the connection closes, its peer entry leaves, and bindings to the failed endpoint are removed. A surviving dial keeps its shared roster address |
 | a request needs an offline peer                          | the request redials on demand within its $5\,\mathrm{s}$ open wait                                               |
 | the owner hangs up (`drop`, the client deleted, a `pop`) | the peer leaves the map and is not redialed                                                                      |
 
@@ -644,7 +644,7 @@ Under `last`, `check` is the datetime when the latest check began. `failure` rec
 failed redial. `drop` records the peer URI, time, and number of failed attempts when the supervisor gives up. Each appears
 after its first event. Under `retrying`, the same path key as in `~::net/peer` names the active retry. Its row gives the
 completed `failures`, the `status` (`waiting` or `dialing`), and `next_retry` when another attempt is scheduled.
-Recovery and removal clear the row.
+The supervisor samples this table once per check. Recovery and removal clear the row on that check.
 
 A dial made before the far side is up is an offline peer. Deleting the address that holds a client is the hang-up:
 

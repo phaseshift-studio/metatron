@@ -1321,15 +1321,15 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /** A routed entry names its surface. A bare origin names all surfaces at the service. */
-        public static boolean failedEndpoint(final Obj candidate, final fURI endpoint, final boolean last) {
+        public static boolean matchesEndpoint(final Obj candidate, final fURI endpoint) {
             if (!candidate.isUri()) return false;
             final fURI address = candidate.uriValue();
-            return address.origin().equals(endpoint.origin())
-                    && (address.segments().equals(endpoint.segments()) || (last && address.segments().isEmpty()));
+            return Objects.equals(address.scheme(), endpoint.scheme()) && sameService(address, endpoint)
+                    && (address.segments().isEmpty() || address.segments().equals(endpoint.segments()));
         }
 
         /** Withdraw the failed endpoint from the shared roster, preserving other addresses and discovery sources. */
-        public static void forgetEndpoint(final Network network, final fURI endpoint, final boolean last) {
+        public static void forgetEndpoint(final Network network, final fURI endpoint, final List<fURI> retained) {
             synchronized (ROOT_ROSTER) {
                 final Rec roster = network.roster();
                 final Obj machines = roster.at(uri(MACHINE));
@@ -1343,7 +1343,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     final Obj scheme = uri(endpoint.scheme());
                     final Obj addresses = protocols.asRec().at(scheme);
                     final List<Obj> values = addresses.stream().toList();
-                    final List<Obj> remaining = values.stream().filter(a -> !failedEndpoint(a, endpoint, last)).toList();
+                    final List<Obj> remaining = values.stream().filter(address ->
+                            !matchesEndpoint(address, endpoint) || retained.stream().anyMatch(peer -> matchesEndpoint(address, peer))).toList();
                     if (remaining.size() == values.size()) continue;
                     final Rec transports = protocols.asRec().at(scheme, objs(remaining), Poly.REPLACE_VALUE);
                     final Rec fields = machine.at(uri(MTRON), transports.isEmpty() ? noobj() : transports);

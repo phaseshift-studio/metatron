@@ -147,6 +147,11 @@ public interface Tracer extends Component {
     default int futureTimeoutMillis() {
         if (Helper.DEADLINE.isBound())
             return (int) Math.clamp(Helper.DEADLINE.get() - System.currentTimeMillis(), 1L, Integer.MAX_VALUE);
+        return this.configuredFutureTimeoutMillis();
+    }
+
+    /** The machine setting, independent of the deadline of a particular request. */
+    default int configuredFutureTimeoutMillis() {
         return (int) Math.clamp((long) millis(Machine.current().processor().at(f(TRACER).extend(Helper.TIMEOUT_FUTURE))
                 .orElse(real(5000.0, MATH_MILLIS_TID, null))), 1L, Integer.MAX_VALUE);
     }
