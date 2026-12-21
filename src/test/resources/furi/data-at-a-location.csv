@@ -12,3 +12,9 @@ ws://localhost:1223/a/b    % //1                      % //1/a/b
 # a location is taken whole: neither a scheme over a machine with no host yet nor a host over ~ is refused
 ::a::/x                    % ws://h:1                 % ws://h:1/x
 ~::net/x                   % //h                      % //h/x
+# data written at a route follows its last hop, and a route's data written at another location leaves its own hops
+# behind
+/x                         % //0//1                   % //0//1/x
+//2/x?k=v                  % //0//1                   % //0//1/x?k=v
+//0//1/x                   % //2                      % //2/x
+//0//1/x                   % //2//3                   % //2//3/x

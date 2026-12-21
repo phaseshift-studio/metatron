@@ -384,6 +384,7 @@ test('furi — a uri is its location and its data (the rows fURITest reads)', ()
     for (const [uri, location, data] of sharedRows('location-and-data.csv')) {
         const written = f(uri);
         assert.equal(written.location().toString(), location, uri);
+        assert.ok(written.location().equals(f(location)), uri + ': the location compared as a uri');
         assert.equal(written.location(null).toString(), data, uri);
         assert.ok(written.location(null).equals(f(data)), uri + ': the data compared as a uri');
         assert.ok(written.equals(written.location(null).location(written.location())), uri);

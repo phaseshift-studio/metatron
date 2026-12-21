@@ -1286,18 +1286,27 @@ class fURI {
         return this.host(text.slice(0, colon)).port(Number(text.slice(colon + 1)));
     }
 
-    /* THE LOCATION, the uri's data aside: its scheme, its authority and its machine part (the Java fURI.location()).
-       Given another uri, this uri's data at that one's location, null dropping it (location(fURI)). Each is ONE
-       CONSTRUCTION, as the Java ones build: an empty authority (file:///a) is a host of its own, which authority()
-       reads as none, and each setter checks the uri it builds (Helper.machine), so a scheme set over a machine part
-       with no host yet, or a host set over a ~ machine, was refused part way */
+    /* THE LOCATION, the uri's data aside: its scheme, its authority, its machine part and a route's hops, which lead
+       its path (Helper.hopsEnd), so //0//1/x is at //0//1, as <//0>.mult(<//1/x>) writes it (the Java
+       fURI.location(); a route is located at every stop, ruling 20, Marko 2026-12-21). Given another uri, this uri's
+       data at that one's location, null dropping it (location(fURI)): the data is what follows a route's last hop,
+       rooted, and it is written after the location's own hops. Each is ONE CONSTRUCTION, as the Java ones build: an
+       empty authority (file:///a) is a host of its own, which authority() reads as none, and each setter checks the uri
+       it builds (Helper.machine), so a scheme set over a machine part with no host yet, or a host set over a ~ machine,
+       was refused part way */
     location(location) {
+        const end = Helper.hopsEnd(this._path);
         if (arguments.length === 0)
-            return _of(null, this._scheme, this._host, this._port, this._machine, [], null, null, new Map(), null);
-        return location == null
-            ? _of(this._span, null, null, -1, [], this._path, this._point, this._poly, this._query, this._templates)
-            : _of(this._span, location.scheme(), location.host(), location.port(), location.machine(), this._path,
-                this._point, this._poly, this._query, this._templates);
+            return _of(null, this._scheme, this._host, this._port, this._machine, end < 2 ? [] : this._path.slice(0, end),
+                null, null, new Map(), null);
+        const past = this._path.slice(end);
+        const data = end < 2 ? this._path : past.length === 0 ? [] : ['', ...past];
+        if (location == null)
+            return _of(this._span, null, null, -1, [], data, this._point, this._poly, this._query, this._templates);
+        const stops = Helper.hopsEnd(location.path());
+        return _of(this._span, location.scheme(), location.host(), location.port(), location.machine(),
+            stops < 2 ? data : [...location.path().slice(0, stops), ...past], this._point, this._poly, this._query,
+            this._templates);
     }
 
     segments(index, defaultSegment) {

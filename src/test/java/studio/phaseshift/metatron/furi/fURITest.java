@@ -671,40 +671,18 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * A URI IS ITS LOCATION AND ITS DATA (ruling 20; Marko, 2026-12-21: {@link fURI#location()} and
-     * {@link fURI#location(fURI)}): the location is the scheme, the authority and the machine part, {@code location(null)}
-     * is the data alone, and the data written at its location again is the uri, compared as a uri and as text. Each row: the
-     * uri % its location % its data. The rows are shared with the JS port (docs/website/js/sdk/furi.js), whose test reads
-     * the same file.
+     * {@link fURI#location(fURI)}): the location is the scheme, the authority, the machine part and a route's hops (a route
+     * is located at every stop), {@code location(null)} is the data alone, what follows the last hop, and the data written
+     * at its location again is the uri, each compared as a uri and as text. Each row: the uri % its location % its data.
+     * The rows are shared with the JS port (docs/website/js/sdk/furi.js), whose test reads the same file.
      */
     @ParameterizedTest
     @CsvFileSource(resources = "/furi/location-and-data.csv", delimiter = '%')
     public void testAUriIsItsLocationAndItsData(final String uri, final String location, final String data) {
         final fURI written = f(uri.trim());
         assertEquals(location.trim(), written.location().toString());
-        assertEquals(data.trim(), written.location(null).toString());
-        assertEquals(f(data.trim()), written.location(null));
-        assertEquals(written, written.location(null).location(written.location()));
-    }
-
-    /**
-     * A ROUTE IS LOCATED AT EVERY STOP (ruling 20; Marko, 2026-12-21: "recommended. today is bad."): a route's location
-     * is all its hops and its data is what follows the last one, so a route splits as {@link #testARouteSplitsAsItsProductJoins}
-     * writes it. Each row: the route % its location % its data. Java only until the JS port follows; then the rows join
-     * furi/location-and-data.csv.
-     */
-    @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "//0//1/x                   % //0//1                   % /x",
-            "//0//1/x/y/z?k=v           % //0//1                   % /x/y/z?k=v",
-            "//0::a:://1::b::/x         % //0::a:://1::b::         % /x",
-            "ws://h:1//b:2/c            % ws://h:1//b:2            % /c",
-            "//0//1//2/x/               % //0//1//2                % /x/",
-            "//0//1                     % //0//1                   % ''",
-    })
-    public void testARouteIsLocatedAtEveryStop(final String route, final String location, final String data) {
-        final fURI written = f(route.trim());
-        assertEquals(location.trim(), written.location().toString());
         assertEquals(f(location.trim()), written.location());
+        assertEquals(data.trim(), written.location(null).toString());
         assertEquals(f(data.trim()), written.location(null));
         assertEquals(written, written.location(null).location(written.location()));
     }
@@ -730,23 +708,6 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * DATA IS WRITTEN AFTER A ROUTE'S STOPS ({@link fURI#location(fURI)}): data written at a route follows its last hop,
-     * and a route's data written at another location leaves its own hops behind. Each row: the uri % a location % the uri
-     * located there. Java only until the JS port follows; then the rows join furi/data-at-a-location.csv.
-     */
-    @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "/x                         % //0//1                   % //0//1/x",
-            "//2/x?k=v                  % //0//1                   % //0//1/x?k=v",
-            "//0//1/x                   % //2                      % //2/x",
-            "//0//1/x                   % //2//3                   % //2//3/x",
-    })
-    public void testDataIsWrittenAfterARoutesStops(final String uri, final String location, final String located) {
-        assertEquals(f(located.trim()), f(uri.trim()).location(f(location.trim())));
-        assertEquals(located.trim(), f(uri.trim()).location(f(location.trim())).toString());
-    }
-
-    /**
      * AN AUTHORITY WRITTEN OVER ANOTHER REPLACES IT, its port included ({@link fURI#authority(String)}): one written
      * without a port has none, the scheme and the data stay, an IP literal keeps its colons, and none written over a uri
      * with no authority, an empty one among them, is that uri. Each row: the uri % the authority written % the uri it
@@ -762,9 +723,10 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * DATA IS WRITTEN AT A LOCATION ({@link fURI#location(fURI)}): the location given replaces the uri's scheme, authority
-     * and machine part, each one the location leaves out removed, and the data, its query included, is kept. Each row:
-     * the uri % a location % the uri located there. The rows are shared with the JS port (docs/website/js/sdk/furi.js),
-     * whose test reads the same file.
+     * and machine part, each one the location leaves out removed, and the data, its query included, is kept. Data written
+     * at a route follows its last hop, and a route's data written at another location leaves its own hops behind. Each
+     * row: the uri % a location % the uri located there. The rows are shared with the JS port
+     * (docs/website/js/sdk/furi.js), whose test reads the same file.
      */
     @ParameterizedTest
     @CsvFileSource(resources = "/furi/data-at-a-location.csv", delimiter = '%')
