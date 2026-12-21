@@ -207,6 +207,9 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             "//1/data/new/w -> {42,43,44}; <//1/data/new/w?update> -> |count()            % 3",
             "//1/data/new/x -> 5; <//1/data/new/x?update> -> |count()                     % 1",
             "//1/data/new/y -> 5; <//1/data/new/y?update> -> |count(); *//1/data/new/y   % 5",
+            // an anchored chain runs at the peer that stores its address (at_move), so the update's reads are that peer's
+            "//1/data/new/ap -> 5; @//1/data/new/ap >>= +2; *//1/data/new/ap             % 7",
+            "//1/data/new/aq -> 100; //1/data/new/ar -> 5; @//1/data/new/ar >>= +(*/data/new/aq); *//1/data/new/ar % 105",
             // a replace that names its condition holds at the peer
             "//0/data/new/m -> 5; <//0/data/new/m?replace=min> -> 3; *//0/data/new/m     % 3",
             "<//0/data/new/c?replace=noobj> -> 1; <//0/data/new/c?replace=noobj> -> 2; *//0/data/new/c % 1",

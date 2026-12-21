@@ -296,6 +296,39 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     }
 
     /**
+     * AN ANCHORED READ RUNS WHERE ITS ADDRESS IS STORED (Marko, 2026-12-21: "@x just turns into a move()"): at_move
+     * writes an at() of an address with a host as a move to the address's authority and an at() of the address as that
+     * machine writes it, so the rest of the chain runs there, and a second pass changes nothing. A route moves one hop,
+     * and an at() past a machine change is the next machine's to rewrite. An address this machine stores
+     * ({@code //local}) is read here, its authority stripped. An address with a machine part or label (a machine's
+     * component, not stored data), a host under a space's scheme, and an address with no host (a path, a machine part, a
+     * scheme's) are read as written. Each row: the chain % the chain at_move makes of it.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "@//1/x >>= +2                              % move(<//1>).at(</x>).update(plus(2))",
+            "at(<//1/x>).count()                        % move(<//1>).at(</x>).count()",
+            "at(<//1/x/+>).count()                      % move(<//1>).at(</x/+>).count()",
+            "at(<//local/x>).count()                    % at(</x>).count()",
+            "at(<//1::a::/x>).count()                   % at(<//1::a::/x>).count()",
+            "at(<//0::mem/space/data/route>).count()    % at(<//0::mem/space/data/route>).count()",
+            "at(<maria://h/db/t>).count()               % at(<maria://h/db/t>).count()",
+            "at(<//0//1/x>).count()                     % move(<//0>).at(<//1/x>).count()",
+            "at(<ws://localhost:1223/x>).count()        % move(<ws://localhost:1223>).at(</x>).count()",
+            "5.plus(1).at(<//1/x>)                      % start(5).plus(1).move(<//1>).at(</x>)",
+            "5.move(<~::a::>).at(<//1/x>)               % start(5).move(<~::a::>).at(<//1/x>)",
+            "at(</x>).update(plus(2))                   % at(</x>).update(plus(2))",
+            "at(<::mem/space>).count()                  % at(<::mem/space>).count()",
+            "at(<fs:README.txt>).count()                % at(<fs:README.txt>).count()",
+    }, delimiter = '%')
+    void testAnAnchoredReadMovesToItsLocation(final String mtron, final String moved) {
+        final Inst rule = rule("at_move");
+        final Code once = rule.apply(ObjmtronSerializer.parse(mtron.trim()).asCode()).asCode();
+        checkEquality(LOG, ObjmtronSerializer.parse(moved.trim()).asCode(), once, true);
+        checkEquality(LOG, once, rule.apply(once).asCode(), true);
+    }
+
+    /**
      * A MACHINE CHANGE ENDS WHAT IS PLANNED HERE: a cut before a profile() stays in the chain, and law_shard plans only
      * the stretch before it, so the cut is never copied into a lane (a profiled run is otherwise planned up to the
      * profile, and each lane would run the machine change at its peer). Each row: the chain % whether the stretch

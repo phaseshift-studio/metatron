@@ -56,6 +56,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
 import studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.RawComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.SingleComputer;
@@ -2818,6 +2819,14 @@ public class machInstSet extends AbstractInstSet {
                                                 InstSet.Helper.rewriter(
                                                         MACH_INST_TID
                                                                 .extend(REWRITE)
+                                                                .extend("at_move")
+                                                                .q(POST, List.of(M_ISA_TID)),
+                                                        Helper::atMove),
+                                                "an anchored read runs where its address is stored: an at() of an address with a host moves to the address's location and reads the address there, so the rest of the chain runs at that location — @//1/x >>= +2 is move(<//1>).at(</x>).update(plus(2))"),
+                                        docWrap(
+                                                InstSet.Helper.rewriter(
+                                                        MACH_INST_TID
+                                                                .extend(REWRITE)
                                                                 .extend("nomadic_extract")
                                                                 .q(POST, List.of(M_ISA_TID)),
                                                         Helper::extractNomadic),
@@ -2904,6 +2913,44 @@ public class machInstSet extends AbstractInstSet {
                         .apply(input.isMonad() ? input : noobj());
                 return shares.size() == 1 ? run.get() : Machine.Helper.evalAt(origin, run);
             }));
+        }
+
+        /**
+         * AN ANCHORED READ RUNS WHERE ITS ADDRESS IS STORED (Marko, 2026-12-21: "@x just turns into a move(). and then
+         * subsequent mutations till the end of the move() boundary are just evaluating remotely"): {@code at(x)} with a host
+         * in x moves to x's authority and reads x there as that machine writes it ({@link fURI#localize()}), so the rest of
+         * the chain, its mutations included, runs where x is stored: {@code @//1/x >>= +2} becomes
+         * {@code move(<//1>).at(</x>).update(plus(2))}, which the nomadic extractor cuts at the move. Only this machine's
+         * stretch of the chain is rewritten, up to its first machine change, so a route moves one hop here and the machine
+         * it moves to rewrites the rest. An address this machine stores ({@code //local}, or this machine's own
+         * authority, {@link Network.Helper#reachesSelf}) has its authority stripped and is read here. What is read as
+         * written: an address with a machine part or label ({@code //0::mem/space/data/route} names a machine's component,
+         * not stored data), a host under a space's scheme ({@code maria://host/t} names the space; a machine is named with no
+         * scheme or one it is dialed over), an address with no host, and a computed or templated one.
+         */
+        static Code atMove(final Code code) {
+            final List<fURI> nomadic = Law.Helper.claimants(Law.nomadic).stream()
+                    .map(term -> term.tid().basePath())
+                    .toList();
+            final List<Inst> insts = new ArrayList<>();
+            boolean here = true;
+            for (final Inst inst : code.insts()) {
+                final fURI address = here && AT_INST_TID.equals(inst.tid().basePath()) && inst.arg(0).isUri()
+                        ? inst.arg(0).uriValue()
+                        : null;
+                if (null == address || address.hasTemplates() || !address.hasHost() || address.hasMachine()
+                        || (null != address.scheme() && null == Signatures.dialerOf(address.scheme()))) {
+                    insts.add(inst);
+                    here = here && !nomadic.contains(inst.tid().basePath());
+                } else if (Network.Helper.fromLocal(address) || Network.Helper.reachesSelf(address))
+                    insts.add(inst.args(lst(uri(address.localize()))));
+                else {
+                    insts.add(move_(uri(f().scheme(address.scheme()).authority(address.authority()))).tryToInst().asInst());
+                    insts.add(inst.args(lst(uri(address.localize()))));
+                    here = false;
+                }
+            }
+            return insts.equals(code.insts()) ? code : code(insts);
         }
 
         /**
