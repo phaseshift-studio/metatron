@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -206,16 +207,18 @@ public final class RemotePeerNode implements PeerNode {
             }
             final Machine owner = Machine.current();
             try (final var workers = Executors.newVirtualThreadPerTaskExecutor()) {
-                for (final var entry : authorities.entrySet()) {
-                    launches.put(entry.getKey(), workers.submit(() -> {
-                        Machine.current(owner);
-                        return spawn(entry.getValue(), boot.isNoObj() ? null : "-", boot, Rec.rec_noobj(), true);
-                    }));
-                }
+                final var completions = new ExecutorCompletionService<fURI>(workers);
                 try {
-                    for (final var entry : launches.entrySet())
-                        endpoints.put(entry.getKey(), uri(entry.getValue().get()));
-                } catch (final InterruptedException | ExecutionException e) {
+                    for (final var entry : authorities.entrySet()) {
+                        launches.put(entry.getKey(), completions.submit(() -> {
+                            Machine.current(owner);
+                            return spawn(entry.getValue(), boot.isNoObj() ? null : "-", boot, Rec.rec_noobj(), true);
+                        }));
+                    }
+                    for (int i = 0; i < launches.size(); i++)
+                        completions.take().get();
+                    launches.forEach((name, launch) -> endpoints.put(name, uri(launch.resultNow())));
+                } catch (final InterruptedException | ExecutionException | RuntimeException e) {
                     workers.shutdownNow();
                     throw e;
                 }
@@ -453,10 +456,10 @@ public final class RemotePeerNode implements PeerNode {
         final Process process = forked.process();
         process.destroy();
         try {
-            if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly();
+            if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly().onExit().join();
         } catch (final InterruptedException e) {
+            process.destroyForcibly().onExit().join();
             Thread.currentThread().interrupt();
-            process.destroyForcibly();
         }
         LOG.warn("{{y}}reaped{{/y}} node %s [pid=%d]", key, process.pid());
     }

@@ -32,6 +32,9 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -109,6 +112,52 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
             gate.stop(0);
             RemotePeerNode.cleanup(first.origin());
             RemotePeerNode.cleanup(second.origin());
+        }
+    }
+
+    @Test
+    public void testInterruptedSpawnWaitsForChildrenToExit() throws Exception {
+        final fURI first = f("ws://localhost").port(generatePort()).extend("first");
+        final fURI second = f("ws://localhost").port(generatePort()).extend("second");
+        final Machine owner = Machine.current().push(f("~::interrupt_spawn::"));
+        final Rec plan = Machine.evaluate("[//one=><" + first + ">,//two=><" + second + ">]").asRec();
+        final AtomicReference<Throwable> failure = new AtomicReference<>();
+        final AtomicBoolean interrupted = new AtomicBoolean();
+        // Suspend both JVMs before main so the parent can interrupt startup before either reports ready.
+        final String boot = "[== | [jvm=>[options=>\"-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=127.0.0.1:0\"]] | ==]\n1";
+        final Thread caller = Thread.ofVirtual().start(() -> {
+            Machine.current(owner);
+            try {
+                RemotePeerNode.spawnLocal(plan, str(boot));
+            } catch (final RuntimeException e) {
+                failure.set(e);
+                interrupted.set(Thread.currentThread().isInterrupted());
+            }
+        });
+        try {
+            final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+            List<ProcessHandle> children;
+            do {
+                children = ProcessHandle.current().children().filter(child -> {
+                    final var args = Arrays.asList(child.info().arguments().orElse(new String[0]));
+                    return args.contains(RemotePeerNode.class.getName())
+                            && (args.contains(first.origin().toString()) || args.contains(second.origin().toString()));
+                }).toList();
+                if (children.size() == 2) break;
+                Thread.sleep(20);
+            } while (caller.isAlive() && System.nanoTime() < deadline);
+            assertEquals(2, children.size(), "both child JVMs should be starting");
+            caller.interrupt();
+            assertTrue(caller.join(java.time.Duration.ofSeconds(15)));
+            assertInstanceOf(MTronException.class, failure.get());
+            assertTrue(interrupted.get(), "the caller retains its interrupt flag");
+            assertTrue(children.stream().noneMatch(ProcessHandle::isAlive), "rollback waits for both JVMs to exit");
+            assertTrue(Machine.read(f("~::net/prefix/one")).isNoObj());
+            assertTrue(Machine.read(f("~::net/prefix/two")).isNoObj());
+        } finally {
+            caller.interrupt();
+            caller.join();
+            owner.pop();
         }
     }
 
