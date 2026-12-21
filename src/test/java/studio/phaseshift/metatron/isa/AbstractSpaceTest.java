@@ -160,6 +160,41 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
         return data;
     }
 
+    protected fURI openSegmentSpanRoot() {
+        return testUri("span");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            // Each scenario has its own subtree, including on spaces that retain writes across rows.
+            "read         %                %     % +{*}/d       % 23",
+            "zero         % +{*}/d         % 5   % d            % 5",
+            "deep         % +{*}/d         % 5   % x/y/d        % 5",
+            "sibling      % +{*}/d         % 5   % x/y/other    % 7",
+            "unwritten    % new/+{*}/d     % 9   % new/d        % 9",
+            "positive     %                %     % +{+}/d       % 23",
+            "literal      %                %     % x{*}/y/d     % 23",
+            "lower_bound  %                %     % +{3,}/d      % noobj",
+            "exclude_zero % d              % 17  % +{+}/d       % 23",
+            "delete_deep  % +{*}/d         % noobj % x/y/d      % noobj",
+            "keyed        %                %     % +{*}/d/      % x/y/d=>23",
+            "missing      %                %     % +{*}/missing % noobj",
+            "composed     %                %     % +{*}/+{*}/d  % {3}23",
+            "fixed_depth  % +/+/d          % 6   % +{*}/d       % 6"
+    })
+    public void testOpenSegmentSpan(final String scenario, final String writePath, final String value,
+                                    final String readPath, final String expected) {
+        final String prefix = openSegmentSpanRoot().extend(scenario) + "/";
+        checkCodeParseApply(LOG, "<" + prefix + "x/y/d> -> 23", "23");
+        checkCodeParseApply(LOG, "<" + prefix + "x/y/other> -> 7", "7");
+        if (this.sleepBetweenReads > 0) CommonUtil.sleepThread(this.sleepBetweenReads);
+        if (writePath != null) {
+            checkCodeParseApply(LOG, "<" + prefix + writePath + "> -> " + value, value);
+            if (this.sleepBetweenReads > 0) CommonUtil.sleepThread(this.sleepBetweenReads);
+        }
+        checkCodeParseApply(LOG, "*<" + prefix + readPath + ">", expected);
+    }
+
     @TestCategory.Read
     @ParameterizedTest
     @TestData(value = {

@@ -1207,7 +1207,7 @@ public interface Space extends Addressable, Rec, Closeable {
             return new ArrayList<>(located(pattern.asNode().resolve(), space.directReader()).keySet());
         }
 
-        static boolean hasOpenSpan(final fURI pattern) {
+        public static boolean hasOpenSpan(final fURI pattern) {
             return pattern.hasPattern() && pattern.path().stream().anyMatch(fURI.Singleton::openSpan);
         }
 

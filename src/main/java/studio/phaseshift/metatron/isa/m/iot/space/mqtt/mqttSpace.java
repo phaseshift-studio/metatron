@@ -261,6 +261,7 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
 
     @Override
     public Obj write(final fURI pattern, final Obj obj) {
+        if (Space.Helper.hasOpenSpan(pattern)) return super.write(pattern, obj);
         final Obj ret = QProc.Helper.processPreWrite(this.qs(), pattern, obj).orElse(null);
         if (null != ret)
             return ret;

@@ -91,14 +91,6 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
                                            f("::mem/space/fs")));
     }
 
-    @Test
-    void testOpenSegmentSpanWrite() {
-        checkCodeParseApply(LOG, "test:span/x/y/d -> 23; <test:span/+/+/d> -> 6; *test:span/x/y/d", "6");
-        checkCodeParseApply(LOG, "*<test:span/+{*}/d>", "6");
-        checkCodeParseApply(LOG, "<test:span/+{*}/d> -> 8; *test:span/x/y/d", "8");
-        checkCodeParseApply(LOG, "*test:span/d", "8");
-    }
-
     private static void wipeFsSpaceDir() {
         var dir = java.nio.file.Path.of("/tmp/fsspace_test");
         if (!java.nio.file.Files.exists(dir)) return;

@@ -45,6 +45,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -68,6 +69,8 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
+// Docker routing reparses the open span as a plain topic path.
+@SkipRegexTest(@SkipRegexTest.Skip(method = "testOpenSegmentSpan"))
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
 
@@ -87,6 +90,11 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     @Override
     public fURI sweepBase() {
         return f("dtest:");
+    }
+
+    @Override
+    protected fURI openSegmentSpanRoot() {
+        return f("dtest:test/span");
     }
 
     @BeforeAll

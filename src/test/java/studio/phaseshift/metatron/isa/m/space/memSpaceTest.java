@@ -270,27 +270,6 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
-    @ParameterizedTest
-    @TestData(value = {"/t/span/x/y/d -> 23", "/t/span/x/y/other -> 7"})
-    @CsvSource(delimiter = '%', value = {
-            "*</t/span/+{*}/d> % 23",
-            "</t/span/+{*}/d> -> 5; */t/span/d % 5",
-            "</t/span/+{*}/d> -> 5; */t/span/x/y/d % 5",
-            "</t/span/+{*}/d> -> 5; */t/span/x/y/other % 7",
-            "</t/unwritten/+{*}/d> -> 9; */t/unwritten/d % 9",
-            "*</t/span/+{+}/d> % 23",
-            "*</t/span/x{*}/y/d> % 23",
-            "*</t/span/+{3,}/d> % noobj",
-            "/t/span/d -> 17; *</t/span/+{+}/d> % 23",
-            "</t/span/+{*}/d> -> noobj; */t/span/x/y/d % noobj",
-            "*</t/span/+{*}/d/> % x/y/d=>23",
-            "*</t/span/+{*}/missing> % noobj",
-            "*</t/span/+{*}/+{*}/d> % {3}23"
-    })
-    void testOpenSegmentSpan(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
     @Test
     void testSpanWithSparseAndCyclicListings() {
         final fURI base = f("/flat");
