@@ -1,0 +1,116 @@
+---
+name: distributed-computing-motifs
+description: |
+  The motifs of distributed computing in mtron.
+---
+
+# distributed computing motifs
+
+```mtron
+$ bin/metatron "[boot=><boot/boot.mtron>,log=>info]"
+                            PhaseShift Studio Presents
+ ___      ___   _______  ___________   __  ___________  _______     ______    _____  ___
+|"  \    /"  | /"     "|("     _   ") /""\("     _   ")/"      \   /    " \  (\"   \|"  \
+ \   \  //   |(: ______) )__/  \\__/ /    \)__/  \\__/|:        | // ____  \ |.\\   \    |
+ /\\  \/.    | \/    |      \\_ /   /' /\  \  \\_ /   |_____/   )/  /    ) :)|: \.   \\  |
+|: \.        | // ___)_     |.  |  //  __'  \ |.  |    //      /(: (____/ // |.  \    \. |
+|.  \    /:  |(:      "|    \:  | /   /  \\  \\:  |   |:  __   \ \        /  |    \    \ |
+|___|\__/|___| \_______)     \__|(___/    \___)\__|   |__|  \___) \"_____/    \___|\____\)
+                                                                          version 0.1-alpha
+   :help for console features
+
+[boot=><boot/boot.mtron>,log=>info,web=>[http/origin=><http://0.0.0.0:8777>,ws/origin=><ws://0.0.0.0:8555>],typer/check=>[inst_dom=>false,inst_rng=>false,type_pred=>true,obj_write=>true,code_re
+solve=>false],local=>booger]
+
+mounting boot/usr/# to /usr/# (count:noobj)
+[INFO ] [boot] processed boot input: boot/boot.mtron [out: 12]
+[INFO ] [boot] 	 END: evaluating provided boot loader: boot/boot.mtron
+
+[INFO ] [boot] meTaTRoN successfully booted
+mtron> 
+```
+
+```mtron_pre
+import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
+{0,1,2}.harvest(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>)
+{0,1,2}.move(<//{0,1,2}>).harvest()
+1./m/mach/inst/topology({//0,//1,//2},<::>)
+```
+
+Every machine gets a `/data/#` space whose route sends each vertex of `/data/g` to the node identified by `hash()`, and an
+`fs:` space that reads a file in parts.
+
+```mtron_pre
+[NO_PROMPT][-- demonstrating the role of hash --]
+0.{0,10}plus(1).hash(<//{0,1,2}>)
+```
+
+
+```mtron_pre
+[NO_PROMPT][-- a distributed memspace share the same uri pattern --]
+move(<//{local,0,1,2}>).         /
+  .memspace::[pattern=>/data/#,  /
+              route=>[/data/g => hash(<//{0,1,2}/data/g>)]]@::mem/space/data
+[NO_PROMPT][-- each node needs a fsspace to reach its partition off disk --]
+move(<//{local,0,1,2}>).         /
+  .fsspace::[pattern=>fs:#,      /
+             q=>[partq::[=>],mimeq::[=>]], /
+            route=>[fs:=>/home/killswitch/software/metatron/]]@::mem/space/fs;
+```
+
+The qproc `?partq` splits the file into a specified number of disjoint byte ranges that are shifted to account for obj boundaries. Each part is an address, so the node that dereferences it reads only its own bytes.
+
+```mtron_pre
+*<fs:src/test/resources/output.mtron?partq=3>
+```
+
+Each part goes to a node that sums the edges into an adjacency list and writes the list to `/data/g/`. The
+memspace route redirects (or not) each vertex parsed at a node to the node `hash()` returns. Finally, `;` is sugar for `end?{0}<=A{*}` (the terminal instruction -- the dual of `start?A{*}<={0}`). It ends the branch's computation by sinking all output to `noobj` (ensuring the parsed data is sent back to the branch's partition instruction on the initiating machine).
+
+```mtron_pre
+*<fs:src/test/resources/output.mtron?partq=2>.-<. /
+  timeout(second::60.0). /
+  partition(<//${dom()-1}> => _ => rng().*_.sum().to?<=#{*}(/data/g/);)
+```
+
+<aside class="deep-dive" id="barrier_writes">
+
+**Barrier Writes: `to()` vs. `to?<=#{*}`**
+
+The domain coefficient says how many monads an instruction takes from the running pool at each evaluation. `to()` takes one
+at a time, so each entry is its own routed write: a node that holds 1,345 vertices makes 1,345 writes, most of them to another node. Instructions with dom `{*}`-coefficients are called **barriers** and the write form `to?<=#{*}()`, writes the entire monad pool at once. The resultant graph is the same; only the number of individual writes changes. On three local nodes, the time went from ~42 seconds to ~10 seconds.
+
+</aside>
+
+Each node holds a share of the graph, and the route reads them together.
+
+```mtron_pre
+*<//0/data/g/+>.count()
+*<//1/data/g/+>.count()
+*<//2/data/g/+>.count()
+*/data/g/+.count()
+```
+
+The data was loaded, only global statistics are available for analysis.
+
+```mtron_pre
+*::proc/analyzer/analysis
+```
+
+Another process analyzer can be created to record statistics for as long as it is alive. Thus, to analyze a particular expression or series of expressions, create the analyzer, evaluate the expressions of interest, and then turn the analyzer off.
+
+```mtron_pre
+<//{local,0,1,2}::proc/analyzer/profile> -> /data/results/run_1
+*/data/g/+.count()
+*::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum?rec<=rec{*}().to(/data/results/run_1/peer);
+*/data/results/run_1/format
+<//{local,0,1,2}::proc/analyzer/profile> -> noobj
+```
+
+For a single expression, `profile()` reports the work each node did on its part, which node finished last, and how
+evenly the work was spread.
+
+```mtron_pre
+*/data/g/+.count().profile()>>format
+```
+
