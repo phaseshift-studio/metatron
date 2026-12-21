@@ -28,6 +28,8 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_T
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -74,6 +76,12 @@ public class NetworkBranchTest extends AbstractMetatronTest {
                 memspace::[pattern=>/data/#]@~::mem/space/data;
                 /data/harvest_probe -> 42;
                 """;
+        // harvest maps an index to port 1111 + index; shift the indices onto a free block so this test cannot
+        // adopt a sibling fork's node listening on the default ports 1111 to 1114
+        final int portBase = freePortBlock(4);
+        final int index = portBase - 1111;
+        final String first = "{" + index + "," + (index + 1) + "}";
+        final String booted = "{" + (index + 2) + "," + (index + 3) + "}";
         final Machine child = Machine.current().push(f("~::harvest_args::"));
         try {
             this.script("[STATE] <0> -> |print('boot banner');");
@@ -83,10 +91,10 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             final String terminator = "}@harvest;";
             final int end = profile.indexOf(terminator, start) + terminator.length();
             this.script("[STATE] " + profile.substring(start, end));
-            checkCodeParseApply(LOG, "{0,1}.harvest().dom()", "{0,1}");
+            checkCodeParseApply(LOG, first + ".harvest().dom()", "{0,1}");
             Machine.write(f("peer_program"), studio.phaseshift.metatron.isa.m.type.impl.MStr.str(boot));
-            checkCodeParseApply(LOG, "{2,3}.harvest(*peer_program).dom()", "{0,1}");
-            final fURI address = RemotePeerNode.address(f("ws://localhost:1113"));
+            checkCodeParseApply(LOG, booted + ".harvest(*peer_program).dom()", "{0,1}");
+            final fURI address = RemotePeerNode.address(f("ws://localhost:" + (portBase + 2)));
             try (final WebSocketRecClient client = new WebSocketRecClient(
                     new WebSocketRec(mutableMap(uri(HOST), uri(address)), WS_CLIENT_TID, null))) {
                 assertEquals(42L, client.from(f("/data/harvest_probe")).intValue());
@@ -365,6 +373,36 @@ public class NetworkBranchTest extends AbstractMetatronTest {
                     uri(local.scheme(resolved).extend(f("/spawned"))),
                     uri(RemotePeerNode.resolve(requested)),
                     true);
+    }
+
+    /**
+     * A block of consecutive ports nothing on this host holds. All are bound at once before the base is returned,
+     * so one draw never overlaps another.
+     */
+    private static int freePortBlock(final int count) {
+        for (int attempt = 0; attempt < 100; attempt++) {
+            final int base = generatePort();
+            if (base + count > 32768) continue;
+            final ServerSocket[] probes = new ServerSocket[count];
+            try {
+                for (int i = 0; i < count; i++) {
+                    probes[i] = new ServerSocket();
+                    probes[i].setReuseAddress(false);
+                    probes[i].bind(new InetSocketAddress(base + i));
+                }
+                return base;
+            } catch (final IOException e) {
+                // one of the block is held; draw another
+            } finally {
+                for (final ServerSocket probe : probes)
+                    if (null != probe)
+                        try {
+                            probe.close();
+                        } catch (final IOException ignored) {
+                        }
+            }
+        }
+        throw MTronException.of("no block of %s free ports", count);
     }
 
     /**
