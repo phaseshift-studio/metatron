@@ -90,12 +90,15 @@ public class EquationTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
             "*<a/b>.explain()>>equation                    % 'b'",
-            "*<a/b{2}>.explain()>>equation                 % '2b'",
+            // A segment span visits b twice along one path. A segment point counts the read of that path.
+            "*<a/b{2}>.explain()>>equation                 % 'b'",
+            "*<a/{2}b>.explain()>>equation                 % '2b'",
             "*({2}<a/b>).explain()>>equation               % '2b'",
             "*<a/{{2}b,c}>.explain()>>equation             % '2b+c'",
             "*({3}<a/{{2}b,c}>).explain()>>equation        % '6b+3c'",
             // the copies fold into the address's points as the parser lays the read (Space.Helper.folded)
-            "*({3}<a/b{2}>).explain()>>equation            % '6b'",
+            "*({3}<a/b{2}>).explain()>>equation            % '3b'",
+            "*({3}<a/{2}b>).explain()>>equation            % '6b'",
             // a negative point is a difference
             "*<a/{b,{-1}c}>.explain()>>equation            % 'b−c'",
             // a ranged point is no count, so the equation writes none
