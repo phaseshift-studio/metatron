@@ -182,6 +182,8 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 // an empty slot takes the value, and a value merged twice counts twice
                 "</stamp/mc?merge> -> 5; */stamp/mc                                             % 5",
                 "/stamp/md -> 5; </stamp/md?merge> -> 5; */stamp/md.count()                     % 2",
+                // a slot inside a stored rec takes the sum, never the sum appended to what it held
+                "/stamp/mg -> [a=>{1,2,4}]; </stamp/mg/a?merge> -> 3; */stamp/mg               % [a=>{1,2,4,3}]",
                 // a keyed value merged at a branch merges key by key
                 "/stamp/me/a -> 1; </stamp/me/?merge> -> [a=>2,b=>3]; */stamp/me                 % [a=>{1,2},b=>3]",
                 // the partq cut: two lanes each wrote part of vertex 536's adjacency
@@ -189,6 +191,32 @@ public class SpaceStampTest extends AbstractMetatronTest {
             },
             delimiter = '%')
     void testAMergeAppendsWhereItLands(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A {@code ?replace} that names its condition writes only where it holds (Machine.Helper#replace): min and max
+     * compare with the slot's value, and a point coefficient counts the values the slot holds. A write that holds
+     * answers its obj, one that does not answers noobj, and a branch answers the keys that landed.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "/stamp/qa -> 5; </stamp/qa?replace=min> -> 3; */stamp/qa                        % 3",
+                "/stamp/qb -> 5; </stamp/qb?replace=min> -> 7; */stamp/qb                        % 5",
+                "/stamp/qc -> 5; </stamp/qc?replace=max> -> 7; */stamp/qc                        % 7",
+                "</stamp/qd?replace=min> -> 7; */stamp/qd                                        % 7",
+                "/stamp/qe -> 5; </stamp/qe?replace=min> -> 7                                    % noobj",
+                // noobj is {0}: only an empty slot is written, so the first writer wins
+                "</stamp/qf?replace=noobj> -> 1; </stamp/qf?replace=noobj> -> 2; */stamp/qf      % 1",
+                "/stamp/qg -> 5; </stamp/qg?replace={1,}_> -> 6; */stamp/qg                     % 6",
+                "</stamp/qh?replace={1,}_> -> 6; */stamp/qh                                     % noobj",
+                // each key by its own condition: the answer is the keys that landed
+                "/stamp/qi/a -> 5; /stamp/qi/b -> 5; </stamp/qi/?replace=min> -> [a=>3,b=>7]     % [a=>3]",
+                "/stamp/qj/a -> 5; /stamp/qj/b -> 5; </stamp/qj/?replace=min> -> [a=>3,b=>7]; */stamp/qj % [a=>3,b=>5]",
+            },
+            delimiter = '%')
+    void testAConditionalReplaceWritesWhereItHolds(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 

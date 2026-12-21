@@ -157,6 +157,9 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "[a=>{1}].to(</r/g/?merge>); [a=>{2}].to(</r/g/?merge>); */r/g/a          % {1,2}",
             "5.to(</r/n/mb>); 6.to(</r/n/mb?merge>); *</r/m/mb?hop=0>                 % {5,6}",
+            // a replace that names its condition holds at the place, and answers what landed there
+            "5.to(</r/g/qa>); 3.to(</r/g/qa?replace=min>); */r/g/qa                    % 3",
+            "[a=>5,b=>5].to(</r/g/>); [a=>3,b=>7].to(</r/g/?replace=min>)               % [a=>3]",
     }, delimiter = '%')
     void testAMergeAppendsAtItsPlace(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());

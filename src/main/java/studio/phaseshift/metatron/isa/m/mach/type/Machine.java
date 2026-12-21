@@ -322,6 +322,7 @@ public interface Machine extends Rec, AutoCloseable {
         // an update is applied here, where it lands, unless a route places it elsewhere (Helper.update)
         if (name.hasQ(UPDATE)) return Helper.update(machine, name, obj);
         if (name.hasQ(MERGE)) return Helper.merge(machine, name, obj);
+        if (Helper.conditional(name)) return Helper.replace(machine, name, obj);
         // Local pass-through to Memory (see read). An address an instruction set holds is written to it there:
         // memory's lookup weighs the instset's libraries, so "the most specific gains the write" (Marko, 2026-10-25)
         // — /m/math/cat/… to /m/math/cat, /m/math/… to /m/math, the rest of /m/… to /m. A write that meets an interrupt
@@ -1047,10 +1048,65 @@ public interface Machine extends Rec, AutoCloseable {
                         address.qLess().extend(Space.Helper.keyPath(entry.first())).asNode().q(vid.qMap()), entry.secondDirect()));
                 return obj;
             }
+            // the sum replaces the slot: a plain write into a rec's slot would append it to the bag the slot holds
             synchronized (null == space ? machine.memory() : space) {
-                Machine.write(address, Poly.Helper.mergeObjRecursion(Space.Helper.detach(Machine.read(address)), obj));
+                Machine.write(address.addQ(REPLACE), Poly.Helper.mergeObjRecursion(Space.Helper.detach(Machine.read(address)), obj));
                 return obj;
             }
+        }
+
+        /** whether a write names the condition its replace holds to: a {@code ?replace} with a value */
+        public static boolean conditional(final fURI vid) {
+            final String condition = vid.q(REPLACE);
+            return null != condition && !condition.isEmpty();
+        }
+
+        /**
+         * A REPLACE THAT NAMES A CONDITION WRITES ONLY WHERE IT HOLDS (Marko, 2026-12-21: "?replace gives you write,
+         * writeIfEmpty, writeIfNotEmpty, writeOnCompare"). Each term of the value is a condition on the slot: min (max)
+         * holds where the value is less (greater) than the slot's, or the slot is empty, and any other term's point
+         * coefficient is the count of values the slot may hold, {@code noobj} ({0}) an empty slot and {@code {1,}_} a held
+         * one. A write that holds replaces the slot and answers its obj; one that does not writes nothing and answers
+         * noobj, so what streams on from a run of them is the writes that landed. A keyed value at a branch holds key by
+         * key and answers the keys that landed, and a route ships it to its owners. A plain ?replace is the space's own.
+         */
+        static Obj replace(final Machine machine, final fURI vid, final Obj obj) {
+            final fURI address = vid.removeQ(REPLACE);
+            final Space space = machine.memory().findSpace(address);
+            if (null != space && !Space.Helper.places(space.routes(), address, true).isEmpty())
+                return machine.memory().write(vid, obj);
+            if (address.isBranch() && obj.isRec()) {
+                final List<Rel> landed = obj.asRec().elements().map(entry -> entry.asRel())
+                        .filter(entry -> !replace(machine, address.qLess().extend(Space.Helper.keyPath(entry.first())).asNode()
+                                .q(vid.qMap()), entry.secondDirect()).isNoObj())
+                        .toList();
+                return landed.isEmpty() ? noobj() : MRec.rec(landed.stream());
+            }
+            @SuppressWarnings("unchecked") final Obj condition = vid.qValue(REPLACE, (Class<Obj>) (Class<?>) Lst.class);
+            synchronized (null == space ? machine.memory() : space) {
+                final Obj held = Space.Helper.detach(Machine.read(address));
+                if (!(condition.isLst() ? condition.asLst().elements() : Stream.of(condition)).allMatch(term -> holds(term, held, obj)))
+                    return noobj();
+                Machine.write(address.addQ(REPLACE), obj);
+                return obj;
+            }
+        }
+
+        private static boolean holds(final Obj term, final Obj held, final Obj obj) {
+            final String name = term.isUri() ? term.uriValue().toString() : term.isStr() ? term.strValue() : "";
+            if (MIN.equals(name) || MAX.equals(name))
+                return held.isNoObj() || (MIN.equals(name) ? ordered(obj, held) < 0 : ordered(obj, held) > 0);
+            return cInt.of(held.stream().mapToLong(member -> Obj.Helper.copies(member).max()).sum()).within(term.c());
+        }
+
+        @SuppressWarnings("unchecked")
+        private static int ordered(final Obj value, final Obj held) {
+            final Object x = value.jvm();
+            final Object y = held.jvm();
+            if (x instanceof Long a && y instanceof Long b) return Long.compare(a, b);
+            if (x instanceof Number a && y instanceof Number b) return Double.compare(a.doubleValue(), b.doubleValue());
+            if (x instanceof Comparable && null != y && x.getClass().equals(y.getClass())) return ((Comparable<Object>) x).compareTo(y);
+            throw MTronException.of("min and max compare two ordered values, not %s and %s", value, held);
         }
 
         /**

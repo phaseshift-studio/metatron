@@ -113,8 +113,8 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
                     .map(share -> Machine.write(Space.Helper.reach(share.getKey()), share.getValue()))
                     .toList();
             final List<Obj> failed = answers.stream().filter(Obj::isFail).toList();
-            // an update answers what its places answered: the code applied where it landed (Machine.Helper.update)
-            return !failed.isEmpty() ? objs(failed) : vid.hasQ(UPDATE) ? objs(answers) : obj;
+            // an update, or a replace that names its condition, answers what its places answered (Machine.Helper)
+            return !failed.isEmpty() ? objs(failed) : vid.hasQ(UPDATE) || Machine.Helper.conditional(vid) ? objs(answers) : obj;
         }
         final boolean replace = vid.hasQ(REPLACE);
         final fURI unplaced = vid.hasQ(HOP) ? vid.removeQ(HOP) : vid;

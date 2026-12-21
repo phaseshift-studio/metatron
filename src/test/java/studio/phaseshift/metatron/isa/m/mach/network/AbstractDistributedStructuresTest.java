@@ -207,6 +207,9 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             "//1/data/new/w -> {42,43,44}; <//1/data/new/w?update> -> |count()            % 3",
             "//1/data/new/x -> 5; <//1/data/new/x?update> -> |count()                     % 1",
             "//1/data/new/y -> 5; <//1/data/new/y?update> -> |count(); *//1/data/new/y   % 5",
+            // a replace that names its condition holds at the peer
+            "//0/data/new/m -> 5; <//0/data/new/m?replace=min> -> 3; *//0/data/new/m     % 3",
+            "<//0/data/new/c?replace=noobj> -> 1; <//0/data/new/c?replace=noobj> -> 2; *//0/data/new/c % 1",
     })
     void testAnUpdateIsAppliedAtThePeer(final String code, final String expected) {
         checkCodeParseApply(LOG, code.trim(), expected.trim());
