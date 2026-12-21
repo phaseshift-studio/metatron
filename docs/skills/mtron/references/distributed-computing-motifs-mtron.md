@@ -42,16 +42,16 @@ an
 `fs:` space that reads a file in parts.
 
 ```mtron_pre
-[NOPROMPT][-- demonstrating the role of hash --]
+[NO_PROMPT] [-- demonstrating the role of hash --]
 0.{0,100}plus(1).hash(<//{0,1,2}>)
 ```
 
 ```mtron_pre
-[NOPROMPT][-- a distributed memspace share the same uri pattern --]
+[NO_PROMPT] [-- a distributed memspace share the same uri pattern --]
 move(<//{local,0,1,2}>).         /
   .memspace::[pattern=>/data/#,  /
               route=>[/data/g => hash(<//{0,1,2}/data/g>)]]@::mem/space/data
-[NOPROMPT][-- each node needs a fsspace to reach its partition off disk --]
+[NO_PROMPT][-- each node needs a fsspace to reach its partition off disk --]
 move(<//{local,0,1,2}>).         /
   .fsspace::[pattern=>fs:#,      /
              q=>[partq::[=>],mimeq::[=>]], /
@@ -114,7 +114,7 @@ analyzer off.
 <//{local,0,1,2}::proc/analyzer/profile> -> /data/results/run_1
 */data/g/+.count()
 *::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum?rec<=rec{*}().to(/data/results/run_1/peer);
-[MAXOUTPUT 10]*/data/results/run_1
+[MAXOUTPUT 20]*/data/results/run_1
 [MAXOUTPUT 25]*/data/results/run_1>>format
 <//{local,0,1,2}::proc/analyzer/profile> -> noobj
 ```
