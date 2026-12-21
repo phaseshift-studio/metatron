@@ -19,7 +19,11 @@
 package studio.phaseshift.metatron.algebra;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
@@ -33,6 +37,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
@@ -52,6 +57,46 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class AlgebraTest extends AbstractMetatronTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "23    % ring          % 23{0}        % 1",
+            "23    % ring          % {0}23        % 0",
+            "23    % ring          % {0}23{0}     % 0",
+            "23    % add_monoid    % {0}23{0}     % 0",
+            "23    % mul_monoid    % 23{0}        % 1",
+            "<a/b> % ring_a        % <a/b>{0}     % <>",
+            "<a/b> % ring_b        % <a/b>{0}     % <+>",
+            "<a/b> % ring_b        % {0}<a/b>{0}  % <noobj>"
+    })
+    void coefficientIdentitiesInTheSelectedInstance(final String literal, final String form, final String expression, final String expected) {
+        final Obj sample = Machine.parse(literal);
+        final Rec instance = TheoryHelper.instance(sample.type(), f(form));
+        final Obj actual = AlgebraTester.coefficientValue(expression, sample, sample.type(), f(form), instance);
+        assertEquals(Machine.parse(expected), actual, expression);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"{0}(a=>1)", "{0}(a=>1){0}"})
+    void coefficientUsesTheEvaluatedRelationZero(final String expression) {
+        final Obj arrow = Machine.parse("(a=>1)");
+        final Rec ring = TheoryHelper.instance(arrow.type(), RING_FORM);
+        final Obj actual = AlgebraTester.coefficientValue(expression, arrow, arrow.type(), RING_FORM, ring);
+        assertEquals(arrow.asRel().zero(), actual, expression);
+        assertFalse(actual.isObjCall(), expression);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "add_monoid % {0}/m/inst/plus(1){0} % /m/inst/end",
+            "mul_monoid % /m/inst/plus(1){0}    % /m/inst/id"
+    })
+    void coefficientKeepsTheCodeIdentityAsAnInstruction(final String form, final String expression, final String expected) {
+        final Code sample = code(Machine.parse("plus(1)").asCall());
+        final Rec instance = TheoryHelper.instance(sample.type(), f(form));
+        final Obj actual = AlgebraTester.coefficientValue(expression, sample, sample.type(), f(form), instance);
+        assertEquals(f(expected), actual.asInst().tid().basePath(), expression);
+    }
 
     /**
      * A type's law block: two theory instances, ring before group — the order the declaration was written in.

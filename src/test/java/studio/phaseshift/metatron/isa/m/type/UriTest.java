@@ -59,7 +59,7 @@ public class UriTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*uri?decq.>>theory/ring_theory_b.verify(carrier=>[uri::T],sample=>[[<a/+>,<b/c>,<+/d>]]) % true",
+            "*uri?decq.>>theory/ring_b.verify(carrier=>[uri::T],sample=>[[<a/+>,<b/c>,<+/d>]]) % true",
             "<a/b>.link(<b/c>) % <a/b/c>",
             "a/b ~* b/c % <a/b/c>",
             "<a/b>~*<b/c>~*<c/d> % <a/b/c/d>",

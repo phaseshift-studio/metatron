@@ -180,6 +180,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"{0}23", "23{0}", "{0}23{0}"})
+    public void testBareZeroCoefficients(final String source) {
+        assertEquals(List.of(), Machine.evaluate(source).stream().toList(), source);
+    }
+
+    @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "*rel?decq.>>theory/lattice.verify(carrier=>[rel{**}::T],sample=>[[(a=>b),{-1}(b=>c),{a=>b,b=>c}]]) % true",
             "*rel?decq.>>theory/lattice.verify(carrier=>[rel{**}::T],sample=>[[(a=>{b,c}),(a=>{2}b),{a=>b,a=>c}]]) % true"
@@ -312,7 +318,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "action_theory::[action=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,zero=>0,one=>1,scalar_add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,monoid=>mul_monoid].verify(carrier=>[int::T,int::T],sample=>[[1,2],[0,2,3]]) % true",
         "*uri?decq.>>theory/monoid_action_a.verify(carrier=>[uri::T,int::T],sample=>[[<a/b>,<c/d>],[0,1]]) % true",
         // uri is a ring: its sum is a group, <a/b/c> - <a/b/c> being the hole, and so is its shuffle ring
-        "*uri?decq.>>theory/ring_theory_a.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
+        "*uri?decq.>>theory/ring_a.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
         "*uri?decq.>>theory/shuffle_ring.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
         "*bool?decq.>>theory/boolean.verify(carrier=>[bool::T],sample=>[[false,true]]) % true",
         "*int?decq.>>theory/ring.verify(carrier=>[int::T],sample=>[[-2,0,3]]) % true",

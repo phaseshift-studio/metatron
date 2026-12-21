@@ -18,7 +18,12 @@
 
 package studio.phaseshift.metatron.algebra;
 
+import org.petitparser.parser.Parser;
+import org.petitparser.parser.primitive.StringParser;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.parser.mParser;
+import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.isa.m.mTypes;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
@@ -45,8 +50,6 @@ import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
 import static studio.phaseshift.metatron.Tokens.ID;
 import static studio.phaseshift.metatron.Tokens.OP;
 import static studio.phaseshift.metatron.Tokens.ONE;
-import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.Tokens.ZERO;
@@ -381,36 +384,56 @@ public final class AlgebraTester {
 
     private static void checkCoefficientIdentities(final Registration registration, final Algebra instances, final List<String> failures) {
         final Obj sample = registration.sample();
+        final String literal = coefficientLiteral(sample);
         for (final fURI form : instances.theories()) {
-            final Rec block = instances.theory(form);
-            final fURI op = TheoryHelper.roleAddress(block, OP);
-            for (final String role : List.of(ZERO, ONE)) {
-                // An additive or multiplicative monoid spells its identity id.
-                final fURI operation = ZERO.equals(role) ? PLUS_INST_TID : MULT_INST_TID;
-                final boolean onCarrier = op != null && op.hasDom() && registration.type().pathIncludes(T(op.dom()));
-                final String slot = block.atDirect(uri(role)).isNoObj() && onCarrier && operation.equals(op.basePath()) ? ID : role;
-                final Obj holder = block.atDirect(uri(slot));
-                if (holder.isNoObj()) continue;
-                final String literal = coefficientLiteral(sample);
-                final String expression = ZERO.equals(role) ? "{0}" + literal : literal + "{0}";
-                final String equation = registration.type().namedType() + " " + form + "." + slot + ": " + expression;
-                try {
-                    final Obj actual = Machine.evaluate(expression);
-                    final Obj declared = AlgebraTool.value(registration.type(), block, slot);
-                    if (null == declared) {
-                        failures.add(equation + " could not resolve the declared identity " + holder);
-                        continue;
-                    }
-                    final Obj expected = Obj.Helper.getPointer(holder).isPresent() && !sample.isCode()
-                            ? declared.apply(sample) : declared;
-                    if (actual.isFail() || expected.isFail() || actual.isNoObj() != expected.isNoObj()
+            final Rec instance = instances.theory(form);
+            try {
+                final Obj zero = coefficientIdentity(registration.type(), form, instance, sample, ZERO);
+                final Obj one = coefficientIdentity(registration.type(), form, instance, sample, ONE);
+                for (final String pattern : List.of("{0}%s", "%s{0}", "{0}%s{0}")) {
+                    final Obj expected = "%s{0}".equals(pattern) ? one : zero;
+                    if (expected == null) continue; // this instance does not declare that identity
+                    final Obj actual = coefficientValue(pattern.formatted(literal), sample, registration.type(), form, instance);
+                    if (actual == null || actual.isFail() || expected.isFail() || actual.isNoObj() != expected.isNoObj()
                             || !AlgebraTool.equal(actual, expected))
-                        failures.add(equation + " (got " + actual + ", expected " + expected + ")");
-                } catch (final RuntimeException e) {
-                    failures.add(equation + " could not be evaluated: " + e.getMessage());
+                        failures.add(registration.type().namedType() + " " + form + ": " + pattern.formatted(literal)
+                                             + " (got " + actual + ", expected " + expected + ")");
                 }
+            } catch (final RuntimeException e) {
+                failures.add(registration.type().namedType() + " " + form + ": coefficient check for " + literal + ": " + e.getMessage());
             }
         }
+    }
+
+    /** Read only the coefficients around the registered value. Its constructor may already have evaluated a zero span. */
+    static Obj coefficientValue(final String expression, final Obj sample, final Type type, final fURI form, final Rec instance) {
+        final Parser count = mParser.m_furi_coefficient().map(body -> cInt.of(body.toString()));
+        final Parser literal = StringParser.of(coefficientLiteral(sample));
+        final Parser span = mParser.opt(count, cInt.ONE());
+        // Try the complete unpointed value first: an operand can itself start with a brace.
+        final Parser unpointed = mParser.seq(literal, span).end().map((List<?> parts) -> List.of(cInt.ONE(), parts.get(1)));
+        final Parser pointed = mParser.seq(count, literal, span).end().map((List<?> parts) -> List.of(parts.get(0), parts.get(2)));
+        final List<cInt> axes = mParser.choice(unpointed, pointed).parse(expression).get();
+        if (axes.stream().anyMatch(axis -> !axis.isZero() && !axis.isOne()))
+            throw MTronException.of("expected a zero or unit coefficient in %s", expression);
+        if (axes.getFirst().isZero()) return coefficientIdentity(type, form, instance, sample, ZERO);
+        return axes.getLast().isZero() ? coefficientIdentity(type, form, instance, sample, ONE) : sample;
+    }
+
+    private static Obj coefficientIdentity(final Type type, final fURI form, final Rec instance, final Obj sample, final String role) {
+        String slot = role;
+        if (instance.atDirect(uri(slot)).isNoObj()) {
+            final fURI op = TheoryHelper.roleAddress(instance, OP);
+            final boolean namedMonoid = ZERO.equals(role) ? form.name().startsWith("add_")
+                    : form.name().startsWith("mul_") || form.name().startsWith("shuffle_");
+            if (!namedMonoid || op == null || (op.hasDom() && !type.pathIncludes(T(op.dom())))) return null;
+            slot = ID;
+        }
+        final Obj holder = instance.atDirect(uri(slot));
+        if (holder.isNoObj()) return null;
+        final Obj declared = AlgebraTool.value(type, instance, slot);
+        if (declared == null) throw MTronException.of("unresolved %s => %s", slot, holder);
+        return !sample.isCall() && Obj.Helper.getPointer(holder).isPresent() ? declared.apply(sample) : declared;
     }
 
     /** Delimit the whole URI or arrow so a trailing brace belongs to the value rather than its last segment or end. */
