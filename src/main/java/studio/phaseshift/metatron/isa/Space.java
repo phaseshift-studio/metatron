@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -166,13 +167,63 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
+         * THE KEY A WRITE IS STORED AT (Marko, 2026-12-21: "a store's address only contain stripped address. no
+         * qparams, no coefficients, no machine ::, no host, no scheme. just data paths ... just x is x in space"): the
+         * address's data path, and of its name only what names the obj written. A type keeps its poly bracket ("it
+         * should only be allowed if the obj being written is a type"), an instruction its dom, rng and args
+         * ("dom/rng/args should only be allow[ed] if the obj being written is an inst"; code is "an inst with code in
+         * it", so every call keeps them), and every obj its ?typeq, for now. Any other query is no part of the key, nor
+         * is a bracket on any other obj. A delete is written as any write is: noobj is no type ("x[int] -> noobj ...
+         * x->noobj. yea, noobj is not a type"), so x[int] -> noobj deletes x, and it is a call, so f?dom=int -> noobj
+         * deletes the instruction its signature names. The location never reaches a store (Machine.write), nor does a
+         * span, which is the path it denotes, or a point coefficient, which the write consumes.
+         *
+         * @param address the address written
+         * @param obj     the obj written there
+         * @param taken   the queries a store's own writer takes beside the key (fsSpace's ?mimeq)
+         * @return the address the store keeps the obj at
+         */
+        public static fURI key(final fURI address, final Obj obj, final String... taken) {
+            final fURI named = obj.isType() ? address : address.polyLess();
+            return named.qLess(Stream.concat(Stream.of(taken), obj.isCall()
+                    ? Stream.of(Tokens.DOM, Tokens.RNG, Tokens.ARGS, QCollection.TYPEQ)
+                    : Stream.of(QCollection.TYPEQ)).toArray(String[]::new));
+        }
+
+        /**
+         * WHETHER A WRITE REPLACES THE INSTRUCTION ITS SIGNATURE NAMES (Marko, 2026-12-21: "twice?rng=int&dom=int -> 1
+         * ... that should delete twice?rng=int&dom=int and then write 1 to twice"): an obj that is no call keeps no
+         * dom, rng or args ({@link #key(fURI, Obj, String...)}), so what the signature names is deleted, at the key a
+         * delete there has, before the obj is written at its bare name.
+         *
+         * @param address the address written
+         * @param obj     the obj written there
+         * @return whether the address names a signature the obj does not keep
+         */
+        public static boolean replacesSignature(final fURI address, final Obj obj) {
+            return !obj.isCall() && (address.hasDom() || address.hasRng() || address.hasArgs());
+        }
+
+        /**
+         * THE KEY A READ LOOKS UP: every part of a name a write may keep ({@link #key(fURI, Obj, String...)}), a poly
+         * bracket, an instruction's dom, rng and args, and ?typeq, as a read does not know the obj it finds. Any other
+         * query names nothing stored.
+         *
+         * @param address the address read
+         * @return the address a store reads
+         */
+        public static fURI key(final fURI address) {
+            return address.qLess(Tokens.DOM, Tokens.RNG, Tokens.ARGS, QCollection.TYPEQ);
+        }
+
+        /**
          * A RAW READER OF A LOCATION'S ADDRESSES over its store ({@link #stored}): the store answers at the key, and each
          * answer is read back as the address its key stands for, the location's own key and the data after it, its
-         * query kept (a dom and a rng key a datum as its whole fURI does), so a space keeps its type and its outward
-         * form. The store is the location's alone (a child's addresses are its own space's, routed) and holds its data
-         * alone (a part is read and written where it is mounted, MachineSpace), so whatever follows the location's key
-         * is data. A pattern keeps only what it matches as an address. An address that names no location is the store's
-         * as it stands, and a pattern there lists no located key.
+         * query kept (an instruction's dom and rng are part of its key, {@link #key(fURI, Obj, String...)}), so a space
+         * keeps its type and its outward form. The store is the location's alone (a child's addresses are its own
+         * space's, routed) and holds its data alone (a part is read and written where it is mounted, MachineSpace), so
+         * whatever follows the location's key is data. A pattern keeps only what it matches as an address. An address
+         * that names no location is the store's as it stands, and a pattern there lists no located key.
          */
         public static Function<fURI, Iterator<IdObj>> directReaderWrapper(final Function<fURI, Iterator<IdObj>> reader, final fURI location) {
             final List<String> own = stored(location).path();
@@ -451,7 +502,8 @@ public interface Space extends Addressable, Rec, Closeable {
          * table laplace at {@code /{bodies,laplace}/laplace}, where its rows are read at {@code /laplace/…}
          */
         public static fURI routeToSpace(final Space space, final fURI path) {
-            return routedToSpace(path, space.routes()).orElseGet(() -> head(space.pattern()).extend(path));
+            return routedToSpace(path, space.routes())
+                    .orElseGet(() -> head(space.pattern()).extend(path).poly(path.poly()));
         }
 
         private static Optional<fURI> routedToSpace(final fURI vid, final Map<Uri, Obj> routes) {
@@ -468,7 +520,9 @@ public interface Space extends Addressable, Rec, Closeable {
                             .comparingInt((Map.Entry<fURI, Uri> route) -> route.getKey().pathLength())
                             .thenComparing(route -> route.getKey().toString()))
                     .map(route -> route.getValue().apply(vidURI).uriValue()
-                            .extend(vid.removePrefix(route.getKey()).qLess()).q(vid.qMap()));
+                            .extend(vid.removePrefix(route.getKey()).qLess()).q(vid.qMap()))
+                    // the bracket goes back on as the query does: a type's bracket is part of its key (Helper.key)
+                    .map(routed -> vid.hasPoly() ? routed.poly(vid.poly()) : routed);
         }
 
         public static fURI routeFromSpace(final fURI vid, Map<Uri, Obj> routes) {
@@ -493,7 +547,10 @@ public interface Space extends Addressable, Rec, Closeable {
                         // ("/people/+"); extend() on an empty base preserves that leading slash as an empty first
                         // segment, which breaks isTablePath() and hasPattern().
                         final fURI remainder = vid.removePrefix(route.getKey());
-                        return route.getValue().apply(vidURI).uriValue().extend(remainder.qLess()).q(vid.qMap());
+                        final fURI routed = route.getValue().apply(vidURI).uriValue()
+                                .extend(remainder.qLess()).q(vid.qMap());
+                        // the bracket goes back on as the query does: a type's bracket is part of its key (Helper.key)
+                        return vid.hasPoly() ? routed.poly(vid.poly()) : routed;
                     })
                     .orElse(vid);
         }

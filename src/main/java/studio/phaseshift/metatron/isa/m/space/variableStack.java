@@ -157,6 +157,12 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
     @Override
     public Obj write(final fURI requested, final Obj obj) {
         final fURI vid = fURI.Helper.literalTagPath(requested, false);
+        // a binding refuses a q-proc the stack does not declare, as a space's write does (AbstractSpace.write), and a
+        // value written at a signature first unbinds the instruction the signature names
+        // (Space.Helper.replacesSignature)
+        QProc.Helper.checkQProcs(this, vid, true);
+        if (Space.Helper.replacesSignature(vid, obj))
+            this.write(Space.Helper.key(vid, noobj()), noobj());
         // A BOUND OBJ HAS NO VID, as a stored one has none (Space.Helper.strip, Marko 2026-12-05): x -> @y binds y's plain
         // value, never an anchor to y. A live obj (an analyzer) is no plain value: strip leaves it as it is, so it keeps the
         // anchor @ gave it, and @x >>= ... still writes to y. The write answers the obj it was handed. A frame a body
@@ -166,10 +172,12 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         LOG.trace("writing %s to %s in %s [{{y}}root{{/y}}: %s]", value, vid, this.sjvm, rootFrame.jvm());
         // a single-segment write is a binding (replace), a nested write is a path (merge into the poly there):
         // `a -> {5,6,7}` overwrites `a`, while `a/b/c -> {4,5,6}` folds into `a`'s c
-        // A BINDING IS NAMED BY ITS BARE PATH (Marko, 2026-12-21: "just x is x in space"): x?replace binds x, never a
-        // second x, and a nested ?replace replaces the slot where a nested write would merge into the bag it holds
+        // A BINDING IS NAMED BY ITS KEY (Space.Helper.key, Marko, 2026-12-21: "just x is x in space"): x?replace binds
+        // x, never a second x, while an instruction keeps its signature, so f?dom=int and f?dom=str bind two overloads.
+        // A nested ?replace replaces the slot where a nested write would merge into the bag it holds
+        final fURI key = Space.Helper.key(vid, obj);
         if (1 == vid.asNode().segmentLength())
-            rootFrame.jvm().put(vid.qLess().toUri(), value);
+            rootFrame.jvm().put(key.toUri(), value);
         else {
             // THE FRAME IS SHARED ACROSS THREADS, so its concurrent map is only ever put into: the path is merged on a
             // copy holding just the binding it starts at, and that binding is put back. Merging on the frame itself
@@ -177,7 +185,7 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
             final Uri head = uri(vid.resolve().path().getFirst());
             final Obj bound = rootFrame.jvm().get(head);
             rootFrame.jvm().putAll(rec(null == bound ? mutableMap() : mutableMap(head, bound))
-                    .at(vid.qLess().toUri(), value, vid.hasQ(REPLACE) ? Poly.REPLACE_VALUE : Poly.MUTABLE).jvm());
+                    .at(key.toUri(), value, vid.hasQ(REPLACE) ? Poly.REPLACE_VALUE : Poly.MUTABLE).jvm());
         }
         return obj;
     }

@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -133,16 +134,35 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
                 return fail("space %s requires %s at root; got %s", this.vid(), rootConstraint, obj.type());
             }
         }
-        // a space refuses a query it does not speak (see read: the check is the source's, not the layer's)
-        QProc.Helper.checkQProcs(this, address);
+        // a space refuses a query it does not speak (see read: the check is the source's, not the layer's), and a
+        // write a ?docq too: a doc written where no docq keeps it would be written to the address itself
+        QProc.Helper.checkQProcs(this, address, true);
         // the write pipeline (pre_write, qless_write, this space's write, post_write) lives in QProc.Layer --
         // the space's own answer is the obj the caller handed in: resolveWrite's return is bookkeeping, and
         // handing it back would change what `x -> y` evaluates to. The store keeps the obj STRIPPED (Space.Helper.strip:
-        // a stored obj has no vid), and the caller's obj keeps its own, so an anchor goes on writing back
+        // a stored obj has no vid), and the caller's obj keeps its own, so an anchor goes on writing back. It keeps it
+        // at its KEY (Space.Helper.key): the address's data path and what names the obj, so x?k=v is written to x, and
+        // a value written at a signature first deletes the instruction the signature names
+        // (Space.Helper.replacesSignature)
         return QProc.Layer.write(this, address, obj, () -> {
-            Space.Helper.resolveWrite(this.LOG, this, fURI.Helper.literalTagPath(address, false), Space.Helper.strip(obj), this.directWriter(), this.directReader(), replace);
+            final fURI written = fURI.Helper.literalTagPath(address, false);
+            if (Space.Helper.replacesSignature(written, obj))
+                Space.Helper.resolveWrite(this.LOG, this, Space.Helper.key(written, noobj()), noobj(),
+                        this.directWriter(), this.directReader(), false);
+            Space.Helper.resolveWrite(this.LOG, this, Space.Helper.key(written, obj, this.writerQueries()),
+                    Space.Helper.strip(obj), this.directWriter(), this.directReader(), replace);
             return obj;
         });
+    }
+
+    /**
+     * THE QUERIES THIS STORE'S OWN WRITER TAKES, handed to it beside the key of a write (Space.Helper.key): fsSpace's
+     * ?mimeq names the encoding a file is written in. A store takes none, as no query names what it keeps.
+     *
+     * @return the query names kept on the key
+     */
+    protected String[] writerQueries() {
+        return new String[0];
     }
 
     /**

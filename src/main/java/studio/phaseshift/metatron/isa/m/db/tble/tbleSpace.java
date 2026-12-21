@@ -528,7 +528,8 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
         return (pattern) -> {
             try {
                 LOG.debug("looking for table vid: %s", pattern);
-                final fURI aligned = Space.Helper.routeFromSpace(pattern, this.routes());
+                // a read looks up the key a write stores at (Space.Helper.key): x?k=v reads x
+                final fURI aligned = Space.Helper.routeFromSpace(Space.Helper.key(pattern), this.routes());
                 if (pattern.hasScheme() && aligned.hasScheme() && !pattern.scheme().equals(aligned.scheme())) {
                     LOG.warn("interspace reroute: %s => %s", pattern, aligned);
                     return Machine.read(aligned).stream().map(o -> new IdObj(aligned, o)).iterator();

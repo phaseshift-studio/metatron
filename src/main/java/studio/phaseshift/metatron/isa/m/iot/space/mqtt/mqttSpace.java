@@ -262,15 +262,25 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
     @Override
     public Obj write(final fURI pattern, final Obj obj) {
         if (Space.Helper.hasOpenSpan(pattern)) return super.write(pattern, obj);
+        // a space refuses a query it does not speak, a write's ?docq too, as AbstractSpace.write does
+        QProc.Helper.checkQProcs(this, pattern, true);
         final Obj ret = QProc.Helper.processPreWrite(this.qs(), pattern, obj).orElse(null);
         if (null != ret)
             return ret;
-        if (pattern.hasPattern()) {
+        // A TOPIC IS A KEY (Space.Helper.key): x?k=v is published and cached at x. ?sub is this writer's own (a write
+        // that publishes nothing, send), so it is kept beside the key
+        final fURI key = Space.Helper.key(pattern, obj, Tokens.SUB);
+        if (key.hasPattern()) {
             // a pattern write lands where the cache's own write would (stored entries, else the slots of a stored poly),
             // never on what a read answers: # reads only leaves, and a delete of x/# must remove the containers too
-            IteratorUtil.stream(this.cache.targets(pattern)).map(IdObj::furi).toList().forEach(u -> this.write(u, obj));
-        } else
-            this.send(pattern, obj);
+            IteratorUtil.stream(this.cache.targets(key)).map(IdObj::furi).toList().forEach(u -> this.write(u, obj));
+        } else {
+            // a value written at a signature first deletes the instruction the signature names
+            // (Space.Helper.replacesSignature)
+            if (Space.Helper.replacesSignature(pattern, obj))
+                this.send(Space.Helper.key(pattern, noobj(), Tokens.SUB), noobj());
+            this.send(key, obj);
+        }
        /* final Obj result = Space.Helper.resolveWrite(this, vid.basePath(), obj, (key, value) -> {
             this.send(vid.qLess(), value.c(cInt.ONE()));
             return value;
@@ -278,8 +288,8 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
         // Fire SubQ callbacks for internal writes.  MQTT clients do NOT receive
         // their own publishes, so the constructor-level MQTT callback only fires for
         // external messages.  We use the MQTT-format topic here so the URI matches
-        // the subscription TARGET (which preWrite normalizes to MQTT format).
-        final fURI mqttPattern = this.redirect(pattern, true);
+        // the subscription TARGET (which preWrite normalizes to MQTT format), the key a subscriber hears.
+        final fURI mqttPattern = this.redirect(key, true);
         return QProc.Helper.processPostWrite(this.qs(), pattern, obj)
                 .orElse(QProc.Helper.processQlessWrite(this.qs(), mqttPattern, obj.c(cInt.ONE())).orElse(obj));
     }

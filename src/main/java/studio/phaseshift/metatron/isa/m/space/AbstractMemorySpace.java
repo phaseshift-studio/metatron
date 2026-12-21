@@ -59,7 +59,7 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
     @Override
     public Function<fURI, Iterator<IdObj>> directReader() {
         return (qpattern) -> {
-            final fURI pattern = qpattern.qLessExceptDomRng();
+            final fURI pattern = Space.Helper.key(qpattern);
             if (pattern.equals(ALL))
                 return this.sjvm().entrySet().stream().map(kv -> IdObj.of(kv.getKey(), kv.getValue())).iterator();
             if (pattern.hasPattern()) {
@@ -85,10 +85,9 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
 
     @Override
     public BiFunction<fURI, Obj, Obj> directWriter() {
-        return (qpattern, obj) -> {
-            // A STORE KEEPS BARE ADDRESSES (Marko, 2026-12-21: "just x is x in space"): the key is the one the reader reads,
-            // so a write's query never becomes a second x
-            final fURI pattern = qpattern.qLessExceptDomRng();
+        // A STORE KEEPS BARE ADDRESSES (Marko, 2026-12-21: "just x is x in space"): the key a write is handed is the
+        // one it is stored at (Space.Helper.key, in AbstractSpace.write), so x?k=v is x
+        return (pattern, obj) -> {
             // DELIBERATELY NOT SYNCHRONIZED. Serializing this looks right -- it is a read-modify-write on the trie --
             // but it DEADLOCKS: a write holds the machine's lock and reaches into the space, while this writer can
             // reach back for the machine (closing a replaced value, writing the space back at its own vid), so the
@@ -127,7 +126,7 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
     }
 
     private Iterator<IdObj> targets(final fURI qpattern, final boolean deleting) {
-        final fURI nodePattern = qpattern.qLessExceptDomRng().asNode();
+        final fURI nodePattern = Space.Helper.key(qpattern).asNode();
         final List<Map.Entry<fURI, Obj>> directMatches = this.sjvm().match(nodePattern);
         Stream<Map.Entry<fURI, Obj>> polyParents = Stream.empty();
         if (directMatches.isEmpty() && nodePattern.hasPattern()) {

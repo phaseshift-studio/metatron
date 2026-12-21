@@ -235,11 +235,26 @@ public interface QProc extends Rec {
          * @return true (a declaration mismatch throws instead of answering)
          */
         public static boolean checkQProcs(final Addressable source, final fURI vid) {
+            return checkQProcs(source, vid, false);
+        }
+
+        /**
+         * {@link #checkQProcs(Addressable, fURI)} for a read or, {@code write}, a write. A WRITE NAMES ITS docq TOO
+         * (Marko, 2026-12-21, of x?docq written where no docq q-proc is declared: "it should throw ---- thats a
+         * bug"): a doc read anywhere returns the docs there are, but a doc written where no docq keeps it would be
+         * written to the address itself, which keeps no query (Space.Helper.key).
+         *
+         * @param source the addressable the vid is handed to
+         * @param vid    the addressed vid
+         * @param write  whether the vid is written, so a docq it names is the source's to declare
+         * @return true (a declaration mismatch throws instead of answering)
+         */
+        public static boolean checkQProcs(final Addressable source, final fURI vid, final boolean write) {
             if (vid.hasQ()) {
                 // an entry that is no q-proc is skipped, as qProcs skips it
                 final List<String> qSpace = source.qs().lstValue().stream().filter(q -> q instanceof QProc)
                         .map(q -> q.asRec().at(PATTERN).uriValue()).map(fURI::toString).toList();
-                queries(vid).forEach(k -> {
+                Stream.concat(queries(vid), write && vid.hasQ(DOCQ) ? Stream.of(DOCQ) : Stream.empty()).forEach(k -> {
                     if (!qSpace.contains(k))
                         throw MTronException.of("no %s query processor attached to %s", k, source.pattern());
                 });

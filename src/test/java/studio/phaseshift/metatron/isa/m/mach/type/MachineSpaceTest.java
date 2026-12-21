@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.mult_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -28,6 +29,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -795,20 +797,23 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * A CHILD'S DATA READS BACK AT ITS LOCATION, ITS QUERY KEPT (Space.Helper.directReaderWrapper): the store keys a datum
-     * by its whole address, a dom and a rng among it, so its raw reader names the datum as it was written.
+     * A CHILD'S DATUM READS BACK AT ITS LOCATION, AT ITS BARE NAME (Space.Helper.directReaderWrapper, Space.Helper.key;
+     * Marko, 2026-12-21: "twice?rng=int&dom=int -> 1 ... that should delete twice?rng=int&dom=int and then write 1 to
+     * twice"): a value written at a signature deletes the instruction the signature names and is stored at the bare
+     * name, so the raw reader lists twice with the value, and the signature no more.
      */
     @Test
-    public void testAChildsDataReadsBackWithItsQuery() {
+    public void testAChildsDatumReadsBackAtItsBareName() {
         final Machine here = Machine.current();
         final Machine kid = here.push(f("~::space_typed::"));
         try {
+            Machine.write(f("~/twice?rng=int&dom=int"), mult_(jnt(2)).tryToInst());
             Machine.write(f("~/twice?rng=int&dom=int"), jnt(5));
-            final List<fURI> listed = new ArrayList<>();
-            spaceOf(kid).directReader().apply(f("::space_typed::/+")).forEachRemaining(id -> listed.add(id.furi()));
-            assertTrue(
-                    listed.contains(f("::space_typed::/twice?rng=int&dom=int")),
-                    "the datum reads back as written: " + listed);
+            final Map<fURI, Obj> listed = new LinkedHashMap<>();
+            spaceOf(kid).directReader().apply(f("::space_typed::/+")).forEachRemaining(id -> listed.put(id.furi(), id.obj()));
+            assertFalse(listed.containsKey(f("::space_typed::/twice?rng=int&dom=int")),
+                    "the instruction the signature named is deleted: " + listed);
+            assertEquals(jnt(5), listed.get(f("::space_typed::/twice")), "the datum reads back at its bare name: " + listed);
         } finally {
             Machine.current(kid);
             kid.pop();

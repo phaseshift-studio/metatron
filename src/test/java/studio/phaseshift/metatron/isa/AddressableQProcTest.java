@@ -18,7 +18,6 @@
 
 package studio.phaseshift.metatron.isa;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -33,6 +32,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -202,15 +202,26 @@ public class AddressableQProcTest extends AbstractMetatronTest {
      * A query a SPACE never declared is named rather than silently ignored — and the check is the SOURCE's,
      * because only the source knows which queries it speaks. The layer must not refuse a query on a source's
      * behalf: the network is offered every host-bearing address and declines most of them, so a check there
-     * would reject a {@code ?incrq} that belongs to the space the write is on its way to.
+     * would reject a {@code ?incrq} that belongs to the space the write is on its way to. A WRITE NAMES ITS docq TOO
+     * (Marko, 2026-12-21, of x?docq written where no docq q-proc is declared: "it should throw ---- thats a bug"): a
+     * doc written there would be written to x itself, while a doc read anywhere returns the docs there are. Each row:
+     * the query % whether a read of it is refused as its write is.
      */
-    @Test
-    void shouldNameAnUndeclaredQueryProcessor() {
-        final Space space = memSpace.of(f("/t/ledgerq/#"), f("::mem/space/ledgerq"));
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "subq % true",
+            "docq % false",
+    })
+    void shouldNameAnUndeclaredQueryProcessor(final String query, final boolean readRefused) {
+        final Space space = memSpace.of(f("/t/ledger" + query + "/#"), f("::mem/space/ledger" + query));
         space.addQ(QProc.Helper.build(f("/m/qproc/shove"), f("shove")).create());
-        final fURI vid = f("/t/ledgerq/x").addQ("subq");
+        final fURI vid = f("/t/ledger" + query + "/x").addQ(query);
         final MTronException thrown = assertThrows(MTronException.class, () -> Machine.write(vid, jnt(1)));
-        assertTrue(thrown.getMessage().contains("no subq query processor attached"),
+        assertTrue(thrown.getMessage().contains("no " + query + " query processor attached"),
                 "the refusal names the processor and the jurisdiction it is missing from: " + thrown.getMessage());
+        if (readRefused)
+            assertThrows(MTronException.class, () -> Machine.read(vid), "a read of " + query + " is refused as its write is");
+        else
+            assertDoesNotThrow(() -> Machine.read(vid), "a read of " + query + " returns the docs there are");
     }
 }

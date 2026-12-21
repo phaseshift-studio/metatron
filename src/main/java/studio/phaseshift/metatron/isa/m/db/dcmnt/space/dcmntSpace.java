@@ -504,7 +504,8 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
     @Override
     public Function<fURI, Iterator<IdObj>> directReader() {
         return (pattern) -> {
-            final fURI alignedPattern = Space.Helper.routeFromSpace(pattern, this.routes());
+            // a read looks up the key a write stores at (Space.Helper.key): x?k=v reads x
+            final fURI alignedPattern = Space.Helper.routeFromSpace(Space.Helper.key(pattern), this.routes());
 
             // Flat key-value address space (mirrors tbleSpace's kv_store table):
             // reserved kv_store first segment, or an unknown collection, reads the
