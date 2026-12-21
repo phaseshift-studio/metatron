@@ -1287,12 +1287,15 @@ class fURI {
     }
 
     /* THE LOCATION, the uri's data aside: its scheme, its authority and its machine part (the Java fURI.location()).
-       Given another uri, this uri's data at that one's location, null dropping it (location(fURI)) */
+       Given another uri, this uri's data at that one's location, null dropping it (location(fURI)). ONE CONSTRUCTION,
+       as the Java one builds: each setter checks the uri it builds (Helper.machine), so a scheme set over a machine part
+       with no host yet, or a host set over a ~ machine, was refused part way */
     location(location) {
         if (arguments.length === 0) return f().scheme(this._scheme).authority(this.authority()).machine(this._machine);
-        return this.scheme(location == null ? null : location.scheme())
-            .authority(location == null ? null : location.authority())
-            .machine(location == null ? [] : location.machine());
+        return location == null
+            ? _of(this._span, null, null, -1, [], this._path, this._point, this._poly, this._query, this._templates)
+            : _of(this._span, location.scheme(), location.host(), location.port(), location.machine(), this._path,
+                this._point, this._poly, this._query, this._templates);
     }
 
     segments(index, defaultSegment) {

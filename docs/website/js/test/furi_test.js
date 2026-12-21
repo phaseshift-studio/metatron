@@ -390,12 +390,40 @@ test('furi — the authority and the location, as the Java fURI.authority and fU
     assert.equal(f('file:///a').authority(null).toString(), 'file:///a', 'an empty authority names none to drop');
     assert.equal(f('ws://localhost:1223/x').authority('1').toString(), 'ws://1/x', 'an authority written without a port has none');
     assert.throws(() => f('/x').authority('h:port'), /no port in the authority h:port/);
-    /* the location is the scheme, the authority and the machine part, the data aside */
-    for (const [uri, location] of [['ws://h:8555/mtron?x=1', 'ws://h:8555'], ['//0::a::/x', '//0::a::'],
-        ['::a::/x', '::a::'], ['~::net/x', '~::net'], ['/a/b', '']])
-        assert.equal(f(uri).location().toString(), location, uri);
-    assert.equal(f('/x').location(f('//0::a::')).toString(), '//0::a::/x', 'the data at another location');
-    assert.equal(f('//0::a::/x').location(null).toString(), '/x', 'null drops the location');
+});
+
+test('furi — a uri is its location and its data (the rows fURITest reads)', () => {
+    for (const [uri, location, data] of [
+        ['//1/x', '//1', '/x'],
+        ['//1/x/y?k=v', '//1', '/x/y?k=v'],
+        ['ws://localhost:1223/a', 'ws://localhost:1223', '/a'],
+        ['//localhost:1112::c::/x', '//localhost:1112::c::', '/x'],
+        ['//1::a::/x', '//1::a::', '/x'],
+        ['::a::/x', '::a::', '/x'],
+        ['~::net/x', '~::net', '/x'],
+        ['//0//1/x', '//0', '//1/x'],
+        ['/x', '', '/x'],
+        ['x/y', '', 'x/y']]) {
+        const written = f(uri);
+        assert.equal(written.location().toString(), location, uri);
+        assert.equal(written.location(null).toString(), data, uri);
+        assert.ok(written.equals(written.location(null).location(written.location())), uri);
+    }
+});
+
+test('furi — data is written at a location, the location taken whole (the rows fURITest reads)', () => {
+    for (const [uri, location, located] of [
+        ['/x', '//1', '//1/x'],
+        ['//0/x', '//1::a::', '//1::a::/x'],
+        ['//0::b::/x', '::a::', '::a::/x'],
+        ['//0/x?k=v', 'ws://localhost:1223', 'ws://localhost:1223/x?k=v'],
+        ['ws://localhost:1223/a/b', '//1', '//1/a/b'],
+        /* neither a scheme over a machine with no host yet nor a host over ~ is refused */
+        ['::a::/x', 'ws://h:1', 'ws://h:1/x'],
+        ['~::net/x', '//h', '//h/x']]) {
+        assert.ok(f(uri).location(f(location)).equals(f(located)), uri + ' at ' + location);
+        assert.equal(f(uri).location(f(location)).toString(), located, uri + ' at ' + location);
+    }
 });
 
 test('furi — a loopback host is one socket under many names, the wildcard\'s among them', () => {
