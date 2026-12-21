@@ -35,6 +35,7 @@ import studio.phaseshift.metatron.isa.m.CompilerSweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
@@ -292,7 +293,14 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                         "*/d/c.conv().to(</i/w1/>)",
                         "*/d/c.conv() * */i/w1.to(</i/w2/>);",
                         "*/d/c.conv() * */i/w2.to(</i/w3/>);")
-                .forEach(source -> Machine.evaluate(Machine.parse(source).asCode())));
+                .forEach(source -> {
+                    // The next power reads both peers' writes from this one. Give cold peers time to finish and
+                    // stop at the failed seed, including a failure returned alongside another lane's answer.
+                    final long deadlineMillis = System.currentTimeMillis() + 30_000L;
+                    final Obj result = ScopedValue.where(Tracer.Helper.DEADLINE, deadlineMillis)
+                            .call(() -> Machine.evaluate(Machine.parse(source).asCode()));
+                    assertEquals(List.of(), result.stream().filter(Obj::isFail).toList(), source);
+                }));
     }
 
     @AfterAll
@@ -789,7 +797,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4,5,6,7,8}.mean?<=int{*}()        % branch(start().split().cc().rshift(),start().split().cc().rshift()).mean() % 4.5",
     }, delimiter = '%')
     void test_J_algebraic_aggregates(final String code, final String expectedRewriteForm, final String expectedResult) {
-        checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
+        named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
     }
 
     /**
@@ -1091,7 +1099,18 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4,5,6,7,8}.plus(plus(mult(0)))        % branch(start().plus(),start().plus())                  % {2,4,6,8,10,12,14,16}",
     }, delimiter = '%')
     void test_W_embarrassingly_parallel(final String code, final String expectedRewriteForm, final String expectedResult) {
-        checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
+        named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
+    }
+
+    // For these names, hash sends 1 through 8 to the same peer. The lane program and the result still
+    // hold when only one branch opens. The corresponding J and W rows use //1 and //2 to exercise two lanes.
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "{1,2,3,4,5,6,7,8}.mean?<=int{*}()          % branch(start().split().cc().rshift()).mean() % 4.5",
+            "{1,2,3,4,5,6,7,8}.plus(plus(mult(0)))      % branch(start().plus())                      % {2,4,6,8,10,12,14,16}"
+    })
+    void test_a_literal_dealt_to_one_peer_opens_one_lane(final String code, final String expectedRewriteForm, final String expectedResult) {
+        named(List.of(f("//p80"), f("//p81")), () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
     }
 
     /**
