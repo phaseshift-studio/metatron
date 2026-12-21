@@ -548,7 +548,7 @@ test('mcp_client panel — a resource row opens its content in the obj modal', a
         assert.equal(opened[0].tid, '/m/web/mime/markdown', 'a markdown resource opens its markdown card');
         assert.equal(opened[0].view, 'panel', 'the card opens on the rendered markdown panel');
         assert.equal(opened[0].shortTid, 'metatron skill', 'the card is named by the resource');
-        assert.equal(opened[0].raw, "'one\\ntwo'", 'the raw reads back as a str literal');
+        assert.equal(parseMtron(opened[0].raw).js, 'one\ntwo', 'the raw reads back as the str it writes');
         assert.equal(opened[0].value.js, 'one\ntwo', 'the card carries the markdown value');
     } finally {
         globalThis.document = savedDocument;

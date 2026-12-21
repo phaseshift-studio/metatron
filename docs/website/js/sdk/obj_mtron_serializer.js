@@ -852,17 +852,14 @@ class Reader {
             const c = this.text[this.i];
             this.i += 1;
             if (c === '\\') {
+                /* THE ESCAPES JAVA'S mParser DECODES (unescape): \\, \' and \" alone, the three the writer makes. Any
+                   other \x is the two characters it is written as, so a regex's \s and a path's C:\temp keep their
+                   spelling, and a line break is the character itself, as Java's reader takes it */
                 const esc = this.text[this.i];
                 this.i += 1;
-                if (esc === 'n') out += '\n';
-                else if (esc === 't') out += '\t';
-                else if (esc === 'r') out += '\r';
-                else if (esc === '\\' || esc === "'" || esc === '"') out += esc;
-                else out += '\\' + esc;
+                out += esc === '\\' || esc === "'" || esc === '"' ? esc : '\\' + esc;
             } else if (c === q) {
                 return new Str(out, f('str'), null);
-            } else if (c === '\n' || c === '\r') {
-                this.error('newline in single-line string');
             } else {
                 out += c;
             }

@@ -511,3 +511,16 @@ test('reader — a quoted key the uri grammar cannot read keeps its text, and th
     assert.deepEqual(plain(rec), {'user[address][city]': 'Tokyo', 'items[0].name': 1, 'report [final].pdf': 3, name: 4});
 });
 
+
+test('reader — a str decodes the escapes the Java mParser decodes, and no other', () => {
+    /* unescape decodes \\, \' and \" alone: a regex's \s, a path's C:\temp and a written \n keep their two characters */
+    for (const text of ['C:\\temp', 'a\\sb', 'line\\nbreak', "it's", 'say "hi"', 'back\\\\slash', 'trailing\\'])
+        assert.equal(parse(quote(text)).js, text, 'the writer and the reader round trip ' + JSON.stringify(text));
+    assert.equal(parse("'a\\'b'").js, "a'b", 'an escaped delimiter is the delimiter');
+    assert.equal(parse("'C:\\temp'").js, 'C:\\temp', 'a \\t is the two characters, as Java reads it');
+    /* a quoted str takes a line break as itself, as Java's m_str does: the writer leaves one in single quotes when
+       triple quotes cannot carry the value (it holds """ or ends with ") */
+    assert.equal(parse("'one\ntwo'").js, 'one\ntwo');
+    const held = 'a """ b\nc';
+    assert.equal(parse(quote(held)).js, held, 'a value triple quotes cannot carry round trips through single quotes');
+});

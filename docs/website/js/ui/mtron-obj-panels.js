@@ -4017,13 +4017,12 @@ const { from_, move_ } = StartLess;
                    server announced), so the call passes them by name. each value ships as
                    its mtron TEXT: `code=>'1.plus(2)'`, a quoted str the tool re-reads as a
                    program — a bare `1.plus(2)` would desugar into an inst chain, not the
-                   str the tool's code parameter takes. */
-                const literal = (value) => "'" + String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'")
-                    .replace(/\n/g, "\\n").replace(/\r/g, "\\r") + "'";
+                   str the tool's code parameter takes. quote() writes it as the machine's
+                   writer does, a line break as itself: the machine decodes no \n. */
                 const named = names
                     .map((param) => [param, String(inputs.get(param).value).trim()])
                     .filter(([, value]) => value !== "")
-                    .map(([param, value]) => param + "=>" + literal(value));
+                    .map(([param, value]) => param + "=>" + quote(value));
                 /* the tool is applied ON the client's path — the client is only a transport */
                 answer.hidden = false;
                 answer.textContent = "calling " + name + " …";
@@ -4081,7 +4080,7 @@ const { from_, move_ } = StartLess;
                     const mime = value && typeof value === "object" ? value.mimeType : null;
                     const markdownish = !mime || /markdown/i.test(String(mime)) || /\.md$/i.test(uri);
                     if (typeof content === "string" && markdownish) {
-                        api.open({tid: "/m/web/mime/markdown", raw: mtronStringLiteral(content),
+                        api.open({tid: "/m/web/mime/markdown", raw: quote(content),
                             value: new Str(content, f("str"), null),
                             shortTid: label, expr, view: "panel"}, {newTab});
                     } else {
@@ -4179,14 +4178,6 @@ const { from_, move_ } = StartLess;
         }
         return {title: fields.name || fields.title || "",
             description: fields.description || fields.desc || "", body: body};
-    }
-
-    /* a str literal the portal's JS reader reads back: escaping carries newlines and both quotes,
-       so a markdown document holding its own """ runs cannot close the literal early. (The
-       machine's string reader does not decode \n escapes; conversion uses quote's real newlines.) */
-    function mtronStringLiteral(text) {
-        return "'" + String(text).replace(/\\/g, "\\\\").replace(/'/g, "\\'")
-            .replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t") + "'";
     }
 
     function markdownFirstHeading(body) {
@@ -5063,11 +5054,6 @@ function compilerPanel(env, api) {
         return c ? write(c) : "";
     }
 
-    /* escape a source expression into an mtron '…' string */
-    function quote1(s) {
-        return "'" + String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'";
-    }
-
     function head(mark, label) {
         const h = node("div", "cnode-head");
         h.appendChild(node("span", "cnode-mark", mark));
@@ -5152,7 +5138,7 @@ function compilerPanel(env, api) {
 
         try {
             await componentsReady;
-            const src = "[" + quote1(expr) + "]";
+            const src = "[" + quote(expr) + "]";
 
             /* 1. parse — present it the moment it lands */
             const parsed = await evalObj(src + "==[!*<::compiler/process/parser>]");
