@@ -685,6 +685,7 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(data.trim(), written.location(null).toString());
         assertEquals(f(data.trim()), written.location(null));
         assertEquals(written, written.location(null).location(written.location()));
+        assertEquals(written.toString(), written.location(null).location(written.location()).toString());
     }
 
     /**

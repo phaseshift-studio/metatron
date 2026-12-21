@@ -1287,13 +1287,13 @@ class fURI {
     }
 
     /* THE LOCATION, the uri's data aside: its scheme, its authority, its machine part and a route's hops, which lead
-       its path (Helper.hopsEnd), so //0//1/x is at //0//1, as <//0>.mult(<//1/x>) writes it (the Java
-       fURI.location(); a route is located at every stop, ruling 20, Marko 2026-12-21). Given another uri, this uri's
-       data at that one's location, null dropping it (location(fURI)): the data is what follows a route's last hop,
-       rooted, and it is written after the location's own hops. Each is ONE CONSTRUCTION, as the Java ones build: an
-       empty authority (file:///a) is a host of its own, which authority() reads as none, and each setter checks the uri
-       it builds (Helper.machine), so a scheme set over a machine part with no host yet, or a host set over a ~ machine,
-       was refused part way */
+       its path (Helper.hopsEnd), so //0//1/x is at //0//1, as the Java <//0>.mult(<//1/x>) writes it (this port's
+       mult refuses a hop on the right); the Java fURI.location(), a route located at every stop (ruling 20, Marko
+       2026-12-21). Given another uri, this uri's data at that one's location, null dropping it (location(fURI)): the
+       data is what follows a route's last hop, rooted, and it is written after the location's own hops. Each is ONE
+       CONSTRUCTION, as the Java ones build: an empty authority (file:///a) is a host of its own, which authority()
+       reads as none, and each setter checks the uri it builds (Helper.machine), so a scheme set over a machine part
+       with no host yet, or a host set over a ~ machine, was refused part way */
     location(location) {
         const end = Helper.hopsEnd(this._path);
         if (arguments.length === 0)

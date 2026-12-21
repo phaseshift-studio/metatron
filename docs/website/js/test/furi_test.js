@@ -388,6 +388,7 @@ test('furi — a uri is its location and its data (the rows fURITest reads)', ()
         assert.equal(written.location(null).toString(), data, uri);
         assert.ok(written.location(null).equals(f(data)), uri + ': the data compared as a uri');
         assert.ok(written.equals(written.location(null).location(written.location())), uri);
+        assert.equal(String(written.location(null).location(written.location())), String(written), uri + ': the round trip as text');
     }
 });
 
