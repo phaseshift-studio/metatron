@@ -131,6 +131,23 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }
 
     /**
+     * AN UPDATE IS APPLIED AT ITS PLACE (Machine.Helper#update): the route ships {@code ?update} with the address, the
+     * place applies the code to its own slot, and the write answers what the place answered, anchored at the place's
+     * address. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.to(</r/g/ua>); </r/g/ua?update> -> |plus(2); */r/g/ua                    % 7",
+            "5.to(</r/g/ub>); </r/g/ub?update>.ref(|plus(2)).vid()                      % </r/g/ub>",
+            // a route that names another path: the update lands at the place's own address
+            "5.to(</r/n/uc>); </r/n/uc?update> -> |plus(2); *</r/m/uc?hop=0>            % 7",
+            "5.to(</r/n/ud>); </r/n/ud?update>.ref(|plus(2)).vid()                      % </r/m/ud>",
+    }, delimiter = '%')
+    void testAnUpdateAppliesAtItsPlace(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
      * TWO PLACES, ONE OF THEM NO PEER: a key placed at //me lands in this store, a key placed at //notme is sent
      * through the door and refused loudly (never dropped), the whole fans out to both places and is refused with
      * notme, while the part read at //me is this store's own, never fanned out. A whole rec scatters each entry to its

@@ -45,6 +45,7 @@ import studio.phaseshift.metatron.isa.m.sys.LogObj;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyObjLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
@@ -313,6 +314,8 @@ public interface Machine extends Rec, AutoCloseable {
         if (!dispatched.isNoObj()) return dispatched;
         // a machine address that reaches this machine is written here, marked placed, as Machine.read reads it
         if (Network.Helper.reachesSelf(name)) return Machine.write(name.localize().q(HOP, 0), obj);
+        // an update is applied here, where it lands, unless a route places it elsewhere (Helper.update)
+        if (name.hasQ(UPDATE)) return Helper.update(machine, name, obj);
         // Local pass-through to Memory (see read). An address an instruction set holds is written to it there:
         // memory's lookup weighs the instset's libraries, so "the most specific gains the write" (Marko, 2026-10-25)
         // — /m/math/cat/… to /m/math/cat, /m/math/… to /m/math, the rest of /m/… to /m. A write that meets an interrupt
@@ -998,6 +1001,26 @@ public interface Machine extends Rec, AutoCloseable {
             if (labels.size() > 1 && !labels.getLast().isEmpty())
                 throw MTronException.of("%s names a part, not a machine: a machine closes with :: (ruling 11)", target);
             return located;
+        }
+
+        /**
+         * AN UPDATE IS APPLIED WHERE IT LANDS (Marko, 2026-12-21: "get whats at the uri, apply it to the obj, and put the
+         * result back at the uri"): {@code <x?update> -> |plus(2)} comes through the door as any write does, and at its
+         * end, past the network, applies the written code to x, read anchored as {@code @x} reads it. The anchored answer
+         * writes itself back as any anchored change does ({@link Obj.Helper#objCheckAndSave}: a vid and a changed jvm), so
+         * {@code plus(0)} writes nothing and {@code count()} leaves x as it was; a value is no code, and answers itself. A
+         * route that places x elsewhere ships the update to its owner, where it lands again, placed. A store applies its
+         * updates one at a time, so two updates of one slot never read the same old value.
+         */
+        static Obj update(final Machine machine, final fURI vid, final Obj obj) {
+            final fURI address = vid.removeQ(UPDATE);
+            final Space space = machine.memory().findSpace(address);
+            if (null != space && !Space.Helper.places(space.routes(), address, true).isEmpty())
+                return machine.memory().write(vid, obj);
+            synchronized (null == space ? machine.memory() : space) {
+                final Obj held = Space.Helper.anchor(Machine.read(address), address.removeQ(HOP));
+                return obj.isCall() ? Machine.evaluate(held, MCode.code(obj.asCall())) : obj.apply(held);
+            }
         }
 
         /**

@@ -141,7 +141,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
     }
 
     /**
-     * {@code ?update} applies the written code where the write lands (AbstractSpace#update): to the slot, read anchored
+     * {@code ?update} applies the written code where the write lands (Machine.Helper#update): to the slot, read anchored
      * as {@code @x} reads it, and the anchored answer writes itself back, so only a change of the slot's value is
      * written.
      */
@@ -161,6 +161,8 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "/stamp/ug -> [a=>1,b=>2]; </stamp/ug?update> -> |update([a=>+2,b=>6]); */stamp/ug % [a=>3,b=>6]",
                 // an empty slot has nothing to update
                 "</stamp/uh?update> -> |plus(2); */stamp/uh                                   % noobj",
+                // a variable is updated where it is bound, as a space's slot is
+                "svq -> 2; <svq?update> -> |plus(2); *svq                                     % 4",
             },
             delimiter = '%')
     void testAnUpdateAppliesWhereItLands(final String code, final String expected) {
@@ -168,7 +170,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
     }
 
     /**
-     * A space applies its updates one at a time (AbstractSpace#update): threads that each add one to a single slot
+     * A store applies its updates one at a time (Machine.Helper#update): threads that each add one to a single slot
      * never read the same old value, so every addition lands.
      */
     @Test
