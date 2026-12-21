@@ -32,8 +32,6 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
-import java.util.Arrays;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -137,28 +135,23 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
         });
         try {
             final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
-            List<ProcessHandle> children;
+            ProcessHandle firstChild;
+            ProcessHandle secondChild;
             do {
-                children = ProcessHandle.current().children().filter(child -> {
-                    final var args = Arrays.asList(child.info().arguments().orElse(new String[0]));
-                    return args.contains(RemotePeerNode.class.getName())
-                            && (args.contains(first.origin().toString()) || args.contains(second.origin().toString()));
-                }).toList();
-                if (children.size() == 2) break;
+                firstChild = RemotePeerNode.processHandle(first);
+                secondChild = RemotePeerNode.processHandle(second);
+                if (firstChild != null && secondChild != null) break;
                 Thread.sleep(20);
             } while (caller.isAlive() && System.nanoTime() < deadline);
-            assertEquals(2, children.size(), "both child JVMs should be starting");
-            if (interruptCaller) {
-                caller.interrupt();
-            } else {
-                final ProcessHandle later = children.stream().filter(child -> Arrays.asList(child.info().arguments().orElseThrow())
-                        .contains(second.origin().toString())).findFirst().orElseThrow();
-                assertTrue(later.destroyForcibly());
-            }
+            assertNotNull(firstChild, "first child JVM should be starting");
+            assertNotNull(secondChild, "second child JVM should be starting");
+            if (interruptCaller) caller.interrupt();
+            else assertTrue(secondChild.destroyForcibly());
             assertTrue(caller.join(java.time.Duration.ofSeconds(15)), "failure must cancel even the first suspended peer");
             assertInstanceOf(MTronException.class, failure.get());
             assertEquals(interruptCaller, interrupted.get(), "the caller retains its interrupt status");
-            assertTrue(children.stream().noneMatch(ProcessHandle::isAlive), "rollback waits for both JVMs to exit");
+            assertFalse(firstChild.isAlive(), "rollback waits for the first JVM to exit");
+            assertFalse(secondChild.isAlive(), "rollback waits for the second JVM to exit");
             assertTrue(Machine.read(f("~::net/prefix/one")).isNoObj());
             assertTrue(Machine.read(f("~::net/prefix/two")).isNoObj());
         } finally {

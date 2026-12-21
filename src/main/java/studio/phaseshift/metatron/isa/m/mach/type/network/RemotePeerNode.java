@@ -332,9 +332,13 @@ public final class RemotePeerNode implements PeerNode {
      * is the node serving this authority still running?
      */
     public static boolean alive(final fURI authority) {
-        if (null == authority) return false;
-        final Forked forked = FORKED.get(authority.origin());
-        return null != forked && forked.process().isAlive();
+        final ProcessHandle process = processHandle(authority);
+        return null != process && process.isAlive();
+    }
+
+    static ProcessHandle processHandle(final fURI authority) {
+        final Forked forked = null == authority ? null : FORKED.get(authority.origin());
+        return null == forked ? null : forked.process().toHandle();
     }
 
     @Override
