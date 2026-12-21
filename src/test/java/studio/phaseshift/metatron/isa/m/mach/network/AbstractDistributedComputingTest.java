@@ -1177,21 +1177,23 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4}.plus(*//1/n/data.sum()).sum()                                                     % 454",
             "{1,2,3,4}.plus(*//1/n/data.sum()).sum().explain()>>format.has('pure_from').count()           % 1",
             // a floated read keeps its count, by the address's point or the uri value's copies (Processor.Helper.read)
-            "{1,2,3,4}.plus(*<//1/n/data{2}>.sum()).sum()                                                % 898",
-            "{1,2,3,4}.plus(*<//1/n/data{2}>.sum()).sum().explain()>>format.has('pure_from').count()      % 1",
+            "{1,2,3,4}.plus(*<//1/n/{2}data>.sum()).sum()                                                % 898",
+            "{1,2,3,4}.plus(*<//1/n/{2}data>.sum()).sum().explain()>>format.has('pure_from').count()      % 1",
             // THE COUNT IS THE READING OBJ'S (Marko, 2026-12-11), wherever the read runs: a peer's override, and the
             // lanes an addressed seed is read in (peer 1's /n/data sums to 111 and peer 2's to 222)
             "*({2}<//1/n/data>).sum()                                                                    % 222",
-            "*<//1/n/data{2}>.sum()                                                                      % 222",
+            "*<//1/n/{2}data>.sum()                                                                      % 222",
             "*({2}<//{1,2}/n/data>).sum()                                                                % 666",
-            "*<//{1,2}/n/data{2}>.sum()                                                                  % 666",
+            "*<//{1,2}/n/{2}data>.sum()                                                                  % 666",
+            // A postfix span reads /n/data/data. Neither peer has a value there.
+            "*<//{1,2}/n/data{2}>.sum()                                                                  % 0",
             // ... copies and a point together, one place counted in a sum, and the anchored read
-            "*({2}<//1/n/data{3}>).sum()                                                                 % 666",
+            "*({2}<//1/n/{3}data>).sum()                                                                 % 666",
             "*<//{{2}1,2}/n/data>.sum()                                                                  % 444",
             "@({2}<//1/n/data>).count()                                                                  % 6",
             "{1,2,3,4}.plus(*({2}<//1/n/data>).sum()).sum()                                              % 898",
             // ... and copies the address cannot take (a ranged point) keep the read at home, where they are counted
-            "{1,2,3,4}.plus(*({2}<//1/n/data{?}>).sum()).sum()                                           % 898",
+            "{1,2,3,4}.plus(*({2}<//1/n/{?}data>).sum()).sum()                                           % 898",
             "{1,2,3,4}.plus(*({2}<//1/n/data>).sum()).sum().explain()>>format.has('pure_from').count()    % 1",
             "{1,2,3,4}.plus(*/n/data.sum()).sum()                                                        % 70",
             "{1,2,3,4}.plus(*/n/data.sum()).sum().explain()>>format.has('pure_from').count()              % 0",
