@@ -546,7 +546,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                                  new VertexRec(v, this) :
                                  new EdgeRec((Edge) e, this))).iterator();
              } else {
-                 final fURI routed = Space.Helper.routeFromSpace(pattern, this.routes());
+                 // a read looks up the key a write stores at (Space.Helper.key): x?k=v reads x
+                 final fURI routed = Space.Helper.routeFromSpace(Space.Helper.key(pattern), this.routes());
 
                  LOG.debug("reading tp3 vid: %s => %s", pattern, routed);
                  if (routed.hasScheme() && !routed.test(this.pattern())) {
@@ -693,6 +694,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      @Override
      public BiFunction<fURI, Obj, Obj> directWriter() {
          return (pattern, obj) -> {
+             // A WILDCARD IS NO KEY (Marko, 2026-12-21: "wildcards shouldn't store"): a pattern write is written to the
+             // stored entries it matches, and to none when none does, as a table's and a document store's is -- an
+             // interior node a listing reports (noobj, nothing stored there) is no entry to write
+             if (pattern.hasPattern()) {
+                 IteratorUtil.stream(this.directReader().apply(pattern))
+                         .filter(kv -> !kv.obj().isNoObj())
+                         .toList()
+                         .forEach(kv -> this.write(kv.furi(), obj));
+                 return obj;
+             }
              // DELETING A VERTEX, EDGE, OR FLAT ENTRY
              if (obj.isNoObj()) {
                  final fURI rel = this.relative(Space.Helper.routeFromSpace(pattern, this.routes()));
@@ -783,6 +794,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              return "V".equalsIgnoreCase(kind) || "E".equalsIgnoreCase(kind);
          }
          return this.isVertexLabel(c) || this.isEdgeLabel(c);
+     }
+
+     /**
+      * A VALUE AT A PATH NO LABEL NAMES IS A FLAT ENTRY, one segment deep as well ({@code /g/a/x{0} -> 1} writes
+      * /g/a, as a span of zero is the empty path): a graph keeps its values on its elements, and a one-segment path
+      * holds no element (writeStructured stores nothing there), so a value written there is kept in the flat
+      * namespace, where it is read
+      */
+     @Override
+     protected boolean isFlatWrite(final fURI relativePath, final Obj obj) {
+         return super.isFlatWrite(relativePath, obj)
+                 || (1 == relativePath.segments().size() && !obj.isRec() && !this.isStructuredCollection(relativePath));
      }
 
      /**
