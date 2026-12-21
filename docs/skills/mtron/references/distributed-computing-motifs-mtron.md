@@ -37,6 +37,53 @@ import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
 1.topology({//0,//1,//2},<::>)
 ```
 
+```tikzd fig=fig-01 alt="the roster, peer and prefix links from //local to //0, //1 and //2, and both ways among the three nodes"
+\begin{equation*}
+% a strand per listing: the roster is gray and dashed, a peer is the ink, a prefix is mred
+\begin{tikzpicture}[
+  >={Stealth[length=3.4mm, width=2.5mm]},
+  machine/.style={draw, thick, rounded corners=3pt, minimum width=25mm, minimum height=11mm, font=\small\ttfamily},
+  roster link/.style={very thick, dashed, color=linkcolor},
+  peer link/.style={very thick},
+  prefix link/.style={very thick, color=mred},
+  relname/.style={font=\small\ttfamily, inner sep=1pt},
+  flow/.pic={\draw[very thick, ->] (-0.5mm,0) -- (0.5mm,0);},
+  midway flow/.style={pos=0.65, sloped, allow upside down},
+  both ways/.style={thick, <->}
+]
+\node[machine] (L)  at (0,5)    {//local};
+\node[machine] (n0) at (-6.7,0) {//0};
+\node[machine] (n1) at (0,0)    {//1};
+\node[machine] (n2) at (6.7,0)  {//2};
+% //local to each node, one way: an arrow along each strand and one at its end; the roster
+% bends right, the peer runs straight, the prefix bends left, and a bundle's ends sit 4.5 mm apart
+\draw[roster link, ->] (L) to[bend right=12] pic[midway flow, color=linkcolor] {flow} node[relname, anchor=south east, color=linkcolor] {roster} ([xshift=-1mm]n0.north);
+\draw[peer link, ->]   (L) -- pic[midway flow] {flow} ([xshift=3.5mm]n0.north);
+\draw[prefix link, ->] (L) to[bend left=12] pic[midway flow, color=mred] {flow} ([xshift=8mm]n0.north);
+\draw[roster link, ->] (L) to[bend right=24] pic[midway flow, color=linkcolor] {flow} ([xshift=-4.5mm]n1.north);
+\path (L) -- node[relname] (peername) {peer} pic[midway flow] {flow} (n1);
+\draw[peer link]       (L) -- (peername);
+\draw[peer link, ->]   (peername) -- (n1);
+\draw[prefix link, ->] (L) to[bend left=24] pic[midway flow, color=mred] {flow} ([xshift=4.5mm]n1.north);
+\draw[roster link, ->] (L) to[bend right=12] pic[midway flow, color=linkcolor] {flow} ([xshift=-8mm]n2.north);
+\draw[peer link, ->]   (L) -- pic[midway flow] {flow} ([xshift=-3.5mm]n2.north);
+\draw[prefix link, ->] (L) to[bend left=12] pic[midway flow, color=mred] {flow} node[relname, anchor=south west, color=mred] {prefix} ([xshift=1mm]n2.north);
+% the nodes to each other, both ways, under the row; the outer arcs are overlays (their control
+% points would stretch the bounding box), so a path marks how deep they reach
+\draw[roster link, both ways, overlay] ([xshift=-10.5mm]n0.south) to[out=-90, in=-90, looseness=0.504] ([xshift=10.5mm]n2.south);
+\draw[peer link, both ways, overlay]   ([xshift=-7mm]n0.south) to[out=-90, in=-90, looseness=0.455] ([xshift=7mm]n2.south);
+\draw[prefix link, both ways, overlay] ([xshift=-3.5mm]n0.south) to[out=-90, in=-90, looseness=0.401] ([xshift=3.5mm]n2.south);
+\path ([yshift=-23mm]n1.south);
+\draw[roster link, both ways] ([xshift=3.5mm]n0.south) to[out=-90, in=-90, looseness=0.642] ([xshift=-3.5mm]n1.south);
+\draw[peer link, both ways]   ([xshift=7mm]n0.south) to[out=-90, in=-90, looseness=0.526] ([xshift=-7mm]n1.south);
+\draw[prefix link, both ways] ([xshift=10.5mm]n0.south) to[out=-90, in=-90, looseness=0.382] ([xshift=-10.5mm]n1.south);
+\draw[roster link, both ways] ([xshift=3.5mm]n1.south) to[out=-90, in=-90, looseness=0.642] ([xshift=-3.5mm]n2.south);
+\draw[peer link, both ways]   ([xshift=7mm]n1.south) to[out=-90, in=-90, looseness=0.526] ([xshift=-7mm]n2.south);
+\draw[prefix link, both ways] ([xshift=10.5mm]n1.south) to[out=-90, in=-90, looseness=0.382] ([xshift=-10.5mm]n2.south);
+\end{tikzpicture}
+\end{equation*}
+```
+
 Every machine gets a `/data/#` space whose route sends each vertex of `/data/g` to the node identified by `hash()`, and
 an
 `fs:` space that reads a file in parts.
