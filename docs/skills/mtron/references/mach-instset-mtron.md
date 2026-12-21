@@ -633,8 +633,12 @@ The network supervises each peer whose client holds a live connection (a link: `
 | event                                                    | response                                                                                                         |
 |----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
 | the far side goes away                                   | the peer stays listed, offline, and is redialed in place, backoff $0.5\,\mathrm{s} \cdot 2^k \le 10\,\mathrm{s}$ |
+| five consecutive supervisor redials fail                  | the connection closes and its endpoint leaves the peer map, local prefix bindings, and shared roster |
 | a request needs an offline peer                          | the request redials on demand within its $5\,\mathrm{s}$ open wait                                               |
 | the owner hangs up (`drop`, the client deleted, a `pop`) | the peer leaves the map and is not redialed                                                                      |
+
+Read `~::net/supervisor/status` for the thread state (`run`, `pause`, or `stop`), `last_check` for the time its latest
+check began, and `last_failure` for the endpoint of its most recent failed redial. Each observation appears after its first event.
 
 A dial made before the far side is up is an offline peer. Deleting the address that holds a client is the hang-up:
 

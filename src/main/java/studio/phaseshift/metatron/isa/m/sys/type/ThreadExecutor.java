@@ -190,6 +190,11 @@ public class ThreadExecutor extends AbstractExecutorService implements Rec {
      * Both lists are exposed via the Rec jvm for mtron URI queries.
      */
     public void execute(final AbstractThread thread) {
+        this.execute(thread, Tracer.Helper.DEADLINE.isBound() ? Tracer.Helper.DEADLINE.get() : null);
+    }
+
+    /** Execute with the given request deadline, or without one for a machine-owned background thread. */
+    public void execute(final AbstractThread thread, final Long deadline) {
         final Lst run = this.at(uri(RUN)).asLst();
         thread.jvm().put(uri(TIME), mathInstSet.nowDatetime());
         final Inst pointer = auto_from_(thread.vid()).tryToInst().as();
@@ -231,7 +236,6 @@ public class ThreadExecutor extends AbstractExecutorService implements Rec {
         final boolean observing = Analyzer.OBSERVING.get();
         // ... AND SO IS A TIMEOUT'S DEADLINE (Tracer.Helper.DEADLINE): a lane the timeout's code starts waits on its
         // futures as long as the timeout may run
-        final Long deadline = Tracer.Helper.DEADLINE.isBound() ? Tracer.Helper.DEADLINE.get() : null;
         final Runnable within = null == deadline ? wrapped : () -> ScopedValue.where(Tracer.Helper.DEADLINE, deadline).run(wrapped);
         if (thread instanceof VirtualThread) {
             final Thread javaThread = Thread.ofVirtual()

@@ -135,7 +135,7 @@ that order when a place is resolved.
   takes its rows back by name (`roster/discover` lists the protocols; `discover/+.?[status=>false]` is what is down).
 - **the network supervisor** keeps a dialed link true: when the far side goes away the peer stays listed, offline, and
   is redialed with backoff ($0.5\,\mathrm{s} \cdot 2^k \le 10\,\mathrm{s}$); a request that needs it redials on
-  demand; and when the owner hangs up (`drop`, the client deleted, a `pop`) the peer leaves the map. While a peer is
+  demand. Five consecutive failed redials withdraw the endpoint from the peers, local prefixes, and roster. An owner's hang-up (`drop`, the client deleted, a `pop`) retracts the peer immediately. While a peer is
   offline, `law_shard` plans over the peers that answer.
 
 The network's tables and the supervisor are documented in full in

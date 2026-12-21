@@ -1556,17 +1556,17 @@ public class machInstSet extends AbstractInstSet {
                                                 .tid(REC_TID)
                                                 .vid(NETWORK_SUPERVISOR_TID, """
                                                         the per-level reconciler that keeps a network's index true: it supervises the
-                                                        machine's dialed peers (redials a down link on capped backoff, drops a hung-up one,
+                                                        machine's dialed peers (drops an unreachable endpoint after five failed redials, drops a hung-up one,
                                                         reports a recovered one online). One per level, minted on the first link it indexes
                                                         and closed with the level — construction is connection, destruction is disconnect.
                                                         """)
-                                                // one observable field: the liveness marker, updated on close.
-                                                // the
-                                                // supervised network and the ticking thread are the engine, not
-                                                // rec state.
                                                 .isaPredicate(
-                                                        rec(uri(STATUS), union_(uri("supervising"), uri("closed")).tryToInst()),
-                                                        Map.of(uri(STATUS), "supervising / closed — the liveness marker, updated on close"))
+                                                        rec(uri(STATUS), union_(uri(RUN), uri(PAUSE), uri(STOP)).tryToInst(),
+                                                                uri(LAST_CHECK).maybe(), DATETIME_TYPE,
+                                                                uri(LAST_FAILURE).maybe(), URI_TYPE),
+                                                        Map.of(uri(STATUS), "the supervisor thread's state: run, pause, or stop",
+                                                                uri(LAST_CHECK), "when the supervisor last checked its peers",
+                                                                uri(LAST_FAILURE), "the dialed endpoint of the most recent failed redial"))
                                                 // construction is connection, destruction is disconnect:
                                                 // minting starts the
                                                 // supervisor (and files it in ~::net/supervisor); writing noobj

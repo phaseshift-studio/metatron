@@ -42,9 +42,12 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_DATETIME_TID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
@@ -59,6 +62,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler.WS_MTRON_HANDLER_TID;
@@ -69,7 +73,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * between kept true. A member sits at its dial's own path ({@code ~::net/peer/ws/localhost/<port>/mtron}), one per
  * surface: it is read and deleted there, and dialing the same surface again replaces it. {@code NetworkWireScriptTest} pins what a dialed connection CARRIES; this suite pins what happens to
  * it when it breaks: a far side that goes away is a failure (the peer stays listed, offline, and is redialed in
- * place), and only the owner's hang-up — the client closed or deleted, the frame popped — retracts it.
+ * place), until recovery or exhaustion. The owner's hang-up retracts it immediately.
  * <p>
  * The far side is this JVM's own machine behind a real websocket, so a server can be stopped and started again ON
  * THE SAME PORT — which is exactly a peer restarting.
@@ -255,6 +259,81 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "*<{{a}}/t/peer/x> % 42                        [-- and the wire answers again --]"
     })
     public void testAFarSideRestartIsRedialed() {
+    }
+
+    @Test
+    public void testAnExhaustedWebSocketLeavesPeerPrefixAndRoster() throws Exception {
+        this.reserve("lost");
+        this.start("lost");
+        final fURI endpoint = f("ws://localhost:" + this.ports.get("lost") + "/mtron");
+        final fURI other = f("ws://localhost:" + generatePort() + "/mtron");
+        final fURI row = Network.ROOT_ROSTER.extend("machine/supervision_test");
+        try {
+            Network.Helper.connect(this.network(), endpoint, wsServer.WS_CLIENT_TID);
+            final Network.Link link = (Network.Link) this.client(endpoint.toString());
+            assertTrue(link.connected(), "the peer is established before the outage");
+            this.network().registerPrefix(f("//lost"), endpoint);
+            this.network().registerPrefix(f("//other"), other);
+            Machine.write(row, rec(uri(MTRON), rec(uri("ws"), objs(uri(endpoint), uri(other)))));
+            CommonUtil.close(this.servers.remove("lost"));
+            this.await("the exhausted websocket to leave the peer map", 45_000L,
+                    () -> this.network().peer(endpoint.pathEncoding()).isNoObj());
+            assertTrue(link.hungUp(), "the exhausted connection is closed");
+            assertEquals(noobj(), Machine.read(f("~::net/prefix/lost")));
+            assertEquals(other, Machine.read(f("~::net/prefix/other")).uriValue());
+            assertEquals(other, Machine.read(row.extend("mtron/ws")).uriValue());
+        } finally {
+            this.network().unregisterPrefix(f("//lost"));
+            this.network().unregisterPrefix(f("//other"));
+            Machine.write(row, noobj());
+        }
+    }
+
+    @Test
+    public void testSupervisorReportsTheStateOfItsThread() throws Exception {
+        final Network network = this.network();
+        NetworkSupervisor.watch(network);
+        final NetworkSupervisor supervisor = network.read(f(SUPERVISOR)).as();
+        final VirtualThread thread = Machine.read(f("~/sys/thread/supervisor_thread")).as();
+        final fURI status = f("~::net/supervisor/status");
+        final fURI check = f("~::net/supervisor/last_check");
+        try {
+            this.await("first supervisor check", 5_000L, () -> MATH_DATETIME_TID.equals(Machine.read(check).tid()));
+            thread.pause();
+            this.await("paused supervisor", 5_000L, () -> f(PAUSE).equals(Machine.read(status).uriValue()));
+            final Obj pausedAt = Machine.read(check);
+            CommonUtil.sleepThread(2 * NetworkSupervisor.TICK_MS);
+            assertEquals(pausedAt, Machine.read(check));
+            thread.resume();
+            this.await("supervisor resumed checking", 5_000L, () ->
+                    f(RUN).equals(Machine.read(status).uriValue()) && !pausedAt.equals(Machine.read(check)));
+        } finally {
+            NetworkSupervisor.release(network);
+        }
+        this.await("stopped supervisor", 5_000L, () -> uri(STOP).equals(supervisor.at(STATUS)));
+    }
+
+    @Test
+    public void testEachFailedRedialCountsOnce() throws Exception {
+        final fURI host = f("loop://unreachable");
+        final DownLink link = new DownLink(host);
+        NetworkSupervisor.release(this.network());
+        ScopedValue.where(Tracer.Helper.DEADLINE, System.currentTimeMillis() + 100L)
+                .run(() -> this.network().index(link));
+        try {
+            assertTrue(link.redialed.await(5, TimeUnit.SECONDS), "the first attempt started");
+            assertEquals(false, link.inheritedDeadline.get(), "background redials outlive the request that indexed the peer");
+            CommonUtil.sleepThread(2 * NetworkSupervisor.TICK_MS);
+            assertEquals(1, link.attempts.get(), "ticks do not duplicate an outstanding attempt");
+            link.answer.countDown();
+            this.await("the failed link to exhaust its retries", 25_000L,
+                    () -> this.network().peer(host.pathEncoding()).isNoObj());
+            assertEquals(NetworkSupervisor.MAX_REDIAL_ATTEMPTS, link.attempts.get());
+            assertEquals(host, Machine.read(f("~::net/supervisor/last_failure")).uriValue());
+        } finally {
+            link.answer.countDown();
+            this.network().drop(host);
+        }
     }
 
     /**
@@ -481,14 +560,14 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
 
     /**
      * CONSTRUCTION IS CONNECTION. {@code network_supervisor::[=>]} mints the level's supervisor, files it at
-     * {@code ~::net/supervisor}, and its {@code status} reads {@code supervising} — a first-class rec, not a
+     * {@code ~::net/supervisor}, and its {@code status} reads {@code run} — a first-class rec, not a
      * sidecar.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[NETWORK_CLEAR]",
             "[STATE] network_supervisor::[=>]",
-            "*<~::net/supervisor/status> % <supervising>   [-- construction filed it, supervising --]"
+            "*<~::net/supervisor/status> % <run>   [-- construction filed it, supervising --]"
     })
     public void testAConstructionFilesTheSupervisor() {
     }
@@ -503,7 +582,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[WS_SERVER a]",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[AWAIT_PEERS 1]",
-            "*<~::net/supervisor/status> % <supervising>   [-- the dial's supervision filed it --]"
+            "*<~::net/supervisor/status> % <run>   [-- the dial's supervision filed it --]"
     })
     public void testADialFilesTheSupervisor() {
     }
@@ -571,6 +650,8 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
      */
     private static final class DownLink extends MRec implements Network.Link {
 
+        private final AtomicBoolean inheritedDeadline = new AtomicBoolean();
+        private final AtomicInteger attempts = new AtomicInteger();
         private final AtomicReference<AbstractThread> redialedOn = new AtomicReference<>();
         private final AtomicReference<Machine> redialedIn = new AtomicReference<>();
         private final CountDownLatch redialed = new CountDownLatch(1);
@@ -593,6 +674,8 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
 
         @Override
         public boolean redial() {
+            this.inheritedDeadline.set(Tracer.Helper.DEADLINE.isBound());
+            this.attempts.incrementAndGet();
             this.redialedOn.compareAndSet(null, BootLoader.CURRENT_THREAD.get());
             this.redialedIn.compareAndSet(null, Machine.current());
             this.redialed.countDown();

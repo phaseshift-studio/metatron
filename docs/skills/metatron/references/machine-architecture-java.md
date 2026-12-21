@@ -56,7 +56,7 @@ isa/mach/type/network/BasicNetwork.java     ← one level of network, a space ov
                                         pattern); answers <location>net/# when the machine's space hands it an address
 isa/mach/type/network/NetworkUnion.java     ← a pushed frame's own level: reach is never inherited; its roster is the
                                         root's, at ::net/roster
-isa/mach/type/network/PeerSupervisor.java   ← per-level supervision of Network.Link members: redial failures, drop hang-ups
+isa/mach/type/network/NetworkSupervisor.java   ← per-level supervision of Network.Link members: redial failures, drop hang-ups
 isa/mach/type/machine/BasicInstSet.java     ← one machine's ISA LEVEL: own structure over its imports, over the
                                         enclosing machine's (via `previous`)
 isa/mach/type/compiler/…                     ← Compiler impls + parser/rewriter/resolver/typer stages
@@ -153,15 +153,15 @@ tied with the best, where `instset()` answers every contract the dom admits.
 
 ## Peer supervision — the network's index kept true
 
-`index` and `drop` are the network's adjoint pair; supervision keeps the map honest between them. The ruling
-(2026-10-21): **only the owner's hang-up removes a peer** — whatever the far side does is a failure, redialed in place.
+A failed link stays indexed while the supervisor redials it in place. Five consecutive failed redials withdraw the
+endpoint from the peer map, its local prefix bindings, and the shared roster. The owner's hang-up retracts it immediately.
 The close code cannot carry that distinction anyway: a metatron server shutting down closes its session cache before
 it stops, so its clients see `1000` whether it is restarting or gone.
 
 | piece                                   | what it does                                                                                                                                                                                                                                                                                                                                   |
 |-----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `Network.Link`                          | the protocol-neutral contract a client holding a live connection implements: `connected()` (local, no trip), `hungUp()` (its owner closed it — final), `redial()` (in place, bounded)                                                                                                                                                          |
-| `PeerSupervisor`                        | one per network level, in a static identity registry. `watch` comes from `Network.index` of a link; `release` from `Network.close()`, BEFORE the members are retracted. Every 500 ms, AS the level's machine: hung up → drop; connected → clear the schedule; down → redial on a virtual thread, 0.5 s doubling to 10 s, one attempt in flight |
+| `NetworkSupervisor`                        | one per network level, in a static identity registry. `watch` comes from `Network.index` of a link; `release` from `Network.close()`, BEFORE the members are retracted. Every 500 ms, AS the level's machine: hung up → drop; connected → clear the schedule; down → redial on a virtual thread, 0.5 s doubling to 10 s, one attempt in flight |
 | `Network.Helper.retract`                | the dual of `Helper.index`: the owner's `close()` drops the member whose client IS that object (identity, under the level's lock) from every supervised level and from the closing thread's current level, at once — the second for a client that is no link (`mcp_client`), which no supervisor watches                                       |
 | `WebSocketRecClient`                    | the first `Link`: `reconnect()` + a bounded wait (`CONNECT_TIMEOUT_MS`, which also bounds the TCP connect). `reset()`'s own `closeBlocking()` lands in `close()` — recognized by the redialer thread, so it is not a hang-up. A redial that never opens does not replay `on_close`/`on_error`                                                  |
 | `WebSocketRec.onClose` / `WebSocketObj` | a failed link `abandon`s its in-flight round trips (each answered with a fail at once) and keeps `ROUTED`, so the redialed connection does not wrap a second router; `awaitOpen` redials on demand                                                                                                                                             |
@@ -216,7 +216,7 @@ read-modify-write on the level, and `drop` clears under the lock but closes outs
 hang-up, and a hang-up comes back through `retract`. And `AbstractMachine.close()` now closes the network level the
 machine OWNS (`network.machine() == this`): before, a pop discarded the child's listing and left its sockets open,
 because `AbstractMachine.close()` overrides the `Machine.close()` that closed it. And `BootLoader.close()` runs
-`PeerSupervisor.closeAll()` after the root's close, so a frame that dialed and was never popped cannot keep a supervisor
+`NetworkSupervisor.closeAll()` after the root's close, so a frame that dialed and was never popped cannot keep a supervisor
 ticking into whatever boots next in the JVM.
 
 ## How one evaluation flows

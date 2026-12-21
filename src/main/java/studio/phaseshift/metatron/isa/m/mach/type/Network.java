@@ -105,9 +105,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * <b>The index is kept true.</b> A member whose client is a {@link Link} is supervised for as long as it is
  * indexed: a connection that fails is redialed in place (on a capped backoff, and at once when a request needs it),
- * and only its OWNER's hang-up takes it out of the map — the client closed or deleted, {@link #drop} /
- * {@link #drop}, the frame popped. Connection on creation, destruction on deletion: whatever the far side
- * does is a failure, and the peer stays listed, offline, until it answers again.
+ * and leaves the map when the owner hangs up or the supervisor exhausts its redial attempts.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -1320,6 +1318,40 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 if (!addresses.isEmpty()) listed.put(row.first(), addresses);
             });
             return listed;
+        }
+
+        /** A routed entry names its surface. A bare origin names all surfaces at the service. */
+        public static boolean failedEndpoint(final Obj candidate, final fURI endpoint, final boolean last) {
+            if (!candidate.isUri()) return false;
+            final fURI address = candidate.uriValue();
+            return address.origin().equals(endpoint.origin())
+                    && (address.segments().equals(endpoint.segments()) || (last && address.segments().isEmpty()));
+        }
+
+        /** Withdraw the failed endpoint from the shared roster, preserving other addresses and discovery sources. */
+        public static void forgetEndpoint(final Network network, final fURI endpoint, final boolean last) {
+            synchronized (ROOT_ROSTER) {
+                final Rec roster = network.roster();
+                final Obj machines = roster.at(uri(MACHINE));
+                if (!machines.isRec()) return;
+                Rec kept = machines.asRec();
+                for (final Rel row : machines.asRec().elements().toList()) {
+                    if (!row.second().isRec()) continue;
+                    final Rec machine = row.second().asRec();
+                    final Obj protocols = machine.at(uri(MTRON));
+                    if (!protocols.isRec()) continue;
+                    final Obj scheme = uri(endpoint.scheme());
+                    final Obj addresses = protocols.asRec().at(scheme);
+                    final List<Obj> values = addresses.stream().toList();
+                    final List<Obj> remaining = values.stream().filter(a -> !failedEndpoint(a, endpoint, last)).toList();
+                    if (remaining.size() == values.size()) continue;
+                    final Rec transports = protocols.asRec().at(scheme, objs(remaining), Poly.REPLACE_VALUE);
+                    final Rec fields = machine.at(uri(MTRON), transports.isEmpty() ? noobj() : transports);
+                    kept = kept.at(row.first(), fields.isEmpty() ? noobj() : fields);
+                }
+                if (kept != machines)
+                    Machine.write(ROOT_ROSTER, roster.at(uri(MACHINE), kept.isEmpty() ? noobj() : kept));
+            }
         }
 
         /**
