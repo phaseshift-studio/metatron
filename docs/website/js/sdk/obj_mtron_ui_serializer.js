@@ -581,7 +581,7 @@ class UiWriter {
         if (!name.s().isOne()) this.sb += '{' + name.s().toString() + '}';
         const spanless = name.s(cInt.ONE());
         const unpointed = spanless.p(cInt.ONE());
-        if (unpointed.machine().length > 0) this.sb += '<' + spanless.toString() + '>';
+        if (unpointed.hasMachine()) this.sb += '<' + spanless.toString() + '>';
         else if (spanless.p().isOne() || requiresQuoting(unpointed)) this.sb += wrapUri(spanless);
         else this.sb += wrapUri(unpointed) + '{' + spanless.p().toString() + '}';
         this.sb += '::T';

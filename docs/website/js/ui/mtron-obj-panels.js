@@ -103,7 +103,7 @@ function fieldOf(rec, name) {
     let found = null;
     if (rec && rec.isRec && rec.isRec())
         rec.js.forEach((value, key) => {
-            if (String(key) === name || String(key).split("/").pop() === name) found = value;
+            if (String(key) === name || f(key).name() === name) found = value;
         });
     return found;
 }
@@ -850,9 +850,9 @@ async function prefixAt(uri, readTable) {
 
 /* A PEER ALREADY AT AN ENDPOINT — a TARGETED read, never the whole peer table (an mcp
    peer carries its resources, so the table is megabytes): the peer's key is the key the
-   machine holds a connection under, the uri's pathEncoding() (ws://ginger:8555/mtron is
-   ws/ginger/8555/mtron, a loopback host written localhost), and a peer that exists answers
-   its origin — the row the toast shows (`ws/ginger/8555/mtron => ws://ginger:8555`). */
+   machine stores a peer under, the uri's pathEncoding() (ws://ginger:8555/mtron is
+   ws/ginger/8555/mtron, a loopback host written localhost), and a peer that exists has
+   its origin there — the row the toast shows (`ws/ginger/8555/mtron => ws://ginger:8555`). */
 async function peerAt(uri, readOrigin) {
     try {
         const key = f(uri).pathEncoding().toString();
@@ -1052,7 +1052,7 @@ function networkPanel(env, api) {
     /* keep the ~ so the network's parental-prefix inheritance resolves against
        the frame: an absolute ::a::b::net reads only the child's own slot, but
        the roster and peers are shared, so they live at the parent */
-    const base = declared.replace(/\/+$/, "") || "::net";
+    const base = f(declared.replace(/\/+$/, "") || "::net");
     /* THE PARSED ANSWER, not its plain projection: a value that carries a type (a
        listener's server, a roster discovery) needs its tid, and plain() hands back the
        entries alone. no write() here — rendering an obj can resolve an auto inst. */
@@ -1089,10 +1089,10 @@ function networkPanel(env, api) {
     /* the network panel's read/find/dial helpers, shared with the topology view: its reads
        use the console's data session and its writes the console's bound evaluator */
     async function prefixFor(uri) {
-        return prefixAt(uri, () => readFresh(base + "/prefix"));
+        return prefixAt(uri, () => readFresh(base.extend("prefix")));
     }
     async function peerFor(uri) {
-        return peerAt(uri, (key) => readFresh(base + "/peer/" + key + "/origin"));
+        return peerAt(uri, (key) => readFresh(base.extend("peer").extend(key).extend("origin")));
     }
     async function addPrefix(prefix, uri) {
         const send = (api && typeof api.eval === "function") ? api.eval : evalMtron;
@@ -1103,7 +1103,7 @@ function networkPanel(env, api) {
 
     const head = node("div", "mpanel-head");
     head.appendChild(node("span", "mpanel-k", "network"));
-    const pattern = node("span", "mpanel-pattern", base);
+    const pattern = node("span", "mpanel-pattern", base.toString());
     head.appendChild(pattern);
     const summary = node("span", "network-summary", "");
     head.appendChild(summary);
@@ -1254,7 +1254,7 @@ function networkPanel(env, api) {
        is its own utility, so the names come from the stream's tids, never from the field. */
     async function readDiscoveryStatuses() {
         if (!api) return null;
-        const expr = deref(base + "/roster/discover") + ".status()";
+        const expr = deref(base.extend("roster/discover")) + ".status()";
         try {
             const value = await readValue(expr, "discover status");
             if (!value) return null;
@@ -1273,7 +1273,7 @@ function networkPanel(env, api) {
        not read leaves the LEDs off; it must never fail the panel. */
     async function readStatuses() {
         if (!api) return null;
-        const expr = deref(base + "/listener") + " >-.-<[dom()=>rng().status()].sum()";
+        const expr = deref(base.extend("listener")) + " >-.-<[dom()=>rng().status()].sum()";
         try {
             const value = plain(await readValue(expr, "listener status"));
             return value && typeof value === "object" && !Array.isArray(value) ? value : null;
@@ -1304,7 +1304,7 @@ function networkPanel(env, api) {
         const serverTid = SERVER_TIDS[String(key).split("/")[0].toLowerCase()];
         if (serverTid && api && typeof api.open === "function") {
             /* the path keeps the `~` (at my current machine), never an absolute frame */
-            const path = base + "/listener/" + key;
+            const path = base.extend("listener").extend(key).toString();
             originEl.classList.add("openable");
             originEl.title = "open this listener's routes";
             originEl.addEventListener("click", (ev) => {
@@ -1393,7 +1393,7 @@ function networkPanel(env, api) {
                    the member itself. the spaces around `*` matter (multiply, not deref),
                    and the machine rides in the move so the write lands at that level.
                    At the root there is nothing to move: the absolute path is enough. */
-                const peerPath = base + "/peer/" + key;
+                const peerPath = base.extend("peer").extend(key);
                 const recipe = "<" + peerPath + ">.-<[_ * client.@_.>>=noobj,_.@_.>>=noobj]";
                 /* NO MOVE: the session stands at the machine; the `~` in the path says so */
                 const expr = recipe;
@@ -1477,7 +1477,7 @@ function networkPanel(env, api) {
             const network = await readFresh(declared);
             if (my !== token) return;
             if (network && typeof network === "object" && network.pattern) pattern.textContent = String(network.pattern);
-            const prefixes = await readFresh(base + "/prefix");
+            const prefixes = await readFresh(base.extend("prefix"));
             if (my !== token) return;
             const prefixRowsOf = prefixes && typeof prefixes === "object" ? Object.entries(prefixes) : [];
             sectionHead(prefixHead, "prefix", "resolved", prefixRowsOf.length);
@@ -1486,7 +1486,7 @@ function networkPanel(env, api) {
                 .sort(([a], [b]) => String(a).localeCompare(String(b)))
                 .forEach(([key, value]) => prefixRows.appendChild(valueRow(String(key), value)));
             if (!prefixRowsOf.length) prefixRows.appendChild(node("div", "mpanel-empty", "no prefixes"));
-            const listeners = await readFresh(base + "/listener");
+            const listeners = await readFresh(base.extend("listener"));
             if (my !== token) return;
             const sockets = listeners && typeof listeners === "object" && !Array.isArray(listeners)
                 ? Object.entries(listeners) : [];
@@ -1503,7 +1503,7 @@ function networkPanel(env, api) {
                typed discovery values whose names live in their tids, and the machine
                table is the one plain projection this panel needs. rendering the discover
                values would resolve them; their status is ASKED for, one read for all. */
-            const roster = await readTyped(base + "/roster");
+            const roster = await readTyped(base.extend("roster"));
             if (my !== token) return;
             const rec = roster && roster.isRec && roster.isRec() ? roster : null;
             const machineRec = rec ? rec.at("machine") : null;
@@ -1530,7 +1530,7 @@ function networkPanel(env, api) {
             if (!discoveries.length && !authorities.length) knownRows.appendChild(node("div", "mpanel-empty", "no roster"));
             sectionHead(knownHead, "roster", "known", authorities.length);
 
-            const peers = await readFresh(base + "/peer");
+            const peers = await readFresh(base.extend("peer"));
             if (my !== token) return;
             const members = peers && typeof peers === "object" ? Object.entries(peers) : [];
             const connected = members.filter(([key]) => !String(key).includes("#"));
@@ -1701,8 +1701,7 @@ function networkTopologyPanel(env, api) {
         const value = await read(at);
         return value == null || (value.isNoObj && value.isNoObj()) ? null : plain(value);
     };
-    const peerFor = (uri) => peerAt(uri, (key) => readFresh(
-        f(network.toString() + "/peer/" + key + "/origin")));
+    const peerFor = (uri) => peerAt(uri, (key) => readFresh(network.extend("peer").extend(key).extend("origin")));
     const prefixFor = (uri) => prefixAt(uri, () => readFresh(network.extend("prefix")));
     const addPrefix = (prefix, uri) => addPrefixAt(prefix, uri, evalMtron);
     let drawn = null;
@@ -4917,14 +4916,14 @@ function compilerPanel(env, api) {
             /* ONE WRAPPING STRIP, NOT A TWO-COLUMN TABLE: the card is four grid columns
                wide for the code, and a name/impl pair per row left most of that width
                blank. the components flow inline and wrap only when the card is narrow. */
-            const base = String((env && env.vid) || "~::compiler").replace(/\/+$/, "");
+            const base = f(String((env && env.vid) || "~::compiler").replace(/\/+$/, ""));
             /* every pair OPENS the component it names: the modal reads that address and
                shows the rec (mtron/json), the same card any other uri gets */
             const pair = (label, value, sub, path) => {
                 const el = node("span", "compiler-component" + (sub ? " sub" : ""));
                 el.appendChild(node("span", "compiler-component-name", label));
                 el.appendChild(node("span", "compiler-component-impl", value));
-                const vid = path ? base + "/process/" + path : null;
+                const vid = path ? base.extend("process").extend(path).toString() : null;
                 if (vid && api && typeof api.open === "function") {
                     el.classList.add("openable");
                     el.title = "open " + vid;

@@ -142,8 +142,8 @@ export function renderIdentity() {
     }
 }
 
-/* a bind wildcard (0.0.0.0, or IPv6's [::], however the roster writes it) is the machine's own address, not a
-   dialable one — swap it for the machine's name so the jump actually lands */
+/* a bind wildcard (0.0.0.0, or IPv6's [::], however the roster writes it) is the machine's own address, not one a
+   client connects to — swap it for the machine's name so the jump connects to the machine */
 export function resolveEndpoint(name, endpoint) {
     try {
         const url = urlOf(endpoint);
@@ -287,7 +287,7 @@ export function syncChrome() {
    name, and *<~>.vid() is the frame it is at, which a move changes. */
 /* A TAB'S LOCATION IS A HOST NAME AND A FRAME: anything else (a quoted string, an `at` expression, a
    vid in angle brackets) is neither, and a title is no spot for it. `*<~>.vid()`
-   answers `<::>` — the brackets are the serializer's, not the frame's. */
+   is written `<::>` — the brackets are the serializer's, not the frame's. */
 export function cleanName(text) {
     const name = String(text == null ? "" : text).replace(/^<|>$/g, "").trim();
     return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) ? name : "";

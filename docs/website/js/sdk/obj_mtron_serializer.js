@@ -223,7 +223,7 @@ function requiresQuoting(furi) {
         || s.includes('@')
         || s.includes('.')
         /* a location reads bare from its anchor (::, ~::, //host::), so one a transport leads (ws://h::a) is bracketed */
-        || (furi.scheme() != null && furi.machine().length > 0)
+        || (furi.scheme() != null && furi.hasMachine())
         /* data holding a :: (Data::Dumper) reads bare as a type's ascription */
         || furi.path().some((segment) => segment.includes('::'))
         /* a bare query reads on into whatever follows it: a vid, a chain's dot */
@@ -318,7 +318,7 @@ function writeLst(obj, form) {
 
 /* A BUILT REC KEY, one no text was read for. A js rec keys its entries by fURI, so it cannot tell an optional field
    (Java's {?}host, the key's own coefficient) from a uri carrying that span (Java's <{?}host>): a built key's span is
-   written bare, the optional field a js caller means; a read key keeps the spelling it was read with (writeRecKey) */
+   written bare, the optional field a js caller means; a read key is written as it was read (writeRecKey) */
 function wrapKey(key) {
     if (key.isEmpty() || key.s().isOne()) return wrapUri(key);
     const spanless = key.s(cInt.ONE());
@@ -508,7 +508,7 @@ function writeType(type, form) {
     if (!name.s().isOne()) s += '{' + name.s().toString() + '}';
     const spanless = name.s(cInt.ONE());
     const unpointed = spanless.p(cInt.ONE());
-    if (unpointed.machine().length > 0) s += '<' + spanless.toString() + '>';
+    if (unpointed.hasMachine()) s += '<' + spanless.toString() + '>';
     else if (spanless.p().isOne() || requiresQuoting(unpointed)) s += wrapUri(spanless);
     else s += wrapUri(unpointed) + '{' + spanless.p().toString() + '}';
     s += '::T';
@@ -849,8 +849,8 @@ class Reader {
             this.i += 1;
             if (c === '\\') {
                 /* THE ESCAPES JAVA'S mParser DECODES (unescape): \\, \' and \" alone, the three the writer makes. Any
-                   other \x is the two characters it is written as, so a regex's \s and a path's C:\temp keep their
-                   spelling, and a line break is the character itself, as Java's reader takes it */
+                   other \x is the two characters it is written as, so a regex's \s and a path's C:\temp are read as
+                   written, and a line break is the character itself, as Java's reader takes it */
                 const esc = this.text[this.i];
                 this.i += 1;
                 out += esc === '\\' || esc === "'" || esc === '"' ? esc : '\\' + esc;
