@@ -87,6 +87,14 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                 .forEach(kv -> this.at(ROUTE).<Map<Uri, Obj>>jvmAs().put(kv.getKey(), kv.getValue()));
     }
 
+    /**
+     * a file is written in the encoding its ?mimeq names, so the writer takes it beside the key (Space.Helper.key)
+     */
+    @Override
+    protected String[] writerQueries() {
+        return new String[]{MIMEQ_PATTERN.toString()};
+    }
+
     public static File staticObjToFile(final Obj obj) {
         try {
             final Space space =
@@ -447,14 +455,17 @@ public class fsSpace extends AbstractSpace<FileSystem> {
         MIME.MIMEType mimeType = vid.hasQ(MIMEQ_PATTERN)
                 ? MIME.MIMEType.of(vid.q(MIMEQ_PATTERN.toString()))
                 : MIME.MIMEType.fromType(obj, MIME.MIMEType.APPLICATION_MTRON);
-        final File file = new File(this.redirect(vid.qLess(), true).toString());
+        // the file is named by the key, a type's bracket and an instruction's signature included (Space.Helper.key)
+        final File file = new File(this.redirect(vid.removeQ(MIMEQ_PATTERN), true).toString());
         mimeType = MIME.MIMEType.fromProbe(file, mimeType);
         if (file.isDirectory())
             throw MTronException.of("unable to write obj to an existing directory with same vid: %s", vid);
         LOG.debug("writing %s to %s [mime:%s]", obj, file.getPath(), mimeType.value);
         try {
             if (!file.exists()) {
-                new File(f(file.getAbsolutePath()).retract(1).toString()).mkdirs();
+                // the file's own directory, never its path retracted as a uri, which moves a name's bracket or query
+                // onto the directory
+                file.getAbsoluteFile().getParentFile().mkdirs();
                 file.createNewFile();
             }
             try (final FileOutputStream writer =
@@ -481,12 +492,12 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     @Override
     public Function<fURI, Iterator<IdObj>> directReader() {
         return (key) -> {
-            final fURI keyQless = key.qLess();
             if (key.equals(ALL))
                 throw MTronException.of("infinite recursive walks on file system currently prohibited");
             if (key.hasPattern()) return this.walk(key, false).iterator();
             try {
-                final File file = Path.of(Space.Helper.routeFromSpace(keyQless, this.routes())
+                // a file is named by its key, which keeps what a write may keep of a name (Space.Helper.key)
+                final File file = Path.of(Space.Helper.routeFromSpace(Space.Helper.key(key), this.routes())
                                                   .toString())
                         .toFile();
                 if (!file.exists()) return IteratorUtil.of();
@@ -537,7 +548,8 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     private List<IdObj> walk(final fURI key, final boolean unroll) {
         final fURI keyQless = key.qLess();
         final fURI nodePattern = keyQless.asNode();
-        final fURI head = Space.Helper.head(nodePattern);
+        // the directory the traversal starts in: a bracket names the files it matches (fURI.test), never the directory
+        final fURI head = Space.Helper.head(nodePattern).polyLess();
         final Path walkRoot = Path.of(Space.Helper.routeFromSpace(head, this.routes()).toString());
         if (!Files.exists(walkRoot)) return List.of();
         // Every segment past the literal head takes one level, including a literal after a wildcard.
@@ -729,17 +741,17 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                         .filter(id -> obj.isNoObj() || !id.obj().isNoObj())
                         .forEach(id -> this.write(id.furi(), obj));
             } else {
+                // the file is named by the key, a type's bracket and an instruction's signature included
+                // (Space.Helper.key)
                 final Path path =
-                        Paths.get(this.redirect(pattern.basePath(), true).toString());
+                        Paths.get(this.redirect(pattern.removeQ(MIMEQ_PATTERN), true).toString());
                 final File file = path.toFile();
                 try {
                     if (obj.isNoObj()) {
-                        final File delete =
-                                new File(this.redirect(pattern, true).toString());
-                        if (delete.isDirectory()) CommonUtil.deleteDirectory(delete.toPath());
+                        if (file.isDirectory()) CommonUtil.deleteDirectory(file.toPath());
                             // a slot inside a stored poly file (m/2/0 of the row file m/2) is no file of its own:
                             // deleting it deletes nothing, where the filesystem would refuse a path through a file
-                        else if (delete.exists()) Files.deleteIfExists(delete.toPath());
+                        else if (file.exists()) Files.deleteIfExists(file.toPath());
                         return noobj();
                     } else if (!file.exists()) {
                         // File doesn't exist — try merging into a parent rec file
