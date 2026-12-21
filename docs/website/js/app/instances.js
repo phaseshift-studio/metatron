@@ -20,8 +20,8 @@ import { loadStats, renderActiveStats } from './stats.js';
    and $("#out") / $("#page-loaded") always resolve to the machine on screen; the
    others keep theirs detached with their connections open. */
 export let PAGE_PANEL = null;
-export let PAGE_FOOTER = null;
-export let MAIN_TEMPLATE = null;
+let PAGE_FOOTER = null;
+let MAIN_TEMPLATE = null;
 
 /* the shell, captured before any console output or layout is rendered, and the tab's place followed */
 export function initShell() {
@@ -36,9 +36,9 @@ export function initShell() {
    x-mtron socket to the active instance, green when it opens, red the moment it
    closes, and a retry every few seconds while the page is visible — taking a server
    down used to leave the ring green until the page was reloaded. */
-export let pulseSocket = null;
-export let pulseAt = null;
-export let pulseRetry = null;
+let pulseSocket = null;
+let pulseAt = null;
+let pulseRetry = null;
 
 export function pulseMark(state, name) {
     const dot = $("#pulse-dot");
@@ -109,9 +109,9 @@ export const FSSPACE_QUERY = "<::mem/space>.{1,3}mult(+).*_.??(fsspace::T)";
 
 export function fsspaceOf(rec) {
     if (!rec.isRec()) return null;
+    /* the scheme is the pattern's own (mfs:#); a pattern that names no scheme (/a/b/#) is no entry of a scheme picker */
     const pattern = rec.at("pattern");
-    if (pattern.isNoObj()) return null;
-    const scheme = String(pattern).replace(/#.*$/, "").replace(/:$/, "").trim();
+    const scheme = pattern.isUri() ? pattern.js.scheme() : null;
     if (!scheme) return null;
     const route = rec.at("route");
     const root = route.isRec() ? [...route.js.values()].map((value) => String(value))[0] : null;
@@ -142,12 +142,12 @@ export function renderIdentity() {
     }
 }
 
-/* a bind wildcard (0.0.0.0 / ::) is the machine's own address, not a dialable
-   one — swap it for the machine's name so the jump actually lands */
+/* a bind wildcard (0.0.0.0, or IPv6's [::], however the roster writes it) is the machine's own address, not a
+   dialable one — swap it for the machine's name so the jump actually lands */
 export function resolveEndpoint(name, endpoint) {
     try {
         const url = urlOf(endpoint);
-        if (url.hostname === "0.0.0.0" || url.hostname === "::" || url.hostname === "[::]" || url.hostname === "0:0:0:0:0:0:0:1")
+        if (url.hostname === "0.0.0.0" || url.hostname === "[::]")
             url.hostname = String(name);
         return url.toString();
     } catch (ignored) {
@@ -315,7 +315,7 @@ export function placeOf(instance) {
     }).catch(() => ({name: "", at: at}));
 }
 
-export let placing = 0;
+let placing = 0;
 
 export function refreshPlace() {
     if (!active) return;
@@ -544,7 +544,7 @@ export async function loadServers() {
     restyleTabs();
 }
 
-export let refreshing = false;
+let refreshing = false;
 
 export async function refresh() {
     if (refreshing) return;

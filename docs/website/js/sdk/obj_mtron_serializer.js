@@ -36,7 +36,7 @@
  *
  * ES module. The objs come from ./mtron-obj.js and the addresses from ./furi.js.
  */
-import { fURI, cInt, f, topLevelQuestion } from './furi.js';
+import { COEFFICIENT_BODY_RE, fURI, cInt, f, topLevelQuestion } from './furi.js';
 import {
     Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel,
     Fail, Type, Inst, Code, Objs, noobj, baseName
@@ -76,10 +76,6 @@ function nextForm(form) {
 
 const WS = /\s/;
 const WORD = /[A-Za-z0-9_]/;
-
-/* a {coefficient} body — the same shapes furi.js's cInt reads */
-const COEFFICIENT_BODY = String.raw`-?\d+,-?\d+|,-?\d+|-?\d+,|,|-?\d+|\*\*|-\*|-\?|\?\?|\*|\+|\?|-`;
-const COEFFICIENT_BODY_RE = new RegExp('^(?:' + COEFFICIENT_BODY + ')$');
 
 /* AN INSTRUCTION HEAD'S TYPING, as Java's parser reads it (mParser.m_furi_inst_dom_rng). The query leads with
    rng<=dom and either side may stand empty (rng<=, <=dom), an empty side keeping the default typing, so nothing
@@ -322,7 +318,7 @@ function writeLst(obj, form) {
 
 /* A BUILT REC KEY, one no text was read for. A js rec keys its entries by fURI, so it cannot tell an optional field
    (Java's {?}host, the key's own coefficient) from a uri carrying that span (Java's <{?}host>): a built key's span is
-   written bare, the optional field a js caller means; a read key keeps the spelling it was read with (writeKey) */
+   written bare, the optional field a js caller means; a read key keeps the spelling it was read with (writeRecKey) */
 function wrapKey(key) {
     if (key.isEmpty() || key.s().isOne()) return wrapUri(key);
     const spanless = key.s(cInt.ONE());
@@ -333,7 +329,7 @@ function wrapKey(key) {
    a uri carrying its own span <{2}/a/b>, text the uri grammar cannot read), so the rec that read it keeps its
    spelling (Reader.record). Written in a shorter form, that spelling is read and written in the form, as a value
    is; a key with no spelling was built */
-function writeKey(key, spellings, form) {
+function writeRecKey(key, spellings, form) {
     const spelling = spellings ? spellings.get(key) : undefined;
     if (spelling === undefined) return wrapKey(key);
     if (!form || (!form.short && form.query && form.vid)) return spelling;
@@ -371,7 +367,7 @@ function writeRec(obj, form) {
     const built = form.data && obj.tid != null && baseName(obj.tid) == null;
     const entries = [...obj.js.entries()].filter(([, v]) => !(built && isJava(v)));
     if (entries.length === 0) s += '[=>]';
-    else s += '[' + entries.map(([k, v]) => writeKey(k, obj.keySpellings, form) + '=>' + writeRecValue(v, form)).join(',') + ']';
+    else s += '[' + entries.map(([k, v]) => writeRecKey(k, obj.keySpellings, form) + '=>' + writeRecValue(v, form)).join(',') + ']';
     return s + handleVID(obj);
 }
 
@@ -385,7 +381,7 @@ function writeRecValue(v, form) {
 }
 
 /* a rel writeRel writes without its own parentheses: untyped, unpointed and unaddressed */
-export function bareRel(obj) {
+function bareRel(obj) {
     return obj.isRel() && obj.tid != null && obj.tid.toString() === 'rel' && obj.vid == null;
 }
 
@@ -475,7 +471,7 @@ function instArguments(inst, form) {
     let body = '(';
     if (a != null && a.isLst()) body += a.js.map((v) => v.isRel() ? '(' + write(v, form) + ')' : write(v, form)).join(',');
     else if (a != null && a.isRec())
-        body += [...a.js.entries()].map(([k, v]) => writeKey(k, a.keySpellings, form) + '=>' + write(v, form)).join(',');
+        body += [...a.js.entries()].map(([k, v]) => writeRecKey(k, a.keySpellings, form) + '=>' + write(v, form)).join(',');
     return body + ')';
 }
 
@@ -915,7 +911,7 @@ class Reader {
     }
 
     /* a rec's entries up to its closer: the ] of [k=>v], or the ) of an inst's named args. The rec keeps the spelling
-       each key was read with (writeKey), and keeps it itself: f() interns a key ('' and <> are one fURI), so a
+       each key was read with (writeRecKey), and keeps it itself: f() interns a key ('' and <> are one fURI), so a
        spelling held by the fURI would follow it into every rec it keys */
     record(close = ']') {
         const out = new Map();
@@ -1162,17 +1158,7 @@ class Reader {
     /* a single instruction: sugar, or name(args){body} */
     inst() {
         this.skip();
-        const c = this.peek();
-        if (c === '!') {
-            this.i += 1;
-            if (this.peek() === '*') { this.i += 1; return this.sugarInst(AUTO_FROM_INST_TID); }
-            if (this.peek() === '@') { this.i += 1; return this.sugarInst(AUTO_AT_INST_TID); }
-            return this.sugarInst(AUTO_INST_TID);
-        }
-        if (c === '*') {
-            this.i += 1;
-            return this.sugarInst(FROM_INST_TID);
-        }
+        if (this.peek() === '!' || this.peek() === '*') return this.sugar();
         const tid = this.instHead();
         let args = new Lst([], f('lst'), null);
         if (this.peek() === '(') args = this.args();
@@ -1329,5 +1315,9 @@ function writeCodeForm(text, form) {
     return write(parse(String(text == null ? '' : text).trim()), form);
 }
 
-export { parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, int, intOf, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, PLAIN_FORM, LAYOUT_FORM, nextForm, generateInstHead, fromTyping, requiresQuoting, wrapUri, writeKey };
+export {
+    parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, int, intOf, bytes, escaped, parseInsts, writeCodeForm,
+    FORMS, FULL_FORM, PLAIN_FORM, LAYOUT_FORM, nextForm, generateInstHead, fromTyping, requiresQuoting, wrapUri, writeRecKey,
+    bareRel, FROM_INST_TID, AUTO_INST_TID, AUTO_FROM_INST_TID, AUTO_AT_INST_TID
+};
 export default { parse, write, real, int, bytes };

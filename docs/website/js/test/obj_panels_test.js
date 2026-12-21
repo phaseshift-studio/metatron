@@ -980,6 +980,38 @@ test('wire panel — a frame that arrived on a served socket is a recv row', asy
     }
 });
 
+test('analysis panel — a trace row shows its fields as they read: a str as itself, the elapsed in its unit', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const reads = [];
+        const factory = resolve('/m/isa/mach/analysis');
+        const panel = await factory({vid: '::net/analyzer/analysis'}, {
+            mtron: (expr) => {
+                reads.push(expr);
+                if (expr === '*<::net/analyzer/analysis>') return Promise.resolve("[wire=>[sent=>counter::3]]");
+                return Promise.resolve("trace::[paused=>false,dropped=>0,peer=>[<ws://h:1>=>[exchanges=>1,timeouts=>0,"
+                    + "row=>[[seq=>1,outcome=>'sent',elapsed=>millis::36.0,request=>\"it's *<a>\",reply=>'C:\\temp']]]]]");
+            },
+            signal: life.signal
+        });
+        await pause(20);
+        assert.deepEqual(reads, ['*<::net/analyzer/analysis>', '*<::net/analyzer/analysis/trace>']);
+        const parts = elementsIn(panel);
+        const row = parts.find((el) => /(?:^|\s)wire-row(?:\s|$)/.test(el.className || ''));
+        assert.ok(row, 'the trace draws its row');
+        const text = (cls) => elementsIn(row).filter((el) => el.className === cls)
+            .map((el) => el.children.map((child) => child.textContent).join('') || el.textContent).join('');
+        assert.equal(text('wire-outcome sent'), 'sent');
+        assert.equal(text('wire-ms'), 'millis::36.0', 'the elapsed keeps its unit');
+        assert.equal(text('wire-req'), "↑it's *<a>", 'a str is shown as itself');
+        assert.equal(text('wire-reply'), '↓C:\\temp', 'a backslash is the character it is');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
 test('pollPanel — off screen it reads nothing, back on screen it reads again', async () => {
     const box = {isConnected: true};
     const life = new AbortController();

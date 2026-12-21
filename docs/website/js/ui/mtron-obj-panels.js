@@ -92,6 +92,22 @@ const { from_, move_ } = StartLess;
         return el;
     }
 
+    /* a text on one line, cut at `limit` characters: a message in a row's cell */
+    function clip(text, limit) {
+        const full = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+        return full.length > limit ? full.slice(0, limit - 1) + "…" : full;
+    }
+
+    /* a rec's value at a field, by its name: a key may be written bare or as a uri, whose last segment is the name */
+    function fieldOf(rec, name) {
+        let found = null;
+        if (rec && rec.isRec && rec.isRec())
+            rec.js.forEach((value, key) => {
+                if (String(key) === name || String(key).split("/").pop() === name) found = value;
+            });
+        return found;
+    }
+
     function brief(value) {
         if (value == null) return "—";
         if (typeof value !== "object") return String(value);
@@ -821,23 +837,6 @@ const { from_, move_ } = StartLess;
         return toastEl;
     }
 
-    /* THE PEER KEY A DIAL MINTS: the uri's authority as path segments —
-         ws://ginger:8555/mtron  →  ws/ginger/8555/mtron
-       (the host's dots become separators, the port keeps its place). the peer table's
-       keys are this spelling. */
-    function peerKeyOf(uri) {
-        const text = String(uri || "").trim().replace(/^</, "").replace(/>$/, "");
-        const match = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]+)(.*)$/i.exec(text);
-        if (!match) return null;
-        const scheme = match[1].toLowerCase();
-        const authority = match[2];
-        const path = match[3].replace(/^\/+/, "");
-        const cut = authority.lastIndexOf(":");
-        const host = cut > 0 ? authority.slice(0, cut) : authority;
-        const port = cut > 0 ? authority.slice(cut + 1) : "";
-        return [scheme, host.split(".").join("/"), port, path].filter((part) => part !== "").join("/");
-    }
-
     /* THE PREFIX WHOSE URI IS `uri`, FROM THE TABLE'S RANGE SIDE; null when none */
     async function prefixAt(uri, readTable) {
         try {
@@ -851,13 +850,13 @@ const { from_, move_ } = StartLess;
     }
 
     /* A PEER ALREADY AT AN ENDPOINT — a TARGETED read, never the whole peer table (an mcp
-       peer carries its resources, so the table is megabytes): the peer's key is the uri's
-       path spelling, and a peer that exists answers its origin — the row the toast shows
-       (`ws/ginger/8555/mtron => ws://ginger:8555`). */
+       peer carries its resources, so the table is megabytes): the peer's key is the key the
+       machine holds a connection under, the uri's pathEncoding() (ws://ginger:8555/mtron is
+       ws/ginger/8555/mtron, a loopback host written localhost), and a peer that exists answers
+       its origin — the row the toast shows (`ws/ginger/8555/mtron => ws://ginger:8555`). */
     async function peerAt(uri, readOrigin) {
-        const key = peerKeyOf(uri);
-        if (!key) return null;
         try {
+            const key = f(uri).pathEncoding().toString();
             const origin = await readOrigin(key);
             const where = origin == null ? "" : String(origin).trim();
             if (!where || where === "noobj") return null;
@@ -956,8 +955,7 @@ const { from_, move_ } = StartLess;
         const t = String(transport || "").toLowerCase();
         if (t === "mcp") return "mcp_client";
         if (t === "ws" || t === "wss") return "ws_client";
-        const scheme = /^([a-z]+):\/\//i.exec(String(uri || ""));
-        return (scheme ? scheme[1].toLowerCase() : "http") + "_client";
+        return (f(String(uri)).scheme() || "http").toLowerCase() + "_client";
     };
 
     /* THE CLICK SHOWS: a red glow around the endpoint's text for a moment — the user
@@ -1216,9 +1214,7 @@ const { from_, move_ } = StartLess;
         }
 
         function schemeOf(key, origin) {
-            const match = typeof origin === "string" ? origin.match(/^([a-z]+):\/\//) : null;
-            if (match) return match[1];
-            return String(key).split("/")[0] || "";
+            return (typeof origin === "string" && f(origin).scheme()) || String(key).split("/")[0] || "";
         }
 
         /* A SOCKET'S ROUTES: the listener's route table is flat, <path> => target, the union
@@ -1947,10 +1943,6 @@ const { from_, move_ } = StartLess;
         const remember = (details, key) =>
             details.addEventListener("toggle", () => openState.set(key, details.open));
 
-        const brief = (text, limit) => {
-            const full = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
-            return full.length > limit ? full.slice(0, limit - 1) + "…" : full;
-        };
         const lane = (peer, data) => {
             const details = document.createElement("details");
             details.className = "wire-lane";
@@ -1983,18 +1975,18 @@ const { from_, move_ } = StartLess;
                 const amount = elapsed && typeof elapsed === "object" ? elapsed.value : elapsed;
                 row.appendChild(node("span", "wire-ms",
                     received ? "" : (amount != null ? amount : 0) + " " + unit));
-                if (entry.tag) row.appendChild(node("span", "wire-tag", brief(entry.tag, 30)));
+                if (entry.tag) row.appendChild(node("span", "wire-tag", clip(entry.tag, 30)));
                 /* DIRECTION, marked per cell as the analysis panel does: ↑ what this machine
                    SENT (a round trip's request), ↓ what it RECEIVED (the reply, or the frame
                    an inbound session was handed — a push carries its text in `reply`) */
                 const request = node("span", "wire-req");
                 if (entry.request) request.appendChild(node("span", "wire-arrow wire-sent", "\u2191"));
-                request.appendChild(document.createTextNode(brief(entry.request, 70)));
+                request.appendChild(document.createTextNode(clip(entry.request, 70)));
                 request.title = String(entry.request || "");
                 row.appendChild(request);
                 const reply = node("span", "wire-reply");
                 if (entry.reply) reply.appendChild(node("span", "wire-arrow wire-recv", "\u2193"));
-                reply.appendChild(document.createTextNode(brief(entry.reply, 70)));
+                reply.appendChild(document.createTextNode(clip(entry.reply, 70)));
                 reply.title = String(entry.reply || "");
                 row.appendChild(reply);
                 body.appendChild(row);
@@ -2064,19 +2056,6 @@ const { from_, move_ } = StartLess;
         const transcript = node("div", "agent-transcript");
         let armed = null;
 
-        const brief = (text, limit) => {
-            const full = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
-            return full.length > limit ? full.slice(0, limit - 1) + "…" : full;
-        };
-        /* a rec field by name — the keys are fURIs, so match the bare name too */
-        const fieldOf = (rec, name) => {
-            let found = null;
-            if (rec && rec.isRec && rec.isRec())
-                rec.js.forEach((value, key) => {
-                    if (String(key) === name || String(key).split("/").pop() === name) found = value;
-                });
-            return found;
-        };
         /* a feature rec's name is its tid (`chat_feature::[…]`) */
         const memberName = (value) => (value && value.tid && value.tid.name() ? value.tid.name() : "feature");
         /* `feature` is a lst of typed recs — the tid names the feature, the rec's fields
@@ -2117,7 +2096,7 @@ const { from_, move_ } = StartLess;
            the turn's accounting is one hover away instead of in the transcript. */
         const replyText = (raw) => {
             if (!raw || raw === "noobj") return "(no answer)";
-            if (/^fail::/.test(raw)) return "error: " + brief(raw, 400);
+            if (/^fail::/.test(raw)) return "error: " + clip(raw, 400);
             try {
                 const value = parse(raw);
                 if (value && value.isRec && value.isRec()) {
@@ -2194,7 +2173,7 @@ const { from_, move_ } = StartLess;
                 const row = node("div", "agent-hook");
                 row.appendChild(node("span", "agent-hook-name", hook.name));
                 const codeText = write(hook.value);
-                const code = node("span", "agent-hook-code", brief(codeText, 90));
+                const code = node("span", "agent-hook-code", clip(codeText, 90));
                 code.title = codeText;
                 row.appendChild(code);
                 body.appendChild(row);
@@ -2227,7 +2206,7 @@ const { from_, move_ } = StartLess;
             });
             head.appendChild(nameField);
             box.appendChild(head);
-            if (refusal) box.appendChild(node("div", "mpanel-empty", brief(refusal, 300)));
+            if (refusal) box.appendChild(node("div", "mpanel-empty", clip(refusal, 300)));
 
             const descField = node("textarea", "agent-desc");
             descField.value = String(fieldOf(rec, "desc") || "");
@@ -2357,16 +2336,6 @@ const { from_, move_ } = StartLess;
              *<vid>.-<[_,>>trace]  ==>  [analysis::[…], trace::[…]]
            the first element is the meters (peer gauge, wire counters), the second is the
            wire's window. One read, two sections. */
-        const fieldOf = (rec, name) => {
-            let found = null;
-            if (rec && rec.isRec && rec.isRec())
-                rec.js.forEach((value, key) => {
-                    /* a key may arrive as the bare spelling or as a uri; the last segment is
-                       the name either way */
-                    if (String(key) === name || String(key).split("/").pop() === name) found = value;
-                });
-            return found;
-        };
         const KINDS = ["counter", "gauge", "timer"];
         const kindOf = (value) => {
             const tid = String((value && value.tid) || "");
@@ -2464,37 +2433,29 @@ const { from_, move_ } = StartLess;
                    (that yields the list once, which is the one-row-per-peer symptom) */
                 const rowList = rows && rows.isLst && rows.isLst() ? rows.js : (rows ? [rows] : []);
                 rowList.forEach((row) => {
-                    /* ONE ROW, READ AS ITS OWN TEXT: `[seq=>2, tag=>'0x…', outcome=>'sent',
-                       elapsed=>millis::36.0, request=>'…', reply=>"…"]` — regexes over the
-                       written form are exact where walking the parsed rec surprised me. */
-                    const rowText = write(row);
-                    const pick = (name) => {
-                        const quoted = new RegExp(name + "=>'((?:[^'\\\\]|\\\\.)*)'").exec(rowText);
-                        if (quoted) return quoted[1];
-                        const doubled = new RegExp(name + '=>"((?:[^"\\\\]|\\\\.)*)"').exec(rowText);
-                        if (doubled) return doubled[1];
-                        const bare = new RegExp(name + "=>([^,\\]]+)").exec(rowText);
-                        return bare ? bare[1].trim() : "";
-                    };
-                    const outcome = pick("outcome");
+                    /* ONE ROW, ITS FIELDS: [seq=>2, tag=>'0x…', outcome=>'sent', elapsed=>millis::36.0,
+                       request=>'…', reply=>"…"], each read as its text: a str as itself, the elapsed
+                       in its unit (millis::36.0) */
+                    const cell = (name) => valueText(fieldOf(row, name));
+                    const outcome = cell("outcome");
                     /* a received frame: this build spells its kind "recv", an older machine "push" */
                     const received = outcome === "recv" || outcome === "push";
                     const line = node("div", "wire-row" + (received ? " received" : ""));
                     line.appendChild(node("span", "wire-outcome " + outcome, outcome));
                     /* a frame that ARRIVED was not timed here: its round trip is the far side's */
-                    line.appendChild(node("span", "wire-ms", received ? "" : pick("elapsed")));
+                    line.appendChild(node("span", "wire-ms", received ? "" : cell("elapsed")));
                     /* DIRECTION, marked per cell: ↑ what this machine SENT (the request),
                        ↓ what it RECEIVED (the reply, or an unsolicited push's frame) */
-                    const requestText = pick("request");
+                    const requestText = cell("request");
                     const request = node("span", "wire-req");
                     if (requestText) request.appendChild(node("span", "wire-arrow wire-sent", "↑"));
-                    request.appendChild(document.createTextNode(requestText.slice(0, 70)));
+                    request.appendChild(document.createTextNode(clip(requestText, 70)));
                     request.title = requestText;
                     line.appendChild(request);
-                    const replyText = pick("reply");
+                    const replyText = cell("reply");
                     const reply = node("span", "wire-reply");
                     if (replyText) reply.appendChild(node("span", "wire-arrow wire-recv", "↓"));
-                    reply.appendChild(document.createTextNode(replyText.slice(0, 70)));
+                    reply.appendChild(document.createTextNode(clip(replyText, 70)));
                     reply.title = replyText;
                     line.appendChild(reply);
                     body.appendChild(line);
@@ -2901,13 +2862,7 @@ const { from_, move_ } = StartLess;
     /* THE PORT A LISTENER IS BOUND TO, as its origin names it (a broker may bind 1885, not
        the 1883 default); the transport's default only when the origin names none */
     function listenerPort(origin, spec) {
-        if (typeof origin === "string") {
-            try {
-                const declared = f(origin.replace(/^</, "").replace(/>$/, "")).port();
-                if (declared >= 0) return declared;
-            } catch (ignored) { /* an unspellable origin leaves the transport's default */ }
-        }
-        return spec.port;
+        return typeof origin === "string" ? f(origin).portOrDefault(spec.port) : spec.port;
     }
 
     /* THE ENDPOINT A ROUTE IS REACHED AT: the machine's host, the transport's scheme, the
@@ -3719,7 +3674,7 @@ const { from_, move_ } = StartLess;
             button.type = "button";
             button.title = vid + " · click to open · shift-click for a new tab · alt-click for ?docq";
             button.addEventListener("click", (ev) => {
-                if (ev.altKey) api.open({vid: vid + "?docq", shortTid: "docs"});
+                if (ev.altKey) api.open({vid: f(vid).addQ("docq").toString(), shortTid: "docs"});
                 else api.open({vid: vid, raw: vid});
             });
             return button;
@@ -4458,7 +4413,7 @@ const { from_, move_ } = StartLess;
                 b.title = title + " · click to open · shift-click for a new tab · alt-click for ?docq";
                 b.addEventListener("click", (ev) => {
                     if (ev.altKey) {
-                        api.open({ vid: vid + "?docq", shortTid: "docs" });
+                        api.open({vid: f(vid).addQ("docq").toString(), shortTid: "docs"});
                     } else {
                         api.open({ vid: vid, raw: write(obj) });
                     }
@@ -4859,8 +4814,7 @@ const { from_, move_ } = StartLess;
             for (const [k, v] of items) {
                 const row = node("div", "decs-row");
                 row.style.paddingLeft = (depth * 14) + "px";
-                /* toElement makes the button but not its text — set it, like
-                   mtron-dom.js's clickable() does */
+                /* toElement makes the button but not its text: its caller sets it */
                 const keyEl = toElement(k, (uri) => browse(String(uri)), "obj-link decs-key");
                 keyEl.textContent = k.toString();
                 row.appendChild(keyEl);

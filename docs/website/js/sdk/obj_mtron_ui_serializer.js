@@ -38,8 +38,8 @@
 import { cInt, fURI } from './furi.js';
 import { baseName, noobj } from './mtron-obj.js';
 import {
-    FULL_FORM, LAYOUT_FORM, PLAIN_FORM, bareRel, bytes, fromTyping, generateInstHead, quote, real, requiresQuoting, wrapUri,
-    write as writeMtron, writeKey
+    AUTO_AT_INST_TID, AUTO_FROM_INST_TID, AUTO_INST_TID, FROM_INST_TID, FULL_FORM, LAYOUT_FORM, PLAIN_FORM, bareRel, bytes,
+    fromTyping, generateInstHead, quote, real, requiresQuoting, wrapUri, write as writeMtron, writeRecKey
 } from './obj_mtron_serializer.js';
 
 const INDENT_SIZE = 1;
@@ -49,10 +49,6 @@ const MAX_TYPE_PREFIX = 24;
 const CODE_INDENT = 2;
 const CODE_LINE_WIDTH = 100;
 
-const FROM_INST_TID = '/m/inst/from';
-const AUTO_INST_TID = '/m/inst/auto';
-const AUTO_FROM_INST_TID = '/m/inst/auto_from';
-const AUTO_AT_INST_TID = '/m/inst/auto_at';
 const END_INST_TID = '/m/inst/end';
 
 /* a type named by a base type or the root, as Java's Type.isBaseType: its name says no refinement of its own */
@@ -119,7 +115,7 @@ class UiWriter {
 
     // ── ids: a typed value's name before it, its address after it ──
 
-    tid(obj) {
+    handleTID(obj) {
         const tid = obj.tid;
         if (!obj.isFail() && tid != null && !tid.hasPoly() && baseName(tid) != null)
             return tid.p().isOne() ? '' : '{' + tid.p().toString() + '}';
@@ -127,19 +123,19 @@ class UiWriter {
     }
 
     /* an address is written in full, as the machine's console writes one */
-    vid(obj) {
+    handleVID(obj) {
         return obj.vid == null ? '' : '@' + wrapUri(this.big(obj.vid));
     }
 
-    /* the span a base-typed value trails (handleSpan) */
-    span(obj) {
+    /* the span a base-typed value trails */
+    handleSpan(obj) {
         return obj.tid != null && !obj.tid.s().isOne() && !obj.tid.hasPoly() && baseName(obj.tid) != null
             ? '{' + obj.tid.s().toString() + '}' : '';
     }
 
-    /* handleIds: {point}value{span}@vid, as every scalar is written */
-    ids(obj, text) {
-        return this.tid(obj) + text + this.span(obj) + this.vid(obj);
+    /* {point}value{span}@vid, as every scalar is written */
+    handleIds(obj, text) {
+        return this.handleTID(obj) + text + this.handleSpan(obj) + this.handleVID(obj);
     }
 
     // ── the top level: one writer per kind, as ObjmtronSerializer.write dispatches ──
@@ -155,7 +151,7 @@ class UiWriter {
         if (obj.isRel()) return this.writeRel(obj);
         if (obj.isType()) return this.fresh().generateType(obj, 0);
         if (obj.isLst() || obj.isRec() || obj.isObjs()) return this.fresh().render(obj, 0, 0);
-        if (obj.isBytes()) return this.ids(obj, bytes(obj.js));
+        if (obj.isBytes()) return this.handleIds(obj, bytes(obj.js));
         return writeMtron(obj);
     }
 
@@ -184,27 +180,27 @@ class UiWriter {
             const end = dot < 0 ? ds.length : Math.min(hasExp ? exp : ds.length, dot + 5);
             text = ds.slice(0, end) + (hasExp ? ds.slice(exp) : '');
         }
-        return this.ids(obj, text.endsWith('.') ? text + '0' : text);
+        return this.handleIds(obj, text.endsWith('.') ? text + '0' : text);
     }
 
     /* a str whose type names a language is set on lines of its own (the console's syntax block, its markup stripped) */
     writeStr(str) {
-        const text = this.ids(str, quote(String(str.js)));
+        const text = this.handleIds(str, quote(String(str.js)));
         return isLanguage(str) ? '\n' + text + '\n\n' : text;
     }
 
     writeUri(uri) {
         const value = uri.js;
-        return this.tid(uri) + (requiresQuoting(value) ? '<' + value.toString() + '>' : value.toString()) + this.vid(uri);
+        return this.handleTID(uri) + (requiresQuoting(value) ? '<' + value.toString() + '>' : value.toString()) + this.handleVID(uri);
     }
 
     /* the bracket chain, a level per cause, its message unquoted: the levels the machine sent, which are already the
        distinct ones (ObjSerializer.Helper.failLevels drops a level whose text is inside the one above) */
     writeFail(fail) {
-        let text = this.tid(fail);
+        let text = this.handleTID(fail);
         for (let level = fail; level != null; level = level.cause)
             text += '[' + (level.js == null ? '' : String(level.js)) + ']';
-        return text + this.vid(fail);
+        return text + this.handleVID(fail);
     }
 
     writeCode(code) {
@@ -215,7 +211,7 @@ class UiWriter {
         const [first, second] = rel.js;
         const wrap = !(rel.tid != null && rel.tid.toString() === 'rel');
         const side = (obj) => obj.isRel() ? '(' + this.write(obj) + ')' : this.write(obj);
-        return this.ids(rel, (wrap ? '(' : '') + side(first) + '=>' + side(second) + (wrap ? ')' : ''));
+        return this.handleIds(rel, (wrap ? '(' : '') + side(first) + '=>' + side(second) + (wrap ? ')' : ''));
     }
 
     // ── instructions ──
@@ -224,14 +220,14 @@ class UiWriter {
     writeInst(inst) {
         const name = inst.name() ? inst.name().toString() : '';
         if (isAutoPointer(inst) && inst.tid.s().isOne() && inst.tid.p().isOne()
-                && (name === '/m/inst/auto_from' || inst.arg(1).isNoObj()) && inst.arg(0).isUri())
-            return (name === '/m/inst/auto_from' ? '!*' : '!@') + this.writeUri(inst.arg(0));
+                && (name === AUTO_FROM_INST_TID || inst.arg(1).isNoObj()) && inst.arg(0).isUri())
+            return (name === AUTO_FROM_INST_TID ? '!*' : '!@') + this.writeUri(inst.arg(0));
         return this.fresh().generateInst(inst, 0, true);
     }
 
     /* the name and typing an instruction is drawn by: its short name, the typing pair around its defaults, and every
        other query parameter but its args */
-    instHead(inst) {
+    generateInstHead(inst) {
         const tid = inst.tid;
         let head = tid.s().isOne() ? '' : '{' + tid.s().toString() + '}';
         head += this.redirect(tid.basePath()).toString();
@@ -252,15 +248,15 @@ class UiWriter {
        one is its key=>value rel, as a rec's elements are, a rel value wrapped), and the commas between them */
     argsWidth(args, keySpellings) {
         return args.reduce((width, arg) => width + 1 + (Array.isArray(arg)
-            ? writeKey(arg[0], keySpellings, PLAIN_FORM).length + 2 + (arg[1].isRel() ? 2 : 0) + plainWidth(arg[1])
+            ? writeRecKey(arg[0], keySpellings, PLAIN_FORM).length + 2 + (arg[1].isRel() ? 2 : 0) + plainWidth(arg[1])
             : plainWidth(arg)), 2) - 1;
     }
 
     /* A KEYED ARGUMENT, the key=>value a rec of arguments is made of: its key as the rec spells it, its value as a rel's
        range is drawn */
     keyedArg([key, value], keySpellings, depth, anchor) {
-        this.sb += writeKey(key, keySpellings) + '=>';
-        this.relSide(value, depth, anchor, false);
+        this.sb += writeRecKey(key, keySpellings) + '=>';
+        this.generateRelSide(value, depth, anchor, false);
     }
 
     /* A REL DRAWN WHERE IT SITS (ObjmtronUISerializer.generateRel): its sides through the nested renderers and a type
@@ -275,18 +271,18 @@ class UiWriter {
         try {
             const [first, second] = rel.js;
             const wrapped = !(rel.tid != null && rel.tid.toString() === 'rel') || rel.vid != null;
-            this.sb += this.tid(rel) + (wrapped ? '(' : '');
-            this.relSide(first, depth, anchor, true);
+            this.sb += this.handleTID(rel) + (wrapped ? '(' : '');
+            this.generateRelSide(first, depth, anchor, true);
             this.sb += '=>';
-            this.relSide(second, depth, anchor, false);
-            this.sb += (wrapped ? ')' : '') + this.span(rel) + this.vid(rel);
+            this.generateRelSide(second, depth, anchor, false);
+            this.sb += (wrapped ? ')' : '') + this.handleSpan(rel) + this.handleVID(rel);
             return this.sb;
         } finally {
             this.endWrite();
         }
     }
 
-    relSide(side, depth, anchor, domain) {
+    generateRelSide(side, depth, anchor, domain) {
         if (domain && side.isRel()) {
             this.sb += '(';
             this.generateRel(side, depth, anchor);
@@ -313,7 +309,7 @@ class UiWriter {
             return this.sb;
         }
         try {
-            this.sb += this.instHead(inst) + '(';
+            this.sb += this.generateInstHead(inst) + '(';
             /* named arguments are their entries, each the key=>value rel a rec's elements() are */
             const named = inst.args() != null && inst.args().isRec() ? inst.args() : null;
             const args = inst.args() == null || inst.args().isNoObj() ? [] : named ? [...named.js] : inst.args().js;
@@ -365,7 +361,7 @@ class UiWriter {
             this.renderInstArg(depth + 1, this.lineIndent(), inst.arg(0));
         } else {
             const body = inst.f() == null || inst.isLambda() ? '' : '{' + writeMtron(inst.f()) + '}';
-            this.sb += this.instHead(inst) + this.instArguments(inst, depth) + body + this.vid(inst);
+            this.sb += this.generateInstHead(inst) + this.instArguments(inst, depth) + body + this.handleVID(inst);
         }
         this.cleanEnding();
     }
@@ -392,7 +388,7 @@ class UiWriter {
     }
 
     /* one instruction drawn as though it begins at column `start`, the column its arguments break against */
-    instText(inst, depth, start) {
+    generateInstText(inst, depth, start) {
         const scratch = this.fresh(' '.repeat(start));
         scratch.generateInst(inst, depth, false);
         scratch.cleanEnding();
@@ -419,7 +415,7 @@ class UiWriter {
         let column = this.lineWidth() + 1;
         let fits = true;
         for (let i = 0; i < parts.length; i++) {
-            const text = this.instText(parts[i], depth + 1, column);
+            const text = this.generateInstText(parts[i], depth + 1, column);
             if (text === '') continue;
             if (text.includes('\n') || (i < parts.length - 1 && parts[i].name().toString() === END_INST_TID)) {
                 fits = false;
@@ -442,7 +438,7 @@ class UiWriter {
         let ended = false;
         for (let i = 0; i < parts.length; i++) {
             let start = onLine === 0 ? indent : column;
-            let text = this.instText(parts[i], depth + 1, start);
+            let text = this.generateInstText(parts[i], depth + 1, start);
             if (text === '') continue;
             const firstLine = text.includes('\n') ? text.slice(0, text.indexOf('\n')) : text;
             if (onLine > 0 && (ended || text.includes('\n') || column + firstLine.length + (i < parts.length - 1 ? 1 : 2) > width)) {
@@ -450,7 +446,7 @@ class UiWriter {
                 column = indent;
                 onLine = 0;
                 start = indent;
-                text = this.instText(parts[i], depth + 1, start);
+                text = this.generateInstText(parts[i], depth + 1, start);
             }
             this.sb += text;
             column = text.includes('\n') ? text.length - text.lastIndexOf('\n') - 1 : start + text.length;
@@ -488,7 +484,7 @@ class UiWriter {
         }
         try {
             const prefixFrom = this.lineWidth();
-            this.sb += this.tid(poly);
+            this.sb += this.handleTID(poly);
             if (entries.length === 0) {
                 this.sb += empty;
             } else {
@@ -512,7 +508,7 @@ class UiWriter {
                 if (this.sb.length === entriesFrom) this.sb += empty.slice(1, -1);
                 this.sb += ']';
             }
-            this.sb += this.vid(poly);
+            this.sb += this.handleVID(poly);
         } finally {
             this.endWrite();
         }
@@ -524,7 +520,7 @@ class UiWriter {
 
     generateRec(rec, depth, anchor) {
         this.generateEntries(rec, depth, anchor, '[=>]', [...rec.js], ([k, v], childDepth, childAnchor) => {
-            this.sb += writeKey(k, rec.keySpellings) + '=>';
+            this.sb += writeRecKey(k, rec.keySpellings) + '=>';
             this.renderRecValue(childDepth, childAnchor, v);
         });
     }
@@ -618,7 +614,7 @@ class UiWriter {
                 this.endWrite();
             }
         }
-        if (type.vid != null && String(type.vid.basePath()) !== String(name.basePath())) this.sb += this.vid(type);
+        if (type.vid != null && String(type.vid.basePath()) !== String(name.basePath())) this.sb += this.handleVID(type);
         return this.sb;
     }
 
@@ -629,7 +625,7 @@ class UiWriter {
         if (inst.f() == null) this.sb += '?';
         else if (inst.isLambda()) this.sb += '<j>';
         else this.renderInstArg(depth, this.lineIndent(), inst.f());
-        this.sb += '}' + this.vid(inst);
+        this.sb += '}' + this.handleVID(inst);
     }
 
     /* a leaf: an instruction into the shared buffer (its broken argument lines indent against the column it sits at),

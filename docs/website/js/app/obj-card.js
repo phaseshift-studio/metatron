@@ -45,7 +45,7 @@ export function objCardButton(host, tab) {
 /* a card reads from the instance that owns it: a page's cards from their own
    machine (they may mount while another instance is active), the dialog's from
    whichever machine is active when it opens. */
-export function instOf(host) {
+export function instanceOf(host) {
     return (host && host.instance) || active;
 }
 
@@ -159,7 +159,7 @@ export function ensurePretty(objCard, host) {
     objCard.prettyLoaded = true;
     setObjCardView(objCard, host, "mtron", "pretty-printing…", "sys");
     objCardDot(host, "busy", objCard);
-    readPrettyOn(instOf(host), env.vid).then((text) => {
+    readPrettyOn(instanceOf(host), env.vid).then((text) => {
         if (objCard.sessionRaw != null) return;
         objCardDot(host, "up", objCard);
         setObjCardView(objCard, host, "mtron", text, "res");
@@ -176,7 +176,7 @@ export function ensureJson(objCard, host) {
     objCard.jsonLoaded = true;
     setObjCardView(objCard, host, "json", "reading " + env.vid + " as json…", "sys");
     objCardDot(host, "busy", objCard);
-    readJsonOn(instOf(host), env.vid).then((value) => {
+    readJsonOn(instanceOf(host), env.vid).then((value) => {
         objCardDot(host, "up", objCard);
         if (objCard.sessionRaw != null) return;
         if (value === null) setObjCardView(objCard, host, "json", "noobj", "sys");
@@ -278,7 +278,7 @@ export function mountObjPanel(objCard, host, env) {
     if (!factory) return;
     /* the card's own machine: a page's cards mount against their instance even
        when another instance is the active one at that moment */
-    const owner = instOf(host);
+    const owner = instanceOf(host);
     setObjCardView(objCard, host, "panel", "panel…", "sys");
     objCard.life = new AbortController();
     const api = {
@@ -384,7 +384,7 @@ export function annotateObjects(root, text, open) {
                 if (ev.shiftKey) {
                     open(obj, {newTab: true});
                 } else if (ev.altKey && obj.vid) {
-                    const docq = f(obj.vid).q("docq", "");
+                    const docq = f(obj.vid).addQ("docq");
                     open({tid: null, vid: docq.toString(), raw: "!" + deref(docq), shortTid: "docs"});
                 } else {
                     open(obj);
@@ -421,7 +421,7 @@ export function inspectObjCard(objCard, host, env, options) {
     }
     /* a type obj serializes as tid::T[…]@vid — route it to the type panel
        regardless of which tid (base type) it refines */
-    objCard.objPanel = (instOf(host)?.panelLibrary || MtronObjPanels).resolve(env.isType ? "type" : env.tid, env.base, instOf(host)?.renderers);
+    objCard.objPanel = (instanceOf(host)?.panelLibrary || MtronObjPanels).resolve(env.isType ? "type" : env.tid, env.base, instanceOf(host)?.renderers);
     if (objCard.objPanel && onScreen) {
         const button = objCardButton(host, "panel");
         if (button) {
@@ -462,7 +462,7 @@ export function probeRecPanel(objCard, host, env) {
        card stands on one (a page card, a clicked address) */
     const bare = env.raw == null || env.raw === "" || env.raw === env.vid || env.raw === "<" + env.vid + ">";
     const read = env.vid && bare
-        ? evalMtronOn(instOf(host), deref(env.vid))
+        ? evalMtronOn(instanceOf(host), deref(env.vid))
         : Promise.resolve(env.raw == null ? "" : String(env.raw));
     read.then((text) => {
         if (objCard.env !== env || objCard.objPanel) return;
@@ -473,7 +473,7 @@ export function probeRecPanel(objCard, host, env) {
             return;
         }
         if (!value || !value.isRec || !value.isRec()) return;
-        objCard.objPanel = (instOf(host)?.panelLibrary || MtronObjPanels).resolve("rec");
+        objCard.objPanel = (instanceOf(host)?.panelLibrary || MtronObjPanels).resolve("rec");
         if (!objCard.objPanel) return;
         objCard.tab = "panel";
         syncObjCardTabs(host, objCard);

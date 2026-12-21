@@ -25,6 +25,7 @@
  * module is the derivation. The model functions are pure (no DOM) so node:test
  * holds them; the widget is the only browser part.
  */
+import { f } from '../sdk/furi.js';
 import { write } from '../sdk/obj_mtron_serializer.js';
 import { ICONS } from './mtron-dom.js';
 
@@ -199,8 +200,7 @@ function el(tag, cls, body) {
    give, so the authority stands in for it) */
 function placeLabel(place) {
     if (!place || place === '~') return '//local';
-    const authority = /^[a-z]+:\/\/([^/?#]+)/i.exec(place);
-    return '//' + (authority ? authority[1] : String(place).replace(/^\/+/, ''));
+    return '//' + (f(place).authority() || String(place).replace(/^\/+/, ''));
 }
 
 function runElement(segment) {
@@ -359,7 +359,7 @@ function explainBadge(codeText, api) {
         });
         return button;
     };
-    /* ONE MARK PER MEANING: `?` is explain and stays explain; the beaker is the
+    /* ONE MARK PER MEANING: `?` is explain and stays explain; the stopwatch is the
        profile of the same code — two icons side by side, never a menu behind one */
     const wrap = document.createElement('div');
     wrap.className = 'code-asks';

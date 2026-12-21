@@ -84,17 +84,11 @@ function transportOf(endpoint) {
 }
 
 /**
- * The hostname:port an endpoint reaches, as the small line under a machine's name reads:
+ * The hostname:port an endpoint reaches, its authority, as the small line under a machine's name reads:
  * ws://localhost:1111/mtron → localhost:1111, a uri with no port → its host. null for no endpoint.
  */
 function hostPortOf(endpoint) {
-    if (!endpoint) return null;
-    let at;
-    try { at = f(endpoint); } catch (ignored) { return null; }
-    const host = at.host();
-    if (!host) return null;
-    const port = at.port();
-    return String(host) + (port != null && port > 0 ? ':' + port : '');
+    return endpoint ? f(endpoint).authority() : null;
 }
 
 /**

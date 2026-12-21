@@ -41,38 +41,32 @@ export function createConsole(instance) {
     }
     REPL.cursor = REPL.commands.length;
 
-    /* the LOG/LITERAL markup the Java side writes inside its strings: `{{r}}…{{X}}`
-       opens a tone and {{X}} (or {{/r}}) closes it. it is not mtron syntax, so the
-       highlighter escapes it as text — a raw line paints it instead. */
-    const GRAFFITI = /\{\{([a-zX]|\/[a-z])\}\}/g;
-    const TONES = {r: "g-r", g: "g-g", y: "g-y", b: "g-b", m: "g-m", c: "g-c", w: "g-w"};
-    function graffiti(el, text) {
+    /* GRAPHITTY'S COLOR MARKUP, which the Java side writes inside its strings (Graphitty.COLOR_REWRITES): `{{r}}…{{X}}`
+       opens a color and {{X}} (or {{/r}}) closes it. it is not mtron syntax, so the highlighter escapes it as text —
+       a raw line paints it instead. */
+    const GRAPHITTY = /\{\{([a-zX]|\/[a-z])\}\}/g;
+    const COLORS = {r: "g-r", g: "g-g", y: "g-y", b: "g-b", m: "g-m", c: "g-c", w: "g-w"};
+    function graphitty(el, text) {
         let at = 0;
-        let tone = null;
+        let color = null;
         let span = null;
         const write = (chunk) => {
             if (!chunk) return;
-            if (!tone) {
+            if (!color) {
                 (span || el).appendChild(document.createTextNode(chunk));
                 return;
             }
             if (!span) {
                 span = document.createElement("span");
-                span.className = tone;
+                span.className = color;
                 el.appendChild(span);
             }
             span.appendChild(document.createTextNode(chunk));
         };
-        const flush = () => { span = null; };
-        String(text).replace(GRAFFITI, (token, code, index) => {
+        String(text).replace(GRAPHITTY, (token, code, index) => {
             write(String(text).slice(at, index));
-            if (code === "X" || code.charAt(0) === "/") {
-                tone = null;
-                flush();
-            } else {
-                tone = TONES[code] || null;
-                flush();
-            }
+            color = code === "X" || code.charAt(0) === "/" ? null : COLORS[code] || null;
+            span = null;
             at = index + token.length;
             return token;
         });
@@ -81,7 +75,7 @@ export function createConsole(instance) {
     function line(kind, text) {
         const el = document.createElement("span");
         el.className = "line " + kind;
-        if (kind === "raw") graffiti(el, text);
+        if (kind === "raw") graphitty(el, text);
         else paint(el, text, kind);
         if (kind === "res")
             annotateObjects(el, text, (obj, options) => openNested(obj, options));

@@ -317,6 +317,9 @@ test('portal instances — a tab is named by its authority, and a bind wildcard 
     assert.equal(authorityOf('ws://ginger.local:8555/mtron'), 'ginger.local:8555');
     assert.equal(resolveEndpoint('ginger.local', 'ws://0.0.0.0:8555/mtron'), 'ws://ginger.local:8555/mtron');
     assert.equal(resolveEndpoint('ginger.local', 'ws://chibi.local:8555/mtron'), 'ws://chibi.local:8555/mtron');
+    assert.equal(resolveEndpoint('ginger.local', 'ws://[::]:8555/mtron'), 'ws://ginger.local:8555/mtron', 'IPv6\'s wildcard too');
+    assert.equal(resolveEndpoint('ginger.local', 'ws://[0:0:0:0:0:0:0:0]:8555/mtron'), 'ws://ginger.local:8555/mtron');
+    assert.equal(resolveEndpoint('ginger.local', 'ws://[::1]:8555/mtron'), 'ws://[::1]:8555/mtron', 'a loopback is no wildcard');
 });
 
 test('portal instances — a place is a machine location and a host name, nothing else', () => {
@@ -618,6 +621,7 @@ test('portal instances — a local machine and a named one keep their own places
     assert.deepEqual(fsspaceOf(space), {scheme: 'mfs', root: '.', vid: '~::mem/space/mfs', name: 'mfs'});
     assert.equal(fsspaceOf(parse('noobj')), null);
     assert.equal(fsspaceOf(parse('nat::3')), null);
+    assert.equal(fsspaceOf(parse('fsspace::[pattern=>/a/b/#,route=>[/a/b=><.>]]')), null, 'a pattern of no scheme');
 });
 
 test('portal page — a card writes its type, address, label, view and span, and a group its members', () => {

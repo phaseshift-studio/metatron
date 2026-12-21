@@ -138,7 +138,7 @@ class Type extends PlatonicObj {
     isType() { return true; }
     /* the predicate Call (an Inst for the isa form, a Code otherwise), or null */
     predicate() { return this.js[0]; }
-    /* the constructor Call, or null */
+    /* the constructor Call, or null: Java's constructor(), a name a JS class keeps for itself */
     ctor() { return this.js[1]; }
     /* the instructions the type declares (int::T[?>0][][step?int<=(){plus(1)}]) */
     declaredInsts() { return this.js[2] || []; }
