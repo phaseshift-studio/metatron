@@ -85,7 +85,10 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
 
     @Override
     public BiFunction<fURI, Obj, Obj> directWriter() {
-        return (pattern, obj) -> {
+        return (qpattern, obj) -> {
+            // A STORE KEEPS BARE ADDRESSES (Marko, 2026-12-21: "just x is x in space"): the key is the one the reader reads,
+            // so a write's query never becomes a second x
+            final fURI pattern = qpattern.qLessExceptDomRng();
             // DELIBERATELY NOT SYNCHRONIZED. Serializing this looks right -- it is a read-modify-write on the trie --
             // but it DEADLOCKS: a write holds the machine's lock and reaches into the space, while this writer can
             // reach back for the machine (closing a replaced value, writing the space back at its own vid), so the

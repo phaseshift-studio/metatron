@@ -166,8 +166,10 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         LOG.trace("writing %s to %s in %s [{{y}}root{{/y}}: %s]", value, vid, this.sjvm, rootFrame.jvm());
         // a single-segment write is a binding (replace), a nested write is a path (merge into the poly there):
         // `a -> {5,6,7}` overwrites `a`, while `a/b/c -> {4,5,6}` folds into `a`'s c
+        // A BINDING IS NAMED BY ITS BARE PATH (Marko, 2026-12-21: "just x is x in space"): x?replace binds x, never a
+        // second x, and a nested ?replace replaces the slot where a nested write would merge into the bag it holds
         if (1 == vid.asNode().segmentLength())
-            rootFrame.jvm().put(vid.toUri(), value);
+            rootFrame.jvm().put(vid.qLess().toUri(), value);
         else {
             // THE FRAME IS SHARED ACROSS THREADS, so its concurrent map is only ever put into: the path is merged on a
             // copy holding just the binding it starts at, and that binding is put back. Merging on the frame itself
@@ -175,7 +177,7 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
             final Uri head = uri(vid.resolve().path().getFirst());
             final Obj bound = rootFrame.jvm().get(head);
             rootFrame.jvm().putAll(rec(null == bound ? mutableMap() : mutableMap(head, bound))
-                    .at(vid.toUri(), value, Poly.MUTABLE).jvm());
+                    .at(vid.qLess().toUri(), value, vid.hasQ(REPLACE) ? Poly.REPLACE_VALUE : Poly.MUTABLE).jvm());
         }
         return obj;
     }

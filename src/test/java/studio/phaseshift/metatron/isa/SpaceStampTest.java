@@ -186,6 +186,9 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "/stamp/mg -> [a=>{1,2,4}]; </stamp/mg/a?merge> -> 3; */stamp/mg               % [a=>{1,2,4,3}]",
                 // a keyed value merged at a branch merges key by key
                 "/stamp/me/a -> 1; </stamp/me/?merge> -> [a=>2,b=>3]; */stamp/me                 % [a=>{1,2},b=>3]",
+                // a variable merges where it is bound, as a space's slot does, and keeps no second binding
+                "svr -> 8; <svr?merge> -> 5; *svr                                                % {8,5}",
+                "[a=>{1,2,4}]@svs; <svs/a?merge> -> 3; *svs                                      % [a=>{1,2,4,3}]",
                 // the partq cut: two lanes each wrote part of vertex 536's adjacency
                 "</stamp/mf/?merge> -> [536=>{542,600}]; </stamp/mf/?merge> -> [536=>{700},537=>{1}]; */stamp/mf/536.count() % 3",
             },
@@ -214,6 +217,10 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 // each key by its own condition: the answer is the keys that landed
                 "/stamp/qi/a -> 5; /stamp/qi/b -> 5; </stamp/qi/?replace=min> -> [a=>3,b=>7]     % [a=>3]",
                 "/stamp/qj/a -> 5; /stamp/qj/b -> 5; </stamp/qj/?replace=min> -> [a=>3,b=>7]; */stamp/qj % [a=>3,b=>5]",
+                // a variable holds its condition where it is bound; a plain ?replace binds x, never a second x
+                "svt -> 5; <svt?replace=min> -> 3; *svt                                           % 3",
+                "svu -> 8; <svu?replace> -> 5; *svu                                               % 5",
+                "svv -> 8; <svv?replace> -> 5; *<svv?merge>                                       % 5",
             },
             delimiter = '%')
     void testAConditionalReplaceWritesWhereItHolds(final String code, final String expected) {
