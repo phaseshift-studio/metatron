@@ -42,6 +42,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Function;
@@ -188,6 +191,7 @@ public final class RemotePeerNode implements PeerNode {
             authorities.put(entry.getKey(), resolve(authority));
         }
 
+        final Map<Obj, Future<fURI>> launches = new LinkedHashMap<>();
         final Map<Obj, Obj> endpoints = new LinkedHashMap<>();
         SPAWN_LOCK.writeLock().lock();
         try {
@@ -200,11 +204,28 @@ public final class RemotePeerNode implements PeerNode {
                     throw MTronException.of(e, "spawn port %d is unavailable", authority.port());
                 }
             }
-            for (final var entry : authorities.entrySet()) {
-                final fURI endpoint = spawn(entry.getValue(), boot.isNoObj() ? null : "-", boot, Rec.rec_noobj(), true);
-                endpoints.put(entry.getKey(), uri(endpoint));
+            final Machine owner = Machine.current();
+            try (final var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+                for (final var entry : authorities.entrySet()) {
+                    launches.put(entry.getKey(), workers.submit(() -> {
+                        Machine.current(owner);
+                        return spawn(entry.getValue(), boot.isNoObj() ? null : "-", boot, Rec.rec_noobj(), true);
+                    }));
+                }
+                try {
+                    for (final var entry : launches.entrySet())
+                        endpoints.put(entry.getKey(), uri(entry.getValue().get()));
+                } catch (final InterruptedException | ExecutionException e) {
+                    workers.shutdownNow();
+                    throw e;
+                }
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw MTronException.of(e, "interrupted while starting local peers");
+            } catch (final ExecutionException e) {
+                throw MTronException.of(e.getCause());
             }
-            final Network network = Machine.current().network();
+            final Network network = owner.network();
             synchronized (network) {
                 final Map<Obj, Obj> bindings = new LinkedHashMap<>(Network.Helper.markedTable(network.prefixes()).jvm());
                 bindings.putAll(endpoints);
@@ -215,7 +236,8 @@ public final class RemotePeerNode implements PeerNode {
             }
             return rec(endpoints);
         } catch (final RuntimeException e) {
-            endpoints.values().forEach(endpoint -> cleanup(endpoint.uriValue().origin()));
+            // All submitted workers have ended before rollback, including siblings that finished after a failure.
+            launches.keySet().forEach(name -> cleanup(authorities.get(name).origin()));
             throw e;
         } finally {
             SPAWN_LOCK.writeLock().unlock();

@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.network;
 
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,6 +30,11 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
@@ -47,6 +53,64 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class RemotePeerNodeTest extends AbstractMetatronTest {
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void testLocalSpawnBootsTogether(final boolean refuseFirst) throws Exception {
+        final fURI first = f("ws://localhost").port(generatePort()).extend("first");
+        final fURI second = f("ws://localhost").port(generatePort()).extend("second");
+        final CountDownLatch booting = new CountDownLatch(2);
+        final AtomicBoolean timedOut = new AtomicBoolean();
+        final HttpServer gate = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        try (final var handlers = Executors.newVirtualThreadPerTaskExecutor(); final ServerSocket conflict = new ServerSocket()) {
+            gate.setExecutor(handlers);
+            gate.createContext("/boot", exchange -> {
+                try (exchange) {
+                    synchronized (conflict) {
+                        if (refuseFirst && !conflict.isBound())
+                            conflict.bind(new InetSocketAddress(first.port()));
+                    }
+                    booting.countDown();
+                    try {
+                        if (!booting.await(20, TimeUnit.SECONDS))
+                            timedOut.set(true);
+                    } catch (final InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    exchange.getResponseHeaders().set("Content-Type", "text/plain");
+                    exchange.sendResponseHeaders(200, 1);
+                    exchange.getResponseBody().write('1');
+                }
+            });
+            gate.start();
+            final Machine frame = Machine.current().push(f("~::parallel_spawn::"));
+            try {
+                final String boot = "http_client::[host=><http://#>]; *<http://127.0.0.1:" + gate.getAddress().getPort() + "/boot>";
+                final var result = Machine.evaluate("[//one=><" + first + ">,//two=><" + second + ">].spawn([boot=>'" + boot + "'])");
+                assertEquals(0L, booting.getCount(), () -> "both children must reach the boot gate: " + result);
+                assertFalse(timedOut.get(), "neither boot can finish until both children have arrived");
+                if (refuseFirst) {
+                    assertTrue(result.isFail(), result::toString);
+                    assertFalse(RemotePeerNode.alive(first));
+                    assertFalse(RemotePeerNode.alive(second));
+                    assertTrue(Machine.read(f("~::net/prefix/one")).isNoObj());
+                    assertTrue(Machine.read(f("~::net/prefix/two")).isNoObj());
+                } else {
+                    assertTrue(result.isRec(), result::toString);
+                    assertEquals(RemotePeerNode.address(first), Machine.read(f("~::net/prefix/one")).uriValue());
+                    assertEquals(RemotePeerNode.address(second), Machine.read(f("~::net/prefix/two")).uriValue());
+                }
+            } finally {
+                frame.pop();
+            }
+            assertFalse(RemotePeerNode.alive(first), "the spawning frame owns the first node");
+            assertFalse(RemotePeerNode.alive(second), "the spawning frame owns the second node");
+        } finally {
+            gate.stop(0);
+            RemotePeerNode.cleanup(first.origin());
+            RemotePeerNode.cleanup(second.origin());
+        }
+    }
 
     @Test
     public void testNamespaceInLogDoesNotSignalReadiness(@TempDir Path directory) throws Exception {
