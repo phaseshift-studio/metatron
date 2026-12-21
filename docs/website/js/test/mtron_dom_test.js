@@ -89,5 +89,10 @@ test('mtron-dom — a uri button opens the uri, its docs on alt-click', () => {
         assert.equal(prevented, 1);
         assert.equal(stopped, 1);
         assert.equal(toElement(uri, null, 'mine').className, 'mine');
+        /* a uri with a query adds docq as a key of its own: /a?x=1?docq read x as 1?docq */
+        const queried = [];
+        toElement(f('/a?x=1'), (value) => queried.push(value)).click({altKey: true, preventDefault() {}, stopPropagation() {}});
+        assert.equal(String(queried[0]), '/a?x=1&docq');
+        assert.ok(queried[0].hasQ('docq') && queried[0].q('x') === '1', 'docq is a key, and x keeps its value');
     });
 });

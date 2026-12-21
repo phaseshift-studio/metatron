@@ -991,7 +991,7 @@ test('analysis panel — a trace row shows its fields as they read: a str as its
                 reads.push(expr);
                 if (expr === '*<::net/analyzer/analysis>') return Promise.resolve("[wire=>[sent=>counter::3]]");
                 return Promise.resolve("trace::[paused=>false,dropped=>0,peer=>[<ws://h:1>=>[exchanges=>1,timeouts=>0,"
-                    + "row=>[[seq=>1,outcome=>'sent',elapsed=>millis::36.0,request=>\"it's *<a>\",reply=>'C:\\temp']]]]]");
+                    + "row=>[[seq=>1,outcome=>'sent',elapsed=>millis::36.0,request=>'it\\'s \"*<a>\"',reply=>'C:\\temp']]]]]");
             },
             signal: life.signal
         });
@@ -1004,7 +1004,8 @@ test('analysis panel — a trace row shows its fields as they read: a str as its
             .map((el) => el.children.map((child) => child.textContent).join('') || el.textContent).join('');
         assert.equal(text('wire-outcome sent'), 'sent');
         assert.equal(text('wire-ms'), 'millis::36.0', 'the elapsed keeps its unit');
-        assert.equal(text('wire-req'), "↑it's *<a>", 'a str is shown as itself');
+        /* a str holding both quote marks is written "it's \"*<a>\"", whose escapes a regex over the written row kept */
+        assert.equal(text('wire-req'), '↑it\'s "*<a>"', 'a str is shown as itself');
         assert.equal(text('wire-reply'), '↓C:\\temp', 'a backslash is the character it is');
     } finally {
         life.abort();
@@ -1508,6 +1509,44 @@ test('network panel — a roster endpoint whose peer already exists reports the 
     } finally {
         life.abort();
         globalThis.document = savedDocument;
+    }
+});
+
+test('network panel — a loopback endpoint finds its peer under the key the machine stores it under', async () => {
+    /* the peer's key is the uri's pathEncoding(), a loopback host written localhost: ws://127.0.0.1:8555/mtron is
+       ws/localhost/8555/mtron, not ws/127/0/0/1/8555/mtron */
+    for (const host of ['127.0.0.1', '[::1]']) {
+        withFakeDocument();
+        const life = new AbortController();
+        try {
+            const calls = [];
+            const factory = resolve('/m/mach/component/network');
+            const roster = '[machine=>[<ginger.local>=>[mtron=>[ws=>{<ws://' + host + ':8555/mtron>}]]]]';
+            const peers = '[ws/localhost/8555/mtron=>peer::[origin=><ws://localhost:8555>,host=><ws://localhost:8555/mtron>]]';
+            const panel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
+                data: (expr) => {
+                    calls.push(expr);
+                    if (expr === '*<~::net/roster>') return Promise.resolve(jsonOf(roster));
+                    if (expr === '*<~::net/peer>') return Promise.resolve(jsonOf(peers));
+                    if (expr === '*<~::net/peer/ws/localhost/8555/mtron/origin>') return Promise.resolve(jsonOf('ws://localhost:8555'));
+                    return Promise.resolve('');
+                },
+                currentFrame: () => '::',
+                signal: life.signal,
+                open: () => { }
+            });
+            await pause(20);
+            const endpoint = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('connectable'));
+            assert.ok(endpoint, host + ': a roster endpoint connects on a click');
+            endpoint.click();
+            await pause(20);
+            const toast = elementsIn(document.body).find((el) => el.className === 'portal-toast');
+            assert.equal(toast && toast.textContent, 'ws/localhost/8555/mtron => ws://localhost:8555', host);
+            assert.ok(!calls.some((expr) => /^map\(/.test(expr)), host + ': the peer is not dialed again');
+        } finally {
+            life.abort();
+            globalThis.document = savedDocument;
+        }
     }
 });
 

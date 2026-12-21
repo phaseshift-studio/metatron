@@ -19,7 +19,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../sdk/obj_mtron_serializer.js';
 import {
-    explanationModel, topologyModel,
+    explanationModel, topologyModel, placeLabel,
     registerExplainExtension, explainExtension, explainExtensionNames
 } from '../ui/explain-flow.js';
 
@@ -112,6 +112,14 @@ test('topology — a repeat is a loop segment holding its body', () => {
     assert.deepEqual(model.segments.map((s) => s.kind), ['loop']);
     assert.deepEqual(model.segments[0].flow.segments.map((s) => s.kind), ['run', 'fan']);
     assert.equal(model.segments[0].flow.segments[1].lanes[0].place, '~');
+});
+
+test('topology — a lane is labeled by its place\'s authority, as Network.placeName names a place', () => {
+    /* the machine writes a place as the network's name for it (//0) or its host and port (//h:1); a socket uri names
+       its authority, and this machine reads //local */
+    for (const [place, label] of [['//0', '//0'], ['//h:1', '//h:1'], ['ws://localhost:1111', '//localhost:1111'],
+        ['ws://localhost:1111/mtron', '//localhost:1111'], ['~', '//local'], [null, '//local']])
+        assert.equal(placeLabel(place), label, String(place));
 });
 
 test('topology — a rec with no flow has no model', () => {

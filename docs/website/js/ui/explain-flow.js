@@ -373,7 +373,7 @@ function explainBadge(codeText, api) {
 registerExplainExtension('topology', topologyWidget);
 
 export {
-    explanationModel, topologyModel,
+    explanationModel, topologyModel, placeLabel,
     registerExplainExtension, explainExtension, explainExtensionNames,
     topologyWidget, explainBadge
 };
