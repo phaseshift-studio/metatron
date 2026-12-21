@@ -103,7 +103,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
         assertEquals(List.of("color", "yellow,underline", "0x"), NanorcToHljs.tokenize("color yellow,underline \"0x\""));
         // the quoted regex keeps its escapes verbatim — \" is jline's problem, not the tokenizer's
         assertEquals(List.of("color", "yellow", "start=", "\\\"\\\"\\\"", "end=", "\\\"\\\"\\\""),
-                NanorcToHljs.tokenize("color yellow start=\"\\\"\\\"\\\"\" end=\"\\\"\\\"\\\"\""));
+                     NanorcToHljs.tokenize("color yellow start=\"\\\"\\\"\\\"\" end=\"\\\"\\\"\\\"\""));
     }
 
     // ============================================================================================
@@ -113,7 +113,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
     @Test
     public void theRealNanorcParsesIntoItsFullRuleList() throws IOException {
         final List<NanorcToHljs.Rule> rules = NanorcToHljs.parse(Files.readAllLines(NANORC));
-        assertEquals(91, rules.size());
+        assertEquals(92, rules.size());
         assertEquals(3, rules.stream().filter(r -> null != r.start()).count());
         // the design principle comment says so: assume everything is a uri — the first rule paints
         // the whole line blue, and the comment regions sit last so they repaint every token inside
@@ -164,7 +164,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
         for (final NanorcToHljs.Rule rule : result) {
             final String regex = null == rule.start() ? rule.regex() : rule.start();
             assertFalse(pattern(rule, regex).matcher("mtron>").lookingAt(),
-                    "subset rule matches the prompt start: " + regex);
+                        "subset rule matches the prompt start: " + regex);
         }
         // the rules that WOULD match the prompt are kept in their guarded form — a bare identifier
         // inside a result is blue in the terminal and must stay blue in the browser
@@ -181,8 +181,8 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             // uri default (prompt-matchers in their guarded form)
             final String full = js.split("const MTRON_RULES = \\[")[1].split("];")[0];
             final String subset = js.split("const MTRON_RESULT_RULES = \\[")[1].split("];")[0];
-            assertEquals(90, full.split("className: 'mtron-nanorc-").length - 1);
-            assertEquals(90, subset.split("className: 'mtron-nanorc-").length - 1);
+            assertEquals(91, full.split("className: 'mtron-nanorc-").length - 1);
+            assertEquals(91, subset.split("className: 'mtron-nanorc-").length - 1);
             assertTrue(subset.contains("(?!^mtron>)"));
             // BOTH arrays resolve in the reversed (later-wins) order — the subset lost its reversal
             // once and the int rule beat the green 0x inside every result body
@@ -191,7 +191,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             // reversed: the LAST nanorc rule (the [== comment region) is the FIRST browser mode —
             // nano's later-wins becomes highlight.js's first-mode-wins
             assertTrue(js.contains("const MTRON_RULES = [\n"
-                    + "                { className: 'mtron-nanorc-bright-black', begin: /\\[== /, end: / ==]/ },"));
+                                           + "                { className: 'mtron-nanorc-bright-black', begin: /\\[== /, end: / ==]/ },"));
             // the posix class expanded to what the browser engine has, and no java leftovers
             assertTrue(js.contains("[A-Za-z0-9_]+X=>"));
             assertFalse(js.contains("[[:alnum:]]"));
@@ -305,7 +305,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             final Span span = new Span(i, i + 1, color[i], underline[i]);
             if (spans.isEmpty() || !sameStyle(spans.get(spans.size() - 1), span)) spans.add(span);
             else spans.set(spans.size() - 1,
-                    new Span(spans.get(spans.size() - 1).start(), i + 1, color[i], underline[i]));
+                           new Span(spans.get(spans.size() - 1).start(), i + 1, color[i], underline[i]));
         }
         return spans;
     }
