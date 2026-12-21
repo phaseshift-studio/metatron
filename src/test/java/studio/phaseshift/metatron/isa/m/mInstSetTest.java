@@ -1332,6 +1332,25 @@ public class mInstSetTest extends AbstractInstSetTest {
     }
 
     /**
+     * AN UNCAUGHT FAIL STOPS AT end() (Marko, 2026-12-21: end() catches it and returns it uncaught): a statement's
+     * uncaught fails come back with the answer, and only {0} walks into the next statement, which still runs. A caught
+     * fail is the user's, so end() maps it to {0} like any other obj. One fail walked into the next start() and failed
+     * there ("monad obj coefficient is greater than inst dom coefficient"), and two vanished in end()'s gather.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "1.throw('bad');5                                                       % {fail::['bad'],5}",
+            "{1,2}.map(throw('bad'));5                                              % {fail{2}::['bad'],5}",
+            "1.throw('bad');2.throw('worse');3                                      % {fail::['bad'],fail::['worse'],3}",
+            "1.throw('bad');                                                        % fail::['bad']",
+            "1.throw('bad').catch(_);5                                              % 5",
+            "1.plus(1);5                                                            % 5",
+    }, delimiter = '%')
+    public void testAnUncaughtFailStopsAtEnd(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * An uncaught fail passes an inst it cannot resolve against as it passes one that it can: out comes the upstream
      * fail, cause chain intact, not "unable to locate inst-f fail::T" in its place. The {@code ?dom=#{*}} hint, which a
      * sharded plan puts on its recombining {@code sum}, makes the sum a gather, applied once to the stream it collected,

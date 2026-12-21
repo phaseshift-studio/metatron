@@ -1578,7 +1578,7 @@ public interface Obj
                                                        .desc("a catch function f(x)->x").body((lhs, inst) -> lhs.isFail() && !lhs.isCaughtFail() ?
                                                                inst.arg(0).apply(lhs.asFail().caught()).c(c -> c.mult(lhs.c())) : lhs).create(),
                                                InstBuilder.build().tid(END_INST_TID).dom(ALL.any(), "terminal objs").rng(NOOBJ_TID, "noobj")
-                                                       .argLst().desc("the terminal function \\(f(x) \\mapsto \\emptyset\\)")
+                                                       .argLst().desc("the terminal function \\(f(x) \\mapsto \\emptyset\\): an uncaught fail goes back with the answer, uncaught, and every other obj, a caught fail too, maps to {0}")
                                                        .body((lhs, inst) -> noobj()).create(), InstBuilder.build().tid(PRINTLN_INST_TID)
                                                        // f(x) ↦ x, typed as to is: see print
                                                        .dom(A.maybe(), "the rhs obj").rng(A.maybeSome(), "the lhs obj")

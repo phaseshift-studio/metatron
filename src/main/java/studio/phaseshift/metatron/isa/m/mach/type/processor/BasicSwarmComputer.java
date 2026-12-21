@@ -177,6 +177,19 @@ public class BasicSwarmComputer extends AbstractComputer {
         return this.atDirect(ON_HALT);
     }
 
+    /**
+     * An obj joins the answer: an uncaught fail is counted by the evaluation it halts, as eval counts its run, and filed
+     * on this computer's stack first, so a boundary that files the answer again (the console's, a reply's) files no new
+     * fail.
+     */
+    private void halt(final Obj obj, final Analyzer statistics) {
+        if (obj.isUncaughtFail()) {
+            Analyzer.Helper.incr(statistics, Processor.FAIL_PROBE, 1L);
+            MFail.incrStackWrap(obj.asFail(), MFail.failStackPattern(this.vid()));
+        }
+        Processor.Helper.apply(obj, this.onHalt());
+    }
+
     // ======================== Resolution ========================
 
     @Override
@@ -284,16 +297,8 @@ public class BasicSwarmComputer extends AbstractComputer {
                     } else if (!n.dead()) {
                         if (n.halted()) {
                             LOG.trace("{{y}}====>{{/y}} halting monad %s", n);
-                            n.obj().iterator().forEachRemaining(no -> {
-                                // this.halted().append(no); // TODO: make configurable (lazy result or aggregate result)
-                                if (no.isUncaughtFail()) {
-                                    // counted by the evaluation it halts, as eval counts its run: a boundary that files
-                                    // the answer again (the console's, a reply's) files no new fail
-                                    Analyzer.Helper.incr(statistics, Processor.FAIL_PROBE, 1L);
-                                    MFail.incrStackWrap(no.asFail(), MFail.failStackPattern(this.vid()));
-                                }
-                                Processor.Helper.apply(no, this.onHalt());
-                            });
+                            // this.halted().append(no); // TODO: make configurable (lazy result or aggregate result)
+                            n.obj().iterator().forEachRemaining(no -> this.halt(no, statistics));
                         } else if (n.obj().isObjs() && null == n.obj().c().max()) {
                             // a stream of unknown count runs on as one monad, its next instruction taking a member at a
                             // time (split), never every member at once
@@ -323,8 +328,16 @@ public class BasicSwarmComputer extends AbstractComputer {
                 } else if (null != barrier) {
                     barrier.countPropagation();
                     LOG.trace("   {{m}}=|{{/m}} processing barrier monad %s", barrier);
+                    // AN UNCAUGHT FAIL STOPS AT end() (Marko, 2026-12-21: end() catches it and returns it uncaught): the
+                    // statement's uncaught fails halt into the answer, and end() contracts the rest to {0}, all that
+                    // crosses into the next statement. A caught fail is the user's, so it goes to {0} like any other obj
+                    final boolean ends = mInstSet.END_INST_TID.equals(barrier.inst().tid().basePath());
+                    final List<Obj> failed =
+                            ends ? barrier.obj().stream().filter(Obj::isUncaughtFail).toList() : List.of();
+                    failed.forEach(fail -> this.halt(fail, statistics));
                     // through the inst's own apply: a spanned reducer waits here too, and walks its runs
-                    final Obj result = barrier.inst().apply(barrier.obj());
+                    final Obj result = barrier.inst().apply(failed.isEmpty() ? barrier.obj() :
+                            objs(barrier.obj().stream().filter(o -> !o.isUncaughtFail()).toList()));
                     // a gather emits one result monad carrying its coefficient — record its
                     // out-flow here (the barrier path bypasses StatefulMonad.next()).
                     final Analyzer profile = Analyzer.PROFILE.get();
@@ -337,7 +350,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                         if (null == nextBarrier)
                             throw MTronException.of("barrier should exist: %s", nextInst);
                         nextBarrier.obj().append(result);
-                    } else if (mInstSet.END_INST_TID.equals(barrier.inst().tid().basePath()) && nextInst.dom().c().isZeroable()) {
+                    } else if (ends && nextInst.dom().c().isZeroable()) {
                         // the zombie rule, past end() alone: its noobj walks into the next statement's start, carrying
                         // the state the start was once seeded with (a loop's, a path's); any other gather that answers
                         // noobj still scatters nothing
