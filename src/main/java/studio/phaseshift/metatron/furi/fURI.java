@@ -640,7 +640,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default fURI location(final fURI location) {
-        return this.scheme(location.scheme()).authority(location.authority()).machine(location.machine());
+        return this.scheme(null == location ? null : location.scheme()).authority(null == location ? null : location.authority()).machine(null == location ? null : location.machine());
     }
 
     boolean test(final fURI lhs);
