@@ -21,7 +21,12 @@ cat <<'EOF'
 EOF
 
 # ── launch (app-specific: change these) ─────────────────────────────
-BOOT_FILE=".metatron/skills/drstynx/assets/drstynx.boot.mtron"
+BIN_DIR="$(dirname "$(readlink -f "$0")")"
+cd "$BIN_DIR/.."
+BOOT_FILE="docs/skills/drstynx/assets/drstynx.boot.mtron"
+if [[ ! -f "$BOOT_FILE" ]]; then
+    BOOT_FILE=".metatron/skills/drstynx/assets/drstynx.boot.mtron"
+fi
 BOOT_ARGS="[log=>info]"
 
-exec "$(dirname "$(readlink -f "$0")")/metatron" -b "$BOOT_FILE" "$BOOT_ARGS"
+exec "$BIN_DIR/metatron" -b "$BOOT_FILE" "$BOOT_ARGS"
