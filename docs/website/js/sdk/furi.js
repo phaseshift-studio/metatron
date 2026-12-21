@@ -49,11 +49,16 @@ const COEFFICIENT_BODY_RE = new RegExp('^(?:' + COEFFICIENT_BODY + ')$');
  * in the name. */
 const HOST_NAME_RE = new RegExp('^[^?[&<>:/](?:[^?[&<>:/{]+|\\{(?!(?:' + COEFFICIENT_BODY + ')\\}(?:\\?|$)))*');
 
-/* the loopback spellings, the wildcard's among them (the Java Helper's LOOPBACK_HOSTS): one socket, many names */
+/* the loopback host names, the wildcard's among them (the Java Singleton's LOOPBACK_HOSTS): one socket, many names */
 const LOOPBACK_HOSTS = new Set([
     '0.0.0.0', '127.0.0.1', 'localhost', '::1', '[::1]', '0:0:0:0:0:0:0:1', '[0:0:0:0:0:0:0:1]',
     '::', '[::]', '0:0:0:0:0:0:0:0', '[0:0:0:0:0:0:0:0]',
 ]);
+
+/* whether a bare host names loopback, one socket under several names (the Java Singleton.isLoopbackHost) */
+function isLoopbackHost(host) {
+    return host != null && LOOPBACK_HOSTS.has(host);
+}
 
 /* a host's labels: the subdomain (one or more labels ending with a dot), the registered domain and an optional port,
    matched whole as the Java Singleton's HOST_PATTERN is */
@@ -598,7 +603,7 @@ function extractTemplates(schemeStr, hostStr, portStr, pathStr, queryStr) {
    part's. */
 const Helper = {
     /* A PATH'S TEXT CUT INTO ITS SEGMENTS, as String.split("/") cuts it, but only at a / outside braces, so a branch of
-       sub-paths ({a/b,c/d}) stays one segment: no / answers the text itself, and trailing empty segments drop */
+       sub-paths ({a/b,c/d}) stays one segment: a text with no / is its one segment, and trailing empty segments drop */
     split(path) {
         const segments = [];
         let depth = 0;
@@ -731,11 +736,6 @@ const Helper = {
                 || (machine !== -1 && next.slice(machine).replaceAll('::', '').includes(':'))) break;
         }
         return at;
-    },
-
-    /* whether a bare host names loopback, one socket under several names */
-    isLoopbackHost(host) {
-        return host != null && LOOPBACK_HOSTS.has(host);
     }
 };
 
@@ -1102,10 +1102,10 @@ class fURI {
 
     /* the machine part: the anchor ('' the host's root, '~' here), then its labels, a closing :: an empty
        last label (::a::b:: is ['', 'a', 'b', '']); [] when the uri names no machine. Set as a list or as the labels
-       themselves, as Java's machine(List) and machine(String...) set it */
+       themselves, as Java's machine(List) and machine(String...) set it, a null list removing it */
     machine(...labels) {
         if (labels.length === 0) return this._machine;
-        const machine = labels.length === 1 && Array.isArray(labels[0]) ? labels[0] : labels;
+        const machine = labels.length === 1 && (labels[0] == null || Array.isArray(labels[0])) ? (labels[0] ?? []) : labels;
         if (arraysEqual(this._machine, machine)) return this;
         return _of(this._span, this._scheme, this._host, this._port, machine, this._path, this._point, this._poly, this._query, this._templates);
     }
@@ -1260,14 +1260,14 @@ class fURI {
     }
 
     isLoopbackHost() {
-        return Helper.isLoopbackHost(this._host);
+        return isLoopbackHost(this._host);
     }
 
     name() {
         return this._path.length === 0 ? '' : this._path[this._path.length - 1];
     }
 
-    /* the authority this uri reaches, host:port (the host alone when no port is stated), null when it names no host.
+    /* this uri's authority, host:port (the host alone when no port is stated), null when it names no host.
        Given a text, this uri at that authority, an IP literal's colons its own ([::1]:8555), as the Java
        fURI.authority(String): null drops the authority, a uri with none being itself, and an authority is its host and
        its port, so one written without a port has none (//1 written over ws://localhost:1223 is //1) */
@@ -1281,9 +1281,9 @@ class fURI {
                 : _of(this._span, this._scheme, null, -1, this._machine, this._path, this._point, this._poly, this._query, this._templates);
         const colon = text.indexOf(':', text.startsWith('[') ? Math.max(0, text.indexOf(']')) : 0);
         if (colon === -1) return this.host(text).port(-1);
-        const port = Number(text.slice(colon + 1));
-        if (!Number.isInteger(port)) throw new Error('no port in the authority ' + text);
-        return this.host(text.slice(0, colon)).port(port);
+        /* the port's digits, as Integer.parseInt reads them: no hex, no exponent, no blank */
+        if (!/^[+-]?\d+$/.test(text.slice(colon + 1))) throw new Error('no port in the authority ' + text);
+        return this.host(text.slice(0, colon)).port(Number(text.slice(colon + 1)));
     }
 
     /* THE LOCATION, the uri's data aside: its scheme, its authority and its machine part (the Java fURI.location()).
@@ -2075,7 +2075,7 @@ class fURI {
         return sb.join('');
     }
 
-    /* equality of the folded spellings (the Java AbstractfURI.equals, a sum's normal form aside), where every zero is the
+    /* equality of the folded written forms (the Java AbstractfURI.equals, a sum's normal form aside), where every zero is the
        one zero: a zero point equals any other, whatever it is a point of */
     equals(other) {
         if (!(other instanceof fURI)) return false;

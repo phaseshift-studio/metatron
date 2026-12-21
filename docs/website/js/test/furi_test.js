@@ -389,7 +389,10 @@ test('furi — the authority and the location, as the Java fURI.authority and fU
     assert.equal(f('/x').authority(null).toString(), '/x', 'and with none to drop, the uri is itself');
     assert.equal(f('file:///a').authority(null).toString(), 'file:///a', 'an empty authority names none to drop');
     assert.equal(f('ws://localhost:1223/x').authority('1').toString(), 'ws://1/x', 'an authority written without a port has none');
-    assert.throws(() => f('/x').authority('h:port'), /no port in the authority h:port/);
+    /* a port is its digits, as Integer.parseInt reads them */
+    for (const authority of ['h:port', 'h:', 'h: 80', 'h:0x10', 'h:1e3'])
+        assert.throws(() => f('/x').authority(authority), /no port in the authority/, authority);
+    assert.equal(f('::a::/x').machine(null).toString(), '/x', 'a null machine part removes it, as machine((List) null)');
 });
 
 test('furi — a uri is its location and its data (the rows fURITest reads)', () => {
