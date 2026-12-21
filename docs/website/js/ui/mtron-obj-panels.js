@@ -3278,9 +3278,10 @@ const SPACE_EXPAND_BUDGET = 300;
 /* A TREE NODE — the space [tree]'s disclosure, generalized: a labelled <details> whose
    children load on first open, a name that may open a card (no onOpen: the summary
    toggles), a [+] that walks the subtree inside the read budget, and a LEAF that stops
-   being a disclosure when the load finds nothing under it. the classes are the space
-   tree's (space-node…), so every tree wears the same look. */
-function treeNode({label, title, open = false, onOpen = null, load = null, budget = SPACE_EXPAND_BUDGET}) {
+   being a disclosure when the load finds nothing under it. A leaf the [+] reaches is
+   resolved (resolve reads its value), and the value is written beside its name. the
+   classes are the space tree's (space-node…), so every tree wears the same look. */
+function treeNode({label, title, open = false, onOpen = null, load = null, resolve = null, budget = SPACE_EXPAND_BUDGET}) {
     const details = document.createElement("details");
     details.className = "space-node";
     details.open = !!open;
@@ -3296,6 +3297,9 @@ function treeNode({label, title, open = false, onOpen = null, load = null, budge
         onOpen();
     });
     summary.appendChild(name);
+    const value = node("span", "space-node-value");
+    value.hidden = true;
+    summary.appendChild(value);
     const more = node("button", "space-node-expand", "+");
     more.type = "button";
     more.title = "expand this node and everything under it";
@@ -3341,6 +3345,20 @@ function treeNode({label, title, open = false, onOpen = null, load = null, budge
     /* expandAll walks a node's children through these two, so the tree needs no query */
     details.loadChildren = loadOnce;
     details.childList = kids;
+    /* THE LEAF'S VALUE, written beside its name: the obj at its address as the machine
+       writes it ('marko' a str, marko a uri), nothing when the address holds none */
+    details.resolveValue = typeof resolve !== "function" ? null : async () => {
+        value.hidden = false;
+        value.textContent = "…";
+        try {
+            const written = String((await resolve()) || "");
+            value.textContent = clip(written, 80);
+            value.title = written;
+            value.hidden = !written;
+        } catch (problem) {
+            value.textContent = clip(String(problem && problem.message ? problem.message : problem), 80);
+        }
+    };
     details.addEventListener("toggle", () => {
         /* a leaf has nothing to disclose: a stray toggle (a keyboard open, another
            [+]) closes it again instead of showing an empty level */
@@ -3366,25 +3384,38 @@ function spaceNode(uri, api, open, label) {
             ? () => api.open({vid: String(uri), raw: String(uri), shortTid: name})
             : null,
         load: async () => (await spaceChildren(api, String(uri)))
-            .map((child) => spaceNode(child, api, false, null))
+            .map((child) => spaceNode(child, api, false, null)),
+        resolve: api && typeof api.mtron === "function" ? () => spaceValue(api, String(uri)) : null
     });
 }
 
 /* [+] ON A NODE: open it, read it, and do the same to every node under it — the whole
-   subtree in one click, bounded by SPACE_EXPAND_BUDGET reads */
+   subtree in one click, bounded by SPACE_EXPAND_BUDGET reads. A node the read finds
+   childless (`>>` answers noobj) is a leaf, and a leaf is resolved instead */
 async function expandAll(details, budget) {
     if (budget.left <= 0) return;
     budget.left -= 1;
     details.open = true;
     if (typeof details.loadChildren === "function") await details.loadChildren();
+    if (details.dataset.leaf) {
+        await resolveLeaf(details, budget);
+        return;
+    }
     const kids = details.childList;
     if (!kids) return;
     for (const child of [...kids.children]) {
         if (budget.left <= 0) return;
         /* a known leaf has no subtree to walk, and opening it would only re-close it */
-        if (child.dataset && child.dataset.leaf) continue;
-        if (typeof child.loadChildren === "function") await expandAll(child, budget);
+        if (child.dataset && child.dataset.leaf) await resolveLeaf(child, budget);
+        else if (typeof child.loadChildren === "function") await expandAll(child, budget);
     }
+}
+
+/* A LEAF THE [+] REACHES IS RESOLVED: one read of the budget, its value written beside its name */
+async function resolveLeaf(details, budget) {
+    if (budget.left <= 0 || typeof details.resolveValue !== "function") return;
+    budget.left -= 1;
+    await details.resolveValue();
 }
 
 /* `<uri> >>` enumerates the child uris of an address — nothing is resolved — and an
@@ -3397,6 +3428,13 @@ async function spaceChildren(api, uri) {
     return [...parse(text).stream()]
         .map((child) => child && child.isUri && child.isUri() ? String(child.js) : null)
         .filter(Boolean);
+}
+
+/* `*<uri>` resolves an address: the obj there, written as the machine writes it, or nothing
+   for an address that holds noobj */
+async function spaceValue(api, uri) {
+    const text = String((await api.mtron(deref(uri))) || "").trim();
+    return text && text !== "noobj" ? write(parse(text)) : "";
 }
 
 /* THE CONSOLE IS ONE ELEMENT WITH ONE OWNER. #console-card is the page's live

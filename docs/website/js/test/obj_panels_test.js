@@ -853,6 +853,45 @@ test('space tree panel — [+] expands a node and everything under it', async ()
     }
 });
 
+test('space tree panel — [+] resolves a leaf it reaches and writes the obj beside its name', async () => {
+    withFakeDocument();
+    try {
+        const reads = [];
+        const replies = {
+            '</usr/marko> >>': '{/usr/marko/name,/usr/marko/home,/usr/marko/console}',
+            '</usr/marko/console> >>': '{/usr/marko/console/age}',
+            '*</usr/marko/name>': "'marko'",
+            '*</usr/marko/home>': 'marko',
+            '*</usr/marko/console/age>': '/m/int::29'
+        };
+        const panel = await resolve('memspace').views.tree(
+            {vid: null, raw: '{2}/usr/marko/#'},
+            {mtron: (expr) => {
+                reads.push(expr);
+                return Promise.resolve(replies[expr] === undefined ? 'noobj' : replies[expr]);
+            }});
+        await pause(20);
+        assert.ok(!reads.some((expr) => expr.startsWith('*')), 'nothing is resolved before a [+]: ' + reads);
+        const rootExpand = elementsIn(panel).find((el) => el.className === 'space-node-expand');
+        rootExpand.listeners.click.forEach((fn) => fn({preventDefault() {}, stopPropagation() {}}));
+        await pause(60);
+        const valueOf = (label) => {
+            const head = elementsIn(panel).find((el) => el.className === 'space-node-head'
+                && el.children.some((child) => child.className === 'space-node-name' && child.textContent === label));
+            const shown = head.children.find((child) => child.className === 'space-node-value');
+            return shown.hidden ? null : shown.textContent;
+        };
+        assert.equal(valueOf('name'), "'marko'", 'a str is written quoted');
+        assert.equal(valueOf('home'), 'marko', 'a uri is written bare');
+        assert.equal(valueOf('age'), '29', 'an int as the machine writes it, deeper down');
+        assert.equal(valueOf('console'), null, 'a node with children is not resolved');
+        assert.deepEqual(reads.filter((expr) => expr.startsWith('*')).sort(),
+            ['*</usr/marko/console/age>', '*</usr/marko/home>', '*</usr/marko/name>'], 'only the leaves are read');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
 test('space tree panel — [+] is bounded when a space never ends', async () => {
     withFakeDocument();
     try {

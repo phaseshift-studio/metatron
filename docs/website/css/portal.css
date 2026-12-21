@@ -1368,6 +1368,12 @@ dialog.panel-source .actions {
 
 .space-node-name:hover { color: var(--mred); text-decoration: underline; }
 
+/* a leaf's value beside its name: the obj [+] resolved at its address */
+.space-node-value {
+    color: var(--dim);
+    margin-left: .5rem;
+}
+
 /* [+] on a node: expand it and everything under it */
 .space-node-expand {
     background: none;
