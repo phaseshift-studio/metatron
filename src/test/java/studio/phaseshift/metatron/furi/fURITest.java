@@ -672,6 +672,53 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A URI IS ITS LOCATION AND ITS DATA (ruling 20; Marko, 2026-12-21: {@link fURI#location()} and
+     * {@link fURI#location(fURI)}): the location is the scheme, the authority and the machine part, {@code location(null)}
+     * is the data alone, and the data written at its location again is the uri. A route's location is its first stop.
+     * Each row: the uri % its location % its data.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//1/x                      % //1                      % /x",
+            "//1/x/y?k=v                % //1                      % /x/y?k=v",
+            "ws://localhost:1223/a      % ws://localhost:1223      % /a",
+            "//localhost:1112::c::/x    % //localhost:1112::c::    % /x",
+            "//1::a::/x                 % //1::a::                 % /x",
+            "::a::/x                    % ::a::                    % /x",
+            "~::net/x                   % ~::net                   % /x",
+            "//0//1/x                   % //0                      % //1/x",
+            "/x                         % ''                       % /x",
+            "x/y                        % ''                       % x/y",
+    })
+    public void testAUriIsItsLocationAndItsData(final String uri, final String location, final String data) {
+        final fURI written = f(uri.trim());
+        assertEquals(location.trim(), written.location().toString());
+        assertEquals(data.trim(), written.location(null).toString());
+        assertEquals(written, written.location(null).location(written.location()));
+    }
+
+    /**
+     * DATA IS WRITTEN AT A LOCATION ({@link fURI#location(fURI)}): the location given replaces the uri's scheme, authority
+     * and machine part, each one the location leaves out removed, and the data, its query included, is kept. Each row:
+     * the uri % a location % the uri located there.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/x                         % //1                      % //1/x",
+            "//0/x                      % //1::a::                 % //1::a::/x",
+            "//0::b::/x                 % ::a::                    % ::a::/x",
+            "//0/x?k=v                  % ws://localhost:1223      % ws://localhost:1223/x?k=v",
+            "ws://localhost:1223/a/b    % //1                      % //1/a/b",
+            // a location is taken whole: neither a scheme over a machine with no host yet nor a host over ~ is refused
+            "::a::/x                    % ws://h:1                 % ws://h:1/x",
+            "~::net/x                   % //h                      % //h/x",
+    })
+    public void testDataIsWrittenAtALocation(final String uri, final String location, final String located) {
+        assertEquals(f(located.trim()), f(uri.trim()).location(f(location.trim())));
+        assertEquals(located.trim(), f(uri.trim()).location(f(location.trim())).toString());
+    }
+
+    /**
      * AN EMPTY AUTHORITY UNDER THE OPERATIONS: its path stays absolute when extended or prepended (a lost root would
      * print file://a, a named host), it localizes to its path, it has no spelling without its scheme, and it names no
      * host, so it matches a pattern with none, as fs:///etc/hosts must reach the fs:# mounts.

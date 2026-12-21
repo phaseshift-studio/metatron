@@ -432,13 +432,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default fURI authority(final String authority) {
-        if (null == authority && null != this.authority())
-            return fURI.of(this.s(), this.scheme(), null, -1, this.machine(), this.path(), this.p(), this.poly(),
-                           this.qMap(), this.templates());
+        if (null == authority)
+            return null == this.authority() ? this :
+                    fURI.of(this.s(), this.scheme(), null, -1, this.machine(), this.path(), this.p(), this.poly(),
+                            this.qMap(), this.templates());
         // the port's colon is the first one AFTER the host: past the closing bracket of an IP-literal ([::1]:8555),
-        // whose own colons are the address, not a separator
+        // whose own colons are the address, not a separator. An authority is its host and its port, so one written
+        // without a port has none: //1 written over ws://localhost:1223 is //1, not //1:1223
         final int colon = authority.indexOf(':', authority.startsWith("[") ? Math.max(0, authority.indexOf(']')) : 0);
-        return -1 == colon ? this.host(authority) :
+        return -1 == colon ? this.host(authority).port(-1) :
                 this.host(authority.substring(0, colon)).port(Integer.parseInt(authority.substring(colon + 1)));
     }
 
@@ -640,7 +642,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default fURI location(final fURI location) {
-        return this.scheme(null == location ? null : location.scheme()).authority(null == location ? null : location.authority()).machine(null == location ? null : location.machine());
+        // ONE CONSTRUCTION, as origin(fURI) builds: each setter checks the uri it builds (Helper.machine), so a scheme set
+        // over a machine part with no host yet, or a host set over a ~ machine, was refused part way
+        return null == location
+                ? fURI.of(this.s(), null, null, -1, List.of(), this.path(), this.p(), this.poly(), this.qMap(),
+                          this.templates())
+                : fURI.of(this.s(), location.scheme(), location.host(), location.port(), location.machine(), this.path(),
+                          this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     boolean test(final fURI lhs);
