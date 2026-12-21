@@ -37,6 +37,7 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.millis;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -148,6 +149,15 @@ public interface Tracer extends Component {
         Machine.current().processor().at(f(TRACER).extend(Helper.TIMEOUT_FUTURE), real(Integer.valueOf(timeout).doubleValue(), MATH_MILLIS_TID, null), MUTABLE);
     }
 
+    /**
+     * HOW MANY FAILS A RUN COUNTS BEFORE THE PROCESSOR HALTS IT: {@code tracer/fail/halt}, 10 by default (Marko,
+     * 2026-12-21: halt is a processor concept). A run whose fail count passes it stops, and answers the fails it counted
+     * closed by one that names the count and the setting, so a job that falls apart answers a few of its fails, not all.
+     */
+    default long failHalt() {
+        return Machine.current().processor().at(f(TRACER).extend(Helper.FAIL_HALT)).orElse(jnt(10L)).intValue();
+    }
+
     final class Helper {
 
         private Helper() {
@@ -155,6 +165,8 @@ public interface Tracer extends Component {
 
 
         public static final fURI TIMEOUT_FUTURE = f("timeout/future");
+
+        public static final fURI FAIL_HALT = f("fail/halt");
 
         /**
          * THE DEADLINE OF THE TIMEOUT WHOSE CODE THIS IS, in epoch millis: bound by {@code timeout(code, time)} around its

@@ -156,4 +156,25 @@ public class TracerTest extends AbstractMetatronTest {
             tracer.futureTimeoutMillis(setting);
         }
     }
+
+    /**
+     * A RUN HALTS ONCE ITS FAIL COUNT PASSES THE TRACER'S fail/halt (Marko, 2026-12-21: "halt is a processor concept"),
+     * 10 by default. The halted run answers the fails it counted, closed by the fail that names the count and the
+     * setting, where it answered "machine failed / infinite fail-loop detected" alone and its fails were dropped.
+     */
+    @Test
+    public void aRunHaltsOnceItsFailCountPassesFailHalt() {
+        final Machine machine = Machine.current().push(f("~::halting::"));
+        try {
+            final Tracer tracer = machine.processor().tracer();
+            checkEquality(LOG, jnt(10), jnt(tracer.failHalt()), true);
+            machine.processor().at(f(TRACER).extend(Tracer.Helper.FAIL_HALT), jnt(2), Poly.MUTABLE);
+            checkEquality(LOG, jnt(2), jnt(tracer.failHalt()), true);
+            checkEquality(LOG,
+                          ObjmtronSerializer.parse("{fail{3}::['bad'],fail::['fail count forcing machine halt: 3 > 2']}"),
+                          Machine.evaluate("{1,2,3,4,5}.map(throw('bad')).count()"), true);
+        } finally {
+            machine.pop();
+        }
+    }
 }

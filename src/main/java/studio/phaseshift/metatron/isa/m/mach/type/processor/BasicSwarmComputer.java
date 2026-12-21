@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.ListMonad;
@@ -76,13 +77,10 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public class BasicSwarmComputer extends AbstractComputer {
 
-    public static final int MAX_FAILS = 10;
-
-
     protected final GraphittyLogger LOG = Graphitty.log(this);
     private static final Supplier<Obj> RUNNING_SUPPLIER = ListMonad::of;
     private static final fURI APPLY_SPLIT_PROBE = f(APPLY).extend(SPLIT);
-    private final AtomicInteger infiniteFailCounter = new AtomicInteger(0);
+    private final AtomicInteger failCount = new AtomicInteger(0);
 
     // ======================== Constructors & factories ========================
 
@@ -227,8 +225,13 @@ public class BasicSwarmComputer extends AbstractComputer {
             this.running().append(statefulMonad(start.isMonad() ? start.asMonad().obj() : start, code.insts().getFirst(), start.isMonad() ? start.asMonad().state() : rec0(), code));
         }
 
+        // A RUN HALTS ONCE ITS FAIL COUNT PASSES THE TRACER'S fail/halt (Marko, 2026-12-21), and answers the fails it
+        // counted, at most one past the setting, so a job that falls apart answers a few of its fails, never every one
+        final long failHalt = Machine.current().processor().tracer().failHalt();
+        final List<Obj> counted = new ArrayList<>();
+
         // Monadic processing loop
-        while (!this.stopping() && this.infiniteFailCounter.get() < MAX_FAILS) {
+        while (!this.stopping() && this.failCount.get() <= failHalt) {
 
             // --- Pause check: the computer parks between monad steps, as a thread parks between cycles. Only a stop
             // ends the run there: an interrupt that wakes the park (an awaiting caller's, a timeout's alarm) runs on, as
@@ -248,8 +251,12 @@ public class BasicSwarmComputer extends AbstractComputer {
                         ? Space.Helper.streamed(x::apply) : x.apply()).stream().forEach(y -> {
                     final StatefulMonad n = y.as();
                     LOG.trace(" {{g}}===>{{/g}} post-processing monad %s", n);
-                    if (n.obj().isFail())
-                        this.infiniteFailCounter.incrementAndGet();
+                    if (n.obj().isFail()) {
+                        this.failCount.incrementAndGet();
+                        // a fail walks on step by step, each step counted, so the answer keeps it once
+                        if (counted.size() <= failHalt && counted.stream().noneMatch(fail -> fail == n.obj()))
+                            counted.add(n.obj());
+                    }
                     if (n.inst().isBatching() && (!n.dead() || n.inst().dom().c().isZeroable())) {
                         if (n.inst().isGather()) {
                             final StatefulMonad barrier = this.gather();
@@ -363,13 +370,13 @@ public class BasicSwarmComputer extends AbstractComputer {
             if (barrier.obj() instanceof final LazyObjs stream)
                 stream.close();
 
-        // Build the answer: the halted objects, unless the run was stopped or failed into a loop
+        // Build the answer: the halted objects, unless the run was stopped, or halted by its fails, where the fails it
+        // counted are closed by the fail that says why the run halted
         if (this.stopping()) {
             return fail(MTronException.of(Graphitty.sillyPrint("machine interrupted", false, true)));
-        } else if (this.infiniteFailCounter.get() >= MAX_FAILS) {
-            return fail(MTronException.of(Graphitty.sillyPrint("machine failed", false, true)),
-                    fail(MTronException.of("infinite fail-loop detected"),
-                            fail("obj/inst coefficients yielding unsolvable monad")));
+        } else if (this.failCount.get() > failHalt) {
+            counted.add(fail("fail count forcing machine halt: %d > %d", this.failCount.get(), failHalt));
+            return objs(counted);
         } else {
             return objs(this.halted());
         }
@@ -536,7 +543,7 @@ public class BasicSwarmComputer extends AbstractComputer {
         ((Map<Obj, Obj>) jvm).put(uri(CACHE), rec(map));
         clone.self(jvm, tid, null == this.vid() ? vid : this.vid());
         clone.at(uri(f(CACHE).extend(ON_HALT)), clone.makeOnHalt(), MUTABLE); // fresh callback bound to the clone
-        clone.infiniteFailCounter.set(0);
+        clone.failCount.set(0);
         return clone;
     }
 
