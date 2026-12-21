@@ -132,10 +132,11 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
 
     /**
      * the id a collection gives the document at an address: the address's path below its collection, relative and
-     * bare ({@code test/s/a} is {@code s/a}). The writer, the reader and ?embedq name a document by it alone
+     * bare ({@code test/s/a} is {@code s/a}) but for what names the obj there (Space.Helper.key: a type's bracket, an
+     * instruction's signature). The writer, the reader and ?embedq name a document by it alone
      */
     public static String documentId(final fURI aligned) {
-        return aligned.qLess()
+        return Space.Helper.key(aligned)
                 .asNode()
                 .pretract(1)
                 .asRelative()
@@ -202,16 +203,18 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
     }
 
     /**
-     * a collection's documents at the addresses the space reads them at: the read's root, the collection, the id
+     * a collection's documents at the addresses the space reads them at: the read's root, the collection, the id, whose
+     * bracket names the document (documentId), where the read's own names what it matches
      */
     private Stream<IdObj> stored(
             final fURI aligned, final String collection, final List<VectorDBClient.EntityData> documents) {
         return documents.stream()
                 .map(document -> IdObj.of(
                         Space.Helper.routeToSpace(
-                                Space.Helper.root(aligned.qLess())
+                                Space.Helper.root(aligned.qLess().polyLess())
                                         .extend(collection)
-                                        .extend(document.id()),
+                                        .extend(document.id())
+                                        .poly(document.id().poly()),
                                 this.routes()),
                         document.obj()));
     }
@@ -340,8 +343,10 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                 final String id = documentId(aligned);
 
                 // ── DELETE ──
+                // a collection the store does not hold holds no document to delete, as the reader returns nothing there
                 if (obj.isNoObj()) {
-                    if (dp.hasEntry()) {
+                    if (dp.hasEntry() && this.sjvm().listCollections().stream().map(VectorDBClient.CollectionData::name)
+                            .anyMatch(dp.collection()::equals)) {
                         LOG.debug("deleting %s", dp);
                         this.sjvm().delete(resolveCollectionId(dp.collection(), false), List.of(id));
                     }
@@ -351,7 +356,9 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                 // ── WRITE ──
                 if (!dp.hasEntry())
                     throw MTronException.of("vecspace write requires a document below the collection: %s", aligned);
-                final boolean isAlreadyEmbedded = obj.test(VEC_EMBEDDING_TYPE);
+                // a document written with its embedding is a rec, [obj=>..,embed=>..], so only a rec is asked whether
+                // it is one: an inst passed the test and was read as a rec ("unable to convert minst to rec::T")
+                final boolean isAlreadyEmbedded = obj.isRec() && obj.test(VEC_EMBEDDING_TYPE);
                 final Obj rawObj = isAlreadyEmbedded ? obj.asRec().at(OBJ) : obj;
                 // a document that carries no embedding is embedded by the model the space's embedq names, and by the
                 // config's embedding function when the embedq names none
