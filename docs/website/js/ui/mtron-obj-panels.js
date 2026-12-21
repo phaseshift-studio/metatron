@@ -1158,6 +1158,34 @@ function networkPanel(env, api) {
         return el;
     }
 
+    /* THE NETWORK'S SUPERVISOR (~::net/supervisor), the row after discover: the obj as the
+       machine writes it, its LED its status — green to run, yellow to pause, red to stop */
+    const SUPERVISOR_LEDS = {run: "up", pause: "warn", stop: "bad"};
+    function supervisorRow(supervisor) {
+        const status = valueText(supervisor.at("status"));
+        const el = node("div", "mpanel-row");
+        el.appendChild(node("span", "mpanel-k", "supervisor"));
+        const cell = node("span", "mpanel-v");
+        const led = node("span", "network-led" + (SUPERVISOR_LEDS[status] ? " " + SUPERVISOR_LEDS[status] : ""));
+        led.title = "the supervisor's status is " + (status || "unknown");
+        led.setAttribute("aria-label", status || "unknown");
+        cell.appendChild(led);
+        cell.appendChild(document.createTextNode(write(supervisor)));
+        el.appendChild(cell);
+        return el;
+    }
+
+    /* the supervisor, read typed: one that will not read leaves its row off; it must never
+       fail the panel */
+    async function readSupervisor() {
+        try {
+            const value = await readTyped(base.extend("supervisor"));
+            return value && value.isRec && value.isRec() ? value : null;
+        } catch (ignored) {
+            return null;
+        }
+    }
+
     /* the roster rows: the shared endpoint nesting, with the network panel's dial as the
        door's click (a peer that is already there is reported, not dialed again) */
     function endpointsOf(value) {
@@ -1518,6 +1546,8 @@ function networkPanel(env, api) {
                 : [];
             const discoverStatuses = discoveries.length ? await readDiscoveryStatuses() : null;
             if (my !== token) return;
+            const supervisor = await readSupervisor();
+            if (my !== token) return;
             /* the answers pair with the names by position; a mismatch is no basis for a LED */
             const states = discoverStatuses && discoverStatuses.length === discoveries.length
                 ? discoverStatuses : null;
@@ -1528,6 +1558,7 @@ function networkPanel(env, api) {
             discoveries.forEach((name, index) =>
                 knownRows.appendChild(discoverRow(name, states ? states[index] : null)));
             if (!discoveries.length && !authorities.length) knownRows.appendChild(node("div", "mpanel-empty", "no roster"));
+            if (supervisor) knownRows.appendChild(supervisorRow(supervisor));
             sectionHead(knownHead, "roster", "known", authorities.length);
 
             const peers = await readFresh(base.extend("peer"));

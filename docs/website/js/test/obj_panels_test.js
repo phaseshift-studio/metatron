@@ -1551,6 +1551,39 @@ test('network panel — a roster endpoint whose peer already exists reports the 
     }
 });
 
+test('network panel — the supervisor follows discover, its LED green to run, yellow to pause, red to stop', async () => {
+    for (const [status, led] of [['run', 'network-led up'], ['pause', 'network-led warn'], ['stop', 'network-led bad']]) {
+        withFakeDocument();
+        const life = new AbortController();
+        try {
+            const supervisor = 'network_supervisor::[retry=>5,status=>' + status + ',last=>[check=>3]]';
+            const panel = await resolve('/m/mach/component/network')({tid: '/m/mach/component/network', vid: '::net'}, {
+                data: (expr) => {
+                    if (expr === '*<::net/roster>')
+                        return Promise.resolve(jsonOf('[discover=>{mdns_discovery::[status=>!λ?bool<=(){<j>}]}]'));
+                    if (expr === '*<::net/roster/discover>.status()') return Promise.resolve(jsonOf('{true}'));
+                    if (expr === '*<::net/supervisor>') return Promise.resolve(jsonOf(supervisor));
+                    return Promise.resolve('');
+                },
+                currentFrame: () => null,
+                signal: life.signal,
+                open: () => { }
+            });
+            await pause(20);
+            const rows = elementsIn(panel).filter((el) => el.className === 'mpanel-row');
+            const keys = rows.map((rowEl) => rowEl.children.find((child) => child.className === 'mpanel-k').textContent);
+            assert.deepEqual(keys.slice(-2), ['discover', 'supervisor'], status + ': the supervisor follows discover');
+            const cell = rows[rows.length - 1].children.find((child) => child.className === 'mpanel-v');
+            assert.equal(cell.children[0].className, led, status + ': the LED is its status');
+            assert.equal(cell.children.map((child) => child.textContent).join(''), supervisor,
+                status + ': the obj as the machine writes it');
+        } finally {
+            life.abort();
+            globalThis.document = savedDocument;
+        }
+    }
+});
+
 test('network panel — a loopback endpoint finds its peer under the key the machine stores it under', async () => {
     /* the peer's key is the uri's pathEncoding(), a loopback host written localhost: ws://127.0.0.1:8555/mtron is
        ws/localhost/8555/mtron, not ws/127/0/0/1/8555/mtron */

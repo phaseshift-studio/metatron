@@ -3249,6 +3249,12 @@ button.machine-tile:focus-visible {
     box-shadow: 0 0 4px rgba(184, 65, 58, .35);
 }
 
+/* paused (the network supervisor): the page's warning amber */
+.network-led.warn {
+    background: var(--warn);
+    box-shadow: 0 0 4px rgba(210, 153, 34, .35);
+}
+
 /* a roster machine's reach, nested as the machine says it: protocol / transport / uri.
    one line per uri; the protocol and transport cells are blank on a transport's
    continuation lines, so "mcp => https://… / ws://… / http://…" reads as one group. */
