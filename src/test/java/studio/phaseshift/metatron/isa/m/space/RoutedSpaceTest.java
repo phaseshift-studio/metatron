@@ -142,6 +142,8 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
             // a route that names another path: the update lands at the place's own address
             "5.to(</r/n/uc>); </r/n/uc?update> -> |plus(2); *</r/m/uc?hop=0>            % 7",
             "5.to(</r/n/ud>); </r/n/ud?update>.ref(|plus(2)).vid()                      % </r/m/ud>",
+            "5.to(</r/g/ue>); </r/g/ue?update> -> |count()                              % 1",
+            "5.to(</r/b/uf>); </r/b/uf?update> -> |count()                              % 1",
     }, delimiter = '%')
     void testAnUpdateAppliesAtItsPlace(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());

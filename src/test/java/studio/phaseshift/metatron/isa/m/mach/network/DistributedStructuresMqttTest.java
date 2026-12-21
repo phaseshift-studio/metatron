@@ -19,9 +19,15 @@
 package studio.phaseshift.metatron.isa.m.mach.network;
 
 import org.junit.jupiter.api.BeforeAll;
+import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 
 /** The structures menu over the peers' MQTT brokers. */
+@SkipRegexTest({
+        // a write over MQTT is a publish, one way, so it answers the obj it was handed: an update is applied at the peer
+        // (its effect is read back in the other rows), but its answer has no way home
+        @SkipRegexTest.Skip(method = "testAnUpdateIsAppliedAtThePeer", params = {"\\|count\\(\\)$"})
+})
 public class DistributedStructuresMqttTest extends AbstractDistributedStructuresTest {
 
     @BeforeAll

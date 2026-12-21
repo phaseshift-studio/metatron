@@ -156,6 +156,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "/stamp/ud -> 2; </stamp/ud?update> -> |plus(0); */stamp/ud                   % 2",
                 // count maps the slot to an int: it answers, and the slot is left as it was
                 "/stamp/ue -> {42,43,44}; </stamp/ue?update> -> |count()                      % 3",
+                "/stamp/uj -> 5; </stamp/uj?update> -> |count()                               % 1",
                 "/stamp/uf -> {42,43,44}; </stamp/uf?update> -> |count(); */stamp/uf          % {42,43,44}",
                 // >>= runs at the slot as any instruction does
                 "/stamp/ug -> [a=>1,b=>2]; </stamp/ug?update> -> |update([a=>+2,b=>6]); */stamp/ug % [a=>3,b=>6]",

@@ -41,6 +41,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkUnion;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
+import studio.phaseshift.metatron.isa.m.parser.mFluent;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyObjLogger;
@@ -309,9 +310,13 @@ public interface Machine extends Rec, AutoCloseable {
         // wire is STRIPPED (Space.Helper.strip): a vid of ours shipped in the value would be built on the far side as
         // a construction, which writes itself to that vid there
         final Network network = machine.network();
+        // AN UPDATE'S CODE CROSSES AS WRITTEN: a write is sent as a program the far side runs (start(obj).to(x)), where
+        // a code argument would run on nothing and arrive as its answer, count() as 0; blocked, it arrives as code
+        final Obj shipped = name.hasQ(UPDATE) && obj.isCall() ? mFluent.StartLess.block_(obj).tryToInst() : obj;
         final Obj dispatched = !name.hasHost() ? noobj() :
-                QProc.Layer.write(network, name, obj, () -> network.write(name, Space.Helper.strip(obj)));
-        if (!dispatched.isNoObj()) return dispatched;
+                QProc.Layer.write(network, name, obj, () -> network.write(name, Space.Helper.strip(shipped)));
+        // a one-way write (a publish) answers what it was handed: the writer's obj, never the block it crossed in
+        if (!dispatched.isNoObj()) return dispatched == shipped ? obj : dispatched;
         // a machine address that reaches this machine is written here, marked placed, as Machine.read reads it
         if (Network.Helper.reachesSelf(name)) return Machine.write(name.localize().q(HOP, 0), obj);
         // an update is applied here, where it lands, unless a route places it elsewhere (Helper.update)

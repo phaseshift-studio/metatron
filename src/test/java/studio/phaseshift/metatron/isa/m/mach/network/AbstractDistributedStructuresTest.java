@@ -195,6 +195,23 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         }
     }
 
+    /**
+     * AN UPDATE CROSSES THE WIRE AS CODE (Machine.Helper#update): {@code <//0/x?update> -> |plus(2)} ships plus(2) to
+     * //0, which applies it to its own slot, {@code _} bound there, and answers; the slot never comes home to change.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//0/data/new/u -> 5; <//0/data/new/u?update> -> |plus(2); *//0/data/new/u   % 7",
+            "//0/data/new/v -> 5; <//0/data/new/v?update> -> |plus(_); *//0/data/new/v   % 10",
+            // a code that ran on nothing at the far side would arrive as its answer there (count() as 0): it crosses blocked
+            "//1/data/new/w -> {42,43,44}; <//1/data/new/w?update> -> |count()            % 3",
+            "//1/data/new/x -> 5; <//1/data/new/x?update> -> |count()                     % 1",
+            "//1/data/new/y -> 5; <//1/data/new/y?update> -> |count(); *//1/data/new/y   % 5",
+    })
+    void testAnUpdateIsAppliedAtThePeer(final String code, final String expected) {
+        checkCodeParseApply(LOG, code.trim(), expected.trim());
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "copies   % 100 % false % single_owner % " + REPLICATED,
