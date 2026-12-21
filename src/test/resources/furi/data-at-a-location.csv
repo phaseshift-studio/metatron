@@ -15,6 +15,7 @@ ws://localhost:1223/a/b    % //1                      % //1/a/b
 # data written at a route follows its last hop, and a route's data written at another location leaves its own hops
 # behind
 /x                         % //0//1                   % //0//1/x
+/                          % //0//1                   % //0//1/
 x/y                        % //0//1                   % //0//1/x/y
 //2/x?k=v                  % //0//1                   % //0//1/x?k=v
 //0//1/x                   % //2                      % //2/x

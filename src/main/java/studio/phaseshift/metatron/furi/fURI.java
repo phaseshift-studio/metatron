@@ -659,8 +659,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         if (null == location)
             return fURI.of(this.s(), null, null, -1, List.of(), data, this.p(), this.poly(), this.qMap(), this.templates());
         final int stops = Helper.hopsEnd(location.path());
+        // the root alone keeps its marker after the hops: / at //0//1 is //0//1/, never //0//1
+        final List<String> after = 1 == end && past.isEmpty() ? List.of("") : past;
         return fURI.of(this.s(), location.scheme(), location.host(), location.port(), location.machine(),
-                       stops < 2 ? data : Stream.concat(location.path().subList(0, stops).stream(), past.stream()).toList(),
+                       stops < 2 ? data : Stream.concat(location.path().subList(0, stops).stream(), after.stream()).toList(),
                        this.p(), this.poly(), this.qMap(), this.templates());
     }
 
