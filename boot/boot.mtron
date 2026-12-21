@@ -1,15 +1,13 @@
 [== |
-[web    => [
+[web => [
    http/origin  => <http://0.0.0.0:8777>,
    ws/origin    => <ws://0.0.0.0:8555>],
- typer/check  => [inst_dom     => false, 
-                  inst_rng     => false,
-                  type_pred    => true,
-                  obj_write    => true,
-                  code_resolve => false] 
-]
+   typer/check  => [inst_dom     => false,
+                    inst_rng     => false,
+                    type_pred    => true,
+                    obj_write    => true,
+                    code_resolve => false]]
 | ==]
-[== inst_rng,type_pred,obj_write] ==]
 [== metatron example boot ==]
 print("""
 {{y}} ____    ___    ___   ______    ___ ___  ______  ____    ___   ____  
@@ -36,7 +34,7 @@ import(/m/db/tble,tble);
 [== the installation's files: bin/metatron runs from the installation's root ==]
  fsspace::[pattern    => fs:#,
             q         => [mimeq::[=>], partq::[=>]],
-            route     => [fs: => <~/>]]@~::mem/space/fs;
+            route     => [fs: => <>]]@~::mem/space/fs;
 [== the web presence: the portal page and its sessions, mcp and the mtron repl ==]
 *boot/args/web/http/origin.<fs:boot/space/web/http.mtron>();
 *boot/args/web/ws/origin.<fs:boot/space/web/ws.mtron>();
