@@ -1,0 +1,16 @@
+# A URI IS ITS LOCATION AND ITS DATA (ruling 20; Marko, 2026-12-21: fURI.location() and location(fURI)), read by both
+# fURI ports: the location is the scheme, the authority and the machine part, location(null) is the data alone, and the
+# data written at its location again is the uri. A route's location is its first stop.
+#   Java: fURITest.testAUriIsItsLocationAndItsData (@CsvFileSource)
+#   JS:   docs/website/js/test/furi_test.js
+# columns: the uri % its location ("" none) % its data
+//1/x                      % //1                      % /x
+//1/x/y?k=v                % //1                      % /x/y?k=v
+ws://localhost:1223/a      % ws://localhost:1223      % /a
+//localhost:1112::c::/x    % //localhost:1112::c::    % /x
+//1::a::/x                 % //1::a::                 % /x
+::a::/x                    % ::a::                    % /x
+~::net/x                   % ~::net                   % /x
+//0//1/x                   % //0                      % //1/x
+/x                         % ""                       % /x
+x/y                        % ""                       % x/y

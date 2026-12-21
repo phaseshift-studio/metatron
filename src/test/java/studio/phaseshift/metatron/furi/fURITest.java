@@ -233,14 +233,12 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(zero, f(furi).isZero(), () -> furi + " is zero: " + zero);
     }
 
+    /**
+     * A HOST'S SUBDOMAIN. The rows are shared with the JS port (docs/website/js/sdk/furi.js), whose test reads the same
+     * file.
+     */
     @ParameterizedTest
-    @CsvSource(value = {
-            "http://abc.xyz.com            | abc",
-            "http://xyz.com                | null",
-            "xyz://abc.xyz.com:90/x/y/z    | abc",
-            "abc/xyz/com                   | null",
-            "ws://[::ffff:192.0.2.128]:80/a | null",
-    }, delimiter = '|', nullValues = "null")
+    @CsvFileSource(resources = "/furi/subdomain.csv", delimiter = '%', nullValues = "null")
     public void testSubdomain(final String furiA, final String subdomain) {
         final fURI fa = f(furiA);
         final fURI fb = f(subdomain);
@@ -675,21 +673,11 @@ public class fURITest extends AbstractMetatronTest {
      * A URI IS ITS LOCATION AND ITS DATA (ruling 20; Marko, 2026-12-21: {@link fURI#location()} and
      * {@link fURI#location(fURI)}): the location is the scheme, the authority and the machine part, {@code location(null)}
      * is the data alone, and the data written at its location again is the uri. A route's location is its first stop.
-     * Each row: the uri % its location % its data.
+     * Each row: the uri % its location % its data. The rows are shared with the JS port (docs/website/js/sdk/furi.js),
+     * whose test reads the same file.
      */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "//1/x                      % //1                      % /x",
-            "//1/x/y?k=v                % //1                      % /x/y?k=v",
-            "ws://localhost:1223/a      % ws://localhost:1223      % /a",
-            "//localhost:1112::c::/x    % //localhost:1112::c::    % /x",
-            "//1::a::/x                 % //1::a::                 % /x",
-            "::a::/x                    % ::a::                    % /x",
-            "~::net/x                   % ~::net                   % /x",
-            "//0//1/x                   % //0                      % //1/x",
-            "/x                         % ''                       % /x",
-            "x/y                        % ''                       % x/y",
-    })
+    @CsvFileSource(resources = "/furi/location-and-data.csv", delimiter = '%')
     public void testAUriIsItsLocationAndItsData(final String uri, final String location, final String data) {
         final fURI written = f(uri.trim());
         assertEquals(location.trim(), written.location().toString());
@@ -700,19 +688,11 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * DATA IS WRITTEN AT A LOCATION ({@link fURI#location(fURI)}): the location given replaces the uri's scheme, authority
      * and machine part, each one the location leaves out removed, and the data, its query included, is kept. Each row:
-     * the uri % a location % the uri located there.
+     * the uri % a location % the uri located there. The rows are shared with the JS port (docs/website/js/sdk/furi.js),
+     * whose test reads the same file.
      */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "/x                         % //1                      % //1/x",
-            "//0/x                      % //1::a::                 % //1::a::/x",
-            "//0::b::/x                 % ::a::                    % ::a::/x",
-            "//0/x?k=v                  % ws://localhost:1223      % ws://localhost:1223/x?k=v",
-            "ws://localhost:1223/a/b    % //1                      % //1/a/b",
-            // a location is taken whole: neither a scheme over a machine with no host yet nor a host over ~ is refused
-            "::a::/x                    % ws://h:1                 % ws://h:1/x",
-            "~::net/x                   % //h                      % //h/x",
-    })
+    @CsvFileSource(resources = "/furi/data-at-a-location.csv", delimiter = '%')
     public void testDataIsWrittenAtALocation(final String uri, final String location, final String located) {
         assertEquals(f(located.trim()), f(uri.trim()).location(f(location.trim())));
         assertEquals(located.trim(), f(uri.trim()).location(f(location.trim())).toString());
@@ -3348,44 +3328,18 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * WRITING THE COUNT: a coefficient floats (Stream Ring Theory, Thm 6), so {@code c(k)} writes it into the point,
      * over the span and the branch points when they divide it, else alone. A branched uri whose points do not divide
-     * it keeps them, and it becomes their common factor.
+     * it keeps them, and it becomes their common factor. The rows are shared with the JS port
+     * (docs/website/js/sdk/furi.js), whose test reads the same file.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "a/b                 % 3    % a/b{3}",
-            "a/b{3}              % 1    % a/b",
-            "<{2}/m/int{3}>      % 6    % {2}/m/int{3}",
-            "<{2}/m/int{3}>      % 8    % {2}/m/int{4}",
-            "<{2}/m/int{3}>      % 7    % /m/int{7}",
-            "<{2}/m/int{3}>      % 0,8  % {2}/m/int{0,4}",
-            "<a/{{2}b,c}>        % 6    % a/{{2}b,c}{2}",
-            "<a/{{2}b,c}>        % 3    % a/{{2}b,c}",
-            "<a/{b,c}{2}>        % 8    % a/{b,c}{4}",
-            "<a/{{2}b,c}>        % 5    % a/{{2}b,c}{5}",
-            "<a/{b,c}{2}>        % 1    % a/{b,c}",
-            // a range never divides one nonzero count (x·{1,2} is a single count only at x = 0): the span is dropped.
-            // one() is the read a resolution makes, and {1}/{1,2} has no quotient ({1,0}), so it threw
-            "<{1,2}/m/inst/count> % 1   % /m/inst/count",
-            "<{1,3}/a/b>         % 6    % /a/b{6}",
-            "<{-3,-1}/a/b>       % 1    % /a/b",
-            "<{+}/a/b>           % 1    % /a/b",
-            "<{2,3}/a/b>         % 1    % /a/b",
-            // a range divides a range only in order: div pairs the bounds, and {1,2}/{1,3} is {1,0}, which threw (a take
-            // hands a spanned type such a range of copies). A negative span is flipped first, as div flips it
-            "<{1,3}/a/b>         % 1,2  % /a/b{1,2}",
-            "<{1,3}/a/b>         % 0,1  % /a/b{?}",
-            "<{-3,-1}/a/b>       % -2,-1 % /a/b{-2,-1}",
-            "<{1,3}/a/b{2}>      % 2,5  % /a/b{2,5}",
-            // ... while a count a range does divide keeps it, the zero count included (x = 0)
-            "<{2,3}/a/b>         % 4,9  % {2,3}/a/b{2,3}",
-            "<{1,2}/a/b>         % 0    % {1,2}/a/b{0}",
-            "<{3}/a/b>           % 6    % {3}/a/b{2}",
-    }, delimiter = '%')
+    @CsvFileSource(resources = "/furi/count-write.csv", delimiter = '%')
     void testCountWrite(final String furi, final String count, final String expected) {
         final fURI written = f(furi).c(cInt.of(count));
         checkEquals(f(expected), written);
         // the count reads back where the points divide it; where they do not, it is their common factor
         assertEquals(f(expected).c(), written.c());
+        // every zero equals every zero, so only the written uri tells {1,2}/a/b{0} from /a/b{0}
+        assertEquals(expected, written.toString());
     }
 
     /**

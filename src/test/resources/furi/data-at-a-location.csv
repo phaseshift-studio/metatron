@@ -1,0 +1,14 @@
+# DATA IS WRITTEN AT A LOCATION (fURI.location(fURI)), read by both fURI ports: the location given replaces the uri's
+# scheme, authority and machine part, each one the location leaves out removed, and the data, its query included, is
+# kept.
+#   Java: fURITest.testDataIsWrittenAtALocation (@CsvFileSource)
+#   JS:   docs/website/js/test/furi_test.js
+# columns: the uri % a location % the uri located there
+/x                         % //1                      % //1/x
+//0/x                      % //1::a::                 % //1::a::/x
+//0::b::/x                 % ::a::                    % ::a::/x
+//0/x?k=v                  % ws://localhost:1223      % ws://localhost:1223/x?k=v
+ws://localhost:1223/a/b    % //1                      % //1/a/b
+# a location is taken whole: neither a scheme over a machine with no host yet nor a host over ~ is refused
+::a::/x                    % ws://h:1                 % ws://h:1/x
+~::net/x                   % //h                      % //h/x

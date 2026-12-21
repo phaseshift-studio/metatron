@@ -307,24 +307,12 @@ test('furi — a machine part that breaks the rule is refused, not misread', () 
     assert.throws(() => f('::a::::b'), /an empty machine label/);
 });
 
-test('furi — writing the count floats it into the point (the rows of fURITest.testCountWrite)', () => {
-    /* a coefficient floats: c(k) writes it into the point, over the span and the branch points when they divide it,
-       else alone; a range never divides one nonzero count, and a range divides a range only in order */
+test('furi — writing the count floats it into the point (the rows fURITest reads)', () => {
+    /* every zero equals every zero, so the written uri is compared too: only it tells {1,2}/a/b{0} from /a/b{0} */
     const wrong = [];
-    for (const [uri, count, expected] of [
-        ['a/b', '3', 'a/b{3}'], ['a/b{3}', '1', 'a/b'],
-        ['<{2}/m/int{3}>', '6', '{2}/m/int{3}'], ['<{2}/m/int{3}>', '8', '{2}/m/int{4}'],
-        ['<{2}/m/int{3}>', '7', '/m/int{7}'], ['<{2}/m/int{3}>', '0,8', '{2}/m/int{0,4}'],
-        ['<a/{{2}b,c}>', '6', 'a/{{2}b,c}{2}'], ['<a/{{2}b,c}>', '3', 'a/{{2}b,c}'],
-        ['<a/{b,c}{2}>', '8', 'a/{b,c}{4}'], ['<a/{{2}b,c}>', '5', 'a/{{2}b,c}{5}'], ['<a/{b,c}{2}>', '1', 'a/{b,c}'],
-        ['<{1,2}/m/inst/count>', '1', '/m/inst/count'], ['<{1,3}/a/b>', '6', '/a/b{6}'], ['<{-3,-1}/a/b>', '1', '/a/b'],
-        ['<{+}/a/b>', '1', '/a/b'], ['<{2,3}/a/b>', '1', '/a/b'],
-        ['<{1,3}/a/b>', '1,2', '/a/b{1,2}'], ['<{1,3}/a/b>', '0,1', '/a/b{?}'], ['<{-3,-1}/a/b>', '-2,-1', '/a/b{-2,-1}'],
-        ['<{1,3}/a/b{2}>', '2,5', '/a/b{2,5}'],
-        ['<{2,3}/a/b>', '4,9', '{2,3}/a/b{2,3}'], ['<{1,2}/a/b>', '0', '{1,2}/a/b{0}'], ['<{3}/a/b>', '6', '{3}/a/b{2}'],
-    ]) {
+    for (const [uri, count, expected] of sharedRows('count-write.csv')) {
         const written = f(uri).c(cInt.of(count));
-        if (!written.equals(f(expected)) || !written.c().equals(f(expected).c()))
+        if (!written.equals(f(expected)) || !written.c().equals(f(expected).c()) || written.toString() !== expected)
             wrong.push(uri + ' at ' + count + ': ' + written + ' wanted ' + expected);
     }
     assert.deepEqual(wrong, []);
@@ -376,9 +364,8 @@ test('furi — every zero is the one zero, as the Java AbstractfURI.equals', () 
     assert.ok(!f('a{0}').equals(f('a')));
 });
 
-test('furi — a host\'s subdomain (the rows of fURITest.testSubdomain)', () => {
-    for (const [uri, subdomain] of [['http://abc.xyz.com', 'abc'], ['http://xyz.com', null], ['xyz://abc.xyz.com:90/x/y/z', 'abc'],
-        ['abc/xyz/com', null], ['ws://[::ffff:192.0.2.128]:80/a', null]])
+test('furi — a host\'s subdomain (the rows fURITest reads)', () => {
+    for (const [uri, subdomain] of sharedRows('subdomain.csv'))
         assert.equal(f(uri).subdomain(), subdomain, uri);
 });
 
@@ -396,17 +383,7 @@ test('furi — the authority and the location, as the Java fURI.authority and fU
 });
 
 test('furi — a uri is its location and its data (the rows fURITest reads)', () => {
-    for (const [uri, location, data] of [
-        ['//1/x', '//1', '/x'],
-        ['//1/x/y?k=v', '//1', '/x/y?k=v'],
-        ['ws://localhost:1223/a', 'ws://localhost:1223', '/a'],
-        ['//localhost:1112::c::/x', '//localhost:1112::c::', '/x'],
-        ['//1::a::/x', '//1::a::', '/x'],
-        ['::a::/x', '::a::', '/x'],
-        ['~::net/x', '~::net', '/x'],
-        ['//0//1/x', '//0', '//1/x'],
-        ['/x', '', '/x'],
-        ['x/y', '', 'x/y']]) {
+    for (const [uri, location, data] of sharedRows('location-and-data.csv')) {
         const written = f(uri);
         assert.equal(written.location().toString(), location, uri);
         assert.equal(written.location(null).toString(), data, uri);
@@ -415,15 +392,7 @@ test('furi — a uri is its location and its data (the rows fURITest reads)', ()
 });
 
 test('furi — data is written at a location, the location taken whole (the rows fURITest reads)', () => {
-    for (const [uri, location, located] of [
-        ['/x', '//1', '//1/x'],
-        ['//0/x', '//1::a::', '//1::a::/x'],
-        ['//0::b::/x', '::a::', '::a::/x'],
-        ['//0/x?k=v', 'ws://localhost:1223', 'ws://localhost:1223/x?k=v'],
-        ['ws://localhost:1223/a/b', '//1', '//1/a/b'],
-        /* neither a scheme over a machine with no host yet nor a host over ~ is refused */
-        ['::a::/x', 'ws://h:1', 'ws://h:1/x'],
-        ['~::net/x', '//h', '//h/x']]) {
+    for (const [uri, location, located] of sharedRows('data-at-a-location.csv')) {
         assert.ok(f(uri).location(f(location)).equals(f(located)), uri + ' at ' + location);
         assert.equal(f(uri).location(f(location)).toString(), located, uri + ' at ' + location);
     }

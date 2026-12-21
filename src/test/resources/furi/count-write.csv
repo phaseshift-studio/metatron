@@ -1,0 +1,35 @@
+# WRITING THE COUNT (fURI.c(cInt)), read by both fURI ports: a coefficient floats (Stream Ring Theory, Thm 6), so c(k)
+# writes it into the point, over the span and the branch points when they divide it, else alone. A branched uri whose
+# points do not divide it keeps them, and it becomes their common factor.
+#   Java: fURITest.testCountWrite (@CsvFileSource)
+#   JS:   docs/website/js/test/furi_test.js
+# columns: the uri % the count written % the uri written, as it prints
+a/b                  % 3     % a/b{3}
+a/b{3}               % 1     % a/b
+<{2}/m/int{3}>       % 6     % {2}/m/int{3}
+<{2}/m/int{3}>       % 8     % {2}/m/int{4}
+<{2}/m/int{3}>       % 7     % /m/int{7}
+<{2}/m/int{3}>       % 0,8   % {2}/m/int{0,4}
+<a/{{2}b,c}>         % 6     % a/{{2}b,c}{2}
+<a/{{2}b,c}>         % 3     % a/{{2}b,c}
+<a/{b,c}{2}>         % 8     % a/{b,c}{4}
+<a/{{2}b,c}>         % 5     % a/{{2}b,c}{5}
+<a/{b,c}{2}>         % 1     % a/{b,c}
+# a range never divides one nonzero count (x·{1,2} is a single count only at x = 0): the span is dropped. one() is the
+# read a resolution makes, and {1}/{1,2} has no quotient ({1,0}), so it threw
+<{1,2}/m/inst/count> % 1     % /m/inst/count
+<{1,3}/a/b>          % 6     % /a/b{6}
+<{-3,-1}/a/b>        % 1     % /a/b
+<{+}/a/b>            % 1     % /a/b
+<{2,3}/a/b>          % 1     % /a/b
+# a range divides a range only in order: div pairs the bounds, and {1,2}/{1,3} is {1,0}, which threw (a take hands a
+# spanned type such a range of copies). A negative span is flipped first, as div flips it
+<{1,3}/a/b>          % 1,2   % /a/b{1,2}
+<{1,3}/a/b>          % 0,1   % /a/b{?}
+<{-3,-1}/a/b>        % -2,-1 % /a/b{-2,-1}
+<{1,3}/a/b{2}>       % 2,5   % /a/b{2,5}
+# ... while a count a range does divide keeps it, the zero count included (x = 0): every zero equals every zero, so
+# only the written uri tells {1,2}/a/b{0} from /a/b{0}
+<{2,3}/a/b>          % 4,9   % {2,3}/a/b{2,3}
+<{1,2}/a/b>          % 0     % {1,2}/a/b{0}
+<{3}/a/b>            % 6     % {3}/a/b{2}

@@ -1,0 +1,10 @@
+# A HOST'S SUBDOMAIN (fURI.subdomain()), read by both fURI ports: the labels before the registered domain, matched as
+# the Java Singleton's HOST_PATTERN matches the whole host.
+#   Java: fURITest.testSubdomain (@CsvFileSource, nullValues = "null")
+#   JS:   docs/website/js/test/furi_test.js
+# columns: the uri % its subdomain (null for none)
+http://abc.xyz.com              % abc
+http://xyz.com                  % null
+xyz://abc.xyz.com:90/x/y/z      % abc
+abc/xyz/com                     % null
+ws://[::ffff:192.0.2.128]:80/a  % null
