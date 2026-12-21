@@ -37,7 +37,7 @@ import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
 1.topology({//0,//1,//2},<::>)
 ```
 
-```tikzd fig=fig-01 alt="the roster, peer and prefix links from //local to //0, //1 and //2, and both ways among the three nodes"
+```tikzd width="52%" fig=fig-01 alt="the roster, peer and prefix links from //local to //0, //1 and //2, and both ways among the three nodes"
 \begin{equation*}
 % a strand per listing: the roster is gray and dashed, a peer is the ink, a prefix is mred
 \begin{tikzpicture}[
@@ -89,16 +89,16 @@ an
 `fs:` space that reads a file in parts.
 
 ```mtron_pre
-[NO_PROMPT] [-- demonstrating the role of hash --]
+[NO_PROMPT][== demonstrating the role of hash ==]
 0.{0,100}plus(1).hash(<//{0,1,2}>)
 ```
 
 ```mtron_pre
-[NO_PROMPT] [-- a distributed memspace share the same uri pattern --]
+[NO_PROMPT][== a distributed memspace share the same uri pattern ==]
 move(<//{local,0,1,2}>).         /
   .memspace::[pattern=>/data/#,  /
               route=>[/data/g => hash(<//{0,1,2}/data/g>)]]@::mem/space/data
-[NO_PROMPT][-- each node needs a fsspace to reach its partition off disk --]
+[NO_PROMPT][== each node needs a fsspace to reach its partition off disk ==]
 move(<//{local,0,1,2}>).         /
   .fsspace::[pattern=>fs:#,      /
              q=>[partq::[=>],mimeq::[=>]], /

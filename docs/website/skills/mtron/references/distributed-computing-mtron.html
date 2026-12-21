@@ -661,7 +661,7 @@ beside peers: <code>move(//{local,1,2,3,4})</code> runs a lane here and one at e
 takes its rows back by name (<code>roster/discover</code> lists the protocols; <code>discover/+.?[status=&gt;false]</code> is what is down).</li>
 <li><strong>the network supervisor</strong> keeps a dialed link true: when the far side goes away the peer stays listed, offline, and
 is redialed with backoff (\(0.5\,\mathrm{s} \cdot 2^k \le 10\,\mathrm{s}\)); a request that needs it redials on
-demand; and when the owner hangs up (<code>drop</code>, the client deleted, a <code>pop</code>) the peer leaves the map. While a peer is
+demand. Reaching the configured <code>retry</code> limit (five consecutive failed redials by default) withdraws the endpoint from the peers, local prefixes, and roster. An owner's hang-up (<code>drop</code>, the client deleted, a <code>pop</code>) retracts the peer immediately. While a peer is
 offline, <code>law_shard</code> plans over the peers that answer.</li>
 </ul>
 <p>The network's tables and the supervisor are documented in full in
@@ -940,7 +940,7 @@ mtron&gt; *&lt;res:output_100.mtron&gt;.group([dom()=&gt;count()]).-&lt;.order(r
 <p><code>random(n)</code> draws an int below <code>n</code>, so <code>skip(random(n)).take(1)</code> picks a stored entry at random, a different one every
 time the page is built, as a place to start a walk:</p>
 <pre><code class="language-mtron">mtron&gt; */data/g/+.skip(random(3345)).take(1)
-==&gt;261
+==&gt;108
 </code></pre>
 <p>A traversal step can also name the vertex it reads with the address template <code>${_}</code>, and <code>repeat</code> runs a step until
 its condition holds, each pass over a whole frontier dealt to the nodes:</p>
@@ -976,17 +976,17 @@ merges every part.</li>
 ==&gt;millis::5000.0
 mtron&gt; */data/g/+.count().profile()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-     master //local   apply 895.024 ms, 4 places
-       places      4, gathered in 895.024 ms (the master's apply, its gather wait included)
+     master //local   apply 978.204 ms, 4 places
+       places      4, gathered in 978.204 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //one     36498      86.411   34.9%
-       //2       39875      90.534   36.6%  straggler
-       //3       13175      37.665   15.2%
-       //4       11090      32.988   13.3%
-       apply       min 32.988   max 90.534   mean 61.900 (ms)
-       imbalance   1.46 (max ÷ mean apply)
-       efficiency  0.069 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 4   objs 100638   lane time 247.598 ms
+       //one     36498      92.839   34.8%
+       //2       39875      96.901   36.3%  straggler
+       //3       13175      42.630   16.0%
+       //4       11090      34.655   13.0%
+       apply       min 34.655   max 96.901   mean 66.756 (ms)
+       imbalance   1.45 (max ÷ mean apply)
+       efficiency  0.068 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 4   objs 100638   lane time 267.025 ms
    ...
 </code></pre>
 <aside class="deep-dive" id="analysis">

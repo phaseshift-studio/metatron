@@ -108,7 +108,7 @@ that order when a place is resolved.
   takes its rows back by name (`roster/discover` lists the protocols; `discover/+.?[status=>false]` is what is down).
 - **the network supervisor** keeps a dialed link true: when the far side goes away the peer stays listed, offline, and
   is redialed with backoff ($0.5\,\mathrm{s} \cdot 2^k \le 10\,\mathrm{s}$); a request that needs it redials on
-  demand; and when the owner hangs up (`drop`, the client deleted, a `pop`) the peer leaves the map. While a peer is
+  demand. Reaching the configured `retry` limit (five consecutive failed redials by default) withdraws the endpoint from the peers, local prefixes, and roster. An owner's hang-up (`drop`, the client deleted, a `pop`) retracts the peer immediately. While a peer is
   offline, `law_shard` plans over the peers that answer.
 
 The network's tables and the supervisor are documented in full in
@@ -428,7 +428,7 @@ time the page is built, as a place to start a walk:
 
 ```mtron
 mtron> */data/g/+.skip(random(3345)).take(1)
-==>261
+==>108
 ```
 A traversal step can also name the vertex it reads with the address template `${_}`, and `repeat` runs a step until
 its condition holds, each pass over a whole frontier dealt to the nodes:
@@ -469,17 +469,17 @@ mtron> *~::proc/tracer/timeout/future
 ==>millis::5000.0
 mtron> */data/g/+.count().profile()>>format
 ==>"""
-     master //local   apply 895.024 ms, 4 places
-       places      4, gathered in 895.024 ms (the master's apply, its gather wait included)
+     master //local   apply 978.204 ms, 4 places
+       places      4, gathered in 978.204 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //one     36498      86.411   34.9%
-       //2       39875      90.534   36.6%  straggler
-       //3       13175      37.665   15.2%
-       //4       11090      32.988   13.3%
-       apply       min 32.988   max 90.534   mean 61.900 (ms)
-       imbalance   1.46 (max ÷ mean apply)
-       efficiency  0.069 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 4   objs 100638   lane time 247.598 ms
+       //one     36498      92.839   34.8%
+       //2       39875      96.901   36.3%  straggler
+       //3       13175      42.630   16.0%
+       //4       11090      34.655   13.0%
+       apply       min 34.655   max 96.901   mean 66.756 (ms)
+       imbalance   1.45 (max ÷ mean apply)
+       efficiency  0.068 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 4   objs 100638   lane time 267.025 ms
    ...
 ```
 <aside class="deep-dive" id="analysis">

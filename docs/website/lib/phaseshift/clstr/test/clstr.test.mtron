@@ -1,4 +1,14 @@
-[spawn_spread => [
+[integer_harvest => [
+  run => [start(1).inst(){
+    {71,73}.harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;");
+    17.cut(//71,to(/probe/value));
+    29.cut(//73,to(/probe/value));
+    [== Reharvest both peers. Their listener addresses and the values stored on them must survive. ==]
+    {71,73}.harvest().-<[listeners=>_,left=>*<//71/probe/value>,right=>*<//73/probe/value>]
+  }],
+  expect => [listeners=>[//71=><ws://localhost:1182/mtron>,//73=><ws://localhost:1184/mtron>],left=>17,right=>29]
+],
+ spawn_spread => [
   run => [start(1).inst(){
     <//{left,right}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
     [== The coordinator writes the same address on each child. Distinct values show the children have separate memories. ==]

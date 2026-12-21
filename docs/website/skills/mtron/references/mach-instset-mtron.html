@@ -1237,7 +1237,11 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 <h4>supervision</h4>
 <pre><code class="language-mtron">mtron&gt; */m/mach/network_supervisor?docq
 ==&gt;docs::[obj=&gt;network_supervisor::T,
-          args=&gt;[status=&gt;'supervising / closed — the liveness marker, updated on close'],
+          args=&gt;[
+           retry=&gt;'maximum consecutive failed redials per peer (default 5, zer...',
+           retrying=&gt;'active redials by peer key: failures completed, status wait...',
+           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
+           last=&gt;'check: time the latest check began; failure: peer and time ...'],
           desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
           example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]
 </code></pre>
@@ -1248,10 +1252,18 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 </thead>
 <tbody>
 <tr><td>the far side goes away</td><td>the peer stays listed, offline, and is redialed in place, backoff \(0.5\,\mathrm{s} \cdot 2^k \le 10\,\mathrm{s}\)</td></tr>
+<tr><td>consecutive failed redials reach <code>retry</code></td><td>the connection closes, its peer entry leaves, and bindings to the failed endpoint are removed. A surviving dial keeps its shared roster address</td></tr>
 <tr><td>a request needs an offline peer</td><td>the request redials on demand within its \(5\,\mathrm{s}\) open wait</td></tr>
 <tr><td>the owner hangs up (<code>drop</code>, the client deleted, a <code>pop</code>)</td><td>the peer leaves the map and is not redialed</td></tr>
 </tbody>
 </table>
+<p>Set the limit with <code>network_supervisor::[retry=&gt;3]</code>. Each machine defaults to five attempts per peer. Zero drops a down peer on the next check. An explicit limit updates the running supervisor. Read the current limit at <code>~::net/supervisor/retry</code>.</p>
+<p>Read <code>~::net/supervisor/status</code> for the thread state (<code>run</code>, <code>pause</code>, or <code>stop</code>).
+Under <code>last</code>, <code>check</code> is the datetime when the latest check began. <code>failure</code> records the peer URI and time of the most recent
+failed redial. <code>drop</code> records the peer URI, time, and number of failed attempts when the supervisor gives up. Each appears
+after its first event. Under <code>retrying</code>, the same path key as in <code>~::net/peer</code> names the active retry. Its row gives the
+completed <code>failures</code>, the <code>status</code> (<code>waiting</code> or <code>dialing</code>), and <code>next_retry</code> when another attempt is scheduled.
+The supervisor samples this table once per check. Recovery and removal clear the row on that check.</p>
 <p>A dial made before the far side is up is an offline peer. Deleting the address that holds a client is the hang-up:</p>
 <pre><code class="language-mtron">/usr/peer/local -&gt; ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]   [-- dial, index, supervise --]
 /usr/peer/local -&gt; noobj                                               [-- hang up --]

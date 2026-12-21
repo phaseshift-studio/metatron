@@ -95,6 +95,9 @@ fsspace::[
   pattern => fs:#,
   q       => [mimeq::[=>],lineq::[=>],partq::[=>]],
     route => [fs: => <~/software/metatron>]]@<~::mem/space/fs/metatron>;
+
+
+import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
         [=====================]
         [======== WEB ========]
         [=====================]
@@ -146,9 +149,7 @@ mqtt_server::[origin => <mqtt://0.0.0.0:1883>, q=>[analq::[=>]]];
   spawn a series of sibling jvms on current physical machine.
   make spawns ws_client::T peers.
 ==]
-harvest?rec<=int{*}(#{?}::T){
-  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).
-    -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest;
+
         [=====================]
         [======= DOCKER ======]
         [=====================]

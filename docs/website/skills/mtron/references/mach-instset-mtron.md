@@ -705,7 +705,11 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 ```mtron
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
-          args=>[status=>'supervising / closed — the liveness marker, updated on close'],
+          args=>[
+           retry=>'maximum consecutive failed redials per peer (default 5, zer...',
+           retrying=>'active redials by peer key: failures completed, status wait...',
+           status=>"the supervisor thread's state: run, pause, or stop",
+           last=>'check: time the latest check began; failure: peer and time ...'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```
@@ -714,8 +718,18 @@ The network supervises each peer whose client holds a live connection (a link: `
 | event                                                    | response                                                                                                         |
 |----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
 | the far side goes away                                   | the peer stays listed, offline, and is redialed in place, backoff $0.5\,\mathrm{s} \cdot 2^k \le 10\,\mathrm{s}$ |
+| consecutive failed redials reach `retry`                  | the connection closes, its peer entry leaves, and bindings to the failed endpoint are removed. A surviving dial keeps its shared roster address |
 | a request needs an offline peer                          | the request redials on demand within its $5\,\mathrm{s}$ open wait                                               |
 | the owner hangs up (`drop`, the client deleted, a `pop`) | the peer leaves the map and is not redialed                                                                      |
+
+Set the limit with `network_supervisor::[retry=>3]`. Each machine defaults to five attempts per peer. Zero drops a down peer on the next check. An explicit limit updates the running supervisor. Read the current limit at `~::net/supervisor/retry`.
+
+Read `~::net/supervisor/status` for the thread state (`run`, `pause`, or `stop`).
+Under `last`, `check` is the datetime when the latest check began. `failure` records the peer URI and time of the most recent
+failed redial. `drop` records the peer URI, time, and number of failed attempts when the supervisor gives up. Each appears
+after its first event. Under `retrying`, the same path key as in `~::net/peer` names the active retry. Its row gives the
+completed `failures`, the `status` (`waiting` or `dialing`), and `next_retry` when another attempt is scheduled.
+The supervisor samples this table once per check. Recovery and removal clear the row on that check.
 
 A dial made before the far side is up is an offline peer. Deleting the address that holds a client is the hang-up:
 

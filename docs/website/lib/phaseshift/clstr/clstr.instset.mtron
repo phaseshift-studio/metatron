@@ -14,9 +14,9 @@
   inst=>[
     [== Each integer names a local JVM and selects its port (1111 + the integer). Collect the connected listeners by prefix. ==]
     clstr:inst/harvest?rec<=int{*}(#{?}::T){
-      -<[prefix=><//${_}>,
-         listener=>spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0).
-           -<[host=>_].as(ws_client::T).barrier()>>host].
+      -<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().
+        /m/mach/inst/spawn?rec<=rec(-<[boot=>*args>>0,reuse=>true]).split().
+        -<[prefix=>dom(),listener=>rng().-<[host=>_].as(ws_client::T).barrier()>>host].
         (member=>rec::T){
           *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
         }.sum?rec<=rec{*}()
