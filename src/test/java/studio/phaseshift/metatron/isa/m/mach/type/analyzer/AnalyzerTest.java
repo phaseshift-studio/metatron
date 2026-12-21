@@ -1221,6 +1221,13 @@ public class AnalyzerTest extends AbstractMetatronTest {
             Machine.parse("1.plus(2.plus(b).mult(3))").apply(noobj());
             assertEquals(read(processor.analysis(), "eval") - evalsBefore, read(processor.analysis(), "fail") - failsBefore,
                     "a nested fail counts once in each run it fails, as each run counts once: " + processor.analysis());
+            // a statement's uncaught fail halts at its end(), counted and filed there once, and the next statement runs
+            final long endedBefore = read(processor.analysis(), "fail");
+            final Obj ended = Machine.parse("1.throw('bad');5").apply(noobj());
+            assertEquals(1L, read(processor.analysis(), "fail") - endedBefore,
+                    "a fail a statement's end() hands back counts once: " + processor.analysis());
+            assertTrue(ended.stream().anyMatch(o -> o.isFail() && o.hasVID()) && ended.stream().anyMatch(o -> o.equals(jnt(5))),
+                    "it is filed, and the answer holds the next statement's 5: " + ended);
             final long evaluations = read(processor.analysis(), "eval");
             machine.processor().close();
             assertTrue(machine.processor().computers().isEmpty(), "with the computers that ran them reaped");

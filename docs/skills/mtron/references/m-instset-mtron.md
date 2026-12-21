@@ -957,6 +957,14 @@ A nested walk retains its brackets and the type of each arrow. The lattice has n
 1.plus(mult(throw('bad'))).catch(34).plus(2)  [-- 36 --]
 ```
 
+A statement's `;` (`end()`) ends its fails as well: an uncaught fail goes back with the answer, uncaught, and only `{0}`
+walks into the next statement, which still runs. A caught fail is the program's own, so it ends at the `;` like any
+other value:
+
+```mtron_pre
+1.throw('bad').catch(_);5                     [-- 5 --]
+```
+
 ---
 
 ## 19. objs (coefficient collections `{ }`)

@@ -399,8 +399,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 }
                 if (!result.isNoObj()) {
                     System.out.print(ObjmtronSerializer.single().write(result) + "\n");
-                    if (result.isFail() || result.isCaughtFail())
-                        MTronException.emitStackTrace(result.asFail().jvm());
+                    // member by member, as the console does: a statement's fail comes back beside what later ones answer
+                    result.stream().filter(o -> o.isFail() || o.isCaughtFail())
+                            .forEach(o -> MTronException.emitStackTrace(o.asFail().jvm()));
                 }
             } catch (final Exception e) {
                 System.err.println("metatron: " + e.getMessage());
