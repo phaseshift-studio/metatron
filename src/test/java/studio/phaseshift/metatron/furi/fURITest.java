@@ -672,9 +672,9 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * A URI IS ITS LOCATION AND ITS DATA (ruling 20; Marko, 2026-12-21: {@link fURI#location()} and
      * {@link fURI#location(fURI)}): the location is the scheme, the authority and the machine part, {@code location(null)}
-     * is the data alone, and the data written at its location again is the uri. A route's location is its first stop.
-     * Each row: the uri % its location % its data. The rows are shared with the JS port (docs/website/js/sdk/furi.js),
-     * whose test reads the same file.
+     * is the data alone, and the data written at its location again is the uri, compared as a uri and as text. Each row: the
+     * uri % its location % its data. The rows are shared with the JS port (docs/website/js/sdk/furi.js), whose test reads
+     * the same file.
      */
     @ParameterizedTest
     @CsvFileSource(resources = "/furi/location-and-data.csv", delimiter = '%')
@@ -682,7 +682,37 @@ public class fURITest extends AbstractMetatronTest {
         final fURI written = f(uri.trim());
         assertEquals(location.trim(), written.location().toString());
         assertEquals(data.trim(), written.location(null).toString());
+        assertEquals(f(data.trim()), written.location(null));
         assertEquals(written, written.location(null).location(written.location()));
+    }
+
+    /**
+     * AN EMPTY AUTHORITY IS A LOCATION OF ITS OWN ({@link fURI#location()}): file:///a is at file://, its data is /a, and
+     * the data written at file:// is file:///a again, where authority() reads the empty host as none.
+     */
+    @Test
+    public void testAnEmptyAuthorityIsALocationOfItsOwn() {
+        final fURI written = f("file:///a");
+        assertEquals("file://", written.location().toString());
+        assertEquals(f("/a"), written.location(null));
+        assertEquals(written, written.location(null).location(written.location()));
+    }
+
+    /**
+     * AN AUTHORITY WRITTEN OVER ANOTHER REPLACES IT, its port included ({@link fURI#authority(String)}): one written
+     * without a port has none, the scheme and the data stay, and none written over a uri with no authority is that uri.
+     * Each row: the uri % the authority written % the uri it gives.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', nullValues = "null", value = {
+            "ws://localhost:1223/a      % 1                        % ws://1/a",
+            "//h:9/a                    % h2                       % //h2/a",
+            "//h:9/a                    % h2:7                     % //h2:7/a",
+            "//h:9/a                    % null                     % /a",
+            "/a                         % null                     % /a",
+    })
+    public void testAnAuthorityWrittenOverAnotherReplacesIt(final String uri, final String authority, final String written) {
+        assertEquals(f(written.trim()), f(uri.trim()).authority(null == authority ? null : authority.trim()));
     }
 
     /**

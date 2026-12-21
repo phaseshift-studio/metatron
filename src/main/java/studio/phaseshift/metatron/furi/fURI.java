@@ -438,7 +438,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                             this.qMap(), this.templates());
         // the port's colon is the first one AFTER the host: past the closing bracket of an IP-literal ([::1]:8555),
         // whose own colons are the address, not a separator. An authority is its host and its port, so one written
-        // without a port has none: //1 written over ws://localhost:1223 is //1, not //1:1223
+        // without a port has none: 1 written over ws://localhost:1223/a is ws://1/a, not ws://1:1223/a
         final int colon = authority.indexOf(':', authority.startsWith("[") ? Math.max(0, authority.indexOf(']')) : 0);
         return -1 == colon ? this.host(authority).port(-1) :
                 this.host(authority.substring(0, colon)).port(Integer.parseInt(authority.substring(colon + 1)));
@@ -638,7 +638,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default fURI location() {
-        return f().scheme(this.scheme()).authority(this.authority()).machine(this.machine());
+        // ONE CONSTRUCTION, as origin() builds: an empty authority (file:///a) is a host of its own, which authority()
+        // reads as none
+        return fURI.of(null, this.scheme(), this.host(), this.port(), this.machine(), List.of(), null, null, Map.of(), null);
     }
 
     default fURI location(final fURI location) {
