@@ -115,8 +115,9 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
         }
     }
 
-    @Test
-    public void testInterruptedSpawnWaitsForChildrenToExit() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void testSpawnCancelsSuspendedChildren(final boolean interruptCaller) throws Exception {
         final fURI first = f("ws://localhost").port(generatePort()).extend("first");
         final fURI second = f("ws://localhost").port(generatePort()).extend("second");
         final Machine owner = Machine.current().push(f("~::interrupt_spawn::"));
@@ -147,10 +148,16 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
                 Thread.sleep(20);
             } while (caller.isAlive() && System.nanoTime() < deadline);
             assertEquals(2, children.size(), "both child JVMs should be starting");
-            caller.interrupt();
-            assertTrue(caller.join(java.time.Duration.ofSeconds(15)));
+            if (interruptCaller) {
+                caller.interrupt();
+            } else {
+                final ProcessHandle later = children.stream().filter(child -> Arrays.asList(child.info().arguments().orElseThrow())
+                        .contains(second.origin().toString())).findFirst().orElseThrow();
+                assertTrue(later.destroyForcibly());
+            }
+            assertTrue(caller.join(java.time.Duration.ofSeconds(15)), "failure must cancel even the first suspended peer");
             assertInstanceOf(MTronException.class, failure.get());
-            assertTrue(interrupted.get(), "the caller retains its interrupt flag");
+            assertEquals(interruptCaller, interrupted.get(), "the caller retains its interrupt status");
             assertTrue(children.stream().noneMatch(ProcessHandle::isAlive), "rollback waits for both JVMs to exit");
             assertTrue(Machine.read(f("~::net/prefix/one")).isNoObj());
             assertTrue(Machine.read(f("~::net/prefix/two")).isNoObj());
