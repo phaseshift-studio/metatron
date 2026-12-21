@@ -85,6 +85,7 @@ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.block_;
 import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -585,7 +586,8 @@ public class BootLoader implements Rec, Feature.SelfClone {
                     args.at("tracer/stack").orElse(rec()).asRec().recValue().entrySet())
                 tracerStack = tracerStack.at(point.getKey(), point.getValue());
             final Tracer tracer = BasicTracer.of(
-                    rec(STACK, tracerStack, TIMEOUT, rec("future", real(5000.0, mathInstSet.MATH_MILLIS_TID, null))));
+                    rec(STACK, tracerStack, TIMEOUT, rec("future", real(5000.0, mathInstSet.MATH_MILLIS_TID, null)),
+                        Tracer.FAIL, rec(HALT, jnt(10L))));
             LOG.info("{{c}}tracer{{X}} registered: %s", tracer);
             /// /// INSTRUCTION SIGNATURE ENCODING /// ///
             // the `args` component of an instruction tid is OPT-IN and read from a JVM system property ONCE, at

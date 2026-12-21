@@ -614,11 +614,21 @@ public class machInstSet extends AbstractInstSet {
                                                                         uri("future")
                                                                                 .maybe()
                                                                                 .asUri(),
-                                                                        TIME_TYPE)),
+                                                                        TIME_TYPE),
+                                                                T(Tracer.FAIL
+                                                                          .maybe()),
+                                                                rec(
+                                                                        uri(HALT)
+                                                                                .maybe()
+                                                                                .asUri(),
+                                                                        NAT_TYPE)),
                                                         Map.of(
                                                                 uri("timeout")
                                                                         .maybe(),
                                                                 "various processor timeout checkpoints",
+                                                                uri(Tracer.FAIL)
+                                                                        .maybe(),
+                                                                "halt: how many fails a run counts before the processor halts it, 10 at boot",
                                                                 uri(Tracer.STACK)
                                                                         .maybe(),
                                                                 "the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)"))

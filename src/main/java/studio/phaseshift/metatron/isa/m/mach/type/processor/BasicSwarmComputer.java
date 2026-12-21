@@ -23,7 +23,6 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.ListMonad;
@@ -240,8 +239,9 @@ public class BasicSwarmComputer extends AbstractComputer {
 
         // A RUN HALTS ONCE ITS FAIL COUNT PASSES THE TRACER'S fail/halt (Marko, 2026-12-21), and answers the fails it
         // counted, at most one past the setting, so a job that falls apart answers a few of its fails, never every one
-        final long failHalt = Machine.current().processor().tracer().failHalt();
+        final long failHalt = Tracer.Helper.failHalt();
         final List<Obj> counted = new ArrayList<>();
+        final Set<Obj> seen = Collections.newSetFromMap(new IdentityHashMap<>());
 
         // Monadic processing loop
         while (!this.stopping() && this.failCount.get() <= failHalt) {
@@ -267,7 +267,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                     if (n.obj().isFail()) {
                         this.failCount.incrementAndGet();
                         // a fail walks on step by step, each step counted, so the answer keeps it once
-                        if (counted.size() <= failHalt && counted.stream().noneMatch(fail -> fail == n.obj()))
+                        if (counted.size() <= failHalt && seen.add(n.obj()))
                             counted.add(n.obj());
                     }
                     if (n.inst().isBatching() && (!n.dead() || n.inst().dom().c().isZeroable())) {

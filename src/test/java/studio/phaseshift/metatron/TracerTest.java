@@ -36,6 +36,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
@@ -159,20 +161,24 @@ public class TracerTest extends AbstractMetatronTest {
 
     /**
      * A RUN HALTS ONCE ITS FAIL COUNT PASSES THE TRACER'S fail/halt (Marko, 2026-12-21: "halt is a processor concept"),
-     * 10 by default. The halted run answers the fails it counted, closed by the fail that names the count and the
-     * setting, where it answered "machine failed / infinite fail-loop detected" alone and its fails were dropped.
+     * 10 by default. The halted run answers the fails it counted, each once however many steps it walked, closed by the
+     * fail that names the count and the setting; a count equal to the setting does not halt. It answered "machine
+     * failed / infinite fail-loop detected" alone, and its fails were dropped.
      */
-    @Test
-    public void aRunHaltsOnceItsFailCountPassesFailHalt() {
+    @ParameterizedTest
+    @CsvSource(value = {
+            "2 % {1,2,3,4,5}.map(throw('bad')).count()   % {fail{3}::['bad'],fail::['fail count forcing machine halt: 3 > 2']}",
+            "2 % {1,2,3}.map(throw('bad'));              % {fail{3}::['bad'],fail::['fail count forcing machine halt: 3 > 2']}",
+            "2 % {1,2}.map(throw('bad'));                % fail{2}::['bad']",
+            "2 % 1.map(throw('bad')).plus(1).plus(1);    % {fail::['bad'],fail::['fail count forcing machine halt: 3 > 2']}",
+    }, delimiter = '%')
+    public void aRunHaltsOnceItsFailCountPassesFailHalt(final long halt, final String code, final String expected) {
         final Machine machine = Machine.current().push(f("~::halting::"));
         try {
-            final Tracer tracer = machine.processor().tracer();
-            checkEquality(LOG, jnt(10), jnt(tracer.failHalt()), true);
-            machine.processor().at(f(TRACER).extend(Tracer.Helper.FAIL_HALT), jnt(2), Poly.MUTABLE);
-            checkEquality(LOG, jnt(2), jnt(tracer.failHalt()), true);
-            checkEquality(LOG,
-                          ObjmtronSerializer.parse("{fail{3}::['bad'],fail::['fail count forcing machine halt: 3 > 2']}"),
-                          Machine.evaluate("{1,2,3,4,5}.map(throw('bad')).count()"), true);
+            checkEquality(LOG, jnt(10), jnt(Tracer.Helper.failHalt()), true);
+            machine.processor().at(f(TRACER).extend(Tracer.Helper.FAIL_HALT), jnt(halt), Poly.MUTABLE);
+            checkEquality(LOG, jnt(halt), jnt(Tracer.Helper.failHalt()), true);
+            checkEquality(LOG, ObjmtronSerializer.parse(expected), Machine.evaluate(code), true);
         } finally {
             machine.pop();
         }

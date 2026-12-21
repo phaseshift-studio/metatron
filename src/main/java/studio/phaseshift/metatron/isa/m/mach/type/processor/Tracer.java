@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.processor;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static studio.phaseshift.metatron.Tokens.HALT;
 import static studio.phaseshift.metatron.Tokens.PROC;
 import static studio.phaseshift.metatron.Tokens.TRACER;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -37,7 +39,6 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.millis;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -78,6 +79,11 @@ public interface Tracer extends Component {
      * every trace point, in the order the boot profile and the console present them.
      */
     List<fURI> STACKS = List.of(MTRON_STACK, JAVA_STACK);
+
+    /**
+     * the fail settings: {@code halt}, how many fails a run counts before the processor halts it.
+     */
+    fURI FAIL = f("fail");
 
     /**
      * the boot default: every trace point off.
@@ -149,14 +155,6 @@ public interface Tracer extends Component {
         Machine.current().processor().at(f(TRACER).extend(Helper.TIMEOUT_FUTURE), real(Integer.valueOf(timeout).doubleValue(), MATH_MILLIS_TID, null), MUTABLE);
     }
 
-    /**
-     * HOW MANY FAILS A RUN COUNTS BEFORE THE PROCESSOR HALTS IT: {@code tracer/fail/halt}, 10 by default (Marko,
-     * 2026-12-21: halt is a processor concept). A run whose fail count passes it stops, and answers the fails it counted
-     * closed by one that names the count and the setting, so a job that falls apart answers a few of its fails, not all.
-     */
-    default long failHalt() {
-        return Machine.current().processor().at(f(TRACER).extend(Helper.FAIL_HALT)).orElse(jnt(10L)).intValue();
-    }
 
     final class Helper {
 
@@ -166,7 +164,22 @@ public interface Tracer extends Component {
 
         public static final fURI TIMEOUT_FUTURE = f("timeout/future");
 
-        public static final fURI FAIL_HALT = f("fail/halt");
+        public static final fURI FAIL_HALT = FAIL.extend(HALT);
+
+        private static final fURI TRACER_FAIL_HALT = f(TRACER).extend(FAIL_HALT);
+
+        private static final long FAIL_HALT_DEFAULT = 10L;
+
+        /**
+         * HOW MANY FAILS A RUN COUNTS BEFORE THE PROCESSOR HALTS IT: the current machine's {@code tracer/fail/halt},
+         * 10 where none is set (Marko, 2026-12-21: halt is a processor concept). Read live, as a write replaces the
+         * tracer's node; a machine with no processor answers the default.
+         */
+        public static long failHalt() {
+            final Obj halt = Machine.loaded() && Machine.current().atDirect(uri(PROC)) instanceof Processor processor ?
+                    processor.<Obj>at(TRACER_FAIL_HALT) : noobj();
+            return halt.isNoObj() ? FAIL_HALT_DEFAULT : halt.intValue();
+        }
 
         /**
          * THE DEADLINE OF THE TIMEOUT WHOSE CODE THIS IS, in epoch millis: bound by {@code timeout(code, time)} around its
