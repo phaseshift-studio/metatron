@@ -45,6 +45,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -437,16 +438,19 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', quoteCharacter = '`', value = {
-            "fail{3}::['boom']",
-            "/m/fail{3}::['boom']['root cause']",
+            "fail{3}::['boom']                       % 3",
+            "/m/fail{3}::['boom']['root cause']      % 3",
+            "fail{3}::['boom']@<a3f91c2b>            % 3",
+            "fail{0}::['boom']                       % 0",
     })
-    void testABulkedFailKeepsItsCountAcrossTheWire(final String literal) {
+    void testABulkedFailKeepsItsCountAcrossTheWire(final String literal, final long count) {
         final Obj fail = ObjmtronSerializer.parse(literal);
-        assertTrue(fail.isUncaughtFail(), () -> literal + " read as " + fail);
-        assertEquals(cInt.of(3L), fail.c());
-        final String wire = ObjmtronSerializer.single().write(fail);
-        LOG.debug("testing {{b}}%s{{/b}} on the wire as {{b}}%s{{/b}}", literal, wire);
-        assertEquals(fail, ObjmtronSerializer.parse(wire));
+        assertEquals(cInt.of(count), fail.c(), () -> literal + " read as " + fail);
+        // a fail counted zero is the zero, as every {0} is
+        if (0L == count)
+            checkEquality(LOG, noobj(), fail, true);
+        else
+            idem(fail);
     }
 
     /**
