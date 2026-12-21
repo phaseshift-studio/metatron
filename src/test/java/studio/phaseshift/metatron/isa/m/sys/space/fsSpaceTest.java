@@ -69,7 +69,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         @SkipRegexTest.Skip(method = "testRshiftUriGraphSpine", params = {"a/\\.>>\\.>>\\.\\*_"}),
         // a file cannot also be a directory: once v/n/m/r holds 1, nothing is written below it, so the monos of
         // uri.adoc's n/m/r cannot be laid out on a filesystem
-        @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^V1/entry$"})
+        @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^V1/entry$"}),
+        // nor can a range span's paths: <$$/cb/x{?}> writes cb and cb/x, <$$/cc/x{1,3}> x, x/x and x/x/x, and the write
+        // below the file is refused (Not a directory). Marko explores fs's behavior in the console (2026-12-21)
+        @SkipRegexTest.Skip(method = "testAStoreKeepsBareAddresses", params = {"^<\\$\\$/c[bc]/x\\{"})
 })
 public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTest {
 

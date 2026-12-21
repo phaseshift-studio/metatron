@@ -35,6 +35,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -95,6 +96,17 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     @Override
     protected fURI openSegmentSpanRoot() {
         return f("dtest:test/span");
+    }
+
+    /**
+     * the rows of a store's keys are written to the docker space itself, whose cache keeps a value written beside its
+     * resources (dtest:image/nginx above): the inherited $$ is /t, which no docker space holds
+     */
+    @Override
+    public String make(final String expression, final Method testMethod) {
+        return null != testMethod && KEY_TESTS.contains(testMethod.getName())
+                ? expression.replace("$$/", "dtest:").replace("$$", "dtest:")
+                : super.make(expression, testMethod);
     }
 
     @BeforeAll

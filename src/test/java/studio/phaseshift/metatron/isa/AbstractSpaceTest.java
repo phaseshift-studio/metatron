@@ -41,6 +41,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.IteratorUtil;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -48,6 +49,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -158,6 +161,192 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             data.put(furiPrefix.extend("x" + i), str("value" + i));
         }
         return data;
+    }
+
+    // an instruction's signature, which a key keeps only when the obj it holds is a call, an inst or code
+    private static final Set<String> SIGNATURE = Set.of("dom", "rng", "args");
+
+    // the tests of a store's keys, whose $$ a subclass may write below a base of its own (make)
+    protected static final Set<String> KEY_TESTS = Set.of("testAStoreKeepsBareAddresses", "testAnUnexpandedAddressStoresNothing",
+            "testAWriteReplacesWhatItsAddressNames", "testAReadLooksUpTheKeyAWriteStoresAt");
+
+    /**
+     * A STORE KEEPS BARE ADDRESSES (Marko, 2026-12-21: "a store's address only contain stripped address. no qparams, no
+     * coefficients, no machine ::, no host, no scheme. just data paths ... just x is x in space"): a write is stored at
+     * its address's bare data path, so no store keeps a shadow of x. A key keeps only what names the obj it holds: a
+     * poly bracket when the obj is a type ("it should only be allowed if the obj being written is a type"), an
+     * instruction's dom, rng and args when the obj is an inst ("dom/rng/args should only be allow[ed] if the obj being
+     * written is an inst") or code ("an inst with code in it"), and ?typeq, for now. Every key the store returns under
+     * the row's subtree is bare but for that, every type it holds is named without a coefficient, and the write is
+     * stored at the row's key. A point coefficient is consumed by the write, and a span is replaced by the path it
+     * denotes. Each row: the write % the key it is stored at.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            // a query
+            "$$/qa/x?k=v -> 1                          % $$/qa/x",
+            "$$/qb/x?k=v&j=w -> 1                      % $$/qb/x",
+            "$$/qc/x?k -> 1                            % $$/qc/x",
+            "$$/qd/x?hop=0 -> 1                        % $$/qd/x",
+            "$$/qe/x?replace -> 1                      % $$/qe/x",
+            "$$/qf/x/y?k=v -> 1                        % $$/qf/x/y",
+            "$$/qg/x/?k=v -> [y=>1]                    % $$/qg/x/y",
+            "1.to(<$$/qh/x?k=v>)                       % $$/qh/x",
+            // a coefficient: the address's point, a range, a maybe, and copies of the address itself
+            "<$$/ca/x{2}> -> 1                         % $$/ca/x/x",
+            "<$$/cb/x{?}> -> 1                         % $$/cb/x",
+            "<$$/cc/x{1,3}> -> 1                       % $$/cc/x",
+            "{2}<$$/cd/x> -> 1                         % $$/cd/x",
+            "1.to(<$$/ce/x{2}>)                        % $$/ce/x/x",
+            "<$$/cf/x{2}?k=v> -> 1                     % $$/cf/x/x",
+            // a span of zero is the empty path, so the write goes to the parent
+            "<$$/cj/x{0}> -> 1                         % $$/cj",
+            "{0,4}<$$/cg/x> -> 1                       % $$/cg/x",
+            "{-1}<$$/ch/x> -> 1                        % $$/ch/x",
+            // a coefficient on the whole address is its power: the path written that many times
+            "<$$/ci/x>{2} -> 1                         % <$$/ci/x>{2}",
+            // a location, here or an authority before the path
+            "~$$/la/x -> 1                             % $$/la/x",
+            "::$$/lb/x -> 1                            % $$/lb/x",
+            "//local$$/lc/x -> 1                       % $$/lc/x",
+            // a dot segment
+            "<$$/da/./x> -> 1                          % $$/da/x",
+            "<$$/db/y/../x> -> 1                       % $$/db/x",
+            // a construction that writes itself where its vid says
+            "1@$$/sa/x                                 % $$/sa/x",
+            "1@<$$/sb/x?k=v>                           % $$/sb/x",
+            // a type stored as a value: named without a coefficient, its poly brackets kept
+            "$$/ta/x -> int{2}                         % $$/ta/x",
+            "$$/tb/x -> lst[int{*}]                    % $$/tb/x",
+            "$$/tc/x -> lst[int{1,2},str]::T           % $$/tc/x",
+            // a template is filled before the write, a wildcard and a sum are expanded to the addresses they name
+            "3.to(<$$/te/${_}>)                        % $$/te/3",
+            "$$/wa/a -> 1; $$/wa/b -> 2; <$$/wa/+> -> 7 % $$/wa/b",
+            "$$/wb/a/b -> 1; <$$/wb/#> -> 7            % $$/wb/a/b",
+            "<$$/su/{a,b}/x> -> 1                      % $$/su/b/x",
+            "<$$/sv/{a,b}> -> 1                        % $$/sv/a",
+            // a poly bracket names a type and dom, rng and args name an instruction: each is part of the key only of
+            // the obj it names
+            "<$$/pa/x[int]> -> 1                       % $$/pa/x",
+            "<$$/pb/f?dom=int&rng=int> -> 1            % $$/pb/f",
+            "<$$/pc/x[int]> -> lst[int]::T             % $$/pc/x[int]",
+            "<$$/pd/f?dom=int&rng=int> -> |plus(1)     % $$/pd/f?dom=int&rng=int",
+            "<$$/pe/f?dom=int&rng=int&args=[int]> -> |plus(1) % $$/pe/f?dom=int&rng=int&args=[int]",
+            "<$$/pf/f?dom=int&rng=int> -> lst[int]::T  % $$/pf/f",
+            "<$$/pg/x[int]> -> |plus(1)                % $$/pg/x",
+            "<$$/ph/f?dom=int&rng=int> -> |(plus(1).plus(2)) % $$/ph/f?dom=int&rng=int",
+    })
+    public void testAStoreKeepsBareAddresses(final String write, final String key) {
+        final fURI base = f(this.make("$$"));
+        // here, a location and an authority lead a path, never a scheme's address
+        org.junit.jupiter.api.Assumptions.assumeTrue(!base.hasScheme()
+                || !(write.startsWith("~") || write.startsWith("::") || write.startsWith("//")), "a path base leads with here");
+        // a key written as a uri expression (a power of an address) is the address it evaluates to
+        final fURI expected = key.startsWith("<") ? ObjmtronSerializer.parse(this.make(key)).apply().uriValue() : f(this.make(key));
+        final fURI subtree = expected.head(base.segmentLength() + 1).polyLess();
+        Machine.current().memory().write(subtree.extend("#"), noobj());
+        Machine.current().memory().write(subtree, noobj());
+        final Obj written = ObjmtronSerializer.parse(this.make(write)).apply();
+        assertFalse(written.isFail(), written::toString);
+        // the subtree's root and everything below it, whatever bracket names it (# in a bracket accepts any, fURI.test's
+        // bracket rule): a write may go to the root itself (a span of zero)
+        final List<Space.IdObj> stored = Stream.concat(IteratorUtil.stream(this.space.directReader().apply(subtree)),
+                IteratorUtil.stream(this.space.directReader().apply(subtree.extend("#").poly(List.of("#"))))).distinct().toList();
+        // the obj a key holds decides what the key may keep of a name, and a listing may return a reference to it (a
+        // file's)
+        final Function<Space.IdObj, Obj> held = id -> id.obj().isAutoFrom() ? id.obj().dereference() : id.obj();
+        final List<String> shadows = stored.stream()
+                .filter(id -> !id.furi().qMap().keySet().stream()
+                        .allMatch(q -> "typeq".equals(q) || (held.apply(id).isCall() && SIGNATURE.contains(q)))
+                        || (id.furi().hasPoly() && !held.apply(id).isType())
+                        || !id.furi().p().isOne() || !id.furi().s().isOne() || id.furi().hasMachine() || id.furi().hasHost()
+                        || id.furi().hasPattern() || id.furi().hasTemplates() || id.furi().hasBranches()
+                        || id.furi().path().contains("::")
+                        || (id.furi().hasScheme() && !id.furi().scheme().equals(base.scheme())))
+                .map(id -> id.furi().toString()).toList();
+        assertTrue(shadows.isEmpty(), () -> write + " stored shadow addresses " + shadows);
+        final List<String> counted = stored.stream().map(held).flatMap(Obj::stream)
+                .filter(obj -> obj.isType() && null != obj.vid() && (!obj.vid().p().isOne() || !obj.vid().s().isOne()))
+                .map(Obj::toString).toList();
+        assertTrue(counted.isEmpty(), () -> write + " stored types named with a coefficient " + counted);
+        assertTrue(stored.stream().anyMatch(id -> id.furi().equals(expected)),
+                () -> write + " was stored at " + stored.stream().map(Space.IdObj::furi).toList() + ", not " + expected);
+    }
+
+    /**
+     * AN ADDRESS LEFT UNEXPANDED STORES NOTHING (Marko, 2026-12-21: "wildcards shouldn't store ... sums shouldn't store,
+     * they should be expanded ... labeled machines shouldn't store"): a wildcard that matches nothing, a zero point (the
+     * ring's zero), a machine that is not here and a q-proc the space does not declare (a ?docq: "it should throw")
+     * name no key, so the write leaves the row's subtree empty, whether it returns or fails. Each row: the write % the
+     * subtree it must leave empty.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "<$$/na/+> -> 7                            % $$/na",
+            "<$$/nb/#> -> 7                            % $$/nb",
+            "<$$/nc/+/x> -> 7                          % $$/nc",
+            "{0}<$$/nd/x> -> 1                         % $$/nd",
+            "::zz::$$/ne/x -> 1                        % $$/ne",
+            "<$$/nf/x?docq> -> 'a doc'                 % $$/nf",
+    })
+    public void testAnUnexpandedAddressStoresNothing(final String write, final String subtree) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(!f(this.make("$$")).hasScheme() || !write.startsWith("::"), "a path base leads with a machine");
+        final fURI empty = f(this.make(subtree));
+        Machine.current().memory().write(empty.extend("#"), noobj());
+        Machine.current().memory().write(empty, noobj());
+        ObjmtronSerializer.parse(this.make(write)).apply();
+        final List<fURI> stored = Stream.concat(IteratorUtil.stream(this.space.directReader().apply(empty)),
+                IteratorUtil.stream(this.space.directReader().apply(empty.extend("#")))).map(Space.IdObj::furi).distinct().toList();
+        assertTrue(stored.isEmpty(), () -> write + " stored " + stored);
+    }
+
+    /**
+     * A WRITE REPLACES WHAT ITS ADDRESS NAMES (Marko, 2026-12-21). A value that is no call written at a signature
+     * deletes the instruction there and is written at the bare name ("twice?rng=int&dom=int -> 1 ... that should delete
+     * twice?rng=int&dom=int and then write 1 to twice"); code keeps its signature, as an inst does ("an inst with code
+     * in it"). A delete is no type, so a delete at a bracket deletes the bare name ("x[int] -> noobj ... x->noobj. yea,
+     * noobj is not a type"), and a call, so a delete at a signature deletes the instruction there. Each row: the writes
+     * % the key that holds nothing after them % the key that holds a value.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "<$$/ra/f?dom=int&rng=int> -> |plus(1); <$$/ra/f?dom=int&rng=int> -> 1 % $$/ra/f?dom=int&rng=int % $$/ra/f",
+            "<$$/rb/f?dom=int&rng=int> -> |(plus(1).plus(2)); <$$/rb/f?dom=int&rng=int> -> 'one' % $$/rb/f?dom=int&rng=int % $$/rb/f",
+            "$$/rc/x -> 5; <$$/rc/x[int]> -> lst[int]::T; <$$/rc/x[int]> -> noobj % $$/rc/x % $$/rc/x[int]",
+            "$$/rd/f -> 5; <$$/rd/f?dom=int&rng=int> -> |plus(1); <$$/rd/f?dom=int&rng=int> -> noobj % $$/rd/f?dom=int&rng=int % $$/rd/f",
+    })
+    public void testAWriteReplacesWhatItsAddressNames(final String write, final String gone, final String kept) {
+        final fURI held = f(this.make(kept));
+        final fURI subtree = held.head(f(this.make("$$")).segmentLength() + 1).polyLess();
+        Machine.current().memory().write(subtree.extend("#"), noobj());
+        Machine.current().memory().write(subtree, noobj());
+        final Obj written = ObjmtronSerializer.parse(this.make(write)).apply();
+        assertFalse(written.isFail(), written::toString);
+        assertTrue(IteratorUtil.stream(this.space.directReader().apply(f(this.make(gone)))).allMatch(id -> id.obj().isNoObj()),
+                () -> write + " left a value at " + this.make(gone));
+        assertTrue(IteratorUtil.stream(this.space.directReader().apply(held)).anyMatch(id -> !id.obj().isNoObj()),
+                () -> write + " left no value at " + held);
+    }
+
+    /**
+     * A READ LOOKS UP THE KEY A WRITE STORES AT (Space.Helper.key): a query that names nothing stored is no part of what
+     * the store reads, as it was no part of what the write stored ("just x is x in space"). Each row: the write % the
+     * address the store reads % the value it returns there.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "$$/ka/x -> 1                              % $$/ka/x?k=v      % 1",
+            "$$/kb/x/y?j=w -> 2                        % $$/kb/x/y?k=v&j=w % 2",
+    })
+    public void testAReadLooksUpTheKeyAWriteStoresAt(final String write, final String read, final String value) {
+        final fURI address = f(this.make(read));
+        final fURI subtree = address.qLess().head(f(this.make("$$")).segmentLength() + 1);
+        Machine.current().memory().write(subtree.extend("#"), noobj());
+        Machine.current().memory().write(subtree, noobj());
+        ObjmtronSerializer.parse(this.make(write)).apply();
+        final Obj expected = ObjmtronSerializer.parse(value).apply();
+        assertTrue(IteratorUtil.stream(this.space.directReader().apply(address)).anyMatch(id -> expected.equals(id.obj())),
+                () -> address + " does not read " + expected);
     }
 
     protected fURI openSegmentSpanRoot() {
