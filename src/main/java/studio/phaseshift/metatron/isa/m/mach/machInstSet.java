@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach;
 
 import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.rewrite.plan.Shard;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
@@ -56,7 +57,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
 import studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
-import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.RawComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.SingleComputer;
@@ -2822,7 +2822,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 .extend("at_move")
                                                                 .q(POST, List.of(M_ISA_TID)),
                                                         Helper::atMove),
-                                                "an anchored read runs where its address is stored: an at() of an address with a host moves to the address's location and reads the address there, so the rest of the chain runs at that location — @//1/x >>= +2 is move(<//1>).at(</x>).update(plus(2))"),
+                                                "an anchored read runs where its address is stored: an at() of an address on a connected peer moves to the peer and reads the address there, so the rest of its statement runs on the peer, up to its ; — @//1/x >>= +2 is move(<//1>).at(</x>).update(plus(2)). An address on this machine, on a sum of peers, on no connected peer or with a machine part is read as written"),
                                         docWrap(
                                                 InstSet.Helper.rewriter(
                                                         MACH_INST_TID
@@ -2917,40 +2917,64 @@ public class machInstSet extends AbstractInstSet {
 
         /**
          * AN ANCHORED READ RUNS WHERE ITS ADDRESS IS STORED (Marko, 2026-12-21: "@x just turns into a move(). and then
-         * subsequent mutations till the end of the move() boundary are just evaluating remotely"): {@code at(x)} with a host
-         * in x moves to x's authority and reads x there as that machine writes it ({@link fURI#localize()}), so the rest of
-         * the chain, its mutations included, runs where x is stored: {@code @//1/x >>= +2} becomes
-         * {@code move(<//1>).at(</x>).update(plus(2))}, which the nomadic extractor cuts at the move. Only this machine's
-         * stretch of the chain is rewritten, up to its first machine change, so a route moves one hop here and the machine
-         * it moves to rewrites the rest. An address this machine stores ({@code //local}, or this machine's own
-         * authority, {@link Network.Helper#reachesSelf}) has its authority stripped and is read here. What is read as
-         * written: an address with a machine part or label ({@code //0::mem/space/data/route} names a machine's component,
-         * not stored data), a host under a space's scheme ({@code maria://host/t} names the space; a machine is named with no
-         * scheme or one it is dialed over), an address with no host, and a computed or templated one.
+         * subsequent mutations till the end of the move() boundary are just evaluating remotely"): {@code at(x)}, where
+         * x's origin is a connected peer ({@link Network#peerOf}, which aligns a prefix or an alias first), is
+         * {@code move(<x's origin>).at(<x as the peer writes it>)} ({@link fURI#localize()}), so the rest of the statement,
+         * its mutations included, runs on the peer: {@code @//1/x >>= +2} becomes
+         * {@code move(<//1>).at(</x>).update(plus(2))}, which the nomadic extractor cuts at the move.
+         * <p>
+         * THE MOVE ENDS WITH ITS STATEMENT: {@code ;} is an end() in the same chain ({@code mParser.assemble}), so a back()
+         * closes the move before it and the next statement runs here, as a plan and a timeout end at {@code ;}; an
+         * explain() or a profile() ends the move itself. Only this machine's stretch is rewritten: an at() whose statement
+         * holds a machine change the code states ({@link Shard#departure}), or that follows one, is the next machine's, and
+         * a second at() inside a moved statement is the peer's.
+         * <p>
+         * Read as written: an address whose origin is no connected peer (no host, this machine, {@code //local}, a sum of
+         * hosts, a wildcard host, a space's scheme, a server never connected as a peer), a computed or templated one, and
+         * one with a machine part or label. That last one is held back until it is understood: moved, split_weather's
+         * {@code @//0::mem/space/data/route >>= ...} statements leave the inst body's later statements unable to resolve
+         * its anonymous inst in a planned lane (DistributedStructuresWSTest test_E), even with the move ending at its
+         * {@code ;}.
          */
         static Code atMove(final Code code) {
-            final List<fURI> nomadic = Law.Helper.claimants(Law.nomadic).stream()
-                    .map(term -> term.tid().basePath())
-                    .toList();
-            final List<Inst> insts = new ArrayList<>();
-            boolean here = true;
-            for (final Inst inst : code.insts()) {
-                final fURI address = here && AT_INST_TID.equals(inst.tid().basePath()) && inst.arg(0).isUri()
+            final Network network = Machine.current().network();
+            final List<Inst> given = code.insts();
+            final int departs = Shard.departure(given);
+            final List<Inst> insts = new ArrayList<>(given.size());
+            boolean moved = false;
+            for (int i = 0; i < given.size(); i++) {
+                final Inst inst = given.get(i);
+                if (moved && (END_INST_TID.equals(inst.tid().basePath()) || isHome(inst))) {
+                    if (!isHome(inst))
+                        insts.add(back_().tryToInst().asInst());
+                    moved = false;
+                }
+                final fURI address = !moved && AT_INST_TID.equals(inst.tid().basePath()) && inst.arg(0).isUri()
                         ? inst.arg(0).uriValue()
                         : null;
                 if (null == address || address.hasTemplates() || !address.hasHost() || address.hasMachine()
-                        || (null != address.scheme() && null == Signatures.dialerOf(address.scheme()))) {
+                        || isSum(address.origin())
+                        || null == network || network.peerOf(address.origin()).isNoObj()
+                        || (-1 != departs && departs < statementEnd(given, i)))
                     insts.add(inst);
-                    here = here && !nomadic.contains(inst.tid().basePath());
-                } else if (Network.Helper.fromLocal(address) || Network.Helper.reachesSelf(address))
-                    insts.add(inst.args(lst(uri(address.localize()))));
                 else {
-                    insts.add(move_(uri(f().scheme(address.scheme()).authority(address.authority()))).tryToInst().asInst());
-                    insts.add(inst.args(lst(uri(address.localize()))));
-                    here = false;
+                    insts.add(move_(uri(address.origin())).tryToInst().asInst());
+                    insts.add(inst.args(lst(uri(address.localize()).c(inst.arg(0).c()))));
+                    moved = true;
                 }
             }
-            return insts.equals(code.insts()) ? code : code(insts);
+            return insts.equals(given) ? code : code(insts);
+        }
+
+        /**
+         * where the statement that holds the instruction at {@code i} ends: its end(), or the explain() or profile() that
+         * returns home, else the chain's end
+         */
+        private static int statementEnd(final List<Inst> insts, final int i) {
+            return IntStream.range(i + 1, insts.size())
+                    .filter(j -> END_INST_TID.equals(insts.get(j).tid().basePath()) || isHome(insts.get(j)))
+                    .findFirst()
+                    .orElse(insts.size());
         }
 
         /**

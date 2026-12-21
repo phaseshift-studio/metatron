@@ -297,31 +297,39 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
 
     /**
      * AN ANCHORED READ RUNS WHERE ITS ADDRESS IS STORED (Marko, 2026-12-21: "@x just turns into a move()"): at_move
-     * writes an at() of an address with a host as a move to the address's authority and an at() of the address as that
-     * machine writes it, so the rest of the chain runs there, and a second pass changes nothing. A route moves one hop,
-     * and an at() past a machine change is the next machine's to rewrite. An address this machine stores
-     * ({@code //local}) is read here, its authority stripped. An address with a machine part or label (a machine's
-     * component, not stored data), a host under a space's scheme, and an address with no host (a path, a machine part, a
-     * scheme's) are read as written. Each row: the chain % the chain at_move makes of it.
+     * writes an at() of an address on a connected peer as a move to the peer and an at() of the address as the peer
+     * writes it, so the rest of its statement runs there, and a second pass changes nothing. The move ends with its
+     * statement: a back() before the ';', or the explain() that returns home. A route moves one hop, a second at() in a
+     * moved statement is the peer's, and an at() in a statement with a machine change the code states, or after one, is
+     * the next machine's. An address on no connected peer (one never connected, //local, a sum or a wildcard of hosts, a
+     * space's scheme, no host), a templated one and one with a machine part (held back, see at_move) are read as
+     * written. Each row: the chain % the chain at_move makes of it.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "@//1/x >>= +2                              % move(<//1>).at(</x>).update(plus(2))",
-            "at(<//1/x>).count()                        % move(<//1>).at(</x>).count()",
-            "at(<//1/x/+>).count()                      % move(<//1>).at(</x/+>).count()",
-            "at(<//local/x>).count()                    % at(</x>).count()",
-            "at(<//1::a::/x>).count()                   % at(<//1::a::/x>).count()",
-            "at(<//0::mem/space/data/route>).count()    % at(<//0::mem/space/data/route>).count()",
-            "at(<maria://h/db/t>).count()               % at(<maria://h/db/t>).count()",
-            "at(<//0//1/x>).count()                     % move(<//0>).at(<//1/x>).count()",
-            "at(<ws://localhost:1223/x>).count()        % move(<ws://localhost:1223>).at(</x>).count()",
-            "5.plus(1).at(<//1/x>)                      % start(5).plus(1).move(<//1>).at(</x>)",
-            "5.move(<~::a::>).at(<//1/x>)               % start(5).move(<~::a::>).at(<//1/x>)",
-            "at(</x>).update(plus(2))                   % at(</x>).update(plus(2))",
-            "at(<::mem/space>).count()                  % at(<::mem/space>).count()",
-            "at(<fs:README.txt>).count()                % at(<fs:README.txt>).count()",
+            "@<loop://sibling:8555/x> >>= +2                         % move(<loop://sibling:8555>).at(</x>).update(plus(2))",
+            "at(<loop://sibling:8555/x/+>).count()                   % move(<loop://sibling:8555>).at(</x/+>).count()",
+            "at(<loop://sibling:8555::mem/space>).count()            % at(<loop://sibling:8555::mem/space>).count()",
+            "at(<loop://sibling:8555//1/x>).count()                  % move(<loop://sibling:8555>).at(<//1/x>).count()",
+            "at(<loop://sibling:8555//fs:README.txt>).count()        % move(<loop://sibling:8555>).at(<fs:README.txt>).count()",
+            "at(<loop://sibling:8555/x>).count(); */y                % move(<loop://sibling:8555>).at(</x>).count().back(); */y",
+            "at(<loop://sibling:8555/x>).count().explain()           % move(<loop://sibling:8555>).at(</x>).count().explain()",
+            "at(<loop://sibling:8555/x>).at(<loop://sibling:8555/y>) % move(<loop://sibling:8555>).at(</x>).at(<loop://sibling:8555/y>)",
+            "5.plus(1).at(<loop://sibling:8555/x>)                   % start(5).plus(1).move(<loop://sibling:8555>).at(</x>)",
+            "5.move(<~::a::>).at(<loop://sibling:8555/x>)            % start(5).move(<~::a::>).at(<loop://sibling:8555/x>)",
+            "at(<loop://sibling:8555/x>).move(<~::a::>).count()      % at(<loop://sibling:8555/x>).move(<~::a::>).count()",
+            "at(<loop://sibling:8555/${_}>).count()                  % at(<loop://sibling:8555/${_}>).count()",
+            "at(<//1/x>).count()                                     % at(<//1/x>).count()",
+            "at(<//local/x>).count()                                 % at(<//local/x>).count()",
+            "at(<//{1,2}/x/+>).count()                               % at(<//{1,2}/x/+>).count()",
+            "at(<//+/x/+>).count()                                   % at(<//+/x/+>).count()",
+            "at(<maria://h/db/t>).count()                            % at(<maria://h/db/t>).count()",
+            "at(</x>).update(plus(2))                                % at(</x>).update(plus(2))",
+            "at(<::mem/space>).count()                               % at(<::mem/space>).count()",
+            "at(<fs:README.txt>).count()                             % at(<fs:README.txt>).count()",
     }, delimiter = '%')
     void testAnAnchoredReadMovesToItsLocation(final String mtron, final String moved) {
+        Network.Helper.connect(Machine.current().network(), SIBLING);
         final Inst rule = rule("at_move");
         final Code once = rule.apply(ObjmtronSerializer.parse(mtron.trim()).asCode()).asCode();
         checkEquality(LOG, ObjmtronSerializer.parse(moved.trim()).asCode(), once, true);
