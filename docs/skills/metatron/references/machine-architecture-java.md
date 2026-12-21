@@ -415,8 +415,9 @@ task loop (`createTask`, final) over an overridable `cycle()` and hands async wo
 `ComputerPlan` reads resolved instruction forms, domain and range coefficients, and monad access.
 `RawComputer` passes objs directly through a stateless scalar chain. `SingleComputer` advances one monad at a time
 and keeps local scatter continuations in encounter order. `BasicSwarmComputer` schedules monads together for gathers
-and reductions. `BasicSwarmProcessor` uses the swarm computer during profiled execution so monad flow and
-per-instruction probes are recorded. While its analyzer's `profile` names a uri, it mints each evaluation under the one
+and reductions. A profiled evaluation keeps the computer its plan names: every computer records its steps' monad flow
+and per-instruction probes through `Processor.Helper`, and a raw run, which moves to its next step by index, records no
+`apply/next`. While `BasicSwarmProcessor`'s analyzer's `profile` names a uri, it mints each evaluation under the one
 analyzer kept there: the first mint after the setting is written reads the uri, writes a new analyzer there when it
 holds nothing, and lets the address claim it, so no computer holds it. Prepared nested arguments can run inside the calling computer. Within one
 evaluation, a call the compiler left unresolved reuses its runtime selection for later inputs of the same type ID

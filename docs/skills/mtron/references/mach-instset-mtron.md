@@ -339,7 +339,8 @@ separate axes of a machine.
 | `analyzer::T`                      | any component's statistics at `~::<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`, `profile` and `peer`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
 
 The process compiler selects the computer from the resolved instruction forms, domain and range coefficients,
-and monad access. Profiled evaluations use the swarm computer to collect monad flow and per-instruction probes.
+and monad access. A profiled evaluation keeps the computer its plan names: every computer records the monad flow and
+per-instruction probes, and a raw run, which moves to its next step by index, records no `apply/next`.
 Prepared nested arguments can execute inside their caller's computer.
 
 Each evaluation runs in a computer the processor mints at `~::proc/comp/<n>`; the processor keeps every running

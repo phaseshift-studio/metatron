@@ -25,9 +25,12 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
  * Loads an edge list into a cluster of four harvested peers. Each pattern is one mtron script, written as a user writes
@@ -66,12 +69,17 @@ public class BulkLoadingTest extends AbstractMetatronTest {
                   partition(<//${dom()-1}> => {_ => timeout(second::600.0).rng().apply().sum().to(/data/g/).count()}).print(_);
                 <//{local,0,1,2,3}::proc/analyzer/profile> -> noobj;
                 [== the peers' analyses, collated at this machine's under the names it gives them, printed as one table ==]
-                /data/results/run_1/peer -> *::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum();
+                *::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum?rec<=rec{*}().to(/data/results/run_1/peer);
                 */data/results/run_1/format.print(_);
                 [== the edges stored ==]
                 */data/g/+.count().print(_)
                 """;
         final Obj stored = Machine.evaluate(code);
         assertFalse(stored.isFail() || stored.isNoObj(), () -> "the script runs to its end: " + stored);
+        // the collation holds a column a machine: home's, one for each peer it names, and the total
+        final String header = Machine.read(f("/data/results/run_1/format")).strValue().lines()
+                .filter(line -> !line.isBlank()).findFirst().orElse("");
+        for (final String column : List.of("//local", "//0", "//1", "//2", "//3", "total"))
+            assertTrue(header.contains(column), () -> "the format collates " + column + ": " + header);
     }
 }

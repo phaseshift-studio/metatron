@@ -266,8 +266,11 @@ public interface StatefulMonad extends Monad<Lst> {
         final Obj result = written.tid().s().isOne()
                 ? this.inst().apply(input)
                 : written.apply(this.c().isOne() ? input : input.c(c -> c.mult(this.c())));
-        if (null != profile)
-            Processor.Helper.timeApply(profile, this.inst(), System.nanoTime() - t0);
+        if (null != profile) {
+            // the clock first: rebuilding the inst (a tid clone for a bulked monad) is no part of the apply
+            final long elapsed = System.nanoTime() - t0;
+            Processor.Helper.timeApply(profile, this.inst(), elapsed);
+        }
         // write lens: where the result lands (default obj). '+' = the monad's new contents,
         // returned raw for the machine to re-queue; other write-targets are future work.
         if (tid.hasQ(MONAD_OUT) && "+".equals(f(tid.q(MONAD_OUT)).name())) {

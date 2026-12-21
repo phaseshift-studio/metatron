@@ -147,7 +147,7 @@ public interface Processor extends Component {
          * the coefficient magnitude of an obj — its exact multiplicity when it has one, else 1 (the bulk it carries as a
          * single monad)
          */
-        public static long coeffMagnitude(final Obj obj) {
+        private static long coeffMagnitude(final Obj obj) {
             final cInt c = obj.c();
             return null != c.min() && c.min().equals(c.max()) ? c.min() : 1L;
         }

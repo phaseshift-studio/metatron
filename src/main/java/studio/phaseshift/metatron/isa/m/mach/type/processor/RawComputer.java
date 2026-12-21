@@ -58,16 +58,18 @@ public final class RawComputer extends SingleComputer {
 
     /** Execute a stateless scalar argument inside the caller's computer. */
     public static Obj apply(final Code code, final Obj input) {
-        // an argument is no step of its caller's code, so it records nothing into the caller's profile
-        return apply(code, input, () -> true, null);
+        return apply(code, input, () -> true);
     }
 
     @Override
     protected Obj runChain(final Code code, final Obj input) {
-        return apply(code, input, this::advance, Analyzer.PROFILE.get());
+        return apply(code, input, this::advance);
     }
 
-    private static Obj apply(final Code code, final Obj input, final BooleanSupplier advance, final Analyzer profile) {
+    private static Obj apply(final Code code, final Obj input, final BooleanSupplier advance) {
+        // the run's profile, read once: an argument is prepared to run here only while nothing profiles
+        // (Processor.Helper), so under a profile this loop is a raw computer's own chain
+        final Analyzer profile = Analyzer.PROFILE.get();
         Obj value = input;
         final List<Inst> steps = code.codeValue();
         for (int index = 0; index < steps.size(); index++) {
@@ -85,7 +87,9 @@ public final class RawComputer extends SingleComputer {
 
     /**
      * A PROFILED RAW STEP RECORDS WHAT A MONAD'S STEP RECORDS (Marko, 2026-12-20), so a profile keeps the raw plan: its
-     * propagation, its apply, its out-flow and the next step's in-flow. Its move to the next step is by index, no stage.
+     * propagation, its apply, its out-flow and the next step's in-flow. Two differences remain: a raw chain moves to its
+     * next step by index, so it records no {@code apply/next}, and it returns at a fail where a monad walks the fail on
+     * through the steps after it, so a raw run's rows end at the step that failed.
      */
     private static Obj profiled(final Analyzer profile, final List<Inst> steps, final int index, final Obj value) {
         final Inst step = steps.get(index);
@@ -94,7 +98,7 @@ public final class RawComputer extends SingleComputer {
         final Obj result = step.apply(value);
         Processor.Helper.timeApply(profile, step, System.nanoTime() - t0);
         Processor.Helper.flowOut(profile, step, result);
-        if (index + 1 < steps.size())
+        if (index + 1 < steps.size() && !result.isFail())
             Processor.Helper.flowIn(profile, steps.get(index + 1), result);
         return result;
     }
