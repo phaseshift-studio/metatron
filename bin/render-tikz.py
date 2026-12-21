@@ -134,10 +134,12 @@ def _flat(sidecar: Path, ext: str) -> str:
     Every article ships fig-01.tex, fig-02.tex … so a FLAT build dir made a multi-directory
     run overwrite one figure with another: `--check docs/website/articles/images` compared
     some figures against a sibling article's svg and reported them "out of date" while the
-    same file checked alone was up to date. Keep the article path in the name instead.
+    same file checked alone was up to date. Keep the article path in the name instead, with
+    no leading dot: a skill's sidecar sits under .metatron/skills, and the render loop's
+    `*.tex` skips a dotfile, so pdflatex was handed the literal `*.tex`.
     """
     rel = sidecar.relative_to(REPO_ROOT) if sidecar.is_relative_to(REPO_ROOT) else sidecar
-    return str(rel.with_suffix(ext)).replace('/', '__')
+    return str(rel.with_suffix(ext)).replace('/', '__').lstrip('.')
 
 
 def shell(script: str, build: Path) -> subprocess.CompletedProcess:
