@@ -94,7 +94,7 @@ move(//0).*/x + 10                      [-- move^link:articles/ring-theoretic-di
 ----
 [TABLE]
 </a/{b,c}/d> * </e/{f,g}> -<                [-- uri{nbsp}waves^link:articles/functional-uri.html[1]^ | where uris layer like sinusoidal waves in a complex waveform without loss of information --]
-*//+/x.inst?{*}(){ count() }                [-- barrier^link:articles/ring-theoretic-distributed-computing.html[2]^ | where coupling an infinite coefficient to a function creates a cluster-wide synchronization point --]
+*//+/x.-<?<={*}[_]                          [-- barrier^link:articles/ring-theoretic-distributed-computing.html[2]^ | where coupling an infinite coefficient to a function creates a cluster-wide synchronization point --]
 *//+/x + 25                                 [-- everywhere^link:articles/ring-theoretic-distributed-computing.html[2],link:articles/ring-theoretic-distributed-structures.html[4]^ | where a few characters spawn the data local evaluation of a function across all machines in the cluster --]
 {{-7}abc,{5}abc,{4}abc}                     [-- interference^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2],link:articles/ring-theoretic-distributed-structures.html[4]^ | where data has a point-density and can constructively and destructively interfere with itself in space and time --]
 ----

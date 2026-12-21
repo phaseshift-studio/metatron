@@ -131,23 +131,50 @@ name pulls the raw `src` into both `code` and `idx`.
 
 ```mtron
 mtron> /dev/scratch/src/Echo()
-==>fail::[inst apply failure: obj does not match /m/dev/ide/java::T
-     [[location=><fs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.java>]
-         X=>
-     rec::T[?[classes=>[<#>::T=>lst::T],
-              {?}package=>str::T,
-              {?}imports=>lst::T,
-              {?}preamble=>str::T,
-              {?}postscript=>str::T]]@/m/dev/ide/java
-     ───────────────────────────────────────────────────────────────────────────────────────
-     [[noobj=>[X=>classes]]=>[noobj=>[X=>[<#>::T=>lst::T]]],
-      [noobj=>[==>{?}package]]=>[noobj=>[/=>str::T]],
-      [noobj=>[==>{?}imports]]=>[noobj=>[/=>lst::T]],
-      [noobj=>[==>{?}preamble]]=>[noobj=>[/=>str::T]],
-      [noobj=>[==>{?}postscript]]=>[noobj=>[/=>str::T]]]]
-     predicate apply failed on execution (at λ)]
+==>[Echo=>[field=>[
+            PREFIX=>!@/dev/scratch/code/0/classes/Echo/0/members/0/PREFIX,
+            name=>!@/dev/scratch/code/0/classes/Echo/0/members/1/name],
+           constructor=>[Echo=>!@/dev/scratch/code/0/classes/Echo/0/members/2/Echo],
+           comment=>[=>],
+           method=>[
+            speak=>!@/dev/scratch/code/0/classes/Echo/0/members/4/speak,
+            name=>!@/dev/scratch/code/0/classes/Echo/0/members/6/name]]]
 mtron> */dev/scratch/code/0
+==>java::[package=>'package com.example.scratch;',
+          preamble=>"""package com.example.scratch;
+   
+   /**
+    * A simple greeter used ...""",
+          classes=>[Echo=>[[kind=>class_declaration,
+                            name=>'Echo',
+                            header=>'public class Echo {',
+                            members=>[
+                             [PREFIX=>[kind=>field,
+                                       text=>"""
+   
+       public static final String PREFIX = "...thus spoke";""",
+                                       name=>'PREFIX']],
+                             [name=>[kind=>field,
+                                     text=>"""
+   
+       private final String name;""",
+                                     name=>'name']],
+                             [Echo=>[kind=>constructor,
+                                     name=>'Echo',
+                                     signature=>'Echo(String name)',
+                                     header=>"""
+   
+       public Echo(String name) """,
+   ...
 mtron> */dev/scratch/idx/Echo
+==>[field=>[
+     PREFIX=>!@/dev/scratch/code/0/classes/Echo/0/members/0/PREFIX,
+     name=>!@/dev/scratch/code/0/classes/Echo/0/members/1/name],
+    constructor=>[Echo=>!@/dev/scratch/code/0/classes/Echo/0/members/2/Echo],
+    comment=>[=>],
+    method=>[
+     speak=>!@/dev/scratch/code/0/classes/Echo/0/members/4/speak,
+     name=>!@/dev/scratch/code/0/classes/Echo/0/members/6/name]]
 mtron> tree_widget::[root=>/dev/scratch, max=>4, xref=>[=>]].as?str<=widget(str::T)
 ==>"{root=/dev/scratch, max=4, xref=[=>], style=style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']}"
 ```
@@ -175,6 +202,19 @@ Zooming in on the `idx` branch.
 mtron> tree_widget::[root=>/dev/scratch/idx, max=>5,xref=>[=>]].as?str<=widget(str::T)
 ==>"{root=/dev/scratch/idx, max=5, xref=[=>], style=style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']}"
 mtron> */dev/scratch/idx/Echo/method/speak
+==>[kind=>method,
+    name=>'speak',
+    signature=>'String speak(String who)',
+    header=>"""
+       public String speak(String who) """,
+    body=>"""{
+           return who;
+       }""",
+    footer=>'',
+    text=>"""
+       public String speak(String who) {
+           return who;
+   ..."""]
 ```
 To edit the existing `Echo::speak` method source code, update the component using an anchored uri. The `>>=` edit lands
 in `code` (due to `idx` redirection) and then the `auto_save` subscription fires and serializes the code `rec::T` to a
@@ -182,6 +222,17 @@ in `code` (due to `idx` redirection) and then the `auto_save` subscription fires
 
 ```mtron
 mtron> @/dev/scratch/idx/Echo/method/speak >>= [body=> """{ return "marko"; }"""]
+==>[body=>'{ return "marko"; }',
+    kind=>method,
+    name=>'speak',
+    signature=>'String speak(String who)',
+    header=>"""
+       public String speak(String who) """,
+    footer=>'',
+    text=>"""
+       public String speak(String who) {
+           return who;
+   ..."""]
 ```
 A "saved" messages is displayed via `stdout`. However, to be certain the registered `sub::T` wrote the updated
 `Echo::speak` to disk, dereference the respective `fsspace::T` pointer. That is, pull the Java source code (as an
@@ -189,6 +240,44 @@ A "saved" messages is displayed via `stdout`. However, to be certain the registe
 
 ```mtron
 mtron> *<fs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.java>
+==>
+   java::"""package com.example.scratch;
+   
+   /**
+    * A simple greeter used as a scratch fixture for the agent IDE.
+    */
+   public class Echo {
+   
+       public static final String PREFIX = "...thus spoke";
+   
+       private final String name;
+   
+       public Echo(String name) {
+           this.name = name;
+       }
+   
+       /**
+        * Speak to a person.
+        *
+        * @param who the person to speak with
+        * @return the spoken words
+        */
+       public String speak(String who) {
+           return who;
+       }
+   
+       /**
+        * The name this speaker was built with.
+        *
+        * @return the speekers name
+        */
+       public String name() {
+           return this.name;
+       }
+   }
+   """
+   
+   
 ```
 The standard template for selective editing of code is provided below where `[X=>Y]` is a placeholder for patterns
 itemized in the subsequent table.

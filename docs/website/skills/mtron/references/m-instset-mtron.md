@@ -289,6 +289,8 @@ mtron> *team.hurt(-20).slay()>>b>>hp   [-- both ninjas pass, and the duo comes b
 ```mtron
 mtron> name=>'marko'
 ==>name=>'marko'
+mtron> (a=>b){0}                  [-- the arrow a=>b with span zero on its type --]
+==>(a=>b){0}
 mtron> name=>'marko'=>age=>29
 ==>name=>('marko'=>(age=>29))
 mtron> name=>'marko'=>age=>29.>>.>>.>>
@@ -320,17 +322,8 @@ mtron> {1,2,3}                                  [-- equivalent to {2,1,3} (unord
 ==>3
 mtron> {1,2,3}.isa({1,2,3})                     [-- wrong assumption: checks 1, then 2, then 3 against isa arg --]
 mtron> {1,2,3}.isa?int{*}<=int{*}({1,2,3})      [-- isa now a barrier and checks stream against stream --]
-==>1
-==>2
-==>3
 mtron> {1,2,3}.isa?int{*}<=int{*}({3,1,2})      [-- streams are unordered --]
-==>1
-==>2
-==>3
 mtron> {3,1,2,3}.isa?int{*}<=int{*}({1,{2}3,2}) [-- coefficients accounted for --]
-==>{2}3
-==>1
-==>2
 ```
 ---
 
@@ -375,17 +368,17 @@ mtron> 1.plus(_)                      [-- 2  (underscore is the identity functio
 mtron> 1 + 2                          [-- sugar sytnax for previous --]
 ==>3
 mtron> {1,2,3}.plus(2)                [-- {3,4,5} (applied to each obj in the stream) --]
-==>3
 ==>4
 ==>5
+==>3
 mtron> {1,2,3}.mult(10)               [-- {10,20,30} --]
-==>10
 ==>20
 ==>30
+==>10
 mtron> {1,2,3} * 10                   [-- sugar syntax for previous --]
-==>10
 ==>20
 ==>30
+==>10
 mtron> 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==>3
 mtron> {1,2,3,4}.prod()               [-- 24 --]
@@ -406,9 +399,9 @@ mtron> {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation) -
 mtron> 1.plus(_)                   [-- 2 --]
 ==>2
 mtron> {1,2,3}.map(_).plus(2)      [-- {3,4,5} --]
-==>3
 ==>4
 ==>5
+==>3
 ```
 **compound ops:** `inst?rng<=dom(args){body}` for inline insts (lambdas):
 
@@ -478,15 +471,15 @@ mtron> 3.isa(int::T)                      [-- 3  (filter based on value-type tes
 mtron> 3.is(true)                         [-- 3 --]
 ==>3
 mtron> {1,2,3,4,5}.is(gt(2))              [-- {3,4,5} --]
-==>3
 ==>4
 ==>5
+==>3
 mtron> {1,2,3,4,5}.is(and(gt(2),lt(5)))   [-- {3,4} --]
 ==>3
 ==>4
 mtron> {1,2,3,4,5}.?>2.?<5                [-- {3,4} (using sugar'd syntax)--]
-==>3
 ==>4
+==>3
 mtron> 1.and(gt(2),lt(5))                 [-- false --]
 ==>false
 ```
@@ -625,13 +618,18 @@ mtron> /deref-example/name -> 'Taos'
 mtron> *?hop=0(/deref-example/name)     [-- 'Taos' --]
 ==>'Taos'
 ```
+Inside a uri value, a point precedes the segment it counts and a span follows the segment it repeats.
+For example, `<a/b/s{2}>` spells `a/b/s/s`, while `<a/b/s>{2}` spells `a/b/s/a/b/s`.
+An open span such as `<a/b/+{*}/x/y>` keeps the repeated segment in the pattern.
+Types and instruction signatures retain the `{span}type{point}` spelling.
+
 A read counts as its uri counts: the copies of the uri value and an exact point on the address multiply what it
 reads, and a sum's terms count by their points. A ranged point (`{?}`) is no count.
 
 ```mtron
 mtron> *({2}</deref-example/name>)      [-- {2}'Taos' --]
 ==>{2}'Taos'
-mtron> *</deref-example/name{3}>        [-- {3}'Taos' --]
+mtron> *</deref-example/{3}name>        [-- {3}'Taos' --]
 ==>{3}'Taos'
 ```
 uri wildcards:
@@ -640,8 +638,25 @@ uri wildcards:
 */path/+/obj               [-- + matches one segment --]
 */path/+/+                 [-- ++, children at depth 2 --]
 */path/#                   [-- matches all remaining segments (recursive) --]
+*</path/+{*}/obj>          [-- obj at zero or more levels below /path --]
 ```
 
+A space tries the zero-length arm first. Writing to `</path/+{*}/obj>` can therefore create `/path/obj`.
+The space discovers the lengths of the longer arms by listing children under `/path` before it writes.
+A level without an `obj` can still have children. The expansion ends when there are no children left to visit.
+
+```mtron
+mtron> /deref-example/tree/x/y/d -> 23
+==>23
+mtron> *</deref-example/tree/+{*}/d>       [-- 23 --]
+==>23
+mtron> </deref-example/tree/+{*}/d> -> 7
+==>7
+mtron> */deref-example/tree/d              [-- 7 --]
+==>7
+mtron> */deref-example/tree/x/y/d          [-- 7 --]
+==>7
+```
 **uri::T** type drives URI-specific operations:
 
 ```mtron
@@ -708,20 +723,20 @@ mtron> posint::-1           [-- refused: a predicate-only type has no constructo
 
 ```mtron
 mtron> {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
-==>3
 ==>4
-==>5
+==>3
 ==>6
+==>5
 mtron> {1,2,3,4}.map(_).plus(2)         [-- same --]
-==>3
 ==>4
-==>5
+==>3
 ==>6
+==>5
 mtron> {1,2,3,4}.map(map(+2))           [-- nested --]
-==>3
 ==>4
-==>5
+==>3
 ==>6
+==>5
 mtron> {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
 ==>2
 ==>3
@@ -761,8 +776,8 @@ mtron> a/b/c ==[_,_]                                          [-- a/b (the posit
 ==>a/b
 mtron> a/b/c ==[1,_,3]                                        [-- <1/b/3> (a value replaces with the text it prints) --]
 ==><1/b/3>
-mtron> <a/{b,d}/c> ==[_,x,_]                                  [-- <a/x/c{2}> (a branched position keeps its mass) --]
-==><a/x/c{2}>
+mtron> <a/{b,d}/c> ==[_,x,_]                                  [-- <a/x/{2}c> (a branched position keeps its mass) --]
+==><a/x/{2}c>
 mtron> </bodies/+/moons/+> ==[_,?(jupiter),_,_]               [-- /bodies/jupiter/moons/+ (what both share) --]
 ==>/bodies/jupiter/moons/+
 mtron> /bodies/jupiter/moons/io ==[{*}_,mult(radius)]         [-- {*}_ keeps every segment but the last --]
@@ -792,8 +807,8 @@ mtron> {[a=>1],[a=>2],[a=>3]}?[a=>is(gt(1))]   [-- {[a=>2],[a=>3]}  (the rec pre
 ==>[a=>2]
 ==>[a=>3]
 mtron> {[a=>1],[a=>2],[a=>3]}?[a=>is(lt(3))]   [-- {[a=>1],[a=>2]}  (the same shape admits the low fields) --]
-==>[a=>1]
 ==>[a=>2]
+==>[a=>1]
 ```
 **`isa()` is for uris, not values.** Its live row is `where?uri<=uri(rec)`: the arg is a profile over the uri's
 fields, the uri is projected against it, and the uri passes through only when the projection agrees with the
@@ -830,10 +845,11 @@ mtron> {1,2,3}>-                            [-- {1,2,3}  (the bare members, unba
 mtron> {<x/a>,<x/b>}>-                      [-- <x/{a,b}>  (uris collect into their sum) --]
 ==><x/{a,b}>
 mtron> {(1=>2),(1=>3),(2=>4)}>-             [-- {1=>{2,3},2=>4}  (rels collect into their sum, one rel per head) --]
-==>1=>{2,3}
 ==>2=>4
+==>1=>{2,3}
 mtron> {[a=>1],[a=>2]}>-                    [-- [a=>{1,2}]  (recs collect into one rec) --]
-==>[a=>{1,2}]
+==>[a=>2]
+==>[a=>1]
 mtron> {1,2}>-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==>[1,2,3,4]
 mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
@@ -843,9 +859,13 @@ mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the st
 mtron> {(a=>1),(b=>2)}>-[b=>2]             [-- [a=>1, b=>{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
 ==>[a=>1,b=>{2}2]
 mtron> {(a=>c),(a=>d),(b=>c)}>-[=>]        [-- [a=>{c,d}, b=>c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=>c] + [a=>d] + [b=>c]) --]
-==>[a=>{c,d},b=>c]
+==>[a=>c]
+==>[b=>c]
+==>[a=>d]
 mtron> {(a=>c),(b=>c),(a=>d)}>-[#=>_]      [-- [{a,b}=>c, a=>d]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
-==>[{a,b}=>c,a=>d]
+==>[a=>c]
+==>[b=>c]
+==>[a=>d]
 ```
 ### split (`-<`)
 
@@ -1124,6 +1144,20 @@ mtron> a/b/c.split(/).merge(/)            [-- a/b/c --]
 mtron> a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
 ==>a/b/c
 ```
+### link
+
+`a/b ~* b/c` spells `a/b.link(b/c)`. The last segment on the left meets the first on the right.
+The linked path includes their shared endpoint once. A `+` at either endpoint accepts the other segment.
+A mismatch returns the uri zero, `<noobj>`.
+
+```mtron
+mtron> a/b ~* b/c ~* c/d          [-- a/b/c/d --]
+==>a/b/c/d
+mtron> a/b ~* b/c ~* d/e          [-- <noobj> --]
+==><noobj>
+mtron> <a/+> ~* <b/c>             [-- a/b/c --]
+==>a/b/c
+```
 ### shuffle (the shuffle product)
 
 `u.shuffle(v)` sums every interleaving of the two uris' data, each keeping the order of its own segments. It is a
@@ -1138,7 +1172,7 @@ mtron> <a>.shuffle(<b>)                   [-- both orders --]
 mtron> <a/b>.shuffle(<c>)                 [-- three words, a before b in each --]
 ==><{a/b/c,a/c/b,c/a/b}>
 mtron> <a>.shuffle(<a>)                   [-- two interleavings spell a/a, so it counts twice --]
-==><a/a{2}>
+==><a/{2}a>
 mtron> <b>.shuffle(</a>)                  [-- the root is kept --]
 ==></{a/b,b/a}>
 mtron> <//0/a>.shuffle(<//1/b>)           [-- two places interleave nothing: the zero --]
@@ -1212,7 +1246,7 @@ mtron> <a/b>.meet(<a/c>)                                   [-- two names meet at
 mtron> <a/{b,{-1}c}>.join(<noobj>)                         [-- the positive part --]
 ==>a/b
 mtron> <a/{b,{-1}c}>.meet(<noobj>)                         [-- the negative part --]
-==><a/c{-1}>
+==><a/{-1}c>
 ```
 For rels, meet and join take two signed streams (`rel{**}`) and compare them arrow by arrow. An absent arrow has point zero.
 Meet takes the lesser point and join takes the greater. A stream end contributes each of its terms.
@@ -1231,7 +1265,7 @@ mtron> {{-1}(a=>b)}.join({a=>b})        [-- the greater of minus one and one --]
 mtron> {a=>b,a=>c}.mult({b=>d}.join({c=>d}))                  [-- two paths give point two --]
 ==>{2}(a=>d)
 mtron> {a=>b,a=>c}.mult({b=>d}).join({a=>b,a=>c}.mult({c=>d})) [-- the greater of one and one --]
-==>a=>d
+==>{2}(a=>d)
 ```
 ---
 
@@ -1243,6 +1277,14 @@ mtron> 1.plus('a').catch(34)                         [-- 34 --]
 mtron> 1.plus('a').catch(cause().cause())            [-- noobj --]
 mtron> 1.plus(mult(throw('bad'))).catch(34).plus(2)  [-- 36 --]
 ==>36
+```
+A statement's `;` (`end()`) ends its fails as well: an uncaught fail goes back with the answer, uncaught, and only `{0}`
+walks into the next statement, which still runs. A caught fail is the program's own, so it ends at the `;` like any
+other value:
+
+```mtron
+mtron> 1.throw('bad').catch(_);5                     [-- 5 --]
+==>5
 ```
 ---
 
@@ -1262,9 +1304,9 @@ Collections distribute operations:
 
 ```mtron
 mtron> {1,2,3}.plus(2)                [-- {3,4,5} --]
-==>3
 ==>4
 ==>5
+==>3
 mtron> {1,2,3}>-                      [-- unmerge — flattens barriers --]
 ==>1
 ==>2

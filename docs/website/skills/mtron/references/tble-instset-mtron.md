@@ -485,9 +485,9 @@ processor (`q => [incrq::[=>]]`, in the setup block above), and the write must a
 
 ```mtron
 mtron> tbledoc:note/_?incrq -> [body=>'a note with a database-assigned key']
-==>[body=>'a note with a database-assigned key']@tbledoc:note/23
+==>[body=>'a note with a database-assigned key']@tbledoc:note/29
 mtron> tbledoc:note/_?incrq -> [body=>'another one']
-==>[body=>'another one']@tbledoc:note/24
+==>[body=>'another one']@tbledoc:note/30
 mtron> *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==>1
 ==>2
@@ -513,6 +513,12 @@ mtron> *tbledoc:note/+/id                                    [-- the keys the ba
 ==>22
 ==>23
 ==>24
+==>25
+==>26
+==>27
+==>28
+==>29
+==>30
 ```
 ## taking the space down
 

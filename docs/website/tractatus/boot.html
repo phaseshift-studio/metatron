@@ -362,6 +362,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-motifs-mtron.html">distributed-computing-motifs-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
@@ -638,36 +639,36 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    """
 ==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
-==&gt;[c2229b57=&gt;virtual::[
+==&gt;[&lt;4ee4cc29&gt;=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:20/04/14/17/144?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/c2229b57,
-    &lt;0993f35c&gt;=&gt;virtual::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     source=&gt;!*::proc/analyzer,
-     time=&gt;datetime::&lt;//2026.12:20/04/14/17/588?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/0993f35c,
+     time=&gt;datetime::&lt;//2026.12:21/03/47/54/542?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/4ee4cc29,
     executor=&gt;thread_executor::[
      stop=&gt;[
-      !*/sys/thread/38de8adc,
-      !*/sys/thread/c2229b57,
-      !*/sys/thread/54303d21,
-      !*/sys/thread/0993f35c],
+      !*/sys/thread/069804e0,
+      !*/sys/thread/4ee4cc29,
+      !*/sys/thread/9c733fa8,
+      !*/sys/thread/7ecefed0],
      run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
-    &lt;38de8adc&gt;=&gt;virtual::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:20/04/14/15/513?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/38de8adc,
-    &lt;54303d21&gt;=&gt;virtual::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:20/04/14/17/546?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/54303d21,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
-     time=&gt;datetime::&lt;//2026.12:20/04/14/17/642?tz=-0700&gt;]@/sys/thread/main]
+     time=&gt;datetime::&lt;//2026.12:21/03/47/55/041?tz=-0700&gt;]@/sys/thread/main,
+    &lt;069804e0&gt;=&gt;virtual::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     source=&gt;!*::compiler/analyzer,
+     time=&gt;datetime::&lt;//2026.12:21/03/47/53/255?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/069804e0,
+    &lt;9c733fa8&gt;=&gt;virtual::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     source=&gt;!*::compiler/analyzer,
+     time=&gt;datetime::&lt;//2026.12:21/03/47/54/955?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/9c733fa8,
+    &lt;7ecefed0&gt;=&gt;virtual::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     source=&gt;!*::proc/analyzer,
+     time=&gt;datetime::&lt;//2026.12:21/03/47/54/991?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/7ecefed0]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',

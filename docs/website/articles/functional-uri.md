@@ -21,6 +21,8 @@ yield.
 mtron> *uri?decq>>theory/+.-<[tid(),>>+]
 ==>[/m/theory/ring_theory,
     {plus?uri{?}<=uri(uri{**}::T){<j>},mult?uri{?}<=uri(uri{**}::T){<j>},<noobj>,<>}]
+==>[/m/theory/ring_theory,
+    {plus?uri{?}<=uri(uri{**}::T){<j>},link?uri<=uri(uri{**}::T){<j>},<noobj>,<+>}]
 ==>[/m/theory/group_theory,
     {plus?uri{?}<=uri(uri{**}::T){<j>},<noobj>,neg?uri<=uri(){<j>}}]
 ==>[/m/theory/monoid_theory,
@@ -292,8 +294,8 @@ mtron> <ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south
 mtron> <ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>.port()
 ==>8555
 mtron> <ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>.-<
-==><ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/north[real]{2}?hop=0>
-==><ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/south[real]{2}?hop=0>
+==><ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{2}north[real]?hop=0>
+==><ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{2}south[real]?hop=0>
 mtron> <https://jpl.example.org:8443/missions/juno/flybys?moon=io>.as(lst::T)
 ==>[<https://jpl.example.org:8443>,
     missions,
@@ -514,10 +516,10 @@ of the divisor: it is the remainder, no part of the quotient.
 ```mtron
 [== the moons, twice ==]
 mtron> </jupiter/moons/{io,europa,ganymede}/radius> << <{europa,ganymede}/radius>
-==></jupiter/moons{2}>
+==></jupiter/{2}moons>
 [== the moons, three times ==]
 mtron> </jupiter/moons/{io,europa,ganymede}/radius> << <{io,europa,ganymede}/radius>
-==></jupiter/moons{3}>
+==></jupiter/{3}moons>
 ```
 <aside class="deep-dive">
 
@@ -592,7 +594,7 @@ mtron> *lite.sql("SELECT craft, readings FROM status WHERE planet = 'jupiter'")
 ==>[craft=>'lander',readings=>2]
 [== mtron: the left quotient, through the converse ==]
 mtron> *readings.conv().<<(<jupiter>).conv()
-==></{lander,orbiter}/status{2}>
+==></{lander,orbiter}/{2}status>
 [== SQL: the landers' rows, a suffix ==]
 mtron> *lite.sql("SELECT planet, readings FROM status WHERE craft = 'lander'")
 ==>[planet=>'jupiter',readings=>2]
@@ -921,7 +923,7 @@ in a slot is a sum of masks.
 ```mtron
 [== a branched position keeps its mass ==]
 mtron> </jupiter/moons/{io,europa}/radius> ==[_,_,ganymede,_]
-==></jupiter/moons/ganymede/radius{2}>
+==></jupiter/moons/ganymede/{2}radius>
 [== a sum of masks ==]
 mtron> /bodies/jupiter/moons/io ==[_,{saturn,neptune},_,_]
 ==></bodies/{neptune,saturn}/moons/io>
@@ -1000,7 +1002,7 @@ mtron> <{io,europa}>.shuffle(<titan>)
 ==><{europa/titan,io/titan,titan/europa,titan/io}>
 [== two interleavings spell one word ==]
 mtron> <io>.shuffle(<io>)
-==><io/io{2}>
+==><io/{2}io>
 [== two places interleave nothing ==]
 mtron> <//jupiter/io>.shuffle(<//saturn/titan>)
 ==><noobj>
@@ -1663,7 +1665,7 @@ mtron> <//{0,1}/a>.-<
 ==>//1/a
 [== a data brace of whole numbers is a coefficient ==]
 mtron> <a/{0,1}>
-==><a/{?}>
+==><{?}a/>
 [== no nested streams ==]
 mtron> <{x/{a,b},c}>.-<
 ==>x/a
@@ -2119,7 +2121,7 @@ mtron> *anyio +(*jovian).eq(*anyio.meet(*jovian) + (*anyio.join(*jovian)))
 mtron> <bodies/jupiter/moons/{io,{-1}europa}/radius>.join(<noobj>)
 ==>bodies/jupiter/moons/io/radius
 mtron> <bodies/jupiter/moons/{io,{-1}europa}/radius>.meet(<noobj>)
-==><bodies/jupiter/moons/europa/radius{-1}>
+==><bodies/jupiter/moons/europa/{-1}radius>
 ```
 <aside class="deep-dive">
 
@@ -2712,7 +2714,7 @@ mtron> <a/b> * <c/d>
 mtron> </a/b> + </a/c>
 ==></a/{b,c}>
 mtron> <a/b> + <a/b{-1}>
-==><noobj>
+==><a/{2}b>
 mtron> <a/b>{-1}
 ==>b/a
 mtron> <a/b/c> << <b/c>

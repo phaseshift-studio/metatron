@@ -34,51 +34,60 @@ mtron>
 import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
 {0,1,2}.harvest(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>)
 {0,1,2}.move(<//{0,1,2}>).harvest()
-1./m/mach/inst/topology({//0,//1,//2},<::>)
+1.topology({//0,//1,//2},<::>)
 ```
 
-Every machine gets a `/data/#` space whose route sends each vertex of `/data/g` to the node identified by `hash()`, and an
+Every machine gets a `/data/#` space whose route sends each vertex of `/data/g` to the node identified by `hash()`, and
+an
 `fs:` space that reads a file in parts.
 
 ```mtron_pre
-[NO_PROMPT][-- demonstrating the role of hash --]
-0.{0,10}plus(1).hash(<//{0,1,2}>)
+[NOPROMPT][-- demonstrating the role of hash --]
+0.{0,100}plus(1).hash(<//{0,1,2}>)
 ```
 
-
 ```mtron_pre
-[NO_PROMPT][-- a distributed memspace share the same uri pattern --]
+[NOPROMPT][-- a distributed memspace share the same uri pattern --]
 move(<//{local,0,1,2}>).         /
   .memspace::[pattern=>/data/#,  /
               route=>[/data/g => hash(<//{0,1,2}/data/g>)]]@::mem/space/data
-[NO_PROMPT][-- each node needs a fsspace to reach its partition off disk --]
+[NOPROMPT][-- each node needs a fsspace to reach its partition off disk --]
 move(<//{local,0,1,2}>).         /
   .fsspace::[pattern=>fs:#,      /
              q=>[partq::[=>],mimeq::[=>]], /
             route=>[fs:=>/home/killswitch/software/metatron/]]@::mem/space/fs;
 ```
 
-The qproc `?partq` splits the file into a specified number of disjoint byte ranges that are shifted to account for obj boundaries. Each part is an address, so the node that dereferences it reads only its own bytes.
+The qproc `?partq` splits the file into a specified number of disjoint byte ranges that are shifted to account for obj
+boundaries. Each part is an address, so the node that dereferences it reads only its own bytes.
 
 ```mtron_pre
 *<fs:src/test/resources/output.mtron?partq=3>
 ```
 
 Each part goes to a node that sums the edges into an adjacency list and writes the list to `/data/g/`. The
-memspace route redirects (or not) each vertex parsed at a node to the node `hash()` returns. Finally, `;` is sugar for `end?{0}<=A{*}` (the terminal instruction -- the dual of `start?A{*}<={0}`). It ends the branch's computation by sinking all output to `noobj` (ensuring the parsed data is sent back to the branch's partition instruction on the initiating machine).
+memspace route redirects (or not) each vertex parsed at a node to the node `hash()` returns. Finally, `;` is sugar for
+`end?{0}<=A{*}` (the terminal instruction -- the dual of `start?A{*}<={0}`). It ends the branch's computation by sinking
+all output to `noobj` (ensuring the parsed data is sent back to the branch's partition instruction on the initiating
+machine).
 
 ```mtron_pre
 *<fs:src/test/resources/output.mtron?partq=2>.-<. /
   timeout(second::60.0). /
-  partition(<//${dom()-1}> => _ => rng().*_.sum().to?<=#{*}(/data/g/);)
+  partition(<//${dom()-1}> => _ => /
+    rng().*_.sum().to?<=#{*}(/data/g/);)
 ```
 
 <aside class="deep-dive" id="barrier_writes">
 
 **Barrier Writes: `to()` vs. `to?<=#{*}`**
 
-The domain coefficient says how many monads an instruction takes from the running pool at each evaluation. `to()` takes one
-at a time, so each entry is its own routed write: a node that holds 1,345 vertices makes 1,345 writes, most of them to another node. Instructions with dom `{*}`-coefficients are called **barriers** and the write form `to?<=#{*}()`, writes the entire monad pool at once. The resultant graph is the same; only the number of individual writes changes. On three local nodes, the time went from ~42 seconds to ~10 seconds.
+The domain coefficient says how many monads an instruction takes from the running pool at each evaluation. `to()` takes
+one
+at a time, so each entry is its own routed write: a node that holds 1,345 vertices makes 1,345 writes, most of them to
+another node. Instructions with dom `{*}`-coefficients are called **barriers** and the write form `to?<=#{*}()`, writes
+the entire monad pool at once. The resultant graph is the same; only the number of individual writes changes. On three
+local nodes, the time went from ~42 seconds to ~10 seconds.
 
 </aside>
 
@@ -97,13 +106,16 @@ The data was loaded, only global statistics are available for analysis.
 *::proc/analyzer/analysis
 ```
 
-Another process analyzer can be created to record statistics for as long as it is alive. Thus, to analyze a particular expression or series of expressions, create the analyzer, evaluate the expressions of interest, and then turn the analyzer off.
+Another process analyzer can be created to record statistics for as long as it is alive. Thus, to analyze a particular
+expression or series of expressions, create the analyzer, evaluate the expressions of interest, and then turn the
+analyzer off.
 
 ```mtron_pre
 <//{local,0,1,2}::proc/analyzer/profile> -> /data/results/run_1
 */data/g/+.count()
 *::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum?rec<=rec{*}().to(/data/results/run_1/peer);
-*/data/results/run_1/format
+[MAXOUTPUT 10]*/data/results/run_1
+[MAXOUTPUT 25]*/data/results/run_1>>format
 <//{local,0,1,2}::proc/analyzer/profile> -> noobj
 ```
 

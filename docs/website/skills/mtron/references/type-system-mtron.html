@@ -362,6 +362,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-motifs-mtron.html">distributed-computing-motifs-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
@@ -1028,7 +1029,7 @@ Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category
 several operations is keyed by its own name (<code>ring</code>), a theory with one by the family its operation binds (<code>add_monoid</code>
 for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, the tensor theory by <code>tensor</code>, the polynomial theory by
 <code>polynomial</code>, the action theory by
-<code>action</code>, the monoid action theory by <code>monoid_action</code>, and a second structure over one sum by its operation's family and
+<code>action</code>, uri rotation and derivative by <code>monoid_action_a</code> and <code>monoid_action_b</code>, uri concatenation and link by <code>ring_theory_a</code> and <code>ring_theory_b</code>, and a second structure over one sum by its operation's family and
 its theory's name (<code>shuffle_ring</code>, <code>shuffle_commutative_monoid</code>). A declaration keyed by anything else is refused.</p>
 <p>Reading <code>*monoid_theory</code> shows its <code>rule</code> record. The <code>unit</code> entry holds two mtron code objects,
 <code>*$a.$op(*$id).eq(*$a)</code> and <code>*$id.$op(*$a).eq(*$a)</code>. Each returns a boolean for the sample bound to <code>$a</code>.

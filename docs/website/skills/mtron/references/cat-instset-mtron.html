@@ -362,6 +362,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-motifs-mtron.html">distributed-computing-motifs-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
@@ -698,7 +699,7 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 <tr><td><code>tensor_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>converse</code></td><td>refines <code>rig_theory</code>: walks that keep the vertices they compose, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a relation's product keeps only a walk's ends, under the laws of an involutive rig: its converse is an involution, \(T^{\top\top} = T\), that reverses a product, \((S \cdot T)^{\top} = T^{\top} \cdot S^{\top}\). rec declares it under <code>tensor</code></td></tr>
 <tr><td><code>polynomial_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>expand</code>, <code>factor</code></td><td>refines <code>ring_theory</code>: a ring whose summands are orthogonal. Its laws beyond the ring's are <code>injective</code>, \(\mathrm{factor}(\mathrm{expand}(p)) = p\), and <code>orthogonal</code>, a monomial its own one summand and the summands of \(p + q\) those of \(p\) and of \(q\), like terms adding, each in its own carrier and judged by the theory's own rules. <code>expand</code> is the <code>split</code> instruction (<code>-&lt;</code>), which multiplies a polynomial out into its monomials, and <code>factor</code>, its inverse, is the <code>merge</code> instruction (<code>&gt;-</code>), which gathers them into one polynomial, common factors pulled out (<code>{&lt;x/a&gt;,&lt;x/b&gt;}&gt;-</code> is <code>&lt;x/{a,b}&gt;</code>) and like terms added. uri declares it (<code>&lt;x/{a,b}&gt;-&lt;</code> is <code>{&lt;x/a&gt;,&lt;x/b&gt;}</code>), rel over <code>rel{*}</code> (a rel into its arrows, collected into rel's sum, one rel per head) and rec (a rec into recs of one arrow)</td></tr>
 <tr><td><code>action_theory</code></td><td><code>action</code>, <code>add</code>, <code>zero</code>, <code>one</code></td><td>two-sorted, \(\langle X, S, \cdot, +, 0, 1 \rangle\): scalars \(S\), a monoid with a sum of its own, acting on \(X\) by additive maps (a semimodule), \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (st)\), \((x + y) \cdot s = x \cdot s + y \cdot s\), \(x \cdot (s + t) = x \cdot s + x \cdot t\) and \(0 \cdot s = 0\). uri declares it under <code>action</code>: its masks act on its data (<code>a/b/c ==[_,&lt;&gt;,_]</code> is <code>a/c</code>), <code>+</code> its sum, <code>&lt;noobj&gt;</code> its zero and <code>[{*}_]</code> the one</td></tr>
-<tr><td><code>monoid_action_theory</code></td><td><code>action</code>, <code>add</code>, <code>zero</code>, <code>one</code>, <code>monoid</code></td><td>two-sorted, \(\langle X, S, \cdot, +, \circ, 0, 1 \rangle\) with no sum of scalars: a monoid \((S, \circ, 1)\) acting on \(X\) by additive maps, \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (s \circ t)\), \((x + y) \cdot s = x \cdot s + y \cdot s\) and \(0 \cdot s = 0\). The <code>monoid</code> role names the acting monoid by its form, and \(\circ\) is that monoid's <code>op</code>, read from the scalars' own algebra. uri declares it under <code>monoid_action</code>: the integers rotate its data through their <code>add_monoid</code> (<code>&lt;a/b/c&gt;.rot(1)</code> is <code>&lt;c/a/b&gt;</code>), <code>+</code> its sum, <code>&lt;noobj&gt;</code> its zero, and its one the identity function <code>id()</code>, a role of the carrier: the identity shift, <code>0</code>, is the named monoid's own <code>id</code>, and the unit law reads \(x \cdot 0 = \mathrm{id}(x)\)</td></tr>
+<tr><td><code>monoid_action_theory</code></td><td><code>action</code>, <code>add</code>, <code>zero</code>, <code>one</code>, <code>monoid</code></td><td>two-sorted, \(\langle X, S, \cdot, +, \circ, 0, 1 \rangle\) with no sum of scalars: a monoid \((S, \circ, 1)\) acting on \(X\) by additive maps, \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (s \circ t)\), \((x + y) \cdot s = x \cdot s + y \cdot s\) and \(0 \cdot s = 0\). The <code>monoid</code> role names the acting monoid by its form, and \(\circ\) is that monoid's <code>op</code>, read from the scalars' own algebra. uri declares rotation under <code>monoid_action_a</code>: the integers rotate its data through their <code>add_monoid</code> (<code>&lt;a/b/c&gt;.rot(1)</code> is <code>&lt;c/a/b&gt;</code>), <code>+</code> its sum, <code>&lt;noobj&gt;</code> its zero, and its one the identity function <code>id()</code>, a role of the carrier: the identity shift, <code>0</code>, is the named monoid's own <code>id</code>, and the unit law reads \(x \cdot 0 = \mathrm{id}(x)\)</td></tr>
 </tbody>
 </table>
 <p>A type that declares nothing has the algebra on its path. Its <code>?decq</code> answers the first declaration on its path to the
@@ -1294,7 +1295,7 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:45961/mtron
+==&gt;ws://localhost:34843/mtron
 mtron&gt; *::net
 ==&gt;network::[pattern=&gt;::net/#,
              analyzer=&gt;analyzer::[
@@ -1339,16 +1340,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:45961?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:34843?hop=0&gt;,
                           start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:45961=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:34843=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:45961?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:34843?hop=0&gt;,
                           start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:45961=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:34843=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1382,7 +1383,7 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
 ==&gt;place::[obj=&gt;//localhost,
-           authority=&gt;[ws://localhost:45961],
+           authority=&gt;[ws://localhost:34843],
            linked_to=&gt;!λ(){&lt;j&gt;},
            linked_from=&gt;!λ(){&lt;j&gt;},
            status=&gt;!λ(){&lt;j&gt;}]

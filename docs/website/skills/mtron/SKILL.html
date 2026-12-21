@@ -362,6 +362,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../skills/mtron/references/distributed-computing-motifs-mtron.html">distributed-computing-motifs-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
@@ -1032,11 +1033,11 @@ and how a machine nests as a frame of reference) and, at its centre, the compile
 with a default, so <code>compiler::[=&gt;]</code> loads both branches with their default stages. Then the
 processor that runs what the compiler produced, the other slots, threads, and the recipe for hosting another
 language.</li>
-<li><a href="references/distributed-computing-mtron.html">distributed computing</a> -- the pattern menu (A–S): distribution is a
-theorem,
-not a feature. One row per pattern — its algebraic law (Thm 5/6/16/17/19), the mtron you write <em>before</em> the rewrite,
-and the sharded layout the rewrite emits — grounded in the machine nest, <code>Network</code>, the <code>rewriter::T</code> stage, and the
-<code>plan::T</code> / <code>PlanBuilder</code> / <code>PlanInterpreter</code> / <code>Law.Helper</code>-combiner machinery. ✅ marks what is implemented today.</li>
+<li><a href="references/distributed-computing-mtron.html">distributed computing</a> -- a practical guide, worked on the 108,818-edge
+graph in <code>src/test/resources/output.mtron</code> over two local nodes: spawning and connecting nodes, choosing a data
+placement, loading data from one source or many, adjacency list or edge list, <code>move()</code> as a parallel shell, <code>branch()</code>
+and <code>partition()</code>, graph statistics and traversals, and what to watch for on a real cluster. Deep dives cover places
+(roster, peer, prefix), the compilers behind <code>move</code>/<code>branch</code>/<code>partition</code>/<code>cut</code>, and collating analyses across peers.</li>
 </ul>
 <h4>spaces &amp; data sources</h4>
 <ul>

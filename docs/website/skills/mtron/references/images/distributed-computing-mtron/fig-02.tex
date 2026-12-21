@@ -1,0 +1,42 @@
+\begin{equation*}
+% one color per motif
+\definecolor{pullc}{RGB}{214,92,92}%
+\definecolor{pushc}{RGB}{94,168,224}%
+\definecolor{walkc}{RGB}{108,192,112}%
+\definecolor{forkc}{RGB}{224,160,48}%
+\begin{tikzpicture}[
+  machine/.style={draw, thick, rounded corners=3pt, minimum width=21mm, minimum height=10mm, align=center},
+  pull/.style={very thick, ->, >=stealth, color=pullc},
+  push/.style={very thick, ->, >=stealth, color=pushc},
+  walk/.style={very thick, ->, >=stealth, color=walkc},
+  fork/.style={very thick, <->, >=stealth, color=forkc},
+  sub/.style={font=\scriptsize\ttfamily, align=center},
+  key/.style={font=\scriptsize, anchor=west}
+]
+\node[machine] (L)  at (0,0)     {{\small\ttfamily //local}\\[-1pt]{\scriptsize coordinator}};
+\node[machine] (n0) at (-6,3.3)  {{\small\ttfamily //1}\\[-1pt]{\scriptsize part of /data/g}};
+\node[machine] (n1) at (6,3.3)   {{\small\ttfamily //2}\\[-1pt]{\scriptsize part of /data/g}};
+\node[machine] (n2) at (6,-3.3)  {{\small\ttfamily //3}\\[-1pt]{\scriptsize part of /data/g}};
+\node[machine] (n3) at (-6,-3.3) {{\small\ttfamily //4}\\[-1pt]{\scriptsize part of /data/g}};
+\draw[fork] (L) -- (n0);
+\draw[fork] (L) -- node[sub, sloped, above, color=forkc, pos=0.5] {move(//\{1,2,3,4\})} (n1);
+\draw[fork] (L) -- (n2);
+\draw[fork] (L) -- (n3);
+\draw[pull] (n0) to[bend right=18] (L);
+\draw[pull] (n1) to[bend left=18] (L);
+\draw[pull] (n2) to[bend right=18] (L);
+\draw[pull] (n3) to[bend left=18] node[sub, sloped, below, color=pullc, pos=0.5] {*<//\{1,2,3,4\}/data/g/+>} (L);
+\draw[push] (L.east) to[bend left=30] node[sub, sloped, above, color=pushc, pos=0.6] {<//3/data/g/x> -> y} (n2.north);
+\draw[walk] (L.north) to[bend right=25] (n0.east);
+\draw[walk] (n0.north) to[bend left=12] node[sub, above, color=walkc] {.move(//2).plus(*//local/data/g/+.count())} (n1.north);
+\draw[walk] (n1.east) to[bend left=20] (n2.east);
+\draw[walk] (n2.south) to[bend left=12] (n3.south);
+\draw[walk] (n3.east) to[bend right=25] (L.south);
+\begin{scope}[yshift=-5.6cm, xshift=-6.4cm]
+  \draw[pull] (0,0) -- (0.9,0); \node[key] at (1.0,0) {pull};
+  \draw[push] (2.6,0) -- (3.5,0); \node[key] at (3.6,0) {push};
+  \draw[walk] (5.2,0) -- (6.1,0); \node[key] at (6.2,0) {walk};
+  \draw[fork] (7.8,0) -- (8.7,0); \node[key] at (8.8,0) {fork: goto and get};
+\end{scope}
+\end{tikzpicture}
+\end{equation*}

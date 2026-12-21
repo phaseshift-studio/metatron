@@ -1,0 +1,42 @@
+\begin{equation*}
+% the roster's rows are gray and dashed; a dialed link takes the ink
+\definecolor{rosterc}{RGB}{150,150,150}%
+\begin{tikzpicture}[
+  machine/.style={draw, thick, rounded corners=3pt, minimum width=21mm, minimum height=10mm, align=center},
+  known/.style={draw, thick, dashed, rounded corners=3pt, minimum width=21mm, minimum height=10mm, align=center, color=rosterc},
+  roster/.style={thick, dashed, color=rosterc},
+  peer/.style={very thick, <->, >=stealth},
+  names/.style={font=\scriptsize\ttfamily, align=center},
+  key/.style={font=\scriptsize, anchor=west}
+]
+\node[machine] (L)  at (0,0)     {{\small\ttfamily //local}\\[-1pt]{\scriptsize coordinator}};
+\node[machine] (n0) at (-6,3.3)  {{\small\ttfamily //1 :1112}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
+\node[machine] (n1) at (6,3.3)   {{\small\ttfamily //2 :1113}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
+\node[machine] (n2) at (6,-3.3)  {{\small\ttfamily //3 :1114}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
+\node[machine] (n3) at (-6,-3.3) {{\small\ttfamily //4 :1115}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
+\node[known]   (lab) at (0,3.9)  {{\small\ttfamily lab}\\[-1pt]{\scriptsize\ttfamily [roster]}};
+\draw[roster] (L) -- (lab);
+\draw[roster] (L) to[bend left=12] (n0);
+\draw[roster] (L) to[bend left=12] (n1);
+\draw[roster] (L) to[bend left=12] (n2);
+\draw[roster] (L) to[bend left=12] (n3);
+\draw[peer] (L) -- (n0);
+\draw[peer] (L) -- (n1);
+\draw[peer] (L) -- (n2);
+\draw[peer] (L) -- (n3);
+\draw[peer] (n0) -- (n1);
+\draw[peer] (n1) -- (n2);
+\draw[peer] (n2) -- (n3);
+\draw[peer] (n3) -- (n0);
+\node[names, anchor=south] at ([yshift=1mm]n0.north) {1 $\mapsto$ :1112 \ldots\ 4 $\mapsto$ :1115};
+\node[names, anchor=south] at ([yshift=1mm]n1.north) {1 $\mapsto$ :1112 \ldots\ 4 $\mapsto$ :1115};
+\node[names, anchor=north] at ([yshift=-1mm]n2.south) {1 $\mapsto$ :1112 \ldots\ 4 $\mapsto$ :1115};
+\node[names, anchor=north] at ([yshift=-1mm]n3.south) {1 $\mapsto$ :1112 \ldots\ 4 $\mapsto$ :1115};
+\node[names, anchor=north] at ([yshift=-1mm]L.south) {1 $\mapsto$ :1112\\ \ldots\\ 4 $\mapsto$ :1115};
+\begin{scope}[yshift=-5.3cm, xshift=-7cm]
+  \draw[roster] (0,0) -- (0.9,0); \node[key, font=\scriptsize\ttfamily] at (1.0,0) {roster};
+  \draw[peer] (3.0,0) -- (3.9,0); \node[key, font=\scriptsize\ttfamily] at (4.0,0) {peer};
+  \node[names, anchor=west] at (5.8,0) {1 $\mapsto$ :1112}; \node[key, font=\scriptsize\ttfamily] at (7.5,0) {prefix};
+\end{scope}
+\end{tikzpicture}
+\end{equation*}

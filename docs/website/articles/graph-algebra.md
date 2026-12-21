@@ -372,8 +372,8 @@ mtron> *rel?decq
 ==>decs::[obj=>rel::T,
           theory=>[
            ring=>ring_theory::[
-            add=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>,
-            mul=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
+            add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{*}>,
+            mul=>!*</m/inst/mult?rng=/m/rel{*}&dom=/m/rel{*}>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>(id?A<=A()=>id?A<=A())],
            polynomial=>polynomial_theory::[

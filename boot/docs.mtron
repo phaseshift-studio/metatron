@@ -44,7 +44,7 @@ import(/m/web);
            route    => [local:=><~/>],
            script   => !*boot/script]@~::mem/space/fs;
  fsspace::[pattern  => fs:#,
-           route    => [fs:=><.metatron>]]@~::mem/space/fs;
+           route    => [fs:=><>]]@~::mem/space/fs;
  fsspace::[pattern  => lib:#,
            route    => [lib:=><lib/>]]@~::mem/space/lib;
 memspace::[pattern  => </usr/marko/#>,

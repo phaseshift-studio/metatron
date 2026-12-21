@@ -362,6 +362,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-motifs-mtron.html">distributed-computing-motifs-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
@@ -954,8 +955,9 @@ task loop (<code>createTask</code>, final) over an overridable <code>cycle()</co
 <p><code>ComputerPlan</code> reads resolved instruction forms, domain and range coefficients, and monad access.
 <code>RawComputer</code> passes objs directly through a stateless scalar chain. <code>SingleComputer</code> advances one monad at a time
 and keeps local scatter continuations in encounter order. <code>BasicSwarmComputer</code> schedules monads together for gathers
-and reductions. <code>BasicSwarmProcessor</code> uses the swarm computer during profiled execution so monad flow and
-per-instruction probes are recorded. While its analyzer's <code>profile</code> names a uri, it mints each evaluation under the one
+and reductions. A profiled evaluation keeps the computer its plan names: every computer records its steps' monad flow
+and per-instruction probes through <code>Processor.Helper</code>, and a raw run, which moves to its next step by index, records no
+<code>apply/next</code>. While <code>BasicSwarmProcessor</code>'s analyzer's <code>profile</code> names a uri, it mints each evaluation under the one
 analyzer kept there: the first mint after the setting is written reads the uri, writes a new analyzer there when it
 holds nothing, and lets the address claim it, so no computer holds it. Prepared nested arguments can run inside the calling computer. Within one
 evaluation, a call the compiler left unresolved reuses its runtime selection for later inputs of the same type ID

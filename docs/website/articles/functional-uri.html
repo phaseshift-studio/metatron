@@ -362,6 +362,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-motifs-mtron.html">distributed-computing-motifs-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
@@ -615,6 +616,8 @@ yield.</p>
 <pre><code class="language-mtron">mtron&gt; *uri?decq&gt;&gt;theory/+.-&lt;[tid(),&gt;&gt;+]
 ==&gt;[/m/theory/ring_theory,
     {plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},mult?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;noobj&gt;,&lt;&gt;}]
+==&gt;[/m/theory/ring_theory,
+    {plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},link?uri&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;noobj&gt;,&lt;+&gt;}]
 ==&gt;[/m/theory/group_theory,
     {plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;noobj&gt;,neg?uri&lt;=uri(){&lt;j&gt;}}]
 ==&gt;[/m/theory/monoid_theory,
@@ -856,8 +859,8 @@ mtron&gt; &lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north
 mtron&gt; &lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0&gt;.port()
 ==&gt;8555
 mtron&gt; &lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0&gt;.-&lt;
-==&gt;&lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/north[real]{2}?hop=0&gt;
-==&gt;&lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/south[real]{2}?hop=0&gt;
+==&gt;&lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{2}north[real]?hop=0&gt;
+==&gt;&lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{2}south[real]?hop=0&gt;
 mtron&gt; &lt;https://jpl.example.org:8443/missions/juno/flybys?moon=io&gt;.as(lst::T)
 ==&gt;[&lt;https://jpl.example.org:8443&gt;,
     missions,
@@ -1052,10 +1055,10 @@ divisor that a prefix reaches. Over <code>{europa,ganymede}/radius</code>, the m
 of the divisor: it is the remainder, no part of the quotient.</p>
 <pre><code class="language-mtron">[== the moons, twice ==]
 mtron&gt; &lt;/jupiter/moons/{io,europa,ganymede}/radius&gt; &lt;&lt; &lt;{europa,ganymede}/radius&gt;
-==&gt;&lt;/jupiter/moons{2}&gt;
+==&gt;&lt;/jupiter/{2}moons&gt;
 [== the moons, three times ==]
 mtron&gt; &lt;/jupiter/moons/{io,europa,ganymede}/radius&gt; &lt;&lt; &lt;{io,europa,ganymede}/radius&gt;
-==&gt;&lt;/jupiter/moons{3}&gt;
+==&gt;&lt;/jupiter/{3}moons&gt;
 </code></pre>
 <aside class="deep-dive">
 <p><strong>A Sum Is a Table</strong></p>
@@ -1120,7 +1123,7 @@ mtron&gt; *lite.sql(&quot;SELECT craft, readings FROM status WHERE planet = 'jup
 ==&gt;[craft=&gt;'lander',readings=&gt;2]
 [== mtron: the left quotient, through the converse ==]
 mtron&gt; *readings.conv().&lt;&lt;(&lt;jupiter&gt;).conv()
-==&gt;&lt;/{lander,orbiter}/status{2}&gt;
+==&gt;&lt;/{lander,orbiter}/{2}status&gt;
 [== SQL: the landers' rows, a suffix ==]
 mtron&gt; *lite.sql(&quot;SELECT planet, readings FROM status WHERE craft = 'lander'&quot;)
 ==&gt;[planet=&gt;'jupiter',readings=&gt;2]
@@ -1397,7 +1400,7 @@ position is one position that holds a sum, so it keeps its mass: Ganymede replac
 in a slot is a sum of masks.</p>
 <pre><code class="language-mtron">[== a branched position keeps its mass ==]
 mtron&gt; &lt;/jupiter/moons/{io,europa}/radius&gt; ==[_,_,ganymede,_]
-==&gt;&lt;/jupiter/moons/ganymede/radius{2}&gt;
+==&gt;&lt;/jupiter/moons/ganymede/{2}radius&gt;
 [== a sum of masks ==]
 mtron&gt; /bodies/jupiter/moons/io ==[_,{saturn,neptune},_,_]
 ==&gt;&lt;/bodies/{neptune,saturn}/moons/io&gt;
@@ -1467,7 +1470,7 @@ mtron&gt; &lt;{io,europa}&gt;.shuffle(&lt;titan&gt;)
 ==&gt;&lt;{europa/titan,io/titan,titan/europa,titan/io}&gt;
 [== two interleavings spell one word ==]
 mtron&gt; &lt;io&gt;.shuffle(&lt;io&gt;)
-==&gt;&lt;io/io{2}&gt;
+==&gt;&lt;io/{2}io&gt;
 [== two places interleave nothing ==]
 mtron&gt; &lt;//jupiter/io&gt;.shuffle(&lt;//saturn/titan&gt;)
 ==&gt;&lt;noobj&gt;
@@ -2036,7 +2039,7 @@ mtron&gt; &lt;//{0,1}/a&gt;.-&lt;
 ==&gt;//1/a
 [== a data brace of whole numbers is a coefficient ==]
 mtron&gt; &lt;a/{0,1}&gt;
-==&gt;&lt;a/{?}&gt;
+==&gt;&lt;{?}a/&gt;
 [== no nested streams ==]
 mtron&gt; &lt;{x/{a,b},c}&gt;.-&lt;
 ==&gt;x/a
@@ -2433,7 +2436,7 @@ mtron&gt; *anyio +(*jovian).eq(*anyio.meet(*jovian) + (*anyio.join(*jovian)))
 mtron&gt; &lt;bodies/jupiter/moons/{io,{-1}europa}/radius&gt;.join(&lt;noobj&gt;)
 ==&gt;bodies/jupiter/moons/io/radius
 mtron&gt; &lt;bodies/jupiter/moons/{io,{-1}europa}/radius&gt;.meet(&lt;noobj&gt;)
-==&gt;&lt;bodies/jupiter/moons/europa/radius{-1}&gt;
+==&gt;&lt;bodies/jupiter/moons/europa/{-1}radius&gt;
 </code></pre>
 <aside class="deep-dive">
 <p><strong>Web Search for a Planet</strong></p>
@@ -2958,7 +2961,7 @@ addresses, such as the period of a corpus, so that a planner folds a read in its
 mtron&gt; &lt;/a/b&gt; + &lt;/a/c&gt;
 ==&gt;&lt;/a/{b,c}&gt;
 mtron&gt; &lt;a/b&gt; + &lt;a/b{-1}&gt;
-==&gt;&lt;noobj&gt;
+==&gt;&lt;a/{2}b&gt;
 mtron&gt; &lt;a/b&gt;{-1}
 ==&gt;b/a
 mtron&gt; &lt;a/b/c&gt; &lt;&lt; &lt;b/c&gt;

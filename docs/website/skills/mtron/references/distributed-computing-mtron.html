@@ -362,6 +362,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-motifs-mtron.html">distributed-computing-motifs-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
@@ -577,885 +578,486 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </script>
 <main class="container my-4 flex-grow-1">    <div class="skill-doc mb-4">
         <h1 class="skill-title mb-1">distributed-computing</h1>
-        <small>The distributed-computing pattern menu for metatron — distribution is a theorem, not a feature. The stream-ring laws (Thm 5 / 6 / 16 / 17 / 19) decide *which* fold can ship, and the /m/math/cat machinery realizes it: the declared theories and process laws on object::T / morphism::T, Law.Helper's *computed* combiner, and the plan::T vocabulary (cut / where / spans) built by PlanBuilder, applied by PlanInterpreter, and emitted by Shard — the body of the law_shard rule in the machine's rewrite pool (instset().rewrites(); the local law rules are /m's, and so are law_shard and law_bsp since 2026-11-24; law_bsp, the superstep of entry N, is Bsp). One row per pattern (A–W): its algebraic law (the latex), the mtron you write **before** the rewrite (the pre-write motif), and the sharded layout the rewrite emits (the rewrite motif). A play button plays a pattern's recorded cast; a ✅ in the taxonomy tree marks it implemented. A span range is a **second index set** (the *run partition*), documented below with the seed partition it complements. TRIGGER: When reasoning about distribution, sharding, or fan-out in metatron; when adding or explaining a distributed-computing pattern; when you need the law and the pre-write / rewrite motifs for one of the menu's entries (A–W); when wiring a plan::T / PlanBuilder / PlanInterpreter / Shard / Law.Helper combiner.</small><br/>
+        <small>A practical guide to distributed computing in mtron, worked on the 108,818-edge graph in src/test/resources/output.mtron: spawning nodes and connecting to running ones, choosing where data lives, loading it from one source or from many, storing a graph as an adjacency list or an edge list, checking every node with move(), fanning work out with branch() and partition(), graph statistics and traversals, and what to watch for on a real cluster. Every example runs on four local nodes and a coordinator each time the site is built, so it can be copied as written. TRIGGER: When writing distributed mtron: spawning or connecting peers, placing or loading data over a cluster, fanning work out with move, branch or partition, reading a distributed plan with explain(), or profiling a cluster.</small><br/>
         <a href="distributed-computing-mtron.md" class="text-decoration-none text-light small"><i class="bi bi-file-earmark-code me-1"></i>distributed-computing-mtron.md</a>
     </div>
     <div class="markdown-body">
-<h2>distributed computing — the pattern menu</h2>
-<p>Distribution in metatron is not a subsystem you add: it is what a fold's <em>declared algebra</em> already licenses. A
-reducer ships, splits, and recombines <strong>because its carrier declares a law</strong>, never because a feature was turned on.
-The menu below (A–W) catalogues those laws: each entry is a pattern, its algebraic law the reason it is sound, its
-<em>pre-write motif</em> the mtron you write, and its <em>rewrite motif</em> the sharded layout the rewriter emits. The premise is
-<code>docs/design/distributed-patterns-through-algebra.md</code> (&quot;distribution is a theorem, not a feature&quot;); the first
-realization is <code>law_shard</code>; the substrate and its gaps live in <code>docs/design/distributed-computing.md</code>. This doc is the
-reference: what to build next, and why each item is sound.</p>
-<h3>the substrate — the constructions a pattern rests on</h3>
-<p>A distribution pattern is a small amount of <em>declaration</em> on top of machinery that already exists. Before reading the
-menu, fix the five pieces a row names:</p>
-<table>
-<thead>
-<tr><th>type</th><th>where</th><th>the role it plays</th></tr>
-</thead>
-<tbody>
-<tr><td><code>machine::T</code></td><td><code>~/</code></td><td>the topology. <code>push</code>/<code>pop</code> is a call stack; a child machine is a subproblem; a <em>mini-cluster</em> is a child machine + the peers its network declares + the URI space they share. The authority is the boundary — an address names work this machine owns or work a peer owns.</td></tr>
-<tr><td><code>network::T</code></td><td><code>~::net</code></td><td>the reach. <code>roster</code> is what the system <strong>knows</strong> (connectionless endpoints); <code>peer</code> is what <strong>this</strong> machine has <strong>dialed</strong>. Knowledge is inherited, reach is not. A <code>peer::T</code> carries a <code>host</code> (where to dial it back) — the marker that makes it a fan-out target; an inbound accept has none and never receives a shard.</td></tr>
-<tr><td><code>rewriter::T</code></td><td><code>~::compiler/process/rewriter</code></td><td>the stage. The compiler's first atomic pass lowers <code>code::T → code::T</code> to a fixpoint over the machine's <strong>rewrite pool</strong> (<code>instset().rewrites()</code>); <code>fixpoint_rewriter::[max=&gt;N]</code> is one such stage. A distribution rule is one rule of that pool, applied in place — <code>law_shard</code> and <code>law_bsp</code> live in <code>/m</code> beside its local laws, every instset's rules run in the order they declare (<code>?pre</code>/<code>?post</code> families, then <code>?zindex</code>; <code>Rewriter.Helper.sort</code>), and every emitted layout is itself re-planned where it lands.</td></tr>
-<tr><td><code>instset::T</code></td><td><code>/m/math/cat</code></td><td>the declaration surface. <code>object::T</code> holds a type's structural theories; <code>morphism::T</code> holds an inst's process laws, <code>form</code>, <code>class</code>, and <code>analysis</code>; <code>path::T</code> lifts <em>code</em> to a vertex whose out-edges are the live rewrite rules, each a <code>plan::T</code>. <code>lower(plan::T)</code> and <code>bind(plan::T)</code> are the two applications.</td></tr>
-<tr><td><code>law::T</code>, <code>plan::T</code>, <code>path::T</code></td><td>—</td><td>the engine. A <code>plan::T</code> assembles <code>[name, cut, where]</code> (a value, validated against its axes' law obligations) and lowers to a layout; the combiner a fold's partials recombine through is read off the <code>law::T</code> declarations — never named, always computed.</td></tr>
-</tbody>
-</table>
-<p><code>Law.Helper.combiner(keyed, laws)</code> decides a fold's recombination, and <code>Law.Helper.lifted(keyed)</code> the one case it
-leaves out, a fold that recombines through itself after a lift:</p>
-<ul>
-<li>a fold that declares <code>monoidic</code> + <code>commutative</code> is <strong>its own</strong> combiner (<code>sum</code>, <code>prod</code>);</li>
-<li>a fold defined by its <code>derivation</code> recombines through the fold that defines it (<code>count ↦ sum</code>,
-<code>order(s) ↦ kmerge(s)</code>, and a bare <code>order()</code> ↦ <code>kmerge()</code>: an omitted argument is noobj, which the derivation's
-<code>s{?}</code> admits), when every hole it re-applies is blind to mass (<code>Law.Helper.massBlind</code>): <code>order(cc())</code> has none;</li>
-<li>a keyed fold <code>group([k ⇒ h])</code> recombines <strong>pointwise</strong> — <code>sum()==[_=&gt;combiner(h)]</code> — which no single edge names,
-when its keys are blind to mass (<code>group([cc()=&gt;…])</code> stays home);</li>
-<li>a fold whose derivation ends in itself, <code>r ↦ ℓ·r</code>, recombines through <strong>itself after the lift</strong>: every lane runs
-<code>ℓ</code> in its place, and home runs <code>r</code> over the summaries (<code>mean</code>, entry J; <code>combiner</code> stays null for it). A keyed
-fold of such folds lifts per key (<code>Law.Helper.pointwiseLift</code>): lanes run <code>group([k ⇒ ℓ])</code>, and home runs
-<code>sum()==[_=&gt;r]</code>. <code>Law.Helper.lifted</code> answers both as a <code>Lift(lane, home)</code>.</li>
-</ul>
-<p>A point on the cut is a multiplicity of its answer, <code>(a+b)·r{c} = {c}((a·r + b·r)·C)</code>: no lane carries it, and
-home's combiner does, so <code>count{2}()</code> recombines through <code>sum{2}()</code> and <code>mean{2}()</code> through <code>mean{2}()</code>. A span on
-the cut (<code>{2}count()</code>, the cut run again over its own answer) and a point or span on a group's value stay home.</p>
-<p><code>Shard</code> extends a cut over a select that keeps a prefix (<code>==[_]{k}</code>) when the combiner declares <code>causal</code>, so the
-combiner of <code>order(s)==[_]{k}</code> is <code>kmerge(s)==[_]{k}</code> (entry K).</p>
-<h3>the theorem bindings</h3>
-<p>&quot;Which law the anchor obeys&quot; is the whole decision. The stream-ring theorems are the implementation sites:</p>
-<table>
-<thead>
-<tr><th>theorem</th><th>statement</th><th>meaning for distribution</th></tr>
-</thead>
-<tbody>
-<tr><td>Thm 5</td><td>streams are atemporal</td><td>no required order of apply/merge — remote placement is always safe, and the fan-out may be parallel</td></tr>
-<tr><td>Thm 6</td><td>\(ca \cdot 1b = 1a \cdot 1b \cdot c1\)</td><td>the coefficient floats through non-reduce chains — elementwise work is independent, replicate it</td></tr>
-<tr><td>Thm 16</td><td>reducers are temporal</td><td>the fold is the one synchronization point (the barrier)</td></tr>
-<tr><td>Thm 17</td><td>\(c1 \cdot 1a \neq 1a \cdot c1\) for \(a \in \mathcal{F}_r\)</td><td>floating stops at a reducer — the fold is the cut</td></tr>
-<tr><td>Thm 18</td><td>\(\langle\mathcal{F}_r, +, \cdot\rangle\) is a near-ring (left distributive)</td><td>a reducer distributes over a fan-out, \(c(a+b) = ca + cb\) — the combiner's algebraic home</td></tr>
-<tr><td>Thm 19</td><td>monoidic reducers are idempotent and semi-right distributive, \((a+b)c = (ac+bc)c\)</td><td>a commutative-monoid fold splits, merges, and re-applies — the shard is sound, not merely partitioned</td></tr>
-<tr><td>Thm 21</td><td>\(\langle\mathcal{F}_r, \cdot\rangle\) is functionally closed</td><td>serial folds compose — a fold after a fold is a fold, so the master's <code>combiner.tail</code> and J's finalizer stay reducers</td></tr>
-</tbody>
-</table>
-<p>These seven are the bindings that matter for distribution; the rest of the paper's theorems describe the function
-rings the shapes live in. The full paper is <a href="../../../articles/stream-ring-theory.html">Stream Ring Theory</a>.</p>
-<h3>the route vocabulary — the distribution shape</h3>
-<p>The plan's <code>where</code> states <strong>three axes</strong> — where (<code>?place</code>), how far and how wide (<code>?hop</code>), and what counts as one
-share (<code>?split</code>) — and the shape is their consequence, not a fourth key. <code>law_shard</code> states them:</p>
-<pre><code class="language-mtron">[place=&gt;&lt;[local]&gt;, hop=&gt;0, split=&gt;&lt;stream&gt;]                     [-- the origin's tail: the home place, no depth, strided --]
-[place=&gt;&lt;[peer]&gt;, hop=&gt;1, split=&gt;&lt;stream&gt;, span=&gt;[seed, …]]     [-- the fan-out: the dialed set, one level, strided --]
+<h2>distributed computing</h2>
+<p>This page demonstrates how to build a cluster of four nodes and a coordinator on one physical machine, then load a graph dataset into it, and finally, compute over it. The graph is distributed with metatron and is accessible at
+<code>src/test/resources/output.mtron</code>. It has 108,818 edges (as <code>rel::T</code>) of the form <code>0=&gt;1</code> which states that vertex <code>0</code> has an outgoing edge to vertex <code>1</code>.</p>
+<p>NOTE: A smaller 100 vertex <code>output_100.mtron</code> is provided and is useful for quick probes while learning.</p>
+<h3>1. spawn nodes and connect to them</h3>
+<p>In metatron, the <code>::</code> component of a <code>uri::T</code> refers to a node's machine stack. It is possible to have multiple isolated machines with different connection topologies to other machines on other nodes all within the same set of nodes. In the context of this article, this is useful for generating scratch data and, when everything is confirmed &quot;good&quot;, to <code>pop()</code> the machine and have its resources deallocated. The page builds its cluster in <code>push(::cluster::)</code>.</p>
+<p>NOTE: The term <em>cluster</em> in metatron refers to a group of peers that are directly or indirectly connected to one another through peer relations. The machines on a node all share the same roster, but may have a different set of peers. In this way, there can be many metatron clusters over the same set of metatron nodes -- each with different connection topologies. These different topologies are referred to via the machine level of a <code>uri::T</code> -- <code>::</code>.</p>
+<p>An address written <code>~::</code> names the current node's current machine: <code>::cluster::</code>.</p>
+<p>The <code>clstr</code> module is metatron's first instruction set written completely in mtron. It provides a collection of useful utilities for managing a cluster. It spawns local JVMs and connects them. <code>{1,2,3,4}.harvest(boot)</code> starts one JVM per integer, <code>//1</code>
+to <code>//4</code> listening on ports 1112 to 1115 (1111 plus the integer), runs <code>boot</code> in each as it starts, and dials them all.
+The boot here is the <code>clstr</code> module itself, so each node can harvest too: <code>{1,2,3,4}.move(//{1,2,3,4}).harvest()</code> runs
+the same harvest at every node, which connects every node to every other and names every node, itself included. That
+is a full mesh. A route that names every node, as the placement in section 2 does, resolves at each of them, since a
+node writes its own share through its own name. <code>//0</code> is left for the coordinator, which joins the cluster as a data
+node in section 9. The plan below checks the mesh: a sum over a hundred unrolls is dealt to all four nodes.</p>
+<pre><code class="language-mtron">mtron&gt; push(::cluster::)
+mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
+mtron&gt; {1,2,3,4}.harvest(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;)
+==&gt;[//1=&gt;ws://localhost:1112/mtron,
+    //2=&gt;ws://localhost:1113/mtron,
+    //3=&gt;ws://localhost:1114/mtron,
+    //4=&gt;ws://localhost:1115/mtron]
+mtron&gt; {1,2,3,4}.move(//{1,2,3,4}).harvest()
+==&gt;{4}[//1=&gt;ws://localhost:1112/mtron,
+       //3=&gt;ws://localhost:1114/mtron,
+       //4=&gt;ws://localhost:1115/mtron,
+       //2=&gt;ws://localhost:1113/mtron]
+mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
+==&gt;&quot;&quot;&quot;
+        ┌─►//1─{1}─{54}─{1}─┐
+        ├─►//2─{1}─{27}─{1}─┤
+   {1}──┤                   ├─►//local─{4}─{1}
+        ├─►//3─{1}─{13}─{1}─┤
+        └─►//4─{1}─{7}──{1}─┘
+   &quot;&quot;&quot;
 </code></pre>
-<table>
-<thead>
-<tr><th>shape</th><th>derived from</th><th>obligations on a cut shipped to it</th></tr>
-</thead>
-<tbody>
-<tr><td><code>local</code></td><td>the home place alone, no depth</td><td>—</td></tr>
-<tr><td><code>peers</code></td><td>the dialed set at no depth</td><td><code>monoidic</code>, <code>commutative</code></td></tr>
-<tr><td><code>tree</code></td><td>the dialed set at a depth of one or more</td><td><code>monoidic</code>, <code>commutative</code></td></tr>
-<tr><td><code>shuffle</code></td><td>a keyed <code>?split</code></td><td><code>monoidic</code></td></tr>
-<tr><td><code>space</code></td><td>a landing (<code>to(&lt;space&gt;)</code>)</td><td>—</td></tr>
-<tr><td><code>none</code></td><td>nowhere (the unit law's transform)</td><td>—</td></tr>
-</tbody>
-</table>
-<p><code>PlanBuilder.create()</code> validates $\texttt{obligations} (\texttt{place}, \texttt{hop}, \texttt{split}) \subseteq
-\texttt{cut.laws}$; a cut shipped to a decision and re-applied at home must declare every law the axes demand, or the
-plan refuses to build. The legacy <code>shape</code>/<code>target</code> encoding is still <em>read</em> for one cycle; the plans no longer write it.</p>
-<h4><code>?hop=height{arity}</code> — how far, and how wide</h4>
-<p><code>?hop</code> is a <strong>tree shape</strong>: the height (how many times the rule may re-plan the code it produced) and, as a leading
-coefficient, the <strong>arity</strong> (how many children one node may fan out to). A bare <code>?hop=n</code> states the height and leaves the
-arity at the receiver's own out-degree — today's behaviour — and the two arities no coefficient can render ride the pair
-form: <code>[h,1]</code> is a <strong>chain</strong> (one child per node, <code>monoidic</code> alone, order preserved).</p>
-<table>
-<thead>
-<tr><th>written</th><th>height</th><th>arity</th><th>realized shape</th></tr>
-</thead>
-<tbody>
-<tr><td><code>0</code>, <code>{0}n</code>, <code>[n,0]</code></td><td>0 / n</td><td>0</td><td><strong>the identity</strong> — <code>D(c) = c</code>, unchanged</td></tr>
-<tr><td><code>1</code></td><td>1</td><td>the out-degree</td><td>star (the default's one level)</td></tr>
-<tr><td><code>n</code></td><td>n</td><td>the out-degree</td><td>free/irregular tree</td></tr>
-<tr><td><code>[n,1]</code></td><td>n</td><td>1</td><td><strong>chain / pipeline</strong> — n lanes in a line</td></tr>
-<tr><td><code>{2}3</code></td><td>3</td><td>2</td><td>binary tree, at most 2 children/node</td></tr>
-<tr><td><code>{2,4}3</code></td><td>3</td><td>2..4 (the cap 4)</td><td>elastic: fill what is live up to 4</td></tr>
-</tbody>
-</table>
-<p>The arity <strong>caps the fan-out</strong>: each node takes the first <code>w</code> lanes of the emitter's lane order (home-first, then the
-resolution order — deterministic, never rotated per node), still clamped by <code>min(shares, seed)</code>. A node with fewer live
-targets takes what there is. The <strong>form is restated, never the number</strong>: the emitted lane's budget is the same arity
-with the height decremented (<code>{2}3 ⇒ {2}2 ⇒ {2}1 ⇒ 0</code>, <code>[3,1] ⇒ [2,1] ⇒ [1,1]</code>). A shipped lane states it on its
-<strong>move's target</strong>, <code>cut(&lt;//peer?hop={2}2&gt;, …)</code>, and the cut hands it to the program it ships, on that program's first
-instruction; a home lane, which has no move, states it on its <strong>first instruction</strong> — the <code>start(part)</code> of a seeded
-lane, the first run instruction otherwise. So a re-planning peer reads the budget in one place, the head of what it
-runs. A leaf states the bare <code>?hop=0</code>; no copied instruction is stripped of a budget it carries (the earliest statement
-wins, so the head is authoritative); and the master states none (its head is the layout's <code>branch</code>).</p>
-<h4><code>?place</code> — where</h4>
-<p>The place set, as a value: a <strong>list</strong> is a set of designators, a <strong>rec</strong> carries weights, and a trailing/leading
-coefficient is that designator's <strong>demand</strong> (how many lanes it takes — a share is a lane, so demand is both data weight
-and concurrency). Repetition is multiplicity: <code>[//ginger,//ginger,//booger]</code> is ginger twice.</p>
-<table>
-<thead>
-<tr><th>designator</th><th>resolves through</th></tr>
-</thead>
-<tbody>
-<tr><td><code>local</code></td><td>this frame's own place (the addressless <code>eval()</code>)</td></tr>
-<tr><td><code>peer</code></td><td>the <strong>dialed</strong> set (host-bearing, online, <code>serves</code>-positive), never this machine</td></tr>
-<tr><td><code>#</code></td><td>every reachable place the other entries did not name</td></tr>
-<tr><td><code>//host[:port]</code></td><td>the roster's place (a redirect); the port is not a selector</td></tr>
-<tr><td><code>//alias</code></td><td>a <code>~::net/prefix</code> name; a row's port names one transport</td></tr>
-<tr><td><code>scheme://host:port</code></td><td>one authority, as written</td></tr>
-</tbody>
-</table>
-<p><code>?place=[local,peer]</code> is S (the master takes a share); <code>[{4}local]</code> is four home lanes on a peerless machine, still a
-fan-out (it demands the off-machine merge's laws); <code>local=&gt;0</code> is the explicit exclusion. Exclusion is omission.
-A <strong>roster</strong> machine is <em>knowledge</em>, not reach: it is a fan-out target only when the author names it (<code>//host</code>) —
-<code>peer</code> is the <strong>dialed</strong> set. A declared-but-undialed machine alone leaves <code>law_shard</code> the identity. <strong>A machine is
-never its own peer</strong>: a dial back to one of its own listen authorities (its wildcard bind, a loopback alias of it, or
-this host's <code>::net/host</code> at its port) is no place, through <code>peer</code>, <code>#</code> or <code>//host</code>, and neither is its own address in
-the roster.</p>
-<h4><code>?split</code> — what counts as one share</h4>
-<table>
-<thead>
-<tr><th><code>?split</code></th><th>lowered?</th></tr>
-</thead>
-<tbody>
-<tr><td><code>stream</code> (the default)</td><td><strong>yes</strong> — today's stride division, the layout <code>law_shard</code> has always emitted</td></tr>
-<tr><td><code>copy</code></td><td><strong>only behind idempotence</strong> — one part, the whole seed on every lane; legal only when the cut's combiner declares <code>idempotent</code>, else the unchanged chain</td></tr>
-<tr><td><code>owner</code></td><td><strong>over an addressed seed alone</strong> (B, C): one part per owner, each lane reading its own; the default reads as <code>owner</code> there, and a <code>copy</code> of one declines</td></tr>
-<tr><td><code>block</code>, <code>key</code>, <code>index</code></td><td><strong>decline</strong> — their premises (order, a key, a generator) are not held yet, so the decision is the identity, never a plausible-looking reorder</td></tr>
-</tbody>
-</table>
-<p>An unreadable <code>?split</code> is refused loudly (the key and the text), never defaulted to <code>stream</code>.</p>
-<h4>the run partition — a span range is an index set (menu entry V)</h4>
-<p><code>?split</code> partitions the <strong>seed</strong>; a span range partitions the <strong>run</strong> — menu entry <strong>V</strong>, the <em>generative run</em>. (Computed
-seeds (P) is its sibling over a generated <em>data</em> index space; the generative run's index is the exponent.) A coefficient <code>{m,n}</code>
-on an instruction is the sum of its unrolls, <code>a^[m,n] = a^m + … + a^n</code>, and the unrolls are independent terms — so when
-the seed is a singleton and the run carries a closed range, <code>law_shard</code> factors the <strong>unroll index</strong>: one lane per
-distinct place, each carrying the <strong>whole</strong> seed and the run with its span narrowed to that place's share (<code>{p_i,q_i}</code>,
-a contiguous subrange chosen by WORK — a lane walks its runs from the seed, each step once, so a share <code>{a,b}</code> costs the
-<code>b</code> steps it walks and the <code>b - a + 1</code> runs it emits, and the lane nearer the top takes fewer runs: <code>{0,4}</code> over two
-places is <code>{0,2}</code> and <code>{3,4}</code>). When the run ends at a cut, each lane folds its own unrolls through the cut, so one
-partial per lane travels home, and the master recombines the partials through the cut's combiner.</p>
-<pre><code class="language-mtron">start(0).{0,10}plus(1).sum()
-⇒ branch?&lt;={0}(&lt;p_1&gt; =&gt; start?hop=0(0).{0,6}plus(1).sum(), &lt;p_2&gt; =&gt; start?hop=0(0).{7,10}plus(1).sum()).sum()
+<p><strong>NOTE</strong>: a module is read from wherever its address points, not only from the file system:
+<code>import(*&lt;https://metatron.phaseshift.studio/lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr)</code> loads the same module
+from the website, and a harvest boots its nodes from that address as well as from this one.</p>
+<p>Each node then gets what the rest of the page uses, from one statement each: the time units, and the directory that
+holds the graph mounted under <code>res:</code> as this machine mounts it.</p>
+<pre><code class="language-mtron">mtron&gt; move(//{local,1,2,3,4})..import(/m/math,math)
+...
+mtron&gt; move(//{local,1,2,3,4})..fsspace::[pattern=&gt;res:#,q=&gt;[partq::[=&gt;],mimeq::[=&gt;]],route=&gt;[res:=&gt;&lt;src/test/resources/&gt;]]@~::mem/space/res
 </code></pre>
-<p><strong>No typed cut is needed</strong> for the cutless form: a run with no cut after it ships its unrolls whole, and the chain's tail
-(the first non-floatable instruction after the run) runs at home over the branch's bag, so a span the typing probe
-cannot thread still plans (<code>branch(...)</code> alone when the tail is empty). A point span (<code>{3}</code>) is a lone compose chain and
-an open range (<code>{*}</code>, <code>{+}</code>) has no last unroll: neither is an index set, so both decline to the identity. v1 factors
-one axis per run — the seed first, the run when the seed is one obj; the product (seed × unroll) is the tree's next
-level, never a new grid. The run partition is <strong>not a <code>?split</code> kind</strong>: <code>{w}part</code> weights the seed, while a run share is
-a range — one per place, since a branch has one lane per key.</p>
-<p><strong>After a cut, the seed is one obj.</strong> A fold answers one obj (a gather whose rng is one, or a declared reducer whose rng admits none, as <code>sup</code> and <code>inf</code> do), so the run after a cut has
-nothing to deal; its multiplicity is a span range in the run. The branch takes that obj whole and copies it to every
-lane (<code>?split=copy</code>), and each lane walks its own share of the range and folds it through the cut. The copy needs no
-idempotence: the shares are disjoint, so no term is counted twice. The obj stays one across the instructions that stay
-home between the fold and the run, as long as each hands on at most one obj for the one it takes (a one-obj dom and
-range, no copies, no unrolls): <code>sum().side(plus(1)).{0,3}plus(1).sum()</code> keeps <code>side</code> home and still splits the span.
-An instruction whose range may be many (<code>print</code> and <code>to</code> declare <code>A{*}&lt;=A{?}</code>) leaves a bag of unknown size, which the
-branch deals. <strong>A point is an index set too:</strong> <code>step{p}</code> is <code>p</code> copies of one term, and points add across a branch
-(<code>a{p} = a{p_1} + a{p_2}</code>), so the lanes take even shares of the copies — <code>id{5}()</code> over two places is <code>id{3}()</code> and
-<code>id{2}()</code>, each lane folding its copies through the cut. A run after a cut with neither a span range nor a point stays
-home: dealing one obj would hand the whole run to one lane — unless the run turns the one obj into many with a
-<strong>flatmapper</strong>. The flatmapper stays home, with whatever hands on one obj for one before it, and the rest of the run
-deals its bag, so <code>order(neg()).merge().plus(1).sum()</code> merges the sorted lst at home and ships <code>plus(1).sum()</code>
-(<code>branch().kmerge().merge().branch().sum()</code>), and K's chained top-k maps and unrolls the lst at home
-(<code>==[mult(-1)]{4}&gt;-</code>) before its second sort ships.</p>
-<pre><code class="language-mtron">{1,2,3,4,5}.plus(1).sum().{0,3}plus(1).sum()
-⇒ branch?&lt;={0}(&lt;p_1&gt; =&gt; start?hop=0({1,4}).plus(1).sum(), &lt;p_2&gt; =&gt; …).sum()
-     .branch?&lt;=int{*}&amp;split=copy(&lt;p_1&gt; =&gt; {0,1}plus?hop=0(1).sum(), &lt;p_2&gt; =&gt; {2,2}plus?hop=0(1).sum(),
-                                 &lt;p_3&gt; =&gt; {3,3}plus?hop=0(1).sum()).sum()                          [-- 41+22+23 = 86 --]
-</code></pre>
-<h4>the branch's gather grain — the dom coefficient</h4>
-<p>The dom is a <strong>tid</strong>, not a number: <code>inst.dom()</code> answers the domain's type-id and <code>inst.dom().c()</code> its <strong>coefficient</strong>
-(the multiplicity). The arrow spelling is sugar — <code>A&lt;=B</code> is <code>dom=B&amp;rng=A</code> (the left is the rng, the
-right the dom) — so <code>?&lt;=T{n}</code> states the <strong>dom</strong> coefficient <code>{n}</code> with the rng at its default, and the canonical
-render order is <code>rng&lt;=dom</code>.</p>
-<p>The instruction's own default is <code>{?}</code>: a bare <code>branch()</code> feeds one obj at a time (local, per-object semantics). The
-<strong>shipment grain</strong> is the dom coefficient a rewrite (or an author) states on a branch: <code>{n}</code> <strong>pages</strong> (a buffer of
-at most n per call), <code>{*}</code> gathers the whole lhs once — a <strong>barrier</strong> — and a band <code>{2,5}</code> keeps its band. The
-distributed rewrite states <code>{*}</code> on the branch it emits where it wants a barrier (the computed-bag broadcast); that
-is an optimization of the plan, never a property of the instruction. The branch never combines pages — the chain's
-outer fold does, so the recombination law is still the cut's gate. An ORDERED branch's members run over what a call
-holds as a keyed lane does, <code>start(bag).member</code>: under a page or the barrier a map still meets one obj at a time and a
-fold meets the whole bag, so <code>{1,2,3}.branch?&lt;=int{*}(sum(),count())</code> is <code>{6,3}</code> where the per-object default answers
-<code>{{4}1,2,3}</code>, and a map's terms are the same under every grain (<code>0.{4}branch?&lt;=int{*}(plus(1),id())</code> is still the
-binomial row <code>{4,{4}3,{6}2,{4}1,0}</code>).</p>
-<p>A split partitions the branch's <strong>shipment</strong>, not the call: under a rewrite's <code>{*}</code> branch, <code>branch?split=part</code> deals
-the whole lhs across its keys (each lane's program runs once over its part); under the instruction's per-object
-default each call holds one member, so a single-member deal lands in the first slot. The run partition's lanes are
-<em>seeded</em>, so their branch takes no lhs and neither the stream nor the barrier applies — the cheapest broadcast. A page
-size belongs with the other shipping knobs on the head, next to <code>?hop</code>, never in the partition: it changes the number
-of round trips a lane's share costs, not how the index set was split.</p>
-<hr />
-<h3>the menu</h3>
-<p>The centerpiece: every pattern, the law that makes it sound, and what it does; then the mtron each one rewrites.
-A ▶ play button plays the pattern's recorded cast. What is implemented is a ✅ in the taxonomy tree below, which the
-legend dates; a pattern can be done before it has a cast. The key letters index the menu: in prose for a reader, name
-the pattern and keep its letter in parentheses, as in <em>the generative run (V)</em>.</p>
-<table>
-<thead>
-<tr><th>key</th><th>play</th><th>pattern</th><th>law</th><th>description</th></tr>
-</thead>
-<tbody>
-<tr><td><strong>A</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-mini-distributed" aria-label="watch A"><i class="bi bi-play-fill" aria-hidden="true"></i><span>A</span></button></div></td><td>homomorphism shard</td><td>\(h(a \uplus b) = h(a) \oplus h(b)\)</td><td>each place folds its part; the master recombines the partials through the computed combiner</td></tr>
-<tr><td><strong>B</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-data-local" aria-label="watch B"><i class="bi bi-play-fill" aria-hidden="true"></i><span>B</span></button></div></td><td>data-local shard</td><td>\(\mathrm{from}(p) = \sum_a \mathrm{from}_a(p)\)</td><td>the code moves to the data: each authority folds what it holds</td></tr>
-<tr><td><strong>C</strong></td><td> </td><td>authority push-down</td><td>\(\mathrm{from} \cdot \mathrm{count} \mapsto \mathrm{native\_count}\)</td><td>B with one owner: the fold runs where the data lives, natively (Thm 5 and a pure chain)</td></tr>
-<tr><td><strong>D</strong></td><td> </td><td>parallel fan-out</td><td>\(\langle x\rangle(a+b) = \langle x\rangle a + \langle x\rangle b\)</td><td>the transport, not a new fold: every lane a <code>virtual::T</code>, so the master pays max RTT, not Σ RTT</td></tr>
-<tr><td><strong>E</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-tree" aria-label="watch E"><i class="bi bi-play-fill" aria-hidden="true"></i><span>E</span></button></div></td><td>tree reduction</td><td>\((a+b+c+d)\cdot r = ((a\cdot r + b\cdot r)\cdot C + (c\cdot r + d\cdot r)\cdot C)\cdot C\)</td><td><code>?hop=height{arity}</code>: each interior node re-plans its part and recombines a level</td></tr>
-<tr><td><strong>F</strong></td><td> </td><td>ordered fold</td><td>\(a \cdot (b \cdot c) = (a \cdot b) \cdot c\)</td><td>associativity alone: a <code>lst</code>-partitioned fold carries the running total (streams never shard)</td></tr>
-<tr><td><strong>G</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-keyed" aria-label="watch G"><i class="bi bi-play-fill" aria-hidden="true"></i><span>G</span></button></div></td><td>keyed reduce</td><td>\(\mathrm{combiner}(\mathrm{group}([k \Rightarrow h])) = \mathrm{sum} \cdot \mathrm{select}([\_ \Rightarrow \mathrm{combiner}(h)])\)</td><td>partials merge by key; the combiner is pointwise, computed from <code>h</code>'s</td></tr>
-<tr><td><strong>H</strong></td><td> </td><td>redundant / hedged shards</td><td>\(x \oplus x = x\)</td><td>an idempotent fold lets a part ship to r peers and every reply fold; otherwise hedge, first wins</td></tr>
-<tr><td><strong>I</strong></td><td> </td><td>span/route interpreter</td><td>\(\mathrm{plan} \mapsto \mathrm{layout}\)</td><td>the infrastructure: <code>PlanInterpreter</code> (via <code>Shard</code>) lowers a plan's axes to a layout</td></tr>
-<tr><td><strong>J</strong></td><td> </td><td>algebraic aggregates</td><td>\(\mathrm{mean} = \ell\,\mathrm{mean},\ a\,\ell = \{\lvert a\rvert\}\,\mathrm{mean}(a)\)</td><td>each place ships its mean weighted by its count, <code>{n}m</code>; home takes the weighted mean</td></tr>
-<tr><td><strong>K</strong></td><td> </td><td>limit / top-k push-down</td><td>\(\mathrm{take}(k) \cdot \oplus = \mathrm{take}(k) \cdot \oplus \cdot \mathrm{take}(k)\)</td><td>each lane keeps its own top k, and the master merges and keeps k</td></tr>
-<tr><td><strong>L</strong></td><td> </td><td>mergeable sketches</td><td>\(\hat h(a \uplus b) = \hat h(a) \oplus \hat h(b)\)</td><td>a sketch fold that declares its monoid theory plugs into A, E and H</td></tr>
-<tr><td><strong>M</strong></td><td> </td><td>matrix multiplication</td><td>\(A \cdot (B + C) = A \cdot B + A \cdot C\)</td><td>O plus an addressed union (rows), A with the matrix sum (inner k), G over block keys (2-D)</td></tr>
-<tr><td><strong>N</strong></td><td> </td><td>iterative / BSP</td><td>\(x^{*} = x \vee f(x) \vee f^{2}(x) \vee \cdots\)</td><td>a superstep, repeated: <code>law_bsp</code> deals each pass; the merge is the boundary</td></tr>
-<tr><td><strong>O</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-const" aria-label="watch O"><i class="bi bi-play-fill" aria-hidden="true"></i><span>O</span></button></div></td><td>broadcast constants</td><td>\(ca \cdot 1b = 1a \cdot 1b \cdot c1\)</td><td>a constant rides as an argument of the floatable run: no fan-out change (Thm 6)</td></tr>
-<tr><td><strong>P</strong></td><td> </td><td>computed seeds</td><td>\([0, n) = \uplus_i \mathrm{index}_i\)</td><td>the index space is split, not the data: one O(1) message per peer, nothing shipped</td></tr>
-<tr><td><strong>Q</strong></td><td> </td><td>monad migration</td><td>\(\mathrm{authority}(m)\)</td><td>ship the monad, not the value: the continuation travels, <code>law_shard</code> per step</td></tr>
-<tr><td><strong>R</strong></td><td> </td><td>durable results</td><td>\(\mathrm{id} : \mathrm{partial} \mapsto \mathrm{address}\)</td><td>each partial is written to an address: a space and its <code>shard_result::T</code></td></tr>
-<tr><td><strong>S</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-master" aria-label="watch S"><i class="bi bi-play-fill" aria-hidden="true"></i><span>S</span></button></div></td><td>master-participates</td><td>\(\bigoplus_{i=0}^{k} a_i \cdot r\) over \(\{\mathrm{master}\} \cup \mathrm{peers}\)</td><td>the master folds its own slice, a lane at distance zero, and ships the rest</td></tr>
-<tr><td><strong>T</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-move" aria-label="watch T"><i class="bi bi-play-fill" aria-hidden="true"></i><span>T</span></button></div></td><td>reference frame migration</td><td>\(\mathrm{move}(a) \ldots \mathrm{move}(b) \ldots\)</td><td>the frame moves, not the data: the tail ships as a program and the value snakes back</td></tr>
-<tr><td><strong>U</strong></td><td> </td><td>profile collation</td><td>\(\hat{p}(a \uplus b) = \hat{p}(a) \oplus \hat{p}(b)\)</td><td>each lane's profile ships home and nests under the master's, timed around the branch</td></tr>
-<tr><td><strong>V</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-run" aria-label="watch V"><i class="bi bi-play-fill" aria-hidden="true"></i><span>V</span></button></div></td><td>generative run</td><td>\(a^{[m,n]} = \sum_{k=m}^{n} a^k\)</td><td>a span range or a point is an index set: the lanes split the unrolls by WORK, or the copies evenly</td></tr>
-<tr><td><strong>W</strong></td><td><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-dist-parallel" aria-label="watch W"><i class="bi bi-play-fill" aria-hidden="true"></i><span>W</span></button></div></td><td>embarrassingly parallel</td><td>\((a + b) \cdot f = a \cdot f + b \cdot f\)</td><td>no cut: each place runs the floatable run on its share, and the branch's merge brings it all home; a paged fold (<code>sum?&lt;=int{2}</code>) runs there too, each place paging its own share</td></tr>
-<tr><td><strong>X</strong></td><td> </td><td>partition by key</td><td>\(\mathrm{partition}(p \Rightarrow \{k_i \Rightarrow c_i\}) = \sum_i \mathrm{filter}(p = k_i)\,c_i\)</td><td>each obj to the lane its key names; a hosted key is a place, so each place is sent its share alone</td></tr>
-</tbody>
-</table>
-<h4>the mtron motif rewrites</h4>
-<p>Each pattern's <strong>pre-write</strong> motif, the mtron before the rewrite fires, and its <strong>rewrite</strong>, the emitted layout: one
-<code>branch</code> keyed by place (<code>s_i</code> a lane's program, <code>p_i</code> a peer, <code>part_i</code> the factor of the seed bulk the branch deals
-lane <code>i</code>). The names are placeholders and the rows are schemas, not literal runs; a cell in plain prose describes a motif no
-single expression shows. A lane is a move (<code>Law.nomadic</code>): the planner emits <code>&lt;p_i&gt; =&gt; s_i</code> as the cut its move compiles
-to, <code>cut(&lt;p_i?hop=n&gt;, s_i)</code>, its budget on the target, and a home lane as its program alone, its budget on its head.
-A lane's share is the bias on the branch, <code>?split=[local,{2}ws://p_1:8555,ws://p_2:8555]</code>, read per lane: a point on a cut would be
-copies of its answer. The rows write the keyed spelling, which reads the same.</p>
-<table>
-<thead>
-<tr><th>key</th><th>pre-write</th><th>rewrite</th></tr>
-</thead>
-<tbody>
-<tr><td><strong>A</strong></td><td><code>{1,2,3,4}.plus(1).count()</code></td><td><code>branch?&lt;={0}(&lt;p_i&gt; =&gt; start?hop=0(part_i).plus(1).count(), …).sum()</code></td></tr>
-<tr><td><strong>B</strong></td><td><code>*//{a,b}/p.count()</code>, <code>*//+/p.count()</code></td><td><code>branch(&lt;a&gt; =&gt; from?hop=0(&lt;/p&gt;).count(), &lt;b&gt; =&gt; from?hop=0(&lt;/p&gt;).count()).sum()</code></td></tr>
-<tr><td><strong>C</strong></td><td><code>*//a/p.count()</code></td><td><code>branch(&lt;a&gt; =&gt; from?hop=0(&lt;/p&gt;).count()).sum()</code></td></tr>
-<tr><td><strong>D</strong></td><td>any shard</td><td><code>branch(&lt;p_i&gt; =&gt; s_i, …).combiner</code>, every lane a <code>virtual::T</code></td></tr>
-<tr><td><strong>E</strong></td><td><code>{1,…,8}.plus(1).sum?hop=2()</code></td><td>a nested <code>start?hop=n-1(p_i)…</code> at each interior node: the dial graph is the tree</td></tr>
-<tr><td><strong>F</strong></td><td>a <code>lst</code>-partitioned fold</td><td>a pipeline: the running total travels neighbor to neighbor</td></tr>
-<tr><td><strong>G</strong></td><td><code>{1,2,3,4,5,6}.group([mod(3)=&gt;sum()])</code></td><td><code>branch?&lt;={0}(&lt;p_i&gt; =&gt; start?hop=0(part_i).group([mod(3)=&gt;sum()]), …).sum()==[_=&gt;sum()]</code></td></tr>
-<tr><td><strong>H</strong></td><td><code>{...}.sup?split=copy()</code></td><td><code>branch?&lt;={0}&amp;split=copy(&lt;p_i&gt; =&gt; start?hop=0(seed).sup(), …).sup()</code>; hedging (first reply wins) unwritten</td></tr>
-<tr><td><strong>I</strong></td><td><code>[{1,2,3}.plus(1).sum()]==[as(cat:path::T)]==[lower(&gt;&gt;law_shard)]</code></td><td>the plan's axes lowered over a real span <code>[(lo, hi, role)]</code></td></tr>
-<tr><td><strong>J</strong></td><td><code>{1,1,1,5}.mean()</code></td><td><code>branch?&lt;={0}(&lt;p_i&gt; =&gt; start?hop=0(part_i).split?&lt;=int{*}([mean(),count()]).cc(_&gt;&gt;1)&gt;&gt;0, …).mean()</code></td></tr>
-<tr><td><strong>K</strong></td><td><code>{...}.order(s)==[_]{k}</code></td><td>lanes <code>order(s)==[_]{k}</code>; the master <code>kmerge(s)==[_]{k}</code>, as <code>kmerge</code> is <code>causal</code></td></tr>
-<tr><td><strong>L</strong></td><td><code>{...}.hll()</code></td><td>A, E or H once the sketch declares its monoid theory</td></tr>
-<tr><td><strong>M</strong></td><td><code>mtrx::[...].mult(mtrx::[...])</code></td><td>O + an addressed union (rows); A with the matrix sum (inner k); G over block keys (2-D)</td></tr>
-<tr><td><strong>N</strong></td><td><code>x.repeat?&lt;=A{*}(code=&gt;f,until=&gt;p)</code></td><td><code>law_bsp</code>: <code>repeat?&lt;=A{*}(code=&gt;branch?&lt;=A{*}&amp;split=part(&lt;p_i&gt; =&gt; f?hop=0, …),until=&gt;p)</code></td></tr>
-<tr><td><strong>O</strong></td><td><code>{...}.plus(B).sum()</code></td><td>the constant <code>B</code> rides as an argument of the floatable run</td></tr>
-<tr><td><strong>P</strong></td><td>Monte Carlo: a count and an RNG seed per peer</td><td>one O(1) message per peer</td></tr>
-<tr><td><strong>Q</strong></td><td>a remote read mid-chain</td><td><code>law_shard</code> per step: the continuation ships</td></tr>
-<tr><td><strong>R</strong></td><td><code>to(&lt;/usr/job/round/shard&gt;)</code></td><td>a space, and <code>shard_result::[authority, round, status, value]</code></td></tr>
-<tr><td><strong>S</strong></td><td><code>{1,…,8}.plus(1).sum?place=[local,peer]()</code></td><td>the master's slice is a lane at distance zero; k−1 ship</td></tr>
-<tr><td><strong>T</strong></td><td><code>{1,2,3}.plus(5).move(//host::a::).plus(2).sum()</code></td><td>cut at the move, <code>move(&lt;host&gt;)</code>: the tail ships as a program</td></tr>
-<tr><td><strong>U</strong></td><td><code>{1,2,3,4,5}.plus(10).sum().profile()&gt;&gt;format</code></td><td><code>profile_collate(branch?&lt;={0}(&lt;p_i&gt; =&gt; start?hop=0(part_i).plus(10).sum().profile(), …))&gt;&gt;format</code></td></tr>
-<tr><td><strong>V</strong></td><td><code>start(0).{0,1000}plus(1).sum()</code></td><td><code>branch?&lt;={0}(&lt;p_1&gt; =&gt; start?hop=0(0).{0,p}plus(1).sum(), &lt;p_2&gt; =&gt; …).sum()</code>, narrowed by WORK</td></tr>
-<tr><td><strong>W</strong></td><td><code>{1,…,8}.complex_computation()</code></td><td><code>branch?&lt;={0}(&lt;p_i&gt; =&gt; start?hop=0(part_i).complex_computation(), …)</code>, and no combiner</td></tr>
-<tr><td><strong>X</strong></td><td><code>{…}.partition(&lt;//${mod(2).plus(1)}&gt; =&gt; {//1 =&gt; f, //2 =&gt; f})</code></td><td>as written, a layout already: each lane is <code>cut(&lt;p_k&gt;, f)</code> over its key's share, and the fold after it stays home</td></tr>
-</tbody>
-</table>
-<p><strong>Legend.</strong> The dates behind the tree's ✅ (<code>A</code> done; <code>D</code> done 2026-10-26; <code>E</code>, <code>G</code> v1 done 2026-10-28; <code>S</code> done 2026-10-28 —
-the axes' <code>local</code> designator, <code>?place=[local,peer]</code>; <code>O</code> free today — it needs no plumbing; <code>V</code> v1 done 2026-11-12 — a
-<strong>singleton</strong> seed and a <strong>closed</strong> span range — and 2026-11-18 every cut plans its run; see <em>the run partition</em>). <code>P</code>
-is the data-index-space sibling of <code>V</code>: same &quot;nothing ships&quot; spirit, but its index is a generated <em>data</em> space, while
-<code>V</code>'s index is the exponent. <code>W</code> done 2026-11-19 — the free law with no cut at all, right distributivity alone: a
-dealt seed ships its floatable run and only the branch's merge recombines (an index set was already the cutless run
-partition). Floating is <code>Inst.isPure</code>, so an instruction handed an effect keeps the run home.
-<code>K</code> done 2026-11-20 — top-k is <code>order(s)==[_]{k}</code>, the select of <code>id()</code> slots that keeps the first k positions, and the
-cut absorbs it because <code>kmerge</code> declares <code>causal</code>; see <em>K</em> below. Since 2026-11-22 a key that reads mass (<code>cc()</code>)
-sorts at home, where every mass is whole.
-<code>J</code> done 2026-11-22 — <code>mean ↦ ℓ·mean</code>: each lane runs the lift <code>ℓ</code>, its mean weighted by its count (<code>{n}m</code>, the
-count riding the coefficient), and home runs the weighted mean; see <em>J</em> below.
-<code>H</code> done 2026-11-22 for idempotent folds — <code>sup</code> and <code>inf</code>, a join and a meet (each takes <code>order</code>'s projection, &quot;what
-are you taking the sup on?&quot;: <code>sup(_&gt;&gt;age)</code>, <code>sup(as(str::T))</code> over a mixed stream), are self-combining and idempotent, so
-<code>?split=copy</code> ships the whole seed to every lane and folds every reply; hedging a fold that is not idempotent (the
-first reply wins) is not written yet.
-<code>N</code> done 2026-11-22 — <code>law_bsp</code>, its own rule beside <code>law_shard</code> (Marko): a whole-frontier <code>repeat?&lt;=A{*}</code> whose code
-is pure and floatable has its code dealt over the dialed peers on every pass, the loop and its predicates home; see <em>N</em>
-below.
-<code>B</code> and <code>C</code> done 2026-11-26 — an ADDRESSED SEED (<code>StructureCompiler.Helper.executableOwners</code>): a <code>from</code> whose literal address names machines is
-read where each part lives. The address is a sum of names (<code>//{a,b}/p</code>, the host brace always names, numeric ones
-included), every name in the prefix table (<code>//+/p</code>), a root branch of terms (<code>&lt;{/p,//a/p}&gt;</code>, a term with no host
-being a home lane), or one origin (C). Each term's owner is the dialed peer that answers its origin and serves the
-route. One lane per owner reads its own part, <code>from(&lt;/p&gt;)</code> localized there, and the floatable run and the fold ship
-with it; home recombines through the computed combiner. An owner's part lives at no other place, so no lane is
-dropped by an arity or dealt elsewhere, and a term no dialed peer serves leaves the read as written, where
-<code>Network.Helper.atPeer</code> refuses it. The read must head its run: an effect between it and the fold keeps it home, and
-the fold ships over the bag it hands on. A read is untyped (<code>#</code>) on the planning side, so a mean (its lift is declared
-at int and real) or a sum (a str sum is not commutative) over one stays home; <code>count</code> and <code>order</code> recombine through
-derivations that hold at any carrier. At the owner, the lane is compiled there, so a database space holding <code>/p</code> can
-take the fold natively (C's <code>native_count</code>). Pinned by the B and C rows of <code>AbstractDistributedComputingTest</code>.
-<code>B</code> over a PLACED DATA SET (<code>::compiler/structure/partitioner</code> and <code>::compiler/structure/assigner</code>): a rooted read of an address a function route places
-(<code>route=&gt;[/data/g=&gt;hash(&lt;//{0,1}/data/g&gt;)]</code>, the same route mounted at every place, a prefix mapper) is the sum of the parts its places hold,
-so <code>*/data/g * */data/g.sum()</code> plans as an addressed seed does, one lane per place the route names. The route runs on
-the access (Marko, 2026-12-17): a key is kept where the route answers for its entry (<code>/data/g/marko</code>), and the set's
-parts are where it answers for the set's every entry (<code>/data/g/+</code>), as <code>hash()</code> answers a pattern with every place, so
-<code>hash(&lt;//{0,1}&gt;) * /data/g</code> places and plans as <code>hash(&lt;//{0,1}/data/g&gt;)</code> does. Any code that answers a uri is a route
-(<code>code?uri&lt;=uri()</code>), and answers every place for <code>/data/g/+</code>; a planner runs only a pure one, and a read through any
-other is planned whole. A lane reads its
-part marked placed, <code>*&lt;/data/g?hop=0&gt;</code>, so the place serves it from its own store: an unmarked read there is the whole
-routed data set again, and each walk would count once per place. An argument that reads it binds to <code>pure_from</code> of
-its parts, so the run floats. A key branch (<code>/data/g/{marko,josh}</code>) is split before it is placed, each key at its own
-place, and a templated key is placed when it is read. An alias, a name bound to one auto reference
-(<code>g -&gt; |!*/data/g</code>), is read as bound through the read's own scope walk (<code>variableStack.binding</code>, never fired), so an
-argument of the same name shadows it, and it plans as the read it names: <code>*g * *g</code> distributes as <code>*/data/g * */data/g</code>
-does. On the wire every queried uri is bracketed (<code>*&lt;/data/g?hop=0&gt;.sum?rec&lt;=rec{*}()</code>, <code>cut(&lt;ws://localhost:1111?hop=0&gt;,…)</code>, a
-reply's tag <code>@&lt;/V/0x4b845e73?hop=0&gt;</code>), as a bare query value reads on through a chain's dot and a vid's <code>@</code>, and a vid
-reads no query bare; a human types a queried value bare. Pinned by the routed M rows of
-<code>AbstractDistributedComputingTest</code> and <code>ObjmtronSerializerTest</code>.
-<code>law_parts</code> done 2026-11-30 (<code>Parts</code>, run inside <code>law_shard</code> before its plan): a walk join whose argument reads a
-placed data set, and whose left side is not itself that read, is joined where the argument's parts live, each lane
-joining the part its place holds (<code>mult(*&lt;/data/g?hop=0&gt;)</code>). One rec flowing in (<code>*g.sum() * *g.sum()</code>, A(Δ_p A)) is
-copied to every place by a branch of cuts, and the sum after the join adds the places' walks; a stream flowing in
-(<code>*m * *g</code>, (AΔ_p)(Δ_p A)) is partitioned by <code>rshift()</code> and the route's own call, so each obj, a walk ending at one vertex,
-goes to the place that holds that vertex's row and answers there what it answers at home. Capped with <code>;</code>, the chain
-after the join and its <code>end()</code> run in the lanes, so a lane answers nothing and its results stay at the places. A
-converse of placed rows joined with a placed argument (<code>*/data/c.conv() * */i/w1</code>, 2026-12-02) is joined where the
-rows are when one hash deals both over the same places at the same weights: each place's lane takes the converse of its
-own rows times its own part of the argument, (Δ_p A)ᵀ(Δ_p W), the shuffle between places of the graph-traversal-rings
-article. Rows another deal places are planned as above. Pinned by the routed M rows of
-<code>AbstractDistributedComputingTest</code>.
-<code>X</code> done 2026-11-27 — <code>partition(p =&gt; {k =&gt; c, …})</code> routes each obj down the FIRST route its key admits, by the walk join
-of the rec algebra (<code>Rec#mult</code>): <code>p</code> keys each obj once, <code>[# =&gt; p(x)] * [k =&gt; v, …]</code> gives the routes that admit the key
-in written order, and the first is kept. <code>?</code> on a value admits its equal, on a type its instances, a guard what it
-holds for, and <code>_</code> everything, so <code>_</code> written last is the else; a key of noobj forms no relation and drops its obj, and
-an obj no route admits fails the call. A walk runs its code at the last place it passes (<code>?0 =&gt; //east =&gt; code</code>, a
-hosted key <code>//1 =&gt; code</code>, or the place a selector answers), so each place is sent its share alone (data
-distribution); a key that names where its data lives co-locates the two, so B and C hold by key as by address. It is
-a barrier instruction: its dom gathers the whole lhs by default, and a smaller maximum makes it a lazy barrier. A
-partition with a hosted key is a layout, so <code>law_shard</code> leaves its
-chain; the planner emits no partition yet (<code>?split=key</code> still declines). See <em>X</em> below; pinned by <code>PartitionTest</code> and
-the B, C and X rows of <code>AbstractDistributedComputingTest</code>.
-An empty box is <em>not</em> &quot;unsound&quot;: the law holds, the lowering is unwritten. <code>F</code> is struck for streams (order lives in
-<code>lst</code>, never a bag); <code>M</code> is a note; <code>I</code> is infrastructure. <code>C</code> needs only Thm 5 and a pure chain. <code>T</code> is the machine
-semiring's groupoid, the stream ring's process dual. <code>V</code>'s unrolls are independent terms (Definition 3), which is why
-they split. <code>U</code> done 2026-11-19 — the instrumentation row: its \(\oplus\) nests reports by place, a keyed union whose
-figures add or fold, so the report is a commutative monoid. Each lane ends in <code>profile()</code> and answers its own report,
-and the master's run is timed around its branch (<code>profile_collate(branch(…))</code>), so the master's report holds the one
-number no lane can supply, the gather wait; each lane's report nests under it at <code>place</code>, keyed by the machine that
-made it. Every axis a run factors collates: a seed's members, a computed bag, a span's unrolls (<code>V</code>). A tree nests
-like the tree: an interior node collates its own places, and the tree's figures (<code>depth</code>, <code>leaf</code>, <code>level</code> and the
-critical <code>path</code>) fold bottom-up as each node collates. <code>&gt;&gt;format</code> nests like the tree too: <code>master</code>, then each place
-under a header of its own (its apply, and a leaf's objs or a node's count of places), the place's report one level in.
-A node's body leads with the summary over its places (objs and apply per place, the straggler, imbalance as max ÷ mean
-apply, the gather wait, and a provisional efficiency, Σ lane apply ÷ (k × gather wait)), then its own run.</p>
-<h3>the taxonomy — the menu as a tree</h3>
-<p>The twenty-four entries are not a flat list: they fall out of <strong>two axes</strong> — the <em>data-side</em> law the anchor obeys (which
-fixes the route shape), and the <em>location-side</em> question of where the work lives — plus <strong>orthogonal</strong> rules that
-multiply any fan-out and <strong>composites</strong> that build on the rest. The table keeps the A–X lettering stable.</p>
-<pre><code>distribution — the menu (A–X)
-├─ by the anchor's law            (the data-side theorem → the route shape)
-│  ├─ free · floatable (Thm 6)        → O:✅  W:✅
-│  ├─ star · comm. monoid (Thm 19)    → A:✅  E:✅  G:✅  J:✅  K:✅  H:✅  L
-│  ├─ pipeline · associative          → F
-│  └─ shuffle · keyed                 → X:✅  (G's hash-route; M(3))
-├─ by the location                (native · delegation — where the work lives)
-│  └─ B:✅  C:✅  Q  P  T:✅
-├─ orthogonal                     (multiply any fan-out)
-│  └─ D:✅  S:✅  U:✅  V:✅ (the run's own multiplicity)
-└─ composite &amp; substrate          (built from the above)
-   └─ N:✅  R  M  I
-</code></pre>
-<!-- figure source: assets/tikz/distributed-patterns.tex (same recipe); the rendered image is the original A–S menu — the table and the tree above are authoritative for U/V/W/X -->
-<img src="../assets/distributed-patterns.png" alt="the original (A–S) render of the menu as a taxonomy tree: by the anchor's law (free → O, star → A E G J K L H, pipeline → F, shuffle), by the location (B C Q P), orthogonal (D S), composite (N R M I); green = implemented" width="100%" style="margin:0.3em 0 0 0"/>
-<p>The four top branches read the two axes of <code>docs/design/distributed-patterns-through-algebra.md</code>:</p>
-<ul>
-<li><strong>the anchor's law</strong> is the <em>data-side</em> theorem, and it <em>is</em> the route shape: <code>free</code> (floatable, Thm 6) replicates
-the run with no coordination (<code>O</code> carries a constant along, and <code>W</code> is a run with no cut at all); <code>star</code>
-(commutative monoid, Thm 19) scatters, partial-reduces, and gathers — <code>A</code> is the one engine, and <code>E</code> / <code>G</code> / <code>J</code> /
-<code>K</code> / <code>L</code> / <code>H</code> are its refinements; <code>pipeline</code> (associative) carries the running total; <code>shuffle</code> (keyed)
-routes each obj by its key, <code>X</code>, and so co-locates a key with its data (G's future hash-route, and M (3)).</li>
-<li><strong>the location</strong> is the <em>machine-side</em> question — native / delegation: <code>B</code> moves the code to the data, <code>C</code> is <code>B</code>
-with one owner, <code>Q</code> is <code>C</code> per step, <code>P</code> partitions the index space instead of data.</li>
-<li><strong>orthogonal</strong> multiplies any fan-out: <code>D</code> ships every round trip in parallel (max RTT), <code>S</code> keeps a slice home, and
-<code>V</code> factors the run's own multiplicity — a closed span range — across the same fan-out, each lane carrying the whole
-seed and a narrowed span (<code>?hop</code> recurses the remaining range).</li>
-<li><strong>composite &amp; substrate</strong> builds on the rest: <code>N</code> iterates a dealt superstep (<code>law_bsp</code>), <code>R</code> writes results to a spatial
-address, <code>M</code> decomposes into O / A / G over three index splits, <code>I</code> lowers the plan's axes to a layout.</li>
-</ul>
-<p>Implemented is a ✅ (green) in this tree, dated in the legend above; white = the law holds, the lowering is unwritten.
-A ▶ in the menu plays a recorded cast, which a done pattern may not have yet.</p>
-<h3>the implemented layouts, spelled out</h3>
-<p>The done patterns, with the lane/master forms written in full. <code>law_shard</code> (A) is the one engine they all lower
-to; the rest specialize it. Every run that ships is one <code>branch</code> keyed by place, and the master recombines the lanes'
-partials through the combiner: the chain <strong>expands</strong> into one lane per place and <strong>contracts</strong> at the fold.</p>
-<!-- figure source: assets/tikz/distributed-run.tex (same recipe) -->
-<img src="../assets/distributed-run.png" alt="one cut: a chain of instructions f1, f2, f3, then a fan of arching lanes, one per place, into the fold r that recombines them; the fan expands, the fold contracts" width="60%" style="margin:0.3em 0 0.6em 0"/>
-<ul>
-<li>
-<p><strong>Every cut plans the run before it.</strong> A chain that folds more than once ships each run through its own branch;
-each combiner brings the computation home, where the next run starts:
-<code>branch(&lt;p_i&gt; =&gt; &lt;run_1&gt;.&lt;fold_1&gt;, …).&lt;combiner_1&gt;.branch(&lt;p_i&gt; =&gt; &lt;run_2&gt;.&lt;fold_2&gt;, …).&lt;combiner_2&gt;</code>. A run never
-reaches back past the cut before it, a run that declines stays as written, and the tail after the last cut stays
-home. The chain expands and contracts once per cut:</p>
-<!-- figure source: assets/tikz/distributed-runs.tex (same recipe) -->
-<img src="../assets/distributed-runs.png" alt="every cut plans its run: f1, f2, f3 fan out into the fold r1, home again to f4, which fans out into the fold r2, then the tail f5 stays home; expand, contract, expand, contract" width="100%" style="margin:0.3em 0 0.6em 0"/>
-</li>
-<li>
-<p><strong>A literal seed is dealt by the plan.</strong> Each lane carries its own part, <code>&lt;p_i&gt; =&gt; start(part_i).&lt;program&gt;</code>, so the
-listing shows what each place runs. With no <code>start</code> left at home the branch takes nothing: it is the initial form,
-<code>branch?&lt;={0}(…)</code>.</p>
-</li>
-<li>
-<p><strong>A computed bag stays home and is dealt when the branch runs.</strong> Whatever cannot float before the run (a gathering
-<code>repeat?&lt;=A{*}</code>, whose own code <code>law_bsp</code> deals instead; an effect) is the prefix, which runs where the code stands:
-<code>&lt;prefix&gt;.branch?&lt;=T{*}&amp;split=part(&lt;p_i&gt; =&gt; &lt;program&gt;, …)</code> (<code>repeat() [[ plus(10).order ]]</code>, Marko 2026-11-05).
-Its <strong>dom coefficient</strong> is <code>{*}</code> by default (the barrier); a stated one pages it — see <em>the branch's gather grain</em>.</p>
-</li>
-<li>
-<p><strong>A run partition replicates the seed and narrows the exponent.</strong> A seeded lane carries the whole seed and its own
-subrange of the unroll index; there is no branch lhs, so neither the stream nor the barrier applies. After a cut the
-seed is computed, so the branch copies it to every lane (<code>branch?&lt;=T{*}&amp;split=copy(…)</code>). See <em>the run partition</em>.</p>
-</li>
-<li>
-<p>Under the seed axis, a peer with n shares is one lane whose demand in the branch's bias is n
-(<code>branch?split=[local,{n}ws://p_i:8555](…)</code>, the peer named by its authority, the keyed spelling's <code>?split={n}part</code>), and home's n shares are n home lanes,
-<code>local</code> one share apiece; shares of one apiece are a plain <code>?split=part</code>. Under the run axis and <code>?split=copy</code>, each
-place is one lane, and a copy hands every lane the whole seed.</p>
-</li>
-<li>
-<p>A lane ships typed, never bound or rewritten (Marko, 2026-12-02: &quot;type the post-parse code::T instructions, just
-don't rewrite them&quot;). The master's compiler never binds a lane; each is compiled where it runs (server side for a
-host, by that machine's compiler for a machine path), and each step states the dom and rng the master's typing
-resolved it to (<code>Shard.stated</code>), so a part with no objs folds the seed of the sum the master recombines with.</p>
-</li>
-</ul>
-<h4>A — homomorphism shard (<code>sum</code>, <code>prod</code>, <code>count</code>, <code>order(s)</code>, rec <code>sum</code>)</h4>
-<pre><code class="language-mtron">master:   branch?&lt;={0}&amp;split=part(&lt;p_1&gt; =&gt; start?hop=0(&lt;part_1&gt;).plus(1).count(), …,
-                                  &lt;p_k&gt; =&gt; start?hop=0(&lt;part_k&gt;).plus(1).count()).sum()
-</code></pre>
-<p>The combiner is computed, never declared — see <code>Law.Helper.combiner</code> above:</p>
-<table>
-<thead>
-<tr><th>fold</th><th>combiner</th><th>why</th></tr>
-</thead>
-<tbody>
-<tr><td><code>sum</code>, <code>prod</code></td><td>itself</td><td>declares <code>monoidic</code> + <code>commutative</code></td></tr>
-<tr><td><code>count</code></td><td><code>sum</code></td><td><code>count ≡ map(1)·sum</code></td></tr>
-<tr><td><code>order(s)</code></td><td><code>kmerge(s)</code></td><td><code>order(s{?}) ≡ split([_])·kmerge(s{?})</code>, so a bare <code>order()</code> recombines through <code>kmerge()</code>; <code>kmerge</code> declares <code>monoidic</code> + <code>commutative</code></td></tr>
-<tr><td>rec <code>sum</code></td><td>itself</td><td>the deep merge's fold declares <code>monoidic</code> + <code>commutative</code> — a <code>lst</code> is its atom, so colliding values bag in any order</td></tr>
-</tbody>
-</table>
-<p>The cat graph answers lazily: <code>|count?int&lt;=A{*}().as(morphism::T)&gt;&gt;analysis&gt;&gt;combiner</code> is
-<code>/m/inst/sum?rng=/m/int&amp;dom=/m/int{*}</code>. <code>str</code> <code>sum</code> (not commutative) correctly does not shard, and <code>mean</code>, which has
-no combiner, recombines through itself after its lift (entry J), so its morphism names none.</p>
-<p><strong><code>order</code> is the distributed sort.</strong> The lane sorts its shard and the master k-way-merges the runs — the same shard,
-with <code>kmerge</code> as the combiner instead of <code>sum</code>:</p>
-<pre><code class="language-mtron">lane_i:   start?hop=0(&lt;part_i&gt;).order(&gt;&gt;)                       [-- each shard sorts by its key --]
-master:   branch?&lt;={0}&amp;split=part(&lt;p_1&gt; =&gt; start?hop=0(&lt;part_1&gt;).order(&gt;&gt;), …).kmerge(&gt;&gt;)
-</code></pre>
-<p><code>order(&gt;&gt;)</code> on a stream of single-key recs sorts by value, and <code>kmerge(&gt;&gt;)</code> merges the sorted partial runs — a k-way
-merge that re-reads the multiplicity, so two <code>1</code>s in different shards merge into <code>{2}1</code>, never <code>[1,1]</code>. The same
-<code>kmerge</code> recombines a keyed sort: under <code>group([k⇒order(&gt;&gt;)])</code> each key's sorted partials bag whole and merge per key
-(entry G).</p>
-<h4>D — parallel fan-out (virtual-threaded lanes, max RTT)</h4>
-<p>Every keyed lane of the branch is a <code>virtual::T</code>, submitted before any is awaited — each returns immediately and waits
-on its own thread, and the branch then awaits each lane through its <code>rhs</code>. The master pays <strong>max RTT, not Σ RTT</strong>. A
-keyed lane is a move (<code>Law.nomadic</code>): <code>&lt;p&gt; =&gt; program</code> runs as the cut <code>move(&lt;p&gt;).program</code> compiles to, so the cut
-routes it, a remote lane shipping its program through its place's <code>eval</code> (the client's mini-instset override), bound
-when the lane runs rather than when the plan is made, and the result hangs off <code>rhs</code> as a lazy <code>auto</code> over the future.
-A lane that is one <code>from(&lt;/x&gt;)</code> or one <code>to(&lt;/x&gt;)</code> of one obj, at the peer itself, goes through the place's door
-instead, so a client that runs no program is a place too.</p>
-<h4>E — tree reduction (<code>?hop=height{arity}</code>)</h4>
-<pre><code class="language-mtron">root:      {1,…,8}.plus(1).sum?hop={2}2()                               [-- height 2, at most 2 children per node --]
-        ⇒  branch?&lt;={0}&amp;split=part(&lt;p_1&gt; =&gt; start?hop={2}1({1,…,8}).plus(1).sum()).sum()
-on p_1:    branch?&lt;={0}&amp;split=part(&lt;p_2&gt; =&gt; start?hop={2}0({1,3,5,7}).plus(1).sum(),
-                                  &lt;p_3&gt; =&gt; start?hop={2}0({2,4,6,8}).plus(1).sum()).sum()
-</code></pre>
-<p>The axis resolves per run, in chain order — the first statement among the run's own instructions wins, else the axis
-the run before it resolved, else the plan's tree route (default height 1, the star). A statement governs from where it
-stands onward: <code>start?hop=0(…)</code> keeps a whole chain home, while <code>?hop=0</code> on the last fold keeps only that run home. The
-<code>?place</code> and <code>?split</code> axes resolve the same way. A peer re-plans its part because applying a code compiles it:
-<code>Machine.evaluate(lhs, code)</code> runs a code of more than one instruction through the machine's compiler, and a shipped
-lane arrives as such a code, <code>start?hop=…(part)</code> followed by its run. The lane restates the form, never the number
-(see <em>?hop</em>): <code>{2}2 ⇒ {2}1 ⇒ 0</code>. A chain (<code>[h,1]</code>)
-hands the whole part to one child, so the tree is a line.
-<code>?hops</code> is the deprecated pre-singular spelling of the same key: it is read for one cycle, <code>?hop</code> wins at the same
-position (both keys on one instruction), and the earliest statement wins across positions.</p>
-<h4>G — keyed reduce (<code>group([k ⇒ h])</code>)</h4>
-<pre><code class="language-mtron">lane_i:   start?hop=0(&lt;part_i&gt;).group([mod(3)=&gt;sum()])               [-- [1=&gt;1,0=&gt;3,2=&gt;5] --]
-master:   branch?&lt;={0}&amp;split=part(&lt;p_1&gt; =&gt; start?hop=0(&lt;part_1&gt;)…, &lt;p_2&gt; =&gt; …).sum()==[_=&gt;sum()]   [-- [1=&gt;{1,4},…] → [1=&gt;5,…] --]
-</code></pre>
-<p>The combiner is pointwise, computed from <code>h</code>'s (<code>Law.Helper.pointwise</code>). The rec <code>sum</code> is the deep merge: colliding
-partials append into a bag, and a bulked partial reads as its copies (the lanes' bag bulks equal ones). <code>==[_=&gt;C]</code> is
-<code>select</code>, the per-key fold. A <code>lst</code> is an atom of the merge, so an <code>order</code>'s sorted partials bag whole per key and
-<code>kmerge</code> merges the runs.</p>
-<p><strong>A keyed mean lifts per key (G × J).</strong> <code>mean</code> has no combiner, so <code>group([k ⇒ mean()])</code> cannot recombine
-pointwise; it recombines per key through mean's lift instead:</p>
-<pre><code class="language-mtron">lane_i:   start?hop=0(&lt;part_i&gt;).group([mod(2)=&gt;split?&lt;=int{*}([mean(),count()]).cc(_&gt;&gt;1)&gt;&gt;0])   [-- [1=&gt;{3}3.0] --]
-master:   branch?&lt;={0}&amp;split=part(&lt;p_1&gt; =&gt; …, &lt;p_2&gt; =&gt; …).sum()==[_=&gt;mean()]                     [-- [1=&gt;3.0,0=&gt;4.0] --]
-</code></pre>
-<p>Each lane answers a rec of <code>{n}m</code> books, the deep merge bags each key's books with their weights intact, and the
-per-key <code>mean</code> reads the weighted mean. It recurses: <code>group([mod(2)=&gt;group([mod(3)=&gt;mean()])])</code> lifts at both levels.</p>
-<p><strong>A key that reads mass keeps the group home.</strong> group bulks before it keys (since 2026-11-22, as <code>order</code> bulks before
-it sorts), so <code>group([cc()=&gt;count()])</code> keys each value by its whole mass, the same for <code>{1,1,2}</code> and for a computed
-<code>{1,2,3,4}.mod(2)</code>. Sharded, a lane would key a value by part of its mass, so the pointwise combiner requires keys
-blind to mass: the run ships and group runs at home. A sharded rec keeps its keys in lane order, which can differ from
-home's first-seen order, so G's own row stays disabled until the key order is pinned.</p>
-<h4>J — algebraic aggregates (<code>mean</code>)</h4>
-<pre><code class="language-mtron">lane_i:   start?hop=0(&lt;part_i&gt;).split?&lt;=int{*}([mean(),count()]).cc(_&gt;&gt;1)&gt;&gt;0     [-- {n}m: the part's mean, weighed by its count --]
-master:   branch?&lt;={0}&amp;split=part(&lt;p_1&gt; =&gt; start?hop=0(&lt;part_1&gt;)…, &lt;p_2&gt; =&gt; …).mean()
-</code></pre>
-<p><code>mean</code> is no monoid (the mean of two means is not the mean of their union), so it has no combiner, and it recombines
-through <strong>itself after a lift</strong>. The lift <code>ℓ</code> summarizes a part as its mean weighted by its count: the split gathers
-the part (<code>?&lt;=int{*}</code>, which <code>Shard</code> keeps on the lane as the equation states it), <code>cc(_&gt;&gt;1)</code> makes
-the count the coefficient, and <code>&gt;&gt;0</code> keeps the mean, the weight floating through the projection. A weighted mean
-averages to itself, so <code>mean</code> declares <code>mean ↦ ℓ·mean</code> beside itself (both overloads, int and real), and the lift is
-a self-combining fold, <code>(a+b)ℓ = (aℓ+bℓ)ℓ</code>, because the branch's merge adds the weights of equal summaries. Then
-<code>(a+b)·mean = (aℓ+bℓ)·mean</code> (<code>Law.Helper#lifted</code>): each lane runs <code>ℓ</code> in the mean's place and home runs the weighted
-mean, <code>Σnᵢmᵢ / Σnᵢ</code>. <code>{1,1,1,5}.mean()</code> deals the bulked <code>{3}1</code> to one lane whole, the lanes answer <code>{3}1.0</code> and
-<code>5.0</code>, and home answers 2.0 (a plain mean of the two answers would be 3.0).</p>
-<p>The form of the equation carries the soundness: an rhs that ends in the lhs's own fold claims the lift is a sufficient
-statistic, which the equation alone does not (the median satisfies <code>median ↦ split([median()])&gt;&gt;0·median</code> and does not
-distribute). Home runs the equation's own last fold, never the cut as written, since the summaries' type need not be
-the carrier's: an int's mean lifts to reals, which <code>mean?&lt;=int{*}()</code> would refuse. A keyed mean,
-<code>group([k=&gt;mean()])</code>, stays home for now: its lanes would need the lift per key, and <code>Law.Helper#combiner</code> (which the
-pointwise merge reads) stays null for <code>mean</code>. A tree (<code>mean?hop=2()</code>) answers as at home, but a peer re-plans only
-the floatable run before the lift: the lift is a split and a projection, no cut, so each peer gathers its children's
-members and lifts them itself rather than recombining their summaries.</p>
-<h4>K — top-k push-down (<code>order(s)==[_]{k}</code>)</h4>
-<pre><code class="language-mtron">lane_i:   start?hop=0(&lt;part_i&gt;).order(s)==[_]{k}                       [-- each lane keeps its own first k --]
-master:   branch?&lt;={0}&amp;split=part(&lt;p_1&gt; =&gt; start?hop=0(&lt;part_1&gt;)…, &lt;p_2&gt; =&gt; …).kmerge(s)==[_]{k}
-</code></pre>
-<p>Top-k needs no instruction of its own. A positional select keeps only the positions its pattern covers, and the lst's
-span lays that many slots, so <code>==[_]{k}</code> is the lst's take (a span written on the instruction, <code>[{k}id()]</code>, is the
-instruction's own power, one slot): <code>[3,1,2]==[_]{2}</code> is
-<code>[3,1]</code>, and <code>{5,3,9,1,7}.order()==[_]{2}</code> is <code>[1,3]</code>. The cut <strong>absorbs</strong> that select when the cut's combiner
-declares <code>causal</code>: the first n of its output depend only on the first n of each input, so the longer cut recombines
-through the combiner followed by the select, <code>combiner(r·t) = combiner(r)·t</code>, computed rather than declared. <code>kmerge</code>
-is causal, since the first k of a sorted merge draw only on the first k of each run, so each lane sorts its part,
-keeps k and ships at most k members, and the master merges the runs and keeps k. It is not a <code>poset</code> law: <code>kmerge</code>
-is not monotone in the prefix order (<code>{[1],[3]}.kmerge()</code> is <code>[1,3]</code>, no prefix of <code>{[1,2],[3]}.kmerge()</code>,
-<code>[1,2,3]</code>).</p>
-<p>The select must keep a prefix and change nothing, every slot a bare <code>id()</code> (<code>_</code> is its sugar). A select that maps
-(<code>==[plus(1)]{2}</code>) would map once in each lane and again at home, so it stays home, as do a point that copies
-(<code>id{2}()</code>) and a keyed pattern (<code>==[?&lt;2=&gt;_]</code>, which keeps every position, as a hole where its key fails). <code>order</code>
-and <code>kmerge</code> bulk as a stream does (there is no nested stream: <code>{1,2,{5,3},5,{0,1,1}}</code> is <code>{{3}1,2,{2}5,3,0}</code>), and
-<code>order</code> bulks before it sorts, so equals that arrive apart sort once (<code>{1,2,3}.mult(0).order()</code> sorts one entry, not
-three). Each distinct value takes one index with its whole
-mass, whether its equals came bulked or apart (<code>{1,2}.mult(0).order()</code> is <code>[{2}0]</code>, as <code>{0,0}.order()</code> is), so a
-top-k sharded across places and the same chain held home answer the same lst. A zero power of the lst lays no slot,
-so <code>==[_]{0}</code> keeps nothing; its empty pattern stays home.</p>
-<p>Top-ks chain in one job, since every cut plans its own run. The master of the first answers one lst, and a lone lst
-is one obj to a stream instruction, so a second sort over its integers starts with <code>&gt;-</code>, which unrolls the lst into a
-bag the second cut deals. <code>{1,2,3,4,5}.order(neg())==[_]{4}==[mult(-1)]{4}&gt;-.order(neg())==[_]{2}</code> ships both sorts
-and is <code>[-2,-3]</code>: the map over the lst and the <code>&gt;-</code> stay home, since one obj has nothing to deal, and a map written
-after the <code>&gt;-</code> (<code>&gt;-.mult(-1)</code>) ships with the second sort. Without the <code>&gt;-</code>, the second sort meets the lst alone and
-stays home (<code>[[-5,-4,-3,-2]]</code>).</p>
-<p><strong>A key that reads mass sorts at home.</strong> A sort compares each member by its key, and a floatable key reads the
-member's value, never its mass (Thm 6: <code>{n}v·f = {n}(v·f)</code>). <code>cc()</code> reads the mass, and a shard parts a value's mass
-across its lanes, <code>{n₁}v</code> in one and <code>{n₂}v</code> in another, so each lane would sort by a mass the branch's merge then
-changes (<code>{[{2}2,{3}1],[{2}2,{3}3]}.kmerge(cc())</code> is <code>[{4}2,{3}3,{3}1]</code>, out of order). So <code>order(s)</code>'s derivation
-recombines only a key blind to mass (<code>Law.Helper.massBlind</code>: each contract of the key's ops at its arity takes one copy,
-by its own shape, or is a typer, or is an identity that hands every copy back; a gather that reads copies, <code>cc()</code>,
-<code>count()</code>, <code>skip(2)</code>, is refused, and every code a key is handed must be blind too). A self-combining fold re-applies its own key at home, so
-<code>kmerge(cc())</code> is no cut either. For <code>order(cc())</code> the cut is gone: the run before it ships (W), the
-merge adds equal members' masses, and home sorts by whole masses.
-<code>{11,21,31,41,12,22,13}.mod(10).order(cc())==[_]{1}</code> ships <code>mod(10)</code> and answers <code>[3]</code>, as at home. The books for
-top-k by mass are the bulked part, bounded by the distinct members. Shipping fewer is a threshold algorithm's job
-(TPUT, Cao and Wang), a multi-round exchange the branch does not have yet.</p>
-<h4>N — iterative / BSP (<code>repeat?&lt;=A{*}</code>, <code>law_bsp</code>)</h4>
-<p><code>repeat</code> has two readings, and its <strong>dom coefficient</strong> picks one (Marko, 2026-11-22). With the default dom of one,
-<code>repeat</code> loops one monad at a time, the way a traverser walks: each monad runs its passes alone and the processor
-interleaves them. With an unbounded dom, <code>repeat?&lt;=A{*}</code>, the swarm's barrier hands it the whole frontier once, and
-each pass applies the code to all of it before the next pass begins: a superstep. <code>loop()</code> counts passes and is shared
-by every member; <code>until</code>, <code>emit</code> and <code>esc</code> are judged per member against it; a member that leaves (or becomes a fail)
-is emitted, and the rest, bulked, are the next frontier. For a floatable code the two readings answer the same, by
-right distributivity; they part when a pass holds a fold, which meets one member per monad but the whole frontier per
-superstep: <code>{1,2,3}.repeat(code=&gt;sum(),until=&gt;loop()?&gt;0)</code> is <code>{1,2,3}</code>, the <code>?&lt;=int{*}</code> form is <code>6</code>.</p>
-<p><code>law_bsp</code> (<code>Bsp</code>, registered in <code>mInstSet</code> before <code>law_shard</code>) deals a superstep's code over the dialed peers:</p>
-<pre><code class="language-mtron">x.repeat?&lt;=A{*}(code=&gt;f, until=&gt;p)
-  ⇝  x.repeat?&lt;=A{*}(code=&gt;branch?&lt;=A{*}&amp;split=part(&lt;p_1&gt; =&gt; f?hop=h-1, …, &lt;p_k&gt; =&gt; f?hop=h-1), until=&gt;p)
-</code></pre>
-<p>where <code>h</code> is the superstep's height, one when unstated, so a lane is <code>f?hop=0</code> unless a tree is asked for.</p>
-<ul>
-<li><strong><code>repeat</code> and <code>branch</code> split the work.</strong> The <code>repeat</code> owns the loop: it stays home, holds the frontier, counts the
-passes and judges the predicates. The <code>branch</code> owns the place: inside the code, it gathers each pass's frontier
-(<code>?&lt;=A{*}</code>), deals it by its own rule (<code>BranchInst#deal</code>: member j to lane j mod k, a bulked member whole), and its
-merge, the ring's <code>+</code>, is the superstep boundary, since no pass starts before every lane of the last has answered.</li>
-<li><strong>What is dealt.</strong> <code>f</code> must be pure and floatable instruction by instruction, each retyped at the carrier flowing
-into it (law_shard's own <code>floatable</code> pattern): such an <code>f</code> distributes over the stream sum. A fold, a gather or an
-effect in <code>f</code> leaves the repeat as written. So do a per-monad repeat, a superstep whose budget is the point
-(<code>?hop=0</code>, or an arity of zero, on the repeat or its code), a code a keyed branch already deals, and a machine with
-no dialed peer.</li>
-<li><strong>Where.</strong> The <strong>dialed</strong> peers that serve <code>eval</code>, never the roster: the roster counts every interface of a machine
-as a place.</li>
-<li><strong>How deep: a tree of supersteps (E ∘ N, Marko 2026-11-22: &quot;tree bsp would unite two different distributed
-computing patterns&quot;).</strong> The superstep's budget is read as <code>law_shard</code> reads a fold's: the earliest <code>?hop</code> on the
-repeat or its code (<code>Shard.hopAxis</code>), else one level. The arity caps the lanes (<code>?hop={2}2</code> takes two peers,
-<code>?hop=[2,1]</code> one), and each lane states the height one level down on its head. A peer handed
-<code>start(part).f?hop=1</code> plans its part over its own dialed peers through <code>law_shard</code>'s cutless run (W), so every pass
-deals the frontier down the tree and merges it back up; the root's merge is still the one barrier. The tree and the
-loop are two orthogonal recursions in one term: with <code>π_j</code> the deal's shares (<code>π_1 + … + π_k = 1</code>),
-\(x\,f^{n} = x\,\big(\sum_{j_1}\pi_{j_1}(\cdots(\sum_{j_h}\pi_{j_h}\,f)\cdots)\big)^{n}\). A peer re-deals
-only where it has dialed peers of its own; <code>boot/space/grph/peer.boot.mtron</code> gives every peer a <code>harvest</code>, so
-<code>branch(&lt;//0&gt; =&gt; {2,3}.harvest(&lt;boot/space/grph/peer.boot.mtron&gt;), …)</code> grows the tree. The topology draws only the
-root's level, since a peer plans a frontier's part only when it arrives. Pinned by <code>BspRuleTest</code> (heights, arity,
-the code's own budget) and <code>TreeShardTransportTest#testATreeOfSuperstepsOverTransport</code> (root, peer 1, peers 2 and
-3; the answer is the flat deal's).</li>
-<li><strong>Graph walks.</strong> A space read is untyped (<code>#</code>), and the traversal steps declare <code>pure</code> (out, in, both, outE, inE,
-bothE, inV, outV, bothV), so <code>*g:V/+.repeat?&lt;=A{*}(code=&gt;both(),until=&gt;loop()?&gt;4)</code> deals <code>both()</code> over the peers.
-On peers that boot the same graph at the same route (<code>boot/space/grph/peer.boot.mtron</code>), a dealt vertex binds to the
-peer's copy by its id. The walk counts the walks of length five ending at each vertex, \((A^{5}\mathbf{1})_v\): <code>{99}</code>
-for marko, lop and josh, <code>{41}</code> for vadas, ripple and peter, six bulked members carrying 420 walks.</li>
-<li><strong>The topology draws the loop.</strong> <code>explain()&gt;&gt;format</code> draws it under the plan (the extension alone is
-<code>explain()&gt;&gt;ext/topology/format</code>): a repeat is its body once, with a back edge
-from the exit to the entry. Here <code>{1,2,3}.repeat?&lt;=int{*}(code=&gt;plus(1),…)</code> is dealt over two peers: each member
-reaches a lane at most once (<code>{0,3}</code>), the lanes add where they merge (<code>{0,6}</code>), and the repeat answers any number
-(<code>{*}</code>):</li>
-</ul>
-<pre><code>       ┌─►//0─{0,3}─{0,3}─┐
-{3}─┬──┤                  ├─►//local─{0,6}─┬─{*}
-    ▲  └─►//1─{0,3}─{0,3}─┘                │
-    └──────────────────────────────────────┘
-</code></pre>
-<ul>
-<li>
-<p><strong>The equation under the drawing.</strong> <code>explain()&gt;&gt;equation</code> is the term the plan realizes, in unicode (<code>Equation</code>,
-an explain extension as the topology is): the expression as written = the plan that runs, and
-<code>explain()&gt;&gt;desc&gt;&gt;rewrite&gt;&gt;equation</code> the term as written. A read of one place's part is that part, <code>Δ₁g</code>, indexed
-by the name the network calls the place; a read by address, or of every place's part, is the whole, <code>g</code>, and a
-read counts as its uri counts, so a counted read writes its count (<code>2b</code>, <code>2b+c</code>, <code>6b+3c</code>, <code>b−c</code>; a read's copies fold into its address's points, so <code>{3}&lt;a/{{2}b,c}&gt;</code> is <code>6b+3c</code>). A walk
-join is <code>·</code> and a sum <code>Σ</code>. A layout's lanes are summed over the places, <code>Σₚ</code>, when they differ only in their place
-(a lane's own part is its <code>Δₚ</code>), else written out place by place, and a lone lane is its place's term. A partition
-by a walk's tail sends each place <code>x·Δₚ</code>, a deal <code>xₚ</code>. Over a graph routed by <code>hash(&lt;//{0,1}&gt;)</code>,
-<code>*g * *g.sum()</code> reads <code>Σ(g·g) = Σₚ Σ((Δₚg)·g)</code> (each place joins its part with the whole and sums it, home sums
-the places), and the block product <code>*//1/data/g * *//0/data/g</code>, one lane at place 1, reads <code>(Δ₁g)·(Δ₀g)</code>.
-<code>&gt;&gt;format</code> renders the equation under the drawing when the plan lays out lanes or is not the expression as written.
-An instruction with no symbol is written by its name. Pinned by <code>test_M_rows_stay_on_a_routed_graph</code>.</p>
-</li>
-<li>
-<p><strong>The dom coefficient is the schedule.</strong> <code>{1}</code> walks each monad on its own (asynchronous), <code>{*}</code> waits for the whole
-frontier (lock step). Not yet written: a bounded <code>{n}</code> will page it, the processor running and dumping pages of n as
-a lazy barrier (Marko: the coroutine belongs to the processor, not to the instruction), once repeat's gate widens
-from <code>isGather()</code> to <code>isBatching()</code>.</p>
-</li>
-</ul>
-<p>Open: the frontier kept on the peers between passes (fusing one pass's branch with the next); a deal weighted by
-coefficient instead of by member; and a pass that holds a cut, whose combiner would run at every superstep boundary. A
-bulked member keeps its count across a remote lane (<code>test_N_a_bulked_member_keeps_its_count_on_a_remote_lane</code>, fixed
-2026-11-22: the client's reply router was declared <code>#{?}</code>, so a single bulked answer lost its coefficient on arrival).</p>
-<h4>T — migrating a frame of reference</h4>
-<p><code>move()</code> relocates the <em>frame of reference</em> — the machine the code runs in — rather than moving data. It is the
-machine ring's serial <code>·</code> (<code>move</code> points the machine pointer at an existing machine, and the value flows through
-unchanged), so it is the one distributed pattern that is <strong>not a fold</strong>: no reducer, no combiner, no <code>Law.Helper</code>, no
-<code>plan::T</code>. A hand-crafted <code>rewriter</code> rule (<code>extractNomadic</code>) cuts the code at its first move, push or pop and ships a remote tail to
-that authority via <code>eval</code>, and stops. The receiving machine re-compiles the shipped tail, finds the next move, and
-tails-and-ships again — the one dumb step propagates <em>fractally</em>, machine to machine, without the origin ever
-re-entering the loop; it does not propagate by local recursion — each machine re-compiles the shipped tail, so the
-chain of machines is itself the recursion.</p>
-<p>The value snakes forward; only the terminal result back-propagates as each nested continuation resolves — <code>~&gt;</code> ships
-forward, <code>&lt;-</code> returns the resolved future:</p>
-<p>\[\begin{matrix}&amp; \curvearrowleft_4 &amp; &amp; \curvearrowleft_3 &amp; \\ \mathrm{move} (a) &amp; \rightsquigarrow_1 &amp; \mathrm{move} (b) &amp; \rightsquigarrow_2 &amp; \mathrm{move} (c)\end{matrix}\]</p>
-<p>Each hop is a re-compilation in a new environment, so the tail ships as <em>source</em>, never as compiled code; the
-receiver's compiler re-runs the same rule, which keeps the snake sound across a chain of machines with different
-co-located resources and instruction sets.</p>
-<h4>W — embarrassingly parallel (no cut)</h4>
-<p>A chain with no fold has nothing to recombine, so the shard identity loses its combiner and keeps only right
-distributivity, \((a + b) \cdot f = a \cdot f + b \cdot f\): the map, filter and flatmap rings distribute over <code>+</code>. Past
-the last cut, <code>Shard.apply</code> plans run by run. Each floatable run ships on a branch of its own and deals the bag the
-home stretch before it hands on: a literal seed is dealt by the plan, any other bag by the branch when it runs. An
-instruction that does not float ends the run and brings the members home, where it runs once over the merged bag,
-and the next floatable run goes out again; the branch's own merge, its <code>+</code>, is the only recombination:</p>
-<pre><code class="language-mtron">{1,2,3,4,5,6,7,8}.plus(1).print(_).mult(2)
-  ⇝  branch?&lt;={0}(&lt;p_1&gt; =&gt; start?hop=0({1,3,5,7}).plus(1),
-                  &lt;p_2&gt; =&gt; start?hop=0({2,4,6,8}).plus(1))
-       .print(_)
-       .branch?&lt;=T{*}&amp;split=part(&lt;p_1&gt; =&gt; mult?hop=0(2), &lt;p_2&gt; =&gt; mult?hop=0(2))
-</code></pre>
-<p>An effect at the head is the same walk with an empty first run: <code>{…}.print(_).plus(1)</code> prints at home and deals
-<code>plus(1)</code> over what <code>print</code> hands on.</p>
-<p>Every member comes home, eight in and eight out, where a fold would send one partial per place, so <code>W</code> pays the
-return trip on every member. One obj with a span range or a point is the same pattern over an index set (<code>V</code> with no
-cut), and one obj with neither has nothing to deal. Floating is <code>Inst.isPure</code>: an instruction floats when its
-contract declares <code>pure</code> (or, declaring nothing, its mtron body is a composition of pure instructions) and everything
-it is handed is pure too, so <code>is(gt(4))</code> ships and <code>is(print(_).gt(4))</code> keeps the run home. A user-defined
-instruction is still bare when <code>law_shard</code> runs, before resolution, so it stays home until its peers can run it.</p>
-<h4>X — partition by key (the shuffle)</h4>
-<p><code>partition(p =&gt; {k_1 =&gt; c_1, …})</code> sends each obj down the first route its key admits, where a branch sends it to every
-lane. Routing is the walk join of the rec algebra (<code>Rec#mult</code>): the selector <code>p</code> keys each obj once, the routes are
-one table, and <code>[# =&gt; p(x)] * [k_i =&gt; c_i]</code> gives the routes that admit the key in written
-order, of which the first is kept. With disjoint keys it is the branch whose lanes are guarded by the fibers of <code>p</code>,
-\(\mathrm{partition}(p \Rightarrow \{k_i \Rightarrow c_i\}) = \sum_i \mathrm{filter}(p = k_i)\,c_i\), with <code>p</code> run once per obj where
-the guarded branch runs every guard. <code>p</code> is applied to each obj once, as written, and what it answers is the key,
-never unwrapped or applied again (Marko, 2026-11-27): a read <code>*/k</code> keys by what it reads, and a blocked <code>|mod(2)</code> by
-the code it blocks.</p>
-<p>The args are varargs of relations (Marko, 2026-11-27), and an argument that is no relation fails the call. Written
-paths factor their common key, so <code>p =&gt; k_1 =&gt; c_1, p =&gt; k_2 =&gt; c_2</code> is <code>p =&gt; {k_1 =&gt; c_1, k_2 =&gt; c_2}</code>. A key that
-computes selects (<code>mod(2)</code>, a key template), and a key that answers its obj or nothing guards (a type, <code>?k</code>, <code>_</code>, any
-filter): a guard that admits an obj opens its whole table, and a value admits its equal. The processor hands a blocking
-instruction its keys raw, so the partition applies each to each obj, never to the gathered lhs.</p>
-<pre><code class="language-mtron">mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; plus(10), ?1 =&gt; plus(20)})
-==&gt;21
-==&gt;23
-==&gt;12
-==&gt;14
-mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; plus(10), ?1 =&gt; plus(20)})
-==&gt;21
-==&gt;23
-==&gt;12
-==&gt;14
-mtron&gt; {1,2,3,4}.partition(&lt;${mod(2)}&gt; =&gt; {&lt;0&gt; =&gt; plus(10), &lt;1&gt; =&gt; plus(20)})
-==&gt;21
-==&gt;23
-==&gt;12
-==&gt;14
-mtron&gt; {1,2,3}.partition(mod(3) =&gt; {?0 =&gt; id(), _ =&gt; plus(100)})
-==&gt;101
-==&gt;102
-==&gt;3
-mtron&gt; {1,2,3,4}.partition(?&gt;2 =&gt; plus(10), _ =&gt; plus(20))
-==&gt;21
-==&gt;22
-==&gt;13
-==&gt;14
-mtron&gt; {1,2,3,4}.partition(int::T =&gt; map(&lt;int&gt;), _ =&gt; map(&lt;other&gt;))
-==&gt;{4}int
-</code></pre>
-<p><code>?</code> on a value admits its equal, on a type its instances, and a guard what it holds for; <code>_</code> admits every key, so
-written last it is the else. The first route that admits a key takes it, so overlapping guards route each obj once. A
-selector's key of noobj forms no relation, so its obj is dropped, <code>none</code> is a key like any other, and an obj no route
-admits fails the call.
-A partition is a barrier instruction (Marko, 2026-11-27): its dom, <code>{*}</code> by default, gathers the whole lhs, so a
-lane's fold folds its whole share once, where a branch's default is one obj at a time. A smaller maximum makes it a
-lazy barrier, <code>{n}</code> a page of n and <code>{?}</code> one obj at a time:</p>
-<pre><code class="language-mtron">mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; sum(), ?1 =&gt; sum()})
-==&gt;4
+<p>The prefix table is how a name becomes a place: <code>//1</code> is the address the table binds to <code>1</code>. A machine that is already
+running is reached the same way, by binding a name to its address and dialing it. Here <code>//one</code> names the JVM that
+<code>//1</code> already names, and work sent to it runs there:</p>
+<pre><code class="language-mtron">mtron&gt; &lt;~::net/prefix/one&gt; -&gt; &lt;ws://localhost:1112&gt;
+==&gt;ws://localhost:1112
+mtron&gt; ws_client::[pattern=&gt;&lt;ws://localhost:1112/mtron&gt;]
+...
+mtron&gt; move(//one)..5.plus(1)
 ==&gt;6
-mtron&gt; {1,2,3,4}.partition?&lt;=int{2}(mod(2) =&gt; {?0 =&gt; sum(), ?1 =&gt; sum()})
-==&gt;1
-==&gt;2
-==&gt;3
-==&gt;4
-mtron&gt; {1,2,3,4}.partition?&lt;=int{?}(mod(2) =&gt; {?0 =&gt; sum(), ?1 =&gt; sum()})
-==&gt;1
-==&gt;2
-==&gt;3
-==&gt;4
 </code></pre>
-<p>A walk runs its code at the last place it passes: a route may name its place after its key (<code>?0 =&gt; //a =&gt; code</code>), a
-hosted key is its own lane's place (<code>//a =&gt; code</code>), a selector that answers a place runs its route's code there, and a
-route that passes home (<code>_ =&gt; &lt;~&gt; =&gt; code</code>) runs here. So each place is sent its share alone, where a branch sends every
-lane the whole bag. That is DATA DISTRIBUTION. A key that names where its data lives is CO-LOCATION: each lane reads its
-keys where they are held, which is B and C by key:</p>
-<pre><code class="language-mtron">*/data.partition(mod(2) =&gt; {?0 =&gt; //a =&gt; sum(), ?1 =&gt; //b =&gt; sum()}).sum()
-{1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; //a =&gt; sum(), ?1 =&gt; //b =&gt; sum()}).sum()
-{1,2}.partition(&lt;//${_}&gt; =&gt; {//1 =&gt; *&lt;/kv/${_}&gt;.sum(), //2 =&gt; *&lt;/kv/${_}&gt;.sum()})
-</code></pre>
-<p>A partition with a hosted key is a layout (<code>BranchInst.isLayout</code>), so <code>law_shard</code> leaves its chain as written and the
-fold after it stays home. The topology draws each place dealt its key's share, <code>{0,n}</code> of n. The planner emits no
-partition yet: its own deal (<code>?split=stream</code>) assigns by position, not by a function of the obj, and <code>?split=key</code>
-still declines.</p>
-<h3>how the entries compose</h3>
-<p>This section composes the menu's keys, so it writes them as letters. Outside an index like this one, name the
-pattern and keep its letter in parentheses.</p>
+<p>Three listings link the machines of a cluster, each a different relation: the roster is what the system knows, a
+peer is what a machine dialed, and the prefix table is what each machine calls the others. Figure 1 draws them over the
+cluster this page builds, and the deep dive below describes each.</p>
+<p><img src="images/distributed-computing-mtron/fig-01.svg" alt="the cluster: the coordinator and four nodes, linked by the roster, by peers and by names" /></p>
+<aside class="deep-dive" id="places">
+<p><strong>Deep dive: places, peers and names</strong></p>
+<p>What the system knows, what a machine can reach, and what it calls each place are three separate listings, read in
+that order when a place is resolved.</p>
 <ul>
-<li><strong>E applies to every A-fold</strong>, and to G, J, K and L: any combiner recombines at any interior node, and a K lane
-re-planned below the root absorbs its select again.</li>
-<li><strong>D multiplies everything</strong> — its absence made distribution slower, not wrong.</li>
-<li><strong>S applies to every fan-out</strong> — the master (and every interior node) folds its own slice instead of only recombining.</li>
-<li><strong>V multiplies A/E/G</strong> — the seed and the run are independent multiplicities: a lane's narrowed span is itself an
-A-fold, so the tree recurses over the remaining range. <code>V</code> never changes the seed's split; a multi-member seed still
-factors by the seed axis first.</li>
-<li><strong>N is W under <code>repeat</code></strong>: each pass of a whole-frontier repeat is a cutless run dealt over the peers (<code>law_bsp</code>),
-and the branch's merge is the superstep boundary. A pass that holds a cut stays home today; R would make rounds
-durable.</li>
-<li><strong>M (1)</strong> is O plus an addressed union; <strong>M (2)</strong> is A with matrix <code>sum</code>; <strong>M (3)</strong> is G over block keys.</li>
-<li><strong>L plugs into A, E and H</strong> by declaring theories, with no new lowering.</li>
-<li><strong>C is B with one owner</strong>, and <strong>Q is C per step</strong>.</li>
+<li><strong>roster</strong> (<code>*::net/roster</code>): what the system knows, one listing at the root, shared by every frame. A row says
+which dialect a machine answers in and which transport carries it there:
+<code>[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.168.1.42:8555/mtron&gt;]]]]</code>. Rows are filed with <code>+</code> and taken back with <code>-</code>,
+so an address two filers vouch for stays until both take it back. A row dials nothing: a roster machine is
+knowledge, not reach, and the planner never ships to it until it is named.</li>
+<li><strong>peer</strong> (<code>*~::net/peer</code>): what this level dialed. Reach is never inherited: a pushed frame starts with no peers of
+its own, and a <code>pop</code> retracts what it dialed.</li>
+<li><strong>prefix</strong> (<code>*~::net/prefix</code>): what a peer is called. <code>//name</code> resolves through the table, inherited by shadowing,
+so a frame can rebind a name its parent uses. Binding a name and dialing a peer are separate acts.</li>
+<li><strong><code>//local</code></strong> is the current authority, read where it is used, as <code>~</code> is. No table holds it, and a sum may hold it
+beside peers: <code>move(//{local,1,2,3,4})</code> runs a lane here and one at each node.</li>
+<li><strong>discovery</strong> files roster rows for the machines a protocol hears about. mDNS files each announcing instance and
+takes its rows back by name (<code>roster/discover</code> lists the protocols; <code>discover/+.?[status=&gt;false]</code> is what is down).</li>
+<li><strong>the network supervisor</strong> keeps a dialed link true: when the far side goes away the peer stays listed, offline, and
+is redialed with backoff (\(0.5\,\mathrm{s} \cdot 2^k \le 10\,\mathrm{s}\)); a request that needs it redials on
+demand; and when the owner hangs up (<code>drop</code>, the client deleted, a <code>pop</code>) the peer leaves the map. While a peer is
+offline, <code>law_shard</code> plans over the peers that answer.</li>
 </ul>
-<h3>how to add a pattern</h3>
-<p>A pattern is a declaration, not a new subsystem. The recipe, in the order the machinery consumes it:</p>
-<ol>
-<li><strong>Declare the law.</strong> A fold declares <code>monoidic</code> + <code>commutative</code> (or a <code>derivation</code>) beside itself, in its
-<code>?decq</code>: <code>InstBuilder…law(Law.monoidic, Law.commutative)</code>, or <code>.derivation(…)</code> for a derived fold.</li>
-<li><strong>Let the combiner compute.</strong> <code>Law.Helper.combiner</code> reads it back — self-combining, derivation-defined, or pointwise
-(<code>group</code>) — so no combiner is ever named. A cut followed by a select that keeps a prefix (<code>==[_]{k}</code>) extends over it
-when the combiner declares <code>causal</code>, and the longer cut recombines through the combiner followed by that select (K).</li>
-<li><strong>Author the plan in the axes.</strong> <code>PlanBuilder.plan(name).cut(Cut.reducer(Law.monoidic, Law.commutative))</code>, then
-state each decision's three axes before the <code>where</code> they describe: the origin's tail is
-<code>.place(PlaceSet.local()).hop(0, cInt.ANY()).split(Partition.stream())</code> over <code>local(at, post)</code> (the home
-<code>&lt;combiner&gt;.&lt;tail&gt;</code>, no SEED span — a tail, never a lane), and the fan-out is <code>.place(PlaceSet.peer()) .hop(1, cInt.ANY()).split(Partition.stream())</code> over <code>tree(1, seed.partition(), pre.withoutSeed(), at)</code>.
-<code>create()</code> validates the axes' obligations and writes no derived <code>shape</code>/<code>target</code>.</li>
-<li><strong>Register it.</strong> A rewrite in <code>mInstSet</code>'s <code>REWRITE</code> list,
-<code>/m/inst/rewrite/law_shard?zindex=500&amp;pre=[/m/db/+/inst/rewrite]</code>, lowers the plan
-(<code>code -&gt; PlanInterpreter.lower(plan, code)</code>), so the compiler's rewriter applies it after every database pushdown
-and, in <code>/m</code>'s own rank, after the local laws and before the capture rules, and <code>path::T</code> draws it as an out-edge
-wherever it moves the code. Every machine has it, the category imported or not.</li>
-<li><strong>The emitter lowers it.</strong> <code>Shard.apply</code> — the body <code>PlanInterpreter</code> delegates to — walks the chain cut by cut,
-<code>[initial, {+}[{*}home, {*}floatable, blocked(reducer ∧ laws)], {*}tail]</code>. Each cut is a fold that recombines, the
-floatable run before it (never reaching back past the cut before) ships, and what lies between stays home. A PAGED
-FOLD, a pure fold whose call states a bounded domain (<code>sum?&lt;=int{1,2}()</code>, pages of at most two), is no cut: it
-floats with the run, each place paging its own share, and home adds only the branch's merge, <code>a·r{n} + b·r{n}</code>,
-never <code>r{n}</code> again over the partials (Marko, 2026-12-17), so which members share a page is the deal's. A pager
-answers what its definition does (an int a page), so a fold after it is typed and is the cut. Each run
-emits one branch keyed by place: seeded lanes under <code>branch?&lt;={0}</code> for a literal seed;
-<code>&lt;prefix&gt;.branch?&lt;=T{*}&amp;split=part(&lt;p_i&gt; =&gt; &lt;run&gt;.&lt;fold&gt;, …).&lt;combiner&gt;</code> for a computed bag, which the branch deals
-when it runs (a stated dom coefficient pages the shipment); and the <strong>run partition</strong> when the seed is one obj and
-the run carries a closed span range or a point (see <em>the run partition</em>). The lane's first instruction states the
-restated budget (<code>?hop=0</code> at a leaf).
-A machine change is never compiled past (<code>Law.nomadic</code>, Marko 2026-11-24): <code>move</code>, <code>push</code>, <code>pop</code> and <code>cut</code> change
-<code>Machine.current()</code>, and the nomadic extractor (machInstSet's <code>nomadic_extract</code>, ranked ahead of every other
-instruction set's rules) cuts the chain at the first of them. A move becomes <code>cut(&lt;target&gt;, tail)</code> and a push or a
-pop is followed by <code>cut(&lt;~&gt;, tail)</code>, so <code>law_shard</code> and <code>law_bsp</code> plan only what runs here, and the tail is
-compiled by the machine it lands in, over that machine's own peers (reach is not inherited). A cut into this
-server's machine tree switches the current machine and compiles the tail there; a cut to a host ships the lhs and
-the cut to the tail's place in that peer, <code>cut(&lt;/path&gt;, tail)</code> (the peer's root when the target names no machine
-past the surface it was dialed at), which the receiver runs as any cut. A cut whose target spells a sum of places
-(<code>&lt;//{0,1}&gt;</code>, <code>&lt;::a::{b,c}::&gt;</code>) distributes over it (Marko 2026-12-10): <code>cut(&lt;//{0,1}&gt;, tail)</code> is
-<code>cut(&lt;//0&gt;, tail) + cut(&lt;//1&gt;, tail)</code>, a lane at each term, started and merged as a branch's lanes are, the thread
-staying where it stands, and what follows the move's <code>back()</code> running at home. <code>explain()</code> and <code>profile()</code> are the
-return home: the tail ends before them, so <code>1.move(&lt;~::a::&gt;).plus(1).explain()</code> compiles to
-<code>1.cut?&lt;=int(&lt;~::a::&gt;, plus(1)).explain()</code>, explained here with nothing run, and a profile times the cut here, every run
-starting from home. A <code>back()</code> ends the tail too (Marko 2026-12-04): it closes the nearest open move, and what
-follows it runs where that move was made, so <code>1.move(&lt;~::a::&gt;).plus(1).back().plus(2)</code> compiles to
-<code>1.cut?&lt;=int(&lt;~::a::&gt;, plus(1)).cut(&lt;::&gt;, plus(2))</code> from the root (a host's cut comes home by itself, so after one the
-rest is home code), and a move closed where it is made, <code>move(&lt;~::a::&gt;).back()</code>, is dropped. A route moves hop by hop:
-<code>move(&lt;//0::a:://1::b::&gt;)</code> is <code>move(&lt;//0::a::&gt;).move(&lt;//1::b::&gt;)</code>, so the cut goes to the first hop and its receiver resolves
-the next. The cut's dom is the stream that flows into the move (the rng of the instruction before it is
-the dom of the next), <code>int</code> for <code>1</code> and <code>int{4}</code> for <code>{1,2,3,4}</code>, wherever a chain that starts from its own seed
-hands the move its whole stream at once, an exact count (from the seed, or a gather run once); anywhere else the
-count is not known here (after an instruction that answers per obj or per page, after a fold run a range of times,
-where a count is only a range, in a branch member compiled without its lhs, or where the stream may hold nothing),
-and the cut keeps <code>#{*}</code>, so it still gathers the stream whole. A cut written with no tail has the absent tail,
-noobj, the zero, and answers nothing; the cut a move that ends a chain compiles to has the empty tail, the unit,
-and answers its lhs.</li>
-<li><strong>Liveness gates it.</strong> The rule is a live out-edge only where it moves the code: over dialed peers (or a stated
-place set), and only to targets that <code>serve</code> the route (<code>PlaceResolver.serves</code>: online, and the client overrides the
-placement's
-insts). A dial back to this machine is no target (<code>Network.Helper.reachesSelf</code>): a machine is never its own peer.
-A <strong>declared</strong> (roster) machine is knowledge, not reach — name it (<code>//host</code>) to ship there. An outage <em>shrinks</em> the
-fan-out; it never poisons the reduction. Every machine has the rule, so a lane sent with hop budget left re-plans
-where it lands, over that machine's own dialed peers (until 2026-11-24 the rule was the category's, and a peer that
-never imported <code>/m/math/cat</code> ran every lane it was sent flat).</li>
-</ol>
+<p>The network's tables and the supervisor are documented in full in
+<a href="mach-instset-mtron.html#network">the mach instruction set</a>.</p>
+</aside>
+<h3>2. choose a data placement</h3>
+<p>A space's route decides where a write lands and where a read is served. The same address can be placed four ways:</p>
+<table>
+<thead>
+<tr><th>placement</th><th>route</th><th>a write lands</th><th>a read</th></tr>
+</thead>
+<tbody>
+<tr><td>one home</td><td><code>/data/g =&gt; &lt;//1/data/g&gt;</code></td><td>at <code>//1</code></td><td>one place</td></tr>
+<tr><td>by key</td><td><code>/data/g =&gt; hash(&lt;//{1,2,3,4}/data/g&gt;)</code></td><td>at the place <code>hash</code> picks for its key</td><td>every place; a fold over it is dealt to them</td></tr>
+<tr><td>a copy everywhere</td><td><code>/data/g =&gt; &lt;//{1,2,3,4}/data/g&gt;</code></td><td>at every place</td><td>one copy</td></tr>
+<tr><td>where it was loaded</td><td>none: each node writes its own <code>/data/e</code></td><td>where the lane that wrote it ran</td><td><code>*&lt;//{1,2,3,4}/data/e&gt;</code> reads every part</td></tr>
+</tbody>
+</table>
+<p>By key is the usual choice for a graph: a vertex's edges stay together, and every node shares the work of a fold.
+One home is for data small enough that shipping it costs more than reading it. A copy everywhere suits data that is
+read far more often than it is written, such as a lookup table every lane joins against. Where it was loaded is for
+data that arrives already split, a file per node, and needs no shuffle.</p>
+<p>Every node needs the same route, so the space is mounted at this machine and at each node in one statement (see
+section 5 for <code>move()</code>). The graph is placed by key: each vertex's entry under <code>/data/g/</code> lands at the node <code>hash</code>
+picks for it, and section 5 shows how the edges split once they are loaded.</p>
+<pre><code class="language-mtron">mtron&gt; move(//{local,1,2,3,4})..memspace::[pattern=&gt;/data/#,route=&gt;[/data/g/=&gt;hash(//{1,2,3,4}/data/g/)]]@~::mem/space/data
+</code></pre>
+<h3>3. load data</h3>
+<p><strong>From one source, split into parts.</strong> <code>?partq=4</code> splits the file into four byte ranges that end on whole entries, and
+<code>-&lt;</code> keys each part by its number, <code>1</code> to <code>4</code>. <code>partition()</code> sends each part to the node its key names, where the
+lane reads it (<code>rng().*_</code>), folds its edges into an adjacency list (<code>sum()</code>) and writes it through the route
+(<code>to(/data/g/)</code>). Each lane answers how many vertices it wrote, so four numbers travel home instead of the lists. The
+<code>timeout()</code> rides in the lane: a node waits on its own clock, so a timeout written at home would leave each node's
+writes to its sibling waiting the node's own 5 seconds (section 8). The file holds its edges as written, and the space
+holds them per vertex, read back with <code>+</code>, one per stored edge. <code>dedup()</code> keeps one of each, and it reads the whole
+store before <code>take(5)</code> sees the first five:</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;res:output.mtron&gt;.take(5)
+==&gt;0=&gt;1
+==&gt;0=&gt;2
+==&gt;0=&gt;3
+==&gt;0=&gt;4
+==&gt;0=&gt;5
+mtron&gt; *&lt;res:output.mtron?partq=4&gt;.-&lt;.partition(&lt;//${dom()}&gt; =&gt; _ =&gt; timeout(second::120.0).rng().*_.sum().to(/data/g/).count())
+==&gt;615
+==&gt;731
+==&gt;860
+==&gt;1772
+mtron&gt; */data/g/+.dedup().take(5)
+==&gt;243
+==&gt;246
+==&gt;2846
+==&gt;257
+==&gt;258
+mtron&gt; *&lt;res:output.mtron&gt;.count()
+==&gt;108818
+mtron&gt; */data/g/+.count()
+==&gt;100638
+</code></pre>
+<p>The two counts differ by the edges of the vertices whose edges straddle two parts. Both lanes write such a
+vertex, and the second write replaces the first. Split the file where one vertex's edges end and the next one's
+begin, or deal the edges by their source vertex, when every edge must arrive.</p>
+<p><strong>From files already on every node.</strong> When each node holds its own file, each reads it where it lies, and nothing is
+shipped. Here every node reads its copy of the small file into a local edge list at <code>/data/e</code>, and the read below
+gathers every part:</p>
+<pre><code class="language-mtron">mtron&gt; move(//{1,2,3,4})..*&lt;res:output_100.mtron&gt;.to?rel{*}&lt;=rel{*}(/data/e).count()
+==&gt;{4}100
+mtron&gt; *&lt;//{1,2,3,4}/data/e&gt;.count()
+==&gt;400
+</code></pre>
+<p><strong>From a remote source.</strong> A node pulls from another machine by naming it. Here <code>//2</code> reads the edge list <code>//1</code> holds:</p>
+<pre><code class="language-mtron">mtron&gt; move(//2)..*&lt;//1/data/e&gt;.count()
+==&gt;100
+</code></pre>
+<h3>4. an adjacency list or an edge list</h3>
+<p>An edge list keeps each edge as written. An adjacency list folds the edges that leave a vertex into one entry,
+<code>0=&gt;{1,2,…}</code>, so <code>sum()</code> is the whole conversion. The first 100 edges leave two vertices, <code>0</code> and <code>47</code>:</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;res:output_100.mtron&gt;.count()
+==&gt;100
+mtron&gt; *&lt;res:output_100.mtron&gt;.group([dom()=&gt;count()])
+==&gt;[0=&gt;46,47=&gt;54]
+mtron&gt; *&lt;res:output_100.mtron&gt;.sum()&gt;&gt;0
+==&gt;1
+==&gt;2
+==&gt;3
+==&gt;4
+   ...
+</code></pre>
+<p>The adjacency list answers &quot;what does <code>v</code> link to&quot; in one read of <code>/data/g/v</code>. Placed by key, a vertex's neighbors
+live at one node, so a traversal step is a local read. The edge list answers per-edge questions, such as counts and
+filters, without building anything, and a node can append to it without reading what it holds.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;/data/g/0&gt;.count()
+==&gt;0
+mtron&gt; *&lt;//{1,2,3,4}/data/e&gt;.is(dom().eq(0)).count()
+==&gt;184
+</code></pre>
+<h3>5. pull, push and move</h3>
+<p>A computation and its data meet in one of a few ways, and each sends something different across the network. Figure 2
+draws them over the cluster, a color each, with one line of each color labeled by the step it runs:</p>
+<ul>
+<li><strong>pull</strong>: a read brings data to the computation. <code>*&lt;//{1,2,3,4}/data/g/+&gt;</code> reads every node's part of <code>/data/g</code>
+here, and <code>*//1/data/g/+</code> reads <code>//1</code>'s alone.</li>
+<li><strong>push</strong>: a write sends a value out. <code>&lt;//3/data/g/x&gt; -&gt; y</code> writes the edge <code>x=&gt;y</code> at <code>//3</code>.</li>
+<li><strong>walk</strong>: one process moves from node to node, carrying what it computed:
+<code>0.move(//1).plus(*//local/data/g/+.count()).move(//2)…</code> adds each node's part to the total it carries.</li>
+<li><strong>fork</strong>: a goto and get. <code>move(//{1,2,3,4})</code> sends a copy of the process to every node at once, and home gets back
+what each one answers.</li>
+</ul>
+<p>The frame of reference is the machine a chain stands in: a pull or a push leaves it here, and a move takes it to the
+data. At a node, <code>//local</code> names that node, so <code>*//local/data/g/+</code> reads its own part.</p>
+<p><img src="images/distributed-computing-mtron/fig-02.svg" alt="pull, push, walk and fork over the cluster, a color each" /></p>
+<p>On the cluster: a pull of <code>//1</code>'s part, a push of an edge to <code>//3</code>, read back and taken back so <code>/data/g</code> holds the
+graph alone, and a move that counts <code>//1</code>'s part where it lies, so one number comes home:</p>
+<pre><code class="language-mtron">mtron&gt; *//1/data/g/+.count()
+==&gt;36498
+mtron&gt; &lt;//3/data/g/x&gt; -&gt; y
+==&gt;y
+mtron&gt; *//3/data/g/x
+==&gt;y
+mtron&gt; &lt;//3/data/g/x&gt; -&gt; noobj
+mtron&gt; move(//1)..*//local/data/g/+.count()
+==&gt;36498
+</code></pre>
+<p>With a sum of places, <code>move(//{1,2,3,4})..code</code> runs <code>code</code> at each node and brings the answers home, which makes it a
+parallel shell: the same check at every node, one answer each. Use it to confirm a cluster is configured alike:</p>
+<pre><code class="language-mtron">mtron&gt; move(//{1,2,3,4})..*&lt;res:output_100.mtron&gt;.count()
+==&gt;{4}100
+mtron&gt; move(//{1,2,3,4})..*~::proc/tracer/timeout/future
+==&gt;millis{4}::5000.0
+mtron&gt; move(//{1,2,3,4})..*//local/data/g/+.count()
+==&gt;36498
+==&gt;39875
+==&gt;13175
+==&gt;11090
+</code></pre>
+<p>The first line checks that each node reads the file through its own <code>res:</code>. The second is how long each node waits
+for a reply, 5 seconds by default, which is why the load in section 3 carries its own <code>timeout()</code>. In the last,
+<code>//local</code> names the node the line runs at, so it counts that node's own part of <code>/data/g</code>: how <code>hash</code> split the
+edges.</p>
+<h3>6. branch() and partition()</h3>
+<p><code>branch()</code> copies its input to every lane, and <code>partition()</code> deals each member to the lane its key picks. Both are
+<strong>layouts</strong>: you choose where each lane runs. With no layout at all, the planner chooses (the count below).</p>
+<pre><code class="language-mtron">mtron&gt; 5.branch(//1 =&gt; plus(1), //2 =&gt; plus(2))
+==&gt;6
+==&gt;7
+mtron&gt; {1,2,3,4,5,6}.partition(&lt;//${mod(2) + 1}&gt; =&gt; _ =&gt; plus(10))
+==&gt;13
+==&gt;15
+==&gt;11
+==&gt;12
+==&gt;14
+==&gt;16
+mtron&gt; {1,2,3,4,5,6}.partition(&lt;//${mod(2) + 1}&gt; =&gt; _ =&gt; plus(10)).explain()&gt;&gt;format
+==&gt;&quot;&quot;&quot;
+    op         dom          rng        args                                   f    desc     c_dom  c_rng  c_out 
+    start      noobj{0}::T  int{6}::T  [{1,2,3,4,5,6}]                        &lt;j&gt;  initial  {0}    {6}    {6}   
+    partition  int{*}::T    #{*}::T    [&lt;//${mod(2) + 1}&gt;=&gt;(id()=&gt;plus(10))]  &lt;j&gt;  gather   {*}    {*}    {*}   
+   
+   {6}────►//${mod(2) + 1}─{0,6}─{0,6}───►//local─{0,6}
+   
+    {1,2,3,4,5,6}_{${mod(2) + 1}}+10
+   &quot;&quot;&quot;
+</code></pre>
+<p>A layout's dom coefficient says how many monads it takes from the running pool before it distributes them:</p>
+<ul>
+<li><strong>lazy barrier</strong>: <code>partition?{1,100}(…)</code> works in batches of 100 monads (the simple case, with no bulking). When 100
+monads reach the partition, it distributes them across its indexed branches, then waits for another 100. When fewer
+are left, say 34, 34 is within <code>{1,100}</code> and they go as the last batch. <code>partition?{100}(…)</code> would be a type error
+unless the number of monads on its lhs were a multiple of 100.</li>
+<li><strong>barrier</strong>: <code>partition?{*}(…)</code> waits until no more monads arrive on its lhs, then distributes them across its
+branches in one bulk distribution.</li>
+</ul>
+<p>When <code>x</code> is the total number of monads on the lhs, <code>partition?{x}</code> = <code>partition?{1,x}</code> = <code>partition?{*}</code>. Nested in a
+lane, a partition takes from that lane's pool, the monads the lane received. Below, each lane counts what one
+distribution hands it: the barrier hands each lane its whole share once, and the lazy barrier a share of each batch
+of four:</p>
+<pre><code class="language-mtron">mtron&gt; {1,2,3,4,5,6,7,8,9,10}.partition?{*}(&lt;//${mod(2) + 1}&gt; =&gt; _ =&gt; count())
+==&gt;{2}5
+mtron&gt; {1,2,3,4,5,6,7,8,9,10}.partition?{1,4}(&lt;//${mod(2) + 1}&gt; =&gt; _ =&gt; count())
+==&gt;{4}2
+==&gt;{2}1
+mtron&gt; {1,2,3,4,5,6}.partition?{6}(&lt;//${mod(2) + 1}&gt; =&gt; _ =&gt; count())
+==&gt;{2}3
+mtron&gt; {1,2,3,4,5,6}.partition?{1,6}(&lt;//${mod(2) + 1}&gt; =&gt; _ =&gt; count())
+==&gt;{2}3
+</code></pre>
+<p>A layout you write is kept as written, and the planner plans the stretches around it. Here the count before the
+branch is still dealt to the nodes that hold the data, and the branch then sends its total to both:</p>
+<pre><code class="language-mtron">mtron&gt; */data/g/+.count().branch(//1 =&gt; _, //2 =&gt; _).sum().explain()&gt;&gt;format
+==&gt;&quot;&quot;&quot;
+    op      dom        rng        args                                                                 f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    int{*}::T  [cut(&lt;ws://localhost:1112?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   cut(&lt;ws://localhost:1113?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
+                                   cut(&lt;ws://localhost:1114?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
+                                   cut(&lt;ws://localhost:1115?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=())]                                     
+    sum     int{*}::T  int::T                                                                          &lt;j&gt;  reducer   {*}    {1}    {1}   
+    branch  int{?}::T  #{*}::T    [cut(ws://localhost:1112,id()),                                      &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   cut(ws://localhost:1113,id())]                                                                         
+    sum     #{*}::T    #::T                                                                            &lt;?&gt;  reducer   {*}    {1}    {1}   
+   
+        ┌─►//one─{*}─{*}─{1}─┐
+        ├─►//2───{*}─{*}─{1}─┤                   ┌─►//one─{1}─{1}─┐
+   {*}──┤                    ├─►//local─{4}─{1}──┤                ├─►//local─{2}─{*}
+        ├─►//3───{*}─{*}─{1}─┤                   └─►//2───{1}─{1}─┘
+        └─►//4───{*}─{*}─{1}─┘
+   
+    Σₚ ((+).count()).id() = Σₖ (Σₚ (Δₚ+).count()).id()
+   &quot;&quot;&quot;
+</code></pre>
+<aside class="deep-dive" id="lanes">
+<p><strong>Deep dive: move, branch, partition and cut, and the two compilers</strong></p>
+<ul>
+<li><strong><code>move(p)</code></strong> changes the machine the rest of the chain runs at. It is never compiled past: the nomadic extractor
+cuts the chain at the first <code>move</code>, <code>push</code>, <code>pop</code> or <code>cut</code>, and a move becomes <strong><code>cut(p, tail)</code></strong>, which ships the
+input and the tail to <code>p</code>, where that machine compiles the tail over its own peers. A sum of places,
+<code>move(//{1,2,3,4})</code>, is a cut at each term, started and merged as a branch's lanes are. <code>back()</code> closes the nearest
+open move, and <code>explain()</code> and <code>profile()</code> end a moved tail, so a plan is always explained at home.</li>
+<li><strong><code>branch(p =&gt; code, …)</code></strong> is a lane per key, each handed the whole input; its merge is the sum of what the lanes
+answer. <strong><code>partition(k =&gt; code, …)</code></strong> routes each member down the first key its walk matches, so each lane gets a
+share. A key template, <code>&lt;//${mod(2) + 1}&gt;</code>, computes a member's place as it is routed.</li>
+<li><strong>The process compiler</strong> turns source into code: the parser reads an obj, and the rewriter applies the instruction
+sets' sugar, rewrite, instruction and type passes. <code>law_shard</code>, the rule that deals a fold over the places holding
+its data, is one of those rewrites.</li>
+<li><strong>The structure compiler</strong> turns a logical read into placed parts: the partitioner splits the address, the assigner
+places each part, and the referencer names how each is read. The decider then chooses among the candidate plans,
+by cost unless <code>~::compiler/decider/policy</code> says otherwise (<code>distributed</code> takes the first admissible owner plan).</li>
+</ul>
+<p>The compilers are documented stage by stage in <a href="compiler-mtron.html">the compiler</a>, and the frames <code>move</code> changes in
+<a href="mach-instset-mtron.html#frames--push-move-pop">the mach instruction set</a>.</p>
+</aside>
+<h3>7. graph statistics and traversals</h3>
+<p>Counting <code>/data/g</code> runs three of figure 2's motifs side by side: the walk carries its total from node to node, the fork
+gets a count back from each node, and the pull reads every part here. All three count the same edges. The walk is a
+chain of waits, home on <code>//1</code>, <code>//1</code> on <code>//2</code> and so on, each on its own clock, so each machine it stands at opens its
+own <code>timeout()</code>.
+<code>*/data/g/+.count()</code> is the pull with the places left to the route, and its plan shows what the planner makes of it:
+<code>law_shard</code>, the rule that deals a fold to the places holding its data, sends the count to each part, so only the
+counts travel:</p>
+<pre><code class="language-mtron">mtron&gt; 0.timeout(second::60.0).move(//1).timeout(second::60.0).plus(*//local/data/g/+.count())
+         .move(//2).timeout(second::60.0).plus(*//local/data/g/+.count())
+         .move(//3).timeout(second::60.0).plus(*//local/data/g/+.count())
+         .move(//4).plus(*//local/data/g/+.count())
+==&gt;100638
+mtron&gt; {move(//{1,2,3,4}).*//local/data/g/+.count()}.sum()
+==&gt;100638
+mtron&gt; *&lt;//{1,2,3,4}/data/g/+&gt;.count()
+==&gt;100638
+mtron&gt; */data/g/+.count()
+==&gt;100638
+mtron&gt; */data/g/+.count().explain()&gt;&gt;format
+==&gt;&quot;&quot;&quot;
+    op      dom        rng        args                                                                 f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    int{*}::T  [cut(&lt;ws://localhost:1112?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   cut(&lt;ws://localhost:1113?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
+                                   cut(&lt;ws://localhost:1114?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
+                                   cut(&lt;ws://localhost:1115?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=())]                                     
+    sum     int{*}::T  int::T                                                                          &lt;j&gt;  reducer   {*}    {1}    {1}   
+   
+        ┌─►//one─{*}─{*}─{1}─┐
+        ├─►//2───{*}─{*}─{1}─┤
+   {*}──┤                    ├─►//local─{4}─{1}
+        ├─►//3───{*}─{*}─{1}─┤
+        └─►//4───{*}─{*}─{1}─┘
+   
+    (+).count() = Σₚ (Δₚ+).count()
+   &quot;&quot;&quot;
+</code></pre>
+<p>A keyed reduce counts each vertex's out-degree, a second one turns degrees into a distribution, and <code>order()</code> with a
+select keeps the top three:</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;res:output_100.mtron&gt;.group([dom()=&gt;count()])
+==&gt;[0=&gt;46,47=&gt;54]
+mtron&gt; *&lt;res:output_100.mtron&gt;.group([dom()=&gt;count()]).-&lt;.group([rng()=&gt;count()])
+==&gt;[46=&gt;1,54=&gt;1]
+mtron&gt; *&lt;res:output_100.mtron&gt;.group([dom()=&gt;count()]).-&lt;.order(rng().neg())==[_]{3}
+==&gt;[[47=&gt;54],[0=&gt;46]]
+</code></pre>
+<p><code>random(n)</code> draws an int below <code>n</code>, so <code>skip(random(n)).take(1)</code> picks a stored entry at random, a different one every
+time the page is built, as a place to start a walk:</p>
+<pre><code class="language-mtron">mtron&gt; */data/g/+.skip(random(3345)).take(1)
+==&gt;261
+</code></pre>
+<p>A traversal step can also name the vertex it reads with the address template <code>${_}</code>, and <code>repeat</code> runs a step until
+its condition holds, each pass over a whole frontier dealt to the nodes:</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;/data/g/0&gt;.count()
+==&gt;0
+mtron&gt; *&lt;/data/g/0&gt;.*&lt;/data/g/${_}&gt;.dedup().count()
+==&gt;fail::[no route of the partition admits fail::['inst apply failure: //0/data/g/2?hop=0 is not reachable from ::cluster::: no peer is dialed at ws://localhost:1111 (dialed at ::, but reach belongs to the machine that dialed it) (at /m/inst/from@1)']: [/m/inst/hash([ws://localhost:1112,ws://localhost:1113,ws://localhost:1114,ws://localhost:1115])=&gt;{(&lt;ws://localhost:1112?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1113?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1114?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1115?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=())}]]
+mtron&gt; {0}.repeat?&lt;=int{*}(code=&gt;*&lt;/data/g/${_}&gt;,until=&gt;loop()?&gt;1).dedup().count()
+==&gt;fail::[no route of the partition admits fail::['inst apply failure: //0/data/g/2?hop=0 is not reachable from ::cluster::: no peer is dialed at ws://localhost:1111 (dialed at ::, but reach belongs to the machine that dialed it) (at /m/inst/from@1)']: [/m/inst/hash([ws://localhost:1112,ws://localhost:1113,ws://localhost:1114,ws://localhost:1115])=&gt;{(&lt;ws://localhost:1112?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1113?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1114?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1115?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=())}]]
+</code></pre>
+<p><strong>Memory.</strong> A distributed computation holds what its lanes send home. Fold in the lane and send the result, as the
+load in section 3 sends counts. A paged fold bounds what one step holds: <code>sum?&lt;=rel{1,10}()</code> folds ten edges at a
+time, answering one partial per page. And a <code>;</code> ends a statement without sending its lanes' answers home:</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;res:output_100.mtron&gt;.sum?&lt;=rel{1,10}().count()
+==&gt;11
+</code></pre>
+<h3>8. in the wild</h3>
+<ul>
+<li><strong>Time.</strong> A wait on the network gives up after the machine's future timeout, 5 seconds unless set. A rebuilt server
+is back to 5 seconds, so time long work with <code>timeout()</code>: <code>timeout(time).a.b</code> times the rest of the pipeline, and
+every wait inside it waits as long as the timeout has left. A timeout governs the machine it runs on: a lane at
+another node waits on that node's clock, so the lane carries its own <code>timeout()</code>, as the load in section 3 does. A
+time is a real with a unit, <code>second::60.0</code>; <code>second::60</code> is not a time.</li>
+<li><strong>Policy.</strong> The decider picks a plan by cost. To prefer distributing whenever an owner plan is admissible, set
+<code>~::compiler/decider/policy -&gt; distributed</code>, and <code>noobj</code> to go back to cost.</li>
+<li><strong>Peers check types.</strong> A harvested node runs with every type check on, which a server's console may have off, so a
+chain that runs at home can fail at a node. Read the failure where it ran: <code>move(//1)..</code> the same chain.</li>
+<li><strong>Many nodes.</strong> <code>?hop=n</code> deals a fold as a tree n levels deep instead of a star from one machine, so no one machine
+merges every part.</li>
+<li><strong>Profiles.</strong> <code>profile()</code> times a chain where it runs, and a profiled lane answers its node's report.</li>
+</ul>
+<pre><code class="language-mtron">mtron&gt; *~::proc/tracer/timeout/future
+==&gt;millis::5000.0
+mtron&gt; */data/g/+.count().profile()&gt;&gt;format
+==&gt;&quot;&quot;&quot;
+     master //local   apply 895.024 ms, 4 places
+       places      4, gathered in 895.024 ms (the master's apply, its gather wait included)
+       place      objs  apply (ms)   share
+       //one     36498      86.411   34.9%
+       //2       39875      90.534   36.6%  straggler
+       //3       13175      37.665   15.2%
+       //4       11090      32.988   13.3%
+       apply       min 32.988   max 90.534   mean 61.900 (ms)
+       imbalance   1.46 (max ÷ mean apply)
+       efficiency  0.069 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 4   objs 100638   lane time 247.598 ms
+   ...
+</code></pre>
+<aside class="deep-dive" id="analysis">
+<p><strong>Deep dive: analyzers, analysis and collation across peers</strong></p>
+<p>Every measuring component keeps an <code>analyzer::T</code>: its meters (<code>counter::T</code>, <code>gauge::T</code> and <code>timer::T</code>), read live as
+an <code>analysis::T</code> at <code>~::&lt;component&gt;/analyzer/analysis</code>. The processor counts each evaluation, its time and its
+uncaught fails at <code>*~::proc/analyzer/analysis</code>, and <code>Analysis.Helper.merge</code> folds one analysis into another.</p>
+<p>To profile a cluster, give every machine an analyzer kept at the same address. Each one profiles the evaluations it
+runs from then on, and the analyses are collated at home under the names home gives the peers:</p>
+<pre><code class="language-mtron">&lt;//{local,1,2,3,4}::proc/analyzer/profile&gt; -&gt; /data/results/run_1
+[-- run the workload --]
+&lt;//{local,1,2,3,4}::proc/analyzer/profile&gt; -&gt; noobj
+*::net/prefix.&lt;&lt;.-&lt;[_ =&gt; mult(&lt;/data/results/run_1/analysis&gt;).*_].sum?rec&lt;=rec{*}().to(/data/results/run_1/peer)
+*/data/results/run_1/format
+</code></pre>
+<p>The table has a row per probe and a column for the home machine (<code>//local</code>), one for each peer, and one for the total.
+The analyzer, its settings and a data space's <code>?analq</code> are documented in
+<a href="mach-instset-mtron.html#analyzer">the mach instruction set</a>.</p>
+</aside>
+<h3>9. the coordinator as a data node</h3>
+<p>So far the coordinator holds no part of <code>/data/g</code>: the route names the four nodes. To hold a part, it needs a name
+every machine can reach, and a place in the route. It listens on port 1110, every machine binds <code>//0</code> to that
+listener, and each node dials it:</p>
+<pre><code class="language-mtron">mtron&gt; ws_server::[origin=&gt;ws://localhost:1110,route=&gt;[/mtron=&gt;mtron_ws]]
+...
+mtron&gt; move(//{local,1,2,3,4})..&lt;ws://localhost:1110/mtron&gt;.to(~::net/prefix/0)
+==&gt;{5}ws://localhost:1110/mtron
+mtron&gt; move(//{1,2,3,4})..ws_client::[pattern=&gt;&lt;ws://localhost:1110/mtron&gt;]
+...
+</code></pre>
+<p>The route table is part of the space's description. Mounting the space again, at the nodes and here, with a route that
+places <code>/data/g</code> over five, replaces each store with an empty one, and the graph is loaded again in five parts, the
+first sent to <code>//0</code>. Each node then counts its part through <code>//local</code>, the coordinator reads its own by its name,
+<code>//0</code>, and the five parts sum to the graph:</p>
+<pre><code class="language-mtron">mtron&gt; move(//{1,2,3,4})..memspace::[pattern=&gt;/data/#,route=&gt;[/data/g/=&gt;hash(//{0,1,2,3,4}/data/g/)]]@~::mem/space/data
+mtron&gt; memspace::[pattern=&gt;/data/#,route=&gt;[/data/g/=&gt;hash(//{0,1,2,3,4}/data/g/)]]@~::mem/space/data
+mtron&gt; *&lt;res:output.mtron?partq=5&gt;.-&lt;.partition(&lt;//${dom()-1}&gt; =&gt; _ =&gt; timeout(second::120.0).rng().*_.sum().to(/data/g/).count())
+==&gt;474
+==&gt;566
+==&gt;617
+==&gt;760
+==&gt;1562
+mtron&gt; move(//{1,2,3,4})..*//local/data/g/+.count()
+==&gt;36466
+==&gt;39832
+==&gt;12804
+==&gt;11941
+mtron&gt; *//0/data/g/+.count()
+==&gt;28671
+mtron&gt; */data/g/+.count()
+==&gt;129714
+</code></pre>
+<h3>10. clean up</h3>
+<p><code>pop()</code> takes down what the pushed machine built: it reaps the nodes the machine harvested and drops the names it
+bound. A space the machine mounted outlives it, so the spaces are unmounted first, and the coordinator's listener is
+closed.</p>
+<pre><code class="language-mtron">mtron&gt; ~::mem/space/data -&gt; noobj
+mtron&gt; ~::mem/space/res -&gt; noobj
+mtron&gt; ~::net/listener/ws/localhost/1110 -&gt; noobj
+mtron&gt; pop()
+</code></pre>
 <h3>see also</h3>
 <ul>
-<li><a href="cat-instset-mtron.html">the category graph</a> — <code>object::T</code> / <code>morphism::T</code> / <code>path::T</code> / <code>plan::T</code> / <code>place::T</code>, the
-lifts a pattern is authored and matched against.</li>
-<li><a href="../metatron/references/rewrite-system-java.html">rewrite system</a> — the <code>rewriter::T</code> stage the plans run in.</li>
-<li><a href="m-instset-mtron.html">mtron language reference</a> — <code>start</code> / <code>select</code> / <code>merge</code>, coefficients, the <code>==</code>
-per-key fold.</li>
-<li><a href="../../../articles/stream-ring-theory.html">Stream Ring Theory</a> — the coefficient algebra: <code>floatable</code> / <code>blocked</code>,
-Thm 19 which <code>law_shard</code> realizes.</li>
-<li><code>docs/design/distributed-patterns-through-algebra.md</code> — the premise, in one page: the patterns are the laws, not the
-ops.</li>
-<li><code>docs/design/distributed-patterns-menu.md</code> — the working list this reference distills, with the open decisions and
-the instructions the patterns still want.</li>
+<li><a href="mach-instset-mtron.html">the mach instruction set</a> — the network's tables, frames, and the analyzer.</li>
+<li><a href="compiler-mtron.html">the compiler</a> — the process and structure compilers, the decider and its policy.</li>
+<li><a href="../../../articles/ring-theoretic-distributed-computing.html">Ring-Theoretic Distributed Computing</a> — why a fold may
+run in parts and recombine, and the menu of distributed patterns the planner realizes.</li>
+<li><code>lib/phaseshift/clstr/doc/clstr.doc.md</code> — spawning trees of JVMs, sibling names, ports and peer lifetime.</li>
 </ul>
-<div class="modal fade asciinema-modal" id="cast-mini-distributed" style="--cols: 141" tabindex="-1" aria-labelledby="cast-mini-distributed-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-distributed-title">A</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-distributed.cast" data-cols="141" data-rows="32" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-dist-data-local" style="--cols: 110" tabindex="-1" aria-labelledby="cast-dist-data-local-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-dist-data-local-title">B</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/dist-data-local.cast" data-cols="110" data-rows="30" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-dist-tree" style="--cols: 137" tabindex="-1" aria-labelledby="cast-dist-tree-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-dist-tree-title">E</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/dist-tree.cast" data-cols="137" data-rows="30" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-dist-keyed" style="--cols: 196" tabindex="-1" aria-labelledby="cast-dist-keyed-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-dist-keyed-title">G</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/dist-keyed.cast" data-cols="196" data-rows="30" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-dist-const" style="--cols: 134" tabindex="-1" aria-labelledby="cast-dist-const-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-dist-const-title">O</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/dist-const.cast" data-cols="134" data-rows="26" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-dist-master" style="--cols: 156" tabindex="-1" aria-labelledby="cast-dist-master-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-dist-master-title">S</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/dist-master.cast" data-cols="156" data-rows="30" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-dist-move" style="--cols: 110" tabindex="-1" aria-labelledby="cast-dist-move-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-dist-move-title">T</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/dist-move.cast" data-cols="110" data-rows="30" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-dist-run" style="--cols: 131" tabindex="-1" aria-labelledby="cast-dist-run-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-dist-run-title">V</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/dist-run.cast" data-cols="131" data-rows="32" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-dist-parallel" style="--cols: 189" tabindex="-1" aria-labelledby="cast-dist-parallel-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-dist-parallel-title">W</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/dist-parallel.cast" data-cols="189" data-rows="30" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div>
+
     </div>
-    <script src="../../../js/asciinema.js" defer></script>
 </main>
 <footer class="container-fluid fixed-bottom text-light footer">
     <div class="d-flex pt-1 mb-0">

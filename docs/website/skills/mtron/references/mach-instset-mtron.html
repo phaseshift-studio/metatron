@@ -362,6 +362,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-motifs-mtron.html">distributed-computing-motifs-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
@@ -912,8 +913,8 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/processor?docq
 ==&gt;docs::[obj=&gt;processor::T,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
+           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            comp=&gt;'the computers this processor minted, one per evaluation, by...',
            fail=&gt;&quot;the machine's fail stack: an uncaught fail raised outside a...&quot;],
           desc=&gt;&quot;the processor contract of machine::T — a machine's executio...&quot;]
@@ -931,12 +932,13 @@ separate axes of a machine.</p>
 <tr><td><code>raw_computer::T</code></td><td>applies a stateless scalar chain directly to its objs</td></tr>
 <tr><td><code>single_computer::T</code></td><td>advances one monad at a time and keeps local scatter continuations in encounter order</td></tr>
 <tr><td><code>swarm_computer::T</code></td><td>schedules monads together when evaluation needs gather, reduction or shared state</td></tr>
-<tr><td><code>tracer::T</code></td><td>the processor's diagnostics, in the typer's form: trace points at <code>~::proc/tracer/stack</code> (<code>mtron_stack</code>, <code>java_stack</code>), all off by default, overridden by a boot profile's <code>tracer/stack =&gt; […]</code>, and timeouts at <code>~::proc/tracer/timeout</code> (<code>future</code>, how many milliseconds a future waits for its result, 5000 by default; inside a <code>timeout(code, time)</code>, the time it has left); a pushed machine's processor carries a copy of its parent's</td></tr>
+<tr><td><code>tracer::T</code></td><td>the processor's diagnostics, in the typer's form: trace points at <code>~::proc/tracer/stack</code> (<code>mtron_stack</code>, <code>java_stack</code>), all off by default, overridden by a boot profile's <code>tracer/stack =&gt; […]</code>, and timeouts at <code>~::proc/tracer/timeout</code> (<code>future</code>, how many milliseconds a future waits for its result, 5000 by default; inside a <code>timeout(code, time)</code>, the time it has left), and at <code>~::proc/tracer/fail/halt</code> how many fails a run counts before the processor halts it (10 by default), the run then answering the fails it counted closed by <code>fail count forcing machine halt: &lt;count&gt; &gt; &lt;halt&gt;</code>; a pushed machine's processor carries a copy of its parent's</td></tr>
 <tr><td><code>analyzer::T</code></td><td>any component's statistics at <code>~::&lt;component&gt;/analyzer</code>: a live <code>analysis::T</code> of <code>counter::T</code> (a <code>nat</code>, non-negative), <code>gauge::T</code> and <code>timer::T</code> meters, plus the settings <code>step</code>, <code>profile</code> and <code>peer</code>; <code>noobj</code> written at it switches it off, at <code>analysis/&lt;probe&gt;</code> mutes that probe; producers record in Java (<code>incr</code>/<code>record</code>/<code>set</code>); a derived <code>!</code> field (a custom aggregate) may be attached beside the analysis (see <em>analyzer</em>)</td></tr>
 </tbody>
 </table>
 <p>The process compiler selects the computer from the resolved instruction forms, domain and range coefficients,
-and monad access. Profiled evaluations use the swarm computer to collect monad flow and per-instruction probes.
+and monad access. A profiled evaluation keeps the computer its plan names: every computer records the monad flow and
+per-instruction probes, and a raw run, which moves to its next step by index, records no <code>apply/next</code>.
 Prepared nested arguments can execute inside their caller's computer.</p>
 <p>Each evaluation runs in a computer the processor mints at <code>~::proc/comp/&lt;n&gt;</code>; the processor keeps every running
 computer and the newest 100 of the rest (one minted and not yet started among them), so an older computer, its fails and
@@ -973,7 +975,7 @@ or a store that keeps a copy, profiles nothing and logs a warning. Each machine 
 <code>move(&lt;//{local,0,1}&gt;)..*::proc/analyzer/profile.*_.&gt;&gt;analysis</code> reads each one's analysis where it is kept, before the
 profile is turned off. Collated, the peers' analyses are written at the home analyzer's <code>peer</code>, each under the name the
 home machine gives that peer:
-<code>/data/results/run_1/peer -&gt; *::net/prefix.&lt;&lt;.-&lt;[_ =&gt; mult(&lt;/data/results/run_1/analysis&gt;).*_].sum()</code>, and
+<code>*::net/prefix.&lt;&lt;.-&lt;[_ =&gt; mult(&lt;/data/results/run_1/analysis&gt;).*_].sum?rec&lt;=rec{*}().to(/data/results/run_1/peer)</code>, and
 <code>*/data/results/run_1/format</code> prints one table: a row a probe, a column for the home machine
 (<code>//local</code>), one for each peer and one for the total. A <code>profile()</code>'s analyzer is held by the first computer its timed runs mint, at
 <code>*~::proc/comp/&lt;n&gt;/analyzer/analysis</code>, written as a component's analyzer is
@@ -1020,10 +1022,10 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/thread?docq
 ==&gt;docs::[obj=&gt;/m/mach/thread::T,
           args=&gt;[
-           code=&gt;&quot;the thread's executing code&quot;,
-           {?}time=&gt;'the datetime::T when the thread was started',
+           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
            {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
-           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...'],
+           {?}time=&gt;'the datetime::T when the thread was started',
+           code=&gt;&quot;the thread's executing code&quot;],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1073,14 +1075,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/network?docq
 ==&gt;docs::[obj=&gt;network::T,
           args=&gt;[
-           {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
-           {?}status=&gt;'the health method — an auto inst closing over this network,...',
-           {?}pattern=&gt;'the branch this network answers as a space: &lt;location&gt;net/#...',
            {?}topology=&gt;'the directed topology visible from this frame, read at ~::n...',
-           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...',
-           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
+           {?}pattern=&gt;'the branch this network answers as a space: &lt;location&gt;net/#...',
+           {?}status=&gt;'the health method — an auto inst closing over this network,...',
+           {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
+           {?}listener=&gt;'the sockets this machine serves through, one per authority:...',
            {?}session=&gt;&quot;the sessions this machine's routes serve, one per live conn...&quot;,
-           {?}listener=&gt;'the sockets this machine serves through, one per authority:...'],
+           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
+           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...'],
           desc=&gt;&quot;a machine's network: the endpoints the system knows about, ...&quot;,
           example=&gt;[
            'network::[roster=&gt;[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.16...',
