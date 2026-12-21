@@ -4,7 +4,6 @@
 % sender, which names the one place that writes the sender's key below the end, and the placed mark, which the place
 % serves from its own store
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{122,37,24}%
     \begin{tikzpicture}[
         box/.style={draw, rounded corners=3pt, thick},
         part/.style={draw, rounded corners=2pt, font=\scriptsize\ttfamily, align=left, inner sep=3pt, anchor=north west},
@@ -13,7 +12,7 @@
         cell/.style={draw, font=\small\ttfamily, inner sep=3pt, minimum height=6mm, minimum width=1.55cm, anchor=west},
         role/.style={font=\scriptsize, align=center, anchor=north},
         head/.style={font=\scriptsize, align=left, anchor=north west},
-        latch/.style={thick, ->, >=stealth, color=lanecolor}
+        latch/.style={thick, ->, >=stealth, color=mred}
     ]
         % the place //1 and what it exposes
         \draw[box] (0, 2.9) rectangle (16.4, 7.3);

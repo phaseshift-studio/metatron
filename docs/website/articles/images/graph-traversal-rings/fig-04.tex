@@ -1,11 +1,10 @@
 % walks through a place: the rows come home as the whole graph, the graph is copied to every place, each place joins
 % it with the rows it owns, and the walks through its vertices come home to be summed (or stay, under ;)
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{122,37,24}%
     \begin{tikzpicture}[
         place/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=1.5pt},
         held/.style={font=\scriptsize\ttfamily, align=center},
-        data/.style={very thick, ->, >=stealth, color=lanecolor},
+        data/.style={very thick, ->, >=stealth, color=mred},
         code/.style={thin, ->, >=stealth, dashed},
         label/.style={font=\scriptsize, align=center, fill=white, fill opacity=0, text opacity=1},
         note/.style={font=\small}

@@ -1,11 +1,10 @@
 % the shuffle between places: each place sends the walks it extends, reversed and keyed by their last vertex, into its
 % own part of that vertex's owner's inbox, and home only starts a step and reads the end
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{122,37,24}%
     \begin{tikzpicture}[
         place/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=1.5pt},
         held/.style={font=\scriptsize\ttfamily, align=center},
-        data/.style={very thick, ->, >=stealth, color=lanecolor},
+        data/.style={very thick, ->, >=stealth, color=mred},
         code/.style={thin, ->, >=stealth, dashed},
         label/.style={font=\scriptsize, align=center, fill=white, fill opacity=0, text opacity=1},
         note/.style={font=\small}

@@ -577,7 +577,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </script>
 <main class="container my-4 flex-grow-1">    <div class="article-doc">
         <h1 class="article-title mb-1">Graph Traversal Rings</h1>
-        <small class="article-subtitle">A graph is a sum of its edges and a traversal is a product of graphs. Three metatron types carry the algebra, uri::T, rec::T and rel::T, and distributivity is what lets a traversal be split across machines. <a href="graph-traversal-rings.md">[markdown]</a></small>
+        <small class="article-subtitle">A graph is a sum of its edges and a traversal is a product of graphs. in metatron, rec, rel, and uri are carriers of rings with natural realizations as graphs and their transformations. <a href="graph-traversal-rings.md">[markdown]</a></small>
         <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
     </div>
     <div class="article-body">
@@ -586,12 +586,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <summary>Contents</summary>
 <ul>
 <li class="legend-lvl-2"><a href="#sec-introduction">Introduction</a></li>
-<li class="legend-lvl-3"><a href="#sec-rings-and-distributivity">Rings and distributivity</a></li>
-<li class="legend-lvl-2"><a href="#sec-fundamental-types-and-their-algebras">Fundamental Types and their Algebras</a></li>
-<li class="legend-lvl-3"><a href="#sec-urit-paths">uri::T: paths</a></li>
-<li class="legend-lvl-3"><a href="#sec-rect-walks">rec::T: walks</a></li>
-<li class="legend-lvl-3"><a href="#sec-relt-relations">rel::T: relations</a></li>
-<li class="legend-lvl-3"><a href="#sec-from-walks-to-matrices">From walks to matrices</a></li>
+<li class="legend-lvl-3"><a href="#sec-rings-and-distributivity">Rings and Distributivity</a></li>
+<li class="legend-lvl-4"><a href="#sec-rect-paths">rec::T: paths</a></li>
+<li class="legend-lvl-4"><a href="#sec-relt-relations">rel::T: relations</a></li>
+<li class="legend-lvl-4"><a href="#sec-urit-paths">uri::T: paths</a></li>
+<li class="legend-lvl-3"><a href="#sec-from-paths-to-matrices">From Paths to Matrices</a></li>
 <li class="legend-lvl-2"><a href="#sec-core-traversals">Core Traversals</a></li>
 <li class="legend-lvl-3"><a href="#sec-an-edge-list-is-an-adjacency-list">An edge list is an adjacency list</a></li>
 <li class="legend-lvl-3"><a href="#sec-powers-are-walks-of-a-length">Powers are walks of a length</a></li>
@@ -599,7 +598,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-3"><a href="#sec-transpose-and-degree">Transpose and degree</a></li>
 <li class="legend-lvl-3"><a href="#sec-multi-relational-graphs">Multi-relational graphs</a></li>
 <li class="legend-lvl-3"><a href="#sec-graph-motifs-two-ways">Graph motifs, two ways</a></li>
-<li class="legend-lvl-3"><a href="#sec-walks-or-counts-pascals-triangle">Walks or counts: Pascal's triangle</a></li>
+<li class="legend-lvl-3"><a href="#sec-walks-or-counts-pascals-triangle">Walks or Counts: Pascal's Triangle</a></li>
 <li class="legend-lvl-3"><a href="#sec-a-traversal-and-its-plan">A traversal and its plan</a></li>
 <li class="legend-lvl-2"><a href="#sec-distributed-traversals">Distributed Traversals</a></li>
 <li class="legend-lvl-3"><a href="#sec-two-places">Two places</a></li>
@@ -616,33 +615,52 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </details>
 </nav>
 <h2 id="sec-introduction">Introduction</h2>
-<p>A graph \(G = (V, E)\), with \(E \subseteq (V \times V)\) and \(n = |V|\), has the adjacency matrix
+<p>A graph \(G = (V, E)\), with \(E \subseteq (V \times V)\) and \(n = |V|\), has
+the <a href="https://en.wikipedia.org/wiki/Adjacency_matrix">adjacency matrix</a>
 \(\mathbf{A} \in \{0,1\}^{n \times n}\), where \(\mathbf{A}_{i,j} = 1\) when \((i,j) \in E\) <a href="#references">[8]</a>. By the rules
-of
-matrix multiplication,</p>
+of <a href="https://en.wikipedia.org/wiki/Matrix_multiplication">matrix multiplication</a>,</p>
 <p>\[
 \mathbf{A}^{(t)}_{i,j} = \sum_{l \in V} \mathbf{A}^{(t-1)}_{i,l} \cdot \mathbf{A}_{l,j} \qquad t \geq 2,
 \]</p>
-<p>is the number of walks of length \(t\) from \(i\) to \(j\) (with \(\mathbf{A}^{(1)} = \mathbf{A}\) by convention). A traversal
-is therefore a product, and a step of a traversal is a multiplication by \(\mathbf{A}\). Two algebras stand behind that
-claim: one keeps the walks themselves, and the other keeps only how many there are. metatron has both, as types.</p>
+<p>is the number of paths of length \(t\) from \(i\) to \(j\) (with, for undirected graphs, \(\mathbf{A}^{(1)} = \mathbf{A}\)). A
+traversal is therefore a product, and a step of a traversal is a multiplication
+by \(\mathbf{A}\). In metatron, two algebras espouse this mathematics:</p>
+<ol>
+<li><code>rec::T</code>:  a collection of (nested) key/value pairs is a record that forms an adjacency list,</li>
+<li><code>rel{*}:T</code>: a stream of relations forms an edge list.</li>
+</ol>
+<p>Multiplication on <code>rec::T</code> preserves paths. Multiplication on <code>rel{*}::T</code> doesn't. Both types are
+carrier to a ring algebra over their respective <code>*</code> and <code>+</code> operators.</p>
+<pre><code class="language-mtron">mtron&gt; [a=&gt;b] * [b=&gt;c] * [c=&gt;d]   [-- rec --]
+==&gt;[a=&gt;[b=&gt;[c=&gt;d]]]
+mtron&gt; [a=&gt;b] + [b=&gt;c] + [c=&gt;d]
+==&gt;[a=&gt;b,b=&gt;c,c=&gt;d]
+mtron&gt; (a=&gt;b) * (b=&gt;c) * (c=&gt;d)   [-- rel --]
+==&gt;a=&gt;d
+mtron&gt; (a=&gt;b) + (b=&gt;c) + (c=&gt;d)
+==&gt;a=&gt;b
+==&gt;b=&gt;c
+==&gt;c=&gt;d
+</code></pre>
 <p><img src="images/graph-traversal-rings/fig-01.svg" alt="figure 1" /></p>
-<p>Figure 1 draws one traversal in both forms. On the left, a traverser walks the modern graph,
-<code>g:V/1.out(knows).out(created)</code>: it leaves marko along a <code>knows</code> edge for josh, then follows josh's <code>created</code> edges to
-ripple and lop. The rec algebra keeps those walks, josh included (the join vertex isn't forgotten). On the right, the
-label slices multiply, <code>*knows * *created</code>. The product sums over the join vertex,
-\(\mathbf{Z}_{i,j} = \sum_{l} \mathcal{A}^{\texttt{knows}}_{i,l}\, \mathcal{A}^{\texttt{created}}_{l,j}\), so it keeps how
-many walks join each pair and forgets which walk it was. \(\varphi\) (defined
-below) maps one expression onto the other.</p>
-<h3 id="sec-rings-and-distributivity">Rings and distributivity</h3>
-<p>A ring \(\langle R, +, \cdot, 0, 1 \rangle\) is an abelian group under \(+\) and a monoid under \(\cdot\), tied together by
-the two distributive laws</p>
-<p>\[
-a\,(b + c) = a\,b + a\,c \qquad\qquad (a + b)\,c = a\,c + b\,c.
-\]</p>
-<p>Read right to left, the laws factor: a sum of terms that share a factor becomes one term. Read left to right, they
-distribute: one term becomes a sum of branches that can be computed independently, and independent branches can be
-computed anywhere <a href="./stream-ring-theory.html">[1]</a>, <a href="./ring-theoretic-distributed-computing.html">[2]</a>.</p>
+<p>Figure 1 represents one traversal using both type algebras. On the left, a traverser walks the <em>modern graph</em>,
+<code>*g:V/1.out(knows).out(created)</code>: it takes a <code>knows</code> edge from marko to josh, then follows josh's <code>created</code> edges to
+both
+ripple and lop. On the right, labeled &quot;slices&quot; of the graph
+(<a href="https://en.wikipedia.org/wiki/Multidimensional_network">matrices of the tensor</a>) multiply, <code>*knows * *created</code>,
+where the first and last <code>*</code> are mtron's unary dereference operator and the middle <code>*</code> is the type's binary
+multiplication operator. The product sums over the join vertex,
+\(\mathbf{Z}_{i,j} = \sum_{l} \mathcal{A}^{\texttt{knows}}_{i,l}\, \mathcal{A}^{\texttt{created}}_{l,j}\). The <code>rec::T</code>
+algebra keeps the intermediate vertices, i.e. the join vertices are not lost. The <code>rel::T</code> algebra drops them. In the
+diagram above, \(\varphi\) represents the <a href="https://en.wikipedia.org/wiki/Forgetful_functor">forgetful functor</a> from the
+<code>rec::T</code> to <code>rel::T</code> realizations of a graph traversal.</p>
+<p>There is a third algebraic ring in metatron that shares properties of both encodings: <code>uri::T</code>. The nature of this
+type is discussed at length in The Functional URI and will only be referenced in short throughout this article.</p>
+<pre><code class="language-mtron">mtron&gt; a/b ~* b/c ~* c/d  [-- uri --]
+==&gt;a/b/c/d
+mtron&gt; a/b + b/c + c/d
+==&gt;&lt;{a/b,b/c,c/d}&gt;
+</code></pre>
 <p>A graph split by its rows is a sum. Let each place \(p\) own the vertices \(V_{p}\), with \(V = \bigcup_{p} V_{p}\), and write
 \(\mathbf{R}_{V_{p}} = \sum_{i \in V_{p}} \mathbf{R}_{i}\) for the row filter of their rows <a href="#references">[8]</a>. The row
 filters sum to the all-ones matrix \(\mathbf{1}\), and the Hadamard product \(\circ\) distributes over \(+\), so</p>
@@ -656,18 +674,52 @@ filters sum to the all-ones matrix \(\mathbf{1}\), and the Hadamard product \(\c
 <p>The same partition splits the unity. The unity of relations is the diagonal
 \(\Delta_{V} = \sum_{i \in V}^{} (i \Rightarrow i)\), the \(\mathbf{I}\) of <a href="#references">[8]</a>, and a row filter is left
 multiplication by the part of the diagonal a place
-owns, \(\mathbf{R}_{V_{p}} \circ \mathbf{A} = \Delta_{V_{p}}\,\mathbf{A}\). Hence
+owns, \(\mathbf{R}_{V_{p}} \circ \mathbf{A} = \Delta_{V_{p}}\,\mathbf{A}\). Hence,
 \(\mathbf{A} = \Delta_{V}\,\mathbf{A} = \sum_{p}^{} \Delta_{V_{p}}\,\mathbf{A}\): one diagonal per place
 <a href="./parametric-identities-in-ring-theory.html">[9]</a>.</p>
-<h2 id="sec-fundamental-types-and-their-algebras">Fundamental Types and their Algebras</h2>
-<p>Every type declares its algebra in its declarations, read at <code>?decq</code>: the instruction that serves as its sum, the
-instruction that serves as its product, and its zero and one.</p>
+<h3 id="sec-rings-and-distributivity">Rings and Distributivity</h3>
+<p>A ring \(\langle R, +, \cdot, 0, 1 \rangle\) is
+a <a href="https://en.wikipedia.org/wiki/Abelian_group">commutative group under</a> \(+\) and
+a <a href="https://en.wikipedia.org/wiki/Monoid">monoid</a> under \(\cdot\), united by
+the two distributive laws</p>
+<p>\[
+a\,(b + c) = a\,b + a\,c \qquad\qquad (a + b)\,c = a\,c + b\,c.
+\]</p>
+<p>Read right to left, the laws factor: a sum of terms that share a factor becomes one term. Read left to right, they
+distribute: one term becomes a sum of branches that can be computed independently. Branch independence is the foundation
+of the metatron's distributed computing theorems and
+implementation <a href="./stream-ring-theory.html">[1]</a>, <a href="./ring-theoretic-distributed-computing.html">[2]</a>.</p>
+<p>Every type declares its algebra in its declarations, accessed via the <em>qproc</em> <code>?decq</code>. The ring algebras state the
+instruction that serve as sum, the instructions that serve as product, and their zero and one elements.</p>
+<pre><code class="language-mtron">mtron&gt; *rec?decq&gt;&gt;theory/ring
+==&gt;ring_theory::[add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                 mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+                 zero=&gt;[=&gt;],
+                 one=&gt;[id()=&gt;id()]]
+mtron&gt; *rel?decq&gt;&gt;theory/ring
+==&gt;ring_theory::[add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
+                 mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
+                 zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+                 one=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A())]
+</code></pre>
+<p>It is important to note that the addition and multiplication operators of <code>rel::T</code> have a domain and range of
+<code>rel{*}::T</code>. The <code>{*}</code> is sugar for mtron's point coefficient <code>{0,}</code>. In this context, the point coefficient is best
+understood as the stream's cardinality, where <code>rel{*}::T</code> is a stream of &quot;zero to many&quot; relations. For this reason, the
+relation algebra operates on an <em>edge list</em>, while the record algebra operates on an <em>adjacency list</em>
+representation of a graph.</p>
+<p>For <code>uri::T</code>, there are multiple rings defined. For the purpose of this article, &quot;ring_b&quot; is the ring of interest.</p>
+<pre><code class="language-mtron">mtron&gt; *uri?decq&gt;&gt;theory/ring_b
+==&gt;ring_theory::[add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
+                 mul=&gt;!*&lt;/m/inst/link?rng=/m/uri&amp;dom=/m/uri&gt;,
+                 zero=&gt;&lt;noobj&gt;,
+                 one=&gt;&lt;+&gt;]
+</code></pre>
 <p><strong>Zero is not noobj.</strong> In Stream Ring Theory <a href="./stream-ring-theory.html">[1]</a>, the zero is a function, \(0(x) = \emptyset\),
 and in mtron it is <code>noobj</code>: it outputs nothing, so a chain that meets it stops before the next instruction runs. A
 type's ring cannot name its zero as <code>noobj</code> itself, since \(0 + a\) wouldn't then be computed. Each type instead names
-a value that stands for nothing: uri's sentinel <code>&lt;noobj&gt;</code>, lst's <code>[noobj]</code> (the lst of a hole), and rec's empty <code>[=&gt;]</code>.
-rel has no such value (its zero is no arrow at all, the empty bag). Its declaration therefore names the zero by the
-operation that answers it, <code>zero()</code>, and a sum with that zero on its left is still never computed (<em>rel::T: relations</em>).</p>
+a value that stands for nothing: uri's sentinel <code>&lt;noobj&gt;</code>, lst's <code>[noobj]</code>, and rec's empty <code>[=&gt;]</code>.
+rel has no such value (its zero is no arrow at all, the empty stream). Its declaration therefore names the zero by the
+instruction <code>zero()</code>, and a sum with that zero on its left is still never computed.</p>
 <p><strong>Each addition has one inverse; a product may have a converse.</strong> Under \(+\), the inverse is the \(-1\) point, the
 coefficient that cancels. Under \(\cdot\), a type may carry a <em>converse</em>, the span \(-1\): a path reversed, a walk
 reversed, an arrow flipped (not a multiplicative inverse, which a ring need not provide). The converse is the transpose
@@ -675,237 +727,63 @@ reversed, an arrow flipped (not a multiplicative inverse, which a ring need not 
 \((r\,s)^{\smile} = s^{\smile}\,r^{\smile}\) <a href="./span-and-point-coefficient-algebra.html">[3]</a>.</p>
 <table>
 <thead>
-<tr><th>type</th><th>zero</th><th>one</th><th>the inverse under \(+\)</th><th>the converse</th></tr>
+<tr><th>type</th><th>zero</th><th>one</th><th>the inverse under \(+\)</th><th>the converse under \(*\)</th></tr>
 </thead>
 <tbody>
-<tr><td><code>uri::T</code></td><td><code>&lt;noobj&gt;</code></td><td><code>&lt;&gt;</code></td><td><code>/a/b.neg()</code>, <code>&lt;/a/b{-1}&gt;</code></td><td><code>&lt;/a/b&gt;{-1}</code>, <code>b/a/</code></td></tr>
 <tr><td><code>rec::T</code></td><td><code>[=&gt;]</code></td><td><code>[id()=&gt;id()]</code></td><td><code>[a=&gt;b].neg()</code>, <code>[a=&gt;{-1}b]</code></td><td><code>[a=&gt;{b,c}].conv()</code>, <code>[b=&gt;a,c=&gt;a]</code></td></tr>
 <tr><td><code>rel::T</code></td><td><code>zero()</code></td><td><code>id()=&gt;id()</code></td><td><code>(a=&gt;b).neg()</code>, <code>{-1}(a=&gt;b)</code></td><td><code>(a=&gt;b).conv()</code>, <code>b=&gt;a</code></td></tr>
+<tr><td><code>uri::T</code></td><td><code>&lt;noobj&gt;</code></td><td><code>&lt;&gt;</code></td><td><code>/a/b.neg()</code>, <code>&lt;/a/b{-1}&gt;</code></td><td><code>&lt;/a/b&gt;{-1}</code>, <code>b/a/</code></td></tr>
 </tbody>
 </table>
-<h3 id="sec-urit-paths">uri::T: paths</h3>
-<pre><code class="language-mtron">mtron&gt; *uri?decq
-==&gt;decs::[obj=&gt;uri::T,
-          theory=&gt;[
-           ring=&gt;ring_theory::[
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
-            mul=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
-            zero=&gt;&lt;noobj&gt;,
-            one=&gt;&lt;&gt;],
-           add_group=&gt;group_theory::[
-            op=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
-            id=&gt;&lt;noobj&gt;,
-            inv=&gt;!*&lt;/m/inst/neg?rng=/m/uri&amp;dom=/m/uri&gt;],
-           add_monoid=&gt;monoid_theory::[
-            op=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
-            id=&gt;&lt;noobj&gt;],
-           add_commutative_monoid=&gt;commutative_monoid_theory::[
-            op=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
-            id=&gt;&lt;noobj&gt;],
-           mul_monoid=&gt;monoid_theory::[
-            op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
-            id=&gt;&lt;&gt;],
-           action=&gt;action_theory::[
-            action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
-            scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
-            zero=&gt;&lt;noobj&gt;,
-            one=&gt;[{*}id()]],
-           shuffle_ring=&gt;ring_theory::[
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
-            mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
-            zero=&gt;&lt;noobj&gt;,
-            one=&gt;&lt;&gt;],
-           shuffle_commutative_monoid=&gt;commutative_monoid_theory::[
-            op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
-            id=&gt;&lt;&gt;],
-           monoid_action=&gt;monoid_action_theory::[
-            action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
-            zero=&gt;&lt;noobj&gt;,
-            one=&gt;id(),
-            monoid=&gt;add_monoid],
-           monoid_action_b=&gt;monoid_action_theory::[
-            action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
-            zero=&gt;&lt;noobj&gt;,
-            one=&gt;id(),
-            monoid=&gt;mul_monoid],
-           ...(2 more)]]
-</code></pre>
-<p>The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
-linear path (it branches only where the two paths differ):</p>
-<pre><code class="language-mtron">mtron&gt; /a/b * /c/d
-==&gt;/a/b/c/d
-mtron&gt; /a/b/c + /a/d/c
-==&gt;&lt;/a/{b,d}/c&gt;
-</code></pre>
-<p>\[
-/a/b/c \;+\; /a/d/c \;=\; /a\,(b + d)\,/c
-\]</p>
-<p>The factored form reads both distributive laws from right to left at once: many paths, layered into one.</p>
-<p>The zero is <code>&lt;noobj&gt;</code>, and the one is the empty path <code>&lt;&gt;</code> (the identity of concatenation). A span is a power: <code>{0}</code> is
-the one, the inverse under \(+\) is the \(-1\) point on the path's last segment, and the span \(-1\) is the converse (the path
-reversed):</p>
-<pre><code class="language-mtron">mtron&gt; &lt;/a/b&gt;{2}
-==&gt;/a/b/a/b
-mtron&gt; &lt;/a/b&gt;{0}
-==&gt;&lt;&gt;
-mtron&gt; /a/b * &lt;&gt;
-==&gt;/a/b
-mtron&gt; /a/b.neg()
-==&gt;&lt;/a/b{-1}&gt;
-mtron&gt; &lt;/a/b&gt;{-1}
-==&gt;b/a/
-</code></pre>
-<h3 id="sec-rect-walks">rec::T: walks</h3>
-<pre><code class="language-mtron">mtron&gt; *rec?decq
-==&gt;decs::[obj=&gt;rec::T,
-          theory=&gt;[
-           ring=&gt;ring_theory::[
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-            mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
-            zero=&gt;[=&gt;],
-            one=&gt;[id()=&gt;id()]],
-           add_group=&gt;group_theory::[
-            op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-            id=&gt;[=&gt;],
-            inv=&gt;!*&lt;/m/inst/neg?rng=/m/rec&amp;dom=/m/rec&gt;],
-           add_monoid=&gt;monoid_theory::[
-            op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-            id=&gt;[=&gt;]],
-           add_commutative_monoid=&gt;commutative_monoid_theory::[
-            op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-            id=&gt;[=&gt;]],
-           mul_monoid=&gt;monoid_theory::[
-            op=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
-            id=&gt;[id()=&gt;id()]],
-           lattice=&gt;lattice_theory::[
-            meet=&gt;!*&lt;/m/inst/meet?rng=/m/rec&amp;dom=/m/rec&gt;,
-            join=&gt;!*&lt;/m/inst/join?rng=/m/rec&amp;dom=/m/rec&gt;,
-            bottom=&gt;[=&gt;]],
-           tensor=&gt;tensor_theory::[
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-            mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
-            zero=&gt;[=&gt;],
-            one=&gt;[id()=&gt;id()],
-            converse=&gt;!*&lt;/m/inst/conv?rng=/m/rec&amp;dom=/m/rec&gt;],
-           polynomial=&gt;polynomial_theory::[
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-            mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
-            zero=&gt;[=&gt;],
-            one=&gt;[id()=&gt;id()],
-            expand=&gt;!*&lt;/m/inst/split?rng=/m/rec{*}&amp;dom=/m/rec&gt;,
-            factor=&gt;!*&lt;/m/inst/merge?rng=/m/rec&amp;dom=/m/rec{*}&gt;]]]
+<h4 id="sec-rect-paths">rec::T: paths</h4>
+<pre><code class="language-mtron">mtron&gt; [a=&gt;b]{0}
+==&gt;[id()=&gt;id()]
+mtron&gt; {0}[a=&gt;b]
 mtron&gt; [a=&gt;b] + [b=&gt;c]
 ==&gt;[a=&gt;b,b=&gt;c]
+mtron&gt; [a=&gt;b] - [a=&gt;b]
+==&gt;[=&gt;]
 mtron&gt; [a=&gt;b] * [b=&gt;c]
 ==&gt;[a=&gt;[b=&gt;c]]
+mtron&gt; [a=&gt;b] * [x=&gt;c]
+==&gt;[=&gt;]
+mtron&gt; [a=&gt;b] * -[b=&gt;c]
+==&gt;[a=&gt;[b=&gt;{-1}c]]
 </code></pre>
 <p>The sum merges entries; the product is the <strong>walk join</strong>. An entry whose value is \(b\) extends by the entry keyed \(b\),
 and the join vertex stays in the walk, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\).
 The zero is the empty rec <code>[=&gt;]</code>, and the one is <code>[id()=&gt;id()]</code>, the walk that goes nowhere (the span <code>{0}</code> answers the
 same value). The inverse under \(+\) puts the \(-1\) point on every value. The converse reverses every walk, either by the
 span <code>{-1}</code> on a rec literal or by <code>conv()</code> on any rec, a read's included.</p>
-<pre><code class="language-mtron">mtron&gt; [a=&gt;b]{0}
-==&gt;[id()=&gt;id()]
-mtron&gt; [a=&gt;b] + [=&gt;]
-==&gt;[a=&gt;b]
-mtron&gt; [a=&gt;b].neg()
-==&gt;[a=&gt;{-1}b]
-mtron&gt; [a=&gt;{b,c}].conv()
-==&gt;[b=&gt;a,c=&gt;a]
-</code></pre>
-<h3 id="sec-relt-relations">rel::T: relations</h3>
-<pre><code class="language-mtron">mtron&gt; *rel?decq
-==&gt;decs::[obj=&gt;rel::T,
-          theory=&gt;[
-           ring=&gt;ring_theory::[
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
-            mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
-            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A())],
-           polynomial=&gt;polynomial_theory::[
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
-            mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
-            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A()),
-            expand=&gt;!*&lt;/m/inst/split?rng=/m/rel{*}&amp;dom=/m/rel&gt;,
-            factor=&gt;!*&lt;/m/inst/merge?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;],
-           lattice=&gt;lattice_theory::[
-            meet=&gt;!*&lt;/m/inst/meet?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
-            join=&gt;!*&lt;/m/inst/join?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;],
-           add_group=&gt;group_theory::[
-            op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
-            id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            inv=&gt;!*&lt;/m/inst/neg?rng=/m/rel&amp;dom=/m/rel&gt;],
-           add_monoid=&gt;monoid_theory::[
-            op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
-            id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
-           add_commutative_monoid=&gt;commutative_monoid_theory::[
-            op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
-            id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
-           action=&gt;action_theory::[
-            action=&gt;!*&lt;/m/inst/select?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst]&gt;,
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
-            scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
-            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;[{*}id()]],
-           monoid_action_b=&gt;monoid_action_theory::[
-            action=&gt;!*&lt;/m/inst/deriv?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst[{*}/m/rel{**}]]&gt;,
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
-            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;id(),
-            monoid=&gt;mul_monoid],
-           shuffle_ring=&gt;ring_theory::[
-            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
-            mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
-            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
-            one=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A())],
-           shuffle_monoid=&gt;monoid_theory::[
-            op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rel{*}&amp;dom=/m/rel{*}&gt;,
-            id=&gt;(id?A&lt;=A()=&gt;id?A&lt;=A())],
-           ...(1 more)]]
+<h4 id="sec-relt-relations">rel::T: relations</h4>
+<pre><code class="language-mtron">mtron&gt; (a=&gt;b){0}
+==&gt;(a=&gt;b){0}
+mtron&gt; {0}(a=&gt;b)
 mtron&gt; (a=&gt;b) + (b=&gt;c)
 ==&gt;a=&gt;b
 ==&gt;b=&gt;c
+mtron&gt; (a=&gt;b) - (a=&gt;b)
 mtron&gt; (a=&gt;b) * (b=&gt;c)
 ==&gt;a=&gt;c
+mtron&gt; (a=&gt;b) * (x=&gt;c)
+mtron&gt; (a=&gt;b) * -(b=&gt;c)
+==&gt;{-1}(a=&gt;c)
 </code></pre>
-<p>A rel is an arrow, and a relation is a finite sum of arrows with coefficients (a bag of rels). Under composition,
+<p>A rel is an arrow, and a relation is a finite sum of arrows with coefficients (a stream of rels). Under composition,
 relations form the ring of finitely supported matrices whose rows and columns are objects
 <a href="./parametric-identities-in-ring-theory.html">[9]</a>. The arrow \(i \Rightarrow j\) is the matrix unit \(\mathbf{E}_{i,j}\), and
 a rel's coefficient is its entry. Composition (which forgets the join vertex) is
 \((a \Rightarrow b) \cdot (b \Rightarrow c) = a \Rightarrow c\), distributing over the sum.</p>
 <p>The unity is the diagonal \(\Delta_{X} = \sum_{x \in X}^{} (x \Rightarrow x)\), which no finite sum holds when \(X\) is
 infinite. The parametric unity <code>id()=&gt;id()</code> is that diagonal as one arrow, with the identity instruction at both ends
-<a href="./parametric-identities-in-ring-theory.html">[9]</a>. The zero is no arrow at all (the empty bag, which prints nothing and
-counts as nothing). The \(-1\) point cancels an arrow in a sum, and the converse flips the arrow, composing back to the
-identity at its ends, \((a \Rightarrow b) \cdot (a \Rightarrow b)^{\smile} = a \Rightarrow a\):</p>
-<pre><code class="language-mtron">mtron&gt; (a=&gt;b).one()
-==&gt;id?A&lt;=A()=&gt;id?A&lt;=A()
-mtron&gt; (a=&gt;b).zero().count()
-==&gt;0
-mtron&gt; (a=&gt;b) * (id()=&gt;id())
-==&gt;a=&gt;b
-mtron&gt; (a=&gt;b).neg()
-==&gt;{-1}(a=&gt;b)
-mtron&gt; {(a=&gt;b),{-1}(a=&gt;b),(c=&gt;d)}
-==&gt;c=&gt;d
-mtron&gt; (a=&gt;b).conv()
-==&gt;b=&gt;a
-mtron&gt; (a=&gt;b).mult((a=&gt;b).conv())
-==&gt;a=&gt;a
-</code></pre>
-<p>The declaration <code>*rel?decq</code> reads much as <code>*uri?decq</code> and <code>*rec?decq</code> do. It carries <code>ring</code>, <code>add_group</code>, <code>add_monoid</code>,
-and <code>add_commutative_monoid</code> beside the <code>mul_monoid</code> it once declared alone. Its <code>add</code> is <code>plus</code>, its <code>inv</code> is <code>neg</code>,
-its <code>mul</code> is composition, and its <code>one</code> is the parametric unity. Its <code>zero</code> points at the <code>zero</code> instruction rather than
-holding a value, because no arrow is no value and no record could keep it as an entry. The declaration names the zero by
-the operation that answers it, just as the parametric unity names the diagonal
-<a href="./parametric-identities-in-ring-theory.html">[9]</a>. The declaration also runs ahead of the sum in three places (mtron's
-tests record each one). A sum with the zero on its left answers nothing, as <em>Zero is not noobj</em> warns. An arrow with a
-point on the left of a sum weights the computed argument by that point. A bag on the left of a sum adds the argument
-once per arrow, so \((x + y) + z\) holds \(z\) twice. All three close once the sum takes that left bag whole.</p>
+<a href="./parametric-identities-in-ring-theory.html">[9]</a>. The zero is no arrow at all (the empty stream, which prints nothing
+and counts as nothing). The \(-1\) point cancels an arrow in a sum, and the converse flips the arrow, composing back to
+the identity at its ends, \((a \Rightarrow b) \cdot (a \Rightarrow b)^{\smile} = a \Rightarrow a\):</p>
+<p>The declaration names the zero by the operation that yields it, just as the parametric unity defines the diagonal
+<a href="./parametric-identities-in-ring-theory.html">[9]</a>. The declaration also runs ahead of the sum in three places. A sum with
+the zero on its left answers nothing, as <em>zero is not noobj</em> warns. An arrow with a
+point on the left of a sum weights the computed argument by that point. A stream on the left of a sum adds the argument
+once per arrow, so \((x + y) + z\) holds \(z\) twice. All three close once the sum takes that left stream whole.</p>
 <p><strong>Relations are graphs.</strong> Read on a graph, each law of the relation ring is a fact about traversal.</p>
 <ul>
 <li><em>An arrow is an edge, and a relation is a graph.</em> The arrow \(i \Rightarrow j\) is the edge from \(i\) to \(j\), the matrix
@@ -948,8 +826,48 @@ mtron&gt; {(a=&gt;b),(a=&gt;c),(b=&gt;c)}&gt;-[#=&gt;_]
 two factored arrows <code>{a,b}=&gt;d</code> and <code>{a,b}=&gt;e</code>). They also answer <code>0</code> (since \(b \neq c\), no next edge continues the
 walk). The adjacency list is <code>[a=&gt;{b,c},b=&gt;c]</code>, and the in-adjacency is <code>[a=&gt;b,{a,b}=&gt;c]</code> (one entry per head, with its
 tails gathered in the key).</p>
-<h3 id="sec-from-walks-to-matrices">From walks to matrices</h3>
-<p>Forgetting a walk's interior and keeping only its first and last vertex maps the walk algebra onto the matrix algebra:</p>
+<h4 id="sec-urit-paths">uri::T: paths</h4>
+<pre><code class="language-mtron">mtron&gt; a/b{0}
+==&gt;a
+mtron&gt; {0}a/b
+mtron&gt; a/b + b/c
+==&gt;&lt;{a/b,b/c}&gt;
+mtron&gt; a/b - a/b
+==&gt;&lt;noobj&gt;
+mtron&gt; a/b ~* b/c
+==&gt;a/b/c
+mtron&gt; a/b ~* x/c
+==&gt;&lt;noobj&gt;
+mtron&gt; a/b ~* -b/c
+==&gt;&lt;a/b/{-1}c&gt;
+</code></pre>
+<p>The product of two paths is their concatenative join (call the <code>link</code> instruction). The sum of two paths that share a
+prefix and a suffix factors into one linear path (it branches only where the two paths differ):</p>
+<pre><code class="language-mtron">mtron&gt; /a/b * /c/d
+==&gt;/a/b/c/d
+mtron&gt; /a/b/c + /a/d/c
+==&gt;&lt;/a/{b,d}/c&gt;
+</code></pre>
+<p>\[
+/a/b/c \;+\; /a/d/c \;=\; /a/\,(b + d)\,/c
+\]</p>
+<p>The factored form reads both distributive laws from right to left at once: many paths, layered into one.</p>
+<p>The zero is <code>&lt;noobj&gt;</code>, and the one is the empty path <code>&lt;&gt;</code> (the identity of concatenation). A span is a power: <code>{0}</code> is
+the one, the inverse under \(+\) is the \(-1\) point on the path's last segment, and the span \(-1\) is the converse (the path
+reversed):</p>
+<pre><code class="language-mtron">mtron&gt; &lt;/a/b&gt;{2}
+==&gt;/a/b/a/b
+mtron&gt; &lt;/a/b&gt;{0}
+==&gt;&lt;&gt;
+mtron&gt; /a/b * &lt;&gt;
+==&gt;/a/b
+mtron&gt; /a/b.neg()
+==&gt;&lt;/a/{-1}b&gt;
+mtron&gt; &lt;/a/b&gt;{-1}
+==&gt;b/a/
+</code></pre>
+<h3 id="sec-from-paths-to-matrices">From Paths to Matrices</h3>
+<p>Forgetting a path's interior and keeping only its first and last vertex maps the path algebra onto the matrix algebra:</p>
 <p>\[
 \varphi(i \Rightarrow l_{1} \Rightarrow \cdots \Rightarrow j) = \mathbf{E}_{i,j} \qquad
 \varphi(R + S) = \varphi(R) + \varphi(S) \qquad
@@ -964,9 +882,9 @@ its last vertex is the next entry's key.</p>
 <tr><th>type</th><th>sum</th><th>product</th><th>zero</th><th>one</th><th>the join vertex</th></tr>
 </thead>
 <tbody>
-<tr><td><code>uri::T</code></td><td>branch, <code>/a/{b,d}</code></td><td>concatenation</td><td><code>&lt;noobj&gt;</code></td><td><code>&lt;&gt;</code></td><td>is the path</td></tr>
-<tr><td><code>rec::T</code></td><td>entry merge</td><td>walk join</td><td><code>[=&gt;]</code></td><td><code>[id()=&gt;id()]</code></td><td>kept</td></tr>
-<tr><td><code>rel::T</code>, in a stream</td><td>bag</td><td>composition</td><td><code>zero()</code></td><td><code>id()=&gt;id()</code></td><td>forgotten, counted</td></tr>
+<tr><td><code>uri::T</code></td><td>branch, <code>/a/{b,d}</code></td><td>linking</td><td><code>&lt;noobj&gt;</code></td><td><code>&lt;+&gt;</code></td><td>is the path</td></tr>
+<tr><td><code>rec::T</code></td><td>entry merge</td><td>join</td><td><code>[=&gt;]</code></td><td><code>[id()=&gt;id()]</code></td><td>remains</td></tr>
+<tr><td><code>rel::T</code>, in a stream</td><td>bag</td><td>composition</td><td><code>zero()</code></td><td><code>id()=&gt;id()</code></td><td>forgotten, but counted</td></tr>
 </tbody>
 </table>
 <p><img src="images/graph-traversal-rings/fig-08.svg" alt="One graph and its two projections. Above, the graph g on a slab in perspective: a points to b, c and d, b to c and d, and c to a and d. Projected one entry per tail, it is the adjacency list a=&gt;{b,c,d},b=&gt;{c,d},c=&gt;{a,d}, a rec::T; projected one rel per edge, it is the edge list {a=&gt;b, a=&gt;c, a=&gt;d, b=&gt;c, b=&gt;d, c=&gt;a, c=&gt;d}, a rel{*}::T. Between them, -&lt;.as(rel::T) expands the rec into the bag, and &gt;-=&gt; factors the bag back into the rec. a's out-edges are drawn in the accent: one entry of the rec, three rels of the bag." /></p>
@@ -1125,7 +1043,7 @@ The step <code>path</code> is the walk itself, which the rec algebra keeps and \
 <tr><td><code>both(ℓ)</code></td><td><code>*g:V/4.both(knows)</code></td><td>\(\pi\,(\mathcal{A}^{\ell} + {\mathcal{A}^{\ell}}^{\top})\)</td><td><code>[s=&gt;josh].mult(*knows.plus(*knows.conv()))</code></td></tr>
 <tr><td><code>outE(ℓ)</code></td><td><code>*g:V/1.outE(knows)</code></td><td>\(\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}\)</td><td><code>(marko=&gt;marko) * *knowsR</code></td></tr>
 <tr><td><code>inE(ℓ)</code></td><td><code>*g:V/4.inE(knows)</code></td><td>\(\mathcal{A}^{\ell}\,\mathbf{E}_{v,v}\)</td><td><code>*knowsR * (josh=&gt;josh)</code></td></tr>
-<tr><td><code>bothE(ℓ)</code></td><td><code>*g:V/4.bothE(knows)</code></td><td>\(\mathbf{E}_{v,v}\,\mathcal{A}^{\ell} + \mathcal{A}^{\ell}\,\mathbf{E}_{v,v}\)</td><td><code>start((josh=&gt;josh) * *knowsR, *knowsR * (josh=&gt;josh))</code></td></tr>
+<tr><td><code>bothE(ℓ)</code></td><td><code>*g:V/4.bothE(knows)</code></td><td>\(\mathbf{E}_{v,v}\,\mathcal{A}^{\ell} + \mathcal{A}^{\ell}\,\mathbf{E}_{v,v}\)</td><td><code>{(josh=&gt;josh) * *knowsR, *knowsR * (josh=&gt;josh)}&gt;-</code></td></tr>
 <tr><td><code>path()</code></td><td><code>*g:V/1.out(knows).out(created).path()</code></td><td>the walk, which \(\varphi\) forgets</td><td><code>[s=&gt;marko] * *knows * *created</code></td></tr>
 </tbody>
 </table>
@@ -1161,7 +1079,7 @@ mtron&gt; *knowsR * (josh=&gt;josh)
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/4.bothE(knows)
 ==&gt;knows::[weight=&gt;1.0]@g:E/8
-mtron&gt; start((josh=&gt;josh) * *knowsR, *knowsR * (josh=&gt;josh))
+mtron&gt; {(josh=&gt;josh) * *knowsR, *knowsR * (josh=&gt;josh)}&gt;-
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/1.out(knows).out(created).path()
 ==&gt;software::[name=&gt;'ripple',
@@ -1172,15 +1090,17 @@ mtron&gt; [s=&gt;marko] * *knows * *created
 ==&gt;[s=&gt;[marko=&gt;[josh=&gt;{ripple,lop}]]]
 </code></pre>
 <p>The order of the steps is the order of the factors, and the product doesn't commute. The software marko created knows
-no one, so $\mathcal{A}^{\texttt{created}},\mathcal{A}^{\texttt{knows}} \neq
-\mathcal{A}^{\texttt{knows}},\mathcal{A}^{\texttt{created}}$:</p>
+no one, so</p>
+<p>\[
+\mathcal{A}^{\texttt{created}}\,\mathcal{A}^{\texttt{knows}} \neq \mathcal{A}^{\texttt{knows}}\,\mathcal{A}^{\texttt{created}}
+\]</p>
 <pre><code class="language-mtron">mtron&gt; *g:V/1.out(knows).out(created)&gt;&gt;name
 ==&gt;'ripple'
 ==&gt;'lop'
 mtron&gt; *g:V/1.out(created).out(knows)&gt;&gt;name
 mtron&gt; (s=&gt;marko) * *createdR * *knowsR
 </code></pre>
-<h3 id="sec-walks-or-counts-pascals-triangle">Walks or counts: Pascal's triangle</h3>
+<h3 id="sec-walks-or-counts-pascals-triangle">Walks or Counts: Pascal's Triangle</h3>
 <p>Two walks leave \(a\) for \(d\), one through \(b\) and one through \(c\), so \(\mathbf{A}^{(2)}_{a,d} = 2\). The bag says \(2\),
 while the rec says which two walks they are:</p>
 <pre><code class="language-mtron">mtron&gt; {a=&gt;b,a=&gt;c,b=&gt;d,c=&gt;d} * {a=&gt;b,a=&gt;c,b=&gt;d,c=&gt;d}
@@ -1455,7 +1375,7 @@ and a read of a copy at every place names no place, so each lane reads <code>/da
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
 mtron&gt; */data/g * */data/a.to(/data/g2);
-==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/3
+==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/2
 mtron&gt; *//1/data/g2
 mtron&gt; */data/g2
 mtron&gt; *modern * *modern

@@ -59,6 +59,7 @@ color yellow "!\*" "!" "\^\*"
 ### "\{<j>\}"
 color green "\{|\}"
 color green "\{\}"
+color bright-black "<j>"
 ###  uri
 color blue "[^-][<][^=]([^>])*[>][^-]^(=>)]"
 icolor blue "[,a-z0-9_/-]+::(?!T)"
@@ -76,7 +77,7 @@ color yellow "(=>)?/=>"
 ### sugars and structures
 color magenta "=>" ">-" "-<" "==" "_/" "\\_" "=?=" ">>="
 color yellow "<=" "&"
-color green "\(" "\)" "\[" "\]" ","
+color green "\(" "\)" "\[" "\]" "," "~\*"
 ### noobj 
 color magenta "noobj"
 ### type
@@ -87,7 +88,6 @@ color yellow "@<(/|[a-zA-Z0-9]|\.|#|\+| |:|-|_|~|\?|\^)+>" "@(/|[a-zA-Z0-9]|:|#|
 color yellow "[\"][^\"]*[\"]"
 color yellow "['][^']*[']"
 color yellow start="\"\"\"" end="\"\"\""
-color bright-black "<[^>]>"
 ### bads
 color red "<\?>"
 ### X=> match marker vs identifiers ending in X (e.g. PREFIX=>)

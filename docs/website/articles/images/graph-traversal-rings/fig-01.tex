@@ -1,13 +1,12 @@
 \begin{equation*}
-% the traversal takes the site's --mred (#7a2518): its walk on the left, the entries it uses on the right
-    \definecolor{lanecolor}{RGB}{122,37,24}%
+% the traversal takes mred: its walk on the left, the entries it uses on the right
     \begin{tikzpicture}[
         vertex/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=2.5pt},
         edge/.style={thin, ->, >=stealth, opacity=0.5},
-        lane/.style={very thick, ->, >=stealth, color=lanecolor},
+        lane/.style={very thick, ->, >=stealth, color=mred},
         elabel/.style={font=\scriptsize\ttfamily},
         cell/.style={draw, thick, minimum size=5mm, inner sep=0pt, font=\small},
-        hot/.style={cell, fill=lanecolor},
+        hot/.style={cell, fill=mred},
         axis/.style={font=\scriptsize\ttfamily},
         note/.style={font=\small}
     ]
@@ -56,7 +55,7 @@
         \node[axis, anchor=south west, rotate=60] at (12.1, 0.7) {lop};
         \node[axis, anchor=south west, rotate=60] at (12.6, 0.7) {ripple};
 % the join vertex: josh's column meets josh's row, and the product sums it away
-        \draw[thick, dashed, color=lanecolor] (7.5, 0.1) .. controls (7.65, -0.6) and (8.45, -0.6) .. (8.65, 0.05);
+        \draw[thick, dashed, color=mred] (7.5, 0.1) .. controls (7.65, -0.6) and (8.45, -0.6) .. (8.65, 0.05);
         \node[elabel] at (8.1, -0.7) {join: josh};
         \node[note] at (9.6, -1.35) {$\mathbf{Z}_{i,j} = \sum_{l} \mathcal{A}^{\texttt{knows}}_{i,l}\,\mathcal{A}^{\texttt{created}}_{l,j}$};
 % ---- the two realizations in mtron ----

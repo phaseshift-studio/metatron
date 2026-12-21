@@ -123,8 +123,8 @@ public class mInstSet extends AbstractInstSet {
     // name (Marko, 2026-12-11): uri's shuffle is a second product beside mult, its ring shuffle_ring. Every declaration
     // and every reader keys by these, never by a string literal
     public static final fURI RING_FORM = f("ring");
-    public static final fURI RING_FORM_A = f("ring_theory_a");
-    public static final fURI RING_FORM_B = f("ring_theory_b");
+    public static final fURI RING_FORM_A = f("ring_a");
+    public static final fURI RING_FORM_B = f("ring_b");
     public static final fURI FIELD_FORM = f("field");
     public static final fURI RIG_FORM = f("rig");
     public static final fURI BOOLEAN_FORM = f("boolean");
@@ -923,10 +923,10 @@ public class mInstSet extends AbstractInstSet {
         final Inst sum = instB(f("$add"), lst(from_(f("$b")).tryToInst()));
         return rec(uri(Law.injective.name()), lst(from_(f("$a")).addInst(expand).addInst(factor).eq_(a)),
                    uri(Law.orthogonal.name()), lst(
-                           from_(f("$a")).addInst(expand).addInst(expand).count_()
-                                   .eq_(from_(f("$a")).addInst(expand).count_()),
-                           from_(f("$a")).branch_(expand, from_(f("$b")).addInst(expand)).addInst(factor)
-                                   .eq_(from_(f("$a")).addInst(sum))));
+                        from_(f("$a")).addInst(expand).addInst(expand).count_()
+                                .eq_(from_(f("$a")).addInst(expand).count_()),
+                        from_(f("$a")).branch_(expand, from_(f("$b")).addInst(expand)).addInst(factor)
+                                .eq_(from_(f("$a")).addInst(sum))));
     }
 
     private static Inst ruleOp(final Obj argument) {
@@ -1218,9 +1218,9 @@ public class mInstSet extends AbstractInstSet {
                                                          LATTICE_THEORY_TYPE, BOUNDED_LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
                                                          GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE, LABELED_BINARY_GRAPH_THEORY_TYPE, BOOLEAN_GRAPH_THEORY_TYPE,
                                                          TENSOR_THEORY_TYPE, POLYNOMIAL_THEORY_TYPE, ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
-                                                                                                                                    "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
-                                                                                                                                    "theory_form::ring         [-- a theory with several op roles: its own name          --]",
-                                                                                                                                    "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),
+                                                                                                                                                            "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
+                                                                                                                                                            "theory_form::ring         [-- a theory with several op roles: its own name          --]",
+                                                                                                                                                            "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),
                                                          docWrap(REL_TYPE, "a directed binary poly coupling two objs", "a=>b",
                                                                  "a=>b=>c=>d       [-- a=>(b=>(c=>d)) --]", "a=>b=>c=>d.>>    [-- b=>(c=>d)      --]",
                                                                  "a=>b=>c=>d>>.>>  [-- c=>d           --]", "(a=>b)(b=>c)     [-- a=>c           --]",
