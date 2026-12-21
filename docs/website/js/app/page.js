@@ -71,7 +71,7 @@ export function serializeCard(card) {
 
 /* a page as the machine reads it: a portal_page of its title and its cards (as the grid reads them), the text both
    the session's copy and save as… write */
-export function pageSpelling(title, cards) {
+export function writtenPage(title, cards) {
     return "portal_page::[title=>" + quote(String(title || "metatron")) + ",layout=>[" + cards.map(serializeCard).join(",") + "]]";
 }
 
@@ -288,7 +288,7 @@ export function createPage(instance) {
     let lastPage;
     let sentLayout;
     function pageText() {
-        return pageSpelling(page.title, pageCards());
+        return writtenPage(page.title, pageCards());
     }
     function sendLayout() {
         if (!connection?.address || connection.socket.readyState !== 1) return;
@@ -372,13 +372,13 @@ export function createPage(instance) {
                 }
             }
             if (!state.isRec()) return;
-            const spelling = writeObj(state);
-            if (spelling !== lastPage) {
+            const written = writeObj(state);
+            if (written !== lastPage) {
                 const config = plain(state);
                 if (!Array.isArray(config.layout)) return;
                 arriving(() => mountPage(config));
                 page.ready = true;
-                lastPage = spelling;
+                lastPage = written;
                 sentLayout = pageText();
             }
             bindCards(snapshot, address);
@@ -398,11 +398,11 @@ export function createPage(instance) {
        could not open), this browser's copy of an edit made here comes back, and the cards take their records */
     async function mountFirst(snapshot, address, state, unopened) {
         if (state.isRec()) {
-            const spelling = writeObj(state);
+            const written = writeObj(state);
             arriving(() => mountPage(plain(state)));
-            lastPage = spelling;
+            lastPage = written;
             sentLayout = pageText();
-            page.sourceHash = hashText(spelling);
+            page.sourceHash = hashText(written);
             page.fileLayout = readCards(loadedGrid);
             page.fileCards = JSON.stringify(page.fileLayout);
         }

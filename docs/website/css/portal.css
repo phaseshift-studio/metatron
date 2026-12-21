@@ -3219,7 +3219,7 @@ button.machine-tile:focus-visible {
 }
 
 /* the origin opens the server card whose route table this socket holds */
-.network-listener .network-target.door { cursor: pointer; }
+.network-listener .network-target.openable { cursor: pointer; }
 
 /* A STATUS LED beside a name (a listener's socket, a roster discovery source): 75% of the
    page's status dot, a muted green, and no more than a faint halo */
@@ -3267,12 +3267,12 @@ button.machine-tile:focus-visible {
 .network-uri { color: var(--fg); overflow-wrap: anywhere; }
 
 /* the address is the door: its transport says which client it is for */
-.network-uri.door { cursor: pointer; }
+.network-uri.connectable { cursor: pointer; }
 
 /* THE CLICK SHOWS: a red glow around the endpoint's text for a moment — the click was
    taken, whether it dials or answers an existing peer. the class is the animation's,
    removed when it ends. */
-.network-uri.door.clicked { animation: networkClickGlow .9s ease-out; }
+.network-uri.connectable.clicked { animation: networkClickGlow .9s ease-out; }
 
 @keyframes networkClickGlow {
     0% {
@@ -3537,7 +3537,7 @@ button.machine-tile:focus-visible {
 }
 
 .agent-said,
-.agent-answer {
+.agent-reply {
     font: 10.5px/1.5 var(--mono);
     padding: .2rem .4rem;
     border-radius: 6px;
@@ -3545,7 +3545,7 @@ button.machine-tile:focus-visible {
 }
 
 .agent-said { background: var(--panel-hi); color: var(--fg); align-self: flex-end; max-width: 85%; }
-.agent-answer { background: var(--panel); color: var(--dim); align-self: flex-start; max-width: 85%; }
+.agent-reply { background: var(--panel); color: var(--dim); align-self: flex-start; max-width: 85%; }
 
 .agent-compose { display: flex; flex-direction: column; gap: .3rem; }
 
@@ -3755,8 +3755,8 @@ dialog.portal-ask::backdrop {
 /* a machine only named as a peer: the answer does not hold its own connections */
 .ntopo-node.heard rect { stroke-dasharray: 3 3; }
 .ntopo-node.heard text { fill: var(--dim); }
-.ntopo-node.door { cursor: pointer; }
-.ntopo-node.door:hover rect { stroke: var(--link); }
+.ntopo-node.openable { cursor: pointer; }
+.ntopo-node.openable:hover rect { stroke: var(--link); }
 /* AN ARROW WEARS ITS TRANSPORT: how the machine it points into is dialed (ws, http, mcp, mqtt).
    The four hues are categorical slots validated together against --panel (the dataviz skill's
    validate_palette.js, every pair, since any two arrows can meet). mqtt's hue sits nearest http's
@@ -5024,7 +5024,7 @@ dialog.save-as.cluster textarea {
     flex: none;
 }
 
-.mcp-answer {
+.mcp-reply {
     max-height: 16rem;
     margin: 0;
     overflow: auto;

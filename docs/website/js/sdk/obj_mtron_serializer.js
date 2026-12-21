@@ -189,9 +189,9 @@ function real(n) {
 /* AN INT IS ITS NUMBER, AND ITS DIGITS WHEN A NUMBER CANNOT HOLD THEM: past 2^53 a JavaScript number rounds, so the
    int keeps the digits it was spelled with (text), which is what it is written as; arithmetic reads the number */
 function intOf(digits, tid = f('int'), vid = null) {
-    const spelled = String(digits).replace(/^\+/, '');
-    const int = new Int(parseInt(spelled, 10), tid, vid);
-    if (!Number.isSafeInteger(int.js)) int.text = spelled;
+    const written = String(digits).replace(/^\+/, '');
+    const int = new Int(parseInt(written, 10), tid, vid);
+    if (!Number.isSafeInteger(int.js)) int.text = written;
     return int;
 }
 
@@ -329,14 +329,14 @@ function wrapKey(key) {
    a uri carrying its own span <{2}/a/b>, text the uri grammar cannot read), so the rec that read it keeps its
    spelling (Reader.record). Written in a shorter form, that spelling is read and written in the form, as a value
    is; a key with no spelling was built */
-function writeRecKey(key, spellings, form) {
-    const spelling = spellings ? spellings.get(key) : undefined;
-    if (spelling === undefined) return wrapKey(key);
-    if (!form || (!form.short && form.query && form.vid)) return spelling;
+function writeRecKey(key, writtenKeys, form) {
+    const written = writtenKeys ? writtenKeys.get(key) : undefined;
+    if (written === undefined) return wrapKey(key);
+    if (!form || (!form.short && form.query && form.vid)) return written;
     try {
-        return writeCodeForm(spelling, form);
+        return writeCodeForm(written, form);
     } catch (unreadable) {
-        return spelling;
+        return written;
     }
 }
 
@@ -367,7 +367,7 @@ function writeRec(obj, form) {
     const built = form.data && obj.tid != null && baseName(obj.tid) == null;
     const entries = [...obj.js.entries()].filter(([, v]) => !(built && isJava(v)));
     if (entries.length === 0) s += '[=>]';
-    else s += '[' + entries.map(([k, v]) => writeRecKey(k, obj.keySpellings, form) + '=>' + writeRecValue(v, form)).join(',') + ']';
+    else s += '[' + entries.map(([k, v]) => writeRecKey(k, obj.writtenKeys, form) + '=>' + writeRecValue(v, form)).join(',') + ']';
     return s + handleVID(obj);
 }
 
@@ -471,7 +471,7 @@ function instArguments(inst, form) {
     let body = '(';
     if (a != null && a.isLst()) body += a.js.map((v) => v.isRel() ? '(' + write(v, form) + ')' : write(v, form)).join(',');
     else if (a != null && a.isRec())
-        body += [...a.js.entries()].map(([k, v]) => writeRecKey(k, a.keySpellings, form) + '=>' + write(v, form)).join(',');
+        body += [...a.js.entries()].map(([k, v]) => writeRecKey(k, a.writtenKeys, form) + '=>' + write(v, form)).join(',');
     return body + ')';
 }
 
@@ -700,12 +700,12 @@ class Reader {
         /* a rel: lhs => rhs */
         this.skip();
         if (this.peek() === '=' && this.peekAt(1) === '>') {
-            const spelling = this.text.slice(head, this.i).trim();
+            const written = this.text.slice(head, this.i).trim();
             this.i += 2;
             if (!inRec) return new Rel([obj, this.value()], f('rel'), null);
-            const key = obj.isStr() ? keyOf(obj.js) : keyOf(spelling);
+            const key = obj.isStr() ? keyOf(obj.js) : keyOf(written);
             const rec = new Rec(new Map([[key, this.value(true)]]), f('rec'), null);
-            rec.keySpellings = new Map([[key, spelling]]);
+            rec.writtenKeys = new Map([[key, written]]);
             return rec;
         }
 
@@ -915,11 +915,11 @@ class Reader {
        spelling held by the fURI would follow it into every rec it keys */
     record(close = ']') {
         const out = new Map();
-        const spellings = new Map();
+        const writtenKeys = new Map();
         const closed = () => {
             this.i += 1;
             const rec = new Rec(out, f('rec'), null);
-            if (spellings.size) rec.keySpellings = spellings;
+            if (writtenKeys.size) rec.writtenKeys = writtenKeys;
             return rec;
         };
         while (true) {
@@ -928,7 +928,7 @@ class Reader {
             if (this.peek() === ',') this.error('empty rec entry');
             const start = this.i;
             const key = this.key();
-            spellings.set(key, this.text.slice(start, this.i).trim());
+            writtenKeys.set(key, this.text.slice(start, this.i).trim());
             this.skip();
             if (!this.startsWith('=>')) this.error('=> expected');
             this.i += 2;

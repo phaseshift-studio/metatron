@@ -24,14 +24,14 @@ import {sharedRows} from "./shared_rows.js";
 
 test("only the session write invalidates the displayed snapshot", () => {
     assert.deepEqual(notification(parse("reply(start(true).to(</session>),<0x1234>)")),
-        {changed:true, answer:"true@<0x1234>"});
+        {changed:true, reply:"true@<0x1234>"});
     assert.equal(notification(parse("reply(start(true).to(</other>),<0x1234>)")).changed, false);
     assert.equal(notification(parse("reply(start(true).to(</session>),</other>)")), null);
     assert.equal(notification(parse("42")), null);
 });
 test("the notification names a start's boolean and only a hex tag", () => {
     assert.deepEqual(notification(parse("reply(start(false).to(</session>),<0xab>)")),
-        {changed:false, answer:"false@<0xab>"});
+        {changed:false, reply:"false@<0xab>"});
     assert.equal(notification(parse("reply(start(false).to(</session>),<0xab>)")).changed, false);
     assert.equal(notification(parse("reply(start(true),<0xab>)")).changed, false,
         "a reply whose steps are not start then to has not changed the session");
@@ -41,7 +41,7 @@ test("the notification names a start's boolean and only a hex tag", () => {
 });
 test("the notification the machine sends in x-mtron+json is read as one", () => {
     /* the machine's own json of the notification, a row of src/test/resources/lossless_json/rows.csv */
-    const [, json] = sharedRows("lossless_json/rows.csv").find(([spelling]) => spelling.startsWith("/m/mach/inst/reply("));
-    assert.deepEqual(notification(fromJSON(JSON.parse(json))), {changed: true, answer: "true@<0xab>"});
+    const [, json] = sharedRows("lossless_json/rows.csv").find(([written]) => written.startsWith("/m/mach/inst/reply("));
+    assert.deepEqual(notification(fromJSON(JSON.parse(json))), {changed: true, reply: "true@<0xab>"});
     assert.equal(notification(noobj), null, "a frame that is no json, read as no obj, is no notification");
 });

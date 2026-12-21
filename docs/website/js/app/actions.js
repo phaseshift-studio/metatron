@@ -1,4 +1,4 @@
-/* action links: an expression and the surface it lands on (?mtron=…&at=…) */
+/* action links: an expression and the target it runs at (?mtron=…&at=…) */
 import * as MtronEnvelope from '../sdk/mtron-envelope.js';
 import { evaluateThen, line, run } from './console.js';
 import { $ } from './dom.js';
@@ -6,10 +6,10 @@ import { beginModalCard, clickOpensNewTab, modalHost, refreshModalTabs } from '.
 import { inspectObjCard, objCardDot, resetObjCard, setObjCardChrome, setObjCardView } from './obj-card.js';
 import { active } from './state.js';
 
-/* ── actions: an expression and the surface it lands on ──────────────────
-   the console's url protocol, carried on any page: ?mtron=<expr>&at=<surface>.
+/* ── actions: an expression and the target it runs at ────────────────────
+   the console's url protocol, carried on any page: ?mtron=<expr>&at=<target>.
    every clickable action renders as a real anchor, so copy-link works. */
-export const SURFACES = {
+export const TARGETS = {
     "web/console": (action) => run(action.expr),
     "popup": (action) => showPopup(action)
 };
@@ -17,10 +17,10 @@ export const SURFACES = {
 export function act(expr, at) {
     expr = String(expr || "").trim();
     if (!expr) return;
-    const surface = at && SURFACES[at] ? at : "web/console";
-    if (at && !SURFACES[at]) line("sys", "unknown at=" + at + " — using web/console");
-    SURFACES[surface]({expr: expr, at: surface});
-    if (surface === "web/console") {
+    const target = at && TARGETS[at] ? at : "web/console";
+    if (at && !TARGETS[at]) line("sys", "unknown at=" + at + " — using web/console");
+    TARGETS[target]({expr: expr, at: target});
+    if (target === "web/console") {
         const card = $("#console-card");
         if (card && card.scrollIntoView) card.scrollIntoView({behavior: "smooth", block: "center"});
     }

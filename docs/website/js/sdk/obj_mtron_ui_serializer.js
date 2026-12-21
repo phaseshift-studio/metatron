@@ -246,16 +246,16 @@ class UiWriter {
 
     /* the columns an instruction's arguments take on one line: the parens, each argument in its plain spelling (a keyed
        one is its key=>value rel, as a rec's elements are, a rel value wrapped), and the commas between them */
-    argsWidth(args, keySpellings) {
+    argsWidth(args, writtenKeys) {
         return args.reduce((width, arg) => width + 1 + (Array.isArray(arg)
-            ? writeRecKey(arg[0], keySpellings, PLAIN_FORM).length + 2 + (arg[1].isRel() ? 2 : 0) + plainWidth(arg[1])
+            ? writeRecKey(arg[0], writtenKeys, PLAIN_FORM).length + 2 + (arg[1].isRel() ? 2 : 0) + plainWidth(arg[1])
             : plainWidth(arg)), 2) - 1;
     }
 
     /* A KEYED ARGUMENT, the key=>value a rec of arguments is made of: its key as the rec spells it, its value as a rel's
        range is drawn */
-    keyedArg([key, value], keySpellings, depth, anchor) {
-        this.sb += writeRecKey(key, keySpellings) + '=>';
+    keyedArg([key, value], writtenKeys, depth, anchor) {
+        this.sb += writeRecKey(key, writtenKeys) + '=>';
         this.generateRelSide(value, depth, anchor, false);
     }
 
@@ -314,11 +314,11 @@ class UiWriter {
             const named = inst.args() != null && inst.args().isRec() ? inst.args() : null;
             const args = inst.args() == null || inst.args().isNoObj() ? [] : named ? [...named.js] : inst.args().js;
             if (args.length > 0) {
-                const nested = args.length >= 2 && this.lineWidth() + this.argsWidth(args, named && named.keySpellings) > CODE_LINE_WIDTH;
+                const nested = args.length >= 2 && this.lineWidth() + this.argsWidth(args, named && named.writtenKeys) > CODE_LINE_WIDTH;
                 const indent = nested ? this.lineWidth() : 0;
                 args.forEach((arg, index) => {
                     if (nested && index > 0) this.sb += '\n' + ' '.repeat(indent);
-                    if (named) this.keyedArg(arg, named.keySpellings, depth + 1, this.lineWidth());
+                    if (named) this.keyedArg(arg, named.writtenKeys, depth + 1, this.lineWidth());
                     else if (arg.isRel()) {
                         /* a positional rel is wrapped, as instArguments wraps it: bare, start(a=>b) reads as a keyed call */
                         this.sb += '(';
@@ -372,7 +372,7 @@ class UiWriter {
         const items = args == null || args.isNoObj() ? [] : args.isRec() ? [...args.js] : args.js;
         return '(' + items.map((item) => {
             const scratch = this.fresh();
-            if (Array.isArray(item)) scratch.keyedArg(item, args.keySpellings, depth + 1, 0);
+            if (Array.isArray(item)) scratch.keyedArg(item, args.writtenKeys, depth + 1, 0);
             else scratch.renderInstArg(depth + 1, 0, item);
             scratch.cleanEnding();
             return args.isLst() && item.isRel() ? '(' + scratch.sb + ')' : scratch.sb;
@@ -520,7 +520,7 @@ class UiWriter {
 
     generateRec(rec, depth, anchor) {
         this.generateEntries(rec, depth, anchor, '[=>]', [...rec.js], ([k, v], childDepth, childAnchor) => {
-            this.sb += writeRecKey(k, rec.keySpellings) + '=>';
+            this.sb += writeRecKey(k, rec.writtenKeys) + '=>';
             this.renderRecValue(childDepth, childAnchor, v);
         });
     }

@@ -27,8 +27,8 @@ const CLIQUE = '[//32=>{//35,//36},//35=>{//32,//36},//36=>{//32,//35}]';
 const OFFLINE = '[//32=>{//35,//36},//35=>//32,//36=>{//32,//35}]';
 const ALIAS = '[//alias=>//35,//35=>//alias]';
 const NO_STACK = '[//32=>[,],//35=>[,],//36=>[,]]';
-const DOOR = '[//35=>{//32,//36},//32=>{//35,//36},//36=>{//32,//35}]';
-const DOOR_DROPPED = '[//35=>//32,//32=>{//35,//36}]';
+const AT_35 = '[//35=>{//32,//36},//32=>{//35,//36},//36=>{//32,//35}]';
+const AT_35_DROPPED = '[//35=>//32,//32=>{//35,//36}]';
 /* a live cluster's doors (2026-12-09): the coordinator's, and //1's read from it (*<//1::net/topology>),
    where //1 has no prefix for itself (::) or for its siblings (their origins) */
 const COORDINATOR = '[//coordinator=>{//0,//1,//2,//3,//4},//0=>//coordinator,//1=>//coordinator,'
@@ -55,18 +55,18 @@ test('topology graph — a hang-up leaves the link one way: //36 still dials //3
 });
 
 test('topology graph — the door\'s first row is its frame; a peer whose row it could not read is only heard of', () => {
-    const before = graphOf(DOOR);
+    const before = graphOf(AT_35);
     assert.equal(before.root, '//35');
     assert.ok(before.nodes.every((n) => n.source));
     /* after the hang-up //35 reads only //32's row: //36 is named by //32 and has none of its own */
-    const after = graphOf(DOOR_DROPPED);
+    const after = graphOf(AT_35_DROPPED);
     assert.equal(after.root, '//35');
     assert.deepEqual(after.nodes, [{name: '//32', source: true}, {name: '//35', source: true}, {name: '//36', source: false}]);
     assert.deepEqual(after.links.map(pair), ['//32<->//35', '//32->//36']);
 });
 
 test('topology graph — the first row is the root, though another machine has more links', () => {
-    assert.equal(graphOf(DOOR_DROPPED).root, '//35');
+    assert.equal(graphOf(AT_35_DROPPED).root, '//35');
     assert.equal(graphOf(PEER_VIEW).root, '::');
     assert.equal(graphOf(ALIAS).root, '//alias');
     assert.equal(graphOf('[//a=>//hub,//b=>//hub,//c=>//hub]').root, '//a');
@@ -229,7 +229,7 @@ test('topology layout — every link joins one column to the next or stays in it
 });
 
 test('topology layout — no two boxes overlap, and the drawing holds them all', () => {
-    for (const text of [CLIQUE, OFFLINE, NO_STACK, DOOR, DOOR_DROPPED, COORDINATOR, PEER_VIEW, '[//a=>//b,//c=>{//d,//e}]',
+    for (const text of [CLIQUE, OFFLINE, NO_STACK, AT_35, AT_35_DROPPED, COORDINATOR, PEER_VIEW, '[//a=>//b,//c=>{//d,//e}]',
         '[//a=>{//b,//c,//d,//e,//f},//b=>{//a,//c,//d,//e,//f},//c=>{//a,//b,//d,//e,//f},//d=>{//a,//b,//c,//e,//f},//e=>{//a,//b,//c,//d,//f},//f=>{//a,//b,//c,//d,//e}]']) {
         const layout = layoutOf(text);
         layout.nodes.forEach((n, i) => {

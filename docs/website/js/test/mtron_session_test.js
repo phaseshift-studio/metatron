@@ -28,7 +28,7 @@ class Wire extends EventTarget {
         this.url = url;
         this.readyState = 0;
         this.sent = [];
-        Wire.dialed.push(this);
+        Wire.sockets.push(this);
         if (Wire.autoOpen) queueMicrotask(() => this.open());
     }
 
@@ -61,7 +61,7 @@ class Wire extends EventTarget {
 }
 
 function fresh(options) {
-    Wire.dialed = [];
+    Wire.sockets = [];
     Wire.autoOpen = true;
     Wire.echo = null;
     return new Session('ws://ginger.local:8555/mtron', Object.assign({WebSocket: Wire}, options));
@@ -73,9 +73,9 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 test('session — each answer goes to the request that sent it, in order', async () => {
     const session = fresh();
     Wire.echo = (text) => 'answer to ' + text;
-    const answers = await Promise.all(['1.plus(2)', '*</usr/dr>', 'sys_stat()'].map((expr) => session.request(expr)));
-    assert.deepEqual(answers, ['answer to 1.plus(2)', 'answer to *</usr/dr>', 'answer to sys_stat()']);
-    assert.equal(Wire.dialed.length, 1, 'one socket carries the whole queue');
+    const replies = await Promise.all(['1.plus(2)', '*</usr/dr>', 'sys_stat()'].map((expr) => session.request(expr)));
+    assert.deepEqual(replies, ['answer to 1.plus(2)', 'answer to *</usr/dr>', 'answer to sys_stat()']);
+    assert.equal(Wire.sockets.length, 1, 'one socket carries the whole queue');
 });
 
 test('session — a request waits for the answer before the next is sent', async () => {
@@ -83,7 +83,7 @@ test('session — a request waits for the answer before the next is sent', async
     const first = session.request('first');
     const second = session.request('second');
     await tick();
-    const wire = Wire.dialed[0];
+    const wire = Wire.sockets[0];
     assert.deepEqual(wire.sent, ['first'], 'the second frame waits behind the first answer');
     wire.reply('one');
     assert.equal(await first, 'one');
@@ -96,12 +96,12 @@ test('session — a request waits for the answer before the next is sent', async
 test('session — a timed-out request closes its socket, so its late answer never reaches the next request', async () => {
     const session = fresh();
     const slow = session.request('slow()', 20);
-    await assert.rejects(slow, /no answer in 0.02 s/);
-    const old = Wire.dialed[0];
+    await assert.rejects(slow, /no reply in 0.02 s/);
+    const old = Wire.sockets[0];
     const next = session.request('fast()', 200);
     await tick();
     old.reply('the answer to slow()');   // the machine finally answers the first frame
-    const wire = Wire.dialed[1];
+    const wire = Wire.sockets[1];
     assert.ok(wire, 'the next request dials a new socket');
     assert.deepEqual(wire.sent, ['fast()']);
     wire.reply('the answer to fast()');
@@ -112,11 +112,11 @@ test('session — a socket that closes mid-request settles it at once, and the n
     const session = fresh();
     const pending = session.request('sys_stat()', 10000);
     await tick();
-    Wire.dialed[0].close();   // the machine drops the connection instead of answering
+    Wire.sockets[0].close();   // the machine drops the connection instead of answering
     await assert.rejects(pending, /connection closed/);
     Wire.echo = () => 'back';
     assert.equal(await session.request('1'), 'back');
-    assert.equal(Wire.dialed.length, 2);
+    assert.equal(Wire.sockets.length, 2);
 });
 
 test('session — a socket that never opens fails its request after the connect timeout, and the queue moves on', async () => {
@@ -125,11 +125,11 @@ test('session — a socket that never opens fails its request after the connect 
     const stuck = session.request('1');
     const after = session.request('2');
     await assert.rejects(stuck, /cannot reach ws:\/\/ginger.local:8555\/mtron in 0.02 s/);
-    assert.equal(Wire.dialed[0].readyState >= 2, true, 'the half-open socket is hung up');
+    assert.equal(Wire.sockets[0].readyState >= 2, true, 'the half-open socket is hung up');
     await tick();
-    Wire.dialed[1].open();
+    Wire.sockets[1].open();
     await tick();
-    Wire.dialed[1].reply('2');
+    Wire.sockets[1].reply('2');
     assert.equal(await after, '2');
 });
 
@@ -138,7 +138,7 @@ test('session — an unreachable machine fails the request, it does not hang it'
     Wire.autoOpen = false;
     const pending = session.request('1');
     await tick();
-    Wire.dialed[0].dispatchEvent(new Event('error'));
+    Wire.sockets[0].dispatchEvent(new Event('error'));
     await assert.rejects(pending, /cannot reach/);
 });
 
@@ -146,7 +146,7 @@ test('session — timeout 0 waits for as long as the socket lives', async () => 
     const session = fresh();
     const chat = session.request('@dr.chat("hello")', 0);
     await pause(40);   // longer than any timer the other tests use
-    Wire.dialed[0].reply('hi');
+    Wire.sockets[0].reply('hi');
     assert.equal(await chat, 'hi');
 });
 
@@ -158,7 +158,7 @@ test('session — open, error and close are told once each, and only for the soc
     session.close();   // a codec change hangs up on purpose: no "closed" for that
     await tick();
     await session.request('2');
-    Wire.dialed[1].close();
+    Wire.sockets[1].close();
     await tick();
     assert.deepEqual(told, ['open', 'open', 'close']);
 });

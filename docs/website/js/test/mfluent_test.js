@@ -95,7 +95,7 @@ test('mfluent — any instruction by its tid, and the shapes Java writes out by 
 
 test('mfluent — apply sends the written chain to the machine and answers the obj it gets back', async () => {
     const sent = [];
-    const machine = (answer) => ({mtron: (text) => { sent.push(text); return Promise.resolve(answer); }});
+    const machine = (reply) => ({mtron: (text) => { sent.push(text); return Promise.resolve(reply); }});
     const value = await from_(f('~::instset/sugar')).apply(machine("[[' o ',mtrx:inst/hada]]"));
     assert.equal(sent.at(-1), '*~::instset/sugar');
     assert.ok(value.isLst());
@@ -105,5 +105,5 @@ test('mfluent — apply sends the written chain to the machine and answers the o
     assert.ok((await from_(f('/x')).apply(machine(null))).isNoObj());
     assert.ok((await from_(f('/x')).apply(machine("fail::['no such address']"))).isFail());
     /* a machine that refuses passes the refusal on */
-    await assert.rejects(from_(f('/x')).apply({mtron: () => Promise.reject(new Error('no answer in 8 s'))}), /no answer/);
+    await assert.rejects(from_(f('/x')).apply({mtron: () => Promise.reject(new Error('no reply in 8 s'))}), /no reply/);
 });

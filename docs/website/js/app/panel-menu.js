@@ -112,7 +112,7 @@ export function wirePanelList() {
                 const aliases = document.createElement("span");
                 aliases.className = "panel-menu-alias";
                 aliases.textContent = entry.aliases.join(" · ");
-                aliases.title = "also answers to " + entry.aliases.join(", ");
+                aliases.title = "also registered as " + entry.aliases.join(", ");
                 row.appendChild(aliases);
             }
             menu.appendChild(row);

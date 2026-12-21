@@ -28,7 +28,7 @@ export function initShell() {
     PAGE_PANEL = $("#page-panel");
     PAGE_FOOTER = PAGE_PANEL.querySelector("footer");
     MAIN_TEMPLATE = PAGE_PANEL.querySelector("main").cloneNode(true);
-    document.addEventListener("metatron:frame", refreshPlace);
+    document.addEventListener("metatron:frame", refreshLocation);
 }
 
 /* ── the brand's pulse: is the machine on screen reachable? ────────────────
@@ -279,15 +279,15 @@ export function syncChrome() {
     renderIdentity();
     active.page.sync();
     document.title = active.page.docTitle || "metatron";
-    refreshPlace();
+    refreshLocation();
 }
 
 /* THE TAB IS A THREAD: it is always AT a machine, so its title is host + frame —
    "booger::", "booger::a::", "booger::b::c::". the machine answers both: ::net/host is its
    name, and *<~>.vid() is the frame it is at, which a move changes. */
-/* a PLACE IS A NAME AND A LOCATION: anything else (a quoted string, an `at` expression, a
-   vid in angle brackets) is not a place, and a title is no spot for it. `*<~>.vid()`
-   answers `<::>` — the brackets are the serializer's, not the location's. */
+/* A TAB'S LOCATION IS A HOST NAME AND A FRAME: anything else (a quoted string, an `at` expression, a
+   vid in angle brackets) is neither, and a title is no spot for it. `*<~>.vid()`
+   answers `<::>` — the brackets are the serializer's, not the frame's. */
 export function cleanName(text) {
     const name = String(text == null ? "" : text).replace(/^<|>$/g, "").trim();
     return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) ? name : "";
@@ -299,7 +299,7 @@ export function cleanFrame(vid) {
     return /^::(?:[A-Za-z0-9_.-]+::)*$/.test(at) ? at : "::";
 }
 
-export function placeOf(instance) {
+export function locationOf(instance) {
     /* THE FRAME IS THE CONSOLE'S OWN — the equivalent of `*<~>.vid()` read on the
        console's socket: `console.frame` is what the page's evaluations are moved to
        (`move(<frame>)`) and what the machine panel sets when it pushes or moves. asking
@@ -315,17 +315,17 @@ export function placeOf(instance) {
     }).catch(() => ({name: "", at: at}));
 }
 
-let placing = 0;
+let locating = 0;
 
-export function refreshPlace() {
+export function refreshLocation() {
     if (!active) return;
     const instance = active;
-    const ticket = ++placing;
-    placeOf(instance).then((place) => {
-        if (ticket !== placing || instance !== active) return;
-        instance.page.hostName = place.name;
-        instance.page.frame = place.at;
-        document.title = (place.name || "metatron") + place.at;
+    const ticket = ++locating;
+    locationOf(instance).then((location) => {
+        if (ticket !== locating || instance !== active) return;
+        instance.page.hostName = location.name;
+        instance.page.frame = location.at;
+        document.title = (location.name || "metatron") + location.at;
     }).catch(() => {
     });
 }
@@ -365,8 +365,8 @@ export function restoreFrame(instance) {
     }
     /* a machine answers `machine::[…]` at its root; a stale vid answers nothing */
     evalMtronOn(instance, deref(saved)).then((text) => {
-        const answer = String(text || "").trim();
-        if (/^machine::/.test(answer)) {
+        const reply = String(text || "").trim();
+        if (/^machine::/.test(reply)) {
             if (!instance.console.frame) {
                 instance.console.frame = saved;
                 document.dispatchEvent(new CustomEvent("metatron:frame", {detail: saved}));
@@ -554,7 +554,7 @@ export async function refresh() {
         renderActiveStats();
         /* the frame a machine is at can change without an event (a console `move`):
            the tab's host/frame follows on the same tick */
-        refreshPlace();
+        refreshLocation();
         /* a machine that just aborted sys_stat() is not asked again on the next tick:
            activation retries it, and so does the poll after a minute */
         if (active && (!active.statsError || Date.now() - (active.statsFailedAt || 0) > 60000)) loadStats();

@@ -93,11 +93,11 @@ exact("fail::['boom']@a3f91c2b", 'fail with vid');
     t(!o.isBaseTid(), 'non-base tid is not a base tid');
 }
 /* a base type is named by its name or its home under /m; a path that only ends in one is a type of its own */
-for (const [spelling, base] of [['/m/int::7', true], ['/x/y/int::7', false], ['/m/x/int::7', false], ['int::7', true]]) {
-    const o = parse(spelling);
-    eq(o.isBaseTid(), base, spelling + (base ? ' is' : ' is not') + ' of a base type');
-    eq(write(o), base ? '7' : spelling, spelling + (base ? ' writes as its value' : ' keeps its type'));
-    eq(baseName(o.tid), base ? 'int' : null, 'the base type ' + spelling + ' names');
+for (const [written, base] of [['/m/int::7', true], ['/x/y/int::7', false], ['/m/x/int::7', false], ['int::7', true]]) {
+    const o = parse(written);
+    eq(o.isBaseTid(), base, written + (base ? ' is' : ' is not') + ' of a base type');
+    eq(write(o), base ? '7' : written, written + (base ? ' writes as its value' : ' keeps its type'));
+    eq(baseName(o.tid), base ? 'int' : null, 'the base type ' + written + ' names');
 }
 eq(fromJSON({_bid: '/m/int', _tid: {uri: '/x/y/int'}, _value: 7}).isBaseTid(), false, 'a /x/y/int read from json keeps its type');
 eq(write(parse('int{42}::7')), '{42}7', 'base tid with a point is elided to {point}value');

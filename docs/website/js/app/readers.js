@@ -107,14 +107,14 @@ export function layOutOn(instance, obj) {
 
 /* an answer the machine sent in x-mtron+json, as the text a person reads; an answer that is no JSON (a refusal, a
    socket's own error) is shown as it came */
-export function answerTextOn(instance, text) {
+export function replyTextOn(instance, text) {
     const json = jsonOf(text);
     if (json === undefined) return Promise.resolve(text);
     return namesOn(instance).then((redirect) => prettyPrint(fromJSON(json, redirect), redirect));
 }
 
 /* ONE EXPRESSION on a pool's session, framed at the tab's place, answered as the obj */
-export async function answerOn(instance, expr, pool, timeoutMs) {
+export async function replyOn(instance, expr, pool, timeoutMs) {
     const redirect = await namesOn(instance);
     const text = await readerFor(pool || instance.readers, instance.wsBase).session.request(framed(instance, expr), timeoutMs);
     return decoded(text, redirect);
@@ -140,7 +140,7 @@ export function readAsOn(instance, mime, vid) {
     const request = readOf(mime, vid);
     const key = mime + " " + framed(instance, request);
     if (reader.cache.has(key)) return Promise.resolve(reader.cache.get(key));
-    return answerOn(instance, request).then((obj) => {
+    return replyOn(instance, request).then((obj) => {
         const value = valueAs(mime, obj);
         reader.cache.set(key, value);
         return value;
@@ -149,7 +149,7 @@ export function readAsOn(instance, mime, vid) {
 
 /* the same read, never answered from the cache: for a value that changes (the session's page) */
 export function readFreshOn(instance, mime, vid) {
-    return answerOn(instance, readOf(mime, vid)).then((obj) => valueAs(mime, obj));
+    return replyOn(instance, readOf(mime, vid)).then((obj) => valueAs(mime, obj));
 }
 
 /* the page's own machine, which the roster is read from: an absolute read, asked again every time (a cached roster
@@ -170,7 +170,7 @@ export function readPrettyOn(instance, vid, fresh) {
 /* evaluate an arbitrary expression, answered as JSON shapes — a panel that needs a projection (a tree, a count)
    instead of one object's value */
 export function evalJsonOn(instance, expr) {
-    return answerOn(instance, expr).then(plain);
+    return replyOn(instance, expr).then(plain);
 }
 
 /* the console's framing over the data session, answered as the x-mtron+json text the panels decode themselves */
@@ -186,5 +186,5 @@ export function evaluateDataOn(instance, expr) {
    ceiling. a machine that does not answer (a timeout, a dropped socket) answers "" at once, so one aborted sys_stat()
    never stalls the reads queued behind it. */
 export function evalMtronOn(instance, expr, pool, timeoutMs) {
-    return answerOn(instance, expr, pool, timeoutMs).then((obj) => write(obj, PLAIN_FORM)).catch(() => "");
+    return replyOn(instance, expr, pool, timeoutMs).then((obj) => write(obj, PLAIN_FORM)).catch(() => "");
 }

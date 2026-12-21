@@ -121,7 +121,7 @@ export async function loadStatsNow() {
             problem = error && error.message ? error.message : String(error);
         }
     } else if (!problem) {
-        problem = text ? text.replace(/^fail::/, "") : "no answer";
+        problem = text ? text.replace(/^fail::/, "") : "no reply";
     }
     if (problem) {
         instance.stats = null;

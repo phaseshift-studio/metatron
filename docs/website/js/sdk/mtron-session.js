@@ -117,22 +117,22 @@ class Session {
                 if (settled) return;
                 settled = true;
                 clearTimeout(timer);
-                socket.removeEventListener('message', answer);
+                socket.removeEventListener('message', receive);
                 socket.removeEventListener('close', gone);
                 socket.removeEventListener('error', gone);
                 if (error) reject(error);
                 else resolve(value);
             };
-            const answer = (event) => {
+            const receive = (event) => {
                 clearTimeout(timer);
                 frameText(event.data).then((value) => done(null, value), (error) => done(error));
             };
             const gone = () => done(new Error('connection closed'));
-            socket.addEventListener('message', answer);
+            socket.addEventListener('message', receive);
             socket.addEventListener('close', gone);
             socket.addEventListener('error', gone);
             if (wait) timer = setTimeout(() => {
-                done(new Error('no answer in ' + wait / 1000 + ' s'));
+                done(new Error('no reply in ' + wait / 1000 + ' s'));
                 socket.close();
             }, wait);
             socket.send(String(text));

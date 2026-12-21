@@ -639,8 +639,7 @@ const { from_, move_ } = StartLess;
                 button.addEventListener("click", () => {
                     if (vid === frame) return;
                     run("move(<" + vid + ">).@~.vid()").then((text) => {
-                        const landed = uiVids(text)[0] || vid;
-                        frame = landed;
+                        frame = uiVids(text)[0] || vid;
                         setFrame(frame);
                         vidLabel.textContent = frame;
                         loadTree();
@@ -753,13 +752,13 @@ const { from_, move_ } = StartLess;
                 /* a frame's vid is a LOCATION: an `at` expression's answer or a quoted uri
                    is not one, and putting it in the frame would drag every later
                    evaluation (and the tab's title) to a place that is not a machine */
-                const landed = uiVids(text).find((vid) => /^::(?:[A-Za-z0-9_.-]+::)*$/.test(vid));
-                if (!landed) {
+                const pushed = uiVids(text).find((vid) => /^::(?:[A-Za-z0-9_.-]+::)*$/.test(vid));
+                if (!pushed) {
                     fail("push returned no usable frame: " + text);
                     return;
                 }
                 input.value = "";
-                frame = landed;
+                frame = pushed;
                 setFrame(frame);
                 vidLabel.textContent = frame;
                 await loadTree();
@@ -779,12 +778,12 @@ const { from_, move_ } = StartLess;
                     fail(String(text));
                     return;
                 }
-                const landed = uiVids(text)[0];
-                if (!landed) {
+                const parent = uiVids(text)[0];
+                if (!parent) {
                     fail("pop failed: " + text);
                     return;
                 }
-                frame = landed;
+                frame = parent;
                 setFrame(frame);
                 vidLabel.textContent = frame;
                 await loadTree();
@@ -915,13 +914,13 @@ const { from_, move_ } = StartLess;
             form.appendChild(hint);
             ask.appendChild(form);
             if (document.body) document.body.appendChild(ask);
-            const done = (answer) => {
+            const done = (entered) => {
                 try {
                     if (typeof ask.close === "function") ask.close();
                 } catch (ignored) {
                 }
                 if (typeof ask.remove === "function") ask.remove();
-                resolve(answer);
+                resolve(entered);
             };
             form.addEventListener("submit", (ev) => {
                 ev.preventDefault();
@@ -983,9 +982,9 @@ const { from_, move_ } = StartLess;
             const shown = uri == null ? "" : String(uri);
             const uriEl = node("span", "network-uri", shown);
             uriEl.title = shown;
-            if (options.door && /^[a-z]+:\/\//i.test(shown) && !/[#{}]/.test(shown)) {
+            if (options.connectable && /^[a-z]+:\/\//i.test(shown) && !/[#{}]/.test(shown)) {
                 const client = clientTypeOf(transport, shown);
-                uriEl.classList.add("door");
+                uriEl.classList.add("connectable");
                 uriEl.title = options.title != null ? String(options.title)
                     : "open " + client + " for this address";
                 uriEl.addEventListener("click", async (ev) => {
@@ -1163,12 +1162,12 @@ const { from_, move_ } = StartLess;
            door's click (a peer that is already there is reported, not dialed again) */
         function endpointsOf(value) {
             return endpointRows(value, {
-                door: !!(api && typeof api.open === "function"),
-                onPick: dialEndpoint
+                connectable: !!(api && typeof api.open === "function"),
+                onPick: connectEndpoint
             });
         }
 
-        async function dialEndpoint(shown, transport, uriEl) {
+        async function connectEndpoint(shown, transport, uriEl) {
             /* A PEER THAT IS ALREADY THERE IS ANSWERED, NOT DIALED AGAIN — the same
                dissolving message the peer→prefix answer uses, showing the relation it
                already is: the peer's key and its origin
@@ -1193,10 +1192,10 @@ const { from_, move_ } = StartLess;
             try {
                 /* THE ANSWER IS READ: a fail the machine answers is reported as a toast
                    instead of vanishing (the old catch-ignored swallowed it) */
-                const answer = String((await evalMtron(expr)) || "").trim();
-                if (/^fail::/.test(answer)) toast("dial failed: " + answer);
+                const reply = String((await evalMtron(expr)) || "").trim();
+                if (/^fail::/.test(reply)) toast("connect failed: " + reply);
             } catch (problem) {
-                toast("dial failed: " + (problem && problem.message ? problem.message : problem));
+                toast("connect failed: " + (problem && problem.message ? problem.message : problem));
             }
             uriEl.classList.remove("busy");
             await load();
@@ -1306,7 +1305,7 @@ const { from_, move_ } = StartLess;
             if (serverTid && api && typeof api.open === "function") {
                 /* the path keeps the `~` (at my current machine), never an absolute frame */
                 const path = base + "/listener/" + key;
-                originEl.classList.add("door");
+                originEl.classList.add("openable");
                 originEl.title = "open this listener's routes";
                 originEl.addEventListener("click", (ev) => {
                     ev.stopPropagation();
@@ -1345,8 +1344,8 @@ const { from_, move_ } = StartLess;
                 const dir = node("span", "network-tag network-dir network-dir-" + (outbound ? "out" : "in"),
                     outbound ? "out" : "in");
                 dir.title = outbound
-                    ? "outgoing: this machine dialed the peer"
-                    : "incoming: the peer dialed this machine (no dialable host)";
+                    ? "outgoing: this machine connected to the peer"
+                    : "incoming: the peer connected to this machine (no host to connect back to)";
                 rowEl.appendChild(dir);
             }
             const origin = member.origin || member.host || "—";
@@ -1690,8 +1689,8 @@ const { from_, move_ } = StartLess;
             const frame = (api && api.currentFrame) ? api.currentFrame() : null;
             const chain = here && frame ? move_(f(frame)).from_(at) : from_(at);
             return api.mtron(write(chain) + ".catch(_)").then((text) => {
-                const answer = String(text == null ? "" : text).trim();
-                return answer ? parse(answer) : noobj;
+                const reply = String(text == null ? "" : text).trim();
+                return reply ? parse(reply) : noobj;
             });
         };
         /* dialing and prefix writes go through the console's session when it is bound, as the
@@ -1724,13 +1723,13 @@ const { from_, move_ } = StartLess;
                     uriEl.classList.add("busy");
                     let refused = false;
                     try {
-                        const answer = String((await evalMtron(expr)) || "").trim();
-                        if (/^fail::/.test(answer)) {
-                            toast("dial failed: " + answer);
+                        const reply = String((await evalMtron(expr)) || "").trim();
+                        if (/^fail::/.test(reply)) {
+                            toast("connect failed: " + reply);
                             refused = true;
                         }
                     } catch (problem) {
-                        toast("dial failed: " + (problem && problem.message ? problem.message : problem));
+                        toast("connect failed: " + (problem && problem.message ? problem.message : problem));
                         refused = true;
                     } finally {
                         uriEl.classList.remove("busy");
@@ -1805,7 +1804,7 @@ const { from_, move_ } = StartLess;
                 head.appendChild(close);
                 endpointSheet.appendChild(head);
                 endpointSheet.appendChild(node("div", "ntopo-endpoint-hint",
-                    "pick an endpoint: it dials the peer and asks for its // prefix"));
+                    "pick an endpoint: it connects to the peer and asks for its // prefix"));
                 const value = rosterTable[selectedMachine];
                 const noEndpoints = value == null
                     || (typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0);
@@ -1813,7 +1812,7 @@ const { from_, move_ } = StartLess;
                     endpointSheet.appendChild(node("div", "mpanel-empty", "no endpoints"));
                 } else {
                     const endpoints = endpointRows(value, {
-                        door: !!api,
+                        connectable: !!api,
                         title: "connect to this endpoint and set its // prefix",
                         onPick: pickEndpoint
                     });
@@ -1859,9 +1858,9 @@ const { from_, move_ } = StartLess;
             }
             const graph = topologyGraph(value);
             const machines = graph ? graph.nodes.length : 0;
-            const dials = graph ? graph.links.reduce((sum, link) => sum + link.ab + link.ba, 0) : 0;
+            const connections = graph ? graph.links.reduce((sum, link) => sum + link.ab + link.ba, 0) : 0;
             summary.textContent = machines ? machines + (machines === 1 ? " machine · " : " machines · ")
-                + dials + (dials === 1 ? " connection" : " connections") : "—";
+                + connections + (connections === 1 ? " connection" : " connections") : "—";
             /* THE HOME NODE WEARS THE MACHINE'S HOST NAME: the answer names the frame's own
                machine by its address (::); the label the reader wants is what the network
                answers at ::net/host. an unread host leaves the name the answer gave it. */
@@ -1906,7 +1905,7 @@ const { from_, move_ } = StartLess;
             const rootLabel = host || (graph.root != null ? graph.root : "this machine");
             stage.appendChild(topologyElement(topologyLayout(graph, labels, notes), open, prefixes,
                 (name) => toast(name + " is not a peer of " + rootLabel
-                    + " — its own connections are not in this answer")));
+                    + " — its own connections are not in this reply")));
         }
 
         if (here) {
@@ -2085,9 +2084,9 @@ const { from_, move_ } = StartLess;
         let refusal = "";
         let attached = [];
         const run = async (write) => {
-            const answer = String((await write) || "").trim();
-            refusal = /^fail::/.test(answer) ? answer : "";
-            return answer;
+            const reply = String((await write) || "").trim();
+            refusal = /^fail::/.test(reply) ? reply : "";
+            return reply;
         };
         const writeField = (name, text) => api.mtron("@" + vid + "/" + name + " >>= " + quote(text));
         /* a chat answers the TURN, not just the words: `chat_result::[runtime=>…,
@@ -2095,7 +2094,7 @@ const { from_, move_ } = StartLess;
            field (what the model said); the whole answer stays as the bubble's title, so
            the turn's accounting is one hover away instead of in the transcript. */
         const replyText = (raw) => {
-            if (!raw || raw === "noobj") return "(no answer)";
+            if (!raw || raw === "noobj") return "(no reply)";
             if (/^fail::/.test(raw)) return "error: " + clip(raw, 400);
             try {
                 const value = parse(raw);
@@ -2276,8 +2275,8 @@ const { from_, move_ } = StartLess;
                     if (!text) return;
                     transcript.appendChild(node("div", "agent-said", text));
                     message.value = "";
-                    const answer = node("div", "agent-answer", "thinking…");
-                    transcript.appendChild(answer);
+                    const reply = node("div", "agent-reply", "thinking…");
+                    transcript.appendChild(reply);
                     transcript.scrollTop = transcript.scrollHeight;
                     send.disabled = true;
                     try {
@@ -2289,10 +2288,10 @@ const { from_, move_ } = StartLess;
                         const raw = String((await (api.mtronApart
                             ? api.mtronApart(expr, 3, 0)
                             : api.mtron(expr))) || "").trim();
-                        answer.textContent = replyText(raw);
-                        answer.title = raw;
+                        reply.textContent = replyText(raw);
+                        reply.title = raw;
                     } catch (problem) {
-                        answer.textContent = "error: " + (problem && problem.message ? problem.message : problem);
+                        reply.textContent = "error: " + (problem && problem.message ? problem.message : problem);
                     }
                     send.disabled = false;
                     transcript.scrollTop = transcript.scrollHeight;
@@ -3528,10 +3527,10 @@ const { from_, move_ } = StartLess;
             const map = new Map();
             const sets = paths(String((await cap(apart("*<::instset/reference>"))) || ""));
             /* four lanes: the probes are independent reads, so they need not queue */
-            const answers = await Promise.all(sets.map((set, index) =>
+            const replies = await Promise.all(sets.map((set, index) =>
                 cap(apart(deref(f(set).extend("inst/rewrite/+")), index))));
-            answers.forEach((answer) => {
-                paths(answer).forEach((vid) => {
+            replies.forEach((reply) => {
+                paths(reply).forEach((vid) => {
                     /* a vid carries its signature as a query: the address is the path */
                     const path = vid.split("?")[0];
                     if (!/\/inst\/rewrite\/[^/]+$/.test(path)) return;
@@ -3607,7 +3606,7 @@ const { from_, move_ } = StartLess;
                 } else {
                     let pending = PROFILE_INFLIGHT.get(cacheKey);
                     if (!pending) {
-                        pending = read(source, 0).then((answer) => String(answer || "").trim());
+                        pending = read(source, 0).then((reply) => String(reply || "").trim());
                         PROFILE_INFLIGHT.set(cacheKey, pending);
                         pending.then(() => PROFILE_INFLIGHT.delete(cacheKey),
                             () => PROFILE_INFLIGHT.delete(cacheKey));
@@ -3851,12 +3850,12 @@ const { from_, move_ } = StartLess;
         note.remove();
         /* the snapshot's shelf life, counting down in the panel: a profile is a moment,
            and the panel reuses it for a few seconds so close/reopen costs nothing */
-        const stamp = PROFILE_RECENT.get(cacheKey);
-        if (stamp) {
+        const snapshot = PROFILE_RECENT.get(cacheKey);
+        if (snapshot) {
             const shelf = node("div", "prof-note prof-shelf", "");
             box.insertBefore(shelf, box.firstChild);
             const paint = () => {
-                const left = Math.max(0, Math.ceil((PROFILE_TTL - (Date.now() - stamp.at)) / 1000));
+                const left = Math.max(0, Math.ceil((PROFILE_TTL - (Date.now() - snapshot.at)) / 1000));
                 shelf.textContent = left > 0
                     ? "snapshot · reusable for " + left + " s"
                     : "snapshot expired — reopening reads a fresh profile";
@@ -3902,7 +3901,7 @@ const { from_, move_ } = StartLess;
         const state = field(client, "status");
         const up = state && state.isBool && state.isBool() ? !!state.js : true;
         dot.classList.add(up ? "up" : "bad");
-        dot.title = up ? "the client's health check answers" : "the client's health check does not answer";
+        dot.title = up ? "the client's health check responds" : "the client's health check does not respond";
         head.appendChild(dot);
         const host = field(client, "host");
         let address = env.vid ? String(env.vid) : "";
@@ -3962,10 +3961,10 @@ const { from_, move_ } = StartLess;
             const call = node("button", "primary mcp-call-btn", "call");
             call.type = "submit";
             form.appendChild(call);
-            const answer = node("pre", "mcp-answer", "");
-            answer.hidden = true;
+            const reply = node("pre", "mcp-reply", "");
+            reply.hidden = true;
             body.appendChild(form);
-            body.appendChild(answer);
+            body.appendChild(reply);
             form.addEventListener("submit", async (ev) => {
                 ev.preventDefault();
                 /* a tool's instruction declares NAMED arguments (the parameter rec the
@@ -3979,15 +3978,15 @@ const { from_, move_ } = StartLess;
                     .filter(([, value]) => value !== "")
                     .map(([param, value]) => param + "=>" + quote(value));
                 /* the tool is applied ON the client's path — the client is only a transport */
-                answer.hidden = false;
-                answer.textContent = "calling " + name + " …";
+                reply.hidden = false;
+                reply.textContent = "calling " + name + " …";
                 try {
                     const where = await connect();
                     const expr = where + "/tool/" + name + "/inst(" + named.join(",") + ")";
                     const text = String((await api.mtron(expr)) || "").trim();
-                    highlightCode(answer, text || "(no answer)");
+                    highlightCode(reply, text || "(no reply)");
                 } catch (problem) {
-                    answer.textContent = "fail: " + (problem && problem.message ? problem.message : problem);
+                    reply.textContent = "fail: " + (problem && problem.message ? problem.message : problem);
                 }
             });
             toolsBox.appendChild(row);
@@ -4492,7 +4491,7 @@ const { from_, move_ } = StartLess;
                 /* the x-mtron answer is already the machine's text: it is read, never
                    unwrapped from another codec */
                 const text = String(raw == null ? "" : raw).trim();
-                if (!text) throw new Error("no answer");
+                if (!text) throw new Error("no reply");
                 result = parse(text);
             } catch (problem) {
                 grid.textContent = "";
@@ -5733,7 +5732,7 @@ function explanationPanel(env, api) {
         content.appendChild(node("div", "compiler-status", "explaining " + source + " …"));
         try {
             const text = String((await api.mtron(source + ".explain()")) || "").trim();
-            if (!text || text === "noobj" || /^fail::/.test(text)) throw new Error(text || "no answer");
+            if (!text || text === "noobj" || /^fail::/.test(text)) throw new Error(text || "no reply");
             const next = explanationModel(parse(text));
             if (!next) throw new Error("not an explanation: " + text.slice(0, 120));
             render(next);

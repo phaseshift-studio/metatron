@@ -131,8 +131,8 @@ function orderLayers(layers, near) {
     const settle = (layer, other) => {
         const there = new Set(other);
         const at = new Map(layer.map((name) => {
-            const places = near.get(name).filter((n) => there.has(n)).map((n) => index.get(n));
-            return [name, places.length ? places.reduce((sum, i) => sum + i, 0) / places.length : index.get(name)];
+            const positions = near.get(name).filter((n) => there.has(n)).map((n) => index.get(n));
+            return [name, positions.length ? positions.reduce((sum, i) => sum + i, 0) / positions.length : index.get(name)];
         }));
         layer.sort((x, y) => at.get(x) - at.get(y) || byName(x, y));
         layer.forEach((name, i) => index.set(name, i));
@@ -321,14 +321,14 @@ function topologyLayout(graph, labels, notes) {
         }
         const [u, v] = a.hop < b.hop ? [a, b] : [b, a];
         const yv = v.in.get(u.name);
-        const dials = u === a ? link.ab : link.ba;
-        const dialed = u === a ? link.ba : link.ab;
+        const outgoing = u === a ? link.ab : link.ba;
+        const incoming = u === a ? link.ba : link.ab;
         return {
             ...link,
             d: elbows([[u.x + u.w, u.trunkY], [u.trunk, u.trunkY], [u.trunk, yv], [v.x, yv]], g.radius),
             arrows: [
-                ...(dials ? [{x: v.x, y: yv, dir: 'right', into: v.name}] : []),
-                ...(dialed ? [{x: u.trunk + g.radius + 1, y: yv, dir: 'left', into: u.name}] : [])
+                ...(outgoing ? [{x: v.x, y: yv, dir: 'right', into: v.name}] : []),
+                ...(incoming ? [{x: u.trunk + g.radius + 1, y: yv, dir: 'left', into: u.name}] : [])
             ]
         };
     });
@@ -409,10 +409,10 @@ function topologyElement(layout, open, prefixes, notice) {
     });
     layout.nodes.forEach((n) => {
         const peer = rootPeers.has(n.name);
-        const door = open && !n.root && peer;
+        const openable = open && !n.root && peer;
         const noticeClick = !n.root && !peer && typeof notice === 'function';
         const box = svg('g', {transform: 'translate(' + n.x + ',' + n.y + ')'},
-            'ntopo-node' + (n.root ? ' root' : '') + (n.source ? '' : ' heard') + (door ? ' door' : ''));
+            'ntopo-node' + (n.root ? ' root' : '') + (n.source ? '' : ' heard') + (openable ? ' openable' : ''));
         box.appendChild(svg('rect', {width: n.w, height: n.h, rx: 6}));
         const shown = n.label != null ? n.label : n.name;
         const label = svg('text', {x: n.w / 2, y: n.note ? n.h / 2 - 5 : n.h / 2});
@@ -423,12 +423,12 @@ function topologyElement(layout, open, prefixes, notice) {
             note.textContent = n.note;
             box.appendChild(note);
         }
-        const dials = layout.links.filter((l) => (l.a === n.name && l.ab) || (l.b === n.name && l.ba)).length;
-        const dialed = layout.links.filter((l) => (l.a === n.name && l.ba) || (l.b === n.name && l.ab)).length;
+        const outgoing = layout.links.filter((l) => (l.a === n.name && l.ab) || (l.b === n.name && l.ba)).length;
+        const incoming = layout.links.filter((l) => (l.a === n.name && l.ba) || (l.b === n.name && l.ab)).length;
         const title = svg('title');
-        title.textContent = shown + (n.note ? ' · ' + n.note : '') + (n.root ? ' · the machine this answer is about' : '')
-            + (n.source ? ' · dials ' + dials + ' · dialed by ' + dialed : ' · its own connections are not in this answer')
-            + (door ? ' · click to open its network' : '');
+        title.textContent = shown + (n.note ? ' · ' + n.note : '') + (n.root ? ' · the machine this reply is about' : '')
+            + (n.source ? ' · connects to ' + outgoing + ' · connected from ' + incoming : ' · its own connections are not in this reply')
+            + (openable ? ' · click to open its network' : '');
         box.appendChild(title);
         box.addEventListener('mouseenter', () => {
             drawing.classList.add('focus');
@@ -442,7 +442,7 @@ function topologyElement(layout, open, prefixes, notice) {
             drawing.classList.remove('focus');
             drawing.querySelectorAll('.on').forEach((el) => el.classList.remove('on'));
         });
-        if (door) box.addEventListener('click', () => open(n.name));
+        if (openable) box.addEventListener('click', () => open(n.name));
         else if (noticeClick) box.addEventListener('click', () => notice(n.name));
         boxOf.set(n.name, box);
         nodes.appendChild(box);

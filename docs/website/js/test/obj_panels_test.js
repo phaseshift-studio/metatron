@@ -234,11 +234,11 @@ class FakeElement {
 
 function elementsIn(root) {
     const found = [];
-    const walk = (el) => {
+    const visit = (el) => {
         found.push(el);
-        el.children.forEach(walk);
+        el.children.forEach(visit);
     };
-    walk(root);
+    visit(root);
     return found;
 }
 
@@ -728,7 +728,7 @@ test('space graph panel — the pattern, the uri tree, expanding a node, opening
     try {
         const opened = [];
         const reads = [];
-        const answers = {
+        const replies = {
             '*<::mem/space/usr/marko/pattern>': '{2}/usr/marko/#',
             '</usr/marko> >>': '{/usr/marko/console,/usr/marko/metatron}',
             '</usr/marko/console> >>': '{/usr/marko/console/header,/usr/marko/console/user}'
@@ -736,7 +736,7 @@ test('space graph panel — the pattern, the uri tree, expanding a node, opening
         const api = {
             mtron: (expr) => {
                 reads.push(expr);
-                return Promise.resolve(answers[expr] === undefined ? 'noobj' : answers[expr]);
+                return Promise.resolve(replies[expr] === undefined ? 'noobj' : replies[expr]);
             },
             open: (env) => opened.push(env)
         };
@@ -815,14 +815,14 @@ test('space graph panel — a read that fails says so on the node', async () => 
 test('space graph panel — [+] expands a node and everything under it', async () => {
     withFakeDocument();
     try {
-        const answers = {
+        const replies = {
             '</usr/marko> >>': '{/usr/marko/console,/usr/marko/metatron}',
             '</usr/marko/console> >>': '{/usr/marko/console/header,/usr/marko/console/user}',
             '</usr/marko/metatron> >>': '{/usr/marko/metatron/root}'
         };
         const panel = await resolve('memspace').views.graph(
             {vid: null, raw: '{2}/usr/marko/#'},
-            {mtron: (expr) => Promise.resolve(answers[expr] === undefined ? 'noobj' : answers[expr])});
+            {mtron: (expr) => Promise.resolve(replies[expr] === undefined ? 'noobj' : replies[expr])});
         await pause(20);
         const nodes = elementsIn(panel).filter((el) => el.className === 'space-node');
         assert.equal(nodes.length, 3, 'the root and its first level, as before');
@@ -1093,12 +1093,12 @@ test('network topology view — a click opens the machine\'s network on its topo
     const life = new AbortController();
     try {
         /* draw a door's answer, click every machine but the root, and collect the networks opened */
-        const clicked = async (vid, answer) => {
+        const clicked = async (vid, reply) => {
             const opened = [];
             const panel = resolve('network').views.topology({vid},
-                {mtron: (expr) => Promise.resolve(answer(expr)), open: (card) => opened.push(card.vid + ' ' + card.view), signal: life.signal});
+                {mtron: (expr) => Promise.resolve(reply(expr)), open: (card) => opened.push(card.vid + ' ' + card.view), signal: life.signal});
             await pause(20);
-            elementsIn(panel).filter((el) => el.listeners.click).forEach((door) => door.click());
+            elementsIn(panel).filter((el) => el.listeners.click).forEach((clickable) => clickable.click());
             await pause(20);
             return opened.sort();
         };
@@ -1128,9 +1128,9 @@ test('network topology view — an arrow wears the transport its machine is dial
         /* the machines' names run opposite to the transports' order, so the key's order is its own */
         const prefixes = '[//coordinator=>ws://localhost:8555/mtron,//0=>mqtt://localhost:1883,'
             + '//1=>ws://localhost:1112/mcp,//2=>http://localhost:1113/mtron,//3=>ws://localhost:1114/mtron]';
-        const answer = '[//coordinator=>{//0,//1,//2,//3,//4},//0=>//coordinator]';
+        const reply = '[//coordinator=>{//0,//1,//2,//3,//4},//0=>//coordinator]';
         const panel = resolve('network').views.topology({vid: '~::net'},
-            {mtron: (expr) => Promise.resolve(/prefix/.test(expr) ? prefixes : answer), open: () => { }, signal: life.signal});
+            {mtron: (expr) => Promise.resolve(/prefix/.test(expr) ? prefixes : reply), open: () => { }, signal: life.signal});
         await pause(20);
         const parts = elementsIn(panel);
         const heads = parts.filter((el) => /^ntopo-head/.test(el.attrs.class || ''))
@@ -1230,9 +1230,9 @@ test('network panel — the listeners are the sockets the machine serves, each a
         assert.ok(parts.some((el) => el.className === 'mpanel-k' && el.textContent === 'chibi.local'),
             'the machine table is still the roster\'s rows');
         /* the origin is the door into the server card that holds this socket's routes */
-        const doors = parts.filter((el) => el.className === 'network-target' && el.classList.contains('door'));
-        assert.equal(doors.length, 2, 'each known server type is a door');
-        doors[0].click();
+        const origins = parts.filter((el) => el.className === 'network-target' && el.classList.contains('openable'));
+        assert.equal(origins.length, 2, 'each known server type opens its card');
+        origins[0].click();
         assert.equal(opened.length, 1);
         assert.equal(opened[0].tid, '/m/web/http/http_server', 'an http socket opens its http_server card');
         assert.equal(opened[0].vid, '::net/listener/http/localhost/8777',
@@ -1247,8 +1247,8 @@ test('network panel — the listeners are the sockets the machine serves, each a
             open: (card) => framed.push(card)
         });
         await pause(20);
-        const framedDoors = elementsIn(framedPanel).filter((el) => el.className === 'network-target' && el.classList.contains('door'));
-        framedDoors[0].click();
+        const framedOrigins = elementsIn(framedPanel).filter((el) => el.className === 'network-target' && el.classList.contains('openable'));
+        framedOrigins[0].click();
         assert.equal(framed[0].vid, '~::net/listener/http/localhost/8777',
             'the door keeps the ~ (at my current machine), never an absolute frame');
     } finally {
@@ -1423,9 +1423,9 @@ test('network panel — a dynamic card reads and dials at the session\'s bound m
         await pause(20);
         assert.ok(calls.includes('*<~::net/roster>'),
             'the dynamic card reads at the session\'s bound machine — a bare ~:: read, no move');
-        const door = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('door'));
-        assert.ok(door, 'a roster endpoint is a door');
-        door.click();
+        const endpoint = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('connectable'));
+        assert.ok(endpoint, 'a roster endpoint connects on a click');
+        endpoint.click();
         await pause(20);
         assert.ok(calls.includes('map([host=><ws://ginger:8555/mtron>].as(ws_client::T))'),
             'a dial is the bare map — the session is bound to the machine it was moved to');
@@ -1460,12 +1460,12 @@ test('network panel — a dial the machine refuses is reported, not swallowed', 
             open: () => { }
         });
         await pause(20);
-        const door = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('door'));
-        assert.ok(door, 'a roster endpoint is a door');
-        door.click();
+        const endpoint = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('connectable'));
+        assert.ok(endpoint, 'a roster endpoint connects on a click');
+        endpoint.click();
         await pause(20);
         const toast = elementsIn(document.body).find((el) => el.className === 'portal-toast');
-        assert.ok(toast && /dial failed: fail::\[no such host\]/.test(toast.textContent),
+        assert.ok(toast && /connect failed: fail::\[no such host\]/.test(toast.textContent),
             'a refused dial shows the machine\'s fail instead of vanishing');
     } finally {
         life.abort();
@@ -1495,9 +1495,9 @@ test('network panel — a roster endpoint whose peer already exists reports the 
             open: () => { }
         });
         await pause(20);
-        const door = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('door'));
-        assert.ok(door, 'a roster endpoint is a door');
-        door.click();
+        const endpoint = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('connectable'));
+        assert.ok(endpoint, 'a roster endpoint connects on a click');
+        endpoint.click();
         await pause(20);
         const toast = elementsIn(document.body).find((el) => el.className === 'portal-toast');
         assert.equal(toast && toast.textContent, 'ws/ginger/8555/mtron => ws://ginger:8555',
@@ -1525,12 +1525,12 @@ test('network panel — clicking a roster endpoint glows it red for a moment', a
             open: () => { }
         });
         await pause(20);
-        const door = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('door'));
-        assert.ok(door, 'a roster endpoint is a door');
-        door.click();
-        assert.ok(door.classList.contains('clicked'), 'the click glows the endpoint');
-        door.listeners.animationend.forEach((fn) => fn({}));
-        assert.ok(!door.classList.contains('clicked'), 'the glow goes when its animation ends');
+        const endpoint = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('connectable'));
+        assert.ok(endpoint, 'a roster endpoint connects on a click');
+        endpoint.click();
+        assert.ok(endpoint.classList.contains('clicked'), 'the click glows the endpoint');
+        endpoint.listeners.animationend.forEach((fn) => fn({}));
+        assert.ok(!endpoint.classList.contains('clicked'), 'the glow goes when its animation ends');
     } finally {
         life.abort();
         globalThis.document = savedDocument;
@@ -1615,7 +1615,7 @@ test('network topology view — a machine that is not a peer of the root reports
         assert.ok(message, 'the refusal is shown in the temporary message panel');
         assert.ok(message.textContent.includes('not a peer of booger'),
             'the message names the root the node is not a peer of: ' + message.textContent);
-        assert.ok(message.textContent.includes('its own connections are not in this answer'),
+        assert.ok(message.textContent.includes('its own connections are not in this reply'),
             'the message keeps the dashed-node explanation: ' + message.textContent);
         assert.ok(!calls.some((expr) => /ws:\/\/ginger:8555::net\/topology/.test(expr)),
             'the click does not send a read to the machine: ' + JSON.stringify(calls));
@@ -1683,8 +1683,8 @@ test('network topology view — the roster lists machines, opens their endpoints
         const after = elementsIn(panel);
         const sheet = after.find((el) => el.className === 'ntopo-endpoint-sheet');
         assert.ok(sheet && sheet.classList.contains('open'), 'the endpoint picker slides up when a pill is clicked');
-        const endpoint = after.find((el) => el.className === 'network-uri' && el.classList.contains('door'));
-        assert.ok(endpoint, 'the opened machine lists its endpoint as a door');
+        const endpoint = after.find((el) => el.className === 'network-uri' && el.classList.contains('connectable'));
+        assert.ok(endpoint, 'the opened machine lists its endpoint to connect to');
         assert.equal(endpoint.textContent, 'ws://ginger:8555/mtron');
         endpoint.click();
         assert.ok(await waitFor(() => elementsIn(document.body).some((el) => el.className === 'portal-ask')),
@@ -1955,7 +1955,7 @@ test('instset panel — a type opens at its name, a const at its vid, one with n
 test('console panel — closing the modal hands the terminal back only when the modal hosts it', async () => {
     /* a DOM where an element lives in one place: appending moves it, and a node is in the
        page when its root is */
-    class Place {
+    class FakeNode {
         constructor(tag) {
             this.tag = tag;
             this.children = [];
@@ -1990,18 +1990,18 @@ test('console panel — closing the modal hands the terminal back only when the 
             now.forEach((listener) => listener.fn({}));
         }
     }
-    const page = new Place("body");
+    const page = new FakeNode("body");
     page.root = true;
-    const shell = page.appendChild(new Place("main"));
-    const terminal = shell.appendChild(new Place("section"));
+    const shell = page.appendChild(new FakeNode("main"));
+    const terminal = shell.appendChild(new FakeNode("section"));
     terminal.hidden = true;
-    const card = page.appendChild(new Place("article"));
-    const popup = page.appendChild(new Place("dialog"));
-    const popupOut = popup.appendChild(new Place("div"));
+    const card = page.appendChild(new FakeNode("article"));
+    const popup = page.appendChild(new FakeNode("dialog"));
+    const popupOut = popup.appendChild(new FakeNode("div"));
     const found = {"#console-card": terminal, "#popup": popup, "#popup-out": popupOut};
     globalThis.document = {
         hidden: false,
-        createElement: (tag) => new Place(tag),
+        createElement: (tag) => new FakeNode(tag),
         addEventListener: () => { },
         querySelector: (selector) => found[selector] || null
     };
@@ -2019,7 +2019,7 @@ test('console panel — closing the modal hands the terminal back only when the 
         popup.dispatch("close");
         assert.deepEqual([terminal.parentNode === inCard, terminal.hidden], [true, false],
             "closing the modal that hosts it hands the terminal back to the card");
-        new Place("detached grid").appendChild(card);
+        new FakeNode("detached grid").appendChild(card);
         found["#console-card"] = null;
         const replacement = page.appendChild(await factory(env, api));
         assert.equal(terminal.parentNode, replacement, "replacing the grid recovers this machine's terminal");

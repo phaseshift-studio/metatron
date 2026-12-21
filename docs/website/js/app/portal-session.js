@@ -29,7 +29,7 @@ export function notification(reply) {
         && steps[0].arg(0).isBool() && steps[0].arg(0).js === true
         && steps[1].name().name() === "to" && steps[1].arg(0).isUri()
         && String(steps[1].arg(0).js) === "/session";
-    return { changed, answer: String(changed) + "@" + angleQuoted(String(tag.js)) };
+    return { changed, reply: String(changed) + "@" + angleQuoted(String(tag.js)) };
 }
 
 /* `evaluate` answers an expression's x-mtron text (the data session's), and `decode` reads a frame of this socket, which
@@ -80,7 +80,7 @@ export function openSession(endpoint, evaluate, receive, report, snapshot, decod
                 return;
             }
             if (message && socket.readyState === 1) {
-                socket.send(message.answer);
+                socket.send(message.reply);
                 if (message.changed && opening) pending = true;
                 else if (message.changed) refresh();
             }

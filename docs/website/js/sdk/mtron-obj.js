@@ -309,16 +309,16 @@ function fromJSON(json, redirect = (id) => id) {
     const items = Array.isArray(value) ? value : [];
     const asRec = (pairs) => {
         const entries = new Map();
-        const spellings = new Map();
+        const writtenKeys = new Map();
         pairs.forEach((pair) => {
             if (!Array.isArray(pair) || pair.length < 2) return;
             const key = decode(pair[0]);
             const at = key.isUri && key.isUri() ? key.js : f(String(key.js));
             entries.set(at, decode(pair[1]));
-            spellings.set(at, write(key));
+            writtenKeys.set(at, write(key));
         });
         const rec = new Rec(entries, tid, vid);
-        if (spellings.size) rec.keySpellings = spellings;
+        if (writtenKeys.size) rec.writtenKeys = writtenKeys;
         return rec;
     };
     switch (bid) {
@@ -397,7 +397,7 @@ function toJSON(obj) {
         return out;
     };
     /* a key is the scalar its spelling reads as ('k', 1, {?}tid), or the uri it is */
-    const key = (k) => toJSON(scalarOf(obj.keySpellings ? obj.keySpellings.get(k) : null) || new Uri(k, f('uri'), null));
+    const key = (k) => toJSON(scalarOf(obj.writtenKeys ? obj.writtenKeys.get(k) : null) || new Uri(k, f('uri'), null));
     if (obj.isObjs()) return envelope('/m/objs', obj.js.map(toJSON));
     if (obj.isLst()) return envelope('/m/lst', obj.js.map(toJSON));
     if (obj.isRec()) return envelope('/m/rec', [...obj.js].map(([k, v]) => [key(k), toJSON(v)]));
@@ -434,10 +434,10 @@ function toJSON(obj) {
 }
 
 /* the scalar a key's spelling reads as, or null for a spelling that is none (ginger.local reads as code) */
-function scalarOf(spelling) {
-    if (spelling == null) return null;
+function scalarOf(written) {
+    if (written == null) return null;
     try {
-        const read = parse(spelling);
+        const read = parse(written);
         return read.isUri() || read.isStr() || read.isInt() || read.isReal() || read.isBool() ? read : null;
     } catch (ignored) {
         return null;
