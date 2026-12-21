@@ -50,7 +50,7 @@ function register(tid, factory, ...aliases) {
 
 /* THE REGISTRY AS A LIST: one entry per registration — its tid, the aliases it also
    answers to, the card tabs it gives the panel ([panel] always, then the views it
-   declares beside it — a space's [graph], a network's [topology]) and the factory that
+   declares beside it — a space's [tree], a network's [topology]) and the factory that
    draws it — ordered by tid, so the page can show its panel types without knowing
    which type is which. */
 function registered() {
@@ -2590,7 +2590,7 @@ function memoryPanel(env, api) {
         const block = node("div", "memory-space");
         const head = node("div", "memory-space-head");
         /* the vid is the button: a click opens the space obj's card, whose panel carries
-           the [graph] action (the space panel, for a memspace) */
+           the [tree] action (the space panel, for a memspace) */
         const spaceButton = node("button", "memory-space-vid memory-space-open",
             String(vid == null ? "" : vid));
         spaceButton.type = "button";
@@ -3127,7 +3127,7 @@ registerServer("/m/iot/mqtt/mqtt_server", "mqtt", "mqtt_server");
    under the row that names it, and a call leaf read at its address (with the refresh
    mark). a rec with no address still draws its entries — only their values need one.
    THE SPACE PANEL IS THIS VIEW: a space is a rec (pattern, q, route), and its card
-   declares one more view — the [graph] tab that draws the subgraph its pattern covers. */
+   declares one more view — the [tree] tab that draws the uri tree its pattern covers. */
 async function recView(env, api, className, pick) {
     const box = node("div", "mpanel rec-panel" + (className ? " " + className : ""));
     const vid = env && env.vid ? String(env.vid) : "";
@@ -3166,10 +3166,10 @@ async function recPanel(env, api) {
 
 register("/m/rec", recPanel, "rec");
 
-/* ── a space — the obj a memspace::T mounts, and the graph its card exposes ──
+/* ── a space — the obj a memspace::T mounts, and the tree its card exposes ──
    the space's own view is the rec view (pattern, q, route …); its CARD declares one more
-   view (spacePanel.views.graph), so the card grows a [graph] TAB beside panel/mtron/json
-   that draws the uri subgraph the space's pattern covers. */
+   view (spacePanel.views.tree), so the card grows a [tree] TAB beside panel/mtron/json
+   that draws the uri tree the space's pattern covers. */
 async function spacePanel(env, api) {
     /* THE READ OF A SPACE ANSWERS TWO MEMBERS: the space obj (its tid, its vid) and the
        plain rec it holds — the pattern's {2} coefficient. Show the space: the member
@@ -3192,13 +3192,13 @@ register("/m/space/space", spacePanel, "space");
    panel otherwise (the memory list's vid click asks this) */
 const spacePanelTid = (tid) => tid && resolve(tid) ? tid : "/m/space/space";
 
-/* THE SPACE'S GRAPH, AS A CARD VIEW (the [graph] tab): the pattern a space declares and the
+/* THE SPACE'S TREE, AS A CARD VIEW (the [tree] tab): the pattern a space declares and the
    tree of child uris it covers. Every node is a uri (its name opens that uri's card); a
    node's children are its `>>` — address arithmetic that enumerates the child uris
    without resolving a value, so opening a level reads addresses, not objects. The root
    opens so the first level is already visible. */
-async function spaceGraphPanel(env, api) {
-    const box = node("div", "mpanel space-graph-panel");
+async function spaceTreePanel(env, api) {
+    const box = node("div", "mpanel space-tree-panel");
     const vid = env && env.vid ? String(env.vid) : "";
     const head = node("div", "mpanel-head");
     const patternSpan = node("span", "mpanel-pattern", "");
@@ -3239,10 +3239,10 @@ async function spaceGraphPanel(env, api) {
     return box;
 }
 
-/* THE CARD'S [graph] TAB lives on the panel: any card whose panel declares views grows a
+/* THE CARD'S [tree] TAB lives on the panel: any card whose panel declares views grows a
    tab per view, and the portal mounts it lazily with the panel's own api and lifetime.
    Every space card declares it — the memory space, the table space, the file space. */
-spacePanel.views = {graph: spaceGraphPanel};
+spacePanel.views = {tree: spaceTreePanel};
 
 /* the literal head a pattern covers: {2}/usr/marko/# → /usr/marko (a root catch-all
    keeps the one root segment; a full retract leaves the empty path, so it is rooted) */
@@ -3275,7 +3275,7 @@ const SPACE_EXPAND_BUDGET = 300;
    LEAF and stops being a disclosure: the absence of children IS the statement, so no
    line says "no children", no [+] offers a subtree that is not there, and no click
    opens an empty box. */
-/* A TREE NODE — the space [graph]'s disclosure, generalized: a labelled <details> whose
+/* A TREE NODE — the space [tree]'s disclosure, generalized: a labelled <details> whose
    children load on first open, a name that may open a card (no onOpen: the summary
    toggles), a [+] that walks the subtree inside the read budget, and a LEAF that stops
    being a disclosure when the load finds nothing under it. the classes are the space
@@ -4544,8 +4544,8 @@ async function tblespacePanel(env, api) {
 }
 
 register("/m/db/tble/space/tblespace", tblespacePanel);
-/* a table space is a space: its card grows the same [graph] tab */
-tblespacePanel.views = {graph: spaceGraphPanel};
+/* a table space is a space: its card grows the same [tree] tab */
+tblespacePanel.views = {tree: spaceTreePanel};
 
 /* ── type::T — a type's definition: its refinement, desc, predicate,
    constructor and examples. the ?docq data is read field-by-field with
@@ -5760,8 +5760,8 @@ function explanationPanel(env, api) {
 }
 
 register("/m/sys/space/fsspace", fsspacePanel, "fsspace");
-/* a file space is a space: its card grows the same [graph] tab */
-fsspacePanel.views = {graph: spaceGraphPanel};
+/* a file space is a space: its card grows the same [tree] tab */
+fsspacePanel.views = {tree: spaceTreePanel};
 
 register("/m/code", codePanel, "code");
 

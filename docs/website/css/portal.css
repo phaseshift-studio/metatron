@@ -1321,7 +1321,7 @@ dialog.panel-source .actions {
     padding: .35rem 0 .15rem;
 }
 
-/* ── the space's graph: a card tab — the pattern, then the uri tree ─────────────────────── */
+/* ── the space's tree: a card tab — the pattern, then the uri tree ──────────────────────── */
 .space-tree {
     font: 11px/1.6 var(--mono);
     padding: .2rem 0 .4rem;
@@ -2717,7 +2717,7 @@ dialog.save-as.open-page {
     flex-shrink: 0;
 }
 
-/* the vid is the button that opens the space's card (and its [graph] action) */
+/* the vid is the button that opens the space's card (and its [tree] action) */
 button.memory-space-vid {
     background: none;
     border: 0;
@@ -5515,7 +5515,7 @@ dialog.save-as.cluster textarea {
 }
 
 /* the card tabs the panel implements, as little pills beside its name — [panel] always,
-   then the views the panel declares ([graph], [topology]) */
+   then the views the panel declares ([tree], [topology]) */
 .panel-menu-pills {
     display: inline-flex;
     gap: .2rem;

@@ -103,8 +103,8 @@ test('panels — the registry lists every registered tid once, with the aliases 
         'the factory source is readable, so a row can show the code');
     assert.equal(typeof network.factory.views.topology, 'function',
         'a declared view keeps its own factory, so its pill can show that code');
-    assert.deepEqual(entries.find((entry) => entry.tid === '/m/space/memspace').views, ['panel', 'graph'],
-        'the memory space adds a graph tab beside its panel');
+    assert.deepEqual(entries.find((entry) => entry.tid === '/m/space/memspace').views, ['panel', 'tree'],
+        'the memory space adds a tree tab beside its panel');
     assert.deepEqual(entries.find((entry) => entry.tid === '/m/rec').views, ['panel'],
         'a panel with no tab of its own implements just its panel view');
     assert.ok(entries.filter((entry) => entry.views.length > 1).length >= 4,
@@ -116,17 +116,17 @@ test('panels — mqtt_server answers to its tid and its alias', () => {
     assert.equal(resolve('mqtt_server'), resolve('/m/iot/mqtt/mqtt_server'));
 });
 
-test('panels — a space names its graph as a card view, not as a card of its own', () => {
+test('panels — a space names its tree as a card view, not as a card of its own', () => {
     assert.ok(resolve('/m/space/memspace'));
     assert.equal(resolve('memspace'), resolve('/m/space/memspace'));
     assert.equal(resolve('space'), resolve('/m/space/space'), 'a space type with no panel of its own');
-    assert.equal(typeof resolve('memspace').views.graph, 'function', 'the space card grows a graph tab');
-    assert.equal(resolve('/m/sys/ui/space_graph'), null, 'the graph is a view of the space card');
+    assert.equal(typeof resolve('memspace').views.tree, 'function', 'the space card grows a tree tab');
+    assert.equal(resolve('/m/sys/ui/space_tree'), null, 'the tree is a view of the space card');
 });
 
-test('panels — every space card declares the graph view, whatever its own panel', () => {
-    assert.equal(typeof resolve('/m/db/tble/space/tblespace').views.graph, 'function', 'the table space');
-    assert.equal(typeof resolve('/m/sys/space/fsspace').views.graph, 'function', 'the file space');
+test('panels — every space card declares the tree view, whatever its own panel', () => {
+    assert.equal(typeof resolve('/m/db/tble/space/tblespace').views.tree, 'function', 'the table space');
+    assert.equal(typeof resolve('/m/sys/space/fsspace').views.tree, 'function', 'the file space');
 });
 
 test('server endpoints — each transport names its own scheme and default port', () => {
@@ -682,7 +682,7 @@ test('rec panel — a rec with no address draws its entries, its calls as spelle
     }
 });
 
-test('space panel — the rec view, and a declared graph view the card turns into a tab', async () => {
+test('space panel — the rec view, and a declared tree view the card turns into a tab', async () => {
     withFakeDocument();
     try {
         const panel = await resolve('memspace')({
@@ -696,9 +696,9 @@ test('space panel — the rec view, and a declared graph view the card turns int
         const parts = elementsIn(panel);
         assert.ok(parts.some((el) => el.textContent === 'memspace'), 'the space type names the head');
         assert.ok(parts.some((el) => el.textContent === 'pattern'), 'its configuration is the rec tree');
-        assert.equal(parts.filter((el) => el.className === 'mpanel-graph').length, 0,
-            'no [graph] button: the card owns the tab');
-        assert.equal(typeof resolve('memspace').views.graph, 'function', 'the view the tab mounts');
+        assert.equal(parts.filter((el) => el.className === 'mpanel-tree').length, 0,
+            'no [tree] button: the card owns the tab');
+        assert.equal(typeof resolve('memspace').views.tree, 'function', 'the view the tab mounts');
     } finally {
         globalThis.document = savedDocument;
     }
@@ -723,7 +723,7 @@ test('space panel — a space read answers two members; the space obj is the one
     }
 });
 
-test('space graph panel — the pattern, the uri tree, expanding a node, opening a card', async () => {
+test('space tree panel — the pattern, the uri tree, expanding a node, opening a card', async () => {
     withFakeDocument();
     try {
         const opened = [];
@@ -740,7 +740,7 @@ test('space graph panel — the pattern, the uri tree, expanding a node, opening
             },
             open: (env) => opened.push(env)
         };
-        const panel = await resolve('memspace').views.graph(
+        const panel = await resolve('memspace').views.tree(
             {vid: '::mem/space/usr/marko'}, api);
         await pause(20);
         let parts = elementsIn(panel);
@@ -775,10 +775,10 @@ test('space graph panel — the pattern, the uri tree, expanding a node, opening
     }
 });
 
-test('space graph panel — a card with no address draws the pattern it carries', async () => {
+test('space tree panel — a card with no address draws the pattern it carries', async () => {
     withFakeDocument();
     try {
-        const panel = await resolve('memspace').views.graph(
+        const panel = await resolve('memspace').views.tree(
             {vid: null, raw: '{2}/usr/marko/#'},
             {mtron: () => Promise.resolve('noobj')});
         await pause(20);
@@ -798,10 +798,10 @@ test('space graph panel — a card with no address draws the pattern it carries'
     }
 });
 
-test('space graph panel — a read that fails says so on the node', async () => {
+test('space tree panel — a read that fails says so on the node', async () => {
     withFakeDocument();
     try {
-        const panel = await resolve('memspace').views.graph(
+        const panel = await resolve('memspace').views.tree(
             {vid: null, raw: '/usr/marko/#'},
             {mtron: () => Promise.resolve('fail::[no members at this address]')});
         await pause(20);
@@ -812,7 +812,7 @@ test('space graph panel — a read that fails says so on the node', async () => 
     }
 });
 
-test('space graph panel — [+] expands a node and everything under it', async () => {
+test('space tree panel — [+] expands a node and everything under it', async () => {
     withFakeDocument();
     try {
         const replies = {
@@ -820,7 +820,7 @@ test('space graph panel — [+] expands a node and everything under it', async (
             '</usr/marko/console> >>': '{/usr/marko/console/header,/usr/marko/console/user}',
             '</usr/marko/metatron> >>': '{/usr/marko/metatron/root}'
         };
-        const panel = await resolve('memspace').views.graph(
+        const panel = await resolve('memspace').views.tree(
             {vid: null, raw: '{2}/usr/marko/#'},
             {mtron: (expr) => Promise.resolve(replies[expr] === undefined ? 'noobj' : replies[expr])});
         await pause(20);
@@ -853,10 +853,10 @@ test('space graph panel — [+] expands a node and everything under it', async (
     }
 });
 
-test('space graph panel — [+] is bounded when a space never ends', async () => {
+test('space tree panel — [+] is bounded when a space never ends', async () => {
     withFakeDocument();
     try {
-        const panel = await resolve('memspace').views.graph(
+        const panel = await resolve('memspace').views.tree(
             {vid: null, raw: '/x/#'},
             {mtron: (expr) => {
                 const end = expr.lastIndexOf('> >>');
@@ -876,11 +876,11 @@ test('space graph panel — [+] is bounded when a space never ends', async () =>
     }
 });
 
-test('space graph panel — a root catch-all keeps the one root segment', async () => {
+test('space tree panel — a root catch-all keeps the one root segment', async () => {
     withFakeDocument();
     try {
         const reads = [];
-        const panel = await resolve('memspace').views.graph(
+        const panel = await resolve('memspace').views.tree(
             {vid: null, raw: '#'},
             {mtron: (expr) => { reads.push(expr); return Promise.resolve('noobj'); }});
         await pause(20);

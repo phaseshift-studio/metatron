@@ -320,7 +320,7 @@ export function paintTrail() {
     modalNav.pick.disabled = modalTrail.length < 2;
 }
 /* THE TRAIL REMEMBERS THE VIEW, NOT ONLY THE ADDRESS: an entry records the tab its card was
-   left on — panel, mtron, json, or a panel's own view (a space's [graph], a network's
+   left on — panel, mtron, json, or a panel's own view (a space's [tree], a network's
    [topology]) — so ‹ and ›, the pick, and a trail restored from the store come back to the
    same view of the same object. Only the entry the card ACTUALLY shows may be written: a
    restored trail sits on an address with no card on screen yet, and its saved view must

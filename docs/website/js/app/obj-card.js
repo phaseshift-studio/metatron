@@ -22,7 +22,7 @@ export function emptyObjCard() {
         prettyLoaded: false,
         jsonLoaded: false,
         objPanel: null,
-        /* the views a panel declares (a space's graph): tab name -> factory, mounted lazily */
+        /* the views a panel declares (a space's tree): tab name -> factory, mounted lazily */
         panelViews: null,
         panelApi: null,
         viewLoaded: {},
@@ -97,7 +97,7 @@ export function resetObjCard(objCard, host, keepHistory) {
     if (!keepHistory) objCard.history = [];
     if (!hostActive(objCard, host)) return;
     host.tabs.querySelectorAll(".popup-tab").forEach((button) => {
-        /* a panel's own view tabs (a space's graph) are hidden until a panel declares them */
+        /* a panel's own view tabs (a space's tree) are hidden until a panel declares them */
         const own = button.dataset.tab === "panel" || button.dataset.tab === "mtron" || button.dataset.tab === "json";
         button.disabled = button.dataset.tab === "json" || button.dataset.tab === "panel" || !own;
         if (!own) button.hidden = true;
@@ -188,7 +188,7 @@ export function ensureJson(objCard, host) {
     });
 }
 
-/* A PANEL MAY DECLARE MORE THAN ONE VIEW (a space's graph): the card grows a tab for each and
+/* A PANEL MAY DECLARE MORE THAN ONE VIEW (a space's tree): the card grows a tab for each and
    mounts it lazily, on the same api and lifetime the panel has. */
 export function hidePanelTabs(host) {
     host.tabs.querySelectorAll(".popup-tab").forEach((button) => {
@@ -320,7 +320,7 @@ export function mountObjPanel(objCard, host, env) {
         currentFrame: () => owner.console.frame,
         paint: (el, text, kind) => paint(el, text, kind)
     };
-    /* the views this panel declares (a space's graph) and the api they mount with */
+    /* the views this panel declares (a space's tree) and the api they mount with */
     objCard.panelApi = api;
     objCard.panelViews = factory.views || null;
     Promise.resolve().then(() => factory(env, api)).then((node) => {
