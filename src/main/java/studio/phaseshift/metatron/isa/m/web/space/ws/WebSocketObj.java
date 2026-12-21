@@ -533,8 +533,9 @@ public interface WebSocketObj extends Rec, Closeable {
                         // fail stack (~::proc/fail/_?incrq), so the fail the caller receives is addressed where THIS
                         // machine raises its fails — never at the tag the connection minted to find the slot, and
                         // never as a caught fail (which is what the wire carries, since an uncaught frame would skip
-                        // the handler's function). The peer's message and cause chain ride through unchanged.
-                        final Fail rehomed = MFail.fail(lhs.asFail().jvm());
+                        // the handler's function). The peer's message and cause chain ride through unchanged, and so
+                        // does its count: fail{3} is three fails of one message (Marko, 2026-12-21)
+                        final Fail rehomed = MFail.fail(lhs.asFail().jvm()).p(lhs.tid().p()).asFail();
                         this.logger().debug("WIRE inbound fail re-homed at %s on %s", rehomed.vid(), this.peerName());
                         waiter.fill(rehomed);
                         return rehomed;

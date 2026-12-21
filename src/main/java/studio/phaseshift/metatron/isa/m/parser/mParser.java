@@ -1805,9 +1805,11 @@ public class mParser {
         // fail's own message, each following bracket is one level of cause
         // (reading right gets you to the source of the fail). This mirrors
         // writeFail's rendering, so parse(write(fail)) preserves the stack.
-        return seq(choice(of("fail"), of(Tokens.FAIL_TID.toString())), of("::"),
+        // A FAIL'S COUNT IS ITS POINT, written after its name (fail{3}::[…]) as writeFail writes a bulked fail, so the
+        // fails a peer answers in bulk read back as fails (Marko, 2026-12-21)
+        return seq(choice(of("fail"), of(Tokens.FAIL_TID.toString())), opt(m_furi_coefficient(), null), of("::"),
                    seq(of('[').trim(), m_obj(), of(']').trim()).map(t -> pick(t, 1)).plus(), FuriRules.VID_POSTFIX).map(t -> {
-            final Object test = pick(t, 2);
+            final Object test = pick(t, 3);
             final List<Obj> objs = test instanceof List ? ((List) test) : List.of((Obj) test);
             final int n = objs.size();
             // build inside-out: the last bracket is the root cause;
@@ -1818,7 +1820,7 @@ public class mParser {
             // obj's own text, so both parses agree on the message a reader sees.
             MTronException chain = MTronException.of(messageOf(objs.get(n - 1)));
             for (int i = n - 2; i >= 0; i--) chain = MTronException.of(chain, messageOf(objs.get(i)));
-            return fail(chain).vid(pick(t, 3));
+            return fail(chain).p(coefficientOrOne(pick(t, 1))).vid(pick(t, 4));
         });
     }
 

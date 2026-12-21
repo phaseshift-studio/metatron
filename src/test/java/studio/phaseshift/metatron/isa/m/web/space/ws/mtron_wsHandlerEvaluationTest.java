@@ -237,6 +237,8 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
             "start({3}34)                           % {3}34",
             "start({-5}5)                           % {-5}5",
             "start({-1}5{4})                        % {-1}5{4}",
+            // three fails of one message come back bulked, as fails, not as a parse error (Marko, 2026-12-21)
+            "{1,2,3}.map(throw('bad'))              % fail{3}::['bad']",
     }, delimiter = '%')
     void testACoefficientComesBack(final String code, final String expected) {
         final boolean checked = Typer.Helper.instDom();

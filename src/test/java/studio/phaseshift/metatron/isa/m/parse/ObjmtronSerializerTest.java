@@ -430,6 +430,26 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     }
 
     /**
+     * A BULKED FAIL KEEPS ITS COUNT ACROSS THE WIRE (Marko, 2026-12-21): the writer spells three fails of one message as
+     * {@code fail{3}::[…]}, and the reader took that for a type it could not build ("is not a fail{3}::T"), so the fails
+     * a peer answered in bulk reached the caller as a parse error. Read, written and read again, each spelling of the
+     * name is the same fail, its count kept.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '`', value = {
+            "fail{3}::['boom']",
+            "/m/fail{3}::['boom']['root cause']",
+    })
+    void testABulkedFailKeepsItsCountAcrossTheWire(final String literal) {
+        final Obj fail = ObjmtronSerializer.parse(literal);
+        assertTrue(fail.isUncaughtFail(), () -> literal + " read as " + fail);
+        assertEquals(cInt.of(3L), fail.c());
+        final String wire = ObjmtronSerializer.single().write(fail);
+        LOG.debug("testing {{b}}%s{{/b}} on the wire as {{b}}%s{{/b}}", literal, wire);
+        assertEquals(fail, ObjmtronSerializer.parse(wire));
+    }
+
+    /**
      * A TYPED ARROW'S LEADING COEFFICIENT IS ITS TYPE'S SPAN (Marko, 2026-12-09): {span}type{point}, as a type obj and an
      * instruction read theirs, so {@code {-1}created::(lop=>marko)} is an arrow of created's converse and
      * {@code created{-1}::(lop=>marko)} the arrow's point, its additive inverse. The writer prints a typed value's tid
