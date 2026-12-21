@@ -321,6 +321,7 @@ public interface Machine extends Rec, AutoCloseable {
         if (Network.Helper.reachesSelf(name)) return Machine.write(name.localize().q(HOP, 0), obj);
         // an update is applied here, where it lands, unless a route places it elsewhere (Helper.update)
         if (name.hasQ(UPDATE)) return Helper.update(machine, name, obj);
+        if (name.hasQ(MERGE)) return Helper.merge(machine, name, obj);
         // Local pass-through to Memory (see read). An address an instruction set holds is written to it there:
         // memory's lookup weighs the instset's libraries, so "the most specific gains the write" (Marko, 2026-10-25)
         // — /m/math/cat/… to /m/math/cat, /m/math/… to /m/math, the rest of /m/… to /m. A write that meets an interrupt
@@ -1025,6 +1026,30 @@ public interface Machine extends Rec, AutoCloseable {
             synchronized (null == space ? machine.memory() : space) {
                 final Obj held = Space.Helper.anchor(Machine.read(address), address.removeQ(HOP));
                 return obj.isCall() ? Machine.evaluate(held, MCode.code(obj.asCall())) : obj.apply(held);
+            }
+        }
+
+        /**
+         * A MERGE APPENDS WHERE IT LANDS (Marko, 2026-12-21: "?merge gives you append"): {@code <x?merge> -> v} stores
+         * x's value plus v, the sum the rec ring's plus is ({@link Poly.Helper#mergeObjRecursion}): recs join key by key,
+         * an empty slot takes v, and any other two values are both kept, so a value merged twice counts twice. Two places
+         * that each wrote part of one key's value both keep their part, where a write keeps the last. A keyed value merged
+         * at a branch merges key by key, as a branch write lays it out, and a route that places x elsewhere ships the merge
+         * to its owners, a set split by its keys. A store applies its merges one at a time, so none is lost.
+         */
+        static Obj merge(final Machine machine, final fURI vid, final Obj obj) {
+            final fURI address = vid.removeQ(MERGE);
+            final Space space = machine.memory().findSpace(address);
+            if (null != space && !Space.Helper.places(space.routes(), address, true).isEmpty())
+                return machine.memory().write(vid, obj);
+            if (address.isBranch() && obj.isRec()) {
+                obj.asRec().elements().forEach(entry -> merge(machine,
+                        address.qLess().extend(Space.Helper.keyPath(entry.first())).asNode().q(vid.qMap()), entry.secondDirect()));
+                return obj;
+            }
+            synchronized (null == space ? machine.memory() : space) {
+                Machine.write(address, Poly.Helper.mergeObjRecursion(Space.Helper.detach(Machine.read(address)), obj));
+                return obj;
             }
         }
 

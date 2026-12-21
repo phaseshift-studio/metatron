@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,6 +50,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
@@ -312,6 +314,52 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
             for (final var peer : peers.nodes()) peer.script("::mem/space/data -> noobj");
             Machine.current().memory().removeSpace(f("::mem/space/data"));
             Machine.current().memory().removeSpace(f("::mem/space/res"));
+        }
+    }
+
+    /**
+     * A PARTITIONED LOAD KEEPS EVERY ARROW BY MERGING (Marko, 2026-12-21: the partq cut lost vertex 536's arrows). partq
+     * cuts the file at entry boundaries, so one source's arrows can lie in two parts, and each part's sum, written at the
+     * set's branch, writes that source once a part. A write keeps the last part's arrows; ?merge keeps every part's at
+     * the source's owner.
+     */
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    @Test
+    void testAPartitionedLoadMergesTheSourcesItsCutsSplit() throws IOException {
+        final Map<Long, Set<Long>> expected = new HashMap<>();
+        try (var arrows = rows(INPUT)) {
+            arrows.map(Edge::parse).forEach(edge -> expected.computeIfAbsent(edge.dom(), source -> new HashSet<>()).add(edge.rng()));
+        }
+        Machine.evaluate("fsspace::[pattern=>res:#,q=>[partq::[=>],mimeq::[=>]],route=>[res:=><"
+                + Path.of("src/test/resources").toAbsolutePath() + ">]]@::mem/space/res");
+        try {
+            final String load = "*<res:" + INPUT.getFileName() + "?partq=4>.-<.rng().map(*_.sum()).to(/data/g/%s).count()";
+            final Map<Long, Set<Long>> written = loadAndKeep(String.format(load, ""));
+            assertNotEquals(expected, written, "a write keeps the last part of a source the cuts split");
+            assertEquals(expected, loadAndKeep(String.format(load, "?merge")), "?merge keeps every part of every source");
+        } finally {
+            Machine.current().memory().removeSpace(f("::mem/space/res"));
+        }
+    }
+
+    /** Runs a load into /data/g, mounted fresh and routed by hash, and answers the arrows the places keep, by source. */
+    private static Map<Long, Set<Long>> loadAndKeep(final String load) {
+        for (final var peer : peers.nodes()) peer.script("memspace::[pattern=>/data/#]@::mem/space/data");
+        Machine.evaluate("memspace::[pattern=>/data/#,route=>[/data/g=>hash(<//{0,1,2,3}/data/g>)]]@::mem/space/data");
+        try {
+            final Obj answer = Machine.evaluate(load);
+            assertFalse(answer.isFail(), answer::toString);
+            final Map<Long, Set<Long>> kept = new HashMap<>();
+            for (int i = 0; i < PEERS; i++) {
+                final Obj part = peers.node(i + 1).from(f("/data/g"));
+                final Stream<Obj> arrows = part.isRec() ? part.asRec().elements().map(Obj.class::cast) : part.stream();
+                arrows.forEach(arrow -> arrow.asRel().second().stream().forEach(target -> kept.computeIfAbsent(
+                        Long.parseLong(arrow.asRel().first().uriValue().name()), key -> new HashSet<>()).add(target.intValue())));
+            }
+            return kept;
+        } finally {
+            for (final var peer : peers.nodes()) peer.script("::mem/space/data -> noobj");
+            Machine.current().memory().removeSpace(f("::mem/space/data"));
         }
     }
 

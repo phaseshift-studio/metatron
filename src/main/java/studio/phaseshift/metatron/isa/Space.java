@@ -1407,7 +1407,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * the path a key names below its holder: a uri its own, and any other obj the segment its value spells (the int
          * key 0 is the segment 0), as a rec's key and a rel's tail are read, written and listed
          */
-        private static fURI keyPath(final Obj key) {
+        public static fURI keyPath(final Obj key) {
             return key.isUri() ? key.uriValue() : f(key.jvm().toString());
         }
 

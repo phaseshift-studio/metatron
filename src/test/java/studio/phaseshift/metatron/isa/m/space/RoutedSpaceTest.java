@@ -150,6 +150,19 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }
 
     /**
+     * A MERGE APPENDS AT ITS PLACE (Machine.Helper#merge): a set merged at its prefix is split by its keys, each key
+     * merged at the place its address is placed, so two writes of parts of one key both stay there.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[a=>{1}].to(</r/g/?merge>); [a=>{2}].to(</r/g/?merge>); */r/g/a          % {1,2}",
+            "5.to(</r/n/mb>); 6.to(</r/n/mb?merge>); *</r/m/mb?hop=0>                 % {5,6}",
+    }, delimiter = '%')
+    void testAMergeAppendsAtItsPlace(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
      * TWO PLACES, ONE OF THEM NO PEER: a key placed at //me lands in this store, a key placed at //notme is sent
      * through the door and refused loudly (never dropped), the whole fans out to both places and is refused with
      * notme, while the part read at //me is this store's own, never fanned out. A whole rec scatters each entry to its

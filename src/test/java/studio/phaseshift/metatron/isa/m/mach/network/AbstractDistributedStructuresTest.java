@@ -212,6 +212,19 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkCodeParseApply(LOG, code.trim(), expected.trim());
     }
 
+    /**
+     * A MERGE KEEPS EVERY PART OF A KEY (Machine.Helper#merge): two writes of one vertex's adjacency, placed by a hash
+     * route, both stay at its owner, where a write keeps the last (the partq cut that lost vertex 536's edges).
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "@::mem/space/data/route >>= +[/data/new=>hash(<//{0,1}/data/new>)]; </data/new/?merge> -> [k=>{1,2},j=>{9}]; "
+                    + "</data/new/?merge> -> [k=>{3}]; */data/new/k.count()   % 3",
+    })
+    void testAMergeKeepsEveryPartAtItsOwner(final String code, final String expected) {
+        checkCodeParseApply(LOG, code.trim(), expected.trim());
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "copies   % 100 % false % single_owner % " + REPLICATED,

@@ -171,6 +171,52 @@ public class SpaceStampTest extends AbstractMetatronTest {
     }
 
     /**
+     * {@code ?merge} appends where the write lands (Machine.Helper#merge): the slot keeps its value plus the written one,
+     * the sum the rec ring's plus is, so two parts of one key's value both stay, where a write keeps the last.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "/stamp/ma -> [a=>{1,2}]; </stamp/ma?merge> -> [a=>{3}]; */stamp/ma              % [a=>{1,2,3}]",
+                "/stamp/mb -> {1,2,4}; </stamp/mb?merge> -> 3; */stamp/mb                       % {1,2,4,3}",
+                // an empty slot takes the value, and a value merged twice counts twice
+                "</stamp/mc?merge> -> 5; */stamp/mc                                             % 5",
+                "/stamp/md -> 5; </stamp/md?merge> -> 5; */stamp/md.count()                     % 2",
+                // a keyed value merged at a branch merges key by key
+                "/stamp/me/a -> 1; </stamp/me/?merge> -> [a=>2,b=>3]; */stamp/me                 % [a=>{1,2},b=>3]",
+                // the partq cut: two lanes each wrote part of vertex 536's adjacency
+                "</stamp/mf/?merge> -> [536=>{542,600}]; </stamp/mf/?merge> -> [536=>{700},537=>{1}]; */stamp/mf/536.count() % 3",
+            },
+            delimiter = '%')
+    void testAMergeAppendsWhereItLands(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /** A store applies its merges one at a time (Machine.Helper#merge): every thread's merges land. */
+    @Test
+    void testConcurrentMergesOfOneSlotAllLand() throws Exception {
+        final int threads = 8;
+        final int rounds = 50;
+        final Machine machine = Machine.current();
+        final ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            final List<Future<?>> running = new ArrayList<>();
+            for (int t = 0; t < threads; t++)
+                running.add(pool.submit(() -> Machine.Helper.evalAt(machine, () -> {
+                    for (int r = 0; r < rounds; r++)
+                        ObjmtronSerializer.parse("</stamp/mz?merge> -> 1").apply();
+                    return null;
+                })));
+            for (final Future<?> one : running)
+                one.get(120, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+            Machine.current(machine);
+        }
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/stamp/mz.count()", String.valueOf(threads * rounds));
+    }
+
+    /**
      * A store applies its updates one at a time (Machine.Helper#update): threads that each add one to a single slot
      * never read the same old value, so every addition lands.
      */
