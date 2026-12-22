@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.MFiberedRec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRecSingle;
+import studio.phaseshift.metatron.isa.m.type.impl.MUri;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
@@ -956,9 +957,12 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 if (keyF.segmentLength() == 0)
                     return (OBJ) noobj();
                 final boolean singleSegment = keyF.segmentLength() == 1;
-                final String step = singleSegment ? keyF.asNode().toString() : keyF.path().getFirst();
+                final fURI node = keyF.asNode();
+                final String step = singleSegment ? node.toString() : keyF.path().getFirst();
                 Obj result;
-                final Uri asNode = uri(keyF.asNode());
+                // A plain node key already is the unaddressed uri used for the map lookup.
+                final Uri asNode = node == key.uriValue() && key.getClass() == MUri.class && URI_TID.equals(key.tid())
+                        && !key.hasVID() && !keyF.isBranch() ? key.asUri() : uri(node);
                 final cInt cKey = key.c();
                 final boolean isBranch = keyF.isBranch();
                 if (step.equals("+") || step.equals("#")) {
@@ -1041,7 +1045,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                         return (OBJ) objs(arec.jvm().entrySet()
                                                   .stream()
                                                   .filter(kv -> kv.getKey().isUri())
-                                                  .filter(kv -> kv.getKey().uriValue().bimatches(asNode.uriValue()))
+                                                  .filter(kv -> kv.getKey().uriValue().bimatches(node))
                                                   .map(kv -> isBranch ? rel(
                                                           kv.getKey(), autoToggle(arec, kv.getValue(), doAuto)) :
                                                           autoToggle(arec, kv.getValue(), doAuto)));

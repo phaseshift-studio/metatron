@@ -60,6 +60,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
@@ -1125,6 +1126,15 @@ public class RecTest extends AbstractObjTest {
         assertTrue(Obj.Helper.getAutoPointer(rec(uri("a"), rec(uri("x"), jnt(1)), uri("a/b"), rec(uri("c"), ptr)).atDirect(uri("a/b/c"))).isPresent(),
                 "atDirect(a/b/c) through a path key beside a first-segment key should return the raw !@ inst");
         AbstractMetatronTest.checkEquality(LOG, rec(), ObjmtronSerializer.parse("[a=>[=>]]").asRec().atDirect(uri("a")), true);
+    }
+
+    @Test
+    public void testFieldLookupNormalizesTheSelector() {
+        final Rec row = rec(uri("field"), jnt(7));
+        assertEquals(jnt(7), row.atDirect(uri("field")));
+        assertEquals(jnt(7), row.atDirect(uri("field").selfVID(f("/test/field_key"))));
+        assertEquals(jnt(7).c(2L), row.atDirect(uri("field").c(2L)));
+        assertEquals(rel(uri("field"), jnt(7)), row.atDirect(uri("field/")));
     }
 
     /**
