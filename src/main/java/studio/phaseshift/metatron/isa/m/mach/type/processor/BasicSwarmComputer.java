@@ -239,6 +239,7 @@ public class BasicSwarmComputer extends AbstractComputer {
 
     @Override
     protected Obj run(final Analyzer statistics) {
+        this.fullPages.clear();
         Obj emitted = this.emitted;
         this.emitted = null;
         final Code code = null == emitted ? this.resolve(this.lhs).code() : this.code();

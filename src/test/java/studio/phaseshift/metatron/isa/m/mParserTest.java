@@ -825,6 +825,7 @@ public class mParserTest extends AbstractMetatronTest {
             "{1,2,3,4,5,6}.inst?lst<=int{2}(){ >-[,] }      % {[1,2],[3,4],[5,6]}",
             "{1,2,3,4,5,6}.inst?lst<=int{3}(){ >-[,] }      % {[1,2,3],[4,5,6]}",
             "{1,2,3,4,5}.inst?lst<=int{1,3}(){ >-[,] }      % {[1,2,3],[4,5]}",
+            "{1,2}.inst?lst<=int{3}(){ >-[,] }              % {[1,2]}",
             "{1,2,3,4,5}.inst?lst<=int{3}(){ >-[,] }        % <ERROR>",
             "{1,2,3,4,5,6}.inst?lst<=int{4}(){ >-[,] }      % <ERROR>",
     }, delimiter = '%')
