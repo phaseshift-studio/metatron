@@ -78,8 +78,8 @@ public class SpaceCacheTest extends AbstractMetatronTest {
         try {
             final SpaceCache cache = new SpaceCache(binding, true);
             cache.directWriter().apply(binding, jnt(9));
-            checkEquality(LOG, jnt(9), Machine.read(binding), true);
-            checkEquality(LOG, jnt(9), cache.read(binding), true);
+            assertEquals(9, Machine.read(binding).intValue());
+            checkEquality(LOG, jnt(9).selfVID(binding), cache.read(binding), true);
         } finally {
             Machine.write(binding, noobj());
         }
