@@ -655,9 +655,10 @@ public interface Space extends Addressable, Rec, Closeable {
         /**
          * AN ADDRESS AT ITS NEW PREFIX: the route's term, its wildcards bound to the segments the key's wildcards matched,
          * in order, extended by the address below the key ({@code /data/+=>…<//1/data/+>} maps /data/g/marko to
-         * //1/data/g/marko). AN ADDRESS WITH A NAMESPACE PREFIX OF ITS OWN IS WRITTEN WHOLE AT ITS PLACE (Marko,
-         * 2026-12-01): a place holds g:V/1 under its prefix, not under a path, so it is the place's relative name
-         * //1:::g:V/1 ({@link fURI#location(fURI)}), which the place's door reads as the spaces there bind g:.
+         * //1/data/g/marko). AN ADDRESS WITH A NAMESPACE PREFIX OF ITS OWN IS WRITTEN WHOLE AT ITS LOCATION (Marko,
+         * 2026-12-01, whole; ruling 23, 2026-12-21, as a relative name): a machine keeps g:V/1 under its prefix, not under
+         * a path, so the address is the location's relative name //1:::g:V/1 ({@link fURI#location(fURI)}), which //1
+         * reads as its spaces bind g:.
          */
         private static fURI mapped(final fURI key, final fURI prefix, final fURI vid) {
             if (null != vid.scheme() && !vid.hasHost())
@@ -678,7 +679,7 @@ public interface Space extends Addressable, Rec, Closeable {
             return (tail.isEmpty() ? mapped : mapped.extend(tail)).q(vid.qMap());
         }
 
-        /** Address a logical value at a bare place, keeping a data scheme such as {@code g:}. */
+        /** Address a logical value at a bare location, keeping a namespace prefix such as {@code g:} (//1:::g:V/1). */
         public static fURI atPlace(final fURI place, final fURI logical) {
             return mapped(fURI.Singleton.empty(), place, logical);
         }

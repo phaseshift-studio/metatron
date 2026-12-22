@@ -56,7 +56,7 @@ One function decides local vs remote; everything else is a transport it can call
 | `~::instset/prefix`                             | the NAMES a vocabulary goes by: scheme → vid (`import(/m/math, math)`)        | `AbstractInstSet.java`     |
 | `Machine.Helper.align`                         | the ONE canonicalization door: read, write and the nomadic extractor ask it   | `Machine.java`             |
 | `Network.Helper.authorities()`                 | the origins this VM answers on (its listeners)                               | `Network.java:695`         |
-| `fURI.origin()` / `authority()` / `localize()` | `scheme://host:port`; `host:port`; strip scheme+origin, keep path            | `fURI.java:215`, `:319`, `:353` |
+| `fURI.origin()` / `authority()` / `localize()` | `scheme://host:port`; `host:port`; strip scheme+origin, keep the machine part and path (`//1::a:::x` is `::a:::x`), refuse a retired prefix path (`//1//fs:a`: write `//1:::fs:a`) | `fURI.java:215`, `:319`, `:353` |
 
 Order in `read`/`write`: **authority dispatch before memory**. An address carrying an origin a peer has declared is
 that peer's to answer; memory only ever sees an address already localized. An undeclared origin → falls through

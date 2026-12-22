@@ -301,7 +301,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      * writes it, so the rest of its statement runs there, and a second pass changes nothing. The move ends with its
      * statement: a back() before the ';', or the explain() that returns home. A route moves one hop, a second at() in a
      * moved statement is the peer's, and an at() in a statement with a machine change the code states, or after one, is
-     * the next machine's. A relative name moves as data does, to its host, whose door reads it at its machine. An address
+     * the next machine's. A relative name moves to its machine (§8): the root's variable to its host, a machine's into
+     * that machine on the host, which then reads it with that machine current. An address
      * on no connected peer (one never connected, //local, a sum or a wildcard of hosts, a namespace prefix, no host), a
      * templated one and one naming a machine's data or a part's (held back, see at_move) are read as written. Each row:
      * the chain % the chain at_move makes of it.
@@ -314,7 +315,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
             "at(<loop://sibling:8555//1/x>).count()                  % move(<loop://sibling:8555>).at(<//1/x>).count()",
             "at(<loop://sibling:8555:::fs:README.txt>).count()       % move(<loop://sibling:8555>).at(<:::fs:README.txt>).count()",
             "@<loop://sibling:8555:::x> >>= +2                       % move(<loop://sibling:8555>).at(<:::x>).update(plus(2))",
-            "at(<loop://sibling:8555::a::b:::x>).count()             % move(<loop://sibling:8555>).at(<::a::b:::x>).count()",
+            "at(<loop://sibling:8555::a::b:::x>).count()             % move(<loop://sibling:8555::a::b::>).at(<::a::b:::x>).count()",
             "at(<loop://sibling:8555::a::/x>).count()                % at(<loop://sibling:8555::a::/x>).count()",
             "at(<loop://sibling:8555/x>).count(); */y                % move(<loop://sibling:8555>).at(</x>).count().back(); */y",
             "at(<loop://sibling:8555/x>).count().explain()           % move(<loop://sibling:8555>).at(</x>).count().explain()",
@@ -338,6 +339,20 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         final Code once = rule.apply(ObjmtronSerializer.parse(mtron.trim()).asCode()).asCode();
         checkEquality(LOG, ObjmtronSerializer.parse(moved.trim()).asCode(), once, true);
         checkEquality(LOG, once, rule.apply(once).asCode(), true);
+    }
+
+    /**
+     * A RETIRED PREFIX PATH IS REFUSED (ruling 23; Marko, 2026-12-21: "make //1//fs:abc not work"): an anchored read of
+     * one on a connected peer fails where it is localized, never reading nothing. Each row: the chain % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "at(<loop://sibling:8555//fs:README.txt>).count() % <ERROR>",
+            "*<loop://sibling:8555//fs:README.txt>            % <ERROR>",
+    }, delimiter = '%')
+    void testARetiredPrefixPathIsRefused(final String mtron, final String answer) {
+        Network.Helper.connect(Machine.current().network(), SIBLING);
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
     }
 
     /**

@@ -1956,9 +1956,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * M ON A GRAPH PLACED BY VERTEX (Marko, 2026-12-01): the modern graph at g:, every element placed by its id at every
      * place (g:+ => hash(<//{1,2}>), the test peer boot), as a graph store keeps a vertex's out-edges with the vertex. So
      * a place's rows of the adjacency matrix are the out-edges of the vertices it is hashed, Δ_p A, read where they are.
-     * g:V/1 and g:person/1 name one vertex at one place, its address written whole at the place as its relative name
-     * (//1:::g:V/1, which the place's door reads as its spaces bind g:), and a step read with its vertex runs there. Each
-     * row: the expression % its answer.
+     * g:V/1 and g:person/1 name one vertex at one location, its address written whole there as the location's relative
+     * name (//1:::g:V/1, ruling 23, which //1 reads as its spaces bind g:), and a step read with its vertex runs there.
+     * Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {

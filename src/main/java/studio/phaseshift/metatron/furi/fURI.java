@@ -456,12 +456,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
-     * Strip the scheme and authority, yielding the address as the <em>owner</em> of that authority would spell
-     * it: {@code ws://hostB:8555/usr/x} becomes {@code /usr/x}. This is the transport boundary operation — what
-     * crosses the wire is the destination-relative address, and the receiver resolves that against its own
-     * spaces. A URI with neither scheme nor host is already local and is returned unchanged (identity, so
-     * {@code localize()} is safe to apply unconditionally). Mirrors {@link #basePath()} but keeps the
-     * query/coefficient/poly, which are address semantics rather than pattern semantics.
+     * Strip the scheme and authority, yielding the address as the <em>owner</em> of that authority would write
+     * it: {@code ws://hostB:8555/usr/x} becomes {@code /usr/x}, a machine part and a relative name staying as written
+     * ({@code //1::a:::x} becomes {@code ::a:::x}). This is the transport boundary operation — what is sent over the wire
+     * is the destination-relative address, and the receiver resolves that against its own spaces. A URI with neither
+     * scheme nor host is already local and is returned unchanged. A retired prefix path ({@code //1//fs:abc}) is refused,
+     * naming its relative name ({@code //1:::fs:abc}). Mirrors {@link #basePath()} but keeps the query/coefficient/poly,
+     * which are address semantics rather than pattern semantics.
      */
     default fURI localize() {
         if (null == this.scheme() && null == this.host()) return this;
@@ -477,14 +478,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     Singleton.empty().machine(factors.getFirst().machine()).mult(rest);
         }
         // A PREFIX PATH IS RETIRED (Marko, 2026-12-21: "make //1//fs:abc not work"): a namespace prefix at a host is a
-        // relative name there, //1:::fs:abc, which the host's own door expands. What else follows a host's // is read as
+        // relative name there, //1:::fs:abc, which that host expands. What else follows a host's // is read as
         // the address it writes, as before
         if (this.path().size() > 2 && path().get(0).isEmpty() && path().get(1).isEmpty()) {
             final fURI written = Singleton.f(String.join("/", this.path().subList(2, this.pathLength())));
+            final fURI local = fURI.of(this.s(), written.scheme(), written.host(), written.port(), written.machine(),
+                                       written.path(), this.p(), this.poly(), this.qMap(), this.templates());
             if (written.hasScheme() && !written.hasHost())
-                throw MTronException.of("a prefix path is retired: %s is written %s", this, written.location(this.location()));
-            return fURI.of(this.s(), written.scheme(), written.host(), written.port(), written.machine(),
-                           written.path(), this.p(), this.poly(), this.qMap(), this.templates());
+                throw MTronException.of("a prefix path is retired: %s is written %s", this, local.location(this.location()));
+            return local;
         }
         return fURI.of(this.s(), null, null, -1, this.machine(), this.path(), this.p(), this.poly(), this.qMap(),
                        this.templates());
@@ -658,34 +660,35 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final List<String> path = this.path();
         final int end = Helper.hopsEnd(path);
         final List<String> past = path.subList(end, path.size());
-        // a namespace prefix (fs:) is the data's, a scheme (ws://) the location's. A RELATIVE NAME (::a:::c, //1:::fs:a)
-        // holds its prefix in its first segment, and its data holds it where fs:a does
-        final int colon = this.hasMachine() && this.isRelative() ? path.getFirst().indexOf(':') : -1;
-        final String prefix = -1 != colon ? path.getFirst().substring(0, colon) : null == this.host() ? this.scheme() : null;
-        final List<String> data = -1 != colon ?
-                Stream.concat(Stream.of(path.getFirst().substring(colon + 1)), path.stream().skip(1)).toList() :
+        // a namespace prefix (fs:) is the data's, a scheme (ws://) the location's: a relative name (//1:::fs:a) writes the
+        // prefix into its first segment (Helper.leadingPrefix), and its data keeps it where fs:a keeps it
+        final String leading = Helper.leadingPrefix(this);
+        final String prefix = null != leading ? leading : null == this.host() ? this.scheme() : null;
+        final List<String> data = null != leading ? Helper.unprefixed(leading, path) :
                 end < 2 ? path : past.isEmpty() ? List.of() : Stream.concat(Stream.of(""), past.stream()).toList();
         if (null == location)
             return fURI.of(this.s(), prefix, null, -1, List.of(), data, this.p(), this.poly(), this.qMap(), this.templates());
         final int stops = Helper.hopsEnd(location.path());
-        // RELATIVE DATA AT A LOCATION IS A NAME THERE (Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3 or
-        // //1::a::b:::fs:asdfad"): x at //1 is //1:::x, the root's variable, and fs:a at ::a:: is ::a:::fs:a, which only
-        // the machine that binds fs: expands, as the product writes x at ::b:: (::b:::x). A later hop's variable waits for
-        // the variables of §8, as it does in the product
-        if ((null != prefix || this.isRelative()) && (null != location.host() || location.hasMachine() || stops > 1)) {
+        // RELATIVE DATA AT A LOCATION IS A NAME THERE (ruling 23; Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3 or
+        // //1::a::b:::fs:asdfad"): x at //1 is //1:::x, the root's variable, as the product writes x at ::b:: (::b:::x),
+        // and fs:a at ::a:: is ::a:::fs:a, which only the machine that binds fs: expands (the product still drops the
+        // prefix: open). A later hop's variable waits for the variables of §8, as it does in the product, and an empty
+        // authority names no machine, so data written there is rooted (file:// writes x as file:///x)
+        if ((null != prefix || this.isRelative()) && (location.hasHost() || location.hasMachine() || stops > 1)) {
             if (stops > 1)
                 throw MTronException.of("%s at %s gives a later hop a variable, which waits for the variables of §8", this, location);
-            return fURI.of(this.s(), null == location.host() ? null : location.scheme(), location.host(), location.port(),
+            return fURI.of(this.s(), location.hasHost() ? location.scheme() : null, location.host(), location.port(),
                            location.hasMachine() ? location.machine() : List.of(""),
-                           null == prefix ? data : Stream.concat(Stream.of(prefix + ":" + (data.isEmpty() ? "" : data.getFirst())),
-                                                                 data.stream().skip(1)).toList(),
+                           null == prefix ? data : Helper.prefixed(prefix, data),
                            this.p(), this.poly(), this.qMap(), this.templates());
         }
         // the root alone keeps its marker after the hops: / at //0//1 is //0//1/, never //0//1
         final List<String> after = 1 == end && past.isEmpty() ? List.of("") : past;
+        final boolean rooted = null != location.host() && this.isRelative();
         return fURI.of(this.s(), null == location.host() ? prefix : location.scheme(), location.host(), location.port(),
                        location.machine(),
-                       stops < 2 ? data : Stream.concat(location.path().subList(0, stops).stream(), after.stream()).toList(),
+                       stops > 1 ? Stream.concat(location.path().subList(0, stops).stream(), after.stream()).toList() :
+                       rooted ? Stream.concat(Stream.of(""), data.stream()).toList() : data,
                        this.p(), this.poly(), this.qMap(), this.templates());
     }
 
@@ -1287,14 +1290,45 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return colon;
         }
 
-        // A NAMESPACE PREFIX IS NO TAG: it leads a relative name's data (//h:::g:V/marko:M, its machine reads g:V), as it
-        // led a prefix path's (//h//g:V/marko:M), and only the text after it is data
+        // A NAMESPACE PREFIX IS NO TAG: it leads a relative name's data (//h:::g:V/marko:M, which its machine reads as
+        // g:V/marko:M), as it led a prefix path's (//h//g:V/marko:M), and only the text after it is data
         private static int dataOffset(final fURI address, final List<String> path, final int hops, final int index) {
-            final boolean leads = address.hasMachine() && address.isRelative() ? 0 == index :
-                    index == hops + 1 && address.hasHost() && path.get(hops).isEmpty();
-            if (!leads || path.get(index).indexOf(':') < 0) return 0;
+            if (address.hasMachine() && address.isRelative()) {
+                final String prefix = 0 == index ? leadingPrefix(address) : null;
+                return null == prefix ? 0 : prefix.length() + 1;
+            }
+            if (index != hops + 1 || !address.hasHost() || !path.get(hops).isEmpty() ||
+                    path.get(index).indexOf(':') < 0) return 0;
             final String scheme = f(path.get(index)).scheme();
             return null == scheme ? 0 : scheme.length() + 1;
+        }
+
+        /**
+         * THE NAMESPACE PREFIX A RELATIVE NAME'S DATA LEADS WITH, read by the parser's own scheme rule: {@code //1:::fs:a}
+         * leads with fs, as fs:a's scheme is fs. Null for any other uri, and for a first segment the parser reads no
+         * scheme in.
+         */
+        public static String leadingPrefix(final fURI name) {
+            if (!name.hasMachine() || !name.isRelative() || name.path().getFirst().indexOf(':') < 0) return null;
+            return f(name.path().getFirst()).scheme();
+        }
+
+        /**
+         * DATA WITH ITS NAMESPACE PREFIX WRITTEN INTO ITS FIRST SEGMENT, as a relative name writes it: fs and a/b are
+         * fs:a/b, fs and /x are fs:/x, and fs with no data is fs: ({@link #unprefixed} reads it back).
+         */
+        public static List<String> prefixed(final String prefix, final List<String> data) {
+            return Stream.concat(Stream.of(prefix + ":" + (data.isEmpty() ? "" : data.getFirst())), data.stream().skip(1)).toList();
+        }
+
+        /**
+         * A RELATIVE NAME'S DATA WITH ITS NAMESPACE PREFIX TAKEN OUT of its first segment, the converse of
+         * {@link #prefixed}: fs: alone is no data.
+         */
+        static List<String> unprefixed(final String prefix, final List<String> path) {
+            final String first = path.getFirst().substring(prefix.length() + 1);
+            return first.isEmpty() && 1 == path.size() ? List.of() :
+                    Stream.concat(Stream.of(first), path.stream().skip(1)).toList();
         }
 
         // Only the reserved tag delimiter is interpreted implicitly in data. Each extra %25 quotes one more

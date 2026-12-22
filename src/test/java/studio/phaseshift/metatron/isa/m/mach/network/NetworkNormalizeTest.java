@@ -65,6 +65,12 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
             "::a::/x           % //HOST::a::/x",
             "/x                % //HOST/x",
             "::proc/fail/3     % //HOST::proc/fail/3",
+            // a relative name leaves as one, its machine's (ruling 23): the root's, a machine's, here's and //local's
+            ":::x              % //HOST:::x",
+            "::a:::x           % //HOST::a:::x",
+            "~:::x             % //HOST:::x",
+            "//local:::x       % //HOST:::x",
+            ":::g:V/1          % //HOST:::g:V/1",
             // a loopback spelling names this box: its scheme, port and path stay (Marko, 2026-12-11)
             "ws://localhost:1111/x % ws://HOST:1111/x",
             "ws://127.0.0.1:1111/x % ws://HOST:1111/x",

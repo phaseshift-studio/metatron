@@ -305,7 +305,8 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
      * machine rn, read standing there from any machine, {@code :::who} the root's, {@code ~:::who} here's and
      * {@code ~::..:who} the parent's. A name written at a machine binds there, and a namespace prefix is the one its
      * machine's spaces bind (Marko, 2026-12-21): a prefix a child mounts is read through the child's relative name, never
-     * the root's. A machine no one pushed is no machine to read at.
+     * the root's. A change made through @ is written back to the name's machine. A machine no one pushed is no machine to
+     * read at.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -339,6 +340,12 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
         "*<::rn:::rnx:k>               % 5",
         "[STATE] <::rn:::rnx:j> -> 6",
         "*<::rn:::rnx:j>               % 6",
+        // a change made through @ is written back where the name is, in rn's space and in rn's frame, never the root's
+        "[STATE] @<::rn:::rnx:k> >>= +1",
+        "*<::rn:::rnx:k>               % 6",
+        "[STATE] @<::rn:::who> >>= +1",
+        "*<::rn:::who>                 % 13",
+        "*who                          % 0",
         "*<::zz:::who>                 % <ERROR>",
     })
     void testARelativeNameIsReadByItsMachine() {}

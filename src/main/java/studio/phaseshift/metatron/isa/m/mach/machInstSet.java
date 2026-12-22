@@ -2827,7 +2827,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 .extend("at_move")
                                                                 .q(POST, List.of(M_ISA_TID)),
                                                         Helper::atMove),
-                                                "an anchored read runs where its address is stored: an at() of an address on a connected peer moves to the peer and reads the address there, so the rest of its statement runs on the peer, up to its ; — @//1/x >>= +2 is move(<//1>).at(</x>).update(plus(2)), and @//1:::x >>= +2, a variable on the peer, is move(<//1>).at(<:::x>).update(plus(2)). An address on this machine, on a sum of peers, on no connected peer or naming a machine's data (//1::a::/x) is read as written"),
+                                                "an anchored read runs where its address is stored: an at() of an address on a connected peer moves to the peer and reads the address there, so the rest of its statement runs on the peer, up to its ; — @//1/x >>= +2 is move(<//1>).at(</x>).update(plus(2)), and @//1:::x >>= +2, a variable on the peer, is move(<//1>).at(<:::x>).update(plus(2)). A variable in a machine on the peer moves into that machine: @//1::a:::x >>= +2 is move(<//1::a::>).at(<::a:::x>).update(plus(2)). An address on this machine, on a sum of peers, on no connected peer, or naming a machine's data (//1::a::/x) or a part's (//0::mem/space) is read as written"),
                                         docWrap(
                                                 InstSet.Helper.rewriter(
                                                         MACH_INST_TID
@@ -2927,8 +2927,9 @@ public class machInstSet extends AbstractInstSet {
          * {@code move(<x's origin>).at(<x as the peer writes it>)} ({@link fURI#localize()}), so the rest of the statement,
          * its mutations included, runs on the peer: {@code @//1/x >>= +2} becomes
          * {@code move(<//1>).at(</x>).update(plus(2))}, which the nomadic extractor cuts at the move. A RELATIVE NAME MOVES
-         * AS DATA DOES (§8): {@code @//1:::x >>= +2} is {@code move(<//1>).at(<:::x>).update(plus(2))}, and the peer's door
-         * reads {@code :::x} standing at its machine, {@code ::a:::x} at machine a.
+         * TO ITS MACHINE (ruling 23; §8: {@code *<//0::a:::c>} is {@code move(<//0::a::>).*c}): {@code @//1:::x >>= +2} is
+         * {@code move(<//1>).at(<:::x>).update(plus(2))}, and {@code @//1::a:::x >>= +(*y)} runs in machine a on //1, so
+         * {@code *y} is read there.
          * <p>
          * THE MOVE ENDS WITH ITS STATEMENT: {@code ;} is an end() in the same chain ({@code mParser.assemble}), so a back()
          * closes the move before it and the next statement runs here, as a plan and a timeout end at {@code ;}; an
@@ -2966,7 +2967,7 @@ public class machInstSet extends AbstractInstSet {
                         || (-1 != departs && departs < statementEnd(given, i)))
                     insts.add(inst);
                 else {
-                    insts.add(move_(uri(address.origin())).tryToInst().asInst());
+                    insts.add(move_(uri(address.isRelative() ? address.location() : address.origin())).tryToInst().asInst());
                     insts.add(inst.args(lst(uri(address.localize()).c(inst.arg(0).c()))));
                     moved = true;
                 }

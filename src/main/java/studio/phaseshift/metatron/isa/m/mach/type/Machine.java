@@ -182,17 +182,26 @@ public interface Machine extends Rec, AutoCloseable {
         // name resolved one way at compile time and another at run time would ship a tail nowhere.
         // The fallback to instruction memory does not align on its own, and a raw spelling can never match
         // tables keyed by full identity. a scheme-less vid passes through untouched: alignPrefix normalizes
-        // to coefficient one, which must not be imposed on an ordinary read, and a RELATIVE name stays
+        // to coefficient one, which must not be imposed on an ordinary read, and a RELATIVE path (x) stays
         // relative -- "in the machine" is memory's contract to interpret.
         final fURI name = Helper.align(machine, vid);
         // A SUM OF NAMES ALIGNS TO A SUM OF ORIGINS (//{ginger,chibi}/a, //+/a: Network.alignPrefix), read term by term
         // as a written sum is
         if (name.hasBranches()) return Machine.read(name);
-        // A RELATIVE NAME IS READ BY ITS MACHINE (§8: "the address IS the move"): ::a:::c is variable c in machine a,
-        // and :::fs:x is fs:x as the root's spaces bind fs:, so each is read standing at its machine, as move(<::a::>).*c
-        // reads it. A peer's (//1:::c) crosses localized, and the peer reads it so
-        if (!name.hasHost() && name.hasMachine() && name.isRelative())
-            return Helper.evalAt(machInstSet.Helper.machineAt(machine, name.location(), "move"), () -> Machine.read(name.location(null)));
+        // A RELATIVE NAME IS READ BY ITS MACHINE (ruling 23; §8: "the address IS the move"): ::a:::c is variable c in
+        // machine a, and :::fs:x is fs:x as the root's spaces bind fs:, so each is read with its machine current, as
+        // move(<::a::>).*c reads it, a machine that does not exist refused as that move is. A peer's (//1:::c) is sent
+        // localized, and the peer reads it so. A value anchored at the address its machine's store keeps it at (rnx:k,
+        // Space.Helper.stamp) is that machine's, so it is located there, and a change made through @ is written back to it
+        if (!name.hasHost() && name.hasMachine() && name.isRelative()) {
+            final Machine owner = machInstSet.Helper.machineAt(machine, name.location(), "move");
+            final fURI at = null == owner.vid() ? machInstSet.ROOT_MACHINE_VID : owner.vid();
+            final Obj read = Helper.evalAt(owner, () -> Machine.read(name.location(null)));
+            return objs(read.stream()
+                                .map(one -> null != one.vid() && !one.vid().hasHost() && !one.vid().hasMachine() && Space.Helper.plain(one)
+                                        ? one.clone().selfVID(one.vid().location(at)) : one)
+                                .toList());
+        }
         // THE NETWORK'S Q-PROCS APPLY HERE, not inside Network: the layer is the one place a vid is handed to a
         // source, so a `?subq` on a peer address registers in THIS VM (the layer's pre_write consumes the write)
         // instead of riding the wire and registering on the peer.
@@ -311,7 +320,7 @@ public interface Machine extends Rec, AutoCloseable {
         }
         // ... and a sum of names, written term by term as a written sum is (see read)
         if (name.hasBranches()) return Machine.write(name, obj);
-        // ... and a relative name is written by its machine, standing there (see read)
+        // ... and a relative name is written by its machine, with that machine current (see read)
         if (!name.hasHost() && name.hasMachine() && name.isRelative())
             return Helper.evalAt(machInstSet.Helper.machineAt(machine, name.location(), "move"), () -> Machine.write(name.location(null), obj));
         // the same layer as read, under the same host gate: a write the network's q-procs answer (a `?subq`

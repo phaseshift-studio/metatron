@@ -147,7 +147,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "::a:::c/d                  % ::a:::c/d",
             "//0::a::/x                 % //0::a::/x",
             "//0:::c                    % //0:::c",
-            // a relative name holds a namespace prefix in its first segment (Marko, 2026-12-21: "//1:::fs:asfas")
+            // a relative name writes a namespace prefix in its first segment (Marko, 2026-12-21: "//1:::fs:asfas")
             "<:::fs:abc>                % :::fs:abc",
             "<//0:::g:V/1>              % //0:::g:V/1",
             "<//1::a::b:::fs:x>         % //1::a::b:::fs:x",

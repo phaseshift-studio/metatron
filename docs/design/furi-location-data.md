@@ -90,11 +90,12 @@ segments. It would also hide the guarantee a machine label gives: it never chang
 ## 4. Normal form
 
 ```
-[scheme:] ( //host ::machine:: )*  [ part ]  [ //scheme: ] /data
+[scheme:] ( //host ::machine:: )*  [ part ]  ( /data | :[prefix:]data )
 ```
 
 Hosts and machines are on the left, as a sequence of host::machine hops split by `//`. Data is always on the
-right. **A uri traverses from a machine to its data, never from data to a machine** (Marko, 2026-12-04): `::x::/a/b`
+right: absolute after `/`, or relative after a machine's closing `:`, a namespace prefix leading it (`//1:::fs:a`,
+ruling 23; the prefix path `//scheme:` this form once had is retired). **A uri traverses from a machine to its data, never from data to a machine** (Marko, 2026-12-04): `::x::/a/b`
 is the machine `::x::` and its data `/a/b`, while `/a/b::x` names no machine, as no step leads from data back to a
 machine. So a machine part is written where a location leads and nowhere else, and a `::` written after data is
 data, as a file name holds one (`Data::Dumper.pm`). An earlier draft of this section let a uri be written in any
@@ -295,7 +296,8 @@ unclosed:
   whose pattern claims them. At a host one is a relative name, `//host:::fs:README.txt`, which that host expands; the
   prefix path `//host//fs:README.txt` is retired.
 
-RFC 3986 holds: a scheme followed by `//` is a transport, and a scheme without one is opaque data.
+RFC 3986 holds: a scheme followed by `//` is a transport, and a name without one is opaque data, which metatron reads
+as a namespace prefix (ruling 23).
 
 ## 11. Coefficients, polys, queries
 
@@ -523,9 +525,10 @@ label: read their `::a/x` as `::a::/x`.
     "//1:::fs:asfas ... has to be 3 or //1::a::b:::fs:asdfad", and "make //1//fs:abc not work". A scheme is `xyz://`
     and `xyz:abc` a namespace prefix, bound by "the route table of the space and the spaces pattern". So `fs:abc` at
     `//1` is `//1:::fs:abc`, which //1 expands through the space whose pattern claims `fs:`, as it reads `//1:::x` from
-    its stack. A relative name is read by its machine (§8): the door reads `::a:::c` standing at `::a::`, a hosted one
-    crosses localized (`:::c`), and at_move moves `@<//1:::x> >>= +1` to //1. `//1//fs:abc` is refused where it is
-    localized, naming `//1:::fs:abc`, and a route's place writes `g:V/1` as `//1:::g:V/1`.
+    its stack. A relative name is read by its machine (§8): `Machine.read` reads `::a:::c` with `::a::` current, a
+    hosted one is sent localized (`:::c`), and at_move moves `@<//1:::x> >>= +1` to //1 and `@<//1::a:::x> >>= +1` into
+    `//1::a::`. `//1//fs:abc` is refused where it is localized, naming `//1:::fs:abc`, and a route writes `g:V/1` to //1
+    as `//1:::g:V/1`. The product writes a namespace prefix the same way: `g:V/1` times `//1` is `//1:::g:V/1`.
 
 Still open:
 

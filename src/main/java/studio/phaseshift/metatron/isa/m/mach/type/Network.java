@@ -304,8 +304,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // mark rides the ~. A ?hop the address states is kept as stated
         if (Helper.fromLocal(vid)) {
             final List<fURI> hops = vid.splitByAuthority();
-            // a machine part is this host's own, and so is a relative name: //local:::x is :::x, the root's variable
-            if (1 == hops.size() && vid.hasMachine()) return vid.localize();
+            // a machine part is this host's own, and so is a relative name: //local:::x is :::x, the root's variable. The
+            // span is dropped, as the origin a name aligns to has none
+            if (1 == hops.size() && vid.hasMachine()) return vid.localize().s(cInt.ONE());
             if (1 == hops.size()) {
                 final fURI here = Component.Prefix.Helper.substitute(f("~"), vid, vid.pathString());
                 final String hop = Space.Helper.placed(vid.localize()).q(HOP);
@@ -343,8 +344,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // means, coefficient, poly and query included. THE ORIGIN ALONE IS SPLICED: the row keeps the route its dial
         // was declared with (/mtron), and kept in front of every tail it read //ginger/a at /mtron/a. The MACHINE PART
         // rides with the tail: //ginger::a:: names the machine ::a:: there, as ws://ginger.local:8555::a:: does, and a
-        // relative name stays one, //ginger:::x the variable x there
-        return vid.origin(full.origin());
+        // relative name stays one, //ginger:::x the variable x there. The span is the origin's, none
+        return vid.origin(full.origin()).s(cInt.ONE());
     }
 
     /**
@@ -1485,7 +1486,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 if (loopback) return obj.clone().selfVID(leaving);
                 final fURI located = Machine.Helper.locate(
                         null == this.here.vid() ? ROOT_MACHINE_VID : this.here.vid(), Machine.Helper.align(this.here, vid));
-                return obj.clone().selfVID(located.origin(leaving));
+                return obj.clone().selfVID(located.origin(leaving).s(cInt.ONE()));
             }
 
             private String host() {
