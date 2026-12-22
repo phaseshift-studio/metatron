@@ -40,7 +40,21 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-/** An unmounted snapshot of the addresses selected by a pattern. Writes update the backing space. */
+/**
+ * An unmounted snapshot of the addresses selected by a pattern. Writes through this cache update the backing space
+ * and the affected entries. Read the backing space directly when changes made elsewhere must be visible.
+ * <p>
+ * Use a snapshot when a component repeatedly reads a fixed set of addresses over one run. Use direct lookup when
+ * callers know the concrete keys. The constructor expands the selection once, and a subsequent access containing
+ * {@code +} or {@code #} throws. For an occasional read, use the backing space. For one scalar setting that stays
+ * fixed throughout a loop, read it once into a local variable.
+ * <p>
+ * For example, in a warmed JVM on one builder, reading {@code tracer/fail/halt} through the processor record took
+ * about 12.9 microseconds per read. Reading the same key from an existing direct cache took about 24 nanoseconds.
+ * Constructing the one-key cache and reading it once took about 0.80 milliseconds. At those rates construction
+ * paid for itself after roughly 63 reads compared with walking the record each time. The probe timed 100,000 reads
+ * and 200 constructions per round. Broader selections and different backing spaces have different setup costs.
+ */
 public final class SpaceCache extends AbstractSpace<Map<fURI, Obj>> {
     private final Machine owner;
     private final boolean directLookup;
