@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.ListMonad;
@@ -80,6 +81,16 @@ public class BasicSwarmComputer extends AbstractComputer {
     private static final Supplier<Obj> RUNNING_SUPPLIER = ListMonad::of;
     private static final fURI APPLY_SPLIT_PROBE = f(APPLY).extend(SPLIT);
     private final AtomicInteger failCount = new AtomicInteger(0);
+
+    // The first queued monad of a resumed local body has already applied its instruction.
+    private Obj emitted;
+
+    static Obj continueAfter(final Code code, final Inst step, final Obj input, final Obj result) {
+        final BasicSwarmComputer computer = (BasicSwarmComputer) Machine.current().processor().apply(code);
+        computer.running().append(statefulMonad(input, step, rec0(), code));
+        computer.emitted = result;
+        return computer.apply(input);
+    }
 
     // ======================== Constructors & factories ========================
 
@@ -225,7 +236,9 @@ public class BasicSwarmComputer extends AbstractComputer {
 
     @Override
     protected Obj run(final Analyzer statistics) {
-        final Code code = this.resolve(this.lhs).code();
+        Obj emitted = this.emitted;
+        this.emitted = null;
+        final Code code = null == emitted ? this.resolve(this.lhs).code() : this.code();
         if (this.running().c().isZero()) {
             final Obj start = this.lhs;
             // A HEAD THAT GATHERS IS APPLIED ONCE, HERE, to what started: resolve() minted its barrier as it does every
@@ -260,8 +273,15 @@ public class BasicSwarmComputer extends AbstractComputer {
                 // A READ THE PROCESSOR TAKES AS IT COMES (Space.Helper#streamed): a from() it runs hands a stream on as
                 // a stream, so what follows reads only what it takes. A walk that keeps its path reads whole, as its
                 // path keeps what each step answered, which a stream, consumed as it is taken, cannot be
-                (mInstSet.FROM_INST_TID.equals(x.inst().tid().basePath()) && !x.code().tid().hasQ(PATH)
-                        ? Space.Helper.streamed(x::apply) : x.apply()).stream().forEach(y -> {
+                final Obj next;
+                if (null != emitted) {
+                    next = x.next(emitted);
+                    emitted = null;
+                } else {
+                    next = mInstSet.FROM_INST_TID.equals(x.inst().tid().basePath()) && !x.code().tid().hasQ(PATH)
+                            ? Space.Helper.streamed(x::apply) : x.apply();
+                }
+                next.stream().forEach(y -> {
                     final StatefulMonad n = y.as();
                     LOG.trace(" {{g}}===>{{/g}} post-processing monad %s", n);
                     if (n.obj().isFail()) {

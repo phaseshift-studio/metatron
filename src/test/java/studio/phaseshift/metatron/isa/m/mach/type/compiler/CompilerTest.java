@@ -38,6 +38,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.FirstFindSelector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.RawComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.SingleComputer;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
@@ -67,6 +68,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.INT_TID;
@@ -300,7 +302,11 @@ public class CompilerTest extends AbstractMetatronTest {
             final long preparations = rewrites.analysis().atDirect(passes).intValue();
             final long compilations = compiler.analysis().atDirect(ProcessCompiler.CODE_COUNT).orElse(jnt(0)).intValue();
             assertTrue(preparations > 0);
+            final Analyzer processor = Machine.current().processor().analyzer();
+            final fURI swarm = f("computer/swarm_computer/count");
+            final long minted = processor.analysis().at(swarm).orElse(jnt(0)).intValue();
             checkEquality(LOG, jnt(second), body.apply(jnt(5)), true);
+            assertEquals(minted, processor.analysis().at(swarm).orElse(jnt(0)).intValue());
             assertEquals(preparations, rewrites.analysis().atDirect(passes).intValue());
             assertEquals(compilations, compiler.analysis().atDirect(ProcessCompiler.CODE_COUNT).orElse(jnt(0)).intValue());
             return noobj();
@@ -547,6 +553,73 @@ public class CompilerTest extends AbstractMetatronTest {
         final Obj swarm = machine.processor().apply(chain).apply(input);
         checkEquality(LOG, jnt(continueChain ? 43 : 42), swarm, true);
         checkEquality(LOG, swarm, machine.processor().apply(chain, plan).apply(input), true);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"{2,7} % {3,8}", "{2}7 % {2}8"})
+    void testRawComputerContinuesFromMultipleValues(final String output, final String expected) {
+        final Obj values = Machine.parse(output);
+        final AtomicInteger calls = new AtomicInteger();
+        final Inst emit = instC(f("emit").dom(INT_TID).rng(INT_TID.maybeSome()), lst(), (lhs, inst) -> {
+            calls.incrementAndGet();
+            return values;
+        }).selfVID(f(0)).asInst();
+        final var compiler = Machine.current().compiler().process();
+        final Code add = compiler.prepareArgument(Parser.Helper.toCode(Machine.parse("plus(1)")), jnt(0));
+        final Code code = MCode.code(List.of(emit, add.insts().getFirst().clone().selfVID(f(1)).asInst()));
+        checkEquality(LOG, Machine.parse(expected), RawComputer.applyLocal(code, jnt(1)), true);
+        assertEquals(1, calls.get());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true", "false"})
+    void testRawBodyHonorsSwarmStopAndFailHalt(final boolean stop) {
+        final Machine machine = Machine.current().push(f("~::continuation::"));
+        try {
+            final AtomicInteger emitted = new AtomicInteger();
+            final AtomicInteger visited = new AtomicInteger();
+            final Obj values = Machine.parse("{1,2,3}");
+            final Obj failed = Machine.parse("fail::['failed']");
+            final Inst emit = instC(f("emit").dom(INT_TID).rng(INT_TID.maybeSome()), lst(), (lhs, inst) -> {
+                emitted.incrementAndGet();
+                return values;
+            }).selfVID(f(1)).asInst();
+            final AtomicReference<BasicSwarmComputer> running = new AtomicReference<>();
+            final Processor original = machine.processor();
+            machine.processor(new BasicSwarmProcessor(mutableMap(), original.tid(), original.vid()) {
+                @Override
+                public BasicSwarmComputer apply(final Code code) {
+                    final BasicSwarmComputer computer = super.apply(code);
+                    if (code.insts().contains(emit)) running.set(computer);
+                    return computer;
+                }
+            });
+            machine.processor().at(f("tracer/fail/halt"), jnt(0), Poly.MUTABLE);
+            final Inst visit = instC(f("visit").dom(INT_TID).rng(INT_TID), lst(), (lhs, inst) -> {
+                visited.incrementAndGet();
+                if (stop) running.get().stop();
+                return stop ? lhs : failed;
+            }).selfVID(f(2)).asInst();
+            final Code body = MCode.code(List.of(emit, visit));
+            final Obj ordinary = machine.processor().apply(body).apply(jnt(1));
+            assertEquals(1, visited.get());
+            emitted.set(0);
+            visited.set(0);
+            final Obj result = RawComputer.applyLocal(body, jnt(1));
+            if (stop) {
+                for (final Obj answer : List.of(ordinary, result)) {
+                    assertTrue(answer.isFail());
+                    assertTrue(answer.toString().toLowerCase(java.util.Locale.ROOT).contains("machine interrupted"));
+                }
+            } else {
+                checkEquality(LOG, ordinary, result, true);
+                assertTrue(result.toString().contains("fail count forcing machine halt"));
+            }
+            assertEquals(1, emitted.get());
+            assertEquals(1, visited.get());
+        } finally {
+            machine.pop();
+        }
     }
 
     @Test

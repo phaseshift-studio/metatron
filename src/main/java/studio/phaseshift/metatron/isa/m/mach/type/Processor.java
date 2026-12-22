@@ -56,6 +56,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple.Triplet;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -63,6 +64,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -205,7 +207,7 @@ public interface Processor extends Component {
         }
 
         /** A read can resolve with the range of its current binding (SpecificitySelector). */
-        private record PreparedBody(PreparedArgument program, Map<fURI, fURI> reads) {
+        private record PreparedBody(Function<Obj, Obj> program, Map<fURI, fURI> reads) {
             boolean acceptsBindings() {
                 return this.reads.entrySet().stream().allMatch(entry -> {
                     final Obj bound = Memory.argStack().binding(entry.getKey());
@@ -421,7 +423,37 @@ public interface Processor extends Component {
             final List<Inst> steps = typed.insts();
             final Code program = typed.jvm(IntStream.range(0, steps.size())
                     .mapToObj(i -> steps.get(i).clone().selfVID(f(i + 1)).asInst()).toList());
-            return Optional.of(new PreparedBody(new PreparedArgument(program, compiler.plan(program)), Map.copyOf(types)));
+            final ComputerPlan plan = compiler.plan(program);
+            if (plan == ComputerPlan.SWARM) {
+                final Optional<Code> local = prepareLocalSteps(program, reads);
+                if (local.isPresent())
+                    return Optional.of(new PreparedBody(input -> RawComputer.applyLocal(local.get(), input), Map.copyOf(types)));
+            }
+            return Optional.of(new PreparedBody(new PreparedArgument(program, plan)::apply, Map.copyOf(types)));
+        }
+
+        /** A guarded local read supplies the receiver type of its successor. Each step runs on one input. */
+        private static Optional<Code> prepareLocalSteps(final Code program, final Map<fURI, Obj> reads) {
+            final List<Inst> steps = new ArrayList<>();
+            Obj bound = null;
+            for (final Inst written : program.insts()) {
+                final fURI op = written.tid().basePath();
+                Inst step = written;
+                if (!step.hasf()) {
+                    if (null == bound || !step.args().isLst() || !step.args().lstValue().stream().allMatch(Helper::plainLiteral)
+                            || !selectsByTypeId(step)) return Optional.empty();
+                    step = step.resolve(bound.type()).clone().selfVID(written.vid()).asInst();
+                }
+                if (!step.hasf() || !step.f().isLambda() || step.isBatching() || step.isInitial() || step.isBranching()
+                        || step.isJoining() || step.isCatch() || Inst.Form.isMonadInspecting(step)
+                        || !step.tid().s().isOne() || !step.tid().p().isOne()
+                        || !(step.dom().c().isOne() || step.dom().c().isMaybe())) return Optional.empty();
+                // Only the prepared body's local operations may use their per-input implementation for a broad range.
+                if (!localOperation(op)) return Optional.empty();
+                steps.add(step);
+                bound = op.equals(FROM_INST_TID) && step.arg(0).isUri() ? reads.get(step.arg(0).uriValue()) : null;
+            }
+            return Optional.of(program.jvm(steps));
         }
 
         // The database pushdowns require a database walk. A bodyStep's reads and writes name only local bindings.
@@ -446,8 +478,7 @@ public interface Processor extends Component {
             final fURI op = step.tid().basePath();
             if (!step.tid().s().isOne() || !step.tid().p().isOne() || !step.args().isLst()
                     || step.tid().qMap().keySet().stream().anyMatch(key -> !ARGS.equals(key))
-                    || !(op.equals(FROM_INST_TID) || op.equals(TO_INST_TID) || op.equals(REF_INST_TID)
-                    || op.equals(MAP_INST_TID) || op.equals(PLUS_INST_TID) || op.equals(MINUS_INST_TID) || op.equals(MULT_INST_TID)))
+                    || !localOperation(op))
                 return false;
             // Binding a declaration can execute a missing argument's default against the current frame.
             if (Machine.read(op).stream().filter(Obj::isObjInst).map(Obj::asInst)
@@ -463,6 +494,11 @@ public interface Processor extends Component {
                 return true;
             }
             return step.args().lstValue().stream().allMatch(arg -> bodyArgument(arg, reads));
+        }
+
+        private static boolean localOperation(final fURI op) {
+            return op.equals(FROM_INST_TID) || op.equals(TO_INST_TID) || op.equals(REF_INST_TID) || op.equals(MAP_INST_TID)
+                    || op.equals(PLUS_INST_TID) || op.equals(MINUS_INST_TID) || op.equals(MULT_INST_TID);
         }
 
         private static boolean hasComputedDefault(final Poly<?, ?> declaration, final long supplied) {
