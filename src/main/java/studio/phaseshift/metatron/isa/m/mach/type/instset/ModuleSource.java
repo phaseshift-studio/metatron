@@ -101,7 +101,7 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
 
     static fURI sourceAddress(final fURI address) {
         // A namespace prefix on the peer's first path component names one of its spaces, so the address is the peer's
-        // relative name (//0:::fixture:mtrx, ruling 23), which the peer reads as its spaces bind the prefix: the path
+        // relative uri (//0:::fixture:mtrx, ruling 23), which the peer reads as its spaces bind the prefix: the path
         // without its root, hanging from the peer's root machine, every other part of the address kept.
         final List<String> path = address.path();
         if (address.hasHost() && path.size() > 1 && path.getFirst().isEmpty() && !path.get(1).isEmpty() &&

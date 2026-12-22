@@ -301,7 +301,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      * writes it, so the rest of its statement runs there, and a second pass changes nothing. The move ends with its
      * statement: a back() before the ';', or the explain() that returns home. A route moves one hop, a second at() in a
      * moved statement is the peer's, and an at() in a statement with a machine change the code states, or after one, is
-     * the next machine's. A relative name moves to its machine (§8): the root's variable to its host, a machine's into
+     * the next machine's. A relative uri moves to its machine (§8): the root's variable to its host, a machine's into
      * that machine on the host, which then reads it with that machine current. An address
      * on no connected peer (one never connected, //local, a sum or a wildcard of hosts, a namespace prefix, no host), a
      * templated one and one naming a machine's data or a part's (held back, see at_move) are read as written. Each row:

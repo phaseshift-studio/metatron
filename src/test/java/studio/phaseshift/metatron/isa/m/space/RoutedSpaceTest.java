@@ -359,9 +359,9 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
 
     /**
      * AN ADDRESS WITH A NAMESPACE PREFIX OF ITS OWN KEEPS IT AT ITS LOCATION (Marko, 2026-12-01, whole; ruling 23,
-     * 2026-12-21, as a relative name): g:+ => hash(<//me>) writes g:V/1 to this machine as the relative name
+     * 2026-12-21, as a relative uri): g:+ => hash(<//me>) writes g:V/1 to this machine as the relative uri
      * //me:::g:V/1, which this machine reads as g:V/1, so the key keeps its prefix: written and read through the route,
-     * read marked as this location's own (?hop=0), and read by the relative name, while the retired prefix path is
+     * read marked as this location's own (?hop=0), and read by the relative uri, while the retired prefix path is
      * refused, and a rec written at such a prefix is read by its keys. Each row: the expression % its answer.
      */
     @ParameterizedTest

@@ -2926,7 +2926,7 @@ public class machInstSet extends AbstractInstSet {
          * x's origin is a connected peer ({@link Network#peerOf}, which aligns a prefix or an alias first), is
          * {@code move(<x's origin>).at(<x as the peer writes it>)} ({@link fURI#localize()}), so the rest of the statement,
          * its mutations included, runs on the peer: {@code @//1/x >>= +2} becomes
-         * {@code move(<//1>).at(</x>).update(plus(2))}, which the nomadic extractor cuts at the move. A RELATIVE NAME MOVES
+         * {@code move(<//1>).at(</x>).update(plus(2))}, which the nomadic extractor cuts at the move. A RELATIVE URI MOVES
          * TO ITS MACHINE (ruling 23; §8: {@code *<//0::a:::c>} is {@code move(<//0::a::>).*c}): {@code @//1:::x >>= +2} is
          * {@code move(<//1>).at(<:::x>).update(plus(2))}, and {@code @//1::a:::x >>= +(*y)} runs in machine a on //1, so
          * {@code *y} is read there.

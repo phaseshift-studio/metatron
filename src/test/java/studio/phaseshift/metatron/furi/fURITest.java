@@ -654,8 +654,8 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * A PREFIX PATH IS RETIRED (Marko, 2026-12-21: "make //1//fs:abc not work"): a namespace prefix at a host is that
-     * host's relative name, so its machine is never handed a prefix path, and the refusal names the relative name it is
-     * written as. Each row: the prefix path % its relative name.
+     * host's relative uri, so its machine is never handed a prefix path, and the refusal names the relative uri it is
+     * written as. Each row: the prefix path % its relative uri.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -700,6 +700,9 @@ public class fURITest extends AbstractMetatronTest {
             "//0/x/y                    % //1/z",
             "//0::a::/x                 % //1::b::/y",
             "//0//1/x                   % //2/y",
+            // a namespace prefix is the data's (ruling 23), at a host and at a machine
+            "g:V/1                      % //1",
+            "fs:a                       % ::b::",
     })
     public void testARouteSplitsAsItsProductJoins(final String left, final String right) {
         final fURI a = f(left.trim());
@@ -711,7 +714,7 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * A NAMESPACE PREFIX IS THE DATA'S (Marko, 2026-12-21: "scheme is xyz:// ... xyz:abc is a ... namespace prefix"): a
      * scheme joins the location only with an authority, so fs:README.txt has no location and its data keeps its prefix,
-     * while ws://h:1/a is at ws://h:1. A RELATIVE NAME is its machine's location and its data, a namespace prefix held
+     * while ws://h:1/a is at ws://h:1. A RELATIVE URI is its machine's location and its data, a namespace prefix held
      * there as fs:README.txt keeps it (Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3 or //1::a::b:::fs:asdfad").
      * Each row: the uri % its location % its data. Java only until the JS port follows; then the rows join
      * furi/location-and-data.csv.
@@ -741,8 +744,8 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * RELATIVE DATA AT A LOCATION IS A NAME THERE (Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3 or
-     * //1::a::b:::fs:asdfad"): x at //1 is //1:::x, the root's variable, as the product writes x at ::b:: (::b:::x), and
-     * fs:a at a machine is that machine's fs:a, which only it expands. A relative name written at another
+     * //1::a::b:::fs:asdfad"): x at //1 is //1:::x, a relative uri at the root, and fs:a at a machine is that machine's
+     * namespace prefix relative uri fs:a, which only it expands, as the product writes them. A relative uri written at another
      * location leaves its machine behind, as any machine part is. Each row: the uri % a location % the uri located there.
      * Java only until the JS port follows; then the rows join furi/data-at-a-location.csv.
      */
@@ -761,7 +764,7 @@ public class fURITest extends AbstractMetatronTest {
             // an empty authority names no machine, so data written there is rooted, as before
             "x                          % file://                  % file:///x",
     })
-    public void testRelativeDataIsANameAtItsLocation(final String uri, final String location, final String located) {
+    public void testRelativeDataIsARelativeUriAtItsLocation(final String uri, final String location, final String located) {
         assertEquals(f(located.trim()), f(uri.trim()).location(f(location.trim())));
         assertEquals(located.trim(), f(uri.trim()).location(f(location.trim())).toString());
     }
@@ -775,7 +778,7 @@ public class fURITest extends AbstractMetatronTest {
             "x/y  % //0//1 % x/y at //0//1 gives a later hop a variable, which waits for the variables of §8",
             "fs:a % //0//1 % fs:a at //0//1 gives a later hop a variable, which waits for the variables of §8",
     })
-    public void testRelativeDataIsNoNameAtALaterHop(final String uri, final String route, final String refusal) {
+    public void testRelativeDataIsNoRelativeUriAtALaterHop(final String uri, final String route, final String refusal) {
         assertEquals(refusal.trim(), assertThrows(MTronException.class, () -> f(uri.trim()).location(f(route.trim()))).getMessage());
     }
 
@@ -2050,6 +2053,12 @@ public class fURITest extends AbstractMetatronTest {
             // uri is the unit (a machine part alone joins the location: testAMachinePartJoinsTheLocation reads
             // those rows, shared with the JS port)
             , "::a::                | //1/x                    | ::a:://1/x"
+            // a namespace prefix is the data's (ruling 23; Marko, 2026-12-21: "keep the namespace prefix"): written at a
+            // location, it leads the relative uri there
+            , "g:V/1                | //1                      | //1:::g:V/1"
+            , "fs:/x                | //1                      | //1:::fs:/x"
+            , "fs:a                 | ::b::                    | ::b:::fs:a"
+            , "fs:a                 | //1::b::                 | //1::b:::fs:a"
             , "                     | //1                      | //1"
             , "//0                  | //1::b::/x               | //0//1::b::/x"
             , "//0::a::             | //1::b::/x               | //0::a:://1::b::/x"

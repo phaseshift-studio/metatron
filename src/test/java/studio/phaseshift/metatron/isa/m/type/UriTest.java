@@ -170,8 +170,9 @@ public class UriTest extends AbstractObjTest {
             "[<//a>,b,c,<//d>].as(uri::T)                      % <//a//d/b/c>",
             "<//a/b/c>.as(lst::T).mult(<//d/e>.as(lst::T)).as(uri::T) % <//a/b/c>.mult(<//d/e>)",
             "[a,<//1>,b].as(uri::T)                            % <//1:::a/b>",
-            "[<fs:>,a,<//1>].as(uri::T)                        % <//1:::a>",
-            "[<fs:>,<//1>,a].as(uri::T)                        % <//1/a>",
+            // a namespace prefix is the data's (ruling 23; Marko, 2026-12-21: "keep the namespace prefix")
+            "[<fs:>,a,<//1>].as(uri::T)                        % <//1:::fs:a>",
+            "[<fs:>,<//1>,a].as(uri::T)                        % <//1:::fs:/a>",
             // an empty segment of the data has no letter of its own: its letter is the product's unit
             "<a//b>.as(lst::T).as(uri::T)                      % <a/b>",
             "<a>.mult(</b>).as(lst::T)                         % [a,b]",
@@ -380,7 +381,7 @@ public class UriTest extends AbstractObjTest {
             "<//h>.mult(<//..>).mult(<//..>)             % <//h>.mult(<//..>.mult(<//..>))",
             "<ws://h:1/x>.mult(<//..>).mult(<//2>)       % <ws://h:1/x>.mult(<//..>.mult(<//2>))",
             "<ws://h:1/x>.mult(<//..>.mult(<//2>))       % <//2/x>",
-            "<fs:/a>.mult(<//1>)                         % <//1/a>",
+            "<fs:/a>.mult(<//1>)                         % <//1:::fs:/a>",
             "<//0//1/>.mult(<//..>)                      % <//0/>",
             "</>.mult(<//1/b>)                           % <//1/b>",
             "<//0>.mult(<//0>)                           % <//0//0>",

@@ -65,7 +65,7 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
             "::a::/x           % //HOST::a::/x",
             "/x                % //HOST/x",
             "::proc/fail/3     % //HOST::proc/fail/3",
-            // a relative name leaves as one, its machine's (ruling 23): the root's, a machine's, here's and //local's
+            // a relative uri leaves as one, its machine's (ruling 23): the root's, a machine's, here's and //local's
             ":::x              % //HOST:::x",
             "::a:::x           % //HOST::a:::x",
             "~:::x             % //HOST:::x",

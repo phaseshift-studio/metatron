@@ -25,16 +25,19 @@ import studio.phaseshift.metatron.isa.m.space.noobjSpace;
 import studio.phaseshift.metatron.isa.m.space.variableStack;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.TypeGraph;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.Closeable;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -205,6 +208,23 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
      */
     static variableStack argStack() {
         return ARG_STACK.get();
+    }
+
+    /**
+     * A RELATIVE URI IS ITS MACHINE'S (Marko, 2026-12-21: "it should move to ::a:: and dereference the x on a"): this
+     * thread's arg frames are set aside while {@code body} reads one, so x is the machine's variable, never an arg of the
+     * body that reads it, and they are put back after.
+     */
+    static <T> T withoutArgs(final Supplier<T> body) {
+        final variableStack args = argStack();
+        final List<Poly<?, ?>> frames = new ArrayList<>(args.sjvm());
+        args.clear();
+        try {
+            return body.get();
+        } finally {
+            args.clear();
+            args.sjvm().addAll(frames);
+        }
     }
 
     /**

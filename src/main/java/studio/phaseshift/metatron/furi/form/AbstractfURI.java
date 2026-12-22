@@ -929,6 +929,12 @@ public abstract class AbstractfURI implements fURI {
                 return theirs.subList(1, theirs.size()).stream().reduce(joined, fURI::mult);
             }
         }
+        // A NAMESPACE PREFIX IS THE DATA'S (ruling 23; Marko, 2026-12-21: "keep the namespace prefix"): data written at a
+        // location keeps it as the first segment of its relative uri there, so g:V/1 times //1 is //1:::g:V/1 and fs:a
+        // times ::b:: is ::b:::fs:a
+        if (null == this.host() && null != this.scheme() && !this.hasTemplates() && (other.hasHost() || other.hasMachine()))
+            return fURI.of(this.s(), null, null, -1, List.of(), fURI.Helper.prefixed(this.scheme(), this.path()), this.p(),
+                           this.poly(), this.qMap(), this.templates()).mult(other);
         if (null != other.host() && !other.host().isEmpty()) {
             if (this.isEmpty())
                 return other;
@@ -947,8 +953,8 @@ public abstract class AbstractfURI implements fURI {
             // which goes with its scheme, and a machine stood on here as well (::a::/x times //.. is /x: a step back is
             // spelled as an authority, //.., and a path's .. would read as data). A step back is no stop a .. drops, so a ..
             // with nothing to drop is kept, a step back still to take (/x times //.. is //../x). A uri with no authority and
-            // no machine of its own takes the first stop as its own, its scheme left behind as a dropped authority's is
-            // (/c/d times //1 is //1/c/d). The right's data follows this uri's
+            // no machine of its own takes the first stop as its own (/c/d times //1 is //1/c/d), a namespace prefix kept with
+            // its data, above. The right's data follows this uri's
             final List<fURI> mine = this.splitByAuthority();
             final List<fURI> theirs = other.splitByAuthority();
             final fURI own = mine.getFirst();

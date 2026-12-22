@@ -236,7 +236,7 @@ which is what stopped the slots being deferred seeds; the accessors still tolera
 Two different reads, and the distinction matters:
 
 ```
-Machine.read(vid)         → align → relative name (::a:::c read with ::a:: current) → network dispatch → data memory → instruction memory (only on a miss)
+Machine.read(vid)         → align → relative uri (::a:::c read with ::a:: current) → network dispatch → data memory → instruction memory (only on a miss)
 BasicMemory.read(vid)     → ~ resolution → alignPrefix → stack check → readAbsolute → small→big fallback
 ```
 

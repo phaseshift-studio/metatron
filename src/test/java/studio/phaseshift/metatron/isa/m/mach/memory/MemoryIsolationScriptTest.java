@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -301,10 +303,10 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
     void testHierarchyMoves() {}
 
     /**
-     * A RELATIVE NAME IS READ BY ITS MACHINE (§8: "the address IS the move"): {@code ::rn:::who} is variable who in
+     * A RELATIVE URI IS READ BY ITS MACHINE (§8: "the address IS the move"): {@code ::rn:::who} is variable who in
      * machine rn, read standing there from any machine, {@code :::who} the root's, {@code ~:::who} here's and
      * {@code ~::..:who} the parent's. A name written at a machine binds there, and a namespace prefix is the one its
-     * machine's spaces bind (Marko, 2026-12-21): a prefix a child mounts is read through the child's relative name, never
+     * machine's spaces bind (Marko, 2026-12-21): a prefix a child mounts is read through the child's relative uri, never
      * the root's. A change made through @ is written back to the name's machine. A machine no one pushed is no machine to
      * read at.
      */
@@ -331,7 +333,7 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
         "*<~::..:who>                  % 12",
         "*<~:::who>                    % 22",
         "*who                          % 22",
-        // a namespace prefix a machine binds is read and written through that machine's relative name
+        // a namespace prefix a machine binds is read and written through that machine's relative uri
         "[STATE] move(::rn::)",
         "[STATE] memspace::[pattern=><rnx:#>]@~::mem/space/rnx",
         "[STATE] <rnx:k> -> 5",
@@ -346,9 +348,25 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
         "[STATE] @<::rn:::who> >>= +1",
         "*<::rn:::who>                 % 13",
         "*who                          % 0",
+        // a relative uri is its machine's, never an arg of the body that reads it (Marko, 2026-12-21: "it should move to
+        // ::a:: and dereference the x on a"): 1 plus rn's ax, not 1 plus the arg ax
+        "[STATE] <::rn:::ax> -> 7",
+        "[STATE] inst(ax=>int::T){ + *<::rn:::ax>}@readrn",
+        "1.readrn(99)                  % 8",
         "*<::zz:::who>                 % <ERROR>",
     })
-    void testARelativeNameIsReadByItsMachine() {}
+    void testARelativeUriIsReadByItsMachine() {}
+
+    /**
+     * A MACHINE THAT DOES NOT EXIST RESPONDS fail::T TO A RELATIVE URI, read or written (Marko, 2026-12-21: "I'd keep
+     * the missing machine fail::T (like // can't find host)"), as a host no peer is dialed at does: the access is
+     * answered, never thrown.
+     */
+    @Test
+    void testAMissingMachineRespondsAFail() {
+        checkEquality(LOG, bool(true), bool(Machine.read(f("::zz:::who")).isFail()), true);
+        checkEquality(LOG, bool(true), bool(Machine.write(f("::zz:::who"), jnt(1)).isFail()), true);
+    }
 
     // ======================== space mounts ========================
 

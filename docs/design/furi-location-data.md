@@ -286,14 +286,14 @@ unclosed:
 | use | where | example |
 |---|---|---|
 | transport | `hops[0]` only | `ws://0::a:://1::b::/x` |
-| space family | the data part, a relative name at a host | `//host:::fs:README.txt`, `g:V/1` |
+| space family | the data part, a relative uri at a host | `//host:::fs:README.txt`, `g:V/1` |
 | ISA alias | a name for a whole place, expanded by the instset's prefix table | `self:/a` is `loop://self/a` |
 
 - **Transport.** Only the first hop's scheme is ever written. Every later hop's transport belongs to the machine that
   dials it, through its own `/network/prefix`. A scheme in the middle of a route would put the sender's
   denotation on a hop it does not take, and it would not parse (`::amqtt://1`).
 - **Space family.** `fs:` and `g:` are namespace prefixes, not schemes (ruling 23): the data's, bound by the space
-  whose pattern claims them. At a host one is a relative name, `//host:::fs:README.txt`, which that host expands; the
+  whose pattern claims them. At a host one is a relative uri, `//host:::fs:README.txt`, which that host expands; the
   prefix path `//host//fs:README.txt` is retired.
 
 RFC 3986 holds: a scheme followed by `//` is a transport, and a name without one is opaque data, which metatron reads
@@ -521,14 +521,17 @@ label: read their `::a/x` as `::a::/x`.
     sent). A sum may hold it beside peers: `move(<//{local,0,1}>)` is a lane here and one at each peer. It is neither
     `localhost`, the OS loopback (`spawn(<//localhost/w>)` forks on this box, and `//localhost:1111` may be another
     server), nor `loop:`, the scheme of the identity client (`id_client::T`).
-23. **A namespace prefix at a location is a relative name there, and the prefix path retires** (Marko, 2026-12-21):
+23. **A namespace prefix at a location is a relative uri there, and the prefix path retires** (Marko, 2026-12-21):
     "//1:::fs:asfas ... has to be 3 or //1::a::b:::fs:asdfad", and "make //1//fs:abc not work". A scheme is `xyz://`
     and `xyz:abc` a namespace prefix, bound by "the route table of the space and the spaces pattern". So `fs:abc` at
     `//1` is `//1:::fs:abc`, which //1 expands through the space whose pattern claims `fs:`, as it reads `//1:::x` from
-    its stack. A relative name is read by its machine (§8): `Machine.read` reads `::a:::c` with `::a::` current, a
-    hosted one is sent localized (`:::c`), and at_move moves `@<//1:::x> >>= +1` to //1 and `@<//1::a:::x> >>= +1` into
-    `//1::a::`. `//1//fs:abc` is refused where it is localized, naming `//1:::fs:abc`, and a route writes `g:V/1` to //1
-    as `//1:::g:V/1`. The product writes a namespace prefix the same way: `g:V/1` times `//1` is `//1:::g:V/1`.
+    its stack. Both are relative uris, "the 3rd colon is just a demarcation", `//1:::fs:abc` a namespace prefix
+    relative uri. A relative uri is read by its machine (§8): `Machine.read` reads `::a:::c` with `::a::` current and
+    the reader's arg frames set aside ("it should move to ::a:: and dereference the x on a"), a machine that does not
+    exist responds `fail::T` ("like // can't find host"), a hosted one is sent localized (`:::c`), and at_move moves
+    `@<//1:::x> >>= +1` to //1 and `@<//1::a:::x> >>= +1` into `//1::a::`. `//1//fs:abc` is refused where it is
+    localized, naming `//1:::fs:abc`, and a route writes `g:V/1` to //1 as `//1:::g:V/1`. The product keeps the prefix
+    ("keep the namespace prefix"): `g:V/1` times `//1` is `//1:::g:V/1`.
 
 Still open:
 

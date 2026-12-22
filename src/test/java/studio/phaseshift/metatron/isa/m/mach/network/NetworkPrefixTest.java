@@ -150,8 +150,8 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "//local/a/b?depth=3        % ~/a/b?depth=3",
             "//local::a::               % ::a::",
             "//local::a::/b             % ::a::/b",
-            // ... and so is a relative name, the root's or a machine's (Marko, 2026-12-21: "//1:::fs:asfas"), as a name
-            // aligns to its origin with its relative name kept
+            // ... and so is a relative uri, the root's or a machine's (Marko, 2026-12-21: "//1:::fs:asfas"), as a name
+            // aligns to its origin with its relative uri kept
             "//local:::x                % :::x",
             "//local::a:::fs:x          % ::a:::fs:x",
             "//ginger:::x               % ws://ginger.local:8555:::x",

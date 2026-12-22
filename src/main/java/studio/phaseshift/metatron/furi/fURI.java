@@ -457,11 +457,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     /**
      * Strip the scheme and authority, yielding the address as the <em>owner</em> of that authority would write
-     * it: {@code ws://hostB:8555/usr/x} becomes {@code /usr/x}, a machine part and a relative name staying as written
+     * it: {@code ws://hostB:8555/usr/x} becomes {@code /usr/x}, a machine part and a relative uri staying as written
      * ({@code //1::a:::x} becomes {@code ::a:::x}). This is the transport boundary operation — what is sent over the wire
      * is the destination-relative address, and the receiver resolves that against its own spaces. A URI with neither
      * scheme nor host is already local and is returned unchanged. A retired prefix path ({@code //1//fs:abc}) is refused,
-     * naming its relative name ({@code //1:::fs:abc}). Mirrors {@link #basePath()} but keeps the query/coefficient/poly,
+     * naming its relative uri ({@code //1:::fs:abc}). Mirrors {@link #basePath()} but keeps the query/coefficient/poly,
      * which are address semantics rather than pattern semantics.
      */
     default fURI localize() {
@@ -478,7 +478,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     Singleton.empty().machine(factors.getFirst().machine()).mult(rest);
         }
         // A PREFIX PATH IS RETIRED (Marko, 2026-12-21: "make //1//fs:abc not work"): a namespace prefix at a host is a
-        // relative name there, //1:::fs:abc, which that host expands. What else follows a host's // is read as
+        // relative uri there, //1:::fs:abc, which that host expands. What else follows a host's // is read as
         // the address it writes, as before
         if (this.path().size() > 2 && path().get(0).isEmpty() && path().get(1).isEmpty()) {
             final fURI written = Singleton.f(String.join("/", this.path().subList(2, this.pathLength())));
@@ -660,7 +660,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final List<String> path = this.path();
         final int end = Helper.hopsEnd(path);
         final List<String> past = path.subList(end, path.size());
-        // a namespace prefix (fs:) is the data's, a scheme (ws://) the location's: a relative name (//1:::fs:a) writes the
+        // a namespace prefix (fs:) is the data's, a scheme (ws://) the location's: a relative uri (//1:::fs:a) writes the
         // prefix into its first segment (Helper.leadingPrefix), and its data keeps it where fs:a keeps it
         final String leading = Helper.leadingPrefix(this);
         final String prefix = null != leading ? leading : null == this.host() ? this.scheme() : null;
@@ -670,10 +670,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return fURI.of(this.s(), prefix, null, -1, List.of(), data, this.p(), this.poly(), this.qMap(), this.templates());
         final int stops = Helper.hopsEnd(location.path());
         // RELATIVE DATA AT A LOCATION IS A NAME THERE (ruling 23; Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3 or
-        // //1::a::b:::fs:asdfad"): x at //1 is //1:::x, the root's variable, as the product writes x at ::b:: (::b:::x),
-        // and fs:a at ::a:: is ::a:::fs:a, which only the machine that binds fs: expands (the product still drops the
-        // prefix: open). A later hop's variable waits for the variables of §8, as it does in the product, and an empty
-        // authority names no machine, so data written there is rooted (file:// writes x as file:///x)
+        // //1::a::b:::fs:asdfad"): x at //1 is //1:::x, a relative uri at the root, and fs:a at ::a:: is ::a:::fs:a, a
+        // namespace prefix relative uri only the machine that binds fs: expands, as the product writes them. A later hop's
+        // relative uri waits for the variables of §8, as it does in the product, and an empty authority names no machine,
+        // so data written there is rooted (file:// writes x as file:///x)
         if ((null != prefix || this.isRelative()) && (location.hasHost() || location.hasMachine() || stops > 1)) {
             if (stops > 1)
                 throw MTronException.of("%s at %s gives a later hop a variable, which waits for the variables of §8", this, location);
@@ -1290,7 +1290,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return colon;
         }
 
-        // A NAMESPACE PREFIX IS NO TAG: it leads a relative name's data (//h:::g:V/marko:M, which its machine reads as
+        // A NAMESPACE PREFIX IS NO TAG: it leads a relative uri's data (//h:::g:V/marko:M, which its machine reads as
         // g:V/marko:M), as it led a prefix path's (//h//g:V/marko:M), and only the text after it is data
         private static int dataOffset(final fURI address, final List<String> path, final int hops, final int index) {
             if (address.hasMachine() && address.isRelative()) {
@@ -1304,7 +1304,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * THE NAMESPACE PREFIX A RELATIVE NAME'S DATA LEADS WITH, read by the parser's own scheme rule: {@code //1:::fs:a}
+         * THE NAMESPACE PREFIX A RELATIVE URI'S DATA LEADS WITH, read by the parser's own scheme rule: {@code //1:::fs:a}
          * leads with fs, as fs:a's scheme is fs. Null for any other uri, and for a first segment the parser reads no
          * scheme in.
          */
@@ -1314,7 +1314,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * DATA WITH ITS NAMESPACE PREFIX WRITTEN INTO ITS FIRST SEGMENT, as a relative name writes it: fs and a/b are
+         * DATA WITH ITS NAMESPACE PREFIX WRITTEN INTO ITS FIRST SEGMENT, as a relative uri writes it: fs and a/b are
          * fs:a/b, fs and /x are fs:/x, and fs with no data is fs: ({@link #unprefixed} reads it back).
          */
         public static List<String> prefixed(final String prefix, final List<String> data) {
@@ -1322,7 +1322,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * A RELATIVE NAME'S DATA WITH ITS NAMESPACE PREFIX TAKEN OUT of its first segment, the converse of
+         * A RELATIVE URI'S DATA WITH ITS NAMESPACE PREFIX TAKEN OUT of its first segment, the converse of
          * {@link #prefixed}: fs: alone is no data.
          */
         static List<String> unprefixed(final String prefix, final List<String> path) {

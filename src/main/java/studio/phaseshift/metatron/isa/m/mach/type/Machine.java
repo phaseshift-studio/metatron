@@ -66,6 +66,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -188,15 +189,18 @@ public interface Machine extends Rec, AutoCloseable {
         // A SUM OF NAMES ALIGNS TO A SUM OF ORIGINS (//{ginger,chibi}/a, //+/a: Network.alignPrefix), read term by term
         // as a written sum is
         if (name.hasBranches()) return Machine.read(name);
-        // A RELATIVE NAME IS READ BY ITS MACHINE (ruling 23; §8: "the address IS the move"): ::a:::c is variable c in
-        // machine a, and :::fs:x is fs:x as the root's spaces bind fs:, so each is read with its machine current, as
-        // move(<::a::>).*c reads it, a machine that does not exist refused as that move is. A peer's (//1:::c) is sent
-        // localized, and the peer reads it so. A value anchored at the address its machine's store keeps it at (rnx:k,
-        // Space.Helper.stamp) is that machine's, so it is located there, and a change made through @ is written back to it
+        // A RELATIVE URI IS READ BY ITS MACHINE (ruling 23; §8: "the address IS the move"): ::a:::c is the relative uri c
+        // in machine a, and :::fs:x the namespace prefix relative uri fs:x as the root's spaces bind fs:, so each is read
+        // with its machine current and the reader's arg frames set aside (Marko, 2026-12-21: "it should move to ::a:: and
+        // dereference the x on a"), and a machine that does not exist responds fail::T, as a host no peer is dialed at
+        // does. A peer's (//1:::c) is sent localized, and the peer reads it so. A value anchored at the address its
+        // machine's store keeps it at (rnx:k, Space.Helper.stamp) is that machine's, so it is located there, and a change
+        // made through @ is written back to it
         if (!name.hasHost() && name.hasMachine() && name.isRelative()) {
-            final Machine owner = machInstSet.Helper.machineAt(machine, name.location(), "move");
+            final Obj owner = Helper.owner(machine, name);
+            if (!owner.isMachine()) return owner;
             final fURI at = null == owner.vid() ? machInstSet.ROOT_MACHINE_VID : owner.vid();
-            final Obj read = Helper.evalAt(owner, () -> Machine.read(name.location(null)));
+            final Obj read = Helper.evalAt(owner.asMachine(), () -> Memory.withoutArgs(() -> Machine.read(name.location(null))));
             return objs(read.stream()
                                 .map(one -> null != one.vid() && !one.vid().hasHost() && !one.vid().hasMachine() && Space.Helper.plain(one)
                                         ? one.clone().selfVID(one.vid().location(at)) : one)
@@ -320,9 +324,11 @@ public interface Machine extends Rec, AutoCloseable {
         }
         // ... and a sum of names, written term by term as a written sum is (see read)
         if (name.hasBranches()) return Machine.write(name, obj);
-        // ... and a relative name is written by its machine, with that machine current (see read)
-        if (!name.hasHost() && name.hasMachine() && name.isRelative())
-            return Helper.evalAt(machInstSet.Helper.machineAt(machine, name.location(), "move"), () -> Machine.write(name.location(null), obj));
+        // ... and a relative uri is written by its machine, with that machine current (see read)
+        if (!name.hasHost() && name.hasMachine() && name.isRelative()) {
+            final Obj owner = Helper.owner(machine, name);
+            return !owner.isMachine() ? owner : Helper.evalAt(owner.asMachine(), () -> Machine.write(name.location(null), obj));
+        }
         // the same layer as read, under the same host gate: a write the network's q-procs answer (a `?subq`
         // registration) never reaches the wire, and the write's own answer is the network's reply. What crosses the
         // wire is STRIPPED (Space.Helper.strip): a vid of ours shipped in the value would be built on the far side as
@@ -1221,6 +1227,18 @@ public interface Machine extends Rec, AutoCloseable {
          * The same scope for a machine already in hand: no address arithmetic, no re-resolution — for a caller that
          * has the machine (a test's starting perspective, a decision's target) and only needs the body bracketed.
          */
+        /**
+         * THE MACHINE A RELATIVE URI IS READ AND WRITTEN BY (§8): its location, resolved as {@code move} resolves one, or
+         * fail::T where no machine is (Marko, 2026-12-21: "I'd keep the missing machine fail::T (like // can't find
+         * host)").
+         */
+        static Obj owner(final Machine here, final fURI relative) {
+            final fURI where = Helper.machineAddress(here, relative.location());
+            final Obj owner = machInstSet.ROOT_MACHINE_VID.equals(where) ? Machine.root() : Machine.read(where);
+            return owner.isMachine() ? owner :
+                    fail("%s is not reachable from %s: no machine is at %s", relative, here.vidOrTid(), where);
+        }
+
         public static <T> T evalAt(final Machine machine, final Supplier<T> body) {
             final Machine here = Machine.current();
             try {

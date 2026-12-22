@@ -222,7 +222,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     /**
      * the store's address for {@code vid}: a relative one as it stands (the form the level's own methods use), one
      * below the branch with the branch taken off, or null for an address that is not this level's — another
-     * machine's, {@code ~}, which is the machine's address and not the component's, or a relative name, which is its
+     * machine's, {@code ~}, which is the machine's address and not the component's, or a relative uri, which is its
      * machine's ({@code //1:::x})
      */
     protected fURI stored(final fURI vid) {

@@ -220,7 +220,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     }
 
     /**
-     * A PEER'S RELATIVE NAME IS THE PEER'S (§8; Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3"): //1:::x is variable
+     * A PEER'S RELATIVE URI IS THE PEER'S (§8; Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3"): //1:::x is variable
      * x on //1's root machine, which is sent localized (:::x) and which //1 reads and writes with its root machine
      * current, so it is never this machine's x nor another peer's. An anchored statement on one runs at the peer
      * (at_move), so its reads are the peer's variables: 100 + 5, where read here it would be 1 + 5.
@@ -232,7 +232,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             "<//0:::rnone> -> 5; *<//1:::rnone>                                                 % noobj",
             "rt -> 1; <//1:::rt> -> 100; <//1:::rs> -> 5; @<//1:::rs> >>= +(*rt); *<//1:::rs> % 105",
     })
-    void testAPeersRelativeNameIsThePeers(final String code, final String expected) {
+    void testAPeersRelativeUriIsThePeers(final String code, final String expected) {
         checkCodeParseApply(LOG, code.trim(), expected.trim());
     }
 
