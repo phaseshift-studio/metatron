@@ -29,6 +29,8 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Stream;
+import studio.phaseshift.metatron.isa.m.type.impl.MObjs;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
@@ -63,7 +65,11 @@ public final class SpaceCache extends AbstractSpace<Map<fURI, Obj>> {
             Machine.read(Machine.Helper.locate(this.owner.vid(), selection.asBranch())).stream().forEach(row -> {
                 if (row.isFail()) throw MTronException.of("reading %s: %s", selection, row);
                 final fURI key = head.extend(row.asRel().firstDirect().uriValue());
-                found.put(key, Obj.Helper.deepClone(row.asRel().secondDirect()));
+                final Obj value = row.asRel().secondDirect();
+                if (selection.hasPattern("#") && value.isPoly()) {
+                    Space.Helper.readHeld(selection.asBranch(), key, value).stream().forEach(leaf ->
+                            found.merge(head.extend(leaf.asRel().firstDirect().uriValue()), Obj.Helper.deepClone(leaf.asRel().secondDirect()), MObjs::objs));
+                } else found.merge(key, Obj.Helper.deepClone(value), MObjs::objs);
             });
         } else {
             final Obj value = Machine.read(selection);
@@ -96,9 +102,16 @@ public final class SpaceCache extends AbstractSpace<Map<fURI, Obj>> {
         return address -> {
             this.check(address);
             final Map<fURI, Obj> snapshot = this.entries;
-            if (address.hasPattern())
-                return snapshot.entrySet().stream().filter(kv -> kv.getKey().test(address))
-                        .map(kv -> IdObj.of(kv.getKey(), Obj.Helper.deepClone(kv.getValue()))).iterator();
+            if (address.hasPattern()) {
+                final Stream<IdObj> matches = snapshot.entrySet().stream().filter(kv -> kv.getKey().test(address))
+                        .map(kv -> IdObj.of(kv.getKey(), Obj.Helper.deepClone(kv.getValue())));
+                if (!"+".equals(address.name())) return matches.iterator();
+                final int depth = address.segmentLength();
+                final Stream<IdObj> interior = snapshot.keySet().stream().filter(key -> key.segmentLength() > depth)
+                        .map(key -> key.head(depth)).distinct().filter(key -> key.test(address) && !snapshot.containsKey(key))
+                        .map(key -> IdObj.of(key, noobj()));
+                return Stream.concat(matches, interior).iterator();
+            }
             final Obj hit = snapshot.get(address);
             return hit == null ? Collections.emptyIterator() : IdObj.of(address, Obj.Helper.deepClone(hit)).iterator();
         };
@@ -106,20 +119,21 @@ public final class SpaceCache extends AbstractSpace<Map<fURI, Obj>> {
 
     @Override
     public Obj write(final fURI address, final Obj obj) {
-        return this.writeThrough(address, obj, false);
+        return this.writeThrough(address, obj);
     }
 
     @Override
     public BiFunction<fURI, Obj, Obj> directWriter() {
-        return (address, obj) -> this.writeThrough(address, obj, true);
+        // A cache entry names a logical address, including a slot inside a stored poly.
+        return this::writeThrough;
     }
 
-    private synchronized Obj writeThrough(final fURI address, final Obj obj, final boolean direct) {
+    private synchronized Obj writeThrough(final fURI address, final Obj obj) {
         this.check(address);
         if (address.hasPattern()) {
             for (final fURI key : this.entries.keySet()) {
                 if (!key.test(address)) continue;
-                final Obj result = this.writeThrough(key, obj, direct);
+                final Obj result = this.writeThrough(key, obj);
                 if (result.isFail()) return result;
             }
             return obj;
@@ -127,13 +141,7 @@ public final class SpaceCache extends AbstractSpace<Map<fURI, Obj>> {
         if (!this.entries.containsKey(address) && !address.test(this.pattern))
             throw MTronException.of("%s is outside cache pattern %s", address, this.pattern);
         return Machine.Helper.evalAt(this.owner, () -> {
-            final Obj result;
-            if (direct) {
-                final fURI at = Machine.Helper.locate(this.owner.vid(), Machine.Helper.align(this.owner, address));
-                final Space space = at.hasHost() && this.owner.network() instanceof Space network ? network : at.isAbsolute() || at.hasMachine() || at.hasScheme()
-                        ? this.owner.memory().getSpaceFor(at) : this.owner.memory().stack();
-                result = space.directWriter().apply(at, obj);
-            } else result = Machine.write(address, obj);
+            final Obj result = Machine.write(address, obj);
             if (result.isFail()) return result;
             final Map<fURI, Obj> next = new LinkedHashMap<>(this.entries);
             // A scalar replacement affects just its own slot unless it lies inside a captured poly.

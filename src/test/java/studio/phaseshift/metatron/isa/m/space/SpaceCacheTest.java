@@ -16,19 +16,20 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron;
+package studio.phaseshift.metatron.isa.m.space;
+
+import studio.phaseshift.metatron.AbstractMetatronTest;
 
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.space.SpaceCache;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.util.MTronException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 
 public class SpaceCacheTest extends AbstractMetatronTest {
     @Test
@@ -39,8 +40,15 @@ public class SpaceCacheTest extends AbstractMetatronTest {
         final memSpace source = memSpace.of(pattern, f("~::mem/space/snapshot"));
         try {
             source.write(a, jnt(1));
+            source.write(f("/snapshot/deep/leaf"), jnt(7));
+            final SpaceCache ordinary = new SpaceCache(pattern);
+            for (final fURI walk : new fURI[]{f("/snapshot/+/"), f("/snapshot/+/#/")})
+                checkEquality(LOG, source.read(walk), ordinary.read(walk), true);
             source.write(b, jnt(2));
+            final fURI bag = f("/snapshot/bag");
+            source.write(bag, objs(jnt(4), jnt(4), jnt(6)));
             final SpaceCache cache = new SpaceCache(pattern, true);
+            checkEquality(LOG, source.read(bag), cache.read(bag), true);
             source.write(b, jnt(3));
             assertEquals(1, cache.read(a).intValue());
             assertTrue(cache.read(f("/snapshot/missing")).isNoObj());
@@ -60,6 +68,20 @@ public class SpaceCacheTest extends AbstractMetatronTest {
             assertThrows(MTronException.class, () -> cache.write(f("/outside"), jnt(1)));
         } finally {
             source.close();
+        }
+    }
+
+    @Test
+    public void aRawCacheWriteUpdatesARelativeBinding() {
+        final fURI binding = f("cache_binding");
+        Machine.write(binding, jnt(3));
+        try {
+            final SpaceCache cache = new SpaceCache(binding, true);
+            cache.directWriter().apply(binding, jnt(9));
+            checkEquality(LOG, jnt(9), Machine.read(binding), true);
+            checkEquality(LOG, jnt(9), cache.read(binding), true);
+        } finally {
+            Machine.write(binding, noobj());
         }
     }
 

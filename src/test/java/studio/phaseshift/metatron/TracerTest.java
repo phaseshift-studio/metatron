@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
@@ -156,6 +157,24 @@ public class TracerTest extends AbstractMetatronTest {
             checkEquality(LOG, uri(MATH_SECOND_TID), uri(Machine.current().processor().at(slot).tid().basePath()), true);
         } finally {
             tracer.futureTimeoutMillis(setting);
+        }
+    }
+
+    @Test
+    public void eachComputerRunSnapshotsItsMachinesHaltLimit() {
+        final Machine machine = Machine.current().push(f("~::cachelimit::"));
+        try {
+            final fURI setting = f(TRACER).extend(Tracer.Helper.FAIL_HALT);
+            final var code = MCode.of(List.of(instLambda(input -> {
+                final long before = Tracer.Helper.failHalt();
+                machine.processor().at(setting, jnt(before + 1), Poly.MUTABLE);
+                return jnt(Tracer.Helper.failHalt());
+            })));
+            machine.processor().at(setting, jnt(4), Poly.MUTABLE);
+            checkEquality(LOG, jnt(4), machine.processor().apply(code).apply(jnt(1)), true);
+            checkEquality(LOG, jnt(5), machine.processor().apply(code).apply(jnt(1)), true);
+        } finally {
+            machine.pop();
         }
     }
 
