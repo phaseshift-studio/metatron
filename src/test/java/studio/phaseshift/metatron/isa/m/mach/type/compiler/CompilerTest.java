@@ -130,6 +130,71 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testPreparedBodyReadsTheCurrentBindingAndInput() {
+        final Inst body = Machine.parse("inst(){ bodyCounter -> (*bodyCounter + 1)..*lhs }").asCall().insts().getFirst();
+        Machine.write("bodyCounter", jnt(0));
+        Processor.Helper.withPreparedArguments(() -> {
+            final Obj first = rel(jnt(1), jnt(2));
+            final Obj second = rel(jnt(3), jnt(4));
+            checkEquality(LOG, first, body.apply(first), true);
+            checkEquality(LOG, jnt(1), Machine.read("bodyCounter"), true);
+            Machine.write("bodyCounter", jnt(41));
+            checkEquality(LOG, second, body.apply(second), true);
+            checkEquality(LOG, jnt(42), Machine.read("bodyCounter"), true);
+            return noobj();
+        });
+    }
+
+    @Test
+    void testPreparedBodyDispatchesOnWhatANameCurrentlyHolds() {
+        final Inst body = Machine.parse("inst(){ *bodyValue.plus(*bodyValue) }").asCall().insts().getFirst();
+        Processor.Helper.withPreparedArguments(() -> {
+            Machine.write("bodyValue", jnt(5));
+            checkEquality(LOG, jnt(10), body.apply(jnt(1)), true);
+            Machine.write("bodyValue", str("a"));
+            checkEquality(LOG, str("aa"), body.apply(jnt(1)), true);
+            return noobj();
+        });
+    }
+
+    @Test
+    void testBodyUsesTheCurrentRewriter() {
+        final Inst body = Machine.parse("inst(){ plus(1).mult(2) }").asCall().insts().getFirst();
+        final ProcessCompiler compiler = Machine.current().compiler().process();
+        final Rewriter original = compiler.rewriter();
+        final Code constant = MCode.code(Machine.parse("start(17)").asCall());
+        final Rewriter replacement = new FixPointRewriter() {
+            @Override
+            public Code apply(final Obj code) {
+                return code.asCode().insts().size() == 3 ? constant : super.apply(code);
+            }
+        };
+        Processor.Helper.withPreparedArguments(() -> {
+            checkEquality(LOG, jnt(6), body.apply(jnt(2)), true);
+            try {
+                compiler.at("rewriter", replacement, Poly.MUTABLE);
+                checkEquality(LOG, jnt(17), body.apply(jnt(2)), true);
+            } finally {
+                compiler.at("rewriter", original, Poly.MUTABLE);
+            }
+            return noobj();
+        });
+    }
+
+    @Test
+    void testScalarBodyReusesItsPlan() {
+        final Inst body = Machine.parse("inst(){ plus(1).mult(2) }").asCall().insts().getFirst();
+        final Analyzer analyzer = Machine.current().processor().analyzer();
+        Processor.Helper.withPreparedArguments(() -> {
+            checkEquality(LOG, jnt(6), body.apply(jnt(2)), true);
+            final long runs = analyzer.analysis().atDirect(Processor.EVAL_PROBE).orElse(jnt(0)).intValue();
+            checkEquality(LOG, jnt(12), body.apply(jnt(5)), true);
+            assertEquals(runs, analyzer.analysis().atDirect(Processor.EVAL_PROBE).orElse(jnt(0)).intValue());
+            return noobj();
+        });
+    }
+
+    @Test
     void testPreparedArgumentsFollowSelectorReplacement() {
         final var resolver = Machine.current().compiler().process().resolver();
         final Selector original = resolver.selector();

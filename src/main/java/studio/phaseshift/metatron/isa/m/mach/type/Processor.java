@@ -22,16 +22,28 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.db.dcmnt.dcmntInstSet;
+import studio.phaseshift.metatron.isa.m.db.grph.grphInstSet;
+import studio.phaseshift.metatron.isa.m.db.tble.tbleInstSet;
+import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.BasicProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ComputerPlan;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.parser.mtronParser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.GenericBinder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.ScoringResolver;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixPointRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.RawComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.SingleComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
@@ -183,7 +195,19 @@ public interface Processor extends Component {
             Obj apply(final Obj lhs) {
                 if (this.call instanceof Inst inst) return inst.apply(lhs);
                 final Code code = this.call.asCode();
+                if (this.plan == ComputerPlan.SWARM)
+                    return Machine.current().processor().apply(code, this.plan).apply(lhs);
                 return this.plan == ComputerPlan.RAW ? RawComputer.apply(code, lhs) : SingleComputer.apply(code, lhs);
+            }
+        }
+
+        /** A read can resolve with the range of its current binding (SpecificitySelector). */
+        private record PreparedBody(PreparedArgument program, Map<fURI, fURI> reads) {
+            boolean acceptsBindings() {
+                return this.reads.entrySet().stream().allMatch(entry -> {
+                    final Obj bound = Memory.argStack().binding(entry.getKey());
+                    return usesGlobalDispatch(bound) && bound.tid().equals(entry.getValue());
+                });
             }
         }
 
@@ -196,6 +220,7 @@ public interface Processor extends Component {
             private final Typer typer;
             private final boolean codeResolve;
             private final Map<ArgumentKey, Optional<PreparedArgument>> calls = new HashMap<>();
+            private final Map<ArgumentKey, Optional<PreparedBody>> bodies = new HashMap<>();
             private final Map<ArgumentKey, Optional<Inst>> selections = new HashMap<>();
             private final Set<Inst> selectsPerInput = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -308,6 +333,9 @@ public interface Processor extends Component {
                         && !(seed.isUri() && seed.asUri().hasTemplates()) && !(seed.isStr() && seed.asStr().hasTemplates()))
                     return arg.apply();
             }
+            // A reference computes its assigned value on the address it writes.
+            if (lhs.isUri() && arg.isCode() && REF_INST_TID.equals(inst.tid().basePath()))
+                return applyBody(lhs, arg);
             if (PREPARED_ARGUMENTS.isBound() && null == Analyzer.PROFILE.get() && arg.isCode() && lhs.c().isOne()) {
                 final Code code = arg.asCode();
                 final boolean list = LST_TID.equals(lhs.tid());
@@ -328,6 +356,94 @@ public interface Processor extends Component {
                 }
             }
             return arg.apply(lhs);
+        }
+
+        /** Run an open instruction body with this invocation's argument frames still in scope. */
+        private static Obj applyBody(final Obj lhs, final Obj body) {
+            if (!body.isCode() || !PREPARED_ARGUMENTS.isBound() || null != Analyzer.PROFILE.get()
+                    || !usesGlobalDispatch(lhs) || Report.current() != Report.NoopReport.INSTANCE)
+                return body.apply(lhs);
+            final Code code = body.asCode();
+            if (code.insts().size() < 2 || !code.c().isOne() || code.tid().hasNonDomRngQ())
+                return body.apply(lhs);
+            final Machine machine = Machine.current();
+            final var compiler = machine.compiler().process();
+            if (compiler.getClass() != BasicProcessCompiler.class || compiler.parser().getClass() != mtronParser.class
+                    || compiler.resolver().getClass() != ScoringResolver.class || machine.processor().getClass() != BasicSwarmProcessor.class)
+                return body.apply(lhs);
+            final PreparedArguments preparedArguments = preparedArguments(machine);
+            if (preparedArguments.codeResolve || preparedArguments.selector.getClass() != SpecificitySelector.class
+                    || preparedArguments.binder.getClass() != GenericBinder.class || preparedArguments.rewriter.getClass() != FixPointRewriter.class
+                    || preparedArguments.typer.getClass() != BasicTyper.class)
+                return body.apply(lhs);
+            final var bodies = preparedArguments.bodies;
+            final ArgumentKey key = new ArgumentKey(code, lhs.tid(), AbstractInstSet.isaVersion(), machine.memory().typeGraph().generation());
+            Optional<PreparedBody> prepared = bodies.get(key);
+            if (null == prepared) {
+                bodies.put(key, Optional.empty());
+                prepared = prepareBody(compiler, code, lhs);
+                bodies.put(key, prepared);
+            }
+            return prepared.isPresent() && prepared.get().acceptsBindings() ? prepared.get().program().apply(lhs) : body.apply(lhs);
+        }
+
+        private static Optional<PreparedBody> prepareBody(final ProcessCompiler compiler, final Code code, final Obj lhs) {
+            final Map<fURI, fURI> reads = new HashMap<>();
+            if (!code.insts().stream().allMatch(step -> bodyStep(step, reads)) || !usesBodyRewrites(compiler)) return Optional.empty();
+            final Code typed = compiler.prepareArgument(code, lhs);
+            if (typed.insts().isEmpty() || !Resolver.Helper.isNumbered(typed) || Code.Helper.computesPath(typed)
+                    || typed.insts().stream().anyMatch(step -> step.isInitial() || step.isBatching() || step.tid().hasQ(MONAD_IN)
+                    || step.tid().hasQ(MONAD_OUT))) return Optional.empty();
+            return Optional.of(new PreparedBody(new PreparedArgument(typed, compiler.plan(typed)), Map.copyOf(reads)));
+        }
+
+        // The database pushdowns require a database walk. A bodyStep's reads and writes name only local bindings.
+        private static final Set<Class<?>> BODY_REWRITE_PROVIDERS = Set.of(
+                mInstSet.class, machInstSet.class, tbleInstSet.class, grphInstSet.class, dcmntInstSet.class);
+
+        /** An installed rewrite may match start(value) or inspect the current bindings on every compilation. */
+        private static boolean usesBodyRewrites(final ProcessCompiler compiler) {
+            final Set<Inst> declared = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (final InstSet member : Machine.current().instset().members()) {
+                if (BODY_REWRITE_PROVIDERS.contains(member.getClass())) {
+                    final Obj rules = member.jvm().get(uri(REWRITE));
+                    if (null != rules && rules.isLst())
+                        rules.lstValue().forEach(rule -> declared.add(rule.asInst()));
+                }
+            }
+            return declared.containsAll(compiler.rewriter().rewrites());
+        }
+
+        /** A linear body over scalar values and relative names. Reads and writes execute on each invocation. */
+        private static boolean bodyStep(final Inst step, final Map<fURI, fURI> reads) {
+            final fURI op = step.tid().basePath();
+            if (!step.tid().s().isOne() || !step.tid().p().isOne() || !step.args().isLst()
+                    || step.tid().qMap().keySet().stream().anyMatch(key -> !ARGS.equals(key))
+                    || !(op.equals(FROM_INST_TID) || op.equals(TO_INST_TID) || op.equals(REF_INST_TID)
+                    || op.equals(MAP_INST_TID) || op.equals(PLUS_INST_TID) || op.equals(MINUS_INST_TID) || op.equals(MULT_INST_TID)))
+                return false;
+            if (op.equals(FROM_INST_TID) || op.equals(TO_INST_TID)) {
+                if (step.args().count() != 1 || !step.arg(0).isUri() || !bodyArgument(step.arg(0), reads)) return false;
+                if (op.equals(FROM_INST_TID)) {
+                    final fURI address = step.arg(0).uriValue();
+                    final Obj bound = Memory.argStack().binding(address);
+                    if (!usesGlobalDispatch(bound)) return false;
+                    reads.put(address, bound.tid());
+                }
+                return true;
+            }
+            return step.args().lstValue().stream().allMatch(arg -> bodyArgument(arg, reads));
+        }
+
+        private static boolean bodyArgument(final Obj arg, final Map<fURI, fURI> reads) {
+            if (arg.isObjCall())
+                return (!arg.isCode() || arg.c().isOne() && !arg.tid().hasNonDomRngQ())
+                        && arg.asCall().insts().stream().allMatch(step -> bodyStep(step, reads));
+            if (!arg.isUri()) return plainLiteral(arg);
+            final fURI address = arg.uriValue();
+            return !arg.hasVID() && address.isLocal() && address.isRelative() && address.segmentLength() == 1
+                    && !address.hasPattern() && !address.hasTemplates() && !address.hasDotSegments()
+                    && address.toString().equals(address.name());
         }
 
         /** Apply an argument element against the instruction's lhs. */
@@ -652,10 +768,13 @@ public interface Processor extends Component {
                     try {
                         final Inst cin2 = cinst;
                         final Obj clhs2 = clhs;
-                        rhs = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.apply_inst, cin2.tid() + ""),
-                                                   () -> Objs.trySingleton(FutureObj.resolveFuture(Helper.isRead(cin2)
-                                                                                                           ? Helper.read(clhs2, cin2)
-                                                                                                           : cin2.f().apply(clhs2, cin2))));
+                        rhs = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.apply_inst, cin2.tid() + ""), () -> {
+                            final Obj result;
+                            if (Helper.isRead(cin2)) result = Helper.read(clhs2, cin2);
+                            else if (framed && !clhs2.isFail()) result = Helper.applyBody(clhs2, cin2.getMtronFunctionObj());
+                            else result = cin2.f().apply(clhs2, cin2);
+                            return Objs.trySingleton(FutureObj.resolveFuture(result));
+                        });
                         rhs = null == rhs ? noobj() : rhs;
                         if (rhs.isUncaughtFail())
                             return rhs;
