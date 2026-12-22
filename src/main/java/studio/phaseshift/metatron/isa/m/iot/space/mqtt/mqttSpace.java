@@ -197,9 +197,15 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
             final Rec conn = MObjFactory.of().toObj(connAck).asRec();
             LOG.debug("{{g}}connected{{X}} %s", conn);
             this.at(uri(NATIVE_CONNACK), conn, MUTABLE);
+            // THE SPACE NEVER HEARS ITS OWN WRITES: the subscription asks the broker never to send this client its own
+            // publishes (noLocal), so the callback hears other clients' writes only. The space's own write is cached
+            // and fires the q-procs in write(). Heard back, it was read through the serializer, which evaluates what it
+            // reads: a call came back as what its text evaluates to and replaced the call in the cache, and a ?subq
+            // subscriber heard the write twice
             this.sjvm.toAsync()
                     .subscribeWith()
                     .topicFilter(this.redirect(this.pattern, true).toString())
+                    .noLocal(true)
                     .retainHandling(Mqtt5RetainHandling.SEND)
                     .callback(p -> {
                         if (this.closed.get())
@@ -216,7 +222,8 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
                                 obj = noobj();
                             }
                             this.cache.write(topic, obj);
-                            // Fire SubQ and other QProc callbacks for external writes.
+                            // Fire SubQ and other QProc callbacks for another client's write (the space's own writes
+                            // fire them in write()).
                             // Use routeToSpace to convert the MQTT topic back to the internal
                             // URI format (e.g. z2m/office/knob → z2m:office/knob) so it matches
                             // the subscription TARGET stored by preWrite.
@@ -285,13 +292,14 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
             this.send(vid.qLess(), value.c(cInt.ONE()));
             return value;
         }, this.cache.directReader());*/
-        // Fire SubQ callbacks for internal writes.  MQTT clients do NOT receive
-        // their own publishes, so the constructor-level MQTT callback only fires for
-        // external messages.  We use the MQTT-format topic here so the URI matches
-        // the subscription TARGET (which preWrite normalizes to MQTT format), the key a subscriber hears.
-        final fURI mqttPattern = this.redirect(key, true);
+        // Fire SubQ callbacks for the space's own write: its subscription never hears
+        // the write back (noLocal), so the constructor-level MQTT callback fires them for
+        // other clients' writes only.  They are fired at the key, the space's own address,
+        // where preWrite stores a subscription's TARGET and where the callback fires them
+        // (routeToSpace). Fired at the MQTT topic, they missed a routed space's subscriber
+        // (z2m:office/knob, published at z2m/office/knob), who heard its writes only as echoes.
         return QProc.Helper.processPostWrite(this.qs(), pattern, obj)
-                .orElse(QProc.Helper.processQlessWrite(this.qs(), mqttPattern, obj.c(cInt.ONE())).orElse(obj));
+                .orElse(QProc.Helper.processQlessWrite(this.qs(), key, obj.c(cInt.ONE())).orElse(obj));
     }
 
     private void send(final fURI pattern, final Obj obj) {
@@ -314,8 +322,7 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
                     .retain(true)
                     .send()
                     .get(TIMEOUT_S, TimeUnit.SECONDS);
-            // Write directly to cache so local readers see the data immediately,
-            // without waiting for the MQTT subscriber callback to fire on a Netty thread.
+            // The space's own write is cached here: its subscription never hears it back (noLocal).
             this.cache.write(pattern, obj);
         } catch (final InterruptedException | ExecutionException | TimeoutException e) {
             throw MTronException.of(e);

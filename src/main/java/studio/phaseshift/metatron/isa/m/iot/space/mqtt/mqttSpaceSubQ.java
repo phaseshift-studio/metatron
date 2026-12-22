@@ -76,9 +76,10 @@ public class mqttSpaceSubQ extends BaseQ {
             LOG.info("evaluating {{y}}prewrite{{/y}}: %s => %s", obj, vid);
             if (vid.hasQ(SUBQ)) {
                 // Delegate to the SubQ qproc's preWrite to store/remove the
-                // subscription in its internal list.  The constructor-level
-                // MQTT callback handles firing subscriptions for both internal
-                // and external messages — no per-SubQ MQTT subscriptions needed.
+                // subscription in its internal list.  mqttSpace.write() fires the
+                // subscriptions for the space's own writes and the constructor-level
+                // MQTT callback for other clients' writes — no per-SubQ MQTT
+                // subscriptions needed.
                 return mqttSpaceSubQ.this.subq.onWrite().get().preWrite(vid, obj);
             }
             return Optional.empty();
