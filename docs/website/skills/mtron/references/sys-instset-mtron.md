@@ -55,8 +55,8 @@ mtron> *bash?docq
           dom=>'maybe an obj',
           rng=>'a lst[str] of results',
           args=>[
-           {?}timeout=>'a real number denoting timeout of the process (default: /m/...',
-           cmd=>"the terminal command to evaluate (uses bash('-c',${cmd}) be..."],
+           cmd=>"the terminal command to evaluate (uses bash('-c',${cmd}) be...",
+           {?}timeout=>'a real number denoting timeout of the process (default: /m/...'],
           desc=>'evaluate bash command. *important* the timeout argument tak...',
           example=>["bash('ls')                                           [-- re..."]]
 ```
@@ -79,12 +79,12 @@ mtron> bash('df -h')
 ==>['Filesystem             Size  Used Avail Use% Mounted on',
     'tmpfs                  6.1G  6.9M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme0n1p2         916G  666G  204G  77% /',
-    'tmpfs                   31G  115M   31G   1% /dev/shm',
+    '/dev/nvme0n1p2         916G  667G  203G  77% /',
+    'tmpfs                   31G  197M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
     '/dev/nvme0n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  348K  6.1G   1% /run/user/1000',
+    'tmpfs                  6.1G  332K  6.1G   1% /run/user/1000',
     '/dev/nvme1n1p2         932G  240G  692G  26% /media/hdd0',
     ...(1 more)]
 ```
@@ -94,10 +94,10 @@ A timeout and a failed exit are both fails, and both are inspectable:
 mtron> bash(cmd=>'sleep 5', timeout=>millis::500.0)  [-- the timeout kills the process --]
 ==>fail::[inst apply failure: Process 'bash -c 'sleep 5'' timed out after 500ms. (at /m/sys/inst/bash) [Proc<155>]][Process 'bash -c 'sleep 5'' timed out after 500ms. [Proc<155>]]
 mtron> bash('ls /no/such/directory')                 [-- non-zero exit, stderr in the message --]
-==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 4ms:
+==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 5ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
-    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 4ms:
+    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 5ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
     [ProcBuilder<228>]]
@@ -182,7 +182,7 @@ mtron> bash('ls').>>.bash("stat ${_}")    [-- drain: the full stat per entry --]
     '  Size: 8363      	Blocks: 24         IO Block: 4096   regu...',
     'Device: 259,5	Inode: 22888026    Links: 1',
     'Access: (0664/-rw-rw-r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-20 19:02:26.853091944 -0700',
+    'Access: 2026-12-21 19:04:40.294692893 -0700',
    ...
 ```
 ### a shape of its own
@@ -272,18 +272,18 @@ One read each: the environment, the thread count, and the executor's own summary
 mtron> */sys/env/HOME
 ==>'/home/killswitch'
 mtron> */sys/thread/+.count()
-==>428
+==>430
 mtron> sys_stat()
-==>[total_mem_jvm=>mB::536.0,
-    free_mem_jvm=>mB::165.2868,
+==>[total_mem_jvm=>mB::560.0,
+    free_mem_jvm=>mB::273.3100,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::370.7131,
+    used_mem_jvm=>mB::286.6899,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::30,
-    free_mach=>percent::97,
+    free_jvm=>percent::48,
+    free_mach=>percent::98,
     ...(9 more)]
 ```
 # file system space (`fsspace::T`)

@@ -751,15 +751,15 @@ core::[code=&gt;expensive_computation]            [-- &lt;3&gt; --]</code></pre>
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/thread/executor/run
 ==&gt;[,]
 mtron&gt; */sys/thread/executor/stop
-==&gt;[!*/sys/thread/2cbd8780,
-    !*/sys/thread/701a5801,
-    !*/sys/thread/b12cfc5c,
-    !*/sys/thread/e3a88d72,
-    !*/sys/thread/123ae838,
-    !*/sys/thread/d06819f8,
+==&gt;[!*/sys/thread/ed4b8978,
+    !*/sys/thread/d3f180fb,
+    !*/sys/thread/ab56a509,
+    !*/sys/thread/d34a756c,
+    !*/sys/thread/51752dda,
+    !*/sys/thread/a2e2e606,
     !*/sys/thread/main,
-    !*/sys/thread/c83bf6da,
-    !*/sys/thread/b373da2b]
+    !*/sys/thread/dc6611be,
+    !*/sys/thread/67dad660]
 mtron&gt; */sys/thread/executor/stop/+/source
 ==&gt;analyzer{6}::[state=&gt;!λ(#{*}::T){&lt;j&gt;},
                  format=&gt;!λ(#{*}::T){&lt;j&gt;},
@@ -791,18 +791,18 @@ mtron&gt; virtual::[code  =&gt; @ab + 'B',
 ==&gt;virtual::[code=&gt;at(ab).plus('B'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/26/764?tz=-0700&gt;]@/sys/thread/b
+             time=&gt;datetime::&lt;//2026.12:21/20/08/18/970?tz=-0700&gt;]@/sys/thread/b
 mtron&gt; virtual::[code  =&gt; @ab + 'A',
                  loop  =&gt; millis::50.0]@/sys/thread/a     ​3​
 ==&gt;virtual::[code=&gt;at(ab).plus('A'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/26/779?tz=-0700&gt;]@/sys/thread/a
+             time=&gt;datetime::&lt;//2026.12:21/20/08/18/981?tz=-0700&gt;]@/sys/thread/a
 mtron&gt; */sys/thread/b.yield(*/sys/thread/a)     ​4​
 ==&gt;virtual::[code=&gt;at(ab).plus('B'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/26/764?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:21/20/08/18/970?tz=-0700&gt;,
              rhs=&gt;'BAB'@ab]@/sys/thread/b
 mtron&gt; sleep(millis::300.0)
 mtron&gt; */sys/thread/a.state()
@@ -813,7 +813,7 @@ mtron&gt; */sys/thread/a.yield(*/sys/thread/b)     ​5​
 ==&gt;virtual::[code=&gt;at(ab).plus('A'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/26/779?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:21/20/08/18/981?tz=-0700&gt;,
              rhs=&gt;'BABAAAAAAAA'@ab]@/sys/thread/a
 mtron&gt; sleep(millis::300.0)
 mtron&gt; */sys/thread/a.state()
@@ -826,13 +826,13 @@ mtron&gt; */sys/thread/a.stop()
 ==&gt;virtual::[code=&gt;at(ab).plus('A'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/26/779?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:21/20/08/18/981?tz=-0700&gt;,
              rhs=&gt;'BABAAAAAAAA'@ab]@/sys/thread/a
 mtron&gt; */sys/thread/b.stop()
 ==&gt;virtual::[code=&gt;at(ab).plus('B'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/26/764?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:21/20/08/18/970?tz=-0700&gt;,
              rhs=&gt;'BABAAAAAAAABBBBBBBBB'@ab]@/sys/thread/b</code></pre>
 </div>
 </div>
@@ -878,14 +878,14 @@ mtron&gt; virtual::[code  =&gt; @cd + 'D'.map(*/sys/thread/d.yield(*/sys/thread/
 ==&gt;virtual::[code=&gt;at(cd).plus('D').map(*/sys/thread/d.yield(*/sys/thread/c)).map(*cd),
              loop=&gt;millis::10.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/27/999?tz=-0700&gt;]@/sys/thread/d
+             time=&gt;datetime::&lt;//2026.12:21/20/08/20/154?tz=-0700&gt;]@/sys/thread/d
 mtron&gt; sleep(millis::100.0)
 mtron&gt; virtual::[code  =&gt; @cd + 'C'.map(*/sys/thread/c.yield(*/sys/thread/d)).map(*cd),
                  loop  =&gt; millis::10.0]@/sys/thread/c     ​3​
 ==&gt;virtual::[code=&gt;at(cd).plus('C').map(*/sys/thread/c.yield(*/sys/thread/d)).map(*cd),
              loop=&gt;millis::10.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/28/123?tz=-0700&gt;]@/sys/thread/c
+             time=&gt;datetime::&lt;//2026.12:21/20/08/20/276?tz=-0700&gt;]@/sys/thread/c
 mtron&gt; sleep(millis::200.0)
 mtron&gt; *cd     ​4​
 ==&gt;'DCD'
@@ -893,13 +893,13 @@ mtron&gt; */sys/thread/c.stop()
 ==&gt;virtual::[code=&gt;at(cd).plus('C').map(*/sys/thread/c.yield(*/sys/thread/d)).map(*cd),
              loop=&gt;millis::10.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/28/123?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:21/20/08/20/276?tz=-0700&gt;,
              rhs=&gt;'DC']@/sys/thread/c
 mtron&gt; */sys/thread/d.stop()
 ==&gt;virtual::[code=&gt;at(cd).plus('D').map(*/sys/thread/d.yield(*/sys/thread/c)).map(*cd),
              loop=&gt;millis::10.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/27/999?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:21/20/08/20/154?tz=-0700&gt;,
              rhs=&gt;'DCD']@/sys/thread/d</code></pre>
 </div>
 </div>
@@ -933,12 +933,12 @@ mtron&gt; */sys/thread/d.stop()
 ==&gt;virtual::[code=&gt;print('.'),
              loop=&gt;second::2.5,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/28/473?tz=-0700&gt;]@/sys/thread/example
+             time=&gt;datetime::&lt;//2026.12:21/20/08/20/627?tz=-0700&gt;]@/sys/thread/example
 mtron&gt; */sys/thread/example.pause()     ​2​
 ==&gt;virtual::[code=&gt;print('.'),
              loop=&gt;second::2.5,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/28/473?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:21/20/08/20/627?tz=-0700&gt;,
              rhs=&gt;noobj]@/sys/thread/example
 mtron&gt; */sys/thread/example.state()     ​3​
 ==&gt;pause
@@ -946,7 +946,7 @@ mtron&gt; */sys/thread/example.resume()     ​4​
 ==&gt;virtual::[code=&gt;print('.'),
              loop=&gt;second::2.5,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:21/19/25/28/473?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:21/20/08/20/627?tz=-0700&gt;,
              rhs=&gt;noobj]@/sys/thread/example
 mtron&gt; */sys/thread/example.state()     ​5​
 ==&gt;run</code></pre>
@@ -987,12 +987,12 @@ mtron&gt; */sys/thread/example.state()     ​5​
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/thread/main
 ==&gt;core::[code=&gt;λ(#{*}::T){&lt;j&gt;},
-          time=&gt;datetime::&lt;//2026.12:21/19/24/41/967?tz=-0700&gt;,
+          time=&gt;datetime::&lt;//2026.12:21/20/07/38/594?tz=-0700&gt;,
           rhs=&gt;noobj]@/sys/thread/main
 mtron&gt; */sys/thread/main?docq
 ==&gt;docs::[obj=&gt;core::[
            code=&gt;λ(#{*}::T){&lt;j&gt;},
-           time=&gt;datetime::&lt;//2026.12:21/19/24/41/967?tz=-0700&gt;,
+           time=&gt;datetime::&lt;//2026.12:21/20/07/38/594?tz=-0700&gt;,
            rhs=&gt;noobj]@/sys/thread/main,
           desc=&gt;'this root thread waits till all child threads are complete ...']</code></pre>
 </div>

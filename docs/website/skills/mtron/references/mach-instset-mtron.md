@@ -363,8 +363,8 @@ mtron> [a=>b,b=>c]{+}
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>processor::T,
           args=>[
-           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
+           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            comp=>'the computers this processor minted, one per evaluation, by...',
            fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
@@ -544,14 +544,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.
 mtron> */m/mach/component/network?docq
 ==>docs::[obj=>network::T,
           args=>[
-           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
-           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
-           {?}status=>'the health method — an auto inst closing over this network,...',
-           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
            {?}listener=>'the sockets this machine serves through, one per authority:...',
            {?}session=>"the sessions this machine's routes serve, one per live conn...",
            {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
-           {?}roster=>'what the system knows, connectionless, one listing at the r...'],
+           {?}roster=>'what the system knows, connectionless, one listing at the r...',
+           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
+           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
+           {?}status=>'the health method — an auto inst closing over this network,...',
+           {?}peer=>"machine's own connections, one per surface: <dial as a path..."],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
@@ -706,10 +706,10 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
-           retry=>'maximum consecutive failed redials per peer (default 5, zer...',
-           retrying=>'active redials by peer key: failures completed, status wait...',
            status=>"the supervisor thread's state: run, pause, or stop",
-           last=>'check: time the latest check began; failure: peer and time ...'],
+           last=>'check: time the latest check began; failure: peer and time ...',
+           retry=>'maximum consecutive failed redials per peer (default 5, zer...',
+           retrying=>'active redials by peer key: failures completed, status wait...'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```

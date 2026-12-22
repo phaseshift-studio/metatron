@@ -794,7 +794,7 @@ ticking into whatever boots next in the JVM.</p>
 which is what stopped the slots being deferred seeds; the accessors still tolerate a seed (<code>isInst()</code>/<code>isCall()</code> →
 <code>apply()</code>).</p>
 <p>Two different reads, and the distinction matters:</p>
-<pre><code>Machine.read(vid)         → network dispatch → data memory → instruction memory (only on a miss)
+<pre><code>Machine.read(vid)         → align → relative uri (::a:::c read with ::a:: current) → network dispatch → data memory → instruction memory (only on a miss)
 BasicMemory.read(vid)     → ~ resolution → alignPrefix → stack check → readAbsolute → small→big fallback
 </code></pre>
 <p><code>Machine.read</code> is the language's one way in, and it asks <strong>instruction memory</strong> as its last source — guarded against

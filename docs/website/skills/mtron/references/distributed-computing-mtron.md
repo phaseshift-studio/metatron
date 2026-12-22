@@ -43,10 +43,11 @@ mtron> {1,2,3,4}.harvest(*<lib:phaseshift/clstr/clstr.instset.mtron>)
     //3=>ws://localhost:1114/mtron,
     //4=>ws://localhost:1115/mtron]
 mtron> {1,2,3,4}.move(//{1,2,3,4}).harvest()
-==>{4}[//1=>ws://localhost:1112/mtron,
+==>{2}[//1=>ws://localhost:1112/mtron,
        //3=>ws://localhost:1114/mtron,
        //4=>ws://localhost:1115/mtron,
        //2=>ws://localhost:1113/mtron]
+==>fail{2}::[inst apply failure: future get timed out after 5000 ms [FutureObj<250>] (at /m/inst/eval) [FutureObj<250>]]
 mtron> 0.{0,100}plus(1).sum().explain()>>ext/topology/format
 ==>"""
         ┌─►//1─{1}─{54}─{1}─┐
@@ -428,7 +429,7 @@ time the page is built, as a place to start a walk:
 
 ```mtron
 mtron> */data/g/+.skip(random(3345)).take(1)
-==>108
+==>824
 ```
 A traversal step can also name the vertex it reads with the address template `${_}`, and `repeat` runs a step until
 its condition holds, each pass over a whole frontier dealt to the nodes:
@@ -469,17 +470,17 @@ mtron> *~::proc/tracer/timeout/future
 ==>millis::5000.0
 mtron> */data/g/+.count().profile()>>format
 ==>"""
-     master //local   apply 978.204 ms, 4 places
-       places      4, gathered in 978.204 ms (the master's apply, its gather wait included)
+     master //local   apply 1135.574 ms, 4 places
+       places      4, gathered in 1135.574 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //one     36498      92.839   34.8%
-       //2       39875      96.901   36.3%  straggler
-       //3       13175      42.630   16.0%
-       //4       11090      34.655   13.0%
-       apply       min 34.655   max 96.901   mean 66.756 (ms)
+       //one     36498     100.608   36.2%  straggler
+       //2       39875      95.772   34.4%
+       //3       13175      41.859   15.1%
+       //4       11090      39.855   14.3%
+       apply       min 39.855   max 100.608   mean 69.523 (ms)
        imbalance   1.45 (max ÷ mean apply)
-       efficiency  0.068 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 4   objs 100638   lane time 267.025 ms
+       efficiency  0.061 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 4   objs 100638   lane time 278.093 ms
    ...
 ```
 <aside class="deep-dive" id="analysis">

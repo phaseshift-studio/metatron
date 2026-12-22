@@ -621,8 +621,8 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
           dom=&gt;'maybe an obj',
           rng=&gt;'a lst[str] of results',
           args=&gt;[
-           {?}timeout=&gt;'a real number denoting timeout of the process (default: /m/...',
-           cmd=&gt;&quot;the terminal command to evaluate (uses bash('-c',${cmd}) be...&quot;],
+           cmd=&gt;&quot;the terminal command to evaluate (uses bash('-c',${cmd}) be...&quot;,
+           {?}timeout=&gt;'a real number denoting timeout of the process (default: /m/...'],
           desc=&gt;'evaluate bash command. *important* the timeout argument tak...',
           example=&gt;[&quot;bash('ls')                                           [-- re...&quot;]]
 </code></pre>
@@ -644,12 +644,12 @@ mtron&gt; bash('df -h')
 ==&gt;['Filesystem             Size  Used Avail Use% Mounted on',
     'tmpfs                  6.1G  6.9M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme0n1p2         916G  666G  204G  77% /',
-    'tmpfs                   31G  115M   31G   1% /dev/shm',
+    '/dev/nvme0n1p2         916G  667G  203G  77% /',
+    'tmpfs                   31G  197M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
     '/dev/nvme0n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  348K  6.1G   1% /run/user/1000',
+    'tmpfs                  6.1G  332K  6.1G   1% /run/user/1000',
     '/dev/nvme1n1p2         932G  240G  692G  26% /media/hdd0',
     ...(1 more)]
 </code></pre>
@@ -657,10 +657,10 @@ mtron&gt; bash('df -h')
 <pre><code class="language-mtron">mtron&gt; bash(cmd=&gt;'sleep 5', timeout=&gt;millis::500.0)  [-- the timeout kills the process --]
 ==&gt;fail::[inst apply failure: Process 'bash -c 'sleep 5'' timed out after 500ms. (at /m/sys/inst/bash) [Proc&lt;155&gt;]][Process 'bash -c 'sleep 5'' timed out after 500ms. [Proc&lt;155&gt;]]
 mtron&gt; bash('ls /no/such/directory')                 [-- non-zero exit, stderr in the message --]
-==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 4ms:
+==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 5ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
-    (at /m/sys/inst/bash) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 2 after 4ms:
+    (at /m/sys/inst/bash) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 2 after 5ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
     [ProcBuilder&lt;228&gt;]]
@@ -737,7 +737,7 @@ mtron&gt; bash('ls').&gt;&gt;.bash(&quot;stat ${_}&quot;)    [-- drain: the full
     '  Size: 8363      	Blocks: 24         IO Block: 4096   regu...',
     'Device: 259,5	Inode: 22888026    Links: 1',
     'Access: (0664/-rw-rw-r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-20 19:02:26.853091944 -0700',
+    'Access: 2026-12-21 19:04:40.294692893 -0700',
    ...
 </code></pre>
 <h4>a shape of its own</h4>
@@ -810,18 +810,18 @@ no input to take, so it is shown rather than run:</p>
 <pre><code class="language-mtron">mtron&gt; */sys/env/HOME
 ==&gt;'/home/killswitch'
 mtron&gt; */sys/thread/+.count()
-==&gt;428
+==&gt;430
 mtron&gt; sys_stat()
-==&gt;[total_mem_jvm=&gt;mB::536.0,
-    free_mem_jvm=&gt;mB::165.2868,
+==&gt;[total_mem_jvm=&gt;mB::560.0,
+    free_mem_jvm=&gt;mB::273.3100,
     max_mem_mach=&gt;gB::15.1562,
-    used_mem_jvm=&gt;mB::370.7131,
+    used_mem_jvm=&gt;mB::286.6899,
     jvm=&gt;'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=&gt;'Linux 7.0.0-44-generic',
     arch=&gt;'amd64',
     processor=&gt;16,
-    free_jvm=&gt;percent::30,
-    free_mach=&gt;percent::97,
+    free_jvm=&gt;percent::48,
+    free_mach=&gt;percent::98,
     ...(9 more)]
 </code></pre>
 <h2>file system space (<code>fsspace::T</code>)</h2>
