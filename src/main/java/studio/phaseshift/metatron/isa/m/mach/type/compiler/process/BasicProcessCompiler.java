@@ -38,6 +38,19 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /** The default process compiler and its stage entries. */
 public class BasicProcessCompiler extends Compiler.Branch.Base implements ProcessCompiler {
 
+    private static final Obj RESOLVER_KEY = uri(RESOLVER);
+    private static final Obj REWRITER_KEY = uri(REWRITER);
+    private static final Obj TYPER_KEY = uri(TYPER);
+
+    // A fresh lookup key keeps an overridden record reader from mutating the next read's key.
+    @Override
+    public <O extends Obj> O atDirect(final String key) {
+        if (RESOLVER.equals(key)) return this.atDirect(RESOLVER_KEY.clone());
+        if (REWRITER.equals(key)) return this.atDirect(REWRITER_KEY.clone());
+        if (TYPER.equals(key)) return this.atDirect(TYPER_KEY.clone());
+        return super.atDirect(key);
+    }
+
     public BasicProcessCompiler() {
         this(mutableMap(), null);
     }

@@ -118,14 +118,17 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
     }
 
     default Selector selector() {
-        return this.at(uri(SELECTOR)).orThrow("resolver has no selector: %s", this);
+        return this.at(Helper.SELECTOR_KEY.clone()).orThrow("resolver has no selector: %s", this);
     }
 
     default Binder binder() {
-        return this.at(uri(BINDER)).orThrow("resolver has no binder: %s", this);
+        return this.at(Helper.BINDER_KEY.clone()).orThrow("resolver has no binder: %s", this);
     }
 
     public static class Helper {
+
+        private static final Obj SELECTOR_KEY = uri(SELECTOR);
+        private static final Obj BINDER_KEY = uri(BINDER);
 
         private Helper() {
             // do nothing

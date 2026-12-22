@@ -43,6 +43,15 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /** The machine's compiler with independently configurable process, structure and decider branches. */
 public class BasicCompiler extends Component.Base implements Compiler {
 
+    private static final Obj PROCESS_KEY = uri(PROCESS);
+
+    // A fresh lookup key keeps an overridden record reader from mutating the next read's key.
+    @Override
+    public <O extends Obj> O atDirect(final String key) {
+        if (PROCESS.equals(key)) return this.atDirect(PROCESS_KEY.clone());
+        return super.atDirect(key);
+    }
+
     public BasicCompiler() {
         this(mutableMap(), null);
     }

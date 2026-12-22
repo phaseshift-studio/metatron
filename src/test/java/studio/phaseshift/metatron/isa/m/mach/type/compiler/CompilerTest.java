@@ -36,6 +36,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.*;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.FirstFindSelector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.GenericBinder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.ScoringResolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
@@ -428,6 +430,49 @@ public class CompilerTest extends AbstractMetatronTest {
         Processor.Helper.withPreparedArguments(() -> {
             checkEquality(LOG, jnt(2), Processor.Helper.apply(rel(jnt(2), jnt(3)), dom), true);
             checkEquality(LOG, jnt(17), Processor.Helper.apply(receiver, dom), true);
+            return noobj();
+        });
+    }
+
+    @Test
+    void testResolverFieldKeysArePrivateToEachRead() {
+        final var resolver = new ScoringResolver() {
+            @Override
+            public <O extends Obj> O at(final Obj key) {
+                final O value = super.at(key);
+                key.selfVID(f("/test/read_key"));
+                return value;
+            }
+        };
+        final Selector selector = resolver.selector();
+        final Binder binder = resolver.binder();
+        assertSame(selector, resolver.selector());
+        assertSame(binder, resolver.binder());
+    }
+
+    @Test
+    void testReusedSelectionFollowsBinderReplacement() {
+        final var resolver = Machine.current().compiler().process().resolver();
+        final Binder original = resolver.binder();
+        final Inst plus = Machine.parse("plus(1)").asCall().insts().getFirst();
+        final AtomicInteger bindings = new AtomicInteger();
+        final Binder replacement = new GenericBinder() {
+            @Override
+            public List<Inst> apply(final Obj lhs, final List<Inst> users, final List<Inst> candidates) {
+                bindings.incrementAndGet();
+                return super.apply(lhs, users, candidates);
+            }
+        };
+        Processor.Helper.withPreparedArguments(() -> {
+            checkEquality(LOG, jnt(3), plus.apply(jnt(2)), true);
+            try {
+                resolver.at("binder", replacement, Poly.MUTABLE);
+                final int before = bindings.get();
+                checkEquality(LOG, jnt(4), plus.apply(jnt(3)), true);
+                assertTrue(bindings.get() > before, "the next input must use the replacement binder");
+            } finally {
+                resolver.at("binder", original, Poly.MUTABLE);
+            }
             return noobj();
         });
     }
