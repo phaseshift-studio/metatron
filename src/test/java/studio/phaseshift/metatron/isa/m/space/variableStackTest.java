@@ -26,7 +26,10 @@ import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
@@ -82,6 +85,32 @@ public class variableStackTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testATrailingSlashReadsBelowTheHead(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    void nestedCallsAndLiveStackInspectionSeeBothFrames() {
+        final variableStack stack = new variableStack(f("+/#"));
+        final var args = rec("lhs", jnt(90), "k", jnt(42));
+        stack.pushCall(jnt(7), args);
+        checkEquality(LOG, jnt(7), stack.read(f("lhs")), true);
+        checkEquality(LOG, jnt(42), stack.read(f("k")), true);
+        checkEquality(LOG, args, stack.binding(f("args")), true);
+        stack.pushCall(jnt(11), rec("k", jnt(9)));
+        checkEquality(LOG, jnt(11), stack.read(f("lhs")), true);
+        checkEquality(LOG, jnt(9), stack.read(f("args/k")), true);
+        stack.popCall();
+        checkEquality(LOG, jnt(7), stack.read(f("lhs")), true);
+
+        final var frames = stack.sjvm();
+        assertEquals(2, frames.size());
+        checkEquality(LOG, args, frames.peek().atDirect("args"), true);
+        stack.popCall();
+        assertEquals(0, frames.size());
+        stack.pushCall(jnt(8), args);
+        assertEquals(2, frames.size());
+        checkEquality(LOG, jnt(8), frames.peek().atDirect("lhs"), true);
+        stack.popCall();
+        assertEquals(0, frames.size());
     }
 
     @Test

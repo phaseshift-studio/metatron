@@ -92,8 +92,58 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         }
     }
 
+    private Obj pendingLhs;
+    private Poly<?, ?> pendingArgs;
+    // sjvm() hands out a live Stack. Once a caller holds it, even later pushes must be visible immediately.
+    private boolean exposed;
+    private static final fURI LHS_ADDRESS = fURI.Singleton.f(LHS);
+    private static final fURI ARGS_ADDRESS = fURI.Singleton.f(ARGS);
+
+    private void materialize() {
+        if (this.pendingArgs == null) return;
+        final Obj lhs = this.pendingLhs;
+        final Poly<?, ?> args = this.pendingArgs;
+        this.pendingArgs = null;
+        this.pendingLhs = null;
+        this.push(rec(LHS, lhs, ARGS, args));
+    }
+
+    @Override
+    public Stack<Poly<?, ?>> sjvm() {
+        this.materialize();
+        this.exposed = true;
+        return super.sjvm();
+    }
+
+    @Override
+    public Space clone() {
+        this.sjvm();
+        return super.clone();
+    }
+
+    /** Push the computed arguments. Defer their two-key caller record until an operation needs the record itself. */
+    public void pushCall(final Obj lhs, final Poly<?, ?> args) {
+        this.push(args);
+        if (this.exposed || LOG.logger().isTraceEnabled()) {
+            this.push(rec(LHS, lhs, ARGS, args));
+        } else {
+            this.pendingLhs = lhs;
+            this.pendingArgs = args;
+        }
+    }
+
+    /** Pop both logical frames. A call can finish without ever constructing its caller record. */
+    public void popCall() {
+        if (this.pendingArgs == null) this.pop();
+        this.pendingArgs = null;
+        this.pendingLhs = null;
+        this.pop();
+    }
+
     public void clear() {
-        this.sjvm().clear();
+        this.pendingArgs = null;
+        this.pendingLhs = null;
+        this.sjvm.clear();
     }
 
     @Override
@@ -113,14 +163,24 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
     }
 
     private Obj read(final fURI requested, final boolean fire) {
+        if (this.pendingArgs != null) {
+            final Obj value = requested.equals(LHS_ADDRESS) ? this.pendingLhs : requested.equals(ARGS_ADDRESS) ? this.pendingArgs : null;
+            if (value != null && !value.isNoObj() && (!fire || Space.Helper.plain(value) && !value.isObjs()))
+                return value;
+            // The deferred frame has exactly two keys. An ordinary name missing from it is read below.
+            if (value != null || !requested.isLocal() || !requested.isRelative() || requested.segmentLength() != 1
+                    || requested.hasPattern() || requested.hasTemplates() || requested.hasDotSegments()
+                    || !requested.toString().equals(requested.name()))
+                this.materialize();
+        }
         final fURI vid = fURI.Helper.literalTagPath(requested, false);
         // innermost first. Only a body written in mtron pushes (Processor.invoke): its args, and above them its lhs and
         // args, so *lhs and *args are the top frame's keys and *x falls through to the args frame
         // A poly drops the wildcard's key when it hands the remaining path to a child. A space's branch
         // listing keeps that key, so list a multi-step pattern from the value reached at its literal head.
         final fURI patternHead = fire && vid.isBranch() && vid.hasPattern() ? Space.Helper.head(vid) : null;
-        for (int i = this.sjvm().size() - 1; i >= 0; i--) {
-            final Poly<?, ?> layer = this.sjvm().get(i);
+        for (int i = this.sjvm.size() - 1; i >= 0; i--) {
+            final Poly<?, ?> layer = this.sjvm.get(i);
             if (patternHead != null && patternHead.segmentLength() + 1 < vid.segmentLength()) {
                 final Obj held = patternHead.segmentLength() == 0 ? layer : layer.at(patternHead.toUri());
                 if (held.isNoObj())
@@ -198,17 +258,20 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
     }
 
     public Obj peek() {
-        return this.sjvm().isEmpty() ? noobj() : this.sjvm().getFirst();
+        this.materialize();
+        return this.sjvm.isEmpty() ? noobj() : this.sjvm.getFirst();
     }
 
     public Obj pop() {
-        final Poly frame = this.sjvm().pop();
-        LOG.trace("popped frame {{_&r}}off{{/r&/_}} stack: %s [{{y}}depth{{/y}}: %d]", frame, this.sjvm().size());
+        this.materialize();
+        final Poly frame = this.sjvm.pop();
+        LOG.trace("popped frame {{_&r}}off{{/r&/_}} stack: %s [{{y}}depth{{/y}}: %d]", frame, this.sjvm.size());
         return frame;
     }
 
     public void push(final Poly frame) {
-        this.sjvm().push(frame);
-        LOG.trace("pushed frame {{_&g}}on{{/g&/_}} stack: %s [{{y}}depth{{/y}}: %d]", frame, this.sjvm().size());
+        this.materialize();
+        this.sjvm.push(frame);
+        LOG.trace("pushed frame {{_&g}}on{{/g&/_}} stack: %s [{{y}}depth{{/y}}: %d]", frame, this.sjvm.size());
     }
 }

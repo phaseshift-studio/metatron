@@ -839,8 +839,7 @@ public interface Processor extends Component {
                         final List<fURI> names = Inst.Helper.slotNames(cin1.args());
                         final Poly<?, ?> args = null == names || names.size() != computed.args().count() ? computed.args() :
                                 rec(IntStream.range(0, names.size()).mapToObj(i -> rel(uri(names.get(i)), computed.arg(i))));
-                        Memory.argStack().push(args);
-                        Memory.argStack().push(rec(LHS, clhs, ARGS, args));
+                        Memory.argStack().pushCall(clhs, args);
                     }
                     try {
                         final Inst cin2 = cinst;
@@ -880,8 +879,7 @@ public interface Processor extends Component {
                         throw MTronException.funnel(e, Inst.Helper.instContext(cinst));
                     } finally {
                         if (framed) {
-                            Memory.argStack().pop();
-                            Memory.argStack().pop();
+                            Memory.argStack().popCall();
                         }
                     }
                 } catch (final Exception e) {
