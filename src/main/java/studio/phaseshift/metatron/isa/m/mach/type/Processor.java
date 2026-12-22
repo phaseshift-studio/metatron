@@ -43,6 +43,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixP
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.RawComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.SingleComputer;
@@ -368,7 +369,7 @@ public interface Processor extends Component {
                 return body.apply(lhs);
             final Machine machine = Machine.current();
             final var compiler = machine.compiler().process();
-            if (compiler.getClass() != BasicProcessCompiler.class || compiler.parser().getClass() != mtronParser.class
+            if (machine.memory().getClass() != BasicMemory.class || compiler.getClass() != BasicProcessCompiler.class || compiler.parser().getClass() != mtronParser.class
                     || compiler.resolver().getClass() != ScoringResolver.class || machine.processor().getClass() != BasicSwarmProcessor.class)
                 return body.apply(lhs);
             final PreparedArguments preparedArguments = preparedArguments(machine);
@@ -422,6 +423,9 @@ public interface Processor extends Component {
                     || !(op.equals(FROM_INST_TID) || op.equals(TO_INST_TID) || op.equals(REF_INST_TID)
                     || op.equals(MAP_INST_TID) || op.equals(PLUS_INST_TID) || op.equals(MINUS_INST_TID) || op.equals(MULT_INST_TID)))
                 return false;
+            // Binding a declaration can execute a missing argument's default against the current frame.
+            if (Machine.read(op).stream().filter(Obj::isObjInst).map(Obj::asInst)
+                    .anyMatch(candidate -> hasComputedDefault(candidate.args(), step.args().count()))) return false;
             if (op.equals(FROM_INST_TID) || op.equals(TO_INST_TID)) {
                 if (step.args().count() != 1 || !step.arg(0).isUri() || !bodyArgument(step.arg(0), reads)) return false;
                 if (op.equals(FROM_INST_TID)) {
@@ -433,6 +437,11 @@ public interface Processor extends Component {
                 return true;
             }
             return step.args().lstValue().stream().allMatch(arg -> bodyArgument(arg, reads));
+        }
+
+        private static boolean hasComputedDefault(final Poly<?, ?> declaration, final long supplied) {
+            if (declaration.isRec()) return declaration.recValue().values().stream().anyMatch(Obj::isObjCall);
+            return declaration.lstValue().stream().skip(supplied).anyMatch(Obj::isObjCall);
         }
 
         private static boolean bodyArgument(final Obj arg, final Map<fURI, fURI> reads) {

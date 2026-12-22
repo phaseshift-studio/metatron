@@ -25,6 +25,8 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
@@ -55,6 +57,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.BasicDecider;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.TypeGraph;
 import static studio.phaseshift.metatron.isa.m.mach.type.processor.monad.BasicStatefulMonad.statefulMonad;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
@@ -182,16 +185,87 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
-    void testScalarBodyReusesItsPlan() {
+    void testAnOmittedComputedDefaultKeepsBodyCompilationLive() {
+        final Inst candidate = instC(PLUS_INST_TID.dom(REL_TID).rng(INT_TID),
+                lst(T(INT_TID), Machine.parse("*bodyDefault")), (lhs, inst) -> inst.arg(1));
         final Inst body = Machine.parse("inst(){ plus(1).mult(2) }").asCall().insts().getFirst();
-        final Analyzer analyzer = Machine.current().processor().analyzer();
+        final InstSet instructions = Machine.current().instset();
+        instructions.write(PLUS_INST_TID, candidate);
+        try {
+            assertTrue(Machine.read(PLUS_INST_TID).stream().anyMatch(obj -> obj.tid().equals(candidate.tid())));
+            final Analyzer compiler = Machine.current().compiler().analyzer();
+            Processor.Helper.withPreparedArguments(() -> {
+                Machine.write("bodyDefault", jnt(7));
+                checkEquality(LOG, jnt(7), candidate.arg(1).apply(jnt(0)), true);
+                checkEquality(LOG, jnt(6), body.apply(jnt(2)), true);
+                final long first = compiler.analysis().atDirect(ProcessCompiler.CODE_COUNT).intValue();
+                Machine.write("bodyDefault", jnt(9));
+                checkEquality(LOG, jnt(12), body.apply(jnt(5)), true);
+                assertTrue(compiler.analysis().atDirect(ProcessCompiler.CODE_COUNT).intValue() > first);
+                checkEquality(LOG, jnt(9), candidate.arg(1).apply(jnt(0)), true);
+                return noobj();
+            });
+        } finally {
+            instructions.write(candidate.tid(), noobj());
+        }
+    }
+
+    @Test
+    void testBodyUsesTheActiveMemory() {
+        final Machine machine = Machine.current();
+        final Memory original = machine.memory();
+        final fURI name = f("bodySource");
+        final Inst body = Machine.parse("inst(){ *bodySource.plus(*bodySource) }").asCall().insts().getFirst();
+        Machine.write(name, jnt(5));
+        final Memory replacement = new BasicMemory() {
+            @Override
+            public Obj read(final fURI address) {
+                return name.equals(address) ? str("a") : original.read(address);
+            }
+
+            @Override
+            public Rec stackBaseFrame() {
+                return original.stackBaseFrame();
+            }
+
+            @Override
+            public TypeGraph typeGraph() {
+                return original.typeGraph();
+            }
+        };
         Processor.Helper.withPreparedArguments(() -> {
-            checkEquality(LOG, jnt(6), body.apply(jnt(2)), true);
-            final long runs = analyzer.analysis().atDirect(Processor.EVAL_PROBE).orElse(jnt(0)).intValue();
-            checkEquality(LOG, jnt(12), body.apply(jnt(5)), true);
-            assertEquals(runs, analyzer.analysis().atDirect(Processor.EVAL_PROBE).orElse(jnt(0)).intValue());
+            checkEquality(LOG, jnt(10), body.apply(jnt(1)), true);
+            try {
+                machine.memory(replacement);
+                checkEquality(LOG, str("aa"), body.apply(jnt(1)), true);
+            } finally {
+                machine.memory(original);
+            }
             return noobj();
         });
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "inst(){ plus(1).mult(2) } % 6 % 12",
+            "inst(){ bodyPrepared -> (*bodyPrepared + 1)..*lhs } % 2 % 5"
+    })
+    void testBodyReusesItsPlan(final String source, final long first, final long second) {
+        final Inst body = Machine.parse(source).asCall().insts().getFirst();
+        Machine.write("bodyPrepared", jnt(0));
+        final Analyzer rewrites = new BasicAnalyzer();
+        final Analyzer compiler = Machine.current().compiler().analyzer();
+        final fURI passes = f("process/rewrite/passes");
+        ScopedValue.where(Rewriter.Helper.ANALYZER, rewrites).call(() -> Processor.Helper.withPreparedArguments(() -> {
+            checkEquality(LOG, jnt(first), body.apply(jnt(2)), true);
+            final long preparations = rewrites.analysis().atDirect(passes).intValue();
+            final long compilations = compiler.analysis().atDirect(ProcessCompiler.CODE_COUNT).orElse(jnt(0)).intValue();
+            assertTrue(preparations > 0);
+            checkEquality(LOG, jnt(second), body.apply(jnt(5)), true);
+            assertEquals(preparations, rewrites.analysis().atDirect(passes).intValue());
+            assertEquals(compilations, compiler.analysis().atDirect(ProcessCompiler.CODE_COUNT).orElse(jnt(0)).intValue());
+            return noobj();
+        }));
     }
 
     @Test
