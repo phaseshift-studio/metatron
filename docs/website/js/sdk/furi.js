@@ -736,6 +736,27 @@ const Helper = {
                 || (machine !== -1 && next.slice(machine).replaceAll('::', '').includes(':'))) break;
         }
         return at;
+    },
+
+    /* THE NAMESPACE PREFIX A RELATIVE URI'S DATA LEADS WITH, read by the parser's own scheme rule (the Java
+       Helper.leadingPrefix): //1:::fs:a leads with fs, as fs:a's scheme is fs. null for any other uri, and for a first
+       segment the parser reads no scheme in */
+    leadingPrefix(name) {
+        if (!name.hasMachine() || !name.isRelative() || name.path()[0].indexOf(':') < 0) return null;
+        return f(name.path()[0]).scheme();
+    },
+
+    /* DATA WITH ITS NAMESPACE PREFIX WRITTEN INTO ITS FIRST SEGMENT, as a relative uri writes it (the Java
+       Helper.prefixed): fs and a/b are fs:a/b, fs and /x are fs:/x, and fs with no data is fs: */
+    prefixed(prefix, data) {
+        return [prefix + ':' + (data.length === 0 ? '' : data[0]), ...data.slice(1)];
+    },
+
+    /* A RELATIVE URI'S DATA WITH ITS NAMESPACE PREFIX TAKEN OUT of its first segment, the converse of prefixed (the
+       Java Helper.unprefixed): fs: alone is no data */
+    unprefixed(prefix, path) {
+        const first = path[0].slice(prefix.length + 1);
+        return first === '' && path.length === 1 ? [] : [first, ...path.slice(1)];
     }
 };
 
@@ -1296,17 +1317,38 @@ class fURI {
        with no host yet, or a host set over a ~ machine, was refused part way */
     location(location) {
         const end = Helper.hopsEnd(this._path);
+        /* A SCHEME COMES WITH AN AUTHORITY (ruling 23): ws://h:1/a is at ws://h:1, while fs:README.txt has no location,
+           its namespace prefix the data's */
         if (arguments.length === 0)
-            return _of(null, this._scheme, this._host, this._port, this._machine, end < 2 ? [] : this._path.slice(0, end),
-                null, null, new Map(), null);
+            return _of(null, this._host == null ? null : this._scheme, this._host, this._port, this._machine,
+                end < 2 ? [] : this._path.slice(0, end), null, null, new Map(), null);
         const past = this._path.slice(end);
-        const data = end < 2 ? this._path : past.length === 0 ? [] : ['', ...past];
+        /* a namespace prefix (fs:) is the data's, a scheme (ws://) the location's: a relative uri (//1:::fs:a) writes the
+           prefix into its first segment, and its data keeps it where fs:a keeps it */
+        const leading = Helper.leadingPrefix(this);
+        const prefix = leading != null ? leading : this._host == null ? this._scheme : null;
+        const data = leading != null ? Helper.unprefixed(leading, this._path)
+            : end < 2 ? this._path : past.length === 0 ? [] : ['', ...past];
         if (location == null)
-            return _of(this._span, null, null, -1, [], data, this._point, this._poly, this._query, this._templates);
+            return _of(this._span, prefix, null, -1, [], data, this._point, this._poly, this._query, this._templates);
         const stops = Helper.hopsEnd(location.path());
-        return _of(this._span, location.scheme(), location.host(), location.port(), location.machine(),
-            stops < 2 ? data : [...location.path().slice(0, stops), ...past], this._point, this._poly, this._query,
-            this._templates);
+        /* RELATIVE DATA AT A LOCATION IS A NAME THERE (ruling 23): x at //1 is //1:::x, a relative uri at the root, and
+           fs:a at ::a:: is ::a:::fs:a, which only the machine that binds fs: expands. A later hop's relative uri waits
+           for the variables of §8, and an empty authority names no machine, so data written there is rooted (file://
+           writes x as file:///x) */
+        if ((prefix != null || this.isRelative()) && (location.hasHost() || location.hasMachine() || stops > 1)) {
+            if (stops > 1)
+                throw new Error(this + ' at ' + location + ' gives a later hop a variable, which waits for the variables of §8');
+            return _of(this._span, location.hasHost() ? location.scheme() : null, location.host(), location.port(),
+                location.hasMachine() ? location.machine() : [''], prefix == null ? data : Helper.prefixed(prefix, data),
+                this._point, this._poly, this._query, this._templates);
+        }
+        /* the root alone keeps its marker after the hops: / at //0//1 is //0//1/, never //0//1 */
+        const after = end === 1 && past.length === 0 ? [''] : past;
+        const rooted = location.host() != null && this.isRelative();
+        return _of(this._span, location.host() == null ? prefix : location.scheme(), location.host(), location.port(),
+            location.machine(), stops > 1 ? [...location.path().slice(0, stops), ...after] : rooted ? ['', ...data] : data,
+            this._point, this._poly, this._query, this._templates);
     }
 
     segments(index, defaultSegment) {
@@ -1742,15 +1784,20 @@ class fURI {
 
     /* the address as the owner of its authority writes it, the scheme and the authority stripped (the Java
        fURI.localize): a route localizes to its rest, the route past its first hop with the first machine part kept
-       (//0//1/data/g is //1/data/g), and a prefix path to the address it writes (//host//fs:README.txt is fs:README.txt) */
+       (//0//1/data/g is //1/data/g), a machine part and a relative uri staying as written (//1::a:::x is ::a:::x).
+       A PREFIX PATH IS RETIRED (ruling 23): //1//fs:abc is refused, naming the relative uri it is written as,
+       //1:::fs:abc */
     localize() {
         if (this._scheme == null && this._host == null) return this;
         if (Helper.hopsEnd(this._path) > 1)
             return f(Helper.machineText(this._machine) + this._path.join('/')).p(this._point).q(this._query);
         if (this._path.length > 2 && this._path[0] === '' && this._path[1] === '') {
             const written = f(this._path.slice(2).join('/'));
-            return _of(this._span, written.scheme(), written.host(), written.port(), written.machine(), written.path(),
-                this._point, this._poly, this._query, this._templates);
+            const local = _of(this._span, written.scheme(), written.host(), written.port(), written.machine(),
+                written.path(), this._point, this._poly, this._query, this._templates);
+            if (written.hasScheme() && !written.hasHost())
+                throw new Error('a prefix path is retired: ' + this + ' is written ' + local.location(this.location()));
+            return local;
         }
         return _of(this._span, null, null, -1, this._machine, this._path, this._point, this._poly, this._query, this._templates);
     }
@@ -1973,6 +2020,12 @@ class fURI {
         /* the empty uri is the unit, as the uri ring's one is: the other as written, the points multiplied (<> times
            ::b:::c is ::b:::c, where extended under the location its variable would be rooted) */
         if (this.isEmpty() && this._span.isOne()) return other.p(this._point.mult(other.p()));
+        /* A NAMESPACE PREFIX IS THE DATA'S (ruling 23): data written at a location keeps it as the first segment of its
+           relative uri there, so fs:a times ::b:: is ::b:::fs:a (and g:V/1 times //1 is //1:::g:V/1, a hop this port
+           refuses below) */
+        if (this._host == null && this._scheme != null && !this.hasTemplates() && (other.hasHost() || other.hasMachine()))
+            return _of(this._span, null, null, -1, [], Helper.prefixed(this._scheme, this._path), this._point, this._poly,
+                this._query, this._templates).mult(other);
         const hop = (other.host() != null && other.host() !== '')
             || (other.hasMachine() && Helper.hopsEnd(other.path()) > 1);
         if (hop)

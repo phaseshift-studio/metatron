@@ -1,6 +1,8 @@
 # DATA IS WRITTEN AT A LOCATION (fURI.location(fURI)), read by both fURI ports: the location given replaces the uri's
 # scheme with its authority and its machine part, each one the location leaves out removed, and the data, its query
-# and namespace prefix included, is kept.
+# and namespace prefix included, is kept. RELATIVE DATA AT A LOCATION IS A NAME THERE (ruling 23): x at //1 is //1:::x,
+# a relative uri at the root, and fs:a at a machine is that machine's namespace prefix relative uri; at a route's later
+# hop it is refused (fURITest.testRelativeDataIsNoRelativeUriAtALaterHop, Java's).
 #   Java: fURITest.testDataIsWrittenAtALocation (@CsvFileSource)
 #   JS:   docs/website/js/test/furi_test.js
 # columns: the uri % a location % the uri located there
@@ -19,3 +21,16 @@ ws://localhost:1223/a/b    % //1                      % //1/a/b
 //2/x?k=v                  % //0//1                   % //0//1/x?k=v
 //0//1/x                   % //2                      % //2/x
 //0//1/x                   % //2//3                   % //2//3/x
+# relative data is a relative uri at its location, its namespace prefix kept (ruling 23); an empty authority names no
+# machine, so data written there is rooted
+x                          % //1                      % //1:::x
+x/y                        % ::a::                    % ::a:::x/y
+fs:a/b                     % //1                      % //1:::fs:a/b
+fs:README.txt              % //1::a::b::              % //1::a::b:::fs:README.txt
+g:V/1?k=v                  % //0                      % //0:::g:V/1?k=v
+fs:/usr/x                  % //1                      % //1:::fs:/usr/x
+//1:::fs:a                 % //2                      % //2:::fs:a
+::a:::x                    % //1                      % //1:::x
+x                          % ws://h:1                 % ws://h:1:::x
+fs:a                       % ""                       % fs:a
+x                          % file://                  % file:///x

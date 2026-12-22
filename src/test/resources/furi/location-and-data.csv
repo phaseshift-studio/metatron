@@ -3,7 +3,9 @@
 # alone, and the data written at its location again is the uri, each compared as a uri and as text. An empty authority
 # is a location of its own (file:///a is at file://), and a route is located at every stop: its location is all its hops
 # and its data what follows the last one, as the Java uri product writes a route (//0/x * //1/y is //0//1/x/y; the JS
-# port's mult refuses a hop on the right).
+# port's mult refuses a hop on the right). A NAMESPACE PREFIX IS THE DATA'S (ruling 23; Marko, 2026-12-21: "scheme is
+# xyz:// ... xyz:abc is a ... namespace prefix"): fs:README.txt has no location, and a relative uri (//1:::fs:a) is its
+# machine's location and its data, the prefix kept as fs:a keeps it.
 #   Java: fURITest.testAUriIsItsLocationAndItsData (@CsvFileSource)
 #   JS:   docs/website/js/test/furi_test.js
 # columns: the uri % its location ("" none) % its data
@@ -25,3 +27,16 @@ ws://h:1//b:2/c            % ws://h:1//b:2            % /c
 //0//1//2/x/               % //0//1//2                % /x/
 //0//1/                    % //0//1                   % /
 //0//1                     % //0//1                   % ""
+# a namespace prefix is the data's, and a relative uri is its machine's location and its data (ruling 23)
+fs:README.txt              % ""                       % fs:README.txt
+g:V/1                      % ""                       % g:V/1
+mongo:kv_store/keys?k=v    % ""                       % mongo:kv_store/keys?k=v
+ws://h:1/a                 % ws://h:1                 % /a
+//1:::x                    % //1                      % x
+//1:::fs:a/b               % //1                      % fs:a/b
+::a:::c/d                  % ::a::                    % c/d
+:::fs:lib/x                % ::                       % fs:lib/x
+:::fs:/a                   % ::                       % fs:/a
+//1::a::b:::fs:x?k=v       % //1::a::b::              % fs:x?k=v
+~::..:c                    % ~::..                    % c
+:::fs:                     % ::                       % fs:

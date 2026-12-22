@@ -420,8 +420,17 @@ test('furi — a coefficient reads its bounds as the Java cInt does', () => {
 
 test('furi — an address localizes as its authority\'s owner writes it (the Java fURI.localize javadoc)', () => {
     for (const [uri, local, scheme] of [['//0//1/data/g', '//1/data/g', null], ['//0::a:://1/x', '::a:://1/x', null],
-        ['//host//fs:README.txt', 'fs:README.txt', 'fs'], ['//1//g:V/1', 'g:V/1', 'g'], ['ws://hostB:8555/usr/x', '/usr/x', null]]) {
+        ['//host:::fs:README.txt', ':::fs:README.txt', null], ['//1::a::b:::x', '::a::b:::x', null],
+        ['ws://hostB:8555/usr/x', '/usr/x', null]]) {
         const localized = f(uri).localize();
         assert.deepEqual([localized.toString(), localized.scheme()], [local, scheme], uri);
     }
+    /* A PREFIX PATH IS RETIRED (ruling 23): the refusal names the relative uri it is written as */
+    for (const [uri, relative] of [['//host//fs:README.txt', '//host:::fs:README.txt'],
+        ['//host//g:V/1?hop=0', '//host:::g:V/1?hop=0'], ['//1//g:V', '//1:::g:V'], ['//host//fs:/a/b', '//host:::fs:/a/b']])
+        assert.throws(() => f(uri).localize(), {message: 'a prefix path is retired: ' + uri + ' is written ' + relative}, uri);
+    /* relative data at a route's later hop is refused, as the product refuses it */
+    for (const uri of ['x/y', 'fs:a'])
+        assert.throws(() => f(uri).location(f('//0//1')),
+            {message: uri + ' at //0//1 gives a later hop a variable, which waits for the variables of §8'}, uri);
 });

@@ -712,64 +712,6 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * A NAMESPACE PREFIX IS THE DATA'S (Marko, 2026-12-21: "scheme is xyz:// ... xyz:abc is a ... namespace prefix"): a
-     * scheme joins the location only with an authority, so fs:README.txt has no location and its data keeps its prefix,
-     * while ws://h:1/a is at ws://h:1. A RELATIVE URI is its machine's location and its data, a namespace prefix held
-     * there as fs:README.txt keeps it (Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3 or //1::a::b:::fs:asdfad").
-     * Each row: the uri % its location % its data. Java only until the JS port follows; then the rows join
-     * furi/location-and-data.csv.
-     */
-    @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "fs:README.txt              % ''                       % fs:README.txt",
-            "g:V/1                      % ''                       % g:V/1",
-            "mongo:kv_store/keys?k=v    % ''                       % mongo:kv_store/keys?k=v",
-            "ws://h:1/a                 % ws://h:1                 % /a",
-            "//1:::x                    % //1                      % x",
-            "//1:::fs:a/b               % //1                      % fs:a/b",
-            "::a:::c/d                  % ::a::                    % c/d",
-            ":::fs:lib/x                % ::                       % fs:lib/x",
-            ":::fs:/a                   % ::                       % fs:/a",
-            "//1::a::b:::fs:x?k=v       % //1::a::b::              % fs:x?k=v",
-            "~::..:c                    % ~::..                    % c",
-            ":::fs:                     % ::                       % fs:",
-    })
-    public void testANamespacePrefixIsTheDatas(final String uri, final String location, final String data) {
-        final fURI written = f(uri.trim());
-        assertEquals(location.trim(), written.location().toString());
-        assertEquals(f(data.trim()), written.location(null));
-        assertEquals(data.trim(), written.location(null).toString());
-        assertEquals(written, written.location(null).location(written.location()));
-    }
-
-    /**
-     * RELATIVE DATA AT A LOCATION IS A NAME THERE (Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3 or
-     * //1::a::b:::fs:asdfad"): x at //1 is //1:::x, a relative uri at the root, and fs:a at a machine is that machine's
-     * namespace prefix relative uri fs:a, which only it expands, as the product writes them. A relative uri written at another
-     * location leaves its machine behind, as any machine part is. Each row: the uri % a location % the uri located there.
-     * Java only until the JS port follows; then the rows join furi/data-at-a-location.csv.
-     */
-    @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "x                          % //1                      % //1:::x",
-            "x/y                        % ::a::                    % ::a:::x/y",
-            "fs:a/b                     % //1                      % //1:::fs:a/b",
-            "fs:README.txt              % //1::a::b::              % //1::a::b:::fs:README.txt",
-            "g:V/1?k=v                  % //0                      % //0:::g:V/1?k=v",
-            "fs:/usr/x                  % //1                      % //1:::fs:/usr/x",
-            "//1:::fs:a                 % //2                      % //2:::fs:a",
-            "::a:::x                    % //1                      % //1:::x",
-            "x                          % ws://h:1                 % ws://h:1:::x",
-            "fs:a                       % ''                       % fs:a",
-            // an empty authority names no machine, so data written there is rooted, as before
-            "x                          % file://                  % file:///x",
-    })
-    public void testRelativeDataIsARelativeUriAtItsLocation(final String uri, final String location, final String located) {
-        assertEquals(f(located.trim()), f(uri.trim()).location(f(location.trim())));
-        assertEquals(located.trim(), f(uri.trim()).location(f(location.trim())).toString());
-    }
-
-    /**
      * A ROUTE'S LATER HOP TAKES NO VARIABLE YET (§8), so relative data at a route is refused, as the product refuses it.
      * Each row: the uri % the route % the refusal.
      */

@@ -93,3 +93,5 @@ a                   % b              % a/b
 a                   % /              % a
 a/                  % /              % a/
 <>                  % /              % /
+# a namespace prefix is the data's (ruling 23): written at a machine, it leads the relative uri there
+fs:a                % ::b::          % ::b:::fs:a
