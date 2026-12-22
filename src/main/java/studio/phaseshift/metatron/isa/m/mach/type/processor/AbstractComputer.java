@@ -131,7 +131,7 @@ public abstract class AbstractComputer extends VirtualThread implements Computer
             final String probe = ReplicaHistory.probe(this.code().tid());
             final Analyzer history = probe == null ? null : ReplicaHistory.analyzer();
             final long start = Analyzer.Helper.start(history);
-            final Obj result = Processor.Helper.withPreparedArguments(() -> this.run(statistics));
+            final Obj result = Processor.Helper.withPreparedArguments(() -> Tracer.Helper.withFailHalt(() -> this.run(statistics)));
             if (history != null && result.isInt())
                 Analyzer.Helper.stop(history, f(probe), start);
             return result;

@@ -25,6 +25,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
+import studio.phaseshift.metatron.isa.m.space.SpaceCache;
+
+import java.util.function.Supplier;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -175,12 +178,42 @@ public interface Tracer extends Component {
 
         private static final long FAIL_HALT_DEFAULT = 10L;
 
-        /**
-         * HOW MANY FAILS A RUN COUNTS BEFORE THE PROCESSOR HALTS IT: the current machine's {@code tracer/fail/halt},
-         * 10 where none is set (Marko, 2026-12-21: halt is a processor concept). Read live, as a write replaces the
-         * tracer's node; a machine with no processor answers the default.
-         */
+        private static final fURI HALT_ADDRESS = f("~::proc/tracer/fail/halt");
+        private static final ScopedValue<HaltLimit> LIMIT = ScopedValue.newInstance();
+
+        private static final class HaltLimit {
+            final Machine machine = Machine.current();
+            volatile Long value;
+            boolean loading;
+
+            synchronized long load() {
+                if (value != null) return value;
+                if (loading) return liveFailHalt();
+                loading = true;
+                try {
+                    final Obj halt = new SpaceCache(HALT_ADDRESS, true).read(HALT_ADDRESS);
+                    value = halt.isNoObj() ? FAIL_HALT_DEFAULT : halt.intValue();
+                    return value;
+                } finally {
+                    loading = false;
+                }
+            }
+        }
+
+        static Obj withFailHalt(final Supplier<Obj> run) {
+            if (!Machine.loaded() || LIMIT.isBound() && LIMIT.get().machine == Machine.current()) return run.get();
+            return ScopedValue.where(LIMIT, new HaltLimit()).call(run::get);
+        }
+
+        /** Sample the current machine's halt limit on first use in a computer run. */
         public static long failHalt() {
+            final HaltLimit limit = LIMIT.isBound() ? LIMIT.get() : null;
+            if (limit == null || limit.machine != Machine.current()) return liveFailHalt();
+            final Long value = limit.value;
+            return value == null ? limit.load() : value;
+        }
+
+        private static long liveFailHalt() {
             final Obj halt = Machine.loaded() && Machine.current().atDirect(uri(PROC)) instanceof Processor processor ?
                     processor.<Obj>at(TRACER_FAIL_HALT) : noobj();
             return halt.isNoObj() ? FAIL_HALT_DEFAULT : halt.intValue();
