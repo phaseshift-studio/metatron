@@ -426,7 +426,7 @@ class InstSetTest extends AbstractMetatronTest {
                 checkCodeParseApply(
                         LOG,
                         code + ",output=><//0/fixture:mtrx/doc/>].run()",
-                        "[markdown=><//0//fixture:mtrx/doc/mtrx.doc.md>,html=><//0//fixture:mtrx/doc/mtrx.doc.html>]");
+                        "[markdown=><//0:::fixture:mtrx/doc/mtrx.doc.md>,html=><//0:::fixture:mtrx/doc/mtrx.doc.html>]");
                 this.checkDocumentation(this.directory.resolve("mtrx/doc"));
                 final Obj report = Machine.evaluate(code + ",output=><//0/fixture:reference/>].run()");
                 assertTrue(report.isRec(), report::toString);

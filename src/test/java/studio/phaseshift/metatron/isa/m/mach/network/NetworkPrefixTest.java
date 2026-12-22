@@ -150,6 +150,12 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "//local/a/b?depth=3        % ~/a/b?depth=3",
             "//local::a::               % ::a::",
             "//local::a::/b             % ::a::/b",
+            // ... and so is a relative name, the root's or a machine's (Marko, 2026-12-21: "//1:::fs:asfas"), as a name
+            // aligns to its origin with its relative name kept
+            "//local:::x                % :::x",
+            "//local::a:::fs:x          % ::a:::fs:x",
+            "//ginger:::x               % ws://ginger.local:8555:::x",
+            "//ginger::a:::fs:x?k=v     % ws://ginger.local:8555::a:::fs:x?k=v",
             "//local:8555/a             % //local:8555/a",
             "loop://local/a             % loop://local/a",
             // a hop to the current authority is no hop: a route from //local is its next hops

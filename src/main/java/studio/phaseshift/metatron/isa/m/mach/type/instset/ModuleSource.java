@@ -27,7 +27,6 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -101,15 +100,12 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
     }
 
     static fURI sourceAddress(final fURI address) {
-        // A scheme on the peer's first path component names one of its spaces. Keep the
-        // peer route and hand its localize() the explicit separator before that scheme.
+        // A namespace prefix on the peer's first path component names one of its spaces, so the address is the peer's
+        // relative name (//0:::fixture:mtrx), which its door reads as its spaces bind the prefix.
         final List<String> path = address.path();
         if (address.hasHost() && path.size() > 1 && path.getFirst().isEmpty() && !path.get(1).isEmpty() &&
-                path.get(1).indexOf(':') > 0 && f(path.get(1)).hasScheme()) {
-            final List<String> qualified = new ArrayList<>(path);
-            qualified.addFirst("");
-            return address.path(qualified);
-        }
+                path.get(1).indexOf(':') > 0 && f(path.get(1)).hasScheme())
+            return f(String.join("/", path.subList(1, path.size()))).q(address.qMap()).location(address.location());
         return address;
     }
 

@@ -188,6 +188,11 @@ public interface Machine extends Rec, AutoCloseable {
         // A SUM OF NAMES ALIGNS TO A SUM OF ORIGINS (//{ginger,chibi}/a, //+/a: Network.alignPrefix), read term by term
         // as a written sum is
         if (name.hasBranches()) return Machine.read(name);
+        // A RELATIVE NAME IS READ BY ITS MACHINE (§8: "the address IS the move"): ::a:::c is variable c in machine a,
+        // and :::fs:x is fs:x as the root's spaces bind fs:, so each is read standing at its machine, as move(<::a::>).*c
+        // reads it. A peer's (//1:::c) crosses localized, and the peer reads it so
+        if (!name.hasHost() && name.hasMachine() && name.isRelative())
+            return Helper.evalAt(machInstSet.Helper.machineAt(machine, name.location(), "move"), () -> Machine.read(name.location(null)));
         // THE NETWORK'S Q-PROCS APPLY HERE, not inside Network: the layer is the one place a vid is handed to a
         // source, so a `?subq` on a peer address registers in THIS VM (the layer's pre_write consumes the write)
         // instead of riding the wire and registering on the peer.
@@ -306,6 +311,9 @@ public interface Machine extends Rec, AutoCloseable {
         }
         // ... and a sum of names, written term by term as a written sum is (see read)
         if (name.hasBranches()) return Machine.write(name, obj);
+        // ... and a relative name is written by its machine, standing there (see read)
+        if (!name.hasHost() && name.hasMachine() && name.isRelative())
+            return Helper.evalAt(machInstSet.Helper.machineAt(machine, name.location(), "move"), () -> Machine.write(name.location(null), obj));
         // the same layer as read, under the same host gate: a write the network's q-procs answer (a `?subq`
         // registration) never reaches the wire, and the write's own answer is the network's reply. What crosses the
         // wire is STRIPPED (Space.Helper.strip): a vid of ours shipped in the value would be built on the far side as

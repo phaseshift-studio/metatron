@@ -655,16 +655,13 @@ public interface Space extends Addressable, Rec, Closeable {
         /**
          * AN ADDRESS AT ITS NEW PREFIX: the route's term, its wildcards bound to the segments the key's wildcards matched,
          * in order, extended by the address below the key ({@code /data/+=>…<//1/data/+>} maps /data/g/marko to
-         * //1/data/g/marko). AN ADDRESS WITH A SCHEME OF ITS OWN IS WRITTEN WHOLE PAST ITS PLACE (Marko, 2026-12-01): a
-         * place holds g:V/1 under its scheme, not under a path, so it is the prefix path //1//g:V/1, which the place's
-         * door localizes to g:V/1 ({@link fURI#localize()}).
+         * //1/data/g/marko). AN ADDRESS WITH A NAMESPACE PREFIX OF ITS OWN IS WRITTEN WHOLE AT ITS PLACE (Marko,
+         * 2026-12-01): a place holds g:V/1 under its prefix, not under a path, so it is the place's relative name
+         * //1:::g:V/1 ({@link fURI#location(fURI)}), which the place's door reads as the spaces there bind g:.
          */
         private static fURI mapped(final fURI key, final fURI prefix, final fURI vid) {
             if (null != vid.scheme() && !vid.hasHost())
-                return fURI.of(prefix.s(), prefix.scheme(), prefix.host(), prefix.port(), prefix.machine(),
-                        Stream.concat(Stream.of("", "", vid.scheme() + ":" + (vid.path().isEmpty() ? "" : vid.path().getFirst())),
-                                vid.path().stream().skip(1)).toList(),
-                        prefix.p().mult(vid.p()), prefix.poly(), vid.qMap(), prefix.templates());
+                return vid.location(prefix).p(prefix.p().mult(vid.p()));
             // A TERM NAMES THE PATH AT ITS PLACE (Marko, 2026-12-03): a term with no path for a key with one throws the key's
             // path away, so /data/g => hash(<//{0,1}>) wrote the set at each place's root, and shipped there as a query-only
             // uri. Refused here, where the route maps, naming the route and the term it means

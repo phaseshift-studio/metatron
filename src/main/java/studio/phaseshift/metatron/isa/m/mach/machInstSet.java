@@ -2827,7 +2827,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 .extend("at_move")
                                                                 .q(POST, List.of(M_ISA_TID)),
                                                         Helper::atMove),
-                                                "an anchored read runs where its address is stored: an at() of an address on a connected peer moves to the peer and reads the address there, so the rest of its statement runs on the peer, up to its ; — @//1/x >>= +2 is move(<//1>).at(</x>).update(plus(2)). An address on this machine, on a sum of peers, on no connected peer or with a machine part is read as written"),
+                                                "an anchored read runs where its address is stored: an at() of an address on a connected peer moves to the peer and reads the address there, so the rest of its statement runs on the peer, up to its ; — @//1/x >>= +2 is move(<//1>).at(</x>).update(plus(2)), and @//1:::x >>= +2, a variable on the peer, is move(<//1>).at(<:::x>).update(plus(2)). An address on this machine, on a sum of peers, on no connected peer or naming a machine's data (//1::a::/x) is read as written"),
                                         docWrap(
                                                 InstSet.Helper.rewriter(
                                                         MACH_INST_TID
@@ -2926,7 +2926,9 @@ public class machInstSet extends AbstractInstSet {
          * x's origin is a connected peer ({@link Network#peerOf}, which aligns a prefix or an alias first), is
          * {@code move(<x's origin>).at(<x as the peer writes it>)} ({@link fURI#localize()}), so the rest of the statement,
          * its mutations included, runs on the peer: {@code @//1/x >>= +2} becomes
-         * {@code move(<//1>).at(</x>).update(plus(2))}, which the nomadic extractor cuts at the move.
+         * {@code move(<//1>).at(</x>).update(plus(2))}, which the nomadic extractor cuts at the move. A RELATIVE NAME MOVES
+         * AS DATA DOES (§8): {@code @//1:::x >>= +2} is {@code move(<//1>).at(<:::x>).update(plus(2))}, and the peer's door
+         * reads {@code :::x} standing at its machine, {@code ::a:::x} at machine a.
          * <p>
          * THE MOVE ENDS WITH ITS STATEMENT: {@code ;} is an end() in the same chain ({@code mParser.assemble}), so a back()
          * closes the move before it and the next statement runs here, as a plan and a timeout end at {@code ;}; an
@@ -2935,8 +2937,9 @@ public class machInstSet extends AbstractInstSet {
          * a second at() inside a moved statement is the peer's.
          * <p>
          * Read as written: an address whose origin is no connected peer (no host, this machine, {@code //local}, a sum of
-         * hosts, a wildcard host, a space's scheme, a server never connected as a peer), a computed or templated one, and
-         * one with a machine part or label. That last one is held back until it is understood: moved, split_weather's
+         * hosts, a wildcard host, a namespace prefix, a server never connected as a peer), a computed or templated one, and
+         * one that names a machine's data or a part's ({@code //1::a::/x}, {@code //0::mem/space}). That last one is held back
+         * until it is understood: moved, split_weather's
          * {@code @//0::mem/space/data/route >>= ...} statements leave the inst body's later statements unable to resolve
          * its anonymous inst in a planned lane (DistributedStructuresWSTest test_E), even with the move ending at its
          * {@code ;}.
@@ -2957,8 +2960,8 @@ public class machInstSet extends AbstractInstSet {
                 final fURI address = !moved && AT_INST_TID.equals(inst.tid().basePath()) && inst.arg(0).isUri()
                         ? inst.arg(0).uriValue()
                         : null;
-                if (null == address || address.hasTemplates() || !address.hasHost() || address.hasMachine()
-                        || isSum(address.origin())
+                if (null == address || address.hasTemplates() || !address.hasHost()
+                        || (address.hasMachine() && !address.isRelative()) || isSum(address.origin())
                         || null == network || network.peerOf(address.origin()).isNoObj()
                         || (-1 != departs && departs < statementEnd(given, i)))
                     insts.add(inst);

@@ -628,9 +628,9 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one door for one hop and many): the machine an address's
      * authority names is handed what lies past it, so each machine takes one hop through its own door. Past the data a
-     * {@code //} is data (ruling 6), so {@code //0/a//1/b} hands its machine the data {@code /a//1/b}, and a prefix path,
-     * {@code //host//fs:README.txt}, localizes as it always did. Each row: the address % what crosses the wire to its
-     * authority's machine.
+     * {@code //} is data (ruling 6), so {@code //0/a//1/b} hands its machine the data {@code /a//1/b}, and a relative
+     * name keeps the machine it hangs from, the root's included: {@code //host:::fs:README.txt} hands its host
+     * {@code :::fs:README.txt}. Each row: the address % what crosses the wire to its authority's machine.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -638,7 +638,8 @@ public class fURITest extends AbstractMetatronTest {
             "//0//1//2/x                % //1//2/x",
             "//0/a//1/b                 % /a//1/b",
             "ws://h:1//b:2/c?x=1        % //b:2/c?x=1",
-            "//host//fs:README.txt      % fs:README.txt",
+            "//host:::fs:README.txt     % :::fs:README.txt",
+            "//1::a::b:::x              % ::a::b:::x",
             "ws://hostB:8555/usr/x      % /usr/x",
             // the machine part stays with the address its host is handed, the machine the rest is dialed from
             "//0::a::/x                 % ::a::/x",
@@ -651,22 +652,20 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * A PREFIX PATH LOCALIZES TO THE ADDRESS IT WRITES (Marko, 2026-12-01): {@code //host//g:V/1} hands its machine
-     * g:V/1 with its scheme its own, the address a space mounted at g:# takes, and not a path whose first segment holds
-     * the scheme, which printed alike and equaled no g: address. Each row: the address % the address its machine is
-     * handed.
+     * A PREFIX PATH IS RETIRED (Marko, 2026-12-21: "make //1//fs:abc not work"): a namespace prefix at a host is that
+     * host's relative name, so its machine is never handed a prefix path, and the refusal names the relative name it is
+     * written as. Each row: the prefix path % its relative name.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "//host//fs:README.txt      % fs:README.txt",
-            "//host//g:V/1?hop=0        % g:V/1?hop=0",
-            "//1//g:V                   % g:V",
-            "//host//fs:/a/b            % fs:/a/b",
-            "//host//fs:::a             % fs:::a",
+            "//host//fs:README.txt      % //host:::fs:README.txt",
+            "//host//g:V/1?hop=0        % //host:::g:V/1",
+            "//1//g:V                   % //1:::g:V",
+            "//host//fs:/a/b            % //host:::fs:/a/b",
     })
-    public void testAPrefixPathLocalizesToTheAddressItWrites(final String address, final String local) {
-        assertEquals(f(local.trim()), f(address.trim()).localize());
-        assertEquals(f(local.trim()).scheme(), f(address.trim()).localize().scheme());
+    public void testAPrefixPathIsRetired(final String address, final String relative) {
+        assertTrue(assertThrows(MTronException.class, () -> f(address.trim()).localize()).getMessage()
+                           .endsWith("is written " + relative.trim()));
     }
 
     /**
@@ -711,8 +710,10 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * A NAMESPACE PREFIX IS THE DATA'S (Marko, 2026-12-21: "scheme is xyz:// ... xyz:abc is a ... namespace prefix"): a
      * scheme joins the location only with an authority, so fs:README.txt has no location and its data keeps its prefix,
-     * while ws://h:1/a is at ws://h:1. Each row: the uri % its location % its data. Java only until the JS port follows;
-     * then the rows join furi/location-and-data.csv.
+     * while ws://h:1/a is at ws://h:1. A RELATIVE NAME is its machine's location and its data, a namespace prefix held
+     * there as fs:README.txt holds it (Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3 or //1::a::b:::fs:asdfad").
+     * Each row: the uri % its location % its data. Java only until the JS port follows; then the rows join
+     * furi/location-and-data.csv.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -720,6 +721,13 @@ public class fURITest extends AbstractMetatronTest {
             "g:V/1                      % ''                       % g:V/1",
             "mongo:kv_store/keys?k=v    % ''                       % mongo:kv_store/keys?k=v",
             "ws://h:1/a                 % ws://h:1                 % /a",
+            "//1:::x                    % //1                      % x",
+            "//1:::fs:a/b               % //1                      % fs:a/b",
+            "::a:::c/d                  % ::a::                    % c/d",
+            ":::fs:lib/x                % ::                       % fs:lib/x",
+            ":::fs:/a                   % ::                       % fs:/a",
+            "//1::a::b:::fs:x?k=v       % //1::a::b::              % fs:x?k=v",
+            "~::..:c                    % ~::..                    % c",
     })
     public void testANamespacePrefixIsTheDatas(final String uri, final String location, final String data) {
         final fURI written = f(uri.trim());
@@ -730,12 +738,39 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * A NAMESPACE PREFIX AT A HOST IS THE HOST'S OWN NAME: fs:a written at //1 is //1:::fs:a, which only the space that
-     * declares fs: there expands, so it is refused until such a relative name is resolved.
+     * RELATIVE DATA AT A LOCATION IS A NAME THERE (Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3 or
+     * //1::a::b:::fs:asdfad"): x at //1 is //1:::x, the root's variable, and fs:a at a machine is that machine's
+     * fs:a, which only it expands, as the product writes x at ::b:: (::b:::x). A relative name written at another
+     * location leaves its machine behind, as any machine part is. Each row: the uri % a location % the uri located there.
+     * Java only until the JS port follows; then the rows join furi/data-at-a-location.csv.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "x                          % //1                      % //1:::x",
+            "x/y                        % ::a::                    % ::a:::x/y",
+            "fs:a/b                     % //1                      % //1:::fs:a/b",
+            "fs:README.txt              % //1::a::b::              % //1::a::b:::fs:README.txt",
+            "g:V/1?k=v                  % //0                      % //0:::g:V/1?k=v",
+            "fs:/usr/x                  % //1                      % //1:::fs:/usr/x",
+            "//1:::fs:a                 % //2                      % //2:::fs:a",
+            "::a:::x                    % //1                      % //1:::x",
+            "x                          % ws://h:1                 % ws://h:1:::x",
+            "fs:a                       % ''                       % fs:a",
+    })
+    public void testRelativeDataIsANameAtItsLocation(final String uri, final String location, final String located) {
+        assertEquals(f(located.trim()), f(uri.trim()).location(f(location.trim())));
+        assertEquals(located.trim(), f(uri.trim()).location(f(location.trim())).toString());
+    }
+
+    /**
+     * A ROUTE'S LATER HOP TAKES NO VARIABLE YET (§8), so relative data at a route is refused, as the product refuses it,
+     * and a part keeps no variable (ruling 11).
      */
     @Test
-    public void testANamespacePrefixIsNotYetWrittenAtAHost() {
-        assertThrows(MTronException.class, () -> f("fs:a/b").location(f("//1")));
+    public void testRelativeDataIsNoNameWhereNoneHangs() {
+        assertTrue(assertThrows(MTronException.class, () -> f("x/y").location(f("//0//1"))).getMessage().contains("later hop"));
+        assertTrue(assertThrows(MTronException.class, () -> f("fs:a").location(f("//0//1"))).getMessage().contains("later hop"));
+        assertTrue(assertThrows(MTronException.class, () -> f("x").location(f("::a::proc"))).getMessage().contains("keeps no variable"));
     }
 
     /**
@@ -916,7 +951,7 @@ public class fURITest extends AbstractMetatronTest {
             // the round trip's tag is a hex last segment: retracting it recovers the answer's own vid
             "g:V/1/0x21959454            | 1   | g:V/1",
             "/sys/trip/own/0x21959454    | 1   | /sys/trip/own",
-            "//0//g:V/1/0x21959454       | 1   | //0//g:V/1",
+            "//0:::g:V/1/0x21959454      | 1   | //0:::g:V/1",
             "0x21959454                  | 1   | ''",
     }, delimiter = '|', nullValues = "null")
     public void testRetract(final String furi, final int steps, final String expected) {
@@ -937,8 +972,8 @@ public class fURITest extends AbstractMetatronTest {
             "/sys/trip/own                 | 0x21959454",
             "g:V/1                         | 0x21959454",
             "g:E/7                         | 0x00ff00ff",
-            "//0//g:V/1                    | 0xa3f91c2b",
-            "ws://localhost:1111//g:V/1    | 0xa3f91c2b",
+            "//0:::g:V/1                   | 0xa3f91c2b",
+            "ws://localhost:1111:::g:V/1   | 0xa3f91c2b",
     }, delimiter = '|')
     public void testAHexTagSegmentRoundTrips(final String vid, final String tag) {
         final fURI own = f(vid);
@@ -3476,6 +3511,7 @@ public class fURITest extends AbstractMetatronTest {
             "//0//1/c | //0//1/b/c                               % //0//1/{,b/}c",
             "//0/a | //0//1/b                                    % //0/{/1/b,a}",
             "//me//g:V/marko | //me//g:V/josh                    % //me//g:V/{josh,marko}",
+            "//me:::g:V/marko | //me:::g:V/josh                  % //me:::g:V/{josh,marko}",
             "//h//fs:a | //h//fs:b                               % //h//{fs:a,fs:b}",
             "//1/data/weather | //0/data/weather                 % //{0,1}/data/weather",
             "//0::a::/x | //1::a::/x                             % //{0,1}::a::/x",

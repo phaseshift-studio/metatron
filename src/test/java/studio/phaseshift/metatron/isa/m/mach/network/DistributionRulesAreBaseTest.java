@@ -301,9 +301,10 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      * writes it, so the rest of its statement runs there, and a second pass changes nothing. The move ends with its
      * statement: a back() before the ';', or the explain() that returns home. A route moves one hop, a second at() in a
      * moved statement is the peer's, and an at() in a statement with a machine change the code states, or after one, is
-     * the next machine's. An address on no connected peer (one never connected, //local, a sum or a wildcard of hosts, a
-     * space's scheme, no host), a templated one and one with a machine part (held back, see at_move) are read as
-     * written. Each row: the chain % the chain at_move makes of it.
+     * the next machine's. A relative name moves as data does, to its host, whose door reads it at its machine. An address
+     * on no connected peer (one never connected, //local, a sum or a wildcard of hosts, a namespace prefix, no host), a
+     * templated one and one naming a machine's data or a part's (held back, see at_move) are read as written. Each row:
+     * the chain % the chain at_move makes of it.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -311,7 +312,10 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
             "at(<loop://sibling:8555/x/+>).count()                   % move(<loop://sibling:8555>).at(</x/+>).count()",
             "at(<loop://sibling:8555::mem/space>).count()            % at(<loop://sibling:8555::mem/space>).count()",
             "at(<loop://sibling:8555//1/x>).count()                  % move(<loop://sibling:8555>).at(<//1/x>).count()",
-            "at(<loop://sibling:8555//fs:README.txt>).count()        % move(<loop://sibling:8555>).at(<fs:README.txt>).count()",
+            "at(<loop://sibling:8555:::fs:README.txt>).count()       % move(<loop://sibling:8555>).at(<:::fs:README.txt>).count()",
+            "@<loop://sibling:8555:::x> >>= +2                       % move(<loop://sibling:8555>).at(<:::x>).update(plus(2))",
+            "at(<loop://sibling:8555::a::b:::x>).count()             % move(<loop://sibling:8555>).at(<::a::b:::x>).count()",
+            "at(<loop://sibling:8555::a::/x>).count()                % at(<loop://sibling:8555::a::/x>).count()",
             "at(<loop://sibling:8555/x>).count(); */y                % move(<loop://sibling:8555>).at(</x>).count().back(); */y",
             "at(<loop://sibling:8555/x>).count().explain()           % move(<loop://sibling:8555>).at(</x>).count().explain()",
             "at(<loop://sibling:8555/x>).at(<loop://sibling:8555/y>) % move(<loop://sibling:8555>).at(</x>).at(<loop://sibling:8555/y>)",

@@ -300,6 +300,49 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
     })
     void testHierarchyMoves() {}
 
+    /**
+     * A RELATIVE NAME IS READ BY ITS MACHINE (§8: "the address IS the move"): {@code ::rn:::who} is variable who in
+     * machine rn, read standing there from any machine, {@code :::who} the root's, {@code ~:::who} here's and
+     * {@code ~::..:who} the parent's. A name written at a machine binds there, and a namespace prefix is the one its
+     * machine's spaces bind (Marko, 2026-12-21): a prefix a child mounts is read through the child's relative name, never
+     * the root's. A machine no one pushed is no machine to read at.
+     */
+    @StatefulParametrizedTest
+    @StatefulCSVSource({
+        "[STATE] who -> 0",
+        "[STATE] *~.push(~::rn::)",
+        "[STATE] who -> 11",
+        "[STATE] *~.push(~::rn1::)",
+        "[STATE] who -> 22",
+        "[STATE] move(<::>)",
+        // from the root, each machine's variable at its own location
+        "*<:::who>                     % 0",
+        "*<::rn:::who>                 % 11",
+        "*<::rn::rn1:::who>            % 22",
+        "*<~:::who>                    % 0",
+        // a name written at a machine binds there, and the root's stays its own
+        "[STATE] <::rn:::who> -> 12",
+        "*<::rn:::who>                 % 12",
+        "*who                          % 0",
+        // from below: the root's, the parent's and here's
+        "[STATE] move(::rn::rn1::)",
+        "*<:::who>                     % 0",
+        "*<~::..:who>                  % 12",
+        "*<~:::who>                    % 22",
+        "*who                          % 22",
+        // a namespace prefix a machine binds is read and written through that machine's relative name
+        "[STATE] move(::rn::)",
+        "[STATE] memspace::[pattern=><rnx:#>]@~::mem/space/rnx",
+        "[STATE] <rnx:k> -> 5",
+        "[STATE] move(<::>)",
+        "*<rnx:k>                      % noobj",
+        "*<::rn:::rnx:k>               % 5",
+        "[STATE] <::rn:::rnx:j> -> 6",
+        "*<::rn:::rnx:j>               % 6",
+        "*<::zz:::who>                 % <ERROR>",
+    })
+    void testARelativeNameIsReadByItsMachine() {}
+
     // ======================== space mounts ========================
 
     /**

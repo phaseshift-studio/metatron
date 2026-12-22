@@ -358,18 +358,19 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * AN ADDRESS WITH A SCHEME OF ITS OWN KEEPS IT AT ITS PLACE (Marko, 2026-12-01): g:+ => hash(<//me>) places g:V/1 at
-     * this machine, written whole past the place (//me//g:V/1), which the door localizes to g:V/1, so the key keeps its
-     * scheme: written and read through the route, read marked placed, and read by the prefix path, and a rec written at
-     * a placed prefix is read by its keys. The product of paths alone (//me times g:V/1) reads the place's scheme only,
-     * and sent /V/1, which no space covers. Each row: the expression % its answer.
+     * AN ADDRESS WITH A NAMESPACE PREFIX OF ITS OWN KEEPS IT AT ITS PLACE (Marko, 2026-12-01): g:+ => hash(<//me>) places
+     * g:V/1 at this machine, written whole at the place as its relative name (//me:::g:V/1), which the door reads as g:V/1,
+     * so the key keeps its prefix: written and read through the route, read marked placed, and read by the relative name,
+     * and a rec written at a placed prefix is read by its keys. The product of paths alone (//me times g:V/1) reads the
+     * place's scheme only, and sent /V/1, which no space covers. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "5.to(<g:V/marko>).map(*g:V/marko)                                 % 5",
             "5.to(<g:V/marko>).map(*<g:V/marko?hop=0>)                         % 5",
-            "5.to(<g:V/marko>).map(*//me//g:V/marko)                           % 5",
-            "5.to(<g:V/marko>).map(*<//me//g:V/marko:M>)                       % <g:V>=>[M=>marko=>5]",
+            "5.to(<g:V/marko>).map(*<//me:::g:V/marko>)                        % 5",
+            "5.to(<g:V/marko>).map(*<//me:::g:V/marko:M>)                      % <g:V>=>[M=>marko=>5]",
+            "5.to(<g:V/marko>).map(*<//me//g:V/marko>)                         % <ERROR>",
             "5.to(<g:V/1>).map(*g:V/1)                                         % 5",
             "[a=>1,b=>2].to(<g:E>).map(*g:E/b)                                 % 2",
     }, delimiter = '%')

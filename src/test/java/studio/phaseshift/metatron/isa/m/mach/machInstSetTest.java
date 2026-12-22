@@ -280,7 +280,7 @@ public class machInstSetTest extends AbstractInstSetTest {
                     REFERENCER, new AddressReferencer(rec(REWRITE, instLambda((lhs, inst) -> {
                         final Rec part = lhs.asRec();
                         checkEquality(LOG, uri("g:V/1"), part.atDirect(SOURCE), true);
-                        checkEquality(LOG, uri("//0//g:V/7"), part.atDirect(TARGET), true);
+                        checkEquality(LOG, uri("//0:::g:V/7"), part.atDirect(TARGET), true);
                         checkEquality(LOG, uri("7"), part.atDirect(KEY), true);
                         return code(List.of(instB(START_INST_TID, lst(part.<Obj>atDirect(OBJ)))));
                     })), null)).jvm(), null);

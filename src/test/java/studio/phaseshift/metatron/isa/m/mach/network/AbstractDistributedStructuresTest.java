@@ -220,6 +220,23 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     }
 
     /**
+     * A PEER'S RELATIVE NAME IS THE PEER'S (§8; Marko, 2026-12-21: "//1:::fs:asfas ... has to be 3"): //1:::x is variable
+     * x on //1's root machine, which crosses localized (:::x) and which //1's door reads and writes standing there, so it
+     * is never this machine's x nor another peer's. An anchored statement on one runs at the peer (at_move), so its reads
+     * are the peer's variables: 100 + 5, where read here it would be 1 + 5.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "<//1:::rv> -> 5; *<//1:::rv>                                                       % 5",
+            "rw -> 7; <//1:::rw> -> 5; *rw                                                       % 7",
+            "<//0:::rnone> -> 5; *<//1:::rnone>                                                 % noobj",
+            "rt -> 1; <//1:::rt> -> 100; <//1:::rs> -> 5; @<//1:::rs> >>= +(*rt); *<//1:::rs> % 105",
+    })
+    void testAPeersRelativeNameIsThePeers(final String code, final String expected) {
+        checkCodeParseApply(LOG, code.trim(), expected.trim());
+    }
+
+    /**
      * A MERGE KEEPS EVERY PART OF A KEY (Machine.Helper#merge): two writes of one vertex's adjacency, placed by a hash
      * route, both stay at its owner, where a write keeps the last (the partq cut that lost vertex 536's edges).
      */
