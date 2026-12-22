@@ -434,7 +434,8 @@ public class CompilerTest extends AbstractMetatronTest {
         });
     }
 
-    private static <O extends Obj> O markLookupKey(final Obj key, final O value) {
+    private static <O extends Obj> O markLookupKey(final List<String> reads, final Obj key, final O value) {
+        reads.add(key.uriValue().toString());
         assertNull(key.vid(), "a later lookup must receive a fresh, unaddressed key");
         key.selfVID(f("/test/read_key"));
         return value;
@@ -442,30 +443,34 @@ public class CompilerTest extends AbstractMetatronTest {
 
     @Test
     void testCompilerFieldKeysArePrivateToEachRead() {
+        final List<String> reads = new ArrayList<>();
         final var compiler = new BasicCompiler() {
             @Override
             public <O extends Obj> O atDirect(final Obj key) {
-                return markLookupKey(key, super.atDirect(key));
+                return markLookupKey(reads, key, super.atDirect(key));
             }
         };
         final var process = new BasicProcessCompiler() {
             @Override
             public <O extends Obj> O atDirect(final Obj key) {
-                return markLookupKey(key, super.atDirect(key));
+                return markLookupKey(reads, key, super.atDirect(key));
             }
         };
         final var resolver = new ScoringResolver() {
             @Override
             public <O extends Obj> O at(final Obj key) {
-                return markLookupKey(key, super.at(key));
+                return markLookupKey(reads, key, super.at(key));
             }
         };
+        reads.clear(); // Only the accessor calls below are measured.
         assertSame(compiler.process(), compiler.process());
         assertSame(process.resolver(), process.resolver());
         assertSame(process.rewriter(), process.rewriter());
         assertSame(process.typer(), process.typer());
         assertSame(resolver.selector(), resolver.selector());
         assertSame(resolver.binder(), resolver.binder());
+        assertEquals(List.of("process", "process", "resolver", "resolver", "rewriter", "rewriter",
+                "typer", "typer", "selector", "selector", "binder", "binder"), reads);
     }
 
     @Test
