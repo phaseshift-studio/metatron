@@ -20,7 +20,11 @@ package studio.phaseshift.metatron.isa.m.sys.type;
 
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.util.MTronException;
+
+import java.lang.reflect.Proxy;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,6 +51,27 @@ public class ExecutionStackTest extends AbstractMetatronTest {
             descendThrows(i + 1, until);
             return null;
         });
+    }
+
+    @Test
+    public void testInstructionTidRendersLikeAnExplicitMessage() {
+        ExecutionStack.clear();
+        final String message = "/m/inst/plus";
+        final AtomicInteger renders = new AtomicInteger();
+        final fURI tid = (fURI) Proxy.newProxyInstance(fURI.class.getClassLoader(), new Class<?>[]{fURI.class}, (proxy, method, args) -> {
+            assertEquals("toString", method.getName());
+            renders.incrementAndGet();
+            return message;
+        });
+        final var state = ExecutionStack.ExState.apply_inst;
+        ExecutionStack.frame(state, tid, () -> true);
+        assertEquals(0, renders.get());
+        final String expected = ExecutionStack.frame(ExecutionStack.exec(state, message),
+                () -> ExecutionStack.frame(ExecutionStack.exec(state, message), ExecutionStack::generateStackTrace));
+        assertEquals(expected, ExecutionStack.frame(state, tid,
+                () -> ExecutionStack.frame(ExecutionStack.exec(state, message), ExecutionStack::generateStackTrace)));
+        assertEquals(1, renders.get());
+        assertTrue(ExecutionStack.empty());
     }
 
     @Test

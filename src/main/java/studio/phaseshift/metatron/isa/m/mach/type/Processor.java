@@ -286,11 +286,19 @@ public interface Processor extends Component {
             final Poly<?, ?> computedArgs;
             if (args.isLst()) {
                 final List<Obj> supplied = args.lstValue();
-                final List<Obj> values = supplied.stream().map(FutureObj::<Obj>resolveFuture)
-                        .map(arg -> blocking ? arg : computeListArg(lhs, inst, arg, contract)).toList();
-                // Rebuilding a plain list invokes mtron object construction and type checks.
-                if (args.getClass() == MLst.class && LST_TID.equals(args.tid()) && !args.hasVID() && supplied.equals(values)) return inst;
-                computedArgs = lst(values);
+                final boolean plain = args.getClass() == MLst.class && LST_TID.equals(args.tid()) && !args.hasVID();
+                if (plain && supplied.isEmpty()) return inst;
+                if (plain && supplied.size() == 1) {
+                    final Obj arg = FutureObj.resolveFuture(supplied.getFirst());
+                    final Obj value = blocking ? arg : computeListArg(lhs, inst, arg, contract);
+                    if (java.util.Objects.equals(supplied.getFirst(), value)) return inst;
+                    computedArgs = lst(Collections.singletonList(value));
+                } else {
+                    final List<Obj> values = supplied.stream().map(FutureObj::<Obj>resolveFuture)
+                            .map(arg -> blocking ? arg : computeListArg(lhs, inst, arg, contract)).toList();
+                    if (plain && supplied.equals(values)) return inst;
+                    computedArgs = lst(values);
+                }
             } else {
                 computedArgs = rec(args.recValue().entrySet()
                                 .stream()
@@ -820,7 +828,7 @@ public interface Processor extends Component {
                     // final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() ? clhs1.c(cInt.ONE()) : clhs1;
                     // the arguments read whole: a stream the processor asks a from() for is its own read's
                     // (Space.Helper.streamed), never its argument's
-                    cinst = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> Space.Helper.whole(() -> applyArgs(clhs1, cin1)));
+                    cinst = ExecutionStack.frame(ExecutionStack.ExState.resolve_inst_args, cin1.tid(), () -> Space.Helper.whole(() -> applyArgs(clhs1, cin1)));
                     // an argument that failed to compute fails the inst, as a failed lhs already does: bound into an
                     // argument, the fail would be read as a plain value (false, nothing) and vanish
                     if (!cinst.isCatch() && !cinst.isBlocking()) {
@@ -844,7 +852,7 @@ public interface Processor extends Component {
                     try {
                         final Inst cin2 = cinst;
                         final Obj clhs2 = clhs;
-                        rhs = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.apply_inst, cin2.tid() + ""), () -> {
+                        rhs = ExecutionStack.frame(ExecutionStack.ExState.apply_inst, cin2.tid(), () -> {
                             final Obj result;
                             if (Helper.isRead(cin2)) result = Helper.read(clhs2, cin2);
                             else if (framed && !clhs2.isFail()) result = Helper.applyBody(clhs2, cin2.getMtronFunctionObj());

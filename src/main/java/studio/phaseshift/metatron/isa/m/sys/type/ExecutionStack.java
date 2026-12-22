@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.sys.type;
 
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -67,11 +68,27 @@ public class ExecutionStack {
      */
     static final long DEFAULT_WORK_BUDGET = 50_000_000L;
     static volatile long workBudget = Long.getLong("metatron.execution.workBudget", DEFAULT_WORK_BUDGET);
-    private static final ThreadLocal<Long> OPS = ThreadLocal.withInitial(() -> 0L);
+    private static final ThreadLocal<ThreadStack> STACK = new ThreadLocal<>();
 
-    private static final ThreadLocal<Deque<ExecutionState>> STACK = new ThreadLocal<>();
+    private static final class ThreadStack {
+        private final Deque<Frame> frames = new ArrayDeque<>();
+        private long ops;
+    }
 
-    public record ExecutionState(ExState state, String message, Obj obj, Obj... objs) {
+    private interface Frame {
+        ExecutionState snapshot();
+    }
+
+    private record InstructionFrame(ExState state, fURI tid) implements Frame {
+        public ExecutionState snapshot() {
+            return exec(state, String.valueOf(tid));
+        }
+    }
+
+    public record ExecutionState(ExState state, String message, Obj obj, Obj... objs) implements Frame {
+        public ExecutionState snapshot() {
+            return this;
+        }
     }
 
     /**
@@ -85,10 +102,10 @@ public class ExecutionStack {
         return new ExecutionState(state, message, obj);
     }
 
-    private static Deque<ExecutionState> stack() {
-        Deque<ExecutionState> stack = STACK.get();
+    private static ThreadStack stack() {
+        ThreadStack stack = STACK.get();
         if (null == stack)
-            STACK.set(stack = new ArrayDeque<>());
+            STACK.set(stack = new ThreadStack());
         return stack;
     }
 
@@ -103,25 +120,29 @@ public class ExecutionStack {
      * the core to death.
      */
     public static boolean push(final ExecutionState state) {
-        final Deque<ExecutionState> stack = stack();
-        final long ops = stack.isEmpty() ? 1L : OPS.get() + 1;
+        return pushFrame(state);
+    }
+
+    private static boolean pushFrame(final Frame state) {
+        final ThreadStack stack = stack();
+        final long ops = stack.frames.isEmpty() ? 1L : stack.ops + 1;
         if (ops > workBudget) {
             // reset so a surviving frame left over from this failure does not
             // poison the next expression on this thread with an inherited
             // count — the next push starts a fresh budget
-            OPS.set(0L);
+            stack.ops = 0L;
             throw MTronException.of("computation budget exceeded (%d frame operations in one expression) — unbounded work, likely a self-referential read; name a bounded subpath or a specific inst", workBudget);
         }
-        OPS.set(ops);
-        if (stack.size() < MAX_FRAMES) {
-            stack.push(state);
+        stack.ops = ops;
+        if (stack.frames.size() < MAX_FRAMES) {
+            stack.frames.push(state);
             return true;
         }
         return false;
     }
 
     public static void pop() {
-        final Deque<ExecutionState> stack = stack();
+        final Deque<Frame> stack = stack().frames;
         if (null == stack.peek())
             // a pop with no landed push — only reachable if something popped
             // outside {@link #frame}; the thread identity is the first clue
@@ -130,7 +151,16 @@ public class ExecutionStack {
     }
 
     public static <T> T frame(final ExecutionState state, final Supplier<T> supplier) {
-        final boolean pushed = push(state);
+        return withFrame(state, supplier);
+    }
+
+    /** Record the instruction tid at entry and render it when a trace is requested. */
+    public static <T> T frame(final ExState state, final fURI tid, final Supplier<T> supplier) {
+        return withFrame(new InstructionFrame(state, tid), supplier);
+    }
+
+    private static <T> T withFrame(final Frame state, final Supplier<T> supplier) {
+        final boolean pushed = pushFrame(state);
         try {
             return supplier.get();
         } finally {
@@ -148,10 +178,10 @@ public class ExecutionStack {
      * collapsed run consumes a single indent level, not one per frame.
      */
     public static String generateStackTrace() {
-        final Deque<ExecutionState> stack = STACK.get();
-        if (null == stack || stack.isEmpty())
+        final ThreadStack stack = STACK.get();
+        if (null == stack || stack.frames.isEmpty())
             return "";
-        final List<ExecutionState> snapshot = List.copyOf(stack);
+        final List<ExecutionState> snapshot = List.copyOf(stack.frames).stream().map(Frame::snapshot).toList();
         final StringBuilder builder = new StringBuilder();
         int indent = 0;
         int i = 0;
@@ -212,8 +242,8 @@ public class ExecutionStack {
     }
 
     public static boolean empty() {
-        final Deque<ExecutionState> stack = STACK.get();
-        return null == stack || stack.isEmpty();
+        final ThreadStack stack = STACK.get();
+        return null == stack || stack.frames.isEmpty();
     }
 
     public static void clear() {

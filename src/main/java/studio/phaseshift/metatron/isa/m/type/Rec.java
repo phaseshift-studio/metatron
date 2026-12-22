@@ -991,36 +991,53 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     // they match (open: two keys that reach one matched address gather rather than add)
                     final int length = keyF.segmentLength();
                     final boolean whole = isBranch && !keyF.hasPattern();
-                    final List<Obj> reads = new ArrayList<>();
-                    final List<Space.IdObj> under = new ArrayList<>();
                     // A key written from a path segment such as field:A is stored as uri("field:A").
                     // Inside x/field:A the same text is one data step and carries no scheme of its own.
                     final Uri literal = keyF.isRelative() && !keyF.hasScheme() && step.indexOf(':') >= 0 ? uri(step) : null;
                     final Obj named = null != literal && singleSegment && !arec.jvm().containsKey(asNode)
                             ? arec.jvm().get(literal) : arec.jvm().get(asNode);
-                    if (null != named)
-                        reads.add(isBranch && !whole ? rel(asNode, autoToggle(arec, named, doAuto)) : autoToggle(arec, named, doAuto));
-                    arec.jvm().forEach((k, v) -> {
-                        // a key is read only where it can meet the address, so the usual rec, its keys and its address of
-                        // one segment each and its values monos, is a loop of field reads (the resolver reads recs so)
-                        if (!k.isUri() || k.uriValue().segmentLength() == length)
-                            return;
-                        final fURI kF = k.uriValue();
-                        if (kF.segmentLength() < length && (v.isPoly() || v.isObjs() || v.isObjCall()) && (k.equals(literal) || Space.Helper.runsThrough(kF, keyF))) {
-                            // the raw toggle runs the whole path: atDirect stays raw below the key, as on a flat key
-                            final Uri rest = uri(isBranch && !whole ? keyF.pretract(kF.segmentLength()).asBranch() : keyF.pretract(kF.segmentLength()).asNode());
-                            reads.addAll(Poly.Helper.readsBelow(autoToggle(arec, v, doAuto), doAuto ? arec : null,
-                                                                poly -> doAuto ? poly.at(rest) : poly.atDirect(rest)));
-                        } else if (kF.segmentLength() > length && Space.Helper.runsThrough(keyF, kF) && !kF.pretract(length).hasPattern())
-                            under.add(new Space.IdObj(kF.pretract(length), v));
-                    });
-                    if (!under.isEmpty()) {
-                        final Obj subtree = Space.Helper.sum(under);
-                        reads.add(isBranch && !whole ? rel(asNode, subtree) : subtree);
+                    final Obj direct = null == named ? noobj() : isBranch && !whole
+                            ? rel(asNode, autoToggle(arec, named, doAuto)) : autoToggle(arec, named, doAuto);
+                    class FieldReads {
+                        List<Obj> reads;
+                        List<Space.IdObj> under;
+
+                        List<Obj> reads() {
+                            if (null == reads) {
+                                reads = new ArrayList<>();
+                                if (null != named) reads.add(direct);
+                            }
+                            return reads;
+                        }
+
+                        void accept(final Obj k, final Obj v) {
+                            // a key is read only where it can meet the address, so the usual rec, its keys and its address of
+                            // one segment each and its values monos, is a loop of field reads (the resolver reads recs so)
+                            if (!k.isUri() || k.uriValue().segmentLength() == length)
+                                return;
+                            final fURI kF = k.uriValue();
+                            if (kF.segmentLength() < length && (v.isPoly() || v.isObjs() || v.isObjCall()) && (k.equals(literal) || Space.Helper.runsThrough(kF, keyF))) {
+                                // the raw toggle runs the whole path: atDirect stays raw below the key, as on a flat key
+                                final Uri rest = uri(isBranch && !whole ? keyF.pretract(kF.segmentLength()).asBranch() : keyF.pretract(kF.segmentLength()).asNode());
+                                reads().addAll(Poly.Helper.readsBelow(autoToggle(arec, v, doAuto), doAuto ? arec : null,
+                                                                    poly -> doAuto ? poly.at(rest) : poly.atDirect(rest)));
+                            } else if (kF.segmentLength() > length && Space.Helper.runsThrough(keyF, kF) && !kF.pretract(length).hasPattern()) {
+                                if (null == under) under = new ArrayList<>();
+                                under.add(new Space.IdObj(kF.pretract(length), v));
+                            }
+                        }
                     }
-                    final Obj sum = keyF.hasPattern() ? objs(reads.stream().flatMap(Obj::stream)) : Poly.Helper.added(reads);
+                    final FieldReads fields = new FieldReads();
+                    arec.jvm().forEach(fields::accept);
+                    if (null != fields.under) {
+                        final Obj subtree = Space.Helper.sum(fields.under);
+                        fields.reads().add(isBranch && !whole ? rel(asNode, subtree) : subtree);
+                    }
+                    final List<Obj> reads = fields.reads;
+                    final Obj sum = null == reads ? (keyF.hasPattern() ? objs(direct.stream()) : direct)
+                            : keyF.hasPattern() ? objs(reads.stream().flatMap(Obj::stream)) : Poly.Helper.added(reads);
                     // a sum whose terms cancel answered the address; only an address no key answers falls to the patterns
-                    if (sum.isNoObj() && reads.stream().allMatch(Obj::isNoObj))
+                    if (sum.isNoObj() && (null == reads ? direct.isNoObj() : reads.stream().allMatch(Obj::isNoObj)))
                         return (OBJ) objs(arec.jvm().entrySet()
                                                   .stream()
                                                   .filter(kv -> kv.getKey().isUri())
