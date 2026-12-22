@@ -1613,36 +1613,96 @@ test('network panel — a roster endpoint whose peer already exists reports the 
     }
 });
 
-test('network panel — the supervisor follows discover, its LED green to run, yellow to pause, red to stop', async () => {
+/* a network panel over a machine whose roster has one discovery source and whose supervisor is `json` */
+async function supervisorPanel(json, life) {
+    return resolve('/m/mach/component/network')({tid: '/m/mach/component/network', vid: '::net'}, {
+        data: (expr) => {
+            if (expr === '*<::net/roster>')
+                return Promise.resolve(jsonOf('[discover=>{mdns_discovery::[status=>!λ?bool<=(){<j>}]}]'));
+            if (expr === '*<::net/roster/discover>.status()') return Promise.resolve(jsonOf('{true}'));
+            if (expr === '*<::net/supervisor>') return Promise.resolve(json);
+            return Promise.resolve('');
+        },
+        currentFrame: () => null,
+        signal: life.signal,
+        open: () => { }
+    });
+}
+
+/* the supervisor's rows, from its head row on: [depth, key, text] each (the fake DOM's classList is not its className) */
+function supervisorFields(panel) {
+    const rows = elementsIn(panel).filter((el) => /(^|\s)mpanel-row(\s|$)/.test(el.className || ''));
+    const keyOf = (rowEl) => rowEl.children.find((child) => child.className === 'mpanel-k').textContent;
+    const cellOf = (rowEl) => rowEl.children.find((child) => child.className === 'mpanel-v');
+    const textOf = (rowEl) => cellOf(rowEl).children.map((child) => child.textContent).join('') || cellOf(rowEl).textContent;
+    const head = rows.findIndex((rowEl) => keyOf(rowEl) === 'supervisor');
+    return {
+        before: head > 0 ? keyOf(rows[head - 1]) : null,
+        head: rows[head],
+        led: cellOf(rows[head]).children[0].className,
+        status: textOf(rows[head]),
+        fields: rows.slice(head + 1).map((rowEl) =>
+            [Number((/network-depth-(\d)/.exec(rowEl.className) || [0, 0])[1]), keyOf(rowEl), textOf(rowEl)])
+    };
+}
+
+test('network panel — the supervisor follows discover, its LED its status, its fields rows of the roster by depth', async () => {
     for (const [status, led] of [['run', 'network-led up'], ['pause', 'network-led warn'], ['stop', 'network-led bad']]) {
         withFakeDocument();
         const life = new AbortController();
         try {
-            /* as NetworkSupervisor writes it: its last check a datetime, and a row per link it is retrying */
+            /* the shape NetworkSupervisor writes: its last check a datetime, and a row per link it is retrying */
             const supervisor = 'network_supervisor::[retry=>5,status=>' + status
                 + ',last=>[check=>datetime::<//2026.12:21/14/55/10/887?tz=-0700>],retrying=>[ws/localhost/8556/mtron=>'
                 + '[status=>waiting,failures=>2,next_retry=>datetime::<//2026.12:21/21/55/40/000?tz=+0000>]]]';
-            const panel = await resolve('/m/mach/component/network')({tid: '/m/mach/component/network', vid: '::net'}, {
-                data: (expr) => {
-                    if (expr === '*<::net/roster>')
-                        return Promise.resolve(jsonOf('[discover=>{mdns_discovery::[status=>!λ?bool<=(){<j>}]}]'));
-                    if (expr === '*<::net/roster/discover>.status()') return Promise.resolve(jsonOf('{true}'));
-                    if (expr === '*<::net/supervisor>') return Promise.resolve(jsonOf(supervisor));
-                    return Promise.resolve('');
-                },
-                currentFrame: () => null,
-                signal: life.signal,
-                open: () => { }
-            });
+            const panel = await supervisorPanel(jsonOf(supervisor), life);
             await pause(20);
-            const rows = elementsIn(panel).filter((el) => el.className === 'mpanel-row');
-            const keys = rows.map((rowEl) => rowEl.children.find((child) => child.className === 'mpanel-k').textContent);
-            assert.deepEqual(keys.slice(-2), ['discover', 'supervisor'], status + ': the supervisor follows discover');
-            const cell = rows[rows.length - 1].children.find((child) => child.className === 'mpanel-v');
-            assert.equal(cell.children[0].className, led, status + ': the LED is its status');
-            assert.equal(cell.children.map((child) => child.textContent).join(''), supervisor.slice(0, 79) + '…',
-                status + ': the obj as the machine writes it, on one line');
-            assert.equal(cell.title, supervisor, status + ': its whole text in the title');
+            const shown = supervisorFields(panel);
+            assert.equal(shown.before, 'discover', status + ': the supervisor follows discover');
+            assert.equal(shown.led, led, status + ': the LED is its status');
+            assert.equal(shown.status, status, status + ': the row says its status');
+            assert.ok(shown.head.title.includes('status=>' + status), status + ': the obj, written out, is the title');
+            /* a datetime reads as the machine's humanReadableDatetime writes it */
+            assert.deepEqual(shown.fields, [
+                [1, 'retry', '5'],
+                [1, 'last', ''],
+                [2, 'check', 'Monday, December 21, 2026 02:55:10 PM -07:00'],
+                [1, 'retrying', ''],
+                [2, 'ws/localhost/8556/mtron', 'status waiting · failures 2 · next_retry Monday, December 21, 2026 09:55:40 PM +00:00']
+            ], status);
+        } finally {
+            life.abort();
+            globalThis.document = savedDocument;
+        }
+    }
+});
+
+test('network panel — the supervisor as the machine sends it: full type paths, a bare int, a one-digit day, an empty last', async () => {
+    /* the machine's application/x-mtron+json for its supervisor, captured from the live machine on 2026-12-21; the
+       check's day is moved to 1, a day buildDatetimeUri writes as the bare port */
+    const machine = (last) => '{"_bid":"/m/rec","_tid":{"uri":"/m/mach/network_supervisor"},"_value":['
+        + '[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"retry"},5],'
+        + '[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"status"},{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"run"}],'
+        + '[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"last"},' + last + ']]}';
+    const check = '{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"check"},'
+        + '{"_bid":"/m/uri","_tid":{"uri":"/m/math/datetime"},"_value":"//2026.12:1/09/05/03/000?tz=+0000"}]]}';
+    const empty = '{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[]}';
+    for (const [label, json, fields] of [
+        ['a one-digit day', machine(check),
+            [[1, 'retry', '5'], [1, 'last', ''], [2, 'check', 'Tuesday, December 1, 2026 09:05:03 AM +00:00']]],
+        /* humanReadableDatetime reads a datetime with no tz as +0000 */
+        ['no zone', machine(check.replace('?tz=+0000', '').replace('/09/05/03/', '/21/05/03/')),
+            [[1, 'retry', '5'], [1, 'last', ''], [2, 'check', 'Tuesday, December 1, 2026 09:05:03 PM +00:00']]],
+        ['an empty last, before the first check', machine(empty), [[1, 'retry', '5'], [1, 'last', '—']]]]) {
+        withFakeDocument();
+        const life = new AbortController();
+        try {
+            const panel = await supervisorPanel(json, life);
+            await pause(20);
+            const shown = supervisorFields(panel);
+            assert.equal(shown.led, 'network-led up', label);
+            assert.equal(shown.status, 'run', label);
+            assert.deepEqual(shown.fields, fields, label);
         } finally {
             life.abort();
             globalThis.document = savedDocument;

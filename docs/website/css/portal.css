@@ -3202,6 +3202,11 @@ button.machine-tile:focus-visible {
 
 .network-rows .mpanel-empty { grid-column: 1 / -1; }
 
+/* the network supervisor's fields: rows of the same grid, so their values line up with the
+   roster's, indented by depth in the key column (its last and retrying entries one level more) */
+.network-rows .network-depth-1 .mpanel-k { padding-left: .9rem; }
+.network-rows .network-depth-2 .mpanel-k { padding-left: 1.8rem; }
+
 /* the listeners: the sockets this machine serves through — key, bound origin, route count,
    in the peers' own row shape (key, address, note) so the two tables read as one list */
 .network-listeners {

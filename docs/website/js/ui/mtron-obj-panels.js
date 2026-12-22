@@ -1158,23 +1158,46 @@ function networkPanel(env, api) {
         return el;
     }
 
-    /* THE NETWORK'S SUPERVISOR (~::net/supervisor), the row after discover: the obj as the
-       machine writes it, its LED its status — green to run, yellow to pause, red to stop */
+    /* THE NETWORK'S SUPERVISOR (~::net/supervisor), after discover: a row with its LED and its
+       status — green to run, yellow to pause, red to stop — then its fields, each a row of the
+       roster's own grid indented by depth: retry 5; last, the latest event of each kind (check
+       Monday, December 21, 2026 08:24:06 PM -07:00); retrying, a row per peer it is redialing
+       (status waiting · failures 2 · next_retry …). A datetime reads as the machine's console
+       writes it (datetimeText); the obj, written out, is the head row's title. */
     const SUPERVISOR_LEDS = {run: "up", pause: "warn", stop: "bad"};
-    function supervisorRow(supervisor) {
+    function supervisorRows(supervisor) {
         const status = valueText(supervisor.at("status"));
-        const el = node("div", "mpanel-row");
-        el.appendChild(node("span", "mpanel-k", "supervisor"));
+        const text = (value) => datetimeText(value) || (value && value.isRec && value.isRec()
+            ? [...value.js].map(([key, member]) => String(key) + " " + text(member)).join(" · ")
+            : valueText(value));
+        const row = (key, depth) => {
+            const el = node("div", "mpanel-row" + (depth ? " network-depth-" + depth : ""));
+            el.appendChild(node("span", "mpanel-k", key));
+            return el;
+        };
+        const head = row("supervisor", 0);
         const cell = node("span", "mpanel-v");
         const led = node("span", "network-led" + (SUPERVISOR_LEDS[status] ? " " + SUPERVISOR_LEDS[status] : ""));
         led.title = "the supervisor's status is " + (status || "unknown");
         led.setAttribute("aria-label", status || "unknown");
         cell.appendChild(led);
-        const written = write(supervisor);
-        cell.appendChild(document.createTextNode(clip(written, 80)));
-        cell.title = written;
-        el.appendChild(cell);
-        return el;
+        cell.appendChild(document.createTextNode(status || "unknown"));
+        head.appendChild(cell);
+        head.title = write(supervisor);
+        const rows = [head];
+        for (const [key, value] of supervisor.js) {
+            if (String(key) === "status") continue;
+            const field = row(String(key), 1);
+            const nested = value && value.isRec && value.isRec();
+            field.appendChild(node("span", "mpanel-v", nested ? (value.js.size ? "" : "—") : text(value)));
+            rows.push(field);
+            if (nested) for (const [entry, member] of value.js) {
+                const inner = row(String(entry), 2);
+                inner.appendChild(node("span", "mpanel-v", text(member)));
+                rows.push(inner);
+            }
+        }
+        return rows;
     }
 
     /* the supervisor, read typed: one that will not read leaves its row off; it must never
@@ -1560,7 +1583,7 @@ function networkPanel(env, api) {
             discoveries.forEach((name, index) =>
                 knownRows.appendChild(discoverRow(name, states ? states[index] : null)));
             if (!discoveries.length && !authorities.length) knownRows.appendChild(node("div", "mpanel-empty", "no roster"));
-            if (supervisor) knownRows.appendChild(supervisorRow(supervisor));
+            if (supervisor) supervisorRows(supervisor).forEach((rowEl) => knownRows.appendChild(rowEl));
             sectionHead(knownHead, "roster", "known", authorities.length);
 
             const peers = await readFresh(base.extend("peer"));
@@ -2770,6 +2793,28 @@ function valueText(value) {
     if (value.isUri && value.isUri()) return String(value.js);
     if (value.isStr && value.isStr()) return String(value.js);
     return write(value);
+}
+
+/* A DATETIME AS A PERSON READS IT, as the machine's mathInstSet.humanReadableDatetime writes it (the
+   console's datetime card): datetime::<//2026.12:21/20/24/06/194?tz=-0700> is
+   Monday, December 21, 2026 08:24:06 PM -07:00. The uri is the one buildDatetimeUri writes (its
+   year.month the host, its day the port, then hour/minute/second/millis), a missing tz read as
+   +0000 as the machine reads it; null for any other obj */
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+    "October", "November", "December"];
+function datetimeText(value) {
+    if (!value || !value.isUri || !value.isUri() || !value.tid || value.tid.name() !== "datetime") return null;
+    const at = value.js;
+    const [year, month] = String(at.host()).split(".").map(Number);
+    const day = at.port();
+    const off = at.path()[0] === "" ? 1 : 0;
+    const [hour, minute, second] = at.path().slice(off, off + 3).map(Number);
+    const tz = at.q("tz") || "+0000";
+    const two = (n) => String(n).padStart(2, "0");
+    return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()] + ", " + MONTHS[month - 1] + " " + day
+        + ", " + year + " " + two(hour % 12 === 0 ? 12 : hour % 12) + ":" + two(minute) + ":" + two(second)
+        + " " + (hour < 12 ? "AM" : "PM") + " " + tz.slice(0, 3) + ":" + tz.slice(3);
 }
 
 /* a route target a click can resolve: an address is a uri or a string, never a structure */
