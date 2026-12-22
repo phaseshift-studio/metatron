@@ -183,8 +183,8 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
 
     @Test
     public void aSlowJobHandsBackItsTicketThenItsAnswer() {
-        // the submit waits 3 s for an answer, and this job takes 4: its machine comes back instead, the ticket to poll
-        final Rec ticket = call(this.submitInst, uri(CODE), str("1.sleep(millis::4000.0)")).asRec();
+        // the submit waits 5 s for an answer (SUBMIT_WAIT), and this job takes 7: its machine comes back instead, the ticket to poll
+        final Rec ticket = call(this.submitInst, uri(CODE), str("1.sleep(millis::7000.0)")).asRec();
         checkEquality(this.LOG, ticket.at(uri(STATE)), uri(RUN), true);
         final fURI machine = ticket.at(uri(MACHINE)).uriValue();
         final Rec running = call(this.statusInst, uri(MACHINE), uri(machine)).asRec();
