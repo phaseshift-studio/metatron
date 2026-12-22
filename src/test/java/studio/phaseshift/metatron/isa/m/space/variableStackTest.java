@@ -24,10 +24,17 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.type.Int;
+import studio.phaseshift.metatron.isa.m.type.Poly;
+import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -111,6 +118,65 @@ public class variableStackTest extends AbstractMetatronTest {
         checkEquality(LOG, jnt(8), frames.peek().atDirect("lhs"), true);
         stack.popCall();
         assertEquals(0, frames.size());
+    }
+
+    @Test
+    void inspectingAPendingCallImmediatelyExposesBothFrames() {
+        final var stack = new variableStack(f("+/#"));
+        final var args = rec("k", jnt(3));
+        stack.pushCall(jnt(7), args);
+        final var frames = stack.sjvm();
+        assertEquals(2, frames.size());
+        checkEquality(LOG, args, frames.getFirst(), true);
+        checkEquality(LOG, rec("lhs", jnt(7), "args", args), frames.peek(), true);
+        stack.popCall();
+        assertEquals(0, frames.size());
+    }
+
+    @Test
+    void mutableBagBindingsObserveCallEntryAndSingletonReads() {
+        final var stack = new variableStack(f("+/#"));
+        final var args = rec("lhs", jnt(99));
+        final var empty = objs0();
+        stack.pushCall(empty, args);
+        empty.append(jnt(7));
+        checkEquality(LOG, jnt(99), stack.binding(f("lhs")), true);
+        stack.popCall();
+
+        final var bag = objs(jnt(3), jnt(7));
+        stack.pushCall(bag, args);
+        bag.take();
+        final var single = bag.stream().findFirst().orElseThrow();
+        checkEquality(LOG, single, assertInstanceOf(Int.class, stack.binding(f("lhs"))), true);
+        stack.sjvm();
+        checkEquality(LOG, single, assertInstanceOf(Int.class, stack.binding(f("lhs"))), true);
+        stack.popCall();
+    }
+
+    @Test
+    void failedMaterializationPreservesTheEnclosingFrame() {
+        final var args = rec("k", jnt(3));
+        final var outer = rec("outer", jnt(11));
+        final var stack = new variableStack(f("+/#")) {
+            @Override
+            public void push(final Poly frame) {
+                if (frame != args && frame != outer) throw MTronException.of("caller frame rejected");
+                super.push(frame);
+            }
+        };
+        stack.push(outer);
+        stack.pushCall(jnt(7), args);
+        try {
+            assertThrows(MTronException.class, stack::sjvm);
+        } finally {
+            stack.popCall();
+        }
+        checkEquality(LOG, outer, stack.peek(), true);
+        // An eager call after live exposure must unwind its arguments even though pushCall never returned.
+        stack.sjvm();
+        assertThrows(MTronException.class, () -> stack.pushCall(jnt(7), args));
+        assertEquals(1, stack.sjvm().size());
+        checkEquality(LOG, outer, stack.pop(), true);
     }
 
     @Test

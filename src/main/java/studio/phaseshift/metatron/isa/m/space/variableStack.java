@@ -31,7 +31,9 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.ArrayList;
 import java.util.Stack;
+import java.util.function.Supplier;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -105,7 +107,17 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         final Poly<?, ?> args = this.pendingArgs;
         this.pendingArgs = null;
         this.pendingLhs = null;
-        this.push(rec(LHS, lhs, ARGS, args));
+        final int depth = this.sjvm.size();
+        try {
+            this.push(rec(LHS, lhs, ARGS, args));
+        } finally {
+            // Construction may reenter the stack, so hide the pending frame while constructing it.
+            // If its push failed, popCall still has only the arguments to remove.
+            if (this.sjvm.size() == depth) {
+                this.pendingLhs = lhs;
+                this.pendingArgs = args;
+            }
+        }
     }
 
     @Override
@@ -124,11 +136,16 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
     /** Push the computed arguments. Defer their two-key caller record until an operation needs the record itself. */
     public void pushCall(final Obj lhs, final Poly<?, ?> args) {
         this.push(args);
-        if (this.exposed || LOG.logger().isTraceEnabled()) {
-            this.push(rec(LHS, lhs, ARGS, args));
-        } else {
-            this.pendingLhs = lhs;
-            this.pendingArgs = args;
+        this.pendingLhs = lhs;
+        this.pendingArgs = args;
+        // A bag can change between empty, singleton and many. Record construction observes it at entry.
+        if (this.exposed || !Space.Helper.plain(lhs) || lhs.isObjs() || !Space.Helper.plain(args) || LOG.logger().isTraceEnabled()) {
+            try {
+                this.materialize();
+            } catch (final RuntimeException | Error failure) {
+                this.popCall();
+                throw failure;
+            }
         }
     }
 
@@ -138,6 +155,19 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         this.pendingArgs = null;
         this.pendingLhs = null;
         this.pop();
+    }
+
+    /** Set aside this thread's argument frames while a machine-relative binding is read. */
+    public <T> T withoutArgs(final Supplier<T> body) {
+        this.materialize();
+        final var frames = new ArrayList<>(this.sjvm);
+        this.clear();
+        try {
+            return body.get();
+        } finally {
+            this.clear();
+            this.sjvm.addAll(frames);
+        }
     }
 
     public void clear() {
@@ -165,7 +195,7 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
     private Obj read(final fURI requested, final boolean fire) {
         if (this.pendingArgs != null) {
             final Obj value = requested.equals(LHS_ADDRESS) ? this.pendingLhs : requested.equals(ARGS_ADDRESS) ? this.pendingArgs : null;
-            if (value != null && !value.isNoObj() && (!fire || Space.Helper.plain(value) && !value.isObjs()))
+            if (value != null && !value.isNoObj() && Space.Helper.plain(value) && !value.isObjs())
                 return value;
             // The deferred frame has exactly two keys. An ordinary name missing from it is read below.
             if (value != null || !requested.isLocal() || !requested.isRelative() || requested.segmentLength() != 1

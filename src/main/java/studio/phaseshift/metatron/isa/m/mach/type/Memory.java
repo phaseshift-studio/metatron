@@ -25,14 +25,12 @@ import studio.phaseshift.metatron.isa.m.space.noobjSpace;
 import studio.phaseshift.metatron.isa.m.space.variableStack;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.TypeGraph;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.Closeable;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -216,15 +214,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
      * body that reads it, and they are put back after.
      */
     static <T> T withoutArgs(final Supplier<T> body) {
-        final variableStack args = argStack();
-        final List<Poly<?, ?>> frames = new ArrayList<>(args.sjvm());
-        args.clear();
-        try {
-            return body.get();
-        } finally {
-            args.clear();
-            args.sjvm().addAll(frames);
-        }
+        return argStack().withoutArgs(body);
     }
 
     /**
