@@ -240,6 +240,8 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
             Machine.write(folio.addQ(DECQ), rec(mutableMap(uri(OBJ), T(parchment), uri(THEORY), boolTheory), DECS_TID, null));
             assertEquals(boolTheory.asRec().jvm().keySet(), instances(folio), "a declaration that is not the inherited one is stored");
             Machine.write(folio.addQ(DECQ), noobj());
+            // clearing a declaration withdraws only the declaration: the type it was beside is still there to read
+            assertTrue(Machine.read(folio).isType(), "clearing folio's ?decq leaves folio itself, got " + Machine.read(folio));
             assertEquals(intTheory.asRec().jvm().keySet(), instances(quire), "the quire's memo holds the parchment's, inherited");
             Machine.write(folio.addQ(DECQ), rec(mutableMap(uri(OBJ), T(folio), uri(THEORY), boolTheory), DECS_TID, null));
             assertEquals(Machine.read(folio.addQ(DECQ)), Machine.read(quire.addQ(DECQ)), "the quire's path meets the folio's own first");

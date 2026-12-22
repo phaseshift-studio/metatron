@@ -1574,14 +1574,10 @@ public final class QCollection {
         final Obj declared = null == type.vid() || type.isRootType()
                 ? noobj()
                 : Machine.read(type.vid().addQ(DECQ));
-        // A DECLARATION IS ABOUT AN OBJ: a ?decq read that no q-proc answered falls through to the source, which may
-        // answer a rec of its children (a type stored above them) rather than a declaration. A rec with no obj is no
-        // declaration, so the walk continues to the parent instead of returning it as one. The walk is taken here,
-        // not only through the q-proc's read: a read that answers no declaration (no q-proc on its space, or its
-        // bare read answering children, not the type) must not end the walk at an absolute address
-        if (declared.isRec() && !declared.asRec().atDirect(uri(OBJ)).isNoObj()) return declared;
+        if (declared.isRec()) return declared;
         final Type parent = type.parentType();
-        return type.isBaseType()
+        return (null != type.vid() && type.vid().isAbsolute())
+                || type.isBaseType()
                 || parent.isRootType()
                 || parent.pathIncludes(type)
                 ? noobj()
