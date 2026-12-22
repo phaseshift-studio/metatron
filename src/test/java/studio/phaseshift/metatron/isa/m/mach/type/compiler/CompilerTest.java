@@ -434,20 +434,38 @@ public class CompilerTest extends AbstractMetatronTest {
         });
     }
 
+    private static <O extends Obj> O markLookupKey(final Obj key, final O value) {
+        assertNull(key.vid(), "a later lookup must receive a fresh, unaddressed key");
+        key.selfVID(f("/test/read_key"));
+        return value;
+    }
+
     @Test
-    void testResolverFieldKeysArePrivateToEachRead() {
+    void testCompilerFieldKeysArePrivateToEachRead() {
+        final var compiler = new BasicCompiler() {
+            @Override
+            public <O extends Obj> O atDirect(final Obj key) {
+                return markLookupKey(key, super.atDirect(key));
+            }
+        };
+        final var process = new BasicProcessCompiler() {
+            @Override
+            public <O extends Obj> O atDirect(final Obj key) {
+                return markLookupKey(key, super.atDirect(key));
+            }
+        };
         final var resolver = new ScoringResolver() {
             @Override
             public <O extends Obj> O at(final Obj key) {
-                final O value = super.at(key);
-                key.selfVID(f("/test/read_key"));
-                return value;
+                return markLookupKey(key, super.at(key));
             }
         };
-        final Selector selector = resolver.selector();
-        final Binder binder = resolver.binder();
-        assertSame(selector, resolver.selector());
-        assertSame(binder, resolver.binder());
+        assertSame(compiler.process(), compiler.process());
+        assertSame(process.resolver(), process.resolver());
+        assertSame(process.rewriter(), process.rewriter());
+        assertSame(process.typer(), process.typer());
+        assertSame(resolver.selector(), resolver.selector());
+        assertSame(resolver.binder(), resolver.binder());
     }
 
     @Test
