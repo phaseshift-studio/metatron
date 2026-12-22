@@ -943,6 +943,17 @@ public class InstTest extends AbstractObjTest {
     }
 
     @Test
+    public void testArgumentBindingNormalizesAnAddressedList() {
+        final fURI address = f("/test/addressed_args");
+        final var args = lst(jnt(3)).selfVID(address).asLst();
+        final Inst original = MInst.instLambda(args, (lhs, bound) -> bound.arg(0));
+        final Inst bound = Processor.Helper.applyArgs(jnt(2), original);
+        assertEquals(address, original.args().vid());
+        assertEquals(lst(jnt(3)), bound.args());
+        assertNull(bound.args().vid());
+    }
+
+    @Test
     public void testArgumentBindingKeepsTheStoredInstructionIntact() {
         final fURI address = f("/test/argument_binding");
         final Obj arg = plus_(jnt(1));

@@ -151,7 +151,9 @@ public interface StatefulMonad extends Monad<Lst> {
     }
 
     default Code code() {
-        return this.jvm().asLst().jvm().get(3).orElse(MCode.code(List.of(noobj()))).c(c -> c.mult(this.c())).as();
+        final Obj held = this.jvm().asLst().jvm().get(3);
+        final Obj code = held.isNoObj() ? MCode.code(List.of(noobj())) : held;
+        return code.c(c -> c.mult(this.c())).as();
     }
 
     /**

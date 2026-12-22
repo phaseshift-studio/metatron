@@ -56,6 +56,8 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple.Triplet;
 
+import studio.phaseshift.metatron.isa.m.type.impl.MLst;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -281,34 +283,16 @@ public interface Processor extends Component {
             // hold, it is a type error, where ?T filters to nothing (Inst.Helper.contract fills an empty slot with it)
             final boolean contract = inst.hasf() && !inst.f().isLambda();
             final Poly<?, ?> args = inst.args();
-            final Poly<?, ?> computedArgs = args.isLst() ?
-                    lst(args.lstValue()
-                                .stream()
-                                .map(FutureObj::<Obj>resolveFuture)
-                                .map(arg -> {
-                                    if (blocking) return arg;
-                                    else {
-                                        final Obj r = Objs.trySingleton(applyArg(lhs, inst, arg));
-                                        // an argument that computes to itself is itself: either answer below is this very obj,
-                                        // and testing it against itself walked every entry of a rec (a rewrite's rules, each pass)
-                                        if (null == r || r == arg)
-                                            return r;
-                                        // Allow template expansion: if arg is Uri or Str with templates, always return expanded result
-                                        final boolean isTemplateExpansion = (arg.isUri() && arg.asUri().hasTemplates()) ||
-                                                (arg.isStr() && arg.asStr().hasTemplates());
-                                        // A TYPE THAT DOES NOT HOLD THE LHS IS THE ARGUMENT ITSELF: a type applied answers
-                                        // nothing for a non-member (Type.apply), and nothing tests as a type that admits
-                                        // zero, so many -> int{*}::T@many wrote nothing
-                                        if (!arg.isObjCall() && !isTemplateExpansion &&
-                                                ((arg.isType() && r.isNoObj()) || !r.test(arg))) {
-                                            if (contract && arg.isType() && !arg.c().isZeroable())
-                                                throw MTronException.of("%s is not a %s", lhs, arg);
-                                            return arg;
-                                        }
-                                        return r;
-                                    }
-                                }).toList()) :
-                    rec(args.recValue().entrySet()
+            final Poly<?, ?> computedArgs;
+            if (args.isLst()) {
+                final List<Obj> supplied = args.lstValue();
+                final List<Obj> values = supplied.stream().map(FutureObj::<Obj>resolveFuture)
+                        .map(arg -> blocking ? arg : computeListArg(lhs, inst, arg, contract)).toList();
+                // Rebuilding a plain list invokes mtron object construction and type checks.
+                if (args.getClass() == MLst.class && LST_TID.equals(args.tid()) && !args.hasVID() && supplied.equals(values)) return inst;
+                computedArgs = lst(values);
+            } else {
+                computedArgs = rec(args.recValue().entrySet()
                                 .stream()
                                 .map(kv -> {
                                     if (blocking)
@@ -318,12 +302,34 @@ public interface Processor extends Component {
                                         throw MTronException.of("%s is not a %s (%s)", lhs, kv.getValue(), kv.getKey());
                                     return rel(kv.getKey().apply(lhs), value);
                                 }));
+            }
             if (args.equals(computedArgs)) return inst;
             // Keep the call's vid visible to its body. Binding arguments is local to this invocation.
             final Inst bound = inst.clone().asInst();
             bound.self(Triplet.with(computedArgs, inst.f(), inst.seed()), inst.tid(), inst.vid());
             Obj.Helper.objTypeCheck(bound);
             return bound;
+        }
+
+        private static Obj computeListArg(final Obj lhs, final Inst inst, final Obj arg, final boolean contract) {
+            final Obj r = Objs.trySingleton(applyArg(lhs, inst, arg));
+            // an argument that computes to itself is itself: either answer below is this very obj,
+            // and testing it against itself walked every entry of a rec (a rewrite's rules, each pass)
+            if (null == r || r == arg)
+                return r;
+            // Allow template expansion: if arg is Uri or Str with templates, always return expanded result
+            final boolean isTemplateExpansion = (arg.isUri() && arg.asUri().hasTemplates()) ||
+                    (arg.isStr() && arg.asStr().hasTemplates());
+            // A TYPE THAT DOES NOT HOLD THE LHS IS THE ARGUMENT ITSELF: a type applied answers
+            // nothing for a non-member (Type.apply), and nothing tests as a type that admits
+            // zero, so many -> int{*}::T@many wrote nothing
+            if (!arg.isObjCall() && !isTemplateExpansion &&
+                    ((arg.isType() && r.isNoObj()) || !r.test(arg))) {
+                if (contract && arg.isType() && !arg.c().isZeroable())
+                    throw MTronException.of("%s is not a %s", lhs, arg);
+                return arg;
+            }
+            return r;
         }
 
         /** A gather computes a closed argument once for the entire lhs. Templates still read their input. */

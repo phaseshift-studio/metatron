@@ -525,6 +525,15 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testMonadCodeBeforeAndAfterAttach() {
+        final var monad = statefulMonad(jnt(4));
+        assertEquals(List.of(noobj()), monad.code().insts());
+        final Code attached = MCode.code("plus(2).mult(3)");
+        monad.attach(attached);
+        assertSame(attached, monad.code());
+    }
+
+    @Test
     void testRawComputerRunsOnTheCallingThreadAndCanRunAsync() throws Exception {
         final Machine machine = Machine.current();
         final var compiler = machine.compiler().process();
