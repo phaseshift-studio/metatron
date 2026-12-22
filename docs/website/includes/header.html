@@ -399,20 +399,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- ARTICLES DROPDOWN ------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
+            <!-- ARTICLES-MENU:START -->
             <li class="nav-item dropdown">
                 <a id="articles-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
                    data-bs-toggle="dropdown" aria-expanded="false">articles</a>
                 <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="articles-dropdown">
-                    <!--<li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center"
-                           href="./articles/geometry-is-the-program.html"><i
-                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>The Geometry of Data Is the Program</a>
-                        <span class="article-formats">
-                            <a class="article-format" href="./articles/geometry-is-the-program.pdf">pdf</a>
-                            <a class="article-format" href="./articles/geometry-is-the-program.html">html</a>
-                            <a class="article-format" href="./articles/geometry-is-the-program.md">md</a>
-                        </span>
-                    </li>-->
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="./articles/stream-ring-theory.html"><i
@@ -425,8 +416,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
-                           href="./articles/parametric-identities-in-ring-theory.html">
-                            <i class="bi bi-arrow-repeat icon-color me-2 isa-row"></i>Parametric Identities in Ring Theory</a>
+                           href="./articles/parametric-identities-in-ring-theory.html"><i
+                                class="bi bi-arrow-repeat icon-color me-2 isa-row"></i>Parametric Identities in Ring Theory</a>
                         <span class="article-formats">
                             <a class="article-format" href="./articles/parametric-identities-in-ring-theory.html">html</a>
                             <a class="article-format" href="./articles/parametric-identities-in-ring-theory.md">md</a>
@@ -505,6 +496,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                 </ul>
             </li>
+            <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->

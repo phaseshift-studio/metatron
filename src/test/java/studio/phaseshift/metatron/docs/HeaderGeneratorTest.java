@@ -123,6 +123,50 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void testArticlesMenuRendersPublishedArticlesWithPillsForPresentRenditions(@TempDir final Path tmp) throws IOException {
+        Files.writeString(tmp.resolve("stream-ring-theory.html"), "<html/>");
+        Files.writeString(tmp.resolve("stream-ring-theory.md"), "---\nname: x\n---\n");
+        Files.writeString(tmp.resolve("stream-ring-theory.pdf"), "pdf");
+        Files.writeString(tmp.resolve("functional-uri.html"), "<html/>");
+        Files.writeString(tmp.resolve("functional-uri.md"), "---\nname: x\n---\n");
+        final List<DocsUtil.PublishedArticle> articles = List.of(
+                new DocsUtil.PublishedArticle("stream-ring-theory", "Stream Ring Theory", "bi-gem"),
+                new DocsUtil.PublishedArticle("functional-uri", "The Functional URI", "bi-link-45deg"));
+
+        final String menu = HeaderGenerator.renderArticlesMenu(articles, tmp);
+
+        assertTrue(menu.contains("href=\"./articles/stream-ring-theory.html\""), "html link: " + menu);
+        assertTrue(menu.contains("./articles/stream-ring-theory.pdf\">pdf</a>"), "pdf pill: " + menu);
+        assertTrue(menu.contains("./articles/stream-ring-theory.md\">md</a>"), "md pill: " + menu);
+        assertTrue(menu.contains("./articles/functional-uri.md\">md</a>"), "md pill: " + menu);
+        assertFalse(menu.contains("./articles/functional-uri.pdf"), "no pdf pill when no pdf present: " + menu);
+        assertTrue(menu.indexOf("Stream Ring Theory") < menu.indexOf("The Functional URI"),
+                "list order is dropdown order: " + menu);
+    }
+
+    @Test
+    public void testPublishedListsSkipDisabledEntries(@TempDir final Path tmp) throws IOException {
+        final Path instsets = tmp.resolve("published-instsets.json");
+        Files.writeString(instsets, """
+                [ { "vid": "/m", "enabled": true }, { "vid": "/m/web", "enabled": false },
+                  { "vid": "/m/math", "enabled": true } ]""");
+        assertEquals(List.of("/m", "/m/math"), List.copyOf(DocsUtil.readPublishedVids(instsets)));
+
+        final Path articles = tmp.resolve("published-articles.json");
+        Files.writeString(articles, """
+                [ { "slug": "stream-ring-theory", "title": "Stream Ring Theory", "icon": "bi-gem", "enabled": true },
+                  { "slug": "mm-adt", "title": "mm-adt (metatron precursor)", "icon": "bi-layout-wtf", "enabled": false } ]""");
+        final List<DocsUtil.PublishedArticle> listed = DocsUtil.readPublishedArticles(articles);
+        assertEquals(1, listed.size(), "disabled article dropped");
+        assertEquals("stream-ring-theory", listed.getFirst().slug());
+
+        final Path empty = tmp.resolve("empty.json");
+        Files.writeString(empty, "[ { \"vid\": \"/m/web\", \"enabled\": false } ]");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> DocsUtil.readPublishedVids(empty));
+    }
+
+    @Test
     public void testModulesFollowTheInstSetTreeGroupedByOrg() {
         final List<HeaderGenerator.InstSet> instsets = List.of(new HeaderGenerator.InstSet("/m", "m.html", "mtron", null));
         final List<ModulePageGenerator.Module> modules = List.of(

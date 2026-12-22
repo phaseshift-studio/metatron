@@ -1098,6 +1098,10 @@
                                 <argument>${project.basedir}/docs/website/includes/header.html</argument>
                                 <argument>-l</argument>
                                 <argument>${project.basedir}/lib</argument>
+                                <argument>--published-instsets</argument>
+                                <argument>${project.basedir}/docs/published-instsets.json</argument>
+                                <argument>--published-articles</argument>
+                                <argument>${project.basedir}/docs/published-articles.json</argument>
                             </arguments>
                         </configuration>
                     </execution>

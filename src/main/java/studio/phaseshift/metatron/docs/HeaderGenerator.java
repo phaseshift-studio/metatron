@@ -50,9 +50,15 @@ import java.util.Set;
  * "modules" block after the {@code /m} tree. Their links point into the website's copy of
  * that tree, {@code docs/website/lib}.</p>
  *
- * <p>Both dropdowns are delimited by HTML comment markers in
- * {@code docs/website/includes/header.html}: {@code <!-- INSTSET-MENU:START/END -->}
- * and {@code <!-- SKILLS-MENU:START/END -->}.</p>
+ * <p>All three dropdowns are delimited by HTML comment markers in
+ * {@code docs/website/includes/header.html}: {@code <!-- INSTSET-MENU:START/END -->},
+ * {@code <!-- SKILLS-MENU:START/END -->} and {@code <!-- ARTICLES-MENU:START/END -->}.</p>
+ *
+ * <p>Publication is decided by {@code docs/published-instsets.json} and
+ * {@code docs/published-articles.json}: a set or article with
+ * {@code "enabled": false} is built like any other (so its docs can be checked
+ * locally) but is left out of its dropdown. Without a published list, the
+ * instruction-set menu falls back to scanning the generated pages.</p>
  *
  * <p>Idempotent: the header is only written when a regenerated dropdown differs
  * from what is already present, so a normal site build leaves no spurious diff.</p>
@@ -61,7 +67,8 @@ import java.util.Set;
  * <pre>
  * java studio.phaseshift.metatron.docs.HeaderGenerator
  *      [-i &lt;instset-dir&gt;] [-c &lt;icons-dir&gt;] [-s &lt;skills-dir&gt;] [-h &lt;header-file&gt;]
- *      [-l &lt;lib-dir&gt;]
+ *      [-l &lt;lib-dir&gt;] [-a &lt;articles-dir&gt;]
+ *      [--published-instsets &lt;file&gt;] [--published-articles &lt;file&gt;]
  * </pre>
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -74,6 +81,8 @@ public class HeaderGenerator {
     private static final String INSTSET_END = "<!-- INSTSET-MENU:END -->";
     private static final String SKILLS_START = "<!-- SKILLS-MENU:START -->";
     private static final String SKILLS_END = "<!-- SKILLS-MENU:END -->";
+    private static final String ARTICLES_START = "<!-- ARTICLES-MENU:START -->";
+    private static final String ARTICLES_END = "<!-- ARTICLES-MENU:END -->";
 
     /**
      * Extensions a skill's dropdown never lists (see {@link #isListed}): images and
@@ -93,6 +102,9 @@ public class HeaderGenerator {
         Path skillsDir = Path.of("docs/website/skills");
         Path headerFile = Path.of("docs/website/includes/header.html");
         Path libDir = Path.of("lib");
+        Path articlesDir = Path.of("docs/website/articles");
+        Path publishedInstsets = null;
+        Path publishedArticles = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "-i", "--instsets" -> instsetDir = Path.of(args[++i]);
@@ -100,18 +112,29 @@ public class HeaderGenerator {
                 case "-s", "--skills" -> skillsDir = Path.of(args[++i]);
                 case "-h", "--header" -> headerFile = Path.of(args[++i]);
                 case "-l", "--lib" -> libDir = Path.of(args[++i]);
+                case "-a", "--articles" -> articlesDir = Path.of(args[++i]);
+                case "--published-instsets" -> publishedInstsets = Path.of(args[++i]);
+                case "--published-articles" -> publishedArticles = Path.of(args[++i]);
                 default -> LOG.error("[header] ignoring unknown arg: %s", args[i]);
             }
         }
 
         final Path referencesDir = skillsDir.resolve("mtron/references");
-        final List<InstSet> instsets = scanInstSets(instsetDir, iconsDir, referencesDir);
+        List<InstSet> instsets = scanInstSets(instsetDir, iconsDir, referencesDir);
+        if (publishedInstsets != null) {
+            final Set<String> published = DocsUtil.readPublishedVids(publishedInstsets);
+            instsets = instsets.stream().filter(is -> published.contains(is.vid())).toList();
+        }
         final List<ModulePageGenerator.Module> modules = ModulePageGenerator.scan(libDir);
         final List<Skill> skills = scanSkills(skillsDir);
+        final List<DocsUtil.PublishedArticle> articles =
+                publishedArticles == null ? List.of() : DocsUtil.readPublishedArticles(publishedArticles);
 
         final String header = Files.readString(headerFile);
         String updated = replaceRegion(header, INSTSET_START, INSTSET_END, renderInstSetMenu(instsets, modules));
         updated = replaceRegion(updated, SKILLS_START, SKILLS_END, renderSkillsMenu(skills));
+        if (!articles.isEmpty())
+            updated = replaceRegion(updated, ARTICLES_START, ARTICLES_END, renderArticlesMenu(articles, articlesDir));
 
         if (updated.equals(header)) {
             LOG.info("[header] unchanged (%d instruction sets, %d modules, %d skills)",
@@ -291,6 +314,43 @@ public class HeaderGenerator {
             renderNode(sb, root, 0);
         }
         renderModules(sb, modules);
+        sb.append("                </ul>\n");
+        sb.append("            </li>");
+        return sb.toString();
+    }
+
+    /**
+     * Render the articles dropdown from the published list, in list order.
+     * A pill is offered per rendition present in {@code articlesDir}
+     * ({@code pdf}, then {@code html}, then {@code md}); the main link opens
+     * the html rendition when present, else the pdf. An article with no
+     * rendition yet (enabled but not yet built) links to its future html
+     * page, so a first build after enabling still lists it.
+     */
+    static String renderArticlesMenu(final List<DocsUtil.PublishedArticle> articles, final Path articlesDir) {
+        final StringBuilder sb = new StringBuilder();
+        sb.append("            <li class=\"nav-item dropdown\">\n");
+        sb.append("                <a id=\"articles-dropdown\" class=\"nav-link dropdown-toggle\" href=\"#\" role=\"button\"\n");
+        sb.append("                   data-bs-toggle=\"dropdown\" aria-expanded=\"false\">articles</a>\n");
+        sb.append("                <ul class=\"dropdown-menu dropdown-menu-end dropdown-menu-dark\" aria-labelledby=\"articles-dropdown\">\n");
+        for (final DocsUtil.PublishedArticle article : articles) {
+            final String slug = article.slug();
+            final boolean html = Files.isRegularFile(articlesDir.resolve(slug + ".html"));
+            final boolean pdf = Files.isRegularFile(articlesDir.resolve(slug + ".pdf"));
+            final boolean md = Files.isRegularFile(articlesDir.resolve(slug + ".md"));
+            final String main = html || !pdf ? slug + ".html" : slug + ".pdf";
+            sb.append("                    <li class=\"article-row\">\n");
+            sb.append("                        <a class=\"code dropdown-item article-link d-flex align-items-center\"\n");
+            sb.append("                           href=\"./articles/").append(main).append("\"><i\n");
+            sb.append("                                class=\"bi ").append(article.icon()).append(" icon-color me-2 isa-row\"></i>")
+                    .append(article.title()).append("</a>\n");
+            sb.append("                        <span class=\"article-formats\">\n");
+            if (pdf) sb.append("                            <a class=\"article-format\" href=\"./articles/").append(slug).append(".pdf\">pdf</a>\n");
+            if (html) sb.append("                            <a class=\"article-format\" href=\"./articles/").append(slug).append(".html\">html</a>\n");
+            if (md) sb.append("                            <a class=\"article-format\" href=\"./articles/").append(slug).append(".md\">md</a>\n");
+            sb.append("                        </span>\n");
+            sb.append("                    </li>\n");
+        }
         sb.append("                </ul>\n");
         sb.append("            </li>");
         return sb.toString();

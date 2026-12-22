@@ -35,12 +35,18 @@ import studio.phaseshift.metatron.isa.m.db.vec.vecInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.web.webInstSet;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import static studio.phaseshift.metatron.Tokens.BOOT;
@@ -94,6 +100,52 @@ public final class DocsUtil {
      */
     public static long elapsedMs(final long startNanos) {
         return (System.nanoTime() - startNanos) / 1_000_000;
+    }
+
+    /**
+     * One enabled entry of {@code docs/published-articles.json}: a slug, its
+     * dropdown title (an HTML fragment, as the hand-written menu used), and
+     * its dropdown icon class.
+     */
+    public record PublishedArticle(String slug, String title, String icon) {
+    }
+
+    /**
+     * The enabled {@code vid}s of a published-instsets JSON list, in list
+     * order. An empty result is an error — a published build that selected
+     * nothing would take the site down.
+     */
+    public static LinkedHashSet<String> readPublishedVids(final Path publishedFile) throws IOException {
+        final LinkedHashSet<String> vids = new LinkedHashSet<>();
+        for (final JsonObject obj : publishedEntries(publishedFile))
+            if (enabled(obj)) vids.add(obj.get("vid").getAsString());
+        if (vids.isEmpty())
+            throw new IllegalStateException("no published instsets in " + publishedFile);
+        return vids;
+    }
+
+    /**
+     * The enabled articles of a published-articles JSON list, in list order.
+     */
+    public static List<PublishedArticle> readPublishedArticles(final Path publishedFile) throws IOException {
+        final List<PublishedArticle> articles = new ArrayList<>();
+        for (final JsonObject obj : publishedEntries(publishedFile))
+            if (enabled(obj))
+                articles.add(new PublishedArticle(obj.get("slug").getAsString(),
+                        obj.has("title") ? obj.get("title").getAsString() : obj.get("slug").getAsString(),
+                        obj.has("icon") ? obj.get("icon").getAsString() : ""));
+        return articles;
+    }
+
+    private static List<JsonObject> publishedEntries(final Path publishedFile) throws IOException {
+        final JsonArray entries = JsonParser.parseString(Files.readString(publishedFile)).getAsJsonArray();
+        final List<JsonObject> out = new ArrayList<>();
+        for (final JsonElement entry : entries) out.add(entry.getAsJsonObject());
+        return out;
+    }
+
+    private static boolean enabled(final JsonObject obj) {
+        return !obj.has("enabled") || obj.get("enabled").getAsBoolean();
     }
 
     /**
