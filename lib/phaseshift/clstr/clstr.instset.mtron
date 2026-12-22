@@ -35,6 +35,11 @@
           *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
         }
     },
+    [== ==]
+    clstr:inst/connect?rec{*}<=rec(protocol=>uri::T,prefix=>int::T) {
+      *protocol.-<|[has('ws') => *lhs>><machine/+/+/${*protocol}>.
+                                 -<[host=>_,prefix=><//${*prefix}>].as(ws_client::T)]}
+    }
     [== Carry the blocked action alongside the routes so the same job can resume on a child. ==]
     clstr:inst/spread?#{*}<=uri(#::T){
       -<[routes=>_,action=>*0]./phaseshift/clstr/inst/spread?#{*}<=rec()

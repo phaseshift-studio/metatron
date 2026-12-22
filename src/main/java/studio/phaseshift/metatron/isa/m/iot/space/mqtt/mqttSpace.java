@@ -23,9 +23,8 @@ import com.hivemq.client.mqtt.lifecycle.MqttClientConnectedContext;
 import com.hivemq.client.mqtt.lifecycle.MqttClientDisconnectedContext;
 import com.hivemq.client.mqtt.lifecycle.MqttClientReconnector;
 import com.hivemq.client.mqtt.lifecycle.MqttDisconnectSource;
-import com.hivemq.client.mqtt.mqtt5.Mqtt5Client;
-import com.hivemq.client.mqtt.mqtt5.message.connect.connack.Mqtt5ConnAck;
-import com.hivemq.client.mqtt.mqtt5.message.subscribe.Mqtt5RetainHandling;
+import com.hivemq.client.mqtt.mqtt3.Mqtt3Client;
+import com.hivemq.client.mqtt.mqtt3.message.connect.connack.Mqtt3ConnAck;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -39,12 +38,12 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.MObjFactory;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -66,7 +65,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
-public class mqttSpace extends AbstractSpace<Mqtt5Client> {
+public class mqttSpace extends AbstractSpace<Mqtt3Client> {
 
     public static fURI MQTT_SPACE_TID = IOT_ISA_TID.extend("space").extend("mqttspace");
 
@@ -107,12 +106,12 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
      * The space's one client. It is never replaced: its listeners redial a lost broker, and the client restores the
      * space's subscription on the new session itself (see {@link #onDisconnected}).
      */
-    private Mqtt5Client createClient(final Map<Obj, Obj> config) {
+    private Mqtt3Client createClient(final Map<Obj, Obj> config) {
         return MqttClient.builder()
                 .identifier(config.getOrDefault(uri(CLIENT), uri("mtron-" + CommonUtil.mintShortUUID(f(""), true))).uriValue().toString())
                 .serverHost(this.broker.host())
                 .serverPort(this.broker.portOrDefault(MqttClient.DEFAULT_SERVER_PORT))
-                .useMqttVersion5()
+                .useMqttVersion3()
                 .addConnectedListener(this::onConnected)
                 .addDisconnectedListener(this::onDisconnected)
                 .build();
@@ -189,9 +188,9 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
         // assigned before the dial: a dial that lands after a failed constructor is hung up through it (onConnected)
         this.sjvm = this.createClient(config);
         try {
-            final Mqtt5ConnAck connAck = this.sjvm.toAsync()
+            final Mqtt3ConnAck connAck = this.sjvm.toAsync()
                     .connectWith()
-                    .cleanStart(false)
+                    .cleanSession(false)
                     .send()
                     .get(TIMEOUT_S, TimeUnit.SECONDS);
             final Rec conn = MObjFactory.of().toObj(connAck).asRec();
@@ -207,8 +206,6 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
             this.sjvm.toAsync()
                     .subscribeWith()
                     .topicFilter(this.redirect(this.pattern, true).toString())
-                    .noLocal(true)
-                    .retainHandling(Mqtt5RetainHandling.SEND)
                     .callback(p -> {
                         if (this.closed.get())
                             return; // a dial that landed after close(), its hang-up in flight
