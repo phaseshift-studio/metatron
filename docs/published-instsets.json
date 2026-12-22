@@ -1,18 +1,66 @@
 [
-  { "vid": "/m", "enabled": true },
-  { "vid": "/m/sys", "enabled": true },
-  { "vid": "/m/dev/dckr", "enabled": true },
-  { "vid": "/m/mach", "enabled": true },
-  { "vid": "/m/math", "enabled": true },
-  { "vid": "/m/math/cat", "enabled": true },
-  { "vid": "/m/math/geo", "enabled": true },
-  { "vid": "/m/sys/ui", "enabled": true },
-  { "vid": "/m/web", "enabled": true },
-  { "vid": "/m/iot", "enabled": true },
-  { "vid": "/m/ai/llm", "enabled": true },
-  { "vid": "/m/db/tble", "enabled": true },
-  { "vid": "/m/db/dcmnt", "enabled": true },
-  { "vid": "/m/db/grph", "enabled": true },
-  { "vid": "/m/db/vec", "enabled": true },
-  { "vid": "/m/dev/ide", "enabled": true }
+  {
+    "vid": "/m",
+    "enabled": true
+  },
+  {
+    "vid": "/m/sys",
+    "enabled": true
+  },
+  {
+    "vid": "/m/dev/dckr",
+    "enabled": false
+  },
+  {
+    "vid": "/m/mach",
+    "enabled": true
+  },
+  {
+    "vid": "/m/math",
+    "enabled": true
+  },
+  {
+    "vid": "/m/math/cat",
+    "enabled": false
+  },
+  {
+    "vid": "/m/math/geo",
+    "enabled": true
+  },
+  {
+    "vid": "/m/sys/ui",
+    "enabled": true
+  },
+  {
+    "vid": "/m/web",
+    "enabled": true
+  },
+  {
+    "vid": "/m/iot",
+    "enabled": false
+  },
+  {
+    "vid": "/m/ai/llm",
+    "enabled": true
+  },
+  {
+    "vid": "/m/db/tble",
+    "enabled": true
+  },
+  {
+    "vid": "/m/db/dcmnt",
+    "enabled": true
+  },
+  {
+    "vid": "/m/db/grph",
+    "enabled": true
+  },
+  {
+    "vid": "/m/db/vec",
+    "enabled": false
+  },
+  {
+    "vid": "/m/dev/ide",
+    "enabled": false
+  }
 ]

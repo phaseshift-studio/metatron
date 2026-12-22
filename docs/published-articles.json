@@ -1,12 +1,62 @@
 [
-  { "slug": "stream-ring-theory", "title": "Stream Ring Theory", "icon": "bi-gem", "enabled": true },
-  { "slug": "parametric-identities-in-ring-theory", "title": "Parametric Identities in Ring Theory", "icon": "bi-arrow-repeat", "enabled": true },
-  { "slug": "span-and-point-coefficient-algebra", "title": "A Span and Point Coefficient Algebra for Stream Rings", "icon": "bi-three-dots", "enabled": true },
-  { "slug": "ring-theoretic-distributed-computing", "title": "Ring Theoretic Distributed Computing", "icon": "bi-plus-slash-minus", "enabled": true },
-  { "slug": "ring-theoretic-distributed-structures", "title": "Ring Theoretic Distributed Structures", "icon": "bi-diagram-3", "enabled": true },
-  { "slug": "functional-uri", "title": "The Functional URI", "icon": "bi-link-45deg", "enabled": true },
-  { "slug": "tensor-product-computing-machine", "title": "An M⊗<sub>R</sub>N Computing Machine", "icon": "bi-cpu", "enabled": true },
-  { "slug": "graph-traversal-rings", "title": "Graph Traversal Rings", "icon": "bi-share", "enabled": true },
-  { "slug": "graph-traversal-fibers", "title": "Graph Traversal Fibers", "icon": "bi-grid-3x3", "enabled": true },
-  { "slug": "mm-adt", "title": "mm-adt (metatron precursor)", "icon": "bi-layout-wtf", "enabled": true }
+  {
+    "slug": "stream-ring-theory",
+    "title": "Stream Ring Theory",
+    "icon": "bi-gem",
+    "enabled": true
+  },
+  {
+    "slug": "parametric-identities-in-ring-theory",
+    "title": "Parametric Identities in Ring Theory",
+    "icon": "bi-arrow-repeat",
+    "enabled": true
+  },
+  {
+    "slug": "span-and-point-coefficient-algebra",
+    "title": "A Span and Point Coefficient Algebra for Stream Rings",
+    "icon": "bi-three-dots",
+    "enabled": true
+  },
+  {
+    "slug": "ring-theoretic-distributed-computing",
+    "title": "Ring Theoretic Distributed Computing",
+    "icon": "bi-plus-slash-minus",
+    "enabled": true
+  },
+  {
+    "slug": "ring-theoretic-distributed-structures",
+    "title": "Ring Theoretic Distributed Structures",
+    "icon": "bi-diagram-3",
+    "enabled": true
+  },
+  {
+    "slug": "functional-uri",
+    "title": "The Functional URI",
+    "icon": "bi-link-45deg",
+    "enabled": true
+  },
+  {
+    "slug": "tensor-product-computing-machine",
+    "title": "An M⊗<sub>R</sub>N Computing Machine",
+    "icon": "bi-cpu",
+    "enabled": true
+  },
+  {
+    "slug": "graph-traversal-rings",
+    "title": "Graph Traversal Rings",
+    "icon": "bi-share",
+    "enabled": true
+  },
+  {
+    "slug": "graph-traversal-fibers",
+    "title": "Graph Traversal Fibers",
+    "icon": "bi-grid-3x3",
+    "enabled": false
+  },
+  {
+    "slug": "mm-adt",
+    "title": "mm-adt (metatron precursor)",
+    "icon": "bi-layout-wtf",
+    "enabled": true
+  }
 ]

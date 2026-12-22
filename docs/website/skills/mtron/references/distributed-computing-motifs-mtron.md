@@ -126,9 +126,9 @@ mtron> *::proc/analyzer/analysis
               eval=>counter::287,
               time=>timer::[
                count=>287,
-               total=>81912587509,
-               min=>40156,
-               max=>11570623398]]
+               total=>75945367182,
+               min=>36779,
+               max=>11782723521]]
 ```
 Another process analyzer can be created to record statistics for as long as it is alive. Thus, to analyze a particular
 expression or series of expressions, create the analyzer, evaluate the expressions of interest, and then turn the
@@ -150,44 +150,44 @@ mtron> */data/results/run_1
                 apply=>[
                  apply=>timer::[
                   count=>1,
-                  total=>117108367,
-                  min=>117108367,
-                  max=>117108367],
+                  total=>104637595,
+                  min=>104637595,
+                  max=>104637595],
                  next=>timer::[
                   count=>1,
-                  total=>6592,
-                  min=>6592,
-                  max=>6592],
+                  total=>7634,
+                  min=>7634,
+                  max=>7634],
                  split=>timer::[
                   count=>1,
-                  total=>64200,
+                  total=>30708,
    ...
 mtron> */data/results/run_1>>format
-==>"""                                                                                                  
-    probe                                 meter   //local   //0       //1       //2       total      
-    apply/apply                           timer   598111480 117108367 107788843 117139796 940148486  
-    apply/next                            timer   63237     6592      7844      8726      86399      
-    apply/split                           timer   419335    64200     28513     39464     551512     
-    cache/hits                            counter 72251     20565     20221     20005     133042     
-    cache/misses                          counter 3                                       3          
-    flow/c_sum                            counter 31        37771     34037     37008     108847     
-    flow/monads                           counter 43        3         3         3         52         
-    flow/processors                       counter 24        2         2         2         30         
-    per_inst/0/c_out                      counter 13        37770     34036     37007     108826     
-    per_inst/0/monad_out                  counter 14        1         1         1         17         
-    per_inst/0/time                       timer   214045146 117108367 107788843 117139796 556082152  
-    per_inst/1/c_in                       counter 13        37770     34036     37007     108826     
-    per_inst/1/c_out                      counter 12        1         1         1         15         
-    per_inst/1/monad_in                   counter 14        1         1         1         17         
-    per_inst/1/monad_out                  counter 13        1         1         1         16         
-    per_inst/1/time                       timer   2895288                                 2895288    
-    per_inst/2/c_in                       counter 8                                       8          
-    per_inst/2/c_out                      counter 7                                       7          
-    per_inst/2/monad_in                   counter 5                                       5          
-    per_inst/2/monad_out                  counter 8                                       8          
-    per_inst/2/time                       timer   375018470                               375018470  
-    per_inst/3/c_in                       counter 4                                       4          
-    per_inst/3/c_out                      counter 1                                       1          
+==>"""                                                                                                
+    probe                                 meter   //local   //0       //1      //2      total      
+    apply/apply                           timer   524717467 104637595 75870380 88090883 793316325  
+    apply/next                            timer   56398     7634      8897     10039    82968      
+    apply/split                           timer   326370    30708     18084    17583    392745     
+    cache/hits                            counter 52376     17268     17442    16894    103980     
+    cache/misses                          counter 3                                     3          
+    flow/c_sum                            counter 31        37771     34037    37008    108847     
+    flow/monads                           counter 43        3         3        3        52         
+    flow/processors                       counter 24        2         2        2        30         
+    per_inst/0/c_out                      counter 13        37770     34036    37007    108826     
+    per_inst/0/monad_out                  counter 14        1         1        1        17         
+    per_inst/0/time                       timer   187933782 104637595 75870380 88090883 456532640  
+    per_inst/1/c_in                       counter 13        37770     34036    37007    108826     
+    per_inst/1/c_out                      counter 12        1         1        1        15         
+    per_inst/1/monad_in                   counter 14        1         1        1        17         
+    per_inst/1/monad_out                  counter 13        1         1        1        16         
+    per_inst/1/time                       timer   1923879                               1923879    
+    per_inst/2/c_in                       counter 8                                     8          
+    per_inst/2/c_out                      counter 7                                     7          
+    per_inst/2/monad_in                   counter 5                                     5          
+    per_inst/2/monad_out                  counter 8                                     8          
+    per_inst/2/time                       timer   326791979                             326791979  
+    per_inst/3/c_in                       counter 4                                     4          
+    per_inst/3/c_out                      counter 1                                     1          
    ...
 mtron> <//{local,0,1,2}::proc/analyzer/profile> -> noobj
 ```
@@ -197,104 +197,104 @@ evenly the work was spread.
 ```mtron
 mtron> */data/g/+.count().profile()>>format
 ==>"""
-     master //local   apply 971.584 ms, 3 places
-       places      3, gathered in 971.584 ms (the master's apply, its gather wait included)
+     master //local   apply 838.768 ms, 3 places
+       places      3, gathered in 838.768 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //0       37770     102.750   35.5%  straggler
-       //1       34036      95.566   33.0%
-       //2       37007      90.970   31.4%
-       apply       min 90.970   max 102.750   mean 96.429 (ms)
-       imbalance   1.07 (max ÷ mean apply)
-       efficiency  0.099 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 3   objs 108813   lane time 289.287 ms
-       level 1     3 places, imbalance 1.07
-       critical    //0 102.750 ms
+       //0       37770      94.086   36.6%  straggler
+       //1       34036      81.438   31.7%
+       //2       37007      81.597   31.7%
+       apply       min 81.438   max 94.086   mean 85.707 (ms)
+       imbalance   1.10 (max ÷ mean apply)
+       efficiency  0.102 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 3   objs 108813   lane time 257.122 ms
+       level 1     3 places, imbalance 1.10
+       critical    //0 94.086 ms
        stage     min (ms)   max (ms)
-       rewrite     20.210     27.697
-       resolve      0.032      0.082
-       apply      971.584   1072.709
+       rewrite     19.354     25.001
+       resolve      0.025      0.047
+       apply      838.768    986.954
        insts     1
        resolve sub-stages (avg ms):
-         inst-resolve         1.109   53.3%
-         generic-binding      0.607   29.2%
-         inst-composition     0.365   17.5%
+         inst-resolve         0.953   50.9%
+         generic-binding      0.560   29.9%
+         inst-composition     0.359   19.2%
        rewrite rules:
-                     law_shard           derivation_contractionbranch_factor       branch_collapse     nomadic_extract     theory_unit_removal 
+                     law_shard           branch_factor       derivation_contractiontheory_unit_removal nomadic_extract     gremlin_pushdown    
            insts.in  70                  70                  70                  70                  70                  70                  
            insts.out 70                  70                  70                  70                  70                  70                  
-           time(ms)  72.144              10.823              10.585              1.226               1.146               1.133               
-           TOTAL     inst.in 1   inst.out 1   time(ms) 112.740
+           time(ms)  66.909              9.762               7.742               1.508               1.283               0.890               
+           TOTAL     inst.in 1   inst.out 1   time(ms) 103.573
        apply sub-stages (avg ms):
-         split        0.027    0.0%
-         apply     1018.784  100.0%
-         next         0.003    0.0%
+         split        0.029    0.0%
+         apply      904.135  100.0%
+         next         0.002    0.0%
        per-instruction (per iteration):
                      branch    
            in.monad  0         
            in.coeff  0         
            out.monad 1         
            out.coeff 3         
-           time(ms)  1018.784  
+           time(ms)  904.135   
        flow       monads=5 coeff-sum=0 compression=0.00 processors=10
-       cache     hits=84032 misses=1 hit=100.0%
-       //0   apply 102.750 ms, a leaf, objs 37770, straggler
+       cache     hits=58772 misses=1 hit=100.0%
+       //0   apply 94.086 ms, a leaf, objs 37770, straggler
          stage     min (ms)   max (ms)
-         rewrite     10.860     16.100
-         resolve      0.038      0.063
-         apply      102.750    123.890
+         rewrite      9.004     12.356
+         resolve      0.026      0.037
+         apply       94.086    109.238
          insts     2
          resolve sub-stages (avg ms):
-           inst-resolve         1.524   35.4%
-           generic-binding      2.353   54.6%
-           inst-composition     0.430   10.0%
+           inst-resolve         1.372   38.6%
+           generic-binding      1.805   50.8%
+           inst-composition     0.374   10.5%
          rewrite rules:
-                       law_shard           branch_factor       derivation_contractionnomadic_extract     at_move             branch_collapse     
+                       law_shard           branch_factor       derivation_contractionnomadic_extract     theory_unit_removal at_move             
              insts.in  20                  20                  20                  20                  20                  20                  
              insts.out 20                  20                  20                  20                  20                  20                  
-             time(ms)  51.887              7.625               1.685               0.457               0.318               0.316               
-             TOTAL     inst.in 2   inst.out 2   time(ms) 65.454
+             time(ms)  36.434              7.719               1.276               0.415               0.397               0.282               
+             TOTAL     inst.in 2   inst.out 2   time(ms) 49.547
          apply sub-stages (avg ms):
-           split        0.019    0.0%
-           apply       95.117  100.0%
-           next         0.015    0.0%
+           split        0.017    0.0%
+           apply       83.702  100.0%
+           next         0.016    0.0%
          per-instruction (per iteration):
                        from      count     
              in.monad  0         1         
              in.coeff  0         37770     
              out.monad 1         1         
              out.coeff 37770     1         
-             time(ms)  95.117    0.000     
+             time(ms)  83.702    0.000     
          flow       monads=15 coeff-sum=188855 compression=12590.33 processors=10
-         cache     hits=125069 misses=0 hit=100.0%
-       //1   apply 95.566 ms, a leaf, objs 34036
+         cache     hits=99359 misses=0 hit=100.0%
+       //1   apply 81.438 ms, a leaf, objs 34036
          stage     min (ms)   max (ms)
-         rewrite     10.989     17.005
-         resolve      0.040      0.061
-         apply       95.566    104.831
+         rewrite      7.996      9.854
+         resolve      0.024      0.034
+         apply       81.438    104.063
          insts     2
          resolve sub-stages (avg ms):
-           inst-resolve         1.520   37.2%
-           generic-binding      2.190   53.6%
-           inst-composition     0.379    9.3%
+           inst-resolve         1.102   36.5%
+           generic-binding      1.594   52.8%
+           inst-composition     0.321   10.6%
          rewrite rules:
-                       law_shard           branch_factor       derivation_contractionnomadic_extract     theory_unit_removal branch_collapse     
+                       law_shard           branch_factor       derivation_contractionnomadic_extract     theory_unit_removal at_move             
              insts.in  20                  20                  20                  20                  20                  20                  
              insts.out 20                  20                  20                  20                  20                  20                  
-             time(ms)  47.573              7.396               1.628               0.385               0.376               0.281               
-             TOTAL     inst.in 2   inst.out 2   time(ms) 60.738
+             time(ms)  33.547              5.569               1.096               0.347               0.325               0.231               
+             TOTAL     inst.in 2   inst.out 2   time(ms) 43.661
          apply sub-stages (avg ms):
-           split        0.020    0.0%
-           apply       84.155  100.0%
-           next         0.017    0.0%
+           split        0.017    0.0%
+           apply       74.703  100.0%
+           next         0.020    0.0%
          per-instruction (per iteration):
                        from      count     
              in.monad  0         1         
              in.coeff  0         34036     
              out.monad 1         1         
              out.coeff 34036     1         
-             time(ms)  84.155    0.000     
+             time(ms)  74.703    0.000     
          flow       monads=15 coeff-sum=170185 compression=11345.67 processors=10
-         cache     hits=126479 misses=0 hit=100.0%
-       //2   apply 90.970 ms, a leaf, objs 37007
+         cache     hits=100229 misses=0 hit=100.0%
+       //2   apply 81.597 ms, a leaf, objs 37007
    ...
 ```

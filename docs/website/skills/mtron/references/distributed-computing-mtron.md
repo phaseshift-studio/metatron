@@ -429,7 +429,7 @@ time the page is built, as a place to start a walk:
 
 ```mtron
 mtron> */data/g/+.skip(random(3345)).take(1)
-==>824
+==>232
 ```
 A traversal step can also name the vertex it reads with the address template `${_}`, and `repeat` runs a step until
 its condition holds, each pass over a whole frontier dealt to the nodes:
@@ -470,17 +470,17 @@ mtron> *~::proc/tracer/timeout/future
 ==>millis::5000.0
 mtron> */data/g/+.count().profile()>>format
 ==>"""
-     master //local   apply 1135.574 ms, 4 places
-       places      4, gathered in 1135.574 ms (the master's apply, its gather wait included)
+     master //local   apply 869.811 ms, 4 places
+       places      4, gathered in 869.811 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //one     36498     100.608   36.2%  straggler
-       //2       39875      95.772   34.4%
-       //3       13175      41.859   15.1%
-       //4       11090      39.855   14.3%
-       apply       min 39.855   max 100.608   mean 69.523 (ms)
-       imbalance   1.45 (max ÷ mean apply)
-       efficiency  0.061 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 4   objs 100638   lane time 278.093 ms
+       //one     36498      86.734   34.9%
+       //2       39875      90.772   36.6%  straggler
+       //3       13175      35.982   14.5%
+       //4       11090      34.843   14.0%
+       apply       min 34.843   max 90.772   mean 62.083 (ms)
+       imbalance   1.46 (max ÷ mean apply)
+       efficiency  0.071 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 4   objs 100638   lane time 248.331 ms
    ...
 ```
 <aside class="deep-dive" id="analysis">
