@@ -20,8 +20,8 @@ package studio.phaseshift.metatron.isa.m.iot.space.mqtt;
 
 import com.hivemq.client.mqtt.MqttClient;
 import com.hivemq.client.mqtt.MqttClientState;
-import com.hivemq.client.mqtt.mqtt5.Mqtt5BlockingClient;
-import com.hivemq.client.mqtt.mqtt5.Mqtt5Client;
+import com.hivemq.client.mqtt.mqtt3.Mqtt3BlockingClient;
+import com.hivemq.client.mqtt.mqtt3.Mqtt3Client;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -34,11 +34,11 @@ import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.iot.MoquetteServer;
 import studio.phaseshift.metatron.isa.m.iot.haos.space.haosSpace;
 import studio.phaseshift.metatron.isa.m.iot.miot.space.miotSpace;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -49,11 +49,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -112,7 +108,7 @@ public class mqttSpaceReconnectTest extends AbstractMetatronTest {
             "haos % /t/greenhouse % 21.5"}, delimiter = '%')
     public void testBrokerRestart(final String kind, final String root, final String reading) {
         this.space = space(kind, root);
-        final Mqtt5Client client = this.space.sjvm();
+        final Mqtt3Client client = this.space.sjvm();
         final String id = clientId(client);
         // a subq on what a device reports: it fires only when the space's own subscription delivers the report
         ObjmtronSerializer.parse(root + "/probe?subq -> sub::[code=>>>1.to(" + root + "/echo)]").apply();
@@ -123,7 +119,7 @@ public class mqttSpaceReconnectTest extends AbstractMetatronTest {
         // a write into the outage fails at once, on the outage itself, and leaves the one client in place
         final Obj outage = ObjmtronSerializer.parse(root + "/outage -> " + reading).apply();
         assertTrue(outage.stream().anyMatch(o -> o.isFail() && causes(o.asFail().jvm()).contains("unreachable")),
-                "a write into the outage must fail on it: " + outage);
+                   "a write into the outage must fail on it: " + outage);
         assertSame(client, this.space.sjvm());
 
         startBroker();
@@ -142,7 +138,7 @@ public class mqttSpaceReconnectTest extends AbstractMetatronTest {
     @Test
     public void testCloseDuringOutage() {
         this.space = space("mqtt", "/t/attic");
-        final Mqtt5Client client = this.space.sjvm();
+        final Mqtt3Client client = this.space.sjvm();
         stopBroker();
         await(() -> MqttClientState.DISCONNECTED_RECONNECT == client.getState(), "the client schedules a redial");
         this.space.close();
@@ -198,11 +194,11 @@ public class mqttSpaceReconnectTest extends AbstractMetatronTest {
      * the space's subscription, and retained, it is delivered even if it lands before the restored subscription does.
      */
     private static void publish(final String topic, final String mtron) {
-        final Mqtt5BlockingClient device = MqttClient.builder()
+        final Mqtt3BlockingClient device = MqttClient.builder()
                 .identifier("greenhouse-probe")
                 .serverHost("127.0.0.1")
                 .serverPort(PORT)
-                .useMqttVersion5()
+                .useMqttVersion3()
                 .buildBlocking();
         device.connect();
         try {
@@ -212,7 +208,7 @@ public class mqttSpaceReconnectTest extends AbstractMetatronTest {
         }
     }
 
-    private static String clientId(final Mqtt5Client client) {
+    private static String clientId(final Mqtt3Client client) {
         return client.getConfig().getClientIdentifier().map(Object::toString).orElseThrow();
     }
 
