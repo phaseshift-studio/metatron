@@ -197,11 +197,13 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
             final Rec conn = MObjFactory.of().toObj(connAck).asRec();
             LOG.debug("{{g}}connected{{X}} %s", conn);
             this.at(uri(NATIVE_CONNACK), conn, MUTABLE);
-            // THE SPACE NEVER HEARS ITS OWN WRITES: the subscription asks the broker never to send this client its own
-            // publishes (noLocal), so the callback hears other clients' writes only. The space's own write is cached
-            // and fires the q-procs in write(). Heard back, it was read through the serializer, which evaluates what it
-            // reads: a call came back as what its text evaluates to and replaced the call in the cache, and a ?subq
-            // subscriber heard the write twice
+            // THE BROKER NEVER FORWARDS THE SPACE ITS OWN LIVE PUBLISHES (noLocal): the space's own write is cached and
+            // fires the q-procs in write(), and the callback receives other clients' publishes. Forwarded back, a write
+            // was read through the serializer, which evaluates what it reads: a call's text evaluated to noobj, which
+            // deleted the call from the cache, and a ?subq subscription fired twice for one write. noLocal does not
+            // cover the retained replay: at a resubscribe into an expired session (resubscribeIfSessionExpired),
+            // retainHandling SEND has the broker send every retained message on the filter, the space's own included
+            // (Moquette checks noLocal on live publishes only)
             this.sjvm.toAsync()
                     .subscribeWith()
                     .topicFilter(this.redirect(this.pattern, true).toString())
@@ -222,8 +224,9 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
                                 obj = noobj();
                             }
                             this.cache.write(topic, obj);
-                            // Fire SubQ and other QProc callbacks for another client's write (the space's own writes
-                            // fire them in write()).
+                            // Fire SubQ and other QProc callbacks for what the broker forwards: another client's
+                            // publish, or a retained message at a (re)subscribe (the space's own live writes fire
+                            // them in write()).
                             // Use routeToSpace to convert the MQTT topic back to the internal
                             // URI format (e.g. z2m/office/knob → z2m:office/knob) so it matches
                             // the subscription TARGET stored by preWrite.
@@ -292,14 +295,16 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
             this.send(vid.qLess(), value.c(cInt.ONE()));
             return value;
         }, this.cache.directReader());*/
-        // Fire SubQ callbacks for the space's own write: its subscription never hears
-        // the write back (noLocal), so the constructor-level MQTT callback fires them for
-        // other clients' writes only.  They are fired at the key, the space's own address,
-        // where preWrite stores a subscription's TARGET and where the callback fires them
-        // (routeToSpace). Fired at the MQTT topic, they missed a routed space's subscriber
-        // (z2m:office/knob, published at z2m/office/knob), who heard its writes only as echoes.
+        // Fire SubQ callbacks for the space's own write: the broker never forwards a live
+        // publish back to the client that sent it (noLocal), so the constructor-level MQTT
+        // callback fires them for other clients' publishes (and the retained replay at a
+        // resubscribe).  They are fired at the key, the space's own address, where preWrite
+        // stores a subscription's TARGET and where the callback fires them (routeToSpace).
+        // Fired at the MQTT topic, they missed a routed space's subscription (z2m:office/knob,
+        // published at z2m/office/knob), which fired for the echo alone.  A pattern write fires
+        // them in the write of each entry it lands on, and not again at the pattern.
         return QProc.Helper.processPostWrite(this.qs(), pattern, obj)
-                .orElse(QProc.Helper.processQlessWrite(this.qs(), key, obj.c(cInt.ONE())).orElse(obj));
+                .orElse(key.hasPattern() ? obj : QProc.Helper.processQlessWrite(this.qs(), key, obj.c(cInt.ONE())).orElse(obj));
     }
 
     private void send(final fURI pattern, final Obj obj) {
@@ -322,7 +327,8 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
                     .retain(true)
                     .send()
                     .get(TIMEOUT_S, TimeUnit.SECONDS);
-            // The space's own write is cached here: its subscription never hears it back (noLocal).
+            // The space's own write is cached here: the broker never forwards a live publish back to the client that
+            // sent it (noLocal).
             this.cache.write(pattern, obj);
         } catch (final InterruptedException | ExecutionException | TimeoutException e) {
             throw MTronException.of(e);

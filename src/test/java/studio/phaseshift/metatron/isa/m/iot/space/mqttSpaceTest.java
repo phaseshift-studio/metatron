@@ -42,12 +42,10 @@ import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.iot.iotInstSet.IOT_ISA_TID;
@@ -68,16 +66,24 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class mqttSpaceTest extends AbstractSpaceTest implements SubQTest, SweepTest {
     private static final int PORT = generatePort();
     /**
-     * past the time the broker takes to hand a publish back to the client that sent it, on the loopback
+     * the test broker, on the loopback
+     */
+    private static final fURI BROKER = f("mqtt://127.0.0.1").port(PORT);
+    /**
+     * past the time the broker takes to forward a publish back to the client that sent it, on the loopback
      */
     private static final int ECHO_MS = 500;
+    /**
+     * the longest a subscription's code, run on a thread of its own, may take to be handed a write
+     */
+    private static final long AWAIT_MS = 5_000;
 
     public mqttSpaceTest() {
         super(() -> {
             try {
                 return mqttSpace.of(rec(
                         uri(QPROC), lst(QCollection.subQ()),
-                        uri(HOST), uri("mqtt://127.0.0.1:" + PORT),
+                        uri(HOST), uri(BROKER),
                         uri(PATTERN), uri("/t/#"),
                         uri(SERIALIZER), ObjmtronSerializer.single(), // USING MTRON SERIALIZER (JSON SERIALIZER ISN'T ONE-TO-ONE WITH TEST EXPECTATION TYPES)
                         uri(REWRITE), rel(uri("/t"), uri("/t"))), f("~/space/t"));
@@ -103,11 +109,11 @@ public class mqttSpaceTest extends AbstractSpaceTest implements SubQTest, SweepT
     }
 
     /**
-     * A SPACE NEVER HEARS ITS OWN WRITES (Marko, 2026-12-21: "please fix the mqtt subscription issue"): its subscription
-     * asks the broker never to send it its own publishes (noLocal). Heard back, a write was read through the space's
+     * THE BROKER NEVER FORWARDS A SPACE ITS OWN LIVE PUBLISHES: the space subscribes with noLocal, the fix Marko approved
+     * on 2026-12-21 ("please fix the mqtt subscription issue"). Forwarded back, a write was read through the space's
      * serializer, which evaluates what it reads: a call's text evaluated to noobj, which deleted the call the write had
-     * stored. Each row: the write % the key it stores a call at, which holds the same call once an echo would have come
-     * back.
+     * stored. Each row: the write % the key it stores a call at, which stores the same call once an echo would have come
+     * back. The row deletes its key after, since every later space in the class is sent the broker's retained messages.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -116,75 +122,92 @@ public class mqttSpaceTest extends AbstractSpaceTest implements SubQTest, SweepT
             "<$$/held/c[int]> -> |plus(1)              % $$/held/c",
             "<$$/held/d?dom=int&rng=int> -> |plus(1)   % $$/held/d?dom=int&rng=int",
     })
-    public void testACallIsNeverHeardBack(final String write, final String key) {
+    public void testACallIsNeverForwardedBack(final String write, final String key) {
         final fURI address = f(this.make(key));
-        final Obj written = ObjmtronSerializer.parse(this.make(write)).apply();
-        assertFalse(written.isFail(), written::toString);
-        final List<Obj> stored = this.stored(address);
-        assertTrue(stored.stream().anyMatch(Obj::isCall), () -> write + " stored no call at " + address + ": " + stored);
-        CommonUtil.sleepThread(ECHO_MS);
-        assertEquals(stored, this.stored(address), () -> write + " was heard back at " + address);
+        try {
+            ObjmtronSerializer.parse(this.make(write)).apply();
+            final List<Obj> stored = this.stored(address);
+            // the key stores one call
+            checkEquality(LOG, jnt(1), jnt(stored.stream().filter(Obj::isCall).count()), true);
+            CommonUtil.sleepThread(ECHO_MS);
+            checkEquality(LOG, lst(stored), lst(this.stored(address)), true);
+        } finally {
+            Machine.write(address, noobj());
+        }
     }
 
     /**
-     * A SUBSCRIBER HEARS A WRITE ONCE: the write hands each ?subq subscription what it wrote, and the broker never hands
-     * the write back (noLocal), so no echo hands it to them again. Each row: the address subscribed % the write.
+     * A SUBSCRIPTION FIRES ONCE FOR EACH ENTRY WRITTEN: the space's write fires each ?subq subscription at the entry it
+     * writes, a pattern write at each entry it lands on and not again at the pattern, and the broker never forwards the
+     * write back (noLocal) to fire it again. Each row: the address subscribed % the writes % how often the subscription
+     * fires. The row deletes what it wrote after, since every later space in the class is sent the broker's retained
+     * messages.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "$$/heard/a       % $$/heard/a -> 12",
-            "$$/heard/b/#     % $$/heard/b/c -> 'twelve'",
-            "$$/heard/+/d     % $$/heard/e/d -> [x=>12]",
+            "$$/fired/a       % $$/fired/a -> 12                            % 1",
+            "$$/fired/b/#     % $$/fired/b/c -> 'twelve'                    % 1",
+            "$$/fired/+/d     % $$/fired/e/d -> [x=>12]                     % 1",
+            "$$/fired/f/a     % $$/fired/f/a -> 1; <$$/fired/f/+> -> 7      % 2",
     })
-    public void testASubscriberHearsAWriteOnce(final String subscription, final String write) {
-        final List<Obj> heard = new CopyOnWriteArrayList<>();
-        Machine.write(f(this.make(subscription)).addQ(SUBQ), instLambda((pub, inst) -> {
-            heard.add(pub);
-            return noobj();
-        }));
-        final Obj written = ObjmtronSerializer.parse(this.make(write)).apply();
-        assertFalse(written.isFail(), written::toString);
-        CommonUtil.sleepThread(ECHO_MS);
-        assertEquals(1, heard.size(), () -> write + " was heard " + heard);
+    public void testASubscriptionFiresOncePerEntryWritten(final String subscription, final String write, final int fires) {
+        final List<Obj> handed = new CopyOnWriteArrayList<>();
+        try {
+            Machine.write(f(this.make(subscription)).addQ(SUBQ), instLambda((pub, inst) -> {
+                handed.add(pub);
+                return noobj();
+            }));
+            ObjmtronSerializer.parse(this.make(write)).apply();
+            // the subscription's code runs on a thread of its own (QCollection.publish), and an echo would come after
+            awaits(() -> handed.size() >= fires, AWAIT_MS);
+            CommonUtil.sleepThread(ECHO_MS);
+            checkEquality(LOG, jnt(fires), jnt(handed.size()), true);
+        } finally {
+            Machine.write(f(this.make("$$/fired/#")), noobj());
+        }
     }
 
     /**
-     * A ROUTED SPACE IS HEARD AT ITS ADDRESSES: a ?subq subscription is stored at the space's address (z:heard/+), not
-     * at the topic the route publishes it at (z/heard/+). The space's own write fires the q-procs at its address, as
-     * the callback fires them for another client's write, so each write is heard once, at the address written.
+     * A ROUTED SPACE FIRES ITS SUBSCRIPTIONS AT ITS ADDRESSES: a ?subq subscription is stored at the space's address
+     * (z:fired/+), not at the topic the route publishes it at (z/fired/+). The space's own write fires it at the address
+     * written, as the callback does for another client's publish, so each write fires it once. The test guards a pair of
+     * changes, noLocal and firing at the key: with neither it passes too, as the echo fired the subscription once, and it
+     * goes red when one is reverted alone (noLocal alone never fires it for the space's own write, and firing at the key
+     * alone fires it twice).
      */
     @Test
-    public void testARoutedSpaceIsHeardAtItsAddresses() {
+    public void testARoutedSpaceFiresItsSubscriptionsAtItsAddresses() {
         final mqttSpace routed = mqttSpace.of(rec(
                 uri(QPROC), lst(QCollection.subQ()),
-                uri(HOST), uri("mqtt://127.0.0.1:" + PORT),
+                uri(HOST), uri(BROKER),
                 uri(PATTERN), uri("z:#"),
                 uri(SERIALIZER), ObjmtronSerializer.single(),
                 uri(ROUTE), rec(uri("z:"), uri("z/"))), f("::mem/space/z"));
         try {
-            final List<Obj> heard = new CopyOnWriteArrayList<>();
-            Machine.write(f("z:heard/+").addQ(SUBQ), instLambda((pub, inst) -> {
-                heard.add(pub);
+            final List<Obj> handed = new CopyOnWriteArrayList<>();
+            Machine.write(f("z:fired/+").addQ(SUBQ), instLambda((pub, inst) -> {
+                handed.add(pub);
                 return noobj();
             }));
-            Machine.write(f("z:heard/space"), jnt(12));
-            // another client writes z:heard/device at the topic the route publishes it at
-            final Mqtt5BlockingClient device = MqttClient.builder().identifier("z-device").serverHost("127.0.0.1")
+            Machine.write(f("z:fired/space"), jnt(12));
+            // another client publishes z:fired/device at the topic the route publishes it at
+            final Mqtt5BlockingClient device = MqttClient.builder().identifier("z-device").serverHost(BROKER.host())
                     .serverPort(PORT).useMqttVersion5().buildBlocking();
             device.connect();
-            device.publishWith().topic("z/heard/device").payload("13".getBytes(StandardCharsets.UTF_8)).send();
+            device.publishWith().topic("z/fired/device").payload("13".getBytes(StandardCharsets.UTF_8)).send();
             device.disconnect();
+            awaits(() -> handed.size() >= 2, AWAIT_MS);
             CommonUtil.sleepThread(ECHO_MS);
-            assertEquals(List.of("z:heard/device", "z:heard/space"),
-                    heard.stream().map(pub -> pub.asLst().lstValue().getFirst().uriValue().toString()).sorted().toList(),
-                    () -> "heard " + heard);
+            checkEquality(LOG, lst(uri("z:fired/device"), uri("z:fired/space")),
+                    lst(handed.stream().map(pub -> pub.asLst().lstValue().getFirst()).sorted(Comparator.comparing(Obj::toString)).toList()), true);
         } finally {
+            Machine.write(f("z:fired/space"), noobj());
             routed.close();
         }
     }
 
     /**
-     * the objs the space's store holds at an address
+     * the objs the space stores at an address
      */
     private List<Obj> stored(final fURI address) {
         return IteratorUtil.stream(this.space.directReader().apply(address)).map(Space.IdObj::obj).toList();
