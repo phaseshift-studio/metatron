@@ -109,11 +109,12 @@ public class mqttSpaceTest extends AbstractSpaceTest implements SubQTest, SweepT
     }
 
     /**
-     * THE BROKER NEVER FORWARDS A SPACE ITS OWN LIVE PUBLISHES: the space subscribes with noLocal, the fix Marko approved
-     * on 2026-12-21 ("please fix the mqtt subscription issue"). Forwarded back, a write was read through the space's
-     * serializer, which evaluates what it reads: a call's text evaluated to noobj, which deleted the call the write had
-     * stored. Each row: the write % the key it stores a call at, which stores the same call once an echo would have come
-     * back. The row deletes its key after, since every later space in the class is sent the broker's retained messages.
+     * A SPACE DROPS ITS OWN PUBLISHES THE BROKER FORWARDS BACK, the fix Marko approved on 2026-12-21 ("please fix the
+     * mqtt subscription issue"), on MQTT 3, which has no noLocal ("we had to move to mqtt3"). Taken back, a write was read
+     * through the space's serializer, which evaluates what it reads: a call's text evaluated to noobj, which deleted the
+     * call the write had stored. Each row: the write % the key it stores a call at, which stores the same call once its
+     * echo has come back. The row deletes its key after, since every later space in the class is sent the broker's
+     * retained messages.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -138,8 +139,9 @@ public class mqttSpaceTest extends AbstractSpaceTest implements SubQTest, SweepT
 
     /**
      * A SUBSCRIPTION FIRES ONCE FOR EACH ENTRY WRITTEN: the space's write fires each ?subq subscription at the entry it
-     * writes, a pattern write at each entry it lands on and not again at the pattern, and the broker never forwards the
-     * write back (noLocal) to fire it again. Each row: the address subscribed % the writes % how often the subscription
+     * writes, a pattern write at each entry it lands on and not again at the pattern, and the write's echo, which the
+     * broker forwards back to the space, is dropped and fires nothing. Each row: the address subscribed % the writes % how
+     * often the subscription
      * fires. The row deletes what it wrote after, since every later space in the class is sent the broker's retained
      * messages.
      */
@@ -171,9 +173,9 @@ public class mqttSpaceTest extends AbstractSpaceTest implements SubQTest, SweepT
      * A ROUTED SPACE FIRES ITS SUBSCRIPTIONS AT ITS ADDRESSES: a ?subq subscription is stored at the space's address
      * (z:fired/+), not at the topic the route publishes it at (z/fired/+). The space's own write fires it at the address
      * written, as the callback does for another client's publish, so each write fires it once. The test guards a pair of
-     * changes, noLocal and firing at the key: with neither it passes too, as the echo fired the subscription once, and it
-     * goes red when one is reverted alone (noLocal alone never fires it for the space's own write, and firing at the key
-     * alone fires it twice).
+     * changes, dropping the space's own echo and firing at the key: with neither it passes too, as the echo fired the
+     * subscription once, and it goes red when one is reverted alone (dropping the echo alone never fires it for the
+     * space's own write, and firing at the key alone fires it twice).
      */
     @Test
     public void testARoutedSpaceFiresItsSubscriptionsAtItsAddresses() {

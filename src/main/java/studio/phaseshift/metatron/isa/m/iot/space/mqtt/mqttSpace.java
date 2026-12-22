@@ -47,9 +47,13 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Deque;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -103,6 +107,14 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
     private final AtomicReference<CompletableFuture<Void>> redial = new AtomicReference<>(CompletableFuture.completedFuture(null));
 
     /**
+     * THE SPACE'S OWN PUBLISHES THE BROKER HAS NOT FORWARDED BACK YET, per topic, in publish order. MQTT 3 has no noLocal
+     * (Marko, 2026-12-21: "we had to move to mqtt3"), so the broker forwards every publish to the client that sent it
+     * too, and one client's publishes to a topic come back in the order they were sent: the callback drops a message
+     * equal to the oldest one pending for its topic, as the space's own write, cached and announced in write() already.
+     */
+    private final Map<String, Deque<byte[]>> pending = new ConcurrentHashMap<>();
+
+    /**
      * The space's one client. It is never replaced: its listeners redial a lost broker, and the client restores the
      * space's subscription on the new session itself (see {@link #onDisconnected}).
      */
@@ -133,6 +145,9 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
      * survive, the retained (qos 0) writes made during the outage are never replayed into it.
      */
     private void onDisconnected(final MqttClientDisconnectedContext context) {
+        // a publish whose echo was lost with the connection is never forwarded back: the retained replay at the
+        // resubscribe resyncs the cache instead
+        this.pending.clear();
         if (!this.established.get() || this.closed.get() || MqttDisconnectSource.USER == context.getSource())
             return; // the reconnector's default: do not reconnect
         final MqttClientReconnector reconnector = context.getReconnector();
@@ -196,19 +211,23 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
             final Rec conn = MObjFactory.of().toObj(connAck).asRec();
             LOG.debug("{{g}}connected{{X}} %s", conn);
             this.at(uri(NATIVE_CONNACK), conn, MUTABLE);
-            // THE BROKER NEVER FORWARDS THE SPACE ITS OWN LIVE PUBLISHES (noLocal): the space's own write is cached and
-            // fires the q-procs in write(), and the callback receives other clients' publishes. Forwarded back, a write
-            // was read through the serializer, which evaluates what it reads: a call's text evaluated to noobj, which
-            // deleted the call from the cache, and a ?subq subscription fired twice for one write. noLocal does not
-            // cover the retained replay: at a resubscribe into an expired session (resubscribeIfSessionExpired),
-            // retainHandling SEND has the broker send every retained message on the filter, the space's own included
-            // (Moquette checks noLocal on live publishes only)
+            // THE SPACE DROPS ITS OWN PUBLISHES THE BROKER FORWARDS BACK (pending): the space's own write is cached and
+            // fires the q-procs in write(), and the callback takes other clients' publishes. Taken back, a write was read
+            // through the serializer, which evaluates what it reads: a call's text evaluated to noobj, which deleted the
+            // call from the cache, and a ?subq subscription fired twice for one write. MQTT 3 has no noLocal to ask the
+            // broker for this. The retained replay at a resubscribe (resubscribeIfSessionExpired) is taken as it comes:
+            // the pending publishes are cleared at the disconnect
             this.sjvm.toAsync()
                     .subscribeWith()
                     .topicFilter(this.redirect(this.pattern, true).toString())
                     .callback(p -> {
                         if (this.closed.get())
                             return; // a dial that landed after close(), its hang-up in flight
+                        final Deque<byte[]> mine = this.pending.get(p.getTopic().toString());
+                        if (null != mine && null != mine.peekFirst() && Arrays.equals(mine.peekFirst(), p.getPayloadAsBytes())) {
+                            mine.pollFirst();
+                            return; // the space's own publish, forwarded back
+                        }
                         final fURI topic = this.redirect(f(p.getTopic().toString()), false);
                         try {
                             LOG.debug("received %s => %s", p.getTopic(), topic);
@@ -292,10 +311,9 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
             this.send(vid.qLess(), value.c(cInt.ONE()));
             return value;
         }, this.cache.directReader());*/
-        // Fire SubQ callbacks for the space's own write: the broker never forwards a live
-        // publish back to the client that sent it (noLocal), so the constructor-level MQTT
-        // callback fires them for other clients' publishes (and the retained replay at a
-        // resubscribe).  They are fired at the key, the space's own address, where preWrite
+        // Fire SubQ callbacks for the space's own write: the constructor-level MQTT callback
+        // drops the space's own publishes the broker forwards back (pending), so it fires them
+        // for other clients' publishes (and the retained replay at a resubscribe).  They are fired at the key, the space's own address, where preWrite
         // stores a subscription's TARGET and where the callback fires them (routeToSpace).
         // Fired at the MQTT topic, they missed a routed space's subscription (z2m:office/knob,
         // published at z2m/office/knob), which fired for the echo alone.  A pattern write fires
@@ -316,16 +334,23 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
             // behind that redial with the writer waiting out the outage — so the write fails now instead
             if (!this.sjvm.getState().isConnected())
                 throw MTronException.of("mqtt broker %s unreachable: client %s", this.broker, this.sjvm.getState().name().toLowerCase());
-            this.sjvm
-                    .toAsync()
-                    .publishWith()
-                    .topic(this.redirect(pattern, true).toString())
-                    .payload(payload)
-                    .retain(true)
-                    .send()
-                    .get(TIMEOUT_S, TimeUnit.SECONDS);
-            // The space's own write is cached here: the broker never forwards a live publish back to the client that
-            // sent it (noLocal).
+            final String topic = this.redirect(pattern, true).toString();
+            final Deque<byte[]> mine = this.pending.computeIfAbsent(topic, ignored -> new ConcurrentLinkedDeque<>());
+            mine.add(payload);
+            try {
+                this.sjvm
+                        .toAsync()
+                        .publishWith()
+                        .topic(topic)
+                        .payload(payload)
+                        .retain(true)
+                        .send()
+                        .get(TIMEOUT_S, TimeUnit.SECONDS);
+            } catch (final InterruptedException | ExecutionException | TimeoutException e) {
+                mine.removeLastOccurrence(payload);
+                throw e;
+            }
+            // The space's own write is cached here: the callback drops it when the broker forwards it back (pending).
             this.cache.write(pattern, obj);
         } catch (final InterruptedException | ExecutionException | TimeoutException e) {
             throw MTronException.of(e);
