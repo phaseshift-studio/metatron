@@ -149,6 +149,45 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testPreparedBodyAlternatesReceiverTypes() {
+        final Inst body = Machine.parse("inst(){ plus(1).plus(2) }").asCall().insts().getFirst();
+        final Obj stringResult = body.apply(str("a"));
+        Processor.Helper.withPreparedArguments(() -> {
+            checkEquality(LOG, jnt(5), body.apply(jnt(2)), true);
+            checkEquality(LOG, stringResult, body.apply(str("a")), true);
+            checkEquality(LOG, jnt(7), body.apply(jnt(4)), true);
+            return noobj();
+        });
+    }
+
+    @Test
+    void testPreparedBodySurvivesABindingChangeDuringCompilation() {
+        final fURI address = f("bodyChanging");
+        final Inst body = Machine.parse("inst(){ *bodyChanging.plus(*bodyChanging) }").asCall().insts().getFirst();
+        Machine.write(address, jnt(5));
+        final Analyzer writer = new BasicAnalyzer() {
+            private boolean written;
+
+            @Override
+            public Analyzer incr(final fURI probe, final long delta) {
+                // Reproduce a root-frame write between checking eligibility and resolving the read.
+                if (!this.written && probe.equals(f("process/rewrite/passes"))) {
+                    this.written = true;
+                    Machine.write(address, str("a"));
+                }
+                return super.incr(probe, delta);
+            }
+        };
+        Processor.Helper.withPreparedArguments(() -> {
+            final Obj first = ScopedValue.where(Rewriter.Helper.ANALYZER, writer).call(() -> body.apply(jnt(1)));
+            checkEquality(LOG, str("aa"), first, true);
+            Machine.write(address, jnt(6));
+            checkEquality(LOG, jnt(12), body.apply(jnt(1)), true);
+            return noobj();
+        });
+    }
+
+    @Test
     void testPreparedBodyDispatchesOnWhatANameCurrentlyHolds() {
         final Inst body = Machine.parse("inst(){ *bodyValue.plus(*bodyValue) }").asCall().insts().getFirst();
         Processor.Helper.withPreparedArguments(() -> {

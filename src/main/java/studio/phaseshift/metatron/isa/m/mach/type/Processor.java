@@ -75,6 +75,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MFail.transientFail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -196,8 +197,9 @@ public interface Processor extends Component {
             Obj apply(final Obj lhs) {
                 if (this.call instanceof Inst inst) return inst.apply(lhs);
                 final Code code = this.call.asCode();
+                // The swarm resolves deferred steps again and numbers them from the start of its code.
                 if (this.plan == ComputerPlan.SWARM)
-                    return Machine.current().processor().apply(code, this.plan).apply(lhs);
+                    return Machine.current().processor().apply(Code.wrapStart(lhs, code), this.plan).apply(noobj());
                 return this.plan == ComputerPlan.RAW ? RawComputer.apply(code, lhs) : SingleComputer.apply(code, lhs);
             }
         }
@@ -389,13 +391,37 @@ public interface Processor extends Component {
         }
 
         private static Optional<PreparedBody> prepareBody(final ProcessCompiler compiler, final Code code, final Obj lhs) {
-            final Map<fURI, fURI> reads = new HashMap<>();
+            final Map<fURI, Obj> reads = new HashMap<>();
             if (!code.insts().stream().allMatch(step -> bodyStep(step, reads)) || !usesBodyRewrites(compiler)) return Optional.empty();
-            final Code typed = compiler.prepareArgument(code, lhs);
+            // Resolve local reads against the same bindings whose types guard reuse. A concurrent root
+            // write during rewriting must not pair the new plan with the previous binding's type.
+            final Map<fURI, fURI> types = new HashMap<>();
+            final Code typed;
+            if (reads.isEmpty()) {
+                typed = compiler.prepareArgument(code, lhs);
+            } else {
+                final Map<Obj, Obj> frame = mutableMap();
+                reads.forEach((name, bound) -> {
+                    types.put(name, bound.tid());
+                    frame.put(uri(name), bound);
+                });
+                final var stack = Memory.argStack();
+                stack.push(rec(frame));
+                try {
+                    typed = compiler.prepareArgument(code, lhs);
+                } finally {
+                    stack.pop();
+                }
+            }
             if (typed.insts().isEmpty() || !Resolver.Helper.isNumbered(typed) || Code.Helper.computesPath(typed)
                     || typed.insts().stream().anyMatch(step -> step.isInitial() || step.isBatching() || step.tid().hasQ(MONAD_IN)
                     || step.tid().hasQ(MONAD_OUT))) return Optional.empty();
-            return Optional.of(new PreparedBody(new PreparedArgument(typed, compiler.plan(typed)), Map.copyOf(reads)));
+            // Ordinary body evaluation prepends start(lhs) at position zero. Keep its instruction
+            // positions in diagnostics even though the prepared program receives lhs directly.
+            final List<Inst> steps = typed.insts();
+            final Code program = typed.jvm(IntStream.range(0, steps.size())
+                    .mapToObj(i -> steps.get(i).clone().selfVID(f(i + 1)).asInst()).toList());
+            return Optional.of(new PreparedBody(new PreparedArgument(program, compiler.plan(program)), Map.copyOf(types)));
         }
 
         // The database pushdowns require a database walk. A bodyStep's reads and writes name only local bindings.
@@ -416,7 +442,7 @@ public interface Processor extends Component {
         }
 
         /** A linear body over scalar values and relative names. Reads and writes execute on each invocation. */
-        private static boolean bodyStep(final Inst step, final Map<fURI, fURI> reads) {
+        private static boolean bodyStep(final Inst step, final Map<fURI, Obj> reads) {
             final fURI op = step.tid().basePath();
             if (!step.tid().s().isOne() || !step.tid().p().isOne() || !step.args().isLst()
                     || step.tid().qMap().keySet().stream().anyMatch(key -> !ARGS.equals(key))
@@ -432,7 +458,7 @@ public interface Processor extends Component {
                     final fURI address = step.arg(0).uriValue();
                     final Obj bound = Memory.argStack().binding(address);
                     if (!usesGlobalDispatch(bound)) return false;
-                    reads.put(address, bound.tid());
+                    reads.put(address, bound);
                 }
                 return true;
             }
@@ -444,7 +470,7 @@ public interface Processor extends Component {
             return declaration.lstValue().stream().skip(supplied).anyMatch(Obj::isObjCall);
         }
 
-        private static boolean bodyArgument(final Obj arg, final Map<fURI, fURI> reads) {
+        private static boolean bodyArgument(final Obj arg, final Map<fURI, Obj> reads) {
             if (arg.isObjCall())
                 return (!arg.isCode() || arg.c().isOne() && !arg.tid().hasNonDomRngQ())
                         && arg.asCall().insts().stream().allMatch(step -> bodyStep(step, reads));
