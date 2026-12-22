@@ -81,6 +81,9 @@ public class BasicSwarmComputer extends AbstractComputer {
     private static final Supplier<Obj> RUNNING_SUPPLIER = ListMonad::of;
     private static final fURI APPLY_SPLIT_PROBE = f(APPLY).extend(SPLIT);
     private final AtomicInteger failCount = new AtomicInteger(0);
+    // the insts whose barrier has dispatched a full page: a short remainder from one of them is a subsequent
+    // page, out of an exact dom, where a short page with no full page before it is the whole left-hand side
+    private final Set<fURI> fullPages = new HashSet<>();
 
     // The first queued monad of a resumed local body has already applied its instruction.
     private Obj emitted;
@@ -343,8 +346,15 @@ public class BasicSwarmComputer extends AbstractComputer {
                     // A PAGE AT THE DRAIN: what its dom has left runs as the last page, a short one a range admits
                     // ({1,n}) and an exact dom refuses ({n}), as the split refuses it
                     LOG.trace("   {{m}}=|{{/m}} running the last page %s", barrier);
-                    if (!barrier.obj().isNoObj())
-                        this.running().append(barrier);
+                    if (!barrier.obj().isNoObj()) {
+                        if (this.fullPages.contains(barrier.inst().vid()) && barrier.inst().tid().s().isOne()
+                                && barrier.obj().c().isExact() && !barrier.obj().c().within(barrier.inst().dom().c()))
+                            this.running().append(barrier.obj(MFail.transientFail(MTronException.of(
+                                    "lhs range does not match inst domain: %s => %s [%s]",
+                                    barrier.obj().rng(), barrier.inst().dom(), barrier.inst()))));
+                        else
+                            this.running().append(barrier);
+                    }
                 } else if (null != barrier) {
                     barrier.countPropagation();
                     LOG.trace("   {{m}}=|{{/m}} processing barrier monad %s", barrier);
@@ -452,6 +462,8 @@ public class BasicSwarmComputer extends AbstractComputer {
         page.append(monad.obj());
         while (page.c().gte(most)) {
             final Tuple.Pair<Obj, Obj> full = page.take(most);
+            if (null != inst.vid())
+                this.fullPages.add(inst.vid());
             this.running().append(barriers.get(at).obj(full.get0()));
             page = full.get1().isNoObj() ? objs0() : full.get1();
         }

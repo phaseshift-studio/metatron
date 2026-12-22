@@ -816,6 +816,23 @@ public class mParserTest extends AbstractMetatronTest {
     }
 
     /**
+     * AN EXACT PAGE REFUSES A SHORT LAST PAGE: a dom of {@code int{3}} pages the left-hand side three at a time, so five
+     * objects leave a short page of two, which the domain does not take. A ranged dom, {@code int{1,3}}, admits the
+     * short page, and an exact dom on a multiple pages as stated.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1,2,3,4,5,6}.inst?lst<=int{2}(){ >-[,] }      % {[1,2],[3,4],[5,6]}",
+            "{1,2,3,4,5,6}.inst?lst<=int{3}(){ >-[,] }      % {[1,2,3],[4,5,6]}",
+            "{1,2,3,4,5}.inst?lst<=int{1,3}(){ >-[,] }      % {[1,2,3],[4,5]}",
+            "{1,2,3,4,5}.inst?lst<=int{3}(){ >-[,] }        % <ERROR>",
+            "{1,2,3,4,5,6}.inst?lst<=int{4}(){ >-[,] }      % <ERROR>",
+    }, delimiter = '%')
+    void testAnExactPageRefusesAShortLastPage(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * AN OPEN SPAN STOPS WHEN NOTHING CHANGES (Marko, 2026-12-14): an obj a step answers unchanged is at its fixpoint,
      * so an open span keeps it once and halts when none is left, where it looped before; a step that takes the run whole
      * halts when the run comes back unchanged. A bounded span keeps every run, and a fixpoint reached before the first
