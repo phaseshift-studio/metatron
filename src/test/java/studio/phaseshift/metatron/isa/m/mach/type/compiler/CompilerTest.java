@@ -292,25 +292,31 @@ public class CompilerTest extends AbstractMetatronTest {
             "inst(){ bodyPrepared -> (*bodyPrepared + 1)..*lhs } % 2 % 5"
     })
     void testBodyReusesItsPlan(final String source, final long first, final long second) {
-        final Inst body = Machine.parse(source).asCall().insts().getFirst();
-        Machine.write("bodyPrepared", jnt(0));
-        final Analyzer rewrites = new BasicAnalyzer();
-        final Analyzer compiler = Machine.current().compiler().analyzer();
-        final fURI passes = f("process/rewrite/passes");
-        ScopedValue.where(Rewriter.Helper.ANALYZER, rewrites).call(() -> Processor.Helper.withPreparedArguments(() -> {
-            checkEquality(LOG, jnt(first), body.apply(jnt(2)), true);
-            final long preparations = rewrites.analysis().atDirect(passes).intValue();
-            final long compilations = compiler.analysis().atDirect(ProcessCompiler.CODE_COUNT).orElse(jnt(0)).intValue();
-            assertTrue(preparations > 0);
-            final Analyzer processor = Machine.current().processor().analyzer();
-            final fURI swarm = f("computer/swarm_computer/count");
-            final long minted = processor.analysis().at(swarm).orElse(jnt(0)).intValue();
-            checkEquality(LOG, jnt(second), body.apply(jnt(5)), true);
-            assertEquals(minted, processor.analysis().at(swarm).orElse(jnt(0)).intValue());
-            assertEquals(preparations, rewrites.analysis().atDirect(passes).intValue());
-            assertEquals(compilations, compiler.analysis().atDirect(ProcessCompiler.CODE_COUNT).orElse(jnt(0)).intValue());
-            return noobj();
-        }));
+        // The swarm and compilation counters belong to the machine whose executions are measured.
+        final Machine frame = Machine.current().push();
+        try {
+            final Inst body = Machine.parse(source).asCall().insts().getFirst();
+            Machine.write("bodyPrepared", jnt(0));
+            final Analyzer rewrites = new BasicAnalyzer();
+            final Analyzer compiler = Machine.current().compiler().analyzer();
+            final fURI passes = f("process/rewrite/passes");
+            ScopedValue.where(Rewriter.Helper.ANALYZER, rewrites).call(() -> Processor.Helper.withPreparedArguments(() -> {
+                checkEquality(LOG, jnt(first), body.apply(jnt(2)), true);
+                final long preparations = rewrites.analysis().atDirect(passes).intValue();
+                final long compilations = compiler.analysis().atDirect(ProcessCompiler.CODE_COUNT).orElse(jnt(0)).intValue();
+                assertTrue(preparations > 0);
+                final Analyzer processor = Machine.current().processor().analyzer();
+                final fURI swarm = f("computer/swarm_computer/count");
+                final long minted = processor.analysis().at(swarm).orElse(jnt(0)).intValue();
+                checkEquality(LOG, jnt(second), body.apply(jnt(5)), true);
+                assertEquals(minted, processor.analysis().at(swarm).orElse(jnt(0)).intValue());
+                assertEquals(preparations, rewrites.analysis().atDirect(passes).intValue());
+                assertEquals(compilations, compiler.analysis().atDirect(ProcessCompiler.CODE_COUNT).orElse(jnt(0)).intValue());
+                return noobj();
+            }));
+        } finally {
+            frame.pop();
+        }
     }
 
     @Test
