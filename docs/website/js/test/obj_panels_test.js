@@ -1539,6 +1539,56 @@ test('network panel — a dynamic card reads and dials at the session\'s bound m
     }
 });
 
+test('network panel — an endpoint under mcp dials mcp_client whatever its transport, an mtron one ws_client', async () => {
+    /* a ws_client dialed at an MCP endpoint sent its mtron programs to an MCP server, which read each as JSON and
+       refused it: every cut through that peer failed, a topology read with them. The client is the row's own protocol
+       and transport, a group's later uri (its transport cell blank) included, and a protocol listed straight to its
+       uris (ginger's mcp) is drawn and dials as one */
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const calls = [];
+        const roster = '[machine=>['
+            + '<booger.local>=>[mtron=>[ws=>{<ws://booger:8555/mtron>}],'
+            + 'mcp=>[ws=>{<ws://booger:8555/mcp>,<ws://192.168.1.61:8555/mcp>},http=>{<http://booger:8777/mcp>}]],'
+            + '<ginger.local>=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}],mcp=>{<ws://ginger:8555/mcp>,<http://ginger:8777/mcp>}]]]';
+        const panel = await resolve('/m/mach/component/network')({tid: '/m/mach/component/network', vid: '~::net'}, {
+            data: (expr) => {
+                calls.push(expr);
+                if (expr === '*<~::net/roster>') return Promise.resolve(jsonOf(roster));
+                return Promise.resolve('');
+            },
+            mtron: (expr) => {
+                calls.push(expr);
+                return Promise.resolve('');
+            },
+            currentFrame: () => '::',
+            signal: life.signal,
+            open: () => { }
+        });
+        await pause(20);
+        const endpoints = elementsIn(panel).filter((el) => el.className === 'network-uri' && el.classList.contains('connectable'));
+        for (const endpoint of endpoints) {
+            endpoint.click();
+            await pause(20);
+        }
+        const dialed = Object.fromEntries(calls.map((expr) => /^map\(\[host=><(.+)>\]\.as\((\w+)::T\)\)$/.exec(expr))
+            .filter(Boolean).map(([, uri, client]) => [uri, client]));
+        assert.deepEqual(dialed, {
+            'ws://booger:8555/mtron': 'ws_client',
+            'ws://booger:8555/mcp': 'mcp_client',
+            'ws://192.168.1.61:8555/mcp': 'mcp_client',
+            'http://booger:8777/mcp': 'mcp_client',
+            'ws://ginger:8555/mtron': 'ws_client',
+            'ws://ginger:8555/mcp': 'mcp_client',
+            'http://ginger:8777/mcp': 'mcp_client'
+        });
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
 test('network panel — a dial the machine refuses is reported, not swallowed', async () => {
     withFakeDocument();
     const life = new AbortController();

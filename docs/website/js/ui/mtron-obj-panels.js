@@ -947,12 +947,16 @@ function askPrefix(uri) {
     });
 }
 
-/* THE TRANSPORT SAYS WHICH CLIENT THE ADDRESS IS FOR: a `mcp` endpoint is
-   reached by mcp_client, a `ws` one by ws_client, and the modal shows the
-   rec the machine builds for that host — mcp_client::[host=><ws://…>]. */
-const clientTypeOf = (transport, uri) => {
+/* THE PROTOCOL SAYS WHICH CLIENT AN ADDRESS IS FOR, then its transport: an endpoint the
+   roster lists under mcp speaks MCP (JSON-RPC), so it is reached by mcp_client whatever its
+   transport (mcp / ws / ws://h:8555/mcp); an mtron one over ws by ws_client; anything else by
+   its scheme's client. An mcp endpoint dialed by ws_client sends mtron programs to an MCP
+   server, which reads each as JSON and refuses it (a peer's every cut failed so, and a
+   topology read with them). The modal shows the rec the machine builds for that host —
+   mcp_client::[host=><ws://…>]. */
+const clientTypeOf = (protocol, transport, uri) => {
+    if ([protocol, transport].some((kind) => String(kind || "").toLowerCase() === "mcp")) return "mcp_client";
     const t = String(transport || "").toLowerCase();
-    if (t === "mcp") return "mcp_client";
     if (t === "ws" || t === "wss") return "ws_client";
     return (f(String(uri)).scheme() || "http").toLowerCase() + "_client";
 };
@@ -975,22 +979,23 @@ function flashUri(el) {
 function endpointRows(value, options) {
     options = options || {};
     const table = node("div", "network-endpoints");
-    const line = (protocol, transport, uri) => {
+    /* a line shows its protocol and transport cells (blank past a group's first uri) and
+       connects by the CLIENT its own protocol and transport name, never by the blank cells */
+    const line = (protocol, transport, uri, client) => {
         const el = node("div", "network-endpoint");
         el.appendChild(node("span", "network-protocol", protocol || ""));
         el.appendChild(node("span", "network-transport", transport || ""));
         const shown = uri == null ? "" : String(uri);
         const uriEl = node("span", "network-uri", shown);
         uriEl.title = shown;
-        if (options.connectable && /^[a-z]+:\/\//i.test(shown) && !/[#{}]/.test(shown)) {
-            const client = clientTypeOf(transport, shown);
+        if (options.connectable && client && /^[a-z]+:\/\//i.test(shown) && !/[#{}]/.test(shown)) {
             uriEl.classList.add("connectable");
             uriEl.title = options.title != null ? String(options.title)
                 : "open " + client + " for this address";
             uriEl.addEventListener("click", async (ev) => {
                 ev.stopPropagation();
                 flashUri(uriEl);
-                if (options.onPick) await options.onPick(shown, transport, uriEl);
+                if (options.onPick) await options.onPick(shown, client, uriEl);
             });
         }
         el.appendChild(uriEl);
@@ -999,26 +1004,27 @@ function endpointRows(value, options) {
     const uris = (target) => (Array.isArray(target) ? target : [target]).filter((uri) => uri != null);
     const isRec = (v) => v != null && typeof v === "object" && !Array.isArray(v);
     if (value == null) {
-        line("", "", "");
+        line("", "", "", null);
         return table;
     }
     if (typeof value === "string") {
-        line("", "", value);
+        line("", "", value, clientTypeOf(null, null, value));
         return table;
     }
     if (isRec(value)) {
         const entries = Object.entries(value);
-        const protocols = entries.filter(([, transports]) => isRec(transports));
-        if (protocols.length) {
+        if (entries.some(([, transports]) => isRec(transports))) {
             /* the protocol is written ONCE, beside its first transport: every
                further line of that protocol leaves the cell blank, so the group
-               reads as "mtron: ws at …, mcp at …, …, …" */
-            protocols.forEach(([protocol, transports]) => {
+               reads as "mtron: ws at …, mcp at …, …, …". A protocol listed straight
+               to its uris (mcp => {ws://…/mcp, http://…/mcp}) is a protocol still,
+               its lines with no transport cell */
+            entries.forEach(([protocol, transports]) => {
                 let named = false;
-                Object.entries(transports).forEach(([transport, target]) => {
+                (isRec(transports) ? Object.entries(transports) : [["", transports]]).forEach(([transport, target]) => {
                     let carried = false;
                     uris(target).forEach((uri) => {
-                        line(named ? "" : protocol, carried ? "" : transport, uri);
+                        line(named ? "" : protocol, carried ? "" : transport, uri, clientTypeOf(protocol, transport, uri));
                         named = true;
                         carried = true;
                     });
@@ -1027,11 +1033,11 @@ function endpointRows(value, options) {
             return table;
         }
         entries.forEach(([transport, target]) => {
-            uris(target).forEach((uri) => line("", transport, uri));
+            uris(target).forEach((uri) => line("", transport, uri, clientTypeOf(null, transport, uri)));
         });
         return table;
     }
-    uris(value).forEach((uri) => line("", "", uri));
+    uris(value).forEach((uri) => line("", "", uri, clientTypeOf(null, null, uri)));
     return table;
 }
 
@@ -1220,7 +1226,7 @@ function networkPanel(env, api) {
         });
     }
 
-    async function connectEndpoint(shown, transport, uriEl) {
+    async function connectEndpoint(shown, client, uriEl) {
         /* A PEER THAT IS ALREADY THERE IS ANSWERED, NOT DIALED AGAIN — the same
            dissolving message the peer→prefix answer uses, showing the relation it
            already is: the peer's key and its origin
@@ -1237,7 +1243,6 @@ function networkPanel(env, api) {
            `ws_client::[host=><…>]` only annotates: it answered the same rec and
            registered nothing (the difference Marko pointed at). NO MOVE: the JS session
            is bound to the machine the console moved to. */
-        const client = clientTypeOf(transport, shown);
         const expr = "map([host=><" + shown + ">].as(" + client + "::T))";
         /* A DOOR DIALS — it does not open a modal: the construction registers the peer,
            then the panel re-reads so the new member shows up under `peer` straight away. */
@@ -1769,11 +1774,10 @@ function networkTopologyPanel(env, api) {
     /* AN ENDPOINT PICK: make it a peer (dial it if it is not already there), then find or
        ask for the // prefix that names it in the prefix table. canceling the prefix prompt
        leaves the connection made. */
-    async function pickEndpoint(uri, transport, uriEl) {
+    async function pickEndpoint(uri, client, uriEl) {
         try {
             const existing = await peerFor(uri);
             if (!existing) {
-                const client = clientTypeOf(transport, uri);
                 const expr = "map([host=><" + uri + ">].as(" + client + "::T))";
                 uriEl.classList.add("busy");
                 let refused = false;
