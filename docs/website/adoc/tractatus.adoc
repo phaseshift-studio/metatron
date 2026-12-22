@@ -120,11 +120,11 @@ include::grid-button.adoc[]
 :card-state-attrs:
 include::grid-button.adoc[]
 
-// --- chapter 11: mqtt ------------------------------------------------
+// --- chapter 11: mqtt (draft) ---------------------------------------
 :card-title: mqtt
 :card-file: mqtt
-:card-state:
-:card-state-attrs:
+:card-state: tractatus-draft
+:card-state-attrs: aria-disabled="true" tabindex="-1" title="in progress"
 include::grid-button.adoc[]
 
 // --- chapter 12: fs (draft) ------------------------------------------
@@ -148,11 +148,11 @@ include::grid-button.adoc[]
 :card-state-attrs:
 include::grid-button.adoc[]
 
-// --- chapter 15: c ---------------------------------------------------
+// --- chapter 15: c (draft) -------------------------------------------
 :card-title: c
 :card-file: c
-:card-state:
-:card-state-attrs:
+:card-state: tractatus-draft
+:card-state-attrs: aria-disabled="true" tabindex="-1" title="in progress"
 include::grid-button.adoc[]
 
 // --- chapter 16: mach (draft) ----------------------------------------
@@ -169,11 +169,11 @@ include::grid-button.adoc[]
 :card-state-attrs:
 include::grid-button.adoc[]
 
-// --- chapter 18: web -------------------------------------------------
+// --- chapter 18: web (draft) ------------------------------------------
 :card-title: web
 :card-file: web
-:card-state:
-:card-state-attrs:
+:card-state: tractatus-draft
+:card-state-attrs: aria-disabled="true" tabindex="-1" title="in progress"
 include::grid-button.adoc[]
 
 // --- chapter 19: dcmnt -----------------------------------------------

@@ -584,7 +584,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-2"><a href="#sec-units-of-measurement">Units of Measurement</a></li>
 <li class="legend-lvl-3"><a href="#sec-time">Time</a></li>
 <li class="legend-lvl-3"><a href="#sec-data-size">Data Size</a></li>
+<li class="legend-lvl-3"><a href="#sec-distance">Distance</a></li>
+<li class="legend-lvl-3"><a href="#sec-currency">Currency</a></li>
 <li class="legend-lvl-3"><a href="#sec-datetime">DateTime</a></li>
+<li class="legend-lvl-2"><a href="#sec-numbers">Numbers</a></li>
 </ul>
 </details>
 </nav>
@@ -599,7 +602,7 @@ A brief, example driven overview of these subspaces is provided below.</p>
 </div>
 <h4 id="sec-time" class="discrete">Time</h4>
 <div class="paragraph">
-<p>The <code>/m/math/time</code> branch of the math instruction set provides the following types:</p>
+<p>The <code>/m/math/time</code> branch of the math instruction set provides the following types, refining the nominal base type <code>time::T</code>:</p>
 </div>
 <table class="tableblock frame-all grid-all stretch table-bordered small center">
 <colgroup>
@@ -610,20 +613,31 @@ A brief, example driven overview of these subspaces is provided below.</p>
 <tr>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; millis::T
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; nanos::T
+mtron&gt; micros::T
+mtron&gt; millis::T
 mtron&gt; second::T
 mtron&gt; minute::T
-mtron&gt; hour::T</code></pre>
+mtron&gt; hour::T
+mtron&gt; day::T</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; millis::1000.0.as(second::T)
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; nanos::1000000.0.as(millis::T)
+==&gt;millis::1.0
+mtron&gt; micros::1000.0.as(millis::T)
+==&gt;millis::1.0
+mtron&gt; millis::1000.0.as(second::T)
 ==&gt;second::1.0
 mtron&gt; hour::1.5.as(minute::T)
 ==&gt;minute::90.0
 mtron&gt; minute::60.0.as(hour::T)
 ==&gt;hour::1.0
+mtron&gt; hour::24.0.as(day::T)
+==&gt;day::1.0
+mtron&gt; day::1.5.as(hour::T)
+==&gt;hour::36.0
 mtron&gt; minute::1.0.gt(second::61.0)
 ==&gt;false
 mtron&gt; second::1.0.lt(millis::2000.0)
@@ -634,6 +648,9 @@ mtron&gt; second::1.0.lt(millis::2000.0)
 </tbody>
 </table>
 <h4 id="sec-data-size" class="discrete">Data Size</h4>
+<div class="paragraph">
+<p>The units refine the nominal base type <code>datasize::T</code>.</p>
+</div>
 <table class="tableblock frame-all grid-all stretch table-bordered small center">
 <colgroup>
 <col style="width: 33.3333%;">
@@ -668,6 +685,84 @@ mtron&gt; gB::1.0.lt(kB::12000000.0)
 </tr>
 </tbody>
 </table>
+<h4 id="sec-distance" class="discrete">Distance</h4>
+<div class="paragraph">
+<p>The <code>/m/math/metric</code> and <code>/m/math/imperial</code> branches provide the following types, refining the nominal base types <code>metric::T</code> and <code>imperial::T</code>.
+Conversions within a system use exact ratios; conversions between systems are bridged through 25.4 millimeters per inch.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch table-bordered small center">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; metric::T
+mtron&gt; mm::T
+mtron&gt; cm::T
+mtron&gt; dm::T
+mtron&gt; meter::T
+mtron&gt; km::T
+mtron&gt; imperial::T
+mtron&gt; inch::T
+mtron&gt; foot::T
+mtron&gt; yard::T
+mtron&gt; mile::T</code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; mm::1000.0.as(meter::T)
+==&gt;meter::1.0
+mtron&gt; meter::1000.0.as(km::T)
+==&gt;km::1.0
+mtron&gt; foot::12.0.as(yard::T)
+==&gt;yard::4.0
+mtron&gt; yard::1760.0.as(mile::T)
+==&gt;mile::1.0
+mtron&gt; meter::1.0.as(inch::T)
+==&gt;inch::39.3700
+mtron&gt; inch::1.0.as(mm::T)
+==&gt;mm::25.4
+mtron&gt; mile::1.0.as(km::T)
+==&gt;km::1.6093</code></pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<h4 id="sec-currency" class="discrete">Currency</h4>
+<div class="paragraph">
+<p>The <code>/m/math/currency</code> branch provides the following types.
+<code>currency::T</code> is a nominal <code>real::T</code>; <code>usd::T</code> and <code>euro::T</code> refine it, with no constructor converting between them.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch table-bordered small center">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; currency::T
+mtron&gt; usd::T
+mtron&gt; euro::T</code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; usd::12.5
+==&gt;usd::12.5
+mtron&gt; euro::12.5
+==&gt;euro::12.5</code></pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
 <h4 id="sec-datetime" class="discrete">DateTime</h4>
 <div class="paragraph">
 <p>The <code>/m/math/datetime</code> type is a <code>uri::T</code> refinement representing a calendar datetime with structure <code>//yyyy.MM:dd/HH/mm/ss/SSS?tz=±HHmm</code>.</p>
@@ -687,7 +782,7 @@ mtron&gt; gB::1.0.lt(kB::12000000.0)
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; datetime_now()     ​1​
-==&gt;datetime::&lt;//2026.12:21/03/48/04/391?tz=-0700&gt;
+==&gt;datetime::&lt;//2026.12:21/19/24/53/501?tz=-0700&gt;
 mtron&gt; &lt;//2024.12:25/09/00/00/000?tz=-0500&gt;?datetime::T     ​2​
 ==&gt;&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;
 mtron&gt; datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;year     ​3​
@@ -779,6 +874,45 @@ mtron&gt; '2024-12-25T09:00:00Z'.as(datetime::T)&gt;&gt;{year,month,day}     ​
 <td>parse a UTC / Zulu timestamp into a <code>datetime::T</code>.</td>
 </tr>
 </table>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<h3 id="sec-numbers" class="discrete">Numbers</h3>
+<div class="paragraph">
+<p><code>nat::T</code> is an <code>int::T</code> with a predicate: an int of 0 or more.
+<code>cmplx::T</code> is a <code>lst::T</code> of two <code>real::T</code> values, a real and an imaginary component.
+<code>percent::T</code> is an <code>int::T</code> from 0 to 100; a real below 1.0 cast to it is scaled by 100.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch table-bordered small center">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; nat::T
+mtron&gt; cmplx::T
+mtron&gt; percent::T</code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; nat::3
+==&gt;nat::3
+mtron&gt; cmplx::[1.0,2.0] + cmplx::[3.0,4.0]
+==&gt;cmplx::[4.0,6.0]
+mtron&gt; cmplx::[3.0,4.0].abs()
+==&gt;5.0
+mtron&gt; cmplx::[1.0,2.0].conjugate()
+==&gt;cmplx::[1.0,-2.0]
+mtron&gt; 0.5.as(percent::T)
+==&gt;percent::0
+mtron&gt; real::50.0.as(percent::T)
+==&gt;percent::50</code></pre>
+</div>
 </div></div></td>
 </tr>
 </tbody>

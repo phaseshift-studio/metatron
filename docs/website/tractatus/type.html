@@ -597,7 +597,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-3"><a href="#sec-open-and-closed-records">Open and Closed Records</a></li>
 <li class="legend-lvl-3"><a href="#sec-closing-an-open-world">Closing an Open World</a></li>
 <li class="legend-lvl-3"><a href="#sec-refinements-share-their-fields">Refinements Share Their Fields</a></li>
-<li class="legend-lvl-2"><a href="#sec-isa-types">instruction set architecture types</a></li>
 </ul>
 </details>
 </nav>
@@ -613,13 +612,10 @@ mtron&gt; int::T[?&gt;0]@nat</code></pre>
 </div>
 </details>
 <div class="paragraph">
-<p>Every obj in mtron has a <strong>type</strong>.
-A <a href="https://en.wikipedia.org/wiki/Data_type">type</a> is either a base type or a <a href="https://en.wikipedia.org/wiki/Refinement_type">refinement</a> of another type.
-For instance, <code>int::5</code> is a <a href="https://en.wikipedia.org/wiki/Value_(computer_science)">value</a> with type <code>int::T</code> (a <a href="https://en.wikipedia.org/wiki/Primitive_data_type">base type</a>).
-An example refinement of <code>int::T</code> is the type <code>int::T[?&lt;10]</code>: any <code>int::T</code> less than 10.
-A similar, though more consequential example is the set of natural numbers \(\mathbb{N}\) being a subset of the set of integers \(\mathbb{Z}\).
-That is, \(\mathbb{N} \subset \mathbb{Z}\).
-The set of natural numbers is defined in mtron as:</p>
+<p>Every obj has a <strong>type</strong>: base or refinement.
+<code>int::5</code> is a value of <code>int::T</code>; <code>int::T[?&lt;10]</code> refines it to ints under 10.
+Natural numbers: \(\mathbb{N}\) ⊂ \(\mathbb{Z}\) (\(\mathbb{N} \subset \mathbb{Z}\)).
+Defined as:</p>
 </div>
 <div class="listingblock center">
 <div class="title">a structural type</div>
@@ -633,8 +629,8 @@ The set of natural numbers is defined in mtron as:</p>
 </div>
 </div>
 <div class="paragraph">
-<p>A refinement names the type it refines, so every type has a single path to the root <code>#::T</code>: <code>nat</code> refines <code>int</code>, and <code>int</code> is a base type.
-A base type is its own tid (<code>int::T@int</code>), and from mtron&#8217;s vantage point, nothing in the definition of a base type distinguishes it from another base type save its vid (its name).</p>
+<p>Refinement names parent: one path to root <code>#::T</code> (<code>nat</code> → <code>int</code>).
+Base type is its own tid (<code>int::T@int</code>); vid alone distinguishes it.</p>
 </div>
 <div class="admonitionblock important">
 <table>
@@ -649,7 +645,7 @@ An <code>int</code> is an <code>int</code> because it is named <code>int</code>.
 </table>
 </div>
 <div class="paragraph">
-<p>The core types are organized into the kinds below.</p>
+<p>Kinds:</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -714,21 +710,21 @@ An <code>int</code> is an <code>int</code> because it is named <code>int</code>.
 </tbody>
 </table>
 <div class="paragraph">
-<p>Refinements will be notated <code>B::T &lt; A::T</code>: " <code>B::T</code> captures a subset of the values captured by <code>A::T</code>." When notated <code>B::T == A::T</code>: " <code>B::T</code> has the same values as <code>A::T</code> ".
-A refinement is <strong>structural</strong> when it constrains what its values look like, and <strong>nominal</strong> when it only gives them another name.</p>
+<p><code>B::T &lt; A::T</code>: subset of <code>A::T</code>; <code>B::T == A::T</code>: same values.
+Structural: shape; nominal: name.</p>
 </div>
 <h3 id="sec-structural-types" class="discrete">Structural Types</h3>
 <h4 id="sec-type-predicates" class="discrete">Type Predicates</h4>
 <div class="paragraph">
-<p>A <a href="https://en.wikipedia.org/wiki/First-order_logic">predicate</a> is any <code>inst</code> of the form</p>
+<p>A <a href="https://en.wikipedia.org/wiki/First-order_logic">predicate</a> is an <code>inst</code>:</p>
 </div>
 <div class="paragraph">
 <p>\[
 \tt pred?A\{?\} \Leftarrow A()\{ code \}, \]</p>
 </div>
 <div class="paragraph">
-<p>such that a lhs value of type <code>A</code> is mapped by <code>code</code> to a rhs value of either type <code>A::T</code> (<strong>true</strong>) or <code>A{0}::T</code> (<strong>false</strong>).
-Hence, <code>A{?}</code> which is sugar for <code>A{0,1}</code>.</p>
+<p>mapping lhs <code>A</code> to rhs <code>A::T</code> (<strong>true</strong>) or <code>A{0}::T</code> (<strong>false</strong>).
+<code>A{?}</code> is sugar for <code>A{0,1}</code>.</p>
 </div>
 <div class="admonitionblock important">
 <table>
@@ -737,7 +733,7 @@ Hence, <code>A{?}</code> which is sugar for <code>A{0,1}</code>.</p>
 <i class="fa icon-important" title="Important"></i>
 </td>
 <td class="content">
-A structural type is any type defined with a predicate.
+Structural type: defined with a predicate.
 </td>
 </tr>
 </table>
@@ -822,6 +818,18 @@ The <code>as()</code> instruction also handles type constructors, and this aspec
 </tr>
 </table>
 </div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<code>as?B&lt;=A(B::T)</code> tests structural fit; <code>as()</code> also handles constructors (later).
+</td>
+</tr>
+</table>
+</div>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; int::T[?&gt;0]@nat     ​1​
@@ -886,8 +894,7 @@ mtron&gt; chicken::[name=&gt;'punky',age=&gt;444]     ​8​
 </div>
 <h3 id="sec-nominal-types" class="discrete">Nominal Types</h3>
 <div class="paragraph">
-<p>A nominal type is a refinement with no predicate and no constructor: it says nothing about the structure of its values, only what they are called.
-The type <code>real::T@grams</code> has exactly the values of <code>real::T</code>, and yet <code>grams::57.25</code> (the weight of an egg) is not the same as <code>real::57.25</code>.</p>
+<p>Nominal: no predicate/constructor, names values, shape unconstrained. <code>real::T@grams</code> = <code>real::T&#8217;s values, yet `grams::57.25</code> (egg weight) ≠ <code>real::57.25</code>.</p>
 </div>
 <div class="listingblock center">
 <div class="title">a nominal type</div>
@@ -906,9 +913,8 @@ The type <code>real::T@grams</code> has exactly the values of <code>real::T</cod
 <i class="fa icon-important" title="Important"></i>
 </td>
 <td class="content">
-A type with a predicate is structural, and a type with neither a predicate nor a constructor is nominal.
-With no constraint on structure, the implied constraint is on vid, i.e. name.
-A type with a constructor and no predicate is neither: it normalizes the values it is given (see <a href="#sec-type-constructors">Type Constructors</a>).
+Predicate ⇒ structural; neither predicate nor constructor ⇒ nominal (vid/name only).
+Constructor without predicate is neither: it normalizes values (see <a href="#sec-type-constructors">Type Constructors</a>).
 </td>
 </tr>
 </table>
@@ -947,10 +953,8 @@ mtron&gt; 'marko'==re::'m.{3}o'     ​4​
 </div>
 <h4 id="sec-integrating-nominal-types-with-structural-types" class="discrete">Integrating Nominal Types with Structural Types</h4>
 <div class="paragraph">
-<p>With structural types, any <code>rec::T</code> can be a <code>chicken::T</code> as long as it meets the structural requirements of <code>chicken::T</code>.
-This means, that if a <code>rec::T</code> denotes (in the mind of the engineer) a human (who has a name and age), that human is also a chicken.
-This can be problematic.
-For those situations when the value has no other discriminating qualities for a predicate to leverage, then an assigned type label becomes a useful taxonomical criteria.</p>
+<p>Structurally, any <code>rec::T</code> meeting <code>chicken::T</code> is a chicken, so a human record (name, age) is also a chicken.
+When no usable quality discriminates a value, use a type label.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1048,21 +1052,20 @@ To define a fresh nominal type at a point in space that previously held a struct
 </div>
 </div>
 <div class="paragraph">
-<p>A quick explanation of the type predicate and constructor <code>code</code> is as follows:</p>
+<p>Predicate/constructor <code>code</code>:</p>
 </div>
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p><strong>predicate</strong> [<code>?&gt;0</code>]: is (<code>?</code>) greater than (<code>&gt;</code>) 0.</p>
+<p><strong>predicate</strong> [<code>?&gt;0</code>]: (<code>?</code>) greater than (<code>&gt;</code>) 0.</p>
 </li>
 <li>
-<p><strong>constructor</strong> [<code>-&lt;|[?&lt;0 =&gt; ⋅-1,_ =&gt; _]&gt;&gt;</code>]: if (<code>-&lt;|</code>) less than (<code>&lt;</code>) 0, then (<code>=&gt;</code>) multiply (<code>*</code>) by -1, else do (<code>=&gt;</code>) nothing (<code>_</code>).
-Yield the <em>range</em> (<code>&gt;&gt;</code>) of the relation constructed (the specifics of <code>&gt;&gt;</code> will be discussed later).</p>
+<p><strong>constructor</strong> [<code>-&lt; |[?&lt;0 =&gt; ⋅-1,_ =&gt; _]&gt;&gt;</code>]: (<code>-&lt; |</code>) &lt; 0, then (<code>=&gt;</code>) <code>* -1</code>, else (<code>=&gt;</code>) <code>_</code>, yielding <em>range</em> (<code>&gt;&gt;</code>) of constructed relation (later).</p>
 </li>
 </ol>
 </div>
 <div class="paragraph">
-<p>Example usage of a natural number type with a constructor is presented below.</p>
+<p>With a constructor:</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1120,10 +1123,9 @@ mtron&gt; natc::2 * -1     ​7​
 </div>
 <h4 id="sec-normalizing-constructors" class="discrete">Normalizing Constructors</h4>
 <div class="paragraph">
-<p>A constructor is a normalization: it maps a value to its normal form, and a value already in normal form passes through untouched.
-The units of time are the working example.
-Each unit refines <code>time::T</code>, which refines <code>real::T</code>, and each unit&#8217;s constructor turns a value of any other unit into its own.
-Snowbutt lays an egg about every 26 hours, and punky dawdles in the nest for an hour and a half.</p>
+<p>Constructor normalizes: value to normal form, normal values untouched.
+Time units refine <code>time::T</code> refines <code>real::T</code>, converting units.
+Snowbutt: 26 h; Punky: 1.5 h.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1152,15 +1154,12 @@ mtron&gt; minute::1.0.as(second::T)     ​3​
 </table>
 </div>
 <div class="paragraph">
-<p>While every <code>type</code> is an <code>obj</code>, not every <code>obj</code> is a <code>type</code>.
-Those <code>objs</code> that are not <code>types</code> are <em>instances</em> of some <code>type</code>.
-This is the foundation for all other <code>objs</code> in {{g}}M{{c}}E{{m}}t{{b}}a{{y}}t{{b}}r{{c}}o{{b}}N{{X}}.</p>
+<p>Every <code>type</code> is an <code>obj</code>; non-type objs are <em>instances</em> of a type.</p>
 </div>
 <h3 id="sec-algebras" class="discrete">Algebras</h3>
 <div class="paragraph">
-<p>The values of a type come with operations: <code>int</code> values add and multiply, <code>str</code> values concatenate, <code>bool</code> values <em>or</em> and <em>and</em>.
-The <strong>algebra</strong> of a type states which of its operations form which structures, and the laws those structures obey.
-A type declares its algebra once, in its <code>?decq</code> (its declarations).</p>
+<p>Values have operations (<code>int</code> adds/multiplies, <code>str</code> concatenates, <code>bool</code> ors/ands).
+<strong>Algebra</strong>: which operations form which structures under which laws, in <code>?decq</code>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1204,31 +1203,31 @@ A type declares its algebra once, in its <code>?decq</code> (its declarations).<
 </table>
 </div>
 <div class="paragraph">
-<p>Each entry is a <strong>theory instance</strong>: a theory, and the roles it needs filled.
-An operation role holds a pointer to the live instruction (<code>add=&gt;!*&lt;/m/inst/plus?rng=/m/real&amp;dom=/m/real&gt;</code>), an element role holds the element (<code>zero=&gt;0.0</code>), and the <code>poset</code> role <code>order</code> holds a projection, here <code>id()</code>, which the values are compared by.
-The theories are mtron&#8217;s own types: <code>ring_theory</code>, <code>field_theory</code>, <code>rig_theory</code> (a ring without additive inverses), <code>group_theory</code>, <code>monoid_theory</code>, <code>commutative_monoid_theory</code>, <code>boolean_theory</code>, <code>lattice_theory</code>, <code>semilattice_theory</code>, <code>near_ring_theory</code>, and <code>poset_theory</code>.
-Each states its roles and the battery of laws an instance must satisfy.</p>
+<p>Each entry is a <strong>theory instance</strong>: theory + roles.
+Operation roles: live instructions (e.g. <code>add=&gt;!*&lt;/m/inst/plus?rng=/m/real&amp;dom=/m/real&gt;</code>); element roles: elements (<code>zero=&gt;0.0</code>); <code>order</code>: projection <code>id()</code>.
+Theories (mtron types): <code>ring_theory</code>, <code>field_theory</code>, <code>rig_theory</code> (ring, no additive inverses), <code>group_theory</code>, <code>monoid_theory</code>, <code>commutative_monoid_theory</code>, <code>boolean_theory</code>, <code>lattice_theory</code>, <code>semilattice_theory</code>, <code>near_ring_theory</code>, <code>poset_theory</code>; roles and required laws per theory.</p>
 </div>
 <div class="paragraph">
-<p>A declared algebra is not documentation: mtron acts on it.</p>
+<p>Acted on:</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p><strong>rewrites.</strong> A declared group licenses its inverse law, so <code>x + 3 - 3</code> compiles to <code>x</code>, and a declared monoid its unit law, so <code>x + 0</code> compiles to <code>x</code>.</p>
+<p><strong>rewrites.</strong> Group inverse <code>x + 3 - 3</code> ⇒ <code>x</code>; monoid unit <code>x + 0</code> ⇒ <code>x</code>.</p>
 </li>
 <li>
-<p><strong>identities.</strong> <code>zero()</code> and <code>one()</code> answer the identities the type declares.</p>
+<p><strong>identities.</strong> <code>zero()</code>, <code>one()</code>.</p>
 </li>
 <li>
-<p><strong>order.</strong> <code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code>, <code>order()</code>, <code>kmerge</code>, <code>sup</code> and <code>inf</code> compare values by the order their type declares: two values compare as their projections do.
-A type that declares no order cannot be compared at all, and two values of types that share no order are never compared.</p>
+<p><strong>order.</strong> <code>gt</code>/<code>gte</code>/<code>lt</code>/<code>lte</code>/<code>order()</code>/<code>kmerge</code>/<code>sup</code>/<code>inf</code> compare by declared order, as projections do.
+No declared order: no comparison.
+Types sharing no order: never compared.</p>
 </li>
 </ul>
 </div>
 <div class="paragraph">
-<p>The order of <code>datetime::T</code> is its projection <code>as(int::T)</code>, the epoch millis, so two spellings of one instant in different zones tie.
-At 8 o&#8217;clock snowbutt lays an egg, punky at half past 9, and fuzzy feet at half past 1 in the morning, in Denver.</p>
+<p><code>datetime::T</code> orders by <code>as(int::T)</code> (epoch millis): spellings of one instant tie.
+Snowbutt lays 8, Punky 9:30, Fuzzy Feet 1:30 Denver.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1276,10 +1275,7 @@ mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()  
 </div>
 <h4 id="sec-algebra-inheritance" class="discrete">Algebra Inheritance</h4>
 <div class="paragraph">
-<p>Declaring an algebra for every type would be a chore: grams, hours and ages all compute as the numbers they refine.
-So a type that declares nothing has the algebra on its path.
-Its <code>?decq</code> answers the first declaration on its path to the root, unchanged, and its <code>obj</code> names the type that declared it.
-The farm&#8217;s types are named by their absolute address (<code>/farm/grams</code>), where their declarations are read.</p>
+<p>Grams/hours/ages compute as refined numbers: declaring nothing inherits first declaration on path to root, unchanged; <code>obj</code> names declaring type, at absolute addresses (<code>/farm/grams</code>).</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1337,8 +1333,7 @@ mtron&gt; hour::26.0.gt(minute::90.0)     ​8​
 </table>
 </div>
 <div class="paragraph">
-<p>The walk passes predicates, as instruction resolution does: <code>*plus?nat&lt;=nat</code> answers <code>int&#8217;s `plus</code>, and the value it computes is then checked against <code>nat</code>.
-A structural type that declares nothing therefore reads its parent&#8217;s algebra too, and mtron checks the result of each of its operations at run time.</p>
+<p>Walk passes predicates (<code>*plus?nat&lt;=nat</code> → <code>int&#8217;s `plus</code>, result checked vs <code>nat</code>): declaring nothing inherits parent&#8217;s algebra, results run-time checked.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1386,12 +1381,13 @@ mtron&gt; */m/math/nat?decq     ​5​
 </tr>
 <tr>
 <td><i class="conum" data-value="5"></i><b>5</b></td>
-<td>The math instruction set&#8217;s <code>nat</code> declares its own algebra. Eggs are counted (0, 1, 2, &#8230;&#8203;), added and multiplied, and never negative: a <code>rig</code>, not <code>int&#8217;s ring, and ordered as `int</code> is.</td>
+<td>The math instruction set&#8217;s <code>nat</code> declares its own algebra.
+Eggs are counted (0, 1, 2, &#8230;&#8203;), added and multiplied, and never negative: a <code>rig</code>, not <code>int&#8217;s ring, and ordered as `int</code> is.</td>
 </tr>
 </table>
 </div>
 <div class="paragraph">
-<p>Inheritance is a default, and the table below says how far it goes.</p>
+<p>Reach:</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -1401,36 +1397,35 @@ mtron&gt; */m/math/nat?decq     ​5​
 </colgroup>
 <thead>
 <tr>
-<th class="tableblock halign-left valign-top">a type refined by</th>
-<th class="tableblock halign-left valign-top">its values are</th>
-<th class="tableblock halign-left valign-top">the parent&#8217;s algebra holds</th>
+<th class="tableblock halign-left valign-top">refined by</th>
+<th class="tableblock halign-left valign-top">values</th>
+<th class="tableblock halign-left valign-top">parent&#8217;s algebra</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">nothing (nominal)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">the same set</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">exactly: the same values under the same operations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">same set</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exactly</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">a predicate</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">a subset</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">for the operations the subset is closed under; any other is partial, and its result fails at run time</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">predicate</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">subset</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">closed-under only; others partial, failing at run time</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">a constructor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructor</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">normal forms</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">for the operations normalizing respects, \(c(a \oplus b) = c(c(a) \oplus c(b))\)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">normalizing-respecting operations, \(c(a \oplus b) = c(c(a) \oplus c(b))\)</p></td>
 </tr>
 </tbody>
 </table>
 <div class="paragraph">
-<p>Declaring a <code>?decq</code> is how a type says its algebra differs, and the declaration replaces the inherited one: <code>nat</code> declares a <code>rig</code>, because a natural number has no additive inverse.
-Writing an inherited declaration back to the type stores nothing, so the type keeps following its path.</p>
+<p>Differing <code>?decq</code> replaces inheritance (<code>nat</code>: no additive inverse); inherited <code>?decq</code> written back stores nothing (type keeps following path).</p>
 </div>
 <h3 id="sec-mono-types" class="discrete">mono types</h3>
 <div class="paragraph">
-<p>An <code>obj</code> that is not composed of other <code>objs</code> is a mono type.</p>
+<p>Mono type: <code>obj</code> composed of no other objs.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -1517,11 +1512,11 @@ mtron&gt; 'snowbutt'.as(bytes::T)     ​5​
 </table>
 </div>
 <div class="paragraph">
-<p>The data size units (<code>bB</code>, <code>kB</code>, <code>mB</code>, &#8230;&#8203;) refine <code>datasize::T</code>, a nominal <code>real::T</code>, in the math instruction set, beside the units of time.</p>
+<p>Data-size units (<code>bB</code>, <code>kB</code>, &#8230;&#8203;) refine <code>datasize::T</code> (nominal <code>real::T</code>), beside time units.</p>
 </div>
 <h3 id="sec-poly-types" class="discrete">poly types</h3>
 <div class="paragraph">
-<p>A poly type is composed of other <code>objs</code>: <code>lst::T</code>, <code>rec::T</code> and <code>rel::T</code>.</p>
+<p>Poly type composes objs: <code>lst::T</code>, <code>rec::T</code>, <code>rel::T</code>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1557,10 +1552,9 @@ mtron&gt; ['snowbutt','punky','fuzzy feet']&gt;-.count()     ​4​
 </div>
 <h3 id="sec-points-and-spans" class="discrete">Points and Spans</h3>
 <div class="paragraph">
-<p>Every <code>obj</code> carries two coefficients.
-Its <strong>point</strong> counts the copies of it at one place, and its <strong>span</strong> lays it along a run of places.
-A value is written <code>{point}value{span}</code>, and a type the mirror, <code>{span}T{point}</code>.
-A hen does both: three eggs in one spot is a point, and an egg a day for three days is a span.</p>
+<p>Every <code>obj</code> has <strong>point</strong> (copies/place), <strong>span</strong> (run of places).
+Values: <code>{point}value{span}</code>; types: <code>{span}T{point}</code>.
+Three eggs at one spot: point; one daily ×3 days: span.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1614,8 +1608,7 @@ mtron&gt; 'egg'.isa({2}str::T)     ​7​
 </div>
 <h4 id="sec-brackets" class="discrete">Brackets</h4>
 <div class="paragraph">
-<p>A <code>lst</code> type names its positions in a bracket.
-An entry of a bracket is a uri, and so it is written as a value is: its prefix is a mass (how many values one position holds), and its suffix a run (how many positions in a row).</p>
+<p>Bracket: <code>lst</code> positions as uris, prefix = mass (values/position), suffix = run (consecutive).</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1693,9 +1686,8 @@ mtron&gt; lst[str{*}]::['snowbutt','punky',7]     ​7​
 </div>
 <h4 id="sec-open-and-closed-records" class="discrete">Open and Closed Records</h4>
 <div class="paragraph">
-<p>A <code>rec</code> in a predicate is a <strong>pattern</strong>.
-A pattern is open: it requires what its keys name and says nothing of any other field.
-A key whose type carries an unbounded span is a tail, as in a bracket: it speaks for every field no other key takes, and so closes the pattern.</p>
+<p>A <code>rec</code> in a predicate is a <strong>pattern</strong>: open, named keys only.
+A key with unbounded span is a tail (as in brackets): covers every unnamed field, closing pattern.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1787,8 +1779,8 @@ mtron&gt; tally::[name=&gt;'coop a',punky=&gt;'two']     ​9​
 </table>
 </div>
 <div class="paragraph">
-<p>A record reads the same nested or flattened: <code>[coop=&gt;[snowbutt=&gt;7]]</code> and <code>[coop/snowbutt=&gt;7]</code> are one record, as a space stores them, and a pattern judges them alike.
-This is what lets \(a(b+c)\) be read as \(ab + ac\), the two terms on two machines.</p>
+<p>Nested/flattened records are one record (<code>[coop=&gt;[snowbutt=&gt;7]]</code> = <code>[coop/snowbutt=&gt;7]</code>): stored/judged alike.
+Hence \(a(b+c)\) reads as \(ab + ac\), terms on two machines.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1817,10 +1809,9 @@ mtron&gt; [coop=&gt;[snowbutt=&gt;7,punky=&gt;'two']].isa([coop/snowbutt=&gt;nat
 </div>
 <h4 id="sec-closing-an-open-world" class="discrete">Closing an Open World</h4>
 <div class="paragraph">
-<p>A <code>lst</code> and a <code>rec</code> are open: a bracket says nothing past its last bounded run, and a pattern says nothing of a field it does not name.
-A tail closes either one, and the tail&#8217;s slot says what the rest must be.
-To say the rest must be nothing, the slot holds nothing: <code>{0}#</code> is a mass of zero, no value at all, and <code>{0}#{*}</code> a run of such positions, a <strong>cap</strong>.
-<code>lst[int{2},{0}#{*}]</code> is exactly two ints.</p>
+<p><code>lst</code>/<code>rec</code> open past bounded run/unnamed fields.
+A tail closes either, stating what rest must be.
+For "nothing": slot holds nothing, <code>{0}#</code> (mass zero) or <code>{0}#{*}</code> (run of such), a <strong>cap</strong>; <code>lst[int{2},{0}#{*}]</code> is exactly two ints.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1870,8 +1861,8 @@ mtron&gt; lst[str{2},{0}#{*}]::['snowbutt','punky','fuzzy feet']     ​4​
 </table>
 </div>
 <div class="paragraph">
-<p>A <code>rec</code> closes the same way, with a tail of keys: <code>{*}uri::T=&gt;nat::T</code> makes every unnamed field a count, as the coop above.
-A <code>rec</code> has no cap of nothing, though: a relation to the zero goes away when it is built, so a tail of nothing leaves with it and the pattern stays open.</p>
+<p><code>rec</code> closes with key tail (<code>{*}uri::T=&gt;nat::T</code>: unnamed fields counts).
+No cap: relation to zero vanishes when built, so tail of nothing leaves pattern open.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1906,9 +1897,8 @@ mtron&gt; [name=&gt;str::T,{*}uri::T=&gt;{0}#]     ​4​
 </div>
 <h4 id="sec-refinements-share-their-fields" class="discrete">Refinements Share Their Fields</h4>
 <div class="paragraph">
-<p>The levels of a refinement are independent checks, walked up its path: a value passes each level on its own, and one field may satisfy several of them.
-The keys of a pattern are the same kind of check, so a refinement and the pattern that merges its levels agree.
-To ask for two fields, a key says so with its span.</p>
+<p>Refinement levels are independent checks up the path (one field may satisfy several); pattern keys are the same kind, so refinement and merged pattern agree.
+Key spans ask for multiple fields.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1983,70 +1973,7 @@ mtron&gt; [name=&gt;'snowbutt',age=&gt;7].isa([{2}uri::T=&gt;str::T])     ​9�
 <td>Nothing: an age is no label.</td>
 </tr>
 </table>
-</div>
-<h3 id="sec-isa-types" class="discrete">instruction set architecture types</h3>
-<table class="tableblock frame-all grid-all stretch">
-<colgroup>
-<col style="width: 20%;">
-<col style="width: 80%;">
-</colgroup>
-<thead>
-<tr>
-<th class="tableblock halign-left valign-top">instruction set</th>
-<th class="tableblock halign-left valign-top">examples</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>mach</p>
-</div></div></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>monad::T, machine::T</p>
-</div></div></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>math</p>
-</div></div></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>nat::T, cmplx::T, datetime::T, time::T (nanos to day), bB::T, kB::T, mB::T, gB::T, tB::T, pB::T</p>
-</div></div></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>web</p>
-</div></div></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>html::T, json::T, xml::T</p>
-</div></div></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>iot</p>
-</div></div></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>device::T, entity::T</p>
-</div></div></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>llm</p>
-</div></div></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>llm::T, memory::T</p>
-</div></div></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>grph</p>
-</div></div></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>elmnt::T, vrtx::T, edge::T</p>
-</div></div></td>
-</tr>
-</tbody>
-</table></main>
+</div></main>
 <footer class="container-fluid fixed-bottom text-light footer">
     <div class="d-flex pt-1 mb-0">
         <a class="btn btn-lg-square btn-dark text-primary m-1 center" href="mailto:info@phaseshift.studio"><i

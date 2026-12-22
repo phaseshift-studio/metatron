@@ -48,8 +48,7 @@ A `fail::T` value has two states: *propagating* and *caught*.
 
 [.card]
 --
-[discrete,.center]
-==== fail monad The diagram above illustrates the concept of https://en.wikipedia.org/wiki/Monad_(functional_programming)[monadic computing], where when an https://en.wikipedia.org/wiki/Exception_handling[exception] occurs, the obj is immediately "lifted" out of the instruction space (the graph of `inst` objs composing a `code::T`) and continues to propagate to the right unaffected by any subsequent instructions until a "flattening" instruction is met -- namely `catch()`.
+fail monad The diagram above illustrates the concept of https://en.wikipedia.org/wiki/Monad_(functional_programming)[monadic computing], where when an https://en.wikipedia.org/wiki/Exception_handling[exception] occurs, the obj is immediately "lifted" out of the instruction space (the graph of `inst` objs composing a `code::T`) and continues to propagate to the right unaffected by any subsequent instructions until a "flattening" instruction is met -- namely `catch()`.
 At which point, `catch()` tags the `fail::T` caught and bring it back down into the computational flow of the instruction space.
 --
 

@@ -12,13 +12,10 @@ int::T[?>0]@nat
 ----
 ====
 
-Every obj in mtron has a **type**.
-A https://en.wikipedia.org/wiki/Data_type[type] is either a base type or a https://en.wikipedia.org/wiki/Refinement_type[refinement] of another type.
-For instance, `int::5` is a https://en.wikipedia.org/wiki/Value_(computer_science)[value] with type `int::T` (a https://en.wikipedia.org/wiki/Primitive_data_type[base type]).
-An example refinement of `int::T` is the type `int::T[?<10]`: any `int::T` less than 10.
-A similar, though more consequential example is the set of natural numbers latexmath:[\mathbb{N}] being a subset of the set of integers latexmath:[\mathbb{Z}].
-That is, latexmath:[\mathbb{N} \subset \mathbb{Z}].
-The set of natural numbers is defined in mtron as:
+Every obj has a **type**: base or refinement.
+`int::5` is a value of `int::T`; `int::T[?<10]` refines it to ints under 10.
+Natural numbers: latexmath:[\mathbb{N}] ⊂ latexmath:[\mathbb{Z}] (latexmath:[\mathbb{N} \subset \mathbb{Z}]).
+Defined as:
 
 .a structural type
 [source,mtron,role="center"]
@@ -31,12 +28,12 @@ The set of natural numbers is defined in mtron as:
           └──────────────────────── type tid (type being refined)
 ----
 
-A refinement names the type it refines, so every type has a single path to the root `#::T`: `nat` refines `int`, and `int` is a base type.
-A base type is its own tid (`int::T@int`), and from mtron's vantage point, nothing in the definition of a base type distinguishes it from another base type save its vid (its name).
+Refinement names parent: one path to root `#::T` (`nat` → `int`).
+Base type is its own tid (`int::T@int`); vid alone distinguishes it.
 
 IMPORTANT: An `int` is an `int` because it is named `int`.
 
-The core types are organized into the kinds below.
+Kinds:
 
 [cols="1a,4a",separator=🧱,options=header]
 |===
@@ -49,8 +46,8 @@ The core types are organized into the kinds below.
 🧱machine types   🧱 monad::T, machine::T
 |===
 
-Refinements will be notated `B::T < A::T`: " `B::T` captures a subset of the values captured by `A::T`." When notated `B::T == A::T`: " `B::T` has the same values as `A::T` ".
-A refinement is **structural** when it constrains what its values look like, and **nominal** when it only gives them another name.
+`B::T < A::T`: subset of `A::T`; `B::T == A::T`: same values.
+Structural: shape; nominal: name.
 
 [discrete]
 === Structural Types
@@ -58,15 +55,15 @@ A refinement is **structural** when it constrains what its values look like, and
 [discrete]
 ==== Type Predicates
 
-A https://en.wikipedia.org/wiki/First-order_logic[predicate] is any `inst` of the form
+A https://en.wikipedia.org/wiki/First-order_logic[predicate] is an `inst`:
 
 \[
 \tt pred?A\{?\} \Leftarrow A()\{ code \}, \]
 
-such that a lhs value of type `A` is mapped by `code` to a rhs value of either type `A::T` (*true*) or `A{0}::T` (*false*).
-Hence, `A{?}` which is sugar for `A{0,1}`.
+mapping lhs `A` to rhs `A::T` (*true*) or `A{0}::T` (*false*).
+`A{?}` is sugar for `A{0,1}`.
 
-IMPORTANT: A structural type is any type defined with a predicate.
+IMPORTANT: Structural type: defined with a predicate.
 
 [mtron]
 ----
@@ -100,6 +97,8 @@ NOTE: The examples below make use of mtron's `as?B\<=A(B::T)` instruction.
 For the purpose of these examples, `as()` is being used to determine whether a value meets the structural requirements of the respective type.
 The `as()` instruction also handles type constructors, and this aspect of a type is discussed later.
 
+NOTE: `as?B\<=A(B::T)` tests structural fit; `as()` also handles constructors (later).
+
 [mtron]
 ----
 int::T[?>0]@nat                                 [-- <1> --]
@@ -124,8 +123,7 @@ chicken::[name=>'snowbutt',age=>7]              [-- <7> --]
 [discrete]
 === Nominal Types
 
-A nominal type is a refinement with no predicate and no constructor: it says nothing about the structure of its values, only what they are called.
-The type `real::T@grams` has exactly the values of `real::T`, and yet `grams::57.25` (the weight of an egg) is not the same as `real::57.25`.
+Nominal: no predicate/constructor, names values, shape unconstrained. `real::T@grams` = `real::T`'s values, yet `grams::57.25` (egg weight) ≠ `real::57.25`.
 
 .a nominal type
 [source,mtron,role="center"]
@@ -137,9 +135,8 @@ The type `real::T@grams` has exactly the values of `real::T`, and yet `grams::57
           └──────────────────────── type tid (type being renamed)
 ----
 
-IMPORTANT: A type with a predicate is structural, and a type with neither a predicate nor a constructor is nominal.
-With no constraint on structure, the implied constraint is on vid, i.e. name.
-A type with a constructor and no predicate is neither: it normalizes the values it is given (see <<sec-type-constructors>>).
+IMPORTANT: Predicate ⇒ structural; neither predicate nor constructor ⇒ nominal (vid/name only).
+Constructor without predicate is neither: it normalizes values (see <<sec-type-constructors>>).
 
 [mtron]
 ----
@@ -157,10 +154,8 @@ str::T@re                    [-- <1> --]
 [discrete]
 ==== Integrating Nominal Types with Structural Types
 
-With structural types, any `rec::T` can be a `chicken::T` as long as it meets the structural requirements of `chicken::T`.
-This means, that if a `rec::T` denotes (in the mind of the engineer) a human (who has a name and age), that human is also a chicken.
-This can be problematic.
-For those situations when the value has no other discriminating qualities for a predicate to leverage, then an assigned type label becomes a useful taxonomical criteria.
+Structurally, any `rec::T` meeting `chicken::T` is a chicken, so a human record (name, age) is also a chicken.
+When no usable quality discriminates a value, use a type label.
 
 [mtron]
 ----
@@ -210,13 +205,12 @@ To define a fresh nominal type at a point in space that previously held a struct
           └──────────────────────── type tid (type being refined)
 ----
 
-A quick explanation of the type predicate and constructor `code` is as follows:
+Predicate/constructor `code`:
 
-1. **predicate** [`?>0`]: is (`?`) greater than (`>`) 0.
-2. **constructor** [`-<|[?<0 \=> ⋅-1,_ \=> \_]>>`]: if (`-<|`) less than (`<`) 0, then (`\=>`) multiply (`*`) by -1, else do (`\=>`) nothing (`_`).
-Yield the _range_ (`>>`) of the relation constructed (the specifics of `>>` will be discussed later).
+1. **predicate** [`?>0`]: (`?`) greater than (`>`) 0.
+2. **constructor** [`-< |[?<0 \=> ⋅-1,_ \=> \_]>>`]: (`-< |`) < 0, then (`\=>`) `* -1`, else (`\=>`) `_`, yielding _range_ (`>>`) of constructed relation (later).
 
-Example usage of a natural number type with a constructor is presented below.
+With a constructor:
 
 [mtron]
 ----
@@ -240,10 +234,9 @@ natc::-2                                              [-- <4> --]
 [discrete]
 ==== Normalizing Constructors
 
-A constructor is a normalization: it maps a value to its normal form, and a value already in normal form passes through untouched.
-The units of time are the working example.
-Each unit refines `time::T`, which refines `real::T`, and each unit's constructor turns a value of any other unit into its own.
-Snowbutt lays an egg about every 26 hours, and punky dawdles in the nest for an hour and a half.
+Constructor normalizes: value to normal form, normal values untouched.
+Time units refine `time::T` refines `real::T`, converting units.
+Snowbutt: 26 h; Punky: 1.5 h.
 
 [mtron]
 ----
@@ -256,17 +249,14 @@ minute::1.0.as(second::T)         [-- <3> --]
 <2> Punky's time in the nest, in hours.
 <3> A minute normalized to seconds.
 
-While every `type` is an `obj`, not every `obj` is a `type`.
-Those `objs` that are not `types` are _instances_ of some `type`.
-This is the foundation for all other `objs` in [metatron].
+Every `type` is an `obj`; non-type objs are _instances_ of a type.
 
 [discrete]
 [[sec-algebras]]
 === Algebras
 
-The values of a type come with operations: `int` values add and multiply, `str` values concatenate, `bool` values _or_ and _and_.
-The **algebra** of a type states which of its operations form which structures, and the laws those structures obey.
-A type declares its algebra once, in its `?decq` (its declarations).
+Values have operations (`int` adds/multiplies, `str` concatenates, `bool` ors/ands).
+**Algebra**: which operations form which structures under which laws, in `?decq`.
 
 [mtron]
 ----
@@ -275,20 +265,20 @@ A type declares its algebra once, in its `?decq` (its declarations).
 
 <1> `real::T` declares a `field`, a `ring`, an additive and a multiplicative group and monoid, and a `poset`: its order.
 
-Each entry is a **theory instance**: a theory, and the roles it needs filled.
-An operation role holds a pointer to the live instruction (`+add=>!*</m/inst/plus?rng=/m/real&dom=/m/real>+`), an element role holds the element (`+zero=>0.0+`), and the `poset` role `order` holds a projection, here `id()`, which the values are compared by.
-The theories are mtron's own types: `ring_theory`, `field_theory`, `rig_theory` (a ring without additive inverses), `group_theory`, `monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`, `near_ring_theory`, and `poset_theory`.
-Each states its roles and the battery of laws an instance must satisfy.
+Each entry is a **theory instance**: theory + roles.
+Operation roles: live instructions (e.g. `+add=>!*</m/inst/plus?rng=/m/real&dom=/m/real>+`); element roles: elements (`+zero=>0.0+`); `order`: projection `id()`.
+Theories (mtron types): `ring_theory`, `field_theory`, `rig_theory` (ring, no additive inverses), `group_theory`, `monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`, `near_ring_theory`, `poset_theory`; roles and required laws per theory.
 
-A declared algebra is not documentation: mtron acts on it.
+Acted on:
 
-* **rewrites.** A declared group licenses its inverse law, so `x + 3 - 3` compiles to `x`, and a declared monoid its unit law, so `x + 0` compiles to `x`.
-* **identities.** `zero()` and `one()` answer the identities the type declares.
-* **order.** `gt`, `gte`, `lt`, `lte`, `order()`, `kmerge`, `sup` and `inf` compare values by the order their type declares: two values compare as their projections do.
-A type that declares no order cannot be compared at all, and two values of types that share no order are never compared.
+* **rewrites.** Group inverse `x + 3 - 3` ⇒ `x`; monoid unit `x + 0` ⇒ `x`.
+* **identities.** `zero()`, `one()`.
+* **order.** `gt`/`gte`/`lt`/`lte`/`order()`/`kmerge`/`sup`/`inf` compare by declared order, as projections do.
+No declared order: no comparison.
+Types sharing no order: never compared.
 
-The order of `datetime::T` is its projection `as(int::T)`, the epoch millis, so two spellings of one instant in different zones tie.
-At 8 o'clock snowbutt lays an egg, punky at half past 9, and fuzzy feet at half past 1 in the morning, in Denver.
+`datetime::T` orders by `as(int::T)` (epoch millis): spellings of one instant tie.
+Snowbutt lays 8, Punky 9:30, Fuzzy Feet 1:30 Denver.
 
 [mtron]
 ----
@@ -310,10 +300,7 @@ fuzzy_laid    -> datetime::<//2026.12:2/1/30/00/000?tz=-0700>      [-- <3> --]
 [discrete]
 ==== Algebra Inheritance
 
-Declaring an algebra for every type would be a chore: grams, hours and ages all compute as the numbers they refine.
-So a type that declares nothing has the algebra on its path.
-Its `?decq` answers the first declaration on its path to the root, unchanged, and its `obj` names the type that declared it.
-The farm's types are named by their absolute address (`/farm/grams`), where their declarations are read.
+Grams/hours/ages compute as refined numbers: declaring nothing inherits first declaration on path to root, unchanged; `obj` names declaring type, at absolute addresses (`/farm/grams`).
 
 [mtron]
 ----
@@ -336,8 +323,7 @@ hour::26.0.gt(minute::90.0)                                [-- <8> --]
 <7> Hours and minutes normalize to one `time` and order: 90 minutes is an hour and a half, before 26 hours...
 <8> ...and compare the same way: 26 hours is more than 90 minutes.
 
-The walk passes predicates, as instruction resolution does: `*plus?nat\<=nat` answers `int`'s `plus`, and the value it computes is then checked against `nat`.
-A structural type that declares nothing therefore reads its parent's algebra too, and mtron checks the result of each of its operations at run time.
+Walk passes predicates (`*plus?nat\<=nat` → `int`'s `plus`, result checked vs `nat`): declaring nothing inherits parent's algebra, results run-time checked.
 
 [mtron]
 ----
@@ -352,26 +338,26 @@ A structural type that declares nothing therefore reads its parent's algebra too
 <2> `age` declares nothing, so it reads the first declaration on its path, past its own predicate: `nat`'s.
 <3> Snowbutt (7) and marko (29), youngest first, by `nat`'s order.
 <4> But an age's plus can leave the type: 130 is no age.
-<5> The math instruction set's `nat` declares its own algebra. Eggs are counted (0, 1, 2, ...), added and multiplied, and never negative: a `rig`, not `int`'s ring, and ordered as `int` is.
+<5> The math instruction set's `nat` declares its own algebra.
+Eggs are counted (0, 1, 2, ...), added and multiplied, and never negative: a `rig`, not `int`'s ring, and ordered as `int` is.
 
-Inheritance is a default, and the table below says how far it goes.
+Reach:
 
 [cols="1,1,3",options=header]
 |===
-| a type refined by | its values are | the parent's algebra holds
-| nothing (nominal) | the same set | exactly: the same values under the same operations
-| a predicate | a subset | for the operations the subset is closed under; any other is partial, and its result fails at run time
-| a constructor | normal forms | for the operations normalizing respects, latexmath:[c(a \oplus b) = c(c(a) \oplus c(b))]
+| refined by | values | parent's algebra
+| nothing (nominal) | same set | exactly
+| predicate | subset | closed-under only; others partial, failing at run time
+| constructor | normal forms | normalizing-respecting operations, latexmath:[c(a \oplus b) = c(c(a) \oplus c(b))]
 |===
 
-Declaring a `?decq` is how a type says its algebra differs, and the declaration replaces the inherited one: `nat` declares a `rig`, because a natural number has no additive inverse.
-Writing an inherited declaration back to the type stores nothing, so the type keeps following its path.
+Differing `?decq` replaces inheritance (`nat`: no additive inverse); inherited `?decq` written back stores nothing (type keeps following path).
 
 [discrete]
 [[sec-mono-types]]
 === mono types
 
-An `obj` that is not composed of other `objs` is a mono type.
+Mono type: `obj` composed of no other objs.
 
 [cols="1,2,4",options=header]
 |===
@@ -399,13 +385,13 @@ true + false                [-- <4> --]
 <4> _or_ on `bool`.
 <5> A name as raw bytes.
 
-The data size units (`bB`, `kB`, `mB`, ...) refine `datasize::T`, a nominal `real::T`, in the math instruction set, beside the units of time.
+Data-size units (`bB`, `kB`, ...) refine `datasize::T` (nominal `real::T`), beside time units.
 
 [discrete]
 [[sec-poly-types]]
 === poly types
 
-A poly type is composed of other `objs`: `lst::T`, `rec::T` and `rel::T`.
+Poly type composes objs: `lst::T`, `rec::T`, `rel::T`.
 
 [mtron]
 ----
@@ -424,10 +410,9 @@ A poly type is composed of other `objs`: `lst::T`, `rec::T` and `rel::T`.
 [[sec-points-and-spans]]
 === Points and Spans
 
-Every `obj` carries two coefficients.
-Its **point** counts the copies of it at one place, and its **span** lays it along a run of places.
-A value is written `{point}value{span}`, and a type the mirror, `{span}T{point}`.
-A hen does both: three eggs in one spot is a point, and an egg a day for three days is a span.
+Every `obj` has **point** (copies/place), **span** (run of places).
+Values: `{point}value{span}`; types: `{span}T{point}`.
+Three eggs at one spot: point; one daily ×3 days: span.
 
 [mtron]
 ----
@@ -451,8 +436,7 @@ str{3}::'egg'                 [-- <6> --]
 [discrete]
 ==== Brackets
 
-A `lst` type names its positions in a bracket.
-An entry of a bracket is a uri, and so it is written as a value is: its prefix is a mass (how many values one position holds), and its suffix a run (how many positions in a row).
+Bracket: `lst` positions as uris, prefix = mass (values/position), suffix = run (consecutive).
 
 [mtron]
 ----
@@ -476,9 +460,8 @@ lst[str{2}]::['snowbutt','punky',7]                      [-- <6> --]
 [discrete]
 ==== Open and Closed Records
 
-A `rec` in a predicate is a **pattern**.
-A pattern is open: it requires what its keys name and says nothing of any other field.
-A key whose type carries an unbounded span is a tail, as in a bracket: it speaks for every field no other key takes, and so closes the pattern.
+A `rec` in a predicate is a **pattern**: open, named keys only.
+A key with unbounded span is a tail (as in brackets): covers every unnamed field, closing pattern.
 
 [mtron]
 ----
@@ -503,8 +486,8 @@ tally::[name=>'coop a',snowbutt=>7,punky=>2]      [-- <8> --]
 <8> The name is the name's, and the tail takes the hens.
 <9> Punky's count fails the tail.
 
-A record reads the same nested or flattened: `+[coop=>[snowbutt=>7]]+` and `+[coop/snowbutt=>7]+` are one record, as a space stores them, and a pattern judges them alike.
-This is what lets latexmath:[a(b+c)] be read as latexmath:[ab + ac], the two terms on two machines.
+Nested/flattened records are one record (`+[coop=>[snowbutt=>7]]+` = `+[coop/snowbutt=>7]+`): stored/judged alike.
+Hence latexmath:[a(b+c)] reads as latexmath:[ab + ac], terms on two machines.
 
 [mtron]
 ----
@@ -520,10 +503,9 @@ This is what lets latexmath:[a(b+c)] be read as latexmath:[ab + ac], the two ter
 [discrete]
 ==== Closing an Open World
 
-A `lst` and a `rec` are open: a bracket says nothing past its last bounded run, and a pattern says nothing of a field it does not name.
-A tail closes either one, and the tail's slot says what the rest must be.
-To say the rest must be nothing, the slot holds nothing: `+{0}#+` is a mass of zero, no value at all, and `+{0}#{*}+` a run of such positions, a **cap**.
-`+lst[int{2},{0}#{*}]+` is exactly two ints.
+`lst`/`rec` open past bounded run/unnamed fields.
+A tail closes either, stating what rest must be.
+For "nothing": slot holds nothing, `+{0}#+` (mass zero) or `+{0}#{*}+` (run of such), a **cap**; `+lst[int{2},{0}#{*}]+` is exactly two ints.
 
 [mtron]
 ----
@@ -538,8 +520,8 @@ lst[str{2},{0}#{*}]::['snowbutt','punky']                         [-- <3> --]
 <3> Capped: exactly two hens...
 <4> ...and fuzzy feet has no place, as every position past them holds nothing.
 
-A `rec` closes the same way, with a tail of keys: `+{*}uri::T=>nat::T+` makes every unnamed field a count, as the coop above.
-A `rec` has no cap of nothing, though: a relation to the zero goes away when it is built, so a tail of nothing leaves with it and the pattern stays open.
+`rec` closes with key tail (`+{*}uri::T=>nat::T+`: unnamed fields counts).
+No cap: relation to zero vanishes when built, so tail of nothing leaves pattern open.
 
 [mtron]
 ----
@@ -557,9 +539,8 @@ A `rec` has no cap of nothing, though: a relation to the zero goes away when it 
 [discrete]
 ==== Refinements Share Their Fields
 
-The levels of a refinement are independent checks, walked up its path: a value passes each level on its own, and one field may satisfy several of them.
-The keys of a pattern are the same kind of check, so a refinement and the pattern that merges its levels agree.
-To ask for two fields, a key says so with its span.
+Refinement levels are independent checks up the path (one field may satisfy several); pattern keys are the same kind, so refinement and merged pattern agree.
+Key spans ask for multiple fields.
 
 [mtron]
 ----
@@ -583,18 +564,3 @@ hen::[name=>'snowbutt']                                     [-- <5> --]
 <7> Snowy is labeled by her nick, but a hen needs a name.
 <8> Two labels are asked for by a span: `{2}uri::T` is two fields.
 <9> Nothing: an age is no label.
-
-[discrete]
-[[sec-isa-types]]
-=== instruction set architecture types
-
-[cols="1a,4a",separator=🧱,options=header]
-|===
-🧱instruction set 🧱 examples
-🧱mach            🧱 monad::T, machine::T
-🧱math            🧱 nat::T, cmplx::T, datetime::T, time::T (nanos to day), bB::T, kB::T, mB::T, gB::T, tB::T, pB::T
-🧱web             🧱 html::T, json::T, xml::T
-🧱iot             🧱 device::T, entity::T
-🧱llm             🧱 llm::T, memory::T
-🧱grph            🧱 elmnt::T, vrtx::T, edge::T
-|===

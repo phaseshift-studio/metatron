@@ -13,26 +13,33 @@ A brief, example driven overview of these subspaces is provided below.
 [discrete]
 ==== Time
 
-The `/m/math/time` branch of the math instruction set provides the following types:
+The `/m/math/time` branch of the math instruction set provides the following types, refining the nominal base type `time::T`:
 
 [cols="4a,8a",separator=🧱,role="table-bordered small center"]
 |===
 🧱
 [mtron]
 ----
+nanos::T
+micros::T
 millis::T
 second::T
 minute::T
 hour::T
+day::T
 ----
 
 🧱
 
 [mtron]
 ----
+nanos::1000000.0.as(millis::T)
+micros::1000.0.as(millis::T)
 millis::1000.0.as(second::T)
 hour::1.5.as(minute::T)
 minute::60.0.as(hour::T)
+hour::24.0.as(day::T)
+day::1.5.as(hour::T)
 minute::1.0.gt(second::61.0)
 second::1.0.lt(millis::2000.0)
 ----
@@ -40,6 +47,8 @@ second::1.0.lt(millis::2000.0)
 
 [discrete]
 ==== Data Size
+
+The units refine the nominal base type `datasize::T`.
 
 [cols="4a,8a",separator=🧱,role="table-bordered small center"]
 |===
@@ -63,6 +72,69 @@ kB::1.5.as(mB::T)
 mB::1000.0.as(tB::T)
 mB::1.0.gt(bB::600.0)
 gB::1.0.lt(kB::12000000.0)
+----
+|===
+
+[discrete]
+==== Distance
+
+The `/m/math/metric` and `/m/math/imperial` branches provide the following types, refining the nominal base types `metric::T` and `imperial::T`.
+Conversions within a system use exact ratios; conversions between systems are bridged through 25.4 millimeters per inch.
+
+[cols="4a,8a",separator=🧱,role="table-bordered small center"]
+|===
+🧱
+[mtron]
+----
+metric::T
+mm::T
+cm::T
+dm::T
+meter::T
+km::T
+imperial::T
+inch::T
+foot::T
+yard::T
+mile::T
+----
+
+🧱
+
+[mtron]
+----
+mm::1000.0.as(meter::T)
+meter::1000.0.as(km::T)
+foot::12.0.as(yard::T)
+yard::1760.0.as(mile::T)
+meter::1.0.as(inch::T)
+inch::1.0.as(mm::T)
+mile::1.0.as(km::T)
+----
+|===
+
+[discrete]
+==== Currency
+
+The `/m/math/currency` branch provides the following types.
+`currency::T` is a nominal `real::T`; `usd::T` and `euro::T` refine it, with no constructor converting between them.
+
+[cols="4a,8a",separator=🧱,role="table-bordered small center"]
+|===
+🧱
+[mtron]
+----
+currency::T
+usd::T
+euro::T
+----
+
+🧱
+
+[mtron]
+----
+usd::12.5
+euro::12.5
 ----
 |===
 
@@ -114,4 +186,34 @@ datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>{hour,minute,second,millis}     
 <13> parse an https://en.wikipedia.org/wiki/ISO_8601[ISO-8601] string with timezone offset into a `datetime::T`.
 <14> parse a Docker-format timestamp (space-separated, timezone name) into a `datetime::T`.
 <15> parse a UTC / Zulu timestamp into a `datetime::T`.
+|===
+
+[discrete]
+=== Numbers
+
+`nat::T` is an `int::T` with a predicate: an int of 0 or more.
+`cmplx::T` is a `lst::T` of two `real::T` values, a real and an imaginary component.
+`percent::T` is an `int::T` from 0 to 100; a real below 1.0 cast to it is scaled by 100.
+
+[cols="4a,8a",separator=🧱,role="table-bordered small center"]
+|===
+🧱
+[mtron]
+----
+nat::T
+cmplx::T
+percent::T
+----
+
+🧱
+
+[mtron]
+----
+nat::3
+cmplx::[1.0,2.0] + cmplx::[3.0,4.0]
+cmplx::[3.0,4.0].abs()
+cmplx::[1.0,2.0].conjugate()
+0.5.as(percent::T)
+real::50.0.as(percent::T)
+----
 |===

@@ -653,9 +653,9 @@ A <code>fail::T</code> value has two states: <strong>propagating</strong> and <s
 </table>
 <div class="openblock card">
 <div class="content">
-<h4 id="_fail_monad_the_diagram_above_illustrates_the_concept_of_monadic_computing_where_when_an_exception_occurs_the_obj_is_immediately_lifted_out_of_the_instruction_space_the_graph_of_inst_objs_composing_a_codet_and_continues_to_propagate_to_the_right_unaffected_by_any_subsequent_instructions_until_a_flattening_instruction_is_metnamely_catch" class="discrete">fail monad The diagram above illustrates the concept of <a href="https://en.wikipedia.org/wiki/Monad_(functional_programming)">monadic computing</a>, where when an <a href="https://en.wikipedia.org/wiki/Exception_handling">exception</a> occurs, the obj is immediately "lifted" out of the instruction space (the graph of <code>inst</code> objs composing a <code>code::T</code>) and continues to propagate to the right unaffected by any subsequent instructions until a "flattening" instruction is met&#8201;&#8212;&#8201;namely <code>catch()</code>.</h4>
 <div class="paragraph">
-<p>At which point, <code>catch()</code> tags the <code>fail::T</code> caught and bring it back down into the computational flow of the instruction space.</p>
+<p>fail monad The diagram above illustrates the concept of <a href="https://en.wikipedia.org/wiki/Monad_(functional_programming)">monadic computing</a>, where when an <a href="https://en.wikipedia.org/wiki/Exception_handling">exception</a> occurs, the obj is immediately "lifted" out of the instruction space (the graph of <code>inst</code> objs composing a <code>code::T</code>) and continues to propagate to the right unaffected by any subsequent instructions until a "flattening" instruction is met&#8201;&#8212;&#8201;namely <code>catch()</code>.
+At which point, <code>catch()</code> tags the <code>fail::T</code> caught and bring it back down into the computational flow of the instruction space.</p>
 </div>
 </div>
 </div>
