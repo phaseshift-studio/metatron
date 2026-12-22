@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.space;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpace;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -249,8 +250,10 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         final fURI vid = fURI.Helper.literalTagPath(requested, false);
         // a binding refuses a q-proc the stack does not declare, as a space's write does (AbstractSpace.write), and a
         // value written at a signature first unbinds the instruction the signature names
-        // (Space.Helper.replacesSignature)
-        QProc.Helper.checkQProcs(this, vid, true);
+        // (Space.Helper.replacesSignature). ?decq is the exception: the stack never runs a q-proc, so a relative
+        // type's declaration is stored as a bare binding and read back by basePath (QCollection.declaration), so it is
+        // checked without it and kept by Space.Helper.key as the name alone
+        QProc.Helper.checkQProcs(this, vid.hasQ(QCollection.DECQ) ? vid.removeQ(QCollection.DECQ) : vid, true);
         if (Space.Helper.replacesSignature(vid, obj))
             this.write(Space.Helper.key(vid, noobj()), noobj());
         // A BOUND OBJ HAS NO VID, as a stored one has none (Space.Helper.strip, Marko 2026-12-05): x -> @y binds y's plain

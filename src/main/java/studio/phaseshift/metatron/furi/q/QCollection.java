@@ -1574,10 +1574,14 @@ public final class QCollection {
         final Obj declared = null == type.vid() || type.isRootType()
                 ? noobj()
                 : Machine.read(type.vid().addQ(DECQ));
-        if (declared.isRec()) return declared;
+        // A DECLARATION IS ABOUT AN OBJ: a ?decq read that no q-proc answered falls through to the source, which may
+        // answer a rec of its children (a type stored above them) rather than a declaration. A rec with no obj is no
+        // declaration, so the walk continues to the parent instead of returning it as one. The walk is taken here,
+        // not only through the q-proc's read: a read that answers no declaration (no q-proc on its space, or its
+        // bare read answering children, not the type) must not end the walk at an absolute address
+        if (declared.isRec() && !declared.asRec().atDirect(uri(OBJ)).isNoObj()) return declared;
         final Type parent = type.parentType();
-        return (null != type.vid() && type.vid().isAbsolute())
-                || type.isBaseType()
+        return type.isBaseType()
                 || parent.isRootType()
                 || parent.pathIncludes(type)
                 ? noobj()
@@ -1602,6 +1606,17 @@ public final class QCollection {
                     final fURI vidBig = vid.big();
                     if (!vidBig.equals(vid)) return Machine.write(vidBig, obj);
                     final fURI address = vidBig.removeQ(DECQ);
+                    if (obj.isNoObj()) {
+                        // A CLEAR ANSWERS THE DECLARATION IT WITHDREW (lockq, Marko, 2026-11-30): a noobj answer from a
+                        // pre_write is no answer (BaseQ), so the layer would go on to write noobj at the bare address,
+                        // deleting the type or instruction the declaration was beside. Store the clear and evict
+                        // here, and answer what was there, or an empty rec when there was nothing to withdraw
+                        final Obj previous = declarations.read(address);
+                        if (previous.isNoObj()) return rec0();
+                        declarations.write(address, obj);
+                        EVICT.accept(address, obj);
+                        return previous;
+                    }
                     // a claim the store already holds changes nothing, so it evicts nothing: a read that misses
                     // re-writes
                     // every staged sibling of its operation (PendingWrites.publish), most of them already published.
