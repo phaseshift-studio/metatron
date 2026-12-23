@@ -476,7 +476,7 @@ selected by `hash()`. Finally, `;` is sugar for
 the output to `noobj` after the routed write. Only the stored graph is needed by the next computation.
 
 ```mtron_pre
-*/m/math.move(<//{1,2,3}>).import(_,math)
+move(<//{1,2,3}>).import(/m/math,math)
 move(<//{local,1,2,3}>)..@::proc/tracer/timeout >>= [future=>second::60.0]
 *<fs:src/test/resources/output.mtron?partq=3>.-<. /
   timeout(second::60.0). /

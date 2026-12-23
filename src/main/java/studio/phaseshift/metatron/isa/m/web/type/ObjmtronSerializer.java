@@ -578,10 +578,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     /**
-     * Whether a tid's rng side is the default typing — {@code #{*}} ({@code all.maybeSome()}) — or
-     * is not there at all.  The two are the same statement: an instruction's syntax leaves a
-     * default side empty ({@code xyz?A<=()}), so an absent side and an explicit {@code #{*}} both
-     * draw as nothing.
+     * Whether a tid's rng side is the default typing — {@code #{*}} ({@code all.maybeSome()}) — or absent. Calls may omit
+     * this default. A declaration must retain an explicit range because its body can return several results.
      */
     protected static boolean defaultRng(final fURI tid) {
         return !tid.hasRng() || tid.rng().equals(ALL.maybeSome());

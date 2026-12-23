@@ -136,7 +136,9 @@
     clstr:inst/clique?rec<=rec(){ (members=>rec::T){
       *members.side(dom().(peer=>uri::T){
         *peer./phaseshift/clstr/inst/prefix(*members).count();
-        *peer./phaseshift/clstr/inst/connect()
+        *members.split().is(dom().neq(*peer)).rng().dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
+          cut(*peer,minus(meet(*::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
+            -<[host=>_].as(ws_client::T).barrier().count())
       })
     } },
     [== Set up the named machine stack across the selected peers. ==]

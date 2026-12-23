@@ -134,12 +134,12 @@ Grow two parents, each with children named `//x` and `//y`, using the peer boot 
 
 ```mtron
 <//{a,b}//{x,y}>.spread(|harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>))
-<//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|prefix()) })
+<//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.cut(*parent,/phaseshift/clstr/inst/spread(|/phaseshift/clstr/inst/prefix()).count()) })
 <//{a,b}>.spread(|prefix())
 <//{a,b}//{x,y}>.spread(|connect())
 ```
 
-The outer spread binds `parent` to `//a` and `//b` on their respective branches. On each branch, `move(*parent)` carries the route `<//{x,y}>` onto that parent, where the inner spread publishes the local sibling names. Do this before introducing the parents to each other because `prefix()` shares the bindings a parent knows at the time it runs. The final spread opens the sibling connections at both levels.
+The outer spread binds `parent` to `//a` and `//b` on their respective branches. The cut evaluates the entire inner spread at that parent. It publishes the local sibling names and returns the number of rows. Do this before introducing the parents to each other because `prefix()` shares the bindings a parent knows at the time it runs. The final spread opens the sibling connections at both levels.
 
 A write from `//a//x` to its `//y` reaches `//a//y`. The same local name used from `//b//x` reaches `//b//y`.
 

@@ -148,17 +148,20 @@
  clique_local => [
   run => [start(1).inst(){
     <//{cl,cr}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    [== An old alias for the left listener is outside the supplied clique. Dialing it would create a self-client. ==]
+    *~::net/prefix.split().is(dom().eq(//cl)).rng().-<[//spare=>_].cut(//cl,to(::net/prefix));
     1.-<[//cl=>*~::net/prefix.split().is(dom().eq(//cl)).rng(),//cr=>*~::net/prefix.split().is(dom().eq(//cr)).rng()].
       /phaseshift/clstr/inst/clique()./phaseshift/clstr/inst/clique();
     37.cut(//cl,to(<//cl/probe/local>));
     41.cut(//cl,to(<//cr/probe/remote>));
     1.-<[left=>*<//cl::net/prefix>.split().is(dom().eq(//cl)).rng(),
+         spare=>*<//cl::net/prefix>.split().is(dom().eq(//spare)).rng().eq(*~::net/prefix.split().is(dom().eq(//cl)).rng()),
          right=>*<//cr::net/prefix>.split().is(dom().eq(//cr)).rng(),
          left_self_clients=>0.cut(//cl,*::net/peer.>>.>>host).is(eq(*~::net/prefix.split().is(dom().eq(//cl)).rng())).count(),
          right_self_clients=>0.cut(//cr,*::net/peer.>>.>>host).is(eq(*~::net/prefix.split().is(dom().eq(//cr)).rng())).count(),
          local_read=>*<//cl/probe/local>,remote_read=>*<//cr/probe/remote>]
   }],
-  expect => [left=>//local,right=>//local,left_self_clients=>0,right_self_clients=>0,local_read=>37,remote_read=>41]
+  expect => [left=>//local,spare=>true,right=>//local,left_self_clients=>0,right_self_clients=>0,local_read=>37,remote_read=>41]
 ],
  nested_sibling_spread => [
   run => [start(1).inst(){
