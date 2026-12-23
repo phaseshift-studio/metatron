@@ -106,7 +106,7 @@
       }
     },
     [== Resolve one target at this source and open its WebSocket client if the listener is missing. ==]
-    clstr:inst/dial?uri{?}<=uri(){ (target=>uri::T){
+    clstr:inst/dial?uri{?}<=uri(){ inst?uri{?}<=uri(target=>uri::T){
       *~::net/prefix.rshift(*target).is(neq(//local)).-<[_=>1].
         side(minus(meet(*~::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
           -<[host=>_].as(ws_client::T).barrier()).dom()

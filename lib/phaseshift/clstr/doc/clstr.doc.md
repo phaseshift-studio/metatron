@@ -85,7 +85,7 @@ Harvest the two children together. Send the module to both children so each sour
 
 ```mtron_pre
 {//a,//b}.clstr:harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;")
-*clstr:.move(<//{a,b}>).import(_,clstr)
+*clstr:.cut(<//{a,b}>,import(_,clstr))
 <//{a,b}>.clstr:spread(clstr:prefix())
 [//a,//b].push_pop(clstr:topo/ring()).clstr:spread(clstr:dial()).clstr:spread()
 ```
@@ -137,13 +137,12 @@ Grow two parents, each with children named `//x` and `//y`, using the peer boot 
 <//{a,b}//{x,y}>.spread(harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>))
 <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.cut(*parent,/phaseshift/clstr/inst/spread(|/phaseshift/clstr/inst/prefix()).count()) })
 <//{a,b}>.clstr:spread(clstr:prefix())
-<//{a,b}>.spread(inst(parent=>uri::T){
-  [//x=>//y,//y=>//x].cut(*parent,/phaseshift/clstr/inst/spread(/phaseshift/clstr/inst/dial())./phaseshift/clstr/inst/spread().count())
-})
+//y.cut(<//{a,b}>,cut(//x,/phaseshift/clstr/inst/dial()))
+//x.cut(<//{a,b}>,cut(//y,/phaseshift/clstr/inst/dial()))
 [//a=>//b,//b=>//a].spread(clstr:dial()).spread()
 ```
 
-The outer spread binds `parent` to `//a` and `//b` on their respective branches. The cut evaluates the entire inner spread at that parent. It publishes the local sibling names and returns the number of rows. Do this before introducing the parents to each other because `prefix()` shares the bindings a parent knows at the time it runs. The last two expressions open the sibling connections among the leaves and then among the parents.
+The outer spread binds `parent` to `//a` and `//b` on their respective branches. The cut evaluates the entire inner spread at that parent. It publishes the local sibling names and returns the number of rows. Do this before introducing the parents to each other because `prefix()` shares the bindings a parent knows at the time it runs. The nested cuts dial both directions inside each family. The final spread connects the parents.
 
 A write from `//a//x` to its `//y` reaches `//a//y`. The same local name used from `//b//x` reaches `//b//y`.
 
