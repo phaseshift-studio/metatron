@@ -542,8 +542,10 @@ public interface Uri extends Mono, Comparable<Uri> {
          * has one, and two places (two hosts, two machines, two queries) interleave nothing, the zero. The point is theirs
          * multiplied. So it commutes and associates, {@code <>} is its one, and it is bilinear: a sum shuffles term by
          * term and the hole absorbs. {@code a/b} shuffled with {@code c} is {@code a/b/c + a/c/b + c/a/b}, {@code a} with
-         * itself is {@code <a/a{2}>}, and {@code //0/a} with {@code //1/b} is the zero. Dot segments fold first, and a dot
-         * left after the fold ({@code ../b}) is no letter of a word, so a term that holds one is refused.
+         * itself is {@code <a/a{2}>}, and {@code //0/a} with {@code //1/b} is the zero. Two routes with no data
+         * interleave their hops (Marko, 2026-12-23): {@code //a} with {@code //b} is {@code //a//b + //b//a}, and a
+         * route with data is the zero. Dot segments fold first, and a dot left after the fold ({@code ../b}) is no
+         * letter of a word, so a term that holds one is refused.
          */
         public static fURI shuffle(final fURI left, final fURI right) {
             final fURI rhs = withoutHoles(right);
@@ -553,7 +555,13 @@ public interface Uri extends Mono, Comparable<Uri> {
             return termwise(left, first -> rights.stream().flatMap(second -> fURI.Helper.shuffle(first, second)));
         }
 
-        /** Compose pairs of walks at a common endpoint and sum their points. */
+        /**
+         * Compose pairs of walks at a common endpoint and sum their points. A walk is the word of the last component its
+         * term defines ({@link fURI.Helper.Word}; Marko, 2026-12-23), its data, else its last hop's machines, else its
+         * hops: {@code a/b} meets {@code b/c} at the segment b, {@code ::a::b::} meets {@code ::b::c::} at the machine
+         * b, and {@code //a//b} meets {@code //b//c} at the hop b, the shared letter written once. Two walks in two
+         * components, or at two places (the rest of each term), meet nowhere.
+         */
         public static fURI link(final fURI left, final fURI right) {
             final fURI rhs = withoutHoles(right);
             if (isHole(rhs))
@@ -565,22 +573,22 @@ public interface Uri extends Mono, Comparable<Uri> {
                     return Stream.of(second.p(point));
                 if (second.p(cInt.ONE()).equals(PLUS_FURI))
                     return Stream.of(first.p(point));
-                final List<String> u = fURI.Helper.positions(first);
-                final List<String> v = fURI.Helper.positions(second);
-                if (u.contains("#") || v.contains("#") ||
-                        u.stream().anyMatch(fURI.Singleton::openSpan) || v.stream().anyMatch(fURI.Singleton::openSpan))
+                final fURI.Helper.Word u = fURI.Helper.Word.of(first, true);
+                final fURI.Helper.Word v = fURI.Helper.Word.of(second, true);
+                if (Stream.of(u, v).flatMap(word -> word.letters().stream())
+                        .anyMatch(letter -> "#".equals(letter) || fURI.Singleton.openSpan(letter)))
                     throw MTronException.of("link of recursive uri patterns is undefined: %s and %s", first, second);
-                if (u.isEmpty() || v.isEmpty())
+                if (u.letters().isEmpty() || v.letters().isEmpty() || !u.component().equals(v.component()))
                     return Stream.empty();
-                final String tail = u.getLast();
-                final String head = v.getFirst();
+                final String tail = u.letters().getLast();
+                final String head = v.letters().getFirst();
                 if (!tail.equals(head) && !"+".equals(tail) && !"+".equals(head))
                     return Stream.empty();
-                final List<String> walk = new ArrayList<>(u);
+                final List<String> walk = new ArrayList<>(u.letters());
                 walk.set(walk.size() - 1, "+".equals(tail) ? head : tail);
-                walk.addAll(v.subList(1, v.size()));
-                final fURI result = fURI.Helper.respelled(first, walk).p(cInt.ONE());
-                if (!result.equals(fURI.Helper.respelled(second, walk).p(cInt.ONE())))
+                walk.addAll(v.letters().subList(1, v.letters().size()));
+                final fURI result = u.spelled(walk).p(cInt.ONE());
+                if (!result.equals(v.spelled(walk).p(cInt.ONE())))
                     return Stream.empty();
                 return Stream.of(result.p(point));
             }));
@@ -696,7 +704,8 @@ public interface Uri extends Mono, Comparable<Uri> {
         /**
          * THE ROTATION (Marko, 2026-12-11), {@code rot?uri<=uri[int]}: each term's data pushed forward k positions,
          * cyclically, its location, query and branch marker riding along ({@link fURI.Helper#rotated}): {@code a/b/c}
-         * rotated by 1 is {@code c/a/b}, by -1 it turns back, and by 0 or 3 it stays. The integers act through it, rot(j)
+         * rotated by 1 is {@code c/a/b}, by -1 it turns back, and by 0 or 3 it stays. A term with no data turns its hops
+         * ({@code //1//2//3} by 1 is {@code //3//1//2}; Marko, 2026-12-23). The integers act through it, rot(j)
          * then rot(k) being rot(j+k), and it is linear: a sum turns term by term, each by its own length, and the hole
          * absorbs. A shift is an element of the integers, so one with a mass, a sum of shifts, is refused where the
          * instruction reads it.

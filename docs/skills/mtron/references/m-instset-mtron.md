@@ -854,14 +854,42 @@ a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
 
 ### link
 
-`a/b ~* b/c` spells `a/b.link(b/c)`. The last segment on the left meets the first on the right.
-The linked path includes their shared endpoint once. A `+` at either endpoint accepts the other segment.
-A mismatch returns the uri zero, `<noobj>`.
+`a/b ~* b/c` spells `a/b.link(b/c)`. Each uri reads the last component it defines: its `/data`, else the
+`::machine::` of its last hop, else its `//host` hops. The last letter on the left meets the first on the right, and
+the linked uri includes their shared letter once. A `+` at either end accepts the other letter. A mismatch, two
+components, or two uris whose other parts differ return the uri zero, `<noobj>`.
 
 ```mtron_pre
 a/b ~* b/c ~* c/d          [-- a/b/c/d --]
 a/b ~* b/c ~* d/e          [-- <noobj> --]
 <a/+> ~* <b/c>             [-- a/b/c --]
+/a/b/c ~* /c/e/f           [-- /a/b/c/e/f --]
+/a/b/c ~* /d/e/f           [-- <noobj> --]
+```
+
+A coordinator names a node by its route through the spawn tree: `//a//b` reaches the child called `//b` from `//a`.
+Two routes link where the left route ends at the first hop of the right route:
+
+```mtron_pre
+//a//b ~* //b//c           [-- //a//b//c --]
+//a//b.link(//b//c)        [-- //a//b//c --]
+//a//b ~* //x//c           [-- <noobj> --]
+//a//b ~* //b              [-- //a//b --]
+//a//a ~* //a//b           [-- //a//a//b --]
+//a//b ~* //b//c ~* //c//d [-- //a//b//c//d --]
+```
+
+A machine stack links at a shared machine. A matching name in another component, a hop or a segment, never meets a
+machine:
+
+```mtron_pre
+::a::b:: ~* ::b::c::        [-- ::a::b::c:: --]
+::a::b::.link(::b::c::)     [-- ::a::b::c:: --]
+::a::b:: ~* ::x::c::        [-- <noobj> --]
+::a::a::b:: ~* ::b::c::     [-- ::a::a::b::c:: --]
+//h::a::b:: ~* //h::b::c::  [-- //h::a::b::c:: --]
+//a//b ~* ::b::c::          [-- <noobj> --]
+::a::b:: ~* <b/c>           [-- <noobj> --]
 ```
 
 ### shuffle (the shuffle product)
@@ -878,6 +906,19 @@ branch marker are kept if either has one, and two places (two hosts, two machine
 <a>.shuffle(<a>)                   [-- two interleavings spell a/a, so it counts twice --]
 <b>.shuffle(</a>)                  [-- the root is kept --]
 <//0/a>.shuffle(<//1/b>)           [-- two places interleave nothing: the zero --]
+```
+
+Two uris with no data interleave their `//host` hops, each keeping the order of its own hops. Two distinct peers give
+both directed edges between them. A route and a uri with data interleave nothing, and neither do two machine stacks,
+whose order is the stack's:
+
+```mtron_pre
+<//a>.shuffle(<//b>)               [-- both directed edges --]
+<//a//b>.shuffle(<//c//d>)         [-- six routes, a before b and c before d in each --]
+<//a>.shuffle(<//a>)               [-- two interleavings spell //a//a, so it counts twice --]
+<ws://localhost>.shuffle(<//www.com>)  [-- the bare side takes the scheme --]
+<//0>.shuffle(<//0/b>)             [-- a route and data interleave nothing: the zero --]
+<::a::>.shuffle(<::b::>)           [-- two machines interleave nothing: the zero --]
 ```
 
 For rels, `shuffle?rel{*}<=rel{*}(rel{*}::T)` interleaves each lhs walk with each rhs walk. Each
@@ -911,6 +952,19 @@ after `rot(k)` is `rot(-k)` after `conv`.
 <a/b/c>.rot(3)                     [-- a full turn --]
 </bodies/jupiter/moons/io>.rot(1)  [-- the root rides along --]
 <a/b/c>.conv().rot(1)              [-- the same as <a/b/c>.rot(-1).conv() --]
+a/b/c.rot(2)                       [-- b/c/a --]
+```
+
+A uri with no data turns its `//host` hops the same way, modulo the number of hops. A uri that ends at a
+`::machine::` stays as it is, since a stack has no turn, and a route whose earlier hop carries a machine part is
+refused, since the turn would end the route at that machine:
+
+```mtron_pre
+//1//2//3.rot(1)    [-- //3//1//2 --]
+//1//2//3.rot(2)    [-- //2//3//1 --]
+//1//2//3.rot(-1)   [-- //2//3//1 --]
+//1//2//3.rot(3)    [-- //1//2//3 --]
+//1//2//3.rot(4)    [-- //3//1//2 --]
 ```
 
 ### meet and join (the lattice of walks)

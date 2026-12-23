@@ -1608,22 +1608,120 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * A TERM ROTATED (Marko, 2026-12-11): its data pushed forward k positions, cyclically ({@code rot(k)}), its
-         * location, query, point and branch marker kept ({@link #respelled}): {@code a/b/c} pushed by 1 is
-         * {@code c/a/b}, by -1 {@code b/c/a}, and by its length itself. Its letters are segments: a dot left after
-         * folding ({@code ../b}) is none, an empty segment ({@code a//b}) would turn to an end and read as the root, the
-         * marker or a hop, and {@code #} matches many segments, so a term that holds one is refused. The rotation of a
-         * uri, its sums and its zero, is {@code Uri.Helper.rot}'s.
+         * A TERM'S WORD, the letters of the last component it defines (Marko, 2026-12-23: link, shuffle and rot "operate
+         * on the last defined component (//host, ::machine::, /data being the three components)"), the component named
+         * by its delimiter: its data, {@code /} ({@code //1//2::a::b::c::/x/y/z} is x, y and z), else the machine part
+         * of its last hop, {@code ::} ({@code //1//2::a::b::c} is a, b and c), else its hops, {@code //}
+         * ({@code //1//2} is 1 and 2, each written as a later hop is, with its port and its machine part). A term that
+         * defines none has the empty word of its data. Machines are a stack (Marko, 2026-12-23), whose order an
+         * interleaving or a turn would break, so only link reads them: for shuffle and rot a term that ends at a machine
+         * has the empty word of its data.
+         */
+        public record Word(fURI term, String component, List<String> letters) {
+
+            /**
+             * @param machines whether a machine part is read, as link reads one
+             */
+            public static Word of(final fURI term, final boolean machines) {
+                final List<String> data = positions(term);
+                if (!data.isEmpty())
+                    return new Word(term, "/", data);
+                final List<String> path = term.path();
+                final int end = hopsEnd(path);
+                // the anchor, the labels and a machine's closing: past its anchor a machine part holds a label
+                final List<String> machine = end > 1 ? f("//" + path.get(end - 1)).machine() : term.machine();
+                if (machine.size() > 1)
+                    return !machines ? new Word(term, "/", data) : new Word(term, "::",
+                            machine.subList(1, machine.getLast().isEmpty() ? machine.size() - 1 : machine.size()));
+                final List<String> hops = new ArrayList<>();
+                if (term.hasHost())
+                    hops.add(term.authority() + machineText(term.machine()));
+                for (int at = 1; at < end; at += 2)
+                    hops.add(path.get(at + 1));
+                return new Word(term, hops.isEmpty() ? "/" : "//", hops);
+            }
+
+            /**
+             * The term with its component spelled by the letters given, the rest of it kept: its data as
+             * {@link Helper#respelled} writes it, its last hop's machines between their anchor and their closing, or its
+             * hops, the first its authority and the rest later hops.
+             */
+            public fURI spelled(final List<String> letters) {
+                if ("//".equals(this.component))
+                    return routed(this.term, letters, rooted(this.term));
+                if (!"::".equals(this.component))
+                    return respelled(this.term, letters);
+                final List<String> path = this.term.path();
+                final int end = hopsEnd(path);
+                final fURI hop = end > 1 ? f("//" + path.get(end - 1)) : this.term;
+                final List<String> machine = new ArrayList<>(List.of(hop.machine().getFirst()));
+                machine.addAll(letters);
+                if (hop.machine().getLast().isEmpty())
+                    machine.add("");
+                if (end < 2)
+                    return this.term.machine(machine);
+                final List<String> spelled = new ArrayList<>(path);
+                spelled.set(end - 1, hop.authority() + machineText(machine));
+                return this.term.path(spelled);
+            }
+        }
+
+        /**
+         * A term whose hops are the ones given: the first its authority and its machine part, unless a machine leads
+         * the route without a host ({@code ::p:://1}), and the rest later hops, its scheme, query and point kept, and
+         * the root after its hops as asked. A lone host holds no root, as {@code //a/} reads {@code //a}.
+         */
+        private static fURI routed(final fURI term, final List<String> hops, final boolean rooted) {
+            final boolean led = !term.hasHost() && term.hasMachine();
+            final List<String> later = led ? hops : hops.subList(1, hops.size());
+            final List<String> path = new ArrayList<>();
+            if (!later.isEmpty())
+                path.add("");
+            for (final String hop : later) {
+                path.add("");
+                path.add(hop);
+            }
+            if (rooted && !later.isEmpty())
+                path.add("");
+            if (led)
+                return term.path(path);
+            final fURI first = f("//" + hops.getFirst());
+            return fURI.of(term.s(), term.scheme(), first.host(), first.port(), first.machine(), path, term.p(),
+                           term.poly(), term.qMap(), term.templates());
+        }
+
+        /**
+         * Whether a term with no data holds the root after its hops ({@code //a//b/}, {@code /}).
+         */
+        private static boolean rooted(final fURI term) {
+            final List<String> path = term.path();
+            final int end = hopsEnd(path);
+            return end < 2 ? !path.isEmpty() : path.size() > end;
+        }
+
+        /**
+         * A TERM ROTATED (Marko, 2026-12-11): its word pushed forward k positions, cyclically ({@code rot(k)}), the rest
+         * of it kept ({@link Word}): its data, so {@code a/b/c} pushed by 1 is {@code c/a/b}, by -1 {@code b/c/a}, and
+         * by its length itself, or, with no data, its hops ({@code //1//2//3} pushed by 1 is {@code //3//1//2}; Marko,
+         * 2026-12-23), while a term that ends at a machine stays, as a stack has no turn. Its letters are segments or
+         * hosts: a dot left after folding ({@code ../b}) is none, an empty segment ({@code a//b}) would turn to an end
+         * and read as the root, the marker or a hop, {@code #} matches many, and a hop's machine part would turn last
+         * and end the route at a machine, so a term that holds one is refused. The rotation of a uri, its sums and its
+         * zero, is {@code Uri.Helper.rot}'s.
          */
         public static fURI rotated(final fURI term, final long k) {
-            final List<String> data = new ArrayList<>(positions(term));
-            if (term.hasDotSegments() || data.contains("") || data.contains("#"))
+            final Word word = Word.of(term, false);
+            final List<String> letters = new ArrayList<>(word.letters());
+            if (term.hasDotSegments() || letters.contains("") || letters.contains("#"))
                 throw MTronException.of("a rotation turns words of segments, and %s holds a dot, an empty segment or #",
                                         term);
-            if (data.isEmpty())
+            if ("//".equals(word.component()) && letters.stream().anyMatch(hop -> f("//" + hop).hasMachine()))
+                throw MTronException.of("a rotation turns a route's hosts, and %s holds a machine part a turn would end at",
+                                        term);
+            if (letters.isEmpty())
                 return term;
-            Collections.rotate(data, Math.floorMod(k, data.size()));
-            return respelled(term, data);
+            Collections.rotate(letters, Math.floorMod(k, letters.size()));
+            return word.spelled(letters);
         }
 
         /**
@@ -1690,15 +1788,43 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * branch marker, even past no data, while the point is theirs multiplied. Each word is spelled from the term whose
          * place it takes, so a variable under a machine stays relative ({@code //1:::a}) unless the root is kept. A dot
          * left after folding ({@code ../b}) is no letter of a word, and is refused, as is a shuffle of more than 2^20
-         * words. The shuffle of two uris, its sums and its zero, is {@code Uri.Helper.shuffle}'s.
+         * words. TWO ROUTES WITH NO DATA INTERLEAVE THEIR HOPS (Marko, 2026-12-23), each word the last component its
+         * term defines ({@link Word}), at one place, the rest of a route (its scheme, its query and a machine it leads
+         * from), a route's own root kept if either has one, while a term at no place and with no word ({@code <>},
+         * {@code /}) takes the route's, its lone root following no hop: {@code //a} with {@code //b} is
+         * {@code //a//b + //b//a}. A route and a term with data are
+         * two components, so they interleave nothing, as the ring's associativity requires: {@code //a} with itself is
+         * {@code //a//a} twice, so {@code //a} with {@code //a/b} can be no term. The shuffle of two uris, its sums and
+         * its zero, is {@code Uri.Helper.shuffle}'s.
          */
         public static Stream<fURI> shuffle(final fURI first, final fURI second) {
             if (first.hasDotSegments() || second.hasDotSegments())
                 throw MTronException.of("a shuffle interleaves words, and a dot left after folding (%s, %s) is no letter",
                                         first, second);
+            final Word u = Word.of(first, false);
+            final Word v = Word.of(second, false);
+            final fURI bare = place(f(""));
+            if ("//".equals(u.component()) || "//".equals(v.component())) {
+                if (Stream.of(u, v).anyMatch(word -> !"//".equals(word.component()) &&
+                        (!word.letters().isEmpty() || !bare.equals(place(word.term())))))
+                    return Stream.empty();
+                final fURI here = routePlace(first);
+                final fURI there = routePlace(second);
+                final fURI nowhere = routePlace(f(""));
+                final fURI supplier = here.equals(there) || nowhere.equals(there) ? first :
+                        nowhere.equals(here) ? second : null;
+                if (null == supplier)
+                    return Stream.empty();
+                // a route's own root is kept, never a lone root's: //a/ reads //a, so a root that followed no later hop
+                // would be lost to some groupings and kept by others
+                final boolean rooted = Stream.of(u, v).anyMatch(word -> "//".equals(word.component()) && rooted(word.term()));
+                final cInt point = first.p().mult(second.p());
+                final List<List<String>> routes = new ArrayList<>();
+                IteratorUtil.interleave(u.letters(), v.letters(), routes::add);
+                return routes.stream().map(route -> routed(supplier, route, rooted).p(point));
+            }
             final fURI here = place(first);
             final fURI there = place(second);
-            final fURI bare = place(f(""));
             final fURI supplier = here.equals(there) || bare.equals(there) ? first : bare.equals(here) ? second : null;
             if (null == supplier)
                 return Stream.empty();
@@ -1709,10 +1835,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 location.add("");
             final boolean marked = isMarked(first.path()) || isMarked(second.path());
             final cInt point = first.p().mult(second.p());
-            final List<String> u = positions(first);
-            final List<String> v = positions(second);
             final List<List<String>> words = new ArrayList<>();
-            IteratorUtil.interleave(u, v, words::add);
+            IteratorUtil.interleave(u.letters(), v.letters(), words::add);
             return words.stream().map(word -> {
                 final List<String> spelled = new ArrayList<>(location);
                 spelled.addAll(word);
@@ -1731,6 +1855,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final List<String> path = term.path();
             final int hops = hopsEnd(path);
             return term.path(1 == hops ? List.of() : path.subList(0, hops)).p(cInt.ONE());
+        }
+
+        /**
+         * A route's place, what two routes share for their hops to interleave: its scheme, its query, its bracket, its
+         * span and a machine it leads from without a host, at point one. Its hops and its root are no part of it.
+         */
+        private static fURI routePlace(final fURI route) {
+            return fURI.of(route.s(), route.scheme(), null, -1, route.hasHost() ? List.of() : route.machine(),
+                           List.of(), cInt.ONE(), route.poly(), route.qMap(), route.templates());
         }
 
         /**

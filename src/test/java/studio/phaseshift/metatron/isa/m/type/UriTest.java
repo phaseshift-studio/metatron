@@ -80,9 +80,104 @@ public class UriTest extends AbstractObjTest {
             "<a/#>.link(<noobj>) % <noobj>",
             "<noobj>.link(<#>) % <noobj>",
             "<a/b/#>.link(<c/d/e>) % <ERROR>",
-            "<a/b/+{*}>.link(<c/d/e>) % <ERROR>"
+            "<a/b/+{*}>.link(<c/d/e>) % <ERROR>",
+            "/a/b/c ~* /c/e/f % </a/b/c/e/f>",
+            "/a/b/c ~* /d/e/f % <noobj>",
+            "/a/b/c.link(/c/e/f) % </a/b/c/e/f>",
+            "//h/a/b ~* //h/b/c % <//h/a/b/c>",
+            "//h/a/b ~* //k/b/c % <noobj>",
+            "*uri?decq.>>theory/ring_b.verify(carrier=>[uri::T],sample=>[[<//a//b>,<//b//c>,<::a::b::>,<b/c>]]) % true"
     })
     void testLink(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A ROUTE LINKS AT A SHARED HOP (Marko, 2026-12-23): a coordinator names a node by its route through the spawn tree,
+     * {@code //a//b} the child {@code //b} of {@code //a}, and a uri with no data walks its hops, so the last hop on the
+     * left meets the first on the right and the linked route writes it once. The hop names are distinct, so a link that
+     * read the wrong end of either route answers the zero, and a name repeated away from the junction stays. A route
+     * meets no data, and both spellings reach one instruction. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//a//b ~* //b//c % <//a//b//c>",
+            "//a//b.link(//b//c) % <//a//b//c>",
+            "<//a//b>.link(<//b//c>) % <//a//b//c>",
+            "//a//b ~* //x//c % <noobj>",
+            "//b//c ~* //a//b % <noobj>",
+            "//a//b ~* //b % <//a//b>",
+            "//a ~* //a//b % <//a//b>",
+            "//a//a ~* //a//b % <//a//a//b>",
+            "//a//b ~* //b//a % <//a//b//a>",
+            "//a//b ~* //b//c ~* //c//d % <//a//b//c//d>",
+            "<//a//b>.link(<//b//c>.link(<//c//d>)) % <//a//b//c//d>",
+            // + is one hop and accepts the other; # is any number of hops, a recursive pattern
+            "<//a//+> ~* <//b//c> % <//a//b//c>",
+            "<//a//b> ~* <//+//c> % <//a//b//c>",
+            "<//a//+> ~* <//+//c> % <//a//+//c>",
+            "<//a//#> ~* <//b//c> % <ERROR>",
+            // <+> is the ring's one on every component
+            "<+> ~* //a//b % <//a//b>",
+            "//a//b ~* <+> % <//a//b>",
+            // a hop keeps its port and the machine it dials from
+            "<//a:1//b:2> ~* <//b:2//c> % <//a:1//b:2//c>",
+            "<//a//b:2> ~* <//b//c> % <noobj>",
+            "//a::m:://b ~* //b//c % <//a::m:://b//c>",
+            // a named host is a hop, with or without a scheme, and the scheme is the rest of a route, which both agree on
+            "<ws://localhost//www.com> ~* <ws://www.com//a.org> % <ws://localhost//www.com//a.org>",
+            "<ws://localhost//www.com>.link(<ws://www.com//a.org>) % <ws://localhost//www.com//a.org>",
+            "<//localhost//www.com> ~* <//www.com//a.org> % <//localhost//www.com//a.org>",
+            "<ws://localhost//www.com> ~* <ws://localhost//a.org> % <noobj>",
+            "<ws://localhost//www.com> ~* <//www.com//a.org> % <noobj>",
+            "<//localhost//www.com> ~* <ws://www.com//a.org> % <noobj>",
+            "<ws://localhost//www.com> ~* <http://www.com//a.org> % <noobj>",
+            // a route and data are two components: the hop b is no segment b
+            "//a//b ~* //b//c/x % <noobj>",
+            "//a//b/x ~* //b//c % <noobj>",
+            "//a//b ~* <b/c> % <noobj>",
+            "<a/b> ~* //b//c % <noobj>"
+    })
+    void testALinkJoinsRoutesAtASharedHop(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A MACHINE STACK LINKS AT A SHARED MACHINE (Marko, 2026-12-23): a uri that ends at a machine part walks its
+     * machines, so the last machine on the left meets the first on the right, written once, and the rest of each uri, its
+     * hops, its anchor and its closing, must agree. The machine names are distinct, a name repeated away from the
+     * junction stays, and a matching name in another component (a hop, a segment) never meets a machine. Each row: the
+     * expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "::a::b:: ~* ::b::c:: % <::a::b::c::>",
+            "::a::b::.link(::b::c::) % <::a::b::c::>",
+            "<::a::b::>.link(<::b::c::>) % <::a::b::c::>",
+            "::a::b:: ~* ::x::c:: % <noobj>",
+            "::a::b::.link(::x::c::) % <noobj>",
+            "::b::c:: ~* ::a::b:: % <noobj>",
+            "::a::a::b:: ~* ::b::c:: % <::a::a::b::c::>",
+            "::c::a::b:: ~* ::b::c:: % <::c::a::b::c::>",
+            "::a::b:: ~* ::b:: % <::a::b::>",
+            "<::a::+::> ~* <::b::c::> % <::a::b::c::>",
+            "::a::b:: ~* ::b::c:: ~* ::c::d:: % <::a::b::c::d::>",
+            "~::a::b:: ~* ~::b::c:: % <~::a::b::c::>",
+            "<+> ~* ::a::b:: % <::a::b::>",
+            // the machines of a route's last hop, at one route
+            "//h::a::b:: ~* //h::b::c:: % <//h::a::b::c::>",
+            "//h::a::b:: ~* //k::b::c:: % <noobj>",
+            "//1//2::a::b::c ~* //1//2::c::d % <//1//2::a::b::c::d>",
+            // a matching name in another component never meets a machine
+            "::a::b:: ~* <b/c> % <noobj>",
+            "<a/b> ~* ::b::c:: % <noobj>",
+            "//a//b ~* ::b::c:: % <noobj>",
+            "::a::b:: ~* //b//c % <noobj>",
+            "::a::x::/b ~* ::b::c:: % <noobj>",
+            "~::a::b:: ~* ::b::c:: % <noobj>",
+            "::a::b:: ~* ::b::proc % <noobj>"
+    })
+    void testALinkJoinsMachineStacksAtASharedMachine(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
     }
 
@@ -1363,11 +1458,13 @@ public class UriTest extends AbstractObjTest {
      * THE SHUFFLE PRODUCT (Marko, 2026-12-11): every interleaving of two uris' data, each keeping the order of its own
      * segments, summed, at one place: a side at no place (none, or the root alone) takes the other's (a route rides
      * along), the root and the branch marker are kept if either has one, and two places (two schemes, hosts, ports,
-     * machines or queries) interleave nothing. The root is no part of a place, so a location meets its own data and
-     * the grouping never decides the zero, and each word is spelled from the term whose place it takes, so a variable
-     * stays relative. It is bilinear (a sum shuffles term by term, a sign or a mass scales, the hole absorbs),
-     * commutative and associative, and {@code <>} is its one. Dot segments fold first; a dot left after the fold is no
-     * letter, and is refused. Each row: the expression % its answer.
+     * machines or queries) interleave nothing. The root is no part of a place, so the grouping never decides the zero,
+     * and each word is spelled from the term whose place it takes, so a variable stays relative. Two routes with no
+     * data interleave their hops (Marko, 2026-12-23), each word the last component its term defines, while a route and
+     * data, two components, interleave nothing, and so do two machines, a stack. It is bilinear (a sum shuffles term
+     * by term, a sign or a mass scales, the hole absorbs), commutative and associative, and {@code <>} is its one. Dot
+     * segments fold first; a dot left after the fold is no letter, and is refused. Each row: the expression % its
+     * answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1393,10 +1490,44 @@ public class UriTest extends AbstractObjTest {
             "<::a::/x>.shuffle(<::b::/y>)      % <a>.zero()",
             "<//h:1/a>.shuffle(<//h/b>)        % <a>.zero()",
             "<//0/a>.plus(<b>).shuffle(<//1/c>) % <//1/b/c>.plus(<//1/c/b>)",
-            // the root is no part of a place: a location meets its own data, and the grouping never decides the zero
-            "<//0>.shuffle(<//0/b>)            % <//0/b>",
-            "<//0>.shuffle(<c>).shuffle(<//0/b>) % <//0>.shuffle(<c>.shuffle(<//0/b>))",
+            // the root is no part of a place, and the grouping never decides the zero
+            "<//0::m::>.shuffle(<//0::m::/b>)  % <//0::m::/b>",
             "<a?q=1>.shuffle(<b?q=1>).shuffle(</c>) % <a?q=1>.shuffle(<b?q=1>.shuffle(</c>))",
+            // two routes with no data interleave their hops (Marko, 2026-12-23), as two words of hosts, at one place
+            "<//a>.shuffle(<//b>)              % <//a//b>.plus(<//b//a>)",
+            "<//a>.shuffle(<//b>)              % <//b//a>.plus(<//a//b>)",
+            "<//a//b>.shuffle(<//c//d>)        % <//a//b//c//d>.plus(<//a//c//b//d>).plus(<//a//c//d//b>).plus(<//c//a//b//d>).plus(<//c//a//d//b>).plus(<//c//d//a//b>)",
+            "<//a>.shuffle(<//a>)              % <//a//a>.plus(<//a//a>)",
+            "<//a//b>.shuffle(<//c>)           % <//c>.shuffle(<//a//b>)",
+            "<//a>.shuffle(<//b>).shuffle(<//c>) % <//a>.shuffle(<//b>.shuffle(<//c>))",
+            "<//a//b>.shuffle(<>)              % <//a//b>",
+            "<>.shuffle(<//a//b>)              % <//a//b>",
+            // a route's own root is kept; a lone root is at no place and follows no hop, as //a/ reads //a
+            "<//a//c/>.shuffle(<//b>)          % <//a//c//b/>.plus(<//a//b//c/>).plus(<//b//a//c/>)",
+            "</>.shuffle(<//a//b>)             % <//a//b>",
+            "</>.shuffle(<//a>)                % <//a>",
+            "</>.shuffle(<//a>).shuffle(<//b//c>) % </>.shuffle(<//a>.shuffle(<//b//c>))",
+            "<//a?q=1>.shuffle(<//b>)          % <//a//b?q=1>.plus(<//b//a?q=1>)",
+            "<//a?q=1>.shuffle(<//b?q=2>)      % <a>.zero()",
+            "<//a::m:://b>.shuffle(<//c>)      % <//a::m:://b//c>.plus(<//a::m:://c//b>).plus(<//c//a::m:://b>)",
+            // a named host is a hop, with or without a scheme; the scheme is the rest of a route, a bare side taking it
+            "<ws://localhost>.shuffle(<ws://www.com>) % <ws://localhost//www.com>.plus(<ws://www.com//localhost>)",
+            "<//localhost>.shuffle(<//www.com>) % <//localhost//www.com>.plus(<//www.com//localhost>)",
+            "<ws://localhost>.shuffle(<//www.com>) % <ws://localhost//www.com>.plus(<ws://www.com//localhost>)",
+            "<ws://localhost//www.com>.shuffle(<//a.org>) % <ws://localhost//www.com//a.org>.plus(<ws://localhost//a.org//www.com>).plus(<ws://a.org//localhost//www.com>)",
+            "<ws://localhost>.shuffle(<http://www.com>) % <a>.zero()",
+            "<ws://localhost//www.com>.shuffle(<ws://localhost/a>) % <a>.zero()",
+            // a route and data are two components, so they interleave nothing: //a with itself is //a//a twice, so
+            // //a with //a/b can be no term, or the ring would not associate
+            "<//0>.shuffle(<//0/b>)            % <a>.zero()",
+            "<a>.shuffle(<//b>)                % <a>.zero()",
+            "<a>.shuffle(<//b>).shuffle(<//c>) % <a>.shuffle(<//b>.shuffle(<//c>))",
+            "<//0>.shuffle(<c>).shuffle(<//0/b>) % <//0>.shuffle(<c>.shuffle(<//0/b>))",
+            // machines are a stack, which no interleaving keeps (Marko, 2026-12-23): two machines interleave nothing
+            "<::a::>.shuffle(<::b::>)          % <a>.zero()",
+            "<//h::a::>.shuffle(<//h::b::>)    % <a>.zero()",
+            "<//a>.shuffle(<//h::b::>)         % <a>.zero()",
+            "*uri?decq.>>theory/shuffle_ring.verify(carrier=>[uri::T],sample=>[[<//a>,<//b//c/>,<d>,</>]]) % true",
             // a word is spelled from the term whose place it takes: a variable stays relative, a route keeps its marker
             "<a>.mult(<//1>).shuffle(<>)       % <//1:::a>",
             "<::m:::b>.shuffle(<>)             % <::m:::b>",
@@ -1427,6 +1558,9 @@ public class UriTest extends AbstractObjTest {
             "<a>.shuffle(<b>)         % <a/b>",
             "<a>.shuffle(<a>)         % <a/a>",
             "<a/b>.shuffle(<c>)       % <a/b/c>.plus(<a/c/b>).plus(<c/a/b>).plus(<b/a/c>)",
+            "<//a>.shuffle(<//b>)     % <//a//b>",
+            "<//a>.shuffle(<//a>)     % <//a//a>",
+            "<//a//b>.shuffle(<//c>)  % <//a//b//c>.plus(<//a//c//b>).plus(<//c//a//b>).plus(<//b//a//c>)",
     }, delimiter = '%')
     public void testAShuffleAnswersNoNarrowerProduct(final String code, final String not) {
         AbstractMetatronTest.checkEquality(
@@ -1530,7 +1664,9 @@ public class UriTest extends AbstractObjTest {
      * linear (a sum turns term by term, each by its own length, a point rides, the hole absorbs), and with the converse
      * it generates the dihedral group: conv after rot(k) is rot(-k) after conv. Dot segments fold first. A dot left
      * after the fold, an empty segment and # are no letters a rotation can turn, and a shift with a point coefficient is no integer:
-     * each is refused. Each row: the expression % its answer.
+     * each is refused. A route with no data turns its hops (Marko, 2026-12-23), the last defined component, its scheme,
+     * query and root riding along, while a term that ends at a machine stays, a stack having no turn, and a hop's machine
+     * part, which a turn would leave last, is refused. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1567,6 +1703,30 @@ public class UriTest extends AbstractObjTest {
             "</a/b/c>.conv().rot(1)            % </a/b/c>.rot(-1).conv()",
             "<a/b/..>.rot(1)                   % <a>",
             "<../a/b>.rot(1)                   % <ERROR>",
+            // a route with no data turns its hops (Marko, 2026-12-23): the console answered //1//2//3 for rot(2)
+            "//1//2//3.rot(2)                  % <//2//3//1>",
+            "<//1//2//3>.rot(2)                % <//2//3//1>",
+            "<//1//2//3>.rot(1)                % <//3//1//2>",
+            "<//1//2//3>.rot(-1)               % <//2//3//1>",
+            "<//1//2//3>.rot(3)                % <//1//2//3>",
+            "<//1//2//3>.rot(4)                % <//3//1//2>",
+            "<//1//2//3>.rot(0)                % <//1//2//3>",
+            "<//1//2//3>.rot(1).rot(1)         % <//1//2//3>.rot(2)",
+            "<//1//2//3>.rot(1).rot(-1)        % <//1//2//3>",
+            "<//1//2//3/>.rot(1)               % <//3//1//2/>",
+            "<//a:1//b//c?q=1>.rot(1)          % <//c//a:1//b?q=1>",
+            "<//1//2>.plus(<//a//b//c>).rot(1) % <//2//1>.plus(<//c//a//b>)",
+            "<//1>.rot(5)                      % <//1>",
+            // a named host is a hop, with or without a scheme, which rides along at the front
+            "<ws://localhost//www.com>.rot(1)  % <ws://www.com//localhost>",
+            "<ws://localhost//www.com>.rot(2)  % <ws://localhost//www.com>",
+            "<//localhost//www.com>.rot(1)     % <//www.com//localhost>",
+            "<ws://localhost:8555//www.com//a.org>.rot(-1) % <ws://www.com//a.org//localhost:8555>",
+            // a hop's machine part would turn last and end the route at a machine; a machine stack has no turn
+            "<//1::a:://2>.rot(1)              % <ERROR>",
+            "<//1//2::a::b::c::>.rot(1)        % <//1//2::a::b::c::>",
+            "<::a::b::c::>.rot(1)              % <::a::b::c::>",
+            "*uri?decq.>>theory/monoid_action_a.verify(carrier=>[uri::T,int::T],sample=>[[<//1//2//3>,<a/b>],[0,1,-2]]) % true",
     }, delimiter = '%')
     public void testARotationPushesTheDataForward(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
