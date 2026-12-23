@@ -141,12 +141,13 @@ public final class AlgebraTester {
             // The law at b = a was dropped: an arrow that does not meet itself makes both sides zero, whatever conv does
             "*a.conv().conv()                                         % *a                                         % role:converse",
             // THE POLYNOMIAL (Marko, 2026-12-17: "single_polynomial -< a 'sum' of monomials >- single_polynomial"): the
-            // sum is free on its monomials. Merge after split is the polynomial, and split after merge the monomials,
-            // which split leaves as they are; a sum's monomials keep their counts
-            "*a.split().merge()                                       % *a                                         % polynomial",
+            // sum is free on its monomials. The sum of the monomials split gives is the polynomial, and split after it
+            // the monomials, which split leaves as they are; a sum's monomials keep their counts. sum() collects in
+            // every carrier, as uri's, rel's and rec's merge do, while a lst's >- spills its slots (Marko, 2026-12-23)
+            "*a.split().sum()                                         % *a                                         % polynomial",
             "*a.split().split()                                       % *a.split()                                 % polynomial",
-            "*a.split().merge().split()                               % *a.split()                                 % polynomial",
-            "*a.plus(*a).split().merge()                              % *a.plus(*a)                                % polynomial",
+            "*a.split().sum().split()                                 % *a.split()                                 % polynomial",
+            "*a.plus(*a).split().sum()                                % *a.plus(*a)                                % polynomial",
             // COEFFICIENTS (Marko, 2026-11-10). A POINT, x{p}, is p of x at one address: a scalar on its element, the
             // ring's +. A SPAN, {n}x, is x n times in a row, laid along an index axis: the ring's *. Each is tested on
             // values (*a in a stream), instructions (id(), and a real operation where a law needs one) and types (what

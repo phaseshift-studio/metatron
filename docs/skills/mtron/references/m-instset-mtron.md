@@ -165,6 +165,8 @@ mounted, and a rewrite is *code*.
 [1,2,3]==[?>1 => +2]  [-- select with rec::T for predicate keys --]
 [1,2,3] * [4,5,6]     [-- the product concatenates: one timeline after another --]
 [a,b,c] + [a,d,c]     [-- the sum branches, the shared prefix and suffix factored out --]
+[a,{b,d},c]-<         [-- split expands the sum into its monomials, one lst per word --]
+[a,{b,d},c]-<.sum()   [-- and sum collects them back into the one lst --]
 [1,{2,5},3] =o= [_,2,_]  [-- the Hadamard product: words meet position by position, a value by equality --]
 [1,2,3] =o= [_,_]        [-- the lengths must agree, so no word survives: the zero --]
 [1,2,3] =o= [_,{*}_]     [-- a run of keeps stretches to fit, and [{*}_] is the one --]

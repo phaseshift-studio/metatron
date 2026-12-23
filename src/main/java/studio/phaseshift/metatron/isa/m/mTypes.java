@@ -420,6 +420,17 @@ public final class mTypes {
                                                   uri(OP), auto_from_(MULT_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                                   uri(ID), lst()),
                                           MONOID_THEORY_TID, null),
+                // THE POLYNOMIAL (Marko, 2026-12-23): a lst is a sum of words, its monomials, which split expands it into,
+                // a lst of one word each, and sum collects back, [1,{2,5},3]-< being {[1,2,3],[1,5,3]} and its sum
+                // [1,{2,5},3]. The factor is sum, not merge: a lst's >- spills its slots into a stream
+                uri(POLYNOMIAL_FORM), rec(mutableMap(
+                                                  uri(ADD), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
+                                                  uri(MUL), auto_from_(MULT_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
+                                                  uri(Tokens.ZERO), lst(noobj()),
+                                                  uri(Tokens.ONE), lst(),
+                                                  uri(EXPAND), auto_from_(SPLIT_INST_TID.dom(LST_TID).rng(LST_TID.maybeSome())).tryToInst(),
+                                                  uri(FACTOR), auto_from_(SUM_INST_TID.dom(LST_TID.maybeSome()).rng(LST_TID)).tryToInst()),
+                                          POLYNOMIAL_THEORY_TID, null),
                 // THE HADAMARD RING (Marko, 2026-12-23): a second product over the word ring's sum, hmult (=o=), the
                 // words of two lsts multiplied position by position where their lengths agree. It has the word ring's
                 // zero, and its one is [{*}_], every word at point one, which keeps any lst, as uri's mask [{*}_] keeps

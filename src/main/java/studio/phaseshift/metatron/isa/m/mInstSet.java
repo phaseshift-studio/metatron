@@ -523,7 +523,8 @@ public class mInstSet extends AbstractInstSet {
     // ring whose summands are orthogonal (Marko, 2026-12-18: "if you have a ring with orthogonal summands, then you have
     // an instance of polynomial_theory"). Its roles take algebra's names, as add and mul do (Marko: "whatever the algebra
     // names are"): expand, the split instruction (-<), multiplies a polynomial out into the stream of its monomials, and
-    // factor, the merge instruction (>-), its inverse ("The inverse of expansion is factoring"), gathers such a stream
+    // factor, the merge instruction (>-), or sum() for a lst, whose >- spills its slots, its inverse ("The inverse of
+    // expansion is factoring"), gathers such a stream
     // back into one polynomial, common factors pulled out (x/a + x/b is x/{a,b}) and like terms added, each in its own
     // carrier. Its laws beyond the ring's are injective, as factor undoes expand, and orthogonal, as its summands never
     // interfere, each stated in the theory's role names (polynomialRules) and judged by them (AlgebraTool.polynomial)

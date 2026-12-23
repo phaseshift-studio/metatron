@@ -440,6 +440,53 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
+     * THE POLYNOMIAL (Marko, 2026-12-23: "split should take the polynomial lst and create a new lst for each monomial
+     * within"): split expands a lst into its monomials, one lst per word, counted by its coefficient, so the count is the
+     * same for every rendering, and sum, the factor, collects them back into the sum's own form. A sub-word splices, a lst
+     * letter stays a letter, a lst with no word has no monomial, and a point before the brackets counts every monomial.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "[1,{2,5},3]-<                                                                % {[1,2,3],[1,5,3]}",
+                    "[1,{{2}2,7},3]-<                                                             % {{2}[1,2,3],[1,7,3]}",
+                    "[1,2,3]-<                                                                    % [1,2,3]",
+                    "[{2}1,2,3]-<                                                                 % {2}[1,2,3]",
+                    "[1,{2}2,3]-<                                                                 % {2}[1,2,3]",
+                    "{2}[1,{2,5},3]-<                                                             % {{2}[1,2,3],{2}[1,5,3]}",
+                    "[x,{[a,b],c}]-<                                                              % {[x,a,b],[x,c]}",
+                    "[[1,2],3]-<                                                                  % [[1,2],3]",
+                    "[,]-<                                                                        % [,]",
+                    "[1,noobj]-<                                                                  % noobj",
+                    "{[1,{2,5},3],[4,5]}-<                                                        % {[1,2,3],[1,5,3],[4,5]}",
+                    // the count is the polynomial's, whichever way it is written
+                    "[1,{{2}2,7},3]-<.count()                                                     % 3",
+                    "[{[1,2,3],[1,2,3],[1,7,3]}]-<.count()                                        % 3",
+                    // sum collects the monomials into the sum's own form, so a product's braces are written as the sum's
+                    "[1,{2,5},3]-<.sum()                                                          % [1,{2,5},3]",
+                    "[1,{{2}2,7},3]-<.sum()                                                       % [1,{{2}2,7},3]",
+                    "[1,{2,5},3,1,{{3}2,7},3]-<.sum()                                             % [1,{{3}[2,3,1,2],[2,3,1,7],{3}[5,3,1,2],[5,3,1,7]},3]",
+                    "[1,noobj]-<.sum()                                                            % [noobj]",
+            },
+            delimiter = '%')
+    public void testSplitExpandsALstIntoItsMonomials(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * lst declares the polynomial (Marko, 2026-12-23): split is its expand and sum its factor, so the theory's own laws,
+     * injective, as the factor undoes the expand, and orthogonal, as summands never interfere, are judged on braced lsts
+     * whose words overlap, and hold
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"injective", "orthogonal"}, delimiter = '%')
+    public void testLstIsAPolynomial(final String law) {
+        AlgebraTool.registerSample(LST_TID, idem("[1,{2,5},3]"), idem("[1,{2,7},3]"));
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(LST_TYPE, List.of(Law.valueOf(law)));
+        assertTrue(report.ok() && !report.holds().lstValue().isEmpty(), () -> report.toRec().toString());
+    }
+
+    /**
      * A LST'S SPAN IS ITS POWER (Marko, 2026-11-25; Definition 11): a span after the closing bracket is the lst
      * concatenated n times, the unity at zero, and a negative span the converse's power; a range is the sum of its
      * powers. pow(n) is the same span at run time. A span on a letter inside the brackets still repeats that letter

@@ -2021,6 +2021,21 @@ public final class mInsts {
                         .body((lhs, inst) -> Lst.Helper.sum(lhs.stream().map(Obj::asLst)))
                         .law(Law.monoidic, Law.commutative, Law.pure)
                         .create(),
+                // a lst is a polynomial of words (Marko, 2026-12-23: "split should take the polynomial lst and create a new
+                // lst for each monomial within"), as uri, rel and rec are of theirs: split expands it into its monomials,
+                // a lst of one word each, counted by that word's coefficient, so a count is one for every rendering, and
+                // sum collects them back, the polynomial's factor, as >- spills a lst's slots: [1,{{2}2,7},3]-< is
+                // {{2}[1,2,3],[1,7,3]}, and its sum is the lst again. a lst with no word expands into nothing
+                InstBuilder.build()
+                        .tid(SPLIT_INST_TID, "expand the lhs lst into its monomials, a lst of one word each")
+                        .dom(LST_TID, "a lst, a sum of words")
+                        .rng(LST_TID.maybeSome(), "its monomials, each counted by its word's coefficient")
+                        .argLst()
+                        .body((lhs, _) -> objs(Lst.Helper.words(lhs.lstValue(), lhs.tid().p()).entrySet().stream()
+                                .filter(word -> !word.getValue().isZero())
+                                .map(word -> lst(new ArrayList<>(word.getKey())).p(word.getValue()))))
+                        .law(Law.pure)
+                        .create(),
                 // the product of a lst stream is their concatenation, as a uri stream's is its extension, so it
                 // declares
                 // no commutative law. a stream bulks equal lsts, so it holds them in the order it first meets each, a
