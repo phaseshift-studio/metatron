@@ -665,7 +665,21 @@ public final class mTypes {
                 uri(MUL_MONOID_FORM), rec(mutableMap(
                                                   uri(OP), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                                   uri(ID), rel0().one()),
-                                          MONOID_THEORY_TID, null)));
+                                          MONOID_THEORY_TID, null),
+                // THE HADAMARD RING (Marko, 2026-12-23): a second product over the sum of arrows, hmult (=o=), lst's over
+                // arrows: two rels multiplied end by end, as the cells of two matrices are. Its one is (_=>_), the
+                // value composition's one is, read end by end: every arrow, where composition reads it as each vertex to
+                // itself. Keyed by the product's name, as lst's is
+                uri(HADAMARD_RING_FORM), rec(mutableMap(
+                                                  uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.any()).rng(REL_TID.maybeSome())).tryToInst(),
+                                                  uri(MUL), auto_from_(HMULT_INST_TID.dom(REL_TID).rng(REL_TID.any())).tryToInst(),
+                                                  uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                                  uri(Tokens.ONE), rel0().one()),
+                                          RING_THEORY_TID, null),
+                uri(HADAMARD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
+                                                                uri(OP), auto_from_(HMULT_INST_TID.dom(REL_TID).rng(REL_TID.any())).tryToInst(),
+                                                                uri(ID), rel0().one()),
+                                                        COMMUTATIVE_MONOID_THEORY_TID, null)));
     }
 
     /**

@@ -1706,6 +1706,24 @@ public final class mInsts {
                         .body((lhs, inst) -> Rel.Helper.bound(lhs, inst.arg(0), false))
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
+                // the Hadamard product (Marko, 2026-12-23), sugar =o=, lst's (Lst.Helper.hmult) over arrows: the lhs rel
+                // meets each rel of the argument end by end (Rel.Helper.hmult), the product written into the lhs, whose
+                // type passes through. rel declares it beside composition's ring, as hadamard_ring and
+                // hadamard_commutative_monoid (mTypes). Its argument is no eager arg, as lst's is not
+                InstBuilder.build()
+                        .tid(HMULT_INST_TID, "multiply the lhs rel by each rel of the argument end by end: the Hadamard product of their arrows")
+                        .dom(REL_TID, "the lhs rel")
+                        .rng(REL_TID.any(), "the product with each rel of the argument, written into the lhs rel, none when no arrow survives")
+                        .argLst(T(REL_TID.any()), "the rels to multiply by, each counted by its point")
+                        .blocking()
+                        .body((lhs, inst) -> Rel.Helper.hmult(lhs.asRel(), inst.arg(0).isCall() ? inst.arg(0).apply(lhs) : inst.arg(0)))
+                        .desc("the Hadamard product \\(f(x, y) \\mapsto x \\odot y\\): the lhs rel meets each rel of the argument end by end, first with first and second with second, a nested rel meeting a nested rel the same way and a stream end meeting the other end member by member. At an end the keep _ hands the other on, two values meet when they are equal, and code or a type meets a value for which it returns something, keeping the value. The product is written into the lhs rel, whose type passes through, the points multiply, an arrow with an end that meets nothing is none, and (_=>_) is the one. Two instructions or types at one end are refused as a product not taken yet")
+                        .example("(a=>{b,c}) =o= (_=>c)", "(a=>c)", "a stream end meets member by member")
+                        .example("(a=>b) =o= (a=>c)", "noobj", "two different arrows multiply to nothing")
+                        .example("(1=>5) =o= (_=>is(gt(3)))", "(1=>5)", "code keeps a value for which it returns something")
+                        .example("(a=>{2}b) =o= (a=>{3}b)", "(a=>{6}b)", "the points multiply")
+                        .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
+                        .create(),
                 InstBuilder.build()
                         .tid(SHUFFLE_INST_TID, "interleave each pair of walks from the two rel streams, moving one uri coordinate at a time")
                         .dom(REL_TID.maybeSome(), "the lhs walks")

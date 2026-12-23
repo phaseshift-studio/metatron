@@ -1675,6 +1675,36 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
+     * REL'S HADAMARD PRODUCT IS A SECOND RING OVER ITS SUM (Marko, 2026-12-23), as lst's is: hadamard_ring and
+     * hadamard_commutative_monoid declare hmult beside composition's ring. It associates, has its one, (_=>_),
+     * distributes over the sum on both sides and commutes, on two rels that share one of their two arrows, a=>{1,2} and
+     * a=>{2,3}, so no product is the zero: the zero of rel is no arrow, an empty stream no instruction is applied to,
+     * which RelTest's registration names as its gap. No side of its laws is a fail or nothing.
+     */
+    @Test
+    public void relHmultIsASecondRingOverTheSum() {
+        AlgebraTool.registerSample(REL_TID, rel(uri("a"), objs(jnt(1), jnt(2))), rel(uri("a"), objs(jnt(2), jnt(3))));
+        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(REL_TYPE, instB(HMULT_INST_TID, lst()),
+                List.of(Law.monoidic, Law.unit, Law.left_distributive, Law.right_distributive, Law.commutative));
+        assertTrue(report.ok(), "rel's Hadamard ring holds, got " + report.toRec());
+        final Lst hmult = lst(report.holds().lstValue());
+        assertEquals(
+                List.of(
+                        "*a.hmult(*b).hmult(*a) = *a.hmult(*b.hmult(*a))",
+                        "*a.hmult(*d) = *a",
+                        "*a.hmult(*b.plus(*a)) = *a.hmult(*b).plus(*a.hmult(*a))",
+                        "*a.plus(*b).hmult(*a) = *a.hmult(*a).plus(*b.hmult(*a))",
+                        "*a.hmult(*b) = *b.hmult(*a)"),
+                equations(hmult),
+                "the Hadamard product's five laws hold, got " + report.toRec());
+        assertTrue(
+                hmult.lstValue().stream()
+                        .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
+                        .noneMatch(side -> side.isNoObj() || side.stream().anyMatch(Obj::isFail)),
+                "no side of the Hadamard product's laws is a fail or nothing, got " + report.toRec());
+    }
+
+    /**
      * URI'S MEET AND JOIN ARE A LATTICE OF WALKS (2026-12-11): its lattice block declares them with no bottom and no
      * top, and each holds the equations AlgebraTool states of the laws it declares, commutative, idempotent and
      * associative: on two patterns that share a walk (/a/+ and /+/b, at /a/b), on a pattern and a walk below it, on two

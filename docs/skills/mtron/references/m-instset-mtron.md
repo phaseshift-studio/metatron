@@ -239,6 +239,10 @@ a=>(b=>(c=>b))             [-- a chain: the tail a, then b, c and b --]
 (a=>b=>c).reassoc()              [-- rotate the outer relation to expose c as the range --]
 (a=>b=>c=>d).reassoc(rng)        [-- rotate inside the range --]
 (a=>b=>c=>d).reassoc(rng).{-1}reassoc(rng)  [-- reverse the rotation at the same path --]
+(a=>{b,c}) =o= (_=>c)      [-- the Hadamard product: end by end, a stream end member by member --]
+(a=>b) =o= (a=>c)          [-- two different arrows multiply to the zero --]
+(1=>5) =o= (_=>is(gt(3)))  [-- code keeps a value for which it returns something --]
+(1=>5) =o= (_=>_)          [-- (_=>_) is the one: the product is written into the lhs, whose type passes through --]
 ```
 
 `reassoc(path)` uses `dom` and `rng` to select the relation to rotate. The default path selects the outer relation.

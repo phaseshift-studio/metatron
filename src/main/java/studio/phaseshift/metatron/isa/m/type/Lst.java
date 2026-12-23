@@ -476,12 +476,12 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * Two letters met at one position ({@link #hmult(Lst, Lst)}): the keep hands the other on, a value meets a value
-         * it equals, and code or a type meets a value for which it returns something, keeping the value. Two
-         * instructions or types meet only where they are one; any other two are a product not taken yet. noobj where
-         * they do not meet.
+         * Two letters met at one position ({@link #hmult(Lst, Lst)}, and the ends of two arrows,
+         * {@link Rel.Helper#hmult(Rel, Obj)}): the keep hands the other on, a value meets a value it equals, and code or
+         * a type meets a value for which it returns something, keeping the value. Two instructions or types meet only
+         * where they are one; any other two are a product not taken yet. noobj where they do not meet.
          */
-        private static Obj letter(final Obj left, final Obj right) {
+        static Obj letter(final Obj left, final Obj right) {
             if (isKeep(left) && isKeep(right))
                 return TypeHelper.span(left, null);
             if (isKeep(left))

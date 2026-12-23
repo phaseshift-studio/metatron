@@ -876,6 +876,87 @@ public class RelTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * THE HADAMARD PRODUCT (Marko, 2026-12-23), {@code hmult}, sugar {@code =o=}: the lhs rel meets each rel of the
+     * argument end by end, as the cells of two matrices multiply, and the product is written into the lhs, whose type
+     * passes through. A stream end meets the other end member by member, a nested rel meets a nested rel the same way,
+     * written into itself, and other ends meet as lst's letters do: {@code _} hands the other on, values meet when they
+     * are equal, and code or a type keeps a value for which it returns something. The points multiply, and
+     * {@code (_=>_)} is the one.
+     */
+    @ParameterizedTest
+    @TestData({"created -> rel::T@created", "knows -> rel::T@knows"})
+    @CsvSource(value = {
+            // a cell meets itself, and two different cells multiply to nothing
+            "(a=>b) =o= (a=>b)                                  % (a=>b)",
+            "(a=>b) =o= (a=>c)                                  % noobj",
+            "(a=>b) =o= (c=>b)                                  % noobj",
+            // the points multiply, the lhs's and the argument's, and on the ends
+            "{{2}(a=>b)}.hmult({{3}(a=>b)})                     % {6}(a=>b)",
+            "{-1}(a=>b) =o= (a=>b)                              % {-1}(a=>b)",
+            "(a=>{2}b) =o= (a=>{3}b)                            % (a=>{6}b)",
+            // (_=>_) is the one, on either side, and meets itself as itself
+            "(a=>b) =o= (_=>_)                                  % (a=>b)",
+            "(_=>_) =o= (a=>b)                                  % (a=>b)",
+            "(a=>{b,c}) =o= (_=>_)                              % (a=>{b,c})",
+            "(a=>(b=>c)) =o= (_=>_)                             % (a=>(b=>c))",
+            "(_=>_) =o= (_=>_)                                  % (_=>_)",
+            // a stream end meets the other end member by member: => is bilinear
+            "(a=>{b,c}) =o= (_=>c)                              % (a=>c)",
+            "(a=>{b,c}) =o= (a=>{c,d})                          % (a=>c)",
+            // each rel of the argument is met, and each rel of the lhs
+            "(a=>{b,c}) =o= {b=>c,a=>c}                         % (a=>c)",
+            "({a,x}=>{b,y}) =o= {a=>b,x=>y}                     % {a=>b,x=>y}",
+            "(a=>_) =o= {a=>b,a=>c,x=>y}                        % {a=>b,a=>c}",
+            "{a=>b,a=>c,x=>y} =o= (a=>_)                        % {a=>b,a=>c}",
+            // code or a type keeps a value for which it returns something, and never maps it
+            "(1=>5) =o= (_=>is(gt(3)))                          % (1=>5)",
+            "(1=>5) =o= (_=>is(gt(9)))                          % noobj",
+            "(1=>5) =o= (_=>gt(9))                              % (1=>5)",
+            "(1=>5) =o= (_=>plus(10))                           % (1=>5)",
+            "(1=>5) =o= (_=>int::T)                             % (1=>5)",
+            "(1=>5) =o= (_=>str::T)                             % noobj",
+            // a nested rel meets a nested rel end by end; bracketing is part of the cell, and a value is no rel
+            "(a=>(b=>c)) =o= (a=>(_=>c))                        % (a=>(b=>c))",
+            "(a=>(b=>c)) =o= (a=>(b=>d))                        % noobj",
+            "(a=>(b=>c)) =o= ((a=>b)=>c)                        % noobj",
+            "(a=>b) =o= (_=>(_=>_))                             % noobj",
+            // the lhs's type passes through, a nested rel's too, and the argument's is not compared
+            "created::(a=>b) =o= (_=>_)                         % created::(a=>b)",
+            "{created::(a=>b)}.hmult({knows::(a=>b)})           % created::(a=>b)",
+            "(a=>b).hmult({created::(a=>b)})                    % (a=>b)",
+            "(a=>created::(b=>c)) =o= (a=>(b=>c))               % (a=>created::(b=>c))",
+            // the zero annihilates
+            "(a=>b).hmult((a=>b).zero())                        % noobj",
+    }, delimiter = '%')
+    public void testRelHmult(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * WHAT THE HADAMARD PRODUCT DOES NOT TAKE YET IS REFUSED BY NAME, at an end as at a lst's position: two instructions
+     * or types that meet at one end. Each row names the refusal, so a parse that fails, or any other error, fails the
+     * row.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(_=>is(gt(0))) =o= (_=>is(lt(9)))    % the Hadamard product of two instructions or types at one position",
+            "(_=>int::T) =o= (_=>str::T)          % the Hadamard product of two instructions or types at one position",
+    }, delimiter = '%')
+    public void testRelHmultRefusesWhatItDoesNotTakeYet(final String code, final String refusal) {
+        String answer;
+        try {
+            answer = Machine.parse(code).apply(noobj()).stream()
+                    .map(o -> ObjmtronSerializer.single().write(o))
+                    .toList()
+                    .toString();
+        } catch (final Exception e) {
+            answer = String.valueOf(e.getMessage());
+        }
+        final String refused = answer;
+        assertTrue(refused.contains(refusal.trim()), () -> code + " => " + refused);
+    }
+
     @Test
     void testRelWalkActions() {
         final Rel head = rel(uri("p"), uri("q")), tail = rel(uri("q"), uri("r"));
@@ -2063,16 +2144,22 @@ public class RelTest extends AbstractObjTest {
      * the left of a sum, or ask the one of a zero or of a product, wait. So does the point rule, *a.id{3}().plus(*a) =
      * *a.plus{3}(*a) ({3}a + a is 4a), which a sum whose coefficient is its monomial's no longer keeps, until polynomial
      * coefficients settle (Marko, 2026-12-18). And a branch's power expanded over plus waits (Marko, 2026-12-18): rel's
-     * sum is a gather, so the branch's second step adds *a to the branch's whole stream once, never once per member
+     * sum is a gather, so the branch's second step adds *a to the branch's whole stream once, never once per member.
+     * The two arrows share no cell, so their Hadamard product (hmult) is the zero, and a registration before them holds
+     * it to its laws on two rels that share one, a=>1 and a=>{1,2}, under the same gap. Its first sample is one walk:
+     * select's action law, (x·s)·t = x·(st), does not hold over a=>{1,2}, two walks the probed masks send to one. The
+     * registrations leave the last one's samples registered for the rel tests after them, the two arrows.
      */
     @Override
     protected AlgebraTester algebra() {
-        return new AlgebraTester().register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
-                                            "a zero computed at run time is an empty stream no instruction is applied to, a sum's "
-                                                    + "coefficient is its monomial's while polynomial coefficients settle, and a gather "
-                                                    + "adds to a branch's whole stream once",
-                                            "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
-                                            "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.id\\{3\\}\\(\\)\\.plus\\(\\*a\\)",
-                                            "\\*a\\.\\{2\\}branch\\(plus\\(\\*a\\)");
+        final String gap = "a zero computed at run time is an empty stream no instruction is applied to, a sum's "
+                + "coefficient is its monomial's while polynomial coefficients settle, and a gather adds to a branch's whole "
+                + "stream once";
+        final String[] waiting = {"\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
+                "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.id\\{3\\}\\(\\)\\.plus\\(\\*a\\)",
+                "\\*a\\.\\{2\\}branch\\(plus\\(\\*a\\)"};
+        return new AlgebraTester()
+                .register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(uri("a"), objs(jnt(1), jnt(2))), gap, waiting)
+                .register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")), gap, waiting);
     }
 }
