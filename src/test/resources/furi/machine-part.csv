@@ -25,6 +25,13 @@
 //[::1]:8555::a::/x       % //[::1]:8555::a::/x      % [::1]     % 8555 % <><a><>       % /x
 //0::a:://1/x             % //0::a:://1/x            % 0         % -1   % <><a><>       % //1/x
 //0//1::b::/x             % //0//1::b::/x            % 0         % -1   %               % //1::b::/x
+# a later hop is written as a first hop is (Marko, 2026-12-23): the root alone collapses after its host, as //0:: is //0,
+# and its port is a number
+//0//1::                  % //0//1                   % 0         % -1   %               % //1
+//0//1::/x                % //0//1/x                 % 0         % -1   %               % //1/x
+//0::a:://1::             % //0::a:://1              % 0         % -1   % <><a><>       % //1
+//0//1:0080               % //0//1:80                % 0         % -1   %               % //1:80
+//0//1:0080::b::/x        % //0//1:80::b::/x         % 0         % -1   %               % //1:80::b::/x
 # past the location every character is data (Marko, 2026-12-04): a :: and a // there are plain data
 <::a::/x::b>              % ::a::/x::b               % null      % -1   % <><a><>       % /x::b
 //a::b::c::/x/y//z        % //a::b::c::/x/y//z       % a         % -1   % <><b><c><>    % /x/y//z

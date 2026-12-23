@@ -745,6 +745,26 @@ const Helper = {
             + '({2}east), and a point after it closes the uri (//ginger{2})');
     },
 
+    /* A LATER HOP IS WRITTEN AS A FIRST HOP IS (the Java Helper.normalHops): its host, its port as a number and its
+       machine part, the root alone collapsing after the host, so //a//b:: is //a//b and //a//b:0080 is //a//b:80, as
+       //b:: is //b. The path itself where every hop is written so */
+    normalHops(path) {
+        let normal = path;
+        for (let at = 1, end = Helper.hopsEnd(path); at < end; at += 2) {
+            const hop = path[at + 1];
+            const host = hop.startsWith('[') ? Math.max(0, hop.indexOf(']')) + 1 : hostEnd(hop);
+            const machine = hop.indexOf('::', host);
+            const portEnd = machine === -1 ? hop.length : machine;
+            const padded = portEnd - host > 2 && hop[host + 1] === '0';
+            const root = machine !== -1 && machine + 2 === hop.length;
+            if (!padded && !root) continue;
+            if (normal === path) normal = [...path];
+            normal[at + 1] = hop.slice(0, host) + (portEnd === host ? '' : ':' + parseInt(hop.slice(host + 1, portEnd), 10))
+                + (root || machine === -1 ? '' : hop.slice(machine));
+        }
+        return normal;
+    },
+
     /* where a route's hops end, the index of the first segment past them. A hop is an empty segment and then the
        authority it switches to, a host and at most a numeric port, with its machine part (1::b::, [::1]:8555::b::); a
        hop's variable waits for §8 (1:::c is no hop). The hops lead the path and end where its data begins:
@@ -1112,6 +1132,7 @@ class fURI {
         this._port = this._host == null || port == null ? -1 : port; // int, -1 = absent
         this._path = path == null ? [] : path;          // string[] — the data
         Helper.validateHost(this._host, this._path);
+        this._path = Helper.normalHops(this._path);      // each later hop written as the first is: //a//b:: is //a//b
         this._machine = Helper.machine(machine, scheme, host, this._path);   // string[] — the machine part, [] for none
         this._point = point == null ? cInt.ONE() : point; // the point path{p}: how many at each
         this._poly = poly == null ? [] : poly;          // string[] (the [bracket])

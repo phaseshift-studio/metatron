@@ -1466,6 +1466,32 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             }
         }
 
+        /**
+         * A LATER HOP IS WRITTEN AS A FIRST HOP IS (Marko, 2026-12-23): its host, its port as a number and its machine
+         * part, the root alone collapsing after the host, so {@code //a//b::} is {@code //a//b} and {@code //a//b:0080}
+         * is {@code //a//b:80}, as {@code //b::} is {@code //b} and {@code //b:0080} is {@code //b:80}. The path itself
+         * where every hop is written so.
+         */
+        static List<String> normalHops(final List<String> path) {
+            List<String> normal = path;
+            for (int at = 1, end = null == path ? 0 : hopsEnd(path); at < end; at += 2) {
+                final String hop = path.get(at + 1);
+                final int host = hop.startsWith("[") ? Math.max(0, hop.indexOf(']')) + 1 : hostEnd(hop);
+                final int machine = hop.indexOf("::", host);
+                final int portEnd = -1 == machine ? hop.length() : machine;
+                final boolean padded = portEnd - host > 2 && '0' == hop.charAt(host + 1);
+                final boolean root = -1 != machine && machine + 2 == hop.length();
+                if (!padded && !root)
+                    continue;
+                if (normal == path)
+                    normal = new ArrayList<>(path);
+                normal.set(at + 1, hop.substring(0, host) +
+                        (portEnd == host ? "" : ":" + Integer.parseInt(hop.substring(host + 1, portEnd))) +
+                        (root || -1 == machine ? "" : hop.substring(machine)));
+            }
+            return normal;
+        }
+
         private static void validateHost(final String host) {
             if (null == host || (host.indexOf('{') < 0 && host.indexOf('}') < 0) || host.contains("${")) return;
             final int open = host.indexOf('{');
@@ -3675,15 +3701,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     static fURI of(final cInt span, final String scheme, final String host, final int port, final List<String> machine,
-                   final List<String> path, final C<?, ?> coefficient, final List<String> poly,
+                   final List<String> written, final C<?, ?> coefficient, final List<String> poly,
                    final Map<String, String> query, final List<Tuple.Pair<Component, String>> given) {
         // THE ONE POLY GATE: every poly-bearing fURI is built here — string parse, poly(List), and every form's
         // derived uri — so the parameter-position rule is enforced once, on the way in.
-        Helper.validatePoly(poly, scheme, host, port, path, coefficient, query);
+        Helper.validatePoly(poly, scheme, host, port, written, coefficient, query);
         // ... and so the templates in its brackets are read here
         final List<Tuple.Pair<Component, String>> templates = Helper.polyTemplates(poly, given);
-        // ... and the one host gate, for the authority and every later hop
-        Helper.validateHost(host, path);
+        // ... and the one host gate, for the authority and every later hop, each later hop written as the first is
+        Helper.validateHost(host, written);
+        final List<String> path = Helper.normalHops(written);
         final List<String> machines = Helper.machine(machine, scheme, host, path);
         // a machine part is rare until vids are locations: with a path, and a scheme and an authority, it has a form of
         // its own, and beside anything else it takes the full form
