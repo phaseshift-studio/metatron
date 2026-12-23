@@ -324,6 +324,25 @@ public class mInstSetTest extends AbstractInstSetTest {
     }
 
     /**
+     * AN EXACT PAGE REFUSES A SHORT LAST PAGE: a dom of {@code int{3}} pages the left-hand side three at a time, so five
+     * objects leave a short page of two, which the domain does not take. A ranged dom, {@code int{1,3}}, admits the
+     * short page, an exact dom on a multiple pages as stated, and a short page with no full page before it is the
+     * whole left-hand side and runs.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1,2,3,4,5,6}.inst?lst<=int{2}(){ >-[,] }      % {[1,2],[3,4],[5,6]}",
+            "{1,2,3,4,5,6}.inst?lst<=int{3}(){ >-[,] }      % {[1,2,3],[4,5,6]}",
+            "{1,2,3,4,5}.inst?lst<=int{1,3}(){ >-[,] }      % {[1,2,3],[4,5]}",
+            "{1,2}.inst?lst<=int{3}(){ >-[,] }              % {[1,2]}",
+            "{1,2,3,4,5}.inst?lst<=int{3}(){ >-[,] }        % <ERROR>",
+            "{1,2,3,4,5,6}.inst?lst<=int{4}(){ >-[,] }      % <ERROR>",
+    }, delimiter = '%')
+    public void testAnExactPageRefusesAShortLastPage(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * WHAT RUNS AFTER A WINDOW MEETS IT BULKED (Marko, 2026-12-17: id?<=int{1,3}): the six objs of
      * {@code {1,2,3,4,5,6}.mod(2)} pass one window of six as {@code {{3}1,{3}0}}, so neg runs twice, where with no window
      * it runs six times. A profile counts an instruction's runs as its monads out.
