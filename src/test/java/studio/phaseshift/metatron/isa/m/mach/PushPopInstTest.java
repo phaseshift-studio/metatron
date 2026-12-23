@@ -26,14 +26,18 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.StatefulCSVSource;
 import studio.phaseshift.metatron.StatefulParametrizedTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.struct.structInstSet.STRUCT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -92,7 +96,8 @@ public class PushPopInstTest extends AbstractMetatronTest {
     /**
      * THE CALLER STANDS WHERE IT STOOD. A script's lines share the thread's machine, so a call that left the thread
      * anywhere but the caller shows at the next line, and a child left routed shows in the caller's route table: the
-     * code moves the thread to the root, pops its child itself, or fails.
+     * code moves the thread to the root, pops its child itself, fails, or pushes a machine of its own and stays in it
+     * (that one is the code's, and goes with the child it was pushed from).
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -109,6 +114,9 @@ public class PushPopInstTest extends AbstractMetatronTest {
             "41.push_pop(move(<::>).pop()) % <ERROR>",
             "*~.vid() % <::pp_caller::>",
             "*<~::route>.dom().count() % 0",
+            "41.push_pop(push().plus(1)) % 42",
+            "*~.vid() % <::pp_caller::>",
+            "*<~::route>.dom().count() % 0",
             "41.push_pop(plus(1)) % 42",
             "[STATE] pop()",
             "*~.vid() % <::>",
@@ -117,20 +125,56 @@ public class PushPopInstTest extends AbstractMetatronTest {
     }
 
     /**
-     * EACH CALL MINTS A CHILD OF ITS OWN, one label below the caller: the code reads where it runs, and the caller
-     * routes neither child once the calls return.
+     * A CODE THAT POPS ITS CALLER'S MACHINE leaves the thread where that pop landed, a machine that stands, and the
+     * child is popped all the same: the thread neither stands in the popped machine nor fails its next push.
+     */
+    @StatefulParametrizedTest
+    @StatefulCSVSource({
+            "[STATE] push(~::pp_doomed::)",
+            "41.push_pop(move(<~::..>).pop()) % 41",
+            "*~.vid() % <::>",
+            "[STATE] push(~::pp_after::)",
+            "*~.vid() % <::pp_after::>",
+            "[STATE] pop()",
+            "*~.vid() % <::>",
+    })
+    void testACodeThatPopsItsCallerLeavesTheThreadWhereThatPopLanded() {
+    }
+
+    /**
+     * THE CHILD COMPILES THE CODE: the caller's compile leaves push_pop's code as it was parsed, where a code it
+     * resolved would carry the contract the caller bound it to.
+     */
+    @Test
+    void testTheCallerLeavesTheCodeAsParsed() {
+        final Obj parsed = Machine.parse("41.push_pop(plus(1))");
+        final Code compiled = Machine.current().compiler().apply(parsed);
+        checkEquality(LOG, pushPopOf(parsed.asCall().insts()).arg(0), pushPopOf(compiled.insts()).arg(0), true);
+    }
+
+    private static Inst pushPopOf(final List<Inst> insts) {
+        return insts.stream().filter(inst -> machInstSet.PUSH_POP_INST_TID.equals(inst.tid().basePath())).findFirst().orElseThrow();
+    }
+
+    /**
+     * EACH CALL MINTS A CHILD OF ITS OWN, one label below the caller, as does each obj of a stream: the code reads where
+     * it runs, and the caller routes no child once the calls return.
      */
     @Test
     void testEachCallRunsInAFreshChildOfTheCaller() {
-        final Machine caller = Machine.current();
-        final Obj first = Machine.evaluate("push_pop(*~.vid())");
-        final Obj second = Machine.evaluate("push_pop(*~.vid())");
-        checkEquality(LOG, uri(caller.vid()), uri(Machine.Helper.up(first.uriValue())), true);
-        checkEquality(LOG, uri(caller.vid()), uri(Machine.Helper.up(second.uriValue())), true);
-        checkEquality(LOG, first, second, false);
-        checkEquality(LOG, uri(caller.vid()), Machine.evaluate("*~.vid()"), true);
-        checkEquality(LOG, bool(false), bool(Machine.evaluate("*<~::route>.dom()").stream()
-                                                     .anyMatch(child -> child.equals(first) || child.equals(second))), true);
+        final Machine caller = Machine.current().push(f("~::pp_fresh::"));
+        try {
+            final Obj first = Machine.evaluate("push_pop(*~.vid())");
+            final Obj second = Machine.evaluate("push_pop(*~.vid())");
+            checkEquality(LOG, uri(caller.vid()), uri(Machine.Helper.up(first.uriValue())), true);
+            checkEquality(LOG, uri(caller.vid()), uri(Machine.Helper.up(second.uriValue())), true);
+            checkEquality(LOG, first, second, false);
+            checkEquality(LOG, jnt(2), jnt(Machine.evaluate("{41,42}.push_pop(*~.vid())").stream().distinct().count()), true);
+            checkEquality(LOG, uri(caller.vid()), Machine.evaluate("*~.vid()"), true);
+            checkEquality(LOG, noobj(), Machine.evaluate("*<~::route>.dom()"), true);
+        } finally {
+            Machine.current(caller).pop();
+        }
     }
 
     /**
@@ -142,8 +186,9 @@ public class PushPopInstTest extends AbstractMetatronTest {
         final Machine caller = Machine.current().push(f("~::pp_fail::"));
         try {
             final Obj answer = Machine.evaluate("41.push_pop(move(<::>).pop())");
-            checkEquality(LOG, bool(true), bool(answer.stream().anyMatch(obj -> obj.isFail()
-                    && obj.asFail().message().contains("the root machine can not be closed via pop"))), true);
+            final String failure = answer.stream().filter(Obj::isFail).map(obj -> obj.asFail().message()).findFirst()
+                    .orElse("no fail in " + answer);
+            assertTrue(failure.contains("the root machine can not be closed via pop"), failure);
             checkEquality(LOG, uri(caller.vid()), Machine.evaluate("*~.vid()"), true);
             checkEquality(LOG, noobj(), Machine.evaluate("*<~::route>.dom()"), true);
             checkEquality(LOG, jnt(42), Machine.evaluate("41.push_pop(plus(1))"), true);

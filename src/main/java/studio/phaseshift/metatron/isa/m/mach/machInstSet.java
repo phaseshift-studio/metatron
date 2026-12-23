@@ -53,6 +53,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator.AddressValidator;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
 import studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
@@ -1313,45 +1314,52 @@ public class machInstSet extends AbstractInstSet {
                                     return lhs;
                                 })
                                 .create(),
-                        // PUSH_POP OWNS THE FRAME IT MINTS: push(), the code, then pop(), as
-                        // one instruction. pop() discards the machine the thread stands in,
-                        // and the code may have moved the thread (a move, a cut, a worker
-                        // publishing where it ended), so push_pop keeps a reference to the
-                        // child it pushed, pops that child, and makes the caller current again
+                        // PUSH_POP OWNS THE FRAME IT MINTS: push(), the code, then pop(), as one instruction. pop() discards
+                        // the machine the thread stands in, and the code may have moved the thread (a move, a cut, a worker
+                        // publishing where it ended), so push_pop keeps a reference to the child it pushed and pops that one.
+                        // The code is blocked, so the caller's resolver leaves it as parsed and the child compiles it
                         InstBuilder.build()
                                 .tid(PUSH_POP_INST_TID.addQ(BLOCK))
+                                .blocking()
                                 .dom(A.maybe(), "the lhs obj the code is applied to in the child: with none, the code runs from its own seed")
                                 .rng(B.maybeSome(), "the code's results, each obj with its type and coefficient, and none when the code returns none")
-                                .argLst(T(B.maybeSome()), "the code, compiled and run in the child: an obj that is not a call is returned as it is")
+                                .argLst(T(B.maybeSome()), "the code, compiled and run in the child: an obj that is not a call is returned as it is, with no child pushed")
                                 .desc("""
                                         push() a child of the current machine, apply the code to the lhs in that child, and
                                         pop() the child, returning the code's results to the caller. The child compiles the
-                                        code, the results are read before the pop, and the child pushed is the one popped,
-                                        whether the code returns, fails or moves the thread.""")
+                                        code and runs it to its end, and the child pushed is the one popped, whether the code
+                                        returns, fails or moves the thread. The caller stands where it stood unless the code
+                                        pops the caller's own machine, and a machine the code pushes and leaves standing is
+                                        the code's to pop.""")
                                 .example("41.push_pop(plus(1))             [-- 42, computed in a child machine that is then popped --]")
                                 .example("push_pop(*~.vid())               [-- ~::<8 hex>::, a fresh child for each call --]")
                                 .example("push_pop(push_pop(*~.vid()))     [-- the inner child's location, two labels below here --]")
                                 .body((lhs, inst) -> {
+                                    final Obj body = inst.arg(0);
+                                    if (!body.isObjCall())
+                                        return body;
+                                    final Code program = Code.wrapStart(lhs, code(new ArrayList<>(body.asCall().insts())));
+                                    if (program.insts().isEmpty())
+                                        return noobj();
                                     final Machine parent = Machine.current();
+                                    final MachineSpace routing = Machine.Helper.space(parent);
+                                    final MachinePerspective.Step published = MachinePerspective.last();
                                     final Machine child = parent.push();
-                                    MachinePerspective.publish(child);
                                     try {
-                                        // the child compiles and processes the code, a single
-                                        // instruction too, as a machine a cut moves to does
-                                        // with its tail. The results are read here: a lazy
-                                        // stream, the processor's running monads or a peer's
-                                        // future read after the pop would run in a closed child whose connections are hung up
-                                        final Obj body = inst.arg(0);
-                                        if (!body.isObjCall()) return body;
-                                        final Code program = Code.wrapStart(lhs, code(new ArrayList<>(body.asCall().insts())));
-                                        if (program.insts().isEmpty()) return noobj();
-                                        return objs(child.processor().apply(child.compiler().apply(program)).apply(lhs.isMonad() ? lhs : noobj()).stream().toList());
+                                        // the child's processor runs the code to its end, reading a stream as its monads
+                                        // halt and a peer's future as its instruction returns, so the results are whole
+                                        // before the pop
+                                        return Helper.runIn(child, lhs, program);
                                     } finally {
-                                        // the caller stands where it stood, and the child is
-                                        // popped standing in it, once: a code that popped it
-                                        // itself (pop()) left it routed nowhere
-                                        MachinePerspective.publish(Machine.current(parent));
-                                        if (null != Machine.Helper.space(child))
+                                        // the caller stands where it stood while its machine stands (a code that popped it
+                                        // leaves the thread where that pop landed), the bar is told where the thread stands
+                                        // when the code moved it, and the child is popped standing in it, once: a code that
+                                        // popped it left its parent routing nothing at its label
+                                        if (null != Machine.Helper.space(parent))
+                                            Machine.current(parent);
+                                        if (published != MachinePerspective.last())
+                                            MachinePerspective.publish(Machine.current());
+                                        if (null != routing.child(child.vid()))
                                             Machine.Helper.evalAt(child, child::pop);
                                     }
                                 })
@@ -1623,9 +1631,7 @@ public class machInstSet extends AbstractInstSet {
                                                                                     lane,
                                                                                     instLambda((l, i) -> {
                                                                                         final Machine here = Machine.current();
-                                                                                        return Inst.Helper.pointed(
-                                                                                                here.processor().apply(here.compiler().apply(Code.wrapStart(lhs, code(new ArrayList<>(List.of(lane))))).asCode()).apply(lhs.isMonad() ? lhs : noobj()),
-                                                                                                term.p());
+                                                                                        return Inst.Helper.pointed(Helper.runIn(here, lhs, Code.wrapStart(lhs, code(new ArrayList<>(List.of(lane))))), term.p());
                                                                                     }));
                                                                         })
                                                                         .toList());
@@ -1676,9 +1682,7 @@ public class machInstSet extends AbstractInstSet {
                                         // answers with nothing, and so does the machine it lands in here
                                         if (program.isEmpty())
                                             return noobj();
-                                        final Code tail = code(Helper.budgeted(program, hop));
-                                        return landed.processor().apply(landed.compiler().apply(tail).asCode())
-                                                .apply(lhs.isMonad() ? lhs : noobj());
+                                        return Helper.runIn(landed, lhs, code(Helper.budgeted(program, hop)));
                                     }
                                     // A CUT SHIPS TO A PEER, so the peer has to exist: with none dialed at the authority, the
                                     // scatter's eval would resolve to the NATIVE eval — which evaluates locally — and the
@@ -2283,6 +2287,16 @@ public class machInstSet extends AbstractInstSet {
             final List<Inst> budgeted = new ArrayList<>(insts);
             budgeted.set(0, instB(insts.getFirst().tid().q(HOP, hop), insts.getFirst().args()));
             return budgeted;
+        }
+
+        /**
+         * A PROGRAM RUN BY THE MACHINE NAMED, as {@code Machine.evaluate} runs one by the current machine: compiled by its
+         * compiler and run by its processor, a program of one instruction too ({@code Machine.evaluate} resolves and
+         * applies that one without the rewrites), a monad lhs riding in unchanged. A cut's tail runs so where it lands,
+         * and push_pop's code in the child it pushed.
+         */
+        static Obj runIn(final Machine machine, final Obj lhs, final Code program) {
+            return machine.processor().apply(machine.compiler().apply(program)).apply(lhs.isMonad() ? lhs : noobj());
         }
 
         /**

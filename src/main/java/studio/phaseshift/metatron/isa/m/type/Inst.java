@@ -50,7 +50,6 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.PUSH_POP_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.REPLY_INST_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.TIMEOUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -669,8 +668,6 @@ public interface Inst extends Call {
                                       //   map:                     inst.arg(0).apply(lhs)  (x.map(f) = f(x))
                                       //   select:                  rec arg whose VALUES are per-element projections
                                       AUTO_INST_TID, CUT_INST_TID, REPLY_INST_TID,
-                                      // push_pop's code is compiled and run by the child it pushes, never by the caller
-                                      PUSH_POP_INST_TID,
                                       // the anchor stores the SHIPPED PROGRAM as arg(0) and evaluates it in its function: applying
                                       // it here would evaluate the payload before the anchor could wrap its answer (and a second
                                       // time after), which is the double apply the mtron frame handler documents

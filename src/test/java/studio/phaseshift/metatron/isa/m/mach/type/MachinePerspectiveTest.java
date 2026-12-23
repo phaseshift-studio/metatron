@@ -87,6 +87,18 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
         }
     }
 
+    /**
+     * A push_pop whose code stays put publishes nothing: the child it mints is the machinery's, not a move the user
+     * made, so the bar does not flicker through it.
+     */
+    @Test
+    void shouldNotPublishAPushPopThatStaysPut() {
+        Machine.evaluate("move(<::>)");
+        final MachinePerspective.Step before = MachinePerspective.last();
+        Machine.evaluate("41.push_pop(plus(1))");
+        assertSame(before, MachinePerspective.last(), "the bar still draws the last move");
+    }
+
     @ParameterizedTest
     @CsvSource(value = {
             // the value flows through every move spelling: move is a re-homing identity

@@ -3,7 +3,8 @@ name: mach-instset
 description: |
   The machine instruction set at `/m/mach`. A machine is a `rec::T` of five components — instruction set, compiler,
   memory, network, processor — three of which are prefixed (a name table resolved by nearest declaration). Machines nest
-  as frames (`push`, `move`, `pop`); work reaches another process by shipping code to a peer.
+  as frames (`push`, `move`, `pop`, and `push_pop` for a frame that lasts one call); work reaches another process by
+  shipping code to a peer.
 ---
 
 # mach instruction set (`/m/mach`)
@@ -756,11 +757,15 @@ are its own, and a `pop` retracts them, the frame's address included. A frame ho
 lives in this process:
 `push(<ws://localhost:8555/worker>)` is refused, and code reaches another process by being shipped there.
 
+**Not yet**: the three instructions answer the whole machine, which over a wire is a large reply rather than a
+reference.
+
 `push_pop(c)` is `push()`, `c` and `pop()` in one instruction. The child gets a fresh label below the current machine,
-compiles `c` with its own memory, instruction set and network levels, and applies it to the lhs. The results are read
-before the child is popped, each with its type and coefficient, and the caller stands where it stood, also when `c`
-moves the thread, pops the child itself or fails. A topology can be built this way with a network level of its own,
-and its adjacency record is passed to the next instruction.
+compiles `c` with its own memory, instruction set and network levels, and applies it to the lhs. The child runs `c` to
+its end before it is popped, and the results keep their types and coefficients. What `c` writes, imports and dials in
+the child is retracted with it. The caller stands where it stood, also when `c` moves the thread, pops the child itself
+or fails; a `c` that pops the caller's own machine leaves the thread where that pop landed, and a machine `c` pushes
+and leaves standing is `c`'s to pop.
 
 ```mtron_pre
 41.push_pop(plus(1))
@@ -771,9 +776,6 @@ push(~::caller::)
 *<~::route>.dom()
 pop()
 ```
-
-**Not yet**: the three instructions answer the whole machine, which over a wire is a large reply rather than a
-reference.
 
 ## distribution
 
