@@ -238,6 +238,8 @@ public interface Uri extends Mono, Comparable<Uri> {
             portStr = String.valueOf(template.port());
         }
         List<String> path = new ArrayList<>(templateUri.uriValue().path());
+        List<String> poly = template.poly();
+        boolean computed = false;
         Map<String, String> query = new LinkedHashMap<>(template.qMap());
         for (int i = 0; i < parsedTemplates.size(); i++) {
             final Tuple.Pair<fURI.Component, Obj> parsed = parsedTemplates.get(i);
@@ -274,8 +276,21 @@ public interface Uri extends Mono, Comparable<Uri> {
                         }
                         query = newQuery;
                     }
+                    // A TEMPLATE INSIDE THE BRACKETS COMPUTES ENTRIES (Marko, 2026-12-23): one that is a whole entry is
+                    // an entry for each member of a lst (<lst[${[int,int]}]> is lst[int,int]) and one entry for any other
+                    // value, and one inside an entry's text is text, as a path's is
+                    case POLY -> {
+                        final List<String> entries = new ArrayList<>();
+                        for (final String entry : poly)
+                            if (entry.trim().equals(templatePlaceholder) && result.isLst())
+                                result.lstValue().forEach(member -> entries.add(objToString(member)));
+                            else
+                                entries.add(entry.replace(templatePlaceholder, replacement));
+                        poly = entries;
+                        computed = true;
+                    }
                     default -> {
-                        // COEFFICIENT, POLY, AUTHORITY - handle gracefully
+                        // COEFFICIENT, AUTHORITY - handle gracefully
                     }
                 }
             } catch (Exception e) {
@@ -323,8 +338,14 @@ public interface Uri extends Mono, Comparable<Uri> {
         // double-prepends the template path — so until that is resolved the rule lives at its call sites.
         if (null != host && !normalizedPath.isEmpty() && !normalizedPath.getFirst().isEmpty())
             normalizedPath.add(0, "");
+        // A BRACKET'S COMPUTED ENTRIES ARE CUT AS ITS TEXT IS READ, so the uri is the one its text reads as: the value
+        // 'int,str' is two entries, and a bracket left with none is the bracket of no entries, [,] (Marko, 2026-12-15)
+        if (computed) {
+            final List<String> entries = fURI.Singleton.polyEntries(String.join(",", poly));
+            poly = null == entries || entries.isEmpty() ? List.of(",") : entries;
+        }
         final fURI expanded = fURI.of(template.s(), scheme, host, finalPort, template.machine(), normalizedPath,
-                                      template.p(), template.poly(), query, null);
+                                      template.p(), poly, query, null);
         return fURI.Singleton.segmentCoefficients(expanded);
     }
 

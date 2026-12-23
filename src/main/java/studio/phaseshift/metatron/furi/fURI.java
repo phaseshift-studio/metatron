@@ -1534,11 +1534,41 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             for (final String element : poly) {
                 if (null == element) continue;
                 final String polyElement = element.trim();
-                final int queryStart = polyElement.indexOf('?');
-                final String head = queryStart < 0 ? polyElement : polyElement.substring(0, queryStart);
+                // a template's expression is no type: what it computes is checked as the uri it expands to is built
+                final String typed = polyElement.contains("${") ?
+                        Singleton.TEMPLATE_PATTERN.matcher(polyElement).replaceAll("") : polyElement;
+                final int queryStart = typed.indexOf('?');
+                final String head = queryStart < 0 ? typed : typed.substring(0, queryStart);
                 if (head.contains("=>") || head.indexOf('[') >= 0 || head.indexOf(']') >= 0)
                     throw polyTypeError(polyElement, polyFuri(scheme, host, port, path, poly, coefficient, query));
             }
+        }
+
+        /**
+         * A BRACKET'S TEMPLATES (Marko, 2026-12-23: a template inside the brackets computes the poly,
+         * {@code <lst[${[int,int]}]>} is {@code lst[int,int]}): the templates of the other components as given, and a
+         * POLY template for each {@code ${...}} in an entry of the poly the uri is built with. A bracket attached after
+         * the rest of the uri (mParser reads it apart, poly(List) replaces it) so has its templates as a parsed whole
+         * does, and a replaced bracket's templates leave with it. A uri with no template in a poly keeps its list.
+         */
+        static List<Tuple.Pair<Component, String>> polyTemplates(final List<String> poly,
+                                                                 final List<Tuple.Pair<Component, String>> templates) {
+            boolean held = false;
+            for (int i = 0; !held && null != poly && i < poly.size(); i++)
+                held = null != poly.get(i) && poly.get(i).contains("${");
+            boolean replaced = false;
+            for (int i = 0; !replaced && null != templates && i < templates.size(); i++)
+                replaced = Component.POLY == templates.get(i).get0();
+            if (!held && !replaced) return templates;
+            final List<Tuple.Pair<Component, String>> all = new ArrayList<>();
+            if (null != templates)
+                for (final Tuple.Pair<Component, String> template : templates)
+                    if (Component.POLY != template.get0()) all.add(template);
+            for (int i = 0; held && i < poly.size(); i++) {
+                final Matcher expression = Singleton.TEMPLATE_PATTERN.matcher(null == poly.get(i) ? "" : poly.get(i));
+                while (expression.find()) all.add(Tuple.Pair.with(Component.POLY, expression.group(1)));
+            }
+            return all;
         }
 
         /**
@@ -2779,6 +2809,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // a private-use character standing in for a brace while the fold says whether a .. pops it (a text that holds
         // one itself is left as written)
         private static final String PLACEHOLDER_LABEL = "\uE000";
+        // a private-use character standing in for a template while a bracket's entries are cut
+        private static final char PLACEHOLDER_TEMPLATE = '\uE001';
         // a .. as a label of a brace's body: a term, a term behind its point ({2}..), a label of a term (b::..) or a
         // term of a nested brace ({..,c})
         private static final Pattern DOTS_LABEL_PATTERN = Pattern.compile("(?:^|[{,}]|::)\\.\\.(?:$|[},]|::)");
@@ -2885,9 +2917,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String run = "(?:" + atom + "|(?<![^/:])" + slot + "(?=[^?\\[&{/]|\\$\\{))(?:" + atom + "|" + slot + ")*";
             final String path = value ? "(?>(?://(?:" + slot + "(?=[/:?\\[{]|$))?(?:\\$\\{[^}]+}|[^/?\\[&{])*)+)(?:" + run +
                     ")?|" + run : "(" + atom + ")+";
+            // a template inside the brackets computes entries, and its expression may contain a ]
+            // (lst[${[int,int]}]), so the bracket reads a template whole before it looks for its close
             return Pattern.compile(SPAN_PREFIX + "((?<scheme>\\$\\{[^}]+}|[^:/.]+):)?" + "(//((?<host>\\$\\{[^}]+}|" + IP_LITERAL +
                                            "|" + HOST_NAME + "|(?<=://)(?=/|$))(:(?<port>\\$\\{[^}]+}|\\d+))?))?" +
-                                           "(?<path>" + path + ")?" + "(\\[(?<poly>[^]]+)])?" +
+                                           "(?<path>" + path + ")?" + "(\\[(?<poly>(?:\\$\\{[^}]+}|[^]])++)])?" +
                                            "((?<!\\$)\\{(?<coefficient>[^}\\]]+)})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" +
                                            "&?" + "(?<query>.+)?)?");
         }
@@ -3025,6 +3059,40 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * THE ENTRIES OF A BRACKET'S TEXT, cut as the parse cuts them. AN EMPTY BRACKET (Marko, 2026-12-15): {@code [,]} is a
+         * bracket of no entries, the poly "," that polyParsed reads as the empty lst (person[,] fibers no slot), never no
+         * bracket. A template is one atom of an entry, whatever commas and brackets its expression contains
+         * ({@code lst[${[a,b].plus([c,d])}]}): it is set aside while the entries are cut and put back in its entry, unless
+         * the text contains the character that stands in for it, which is then cut as written. Null when no entry is cut.
+         */
+        public static List<String> polyEntries(final String text) {
+            if (",".equals(text.trim())) return new ArrayList<>(List.of(","));
+            final List<String> expressions = new ArrayList<>();
+            final String cut = text.contains("${") && text.indexOf(PLACEHOLDER_TEMPLATE) < 0 ?
+                    TEMPLATE_PATTERN.matcher(text).replaceAll(found -> {
+                        expressions.add(found.group());
+                        return String.valueOf(PLACEHOLDER_TEMPLATE);
+                    }) : text;
+            List<String> entries = null;
+            int expression = 0;
+            final Matcher entry = POLY_PATTERN.matcher(cut);
+            while (entry.find()) {
+                if (null == entries) entries = new ArrayList<>();
+                if (null == entry.group(POLY)) continue;
+                if (expressions.isEmpty()) {
+                    entries.add(entry.group(POLY));
+                    continue;
+                }
+                final StringBuilder restored = new StringBuilder();
+                for (final char ch : entry.group(POLY).toCharArray())
+                    if (PLACEHOLDER_TEMPLATE == ch) restored.append(expressions.get(expression++));
+                    else restored.append(ch);
+                entries.add(restored.toString());
+            }
+            return entries;
+        }
+
+        /**
          * Parse a uri string with no recourse to the intern pool — the pre-cache path. Called by {@link #of(String)}
          * on a miss; retained as package-private so fURIPerformanceTest can measure the cached and uncached paths
          * against each other in one JVM.
@@ -3111,20 +3179,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 }
             }
             final String polyStr = matcher.group(POLY);
-            List<String> poly = null;
-            // AN EMPTY BRACKET (Marko, 2026-12-15): [,] is a bracket of no entries, the poly "," that polyParsed reads
-            // as the empty lst (person[,] fibers no slot), never no bracket
-            if (null != polyStr && ",".equals(polyStr.trim()))
-                poly = new ArrayList<>(List.of(","));
-            else if (null != polyStr) {
-                final Matcher polyMatcher = Singleton.POLY_PATTERN.matcher(polyStr);
-                while (polyMatcher.find()) {
-                    if (null == poly) poly = new ArrayList<>();
-                    if (null != polyMatcher.group(POLY)) {
-                        poly.add(polyMatcher.group(POLY));
-                    }
-                }
-            }
+            final List<String> poly = null == polyStr ? null : polyEntries(polyStr);
             if (value && null != pathStr && null == polyStr && pathStr.endsWith("}") &&
                     null != matcher.group(COEFFICIENT) && !path.isEmpty() &&
                     VALUE_SEGMENT.matcher(path.getLast()).matches())
@@ -3621,10 +3676,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     static fURI of(final cInt span, final String scheme, final String host, final int port, final List<String> machine,
                    final List<String> path, final C<?, ?> coefficient, final List<String> poly,
-                   final Map<String, String> query, final List<Tuple.Pair<Component, String>> templates) {
+                   final Map<String, String> query, final List<Tuple.Pair<Component, String>> given) {
         // THE ONE POLY GATE: every poly-bearing fURI is built here — string parse, poly(List), and every form's
         // derived uri — so the parameter-position rule is enforced once, on the way in.
         Helper.validatePoly(poly, scheme, host, port, path, coefficient, query);
+        // ... and so the templates in its brackets are read here
+        final List<Tuple.Pair<Component, String>> templates = Helper.polyTemplates(poly, given);
         // ... and the one host gate, for the authority and every later hop
         Helper.validateHost(host, path);
         final List<String> machines = Helper.machine(machine, scheme, host, path);

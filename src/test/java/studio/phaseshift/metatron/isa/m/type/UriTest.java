@@ -1339,6 +1339,18 @@ public class UriTest extends AbstractObjTest {
             "[h=>ginger].map(<//a//${>>h}{2}>)                                            % <//a//ginger{2}>",
             "[h=>ginger].map(<//${>>h}//{2}>)                                             % <//ginger//2>",
             "[x=>b].map(<{2}a/${>>x}>)                                                    % <{2}a/b>",
+            // a template inside the brackets computes entries: a lst's members, or one entry, or an entry's text
+            "5.map(<lst[${[int,int]}]>)                                                   % <lst[int,int]>",
+            "[x=>[int,str]].map(<lst[${>>x}]>)                                            % <lst[int,str]>",
+            "[x=>int].map(<lst[${>>x},str]>)                                              % <lst[int,str]>",
+            "[t=>int].map(<lst[{2}${>>t}]>)                                               % <lst[{2}int]>",
+            "[x=>[int,str]].map(<lst[{2}${>>x}]>)                                         % <ERROR>",
+            // the computed entries are cut as the bracket's text is read, and none left is the bracket of no entries
+            "[x=>\"int,str\"].map(<lst[${>>x}]>)                                          % <lst[int,str]>",
+            "[x=>[\"a,b\",c]].map(<lst[${>>x}]>)                                          % <lst[a,b,c]>",
+            "5.map(<lst[${[,]}]>)                                                         % <lst[,]>",
+            // a template after the path is the path's, where a lst is its segments
+            "5.map(<lst/${[int,int]}>)                                                    % <lst/int/int>",
             // Variable reference in PATH
             "[user=>alice].map(<http://example.com/${>>user}>)                             % <http://example.com/alice>",
             "[user=>alice].map(<http://example.com/${user}>)                               % <http://example.com/user>",

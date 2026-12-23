@@ -1,0 +1,13 @@
+# A TEMPLATE INSIDE THE BRACKETS IS A POLY TEMPLATE (Marko, 2026-12-23: it computes entries): a uri reads a ${...} in
+# its brackets as one, whatever commas and brackets its expression contains, and writes it back in place, beside a
+# path's template and the uri's point. Each row is a uri written as it prints.
+#   Java: fURITest.testATemplateInTheBracketsIsAPolyTemplate (@CsvFileSource)
+#   JS:   docs/website/js/test/furi_test.js
+# columns: a uri % its poly's entries, ; between them % its templates, COMPONENT:expression, ; between them
+lst[${[int,int]}]          % ${[int,int]}          % POLY:[int,int]
+lst[${x},str]              % ${x} ; str            % POLY:x
+lst[{2}${t}]               % {2}${t}               % POLY:t
+lst[${[a,b].plus([c,d])}]  % ${[a,b].plus([c,d])}  % POLY:[a,b].plus([c,d])
+a/${x}[int]                % int                   % PATH:x
+a/${x}[int]{2}             % int                   % PATH:x
+a/${x}[${y}]               % ${y}                  % PATH:x ; POLY:y

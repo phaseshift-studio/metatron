@@ -532,6 +532,18 @@ function firstTopLevelBracket(text) {
     return -1;
 }
 
+/* The `]` that closes the bracket opening at open, skipping ${…}: a template inside the brackets computes entries, and its
+   expression may contain a `]` (lst[${[int,int]}]), as the Java FURI_TEMPLATE_PATTERN reads it. */
+function bracketClose(text, open) {
+    for (let i = open + 1; i < text.length; i++) {
+        if (text[i] === '$' && text[i + 1] === '{') {
+            i = text.indexOf('}', i + 2);
+            if (i === -1) return -1;
+        } else if (text[i] === ']') return i;
+    }
+    return -1;
+}
+
 /* The first `?` at brace- and bracket-depth 0, skipping ${…}. */
 function topLevelQuestion(text) {
     let brace = 0, bracket = 0;
@@ -577,6 +589,21 @@ function foldDotSegments(path) {
     /* a fold that lands on the root is the root, which this port spells ['', ''] as it parses / */
     if (folded != null && folded.length === 1 && folded[0] === '') return ['', ''];
     return folded == null ? null : folded;
+}
+
+/* A BRACKET'S TEMPLATES (the Java fURI.Helper.polyTemplates): the templates of the other components as given, and a POLY
+   template for each ${…} in an entry of the poly the uri is built with, so a bracket built apart from the rest of the uri
+   has its templates as a parsed whole does, and a replaced bracket's templates leave with it */
+function polyTemplates(poly, templates) {
+    const held = poly.some((entry) => entry != null && entry.includes('${'));
+    if (!held && !(templates != null && templates.some((t) => t.component === 'POLY'))) return templates;
+    const all = templates == null ? [] : templates.filter((t) => t.component !== 'POLY');
+    for (const entry of held ? poly : []) {
+        const re = /\$\{([^}]+)\}/g;
+        let m;
+        while ((m = re.exec(entry == null ? '' : entry))) all.push({component: 'POLY', expr: m[1]});
+    }
+    return all.length === 0 ? null : all;
 }
 
 function extractTemplates(schemeStr, hostStr, portStr, pathStr, queryStr) {
@@ -1089,7 +1116,7 @@ class fURI {
         this._point = point == null ? cInt.ONE() : point; // the point path{p}: how many at each
         this._poly = poly == null ? [] : poly;          // string[] (the [bracket])
         this._query = canonicalQ(query);                // Map (canonical order)
-        this._templates = templates == null ? null : templates; // [{component, expr}]
+        this._templates = polyTemplates(this._poly, templates == null ? null : templates); // [{component, expr}]
     }
 
     /* ---- the builder factory, in the Java fURI.of's order: f().scheme(HTTP).host(host).port(port) ---- */
@@ -2121,6 +2148,10 @@ class fURI {
             sb.push(Helper.machineText(this._machine) + (this.hasMachine() && this.isRelative() ? ':' : ''));
             if (this._path.length === 1 && this._path[0] === '') sb.push('/');
             else sb.push(this._path.join('/'));
+            /* the poly and the point are written where the untemplated branch writes them, as the Java toString does, so a
+               templated uri reads back with its bracket (lst[${[int,int]}]) and its point (//${h}{2}) */
+            if (this._poly.length) sb.push('[' + this._poly.join(',') + ']');
+            if (!this._point.isOne()) sb.push('{' + this._point.toString() + '}');
             const q = this._getTemplate('QUERY') ?? (this.qString() === '' ? null : this.qString());
             if (q != null) sb.push('?' + q);
         } else {
@@ -2284,7 +2315,7 @@ function _parse(raw) {
     let pathStr = rest;
     const ps = firstTopLevelBracket(rest);
     if (ps !== -1) {
-        const close = rest.indexOf(']', ps);
+        const close = bracketClose(rest, ps);
         coeffText = close === -1 ? null : rest.slice(close + 1);
         if (coeffText == null || (coeffText !== '' && !(coeffText.startsWith('{') && coeffText.endsWith('}')
             && (hasTemplates || COEFFICIENT_BODY_RE.test(coeffText.slice(1, -1))))))

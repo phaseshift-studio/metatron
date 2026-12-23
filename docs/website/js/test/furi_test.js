@@ -132,6 +132,25 @@ test('furi — a machine part is a sub-authority (the rows fURITest reads)', () 
     assert.deepEqual(wrong, []);
 });
 
+test('furi — a template inside the brackets is a POLY template (the rows fURITest reads)', () => {
+    const wrong = [];
+    for (const [furi, entries, templates] of sharedRows('template-bracket.csv')) {
+        let uri;
+        try { uri = f(furi); } catch (error) { wrong.push(furi + ': throws ' + error.message); continue; }
+        const got = [uri.toString(), uri.poly().join(' ; '), (uri.templates() || []).map((t) => t.component + ':' + t.expr).join(' ; ')];
+        if (JSON.stringify(got) !== JSON.stringify([furi, entries, templates]))
+            wrong.push(furi + ': ' + JSON.stringify(got) + ' wanted ' + JSON.stringify([furi, entries, templates]));
+        else if (!f(uri.toString()).equals(uri)) wrong.push(furi + ': does not read back');
+    }
+    assert.deepEqual(wrong, []);
+});
+
+test('furi — a replaced bracket takes its templates with it (as fURITest reads it)', () => {
+    const replaced = f('lst[${x}]').poly(['int']);
+    assert.equal(replaced.hasTemplates(), false);
+    assert.ok(replaced.equals(f('lst[int]')));
+});
+
 test('furi — a machine part is part of the uri\'s identity (the rows fURITest reads)', () => {
     const wrong = [];
     for (const [uri, other, equal, matches, prefix] of sharedRows('machine-identity.csv')) {

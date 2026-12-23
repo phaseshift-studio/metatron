@@ -1875,6 +1875,60 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A TEMPLATE INSIDE THE BRACKETS IS A POLY TEMPLATE (Marko, 2026-12-23: it computes entries, UriTest expands them): a
+     * uri reads a {@code ${...}} in its brackets as one, whatever commas and brackets its expression contains, and writes
+     * it back in place, as mParser and the value grammar read it too. Each row: a uri % its poly's entries % its
+     * templates. The rows are shared with the JS port, whose test reads the same file.
+     */
+    @ParameterizedTest
+    @CsvFileSource(resources = "/furi/template-bracket.csv", delimiter = '%')
+    public void testATemplateInTheBracketsIsAPolyTemplate(final String furi, final String entries, final String templates) {
+        final fURI read = idemf(furi);
+        assertEquals(furi, read.toString());
+        assertEquals(entries, String.join(" ; ", read.poly()));
+        assertEquals(templates, read.templates().stream().map(t -> t.get0() + ":" + t.get1()).collect(Collectors.joining(" ; ")));
+        assertEquals(read, idemf("<" + furi + ">", true));
+    }
+
+    /**
+     * A REPLACED BRACKET TAKES ITS TEMPLATES WITH IT: a bracket's templates are read from the poly a uri is built with,
+     * so a uri whose bracket is replaced or dropped has none of them. Each row: a derivation of {@code lst[${x}]} % the
+     * uri it is.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "poly     % lst[int]",
+            "polyLess % lst",
+            "basePath % lst",
+    })
+    public void testAReplacedBracketTakesItsTemplatesWithIt(final String derivation, final String expected) {
+        final fURI templated = idemf("lst[${x}]");
+        final fURI derived = switch (derivation) {
+            case "poly" -> templated.poly(List.of("int"));
+            case "polyLess" -> templated.polyLess();
+            default -> templated.basePath();
+        };
+        assertFalse(derived.hasTemplates(), derivation + " kept " + derived.templates());
+        assertEquals(idemf(expected), derived);
+    }
+
+    /**
+     * A BRACKET THAT CONTAINS THE STAND-IN IS CUT AS WRITTEN: the parse sets a template aside behind a private-use
+     * character while it cuts a bracket's entries, so a text that already contains that character keeps it as an entry's
+     * text, and its templates stay where they are. Each row: a uri % its poly's entries, ; between them.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "lst[\uE001]        % \uE001",
+            "lst[\uE001,${x}]   % \uE001 ; ${x}",
+    })
+    public void testABracketThatContainsTheStandInIsCutAsWritten(final String furi, final String entries) {
+        final fURI read = f(furi);
+        assertEquals(entries, String.join(" ; ", read.poly()));
+        assertEquals(read, f(read.toString()));
+    }
+
+    /**
      * A POINT CLOSES A URI (Marko, 2026-12-11), after a host as after data: text that goes on past it is no uri, as mtron
      * refuses {@code <a{2}/b>} and {@code <//ginger{2}/data>}. After the first host the host rule refuses it; after a
      * later hop's host or in data the grammar does. Each row: a uri that goes on past its point.
