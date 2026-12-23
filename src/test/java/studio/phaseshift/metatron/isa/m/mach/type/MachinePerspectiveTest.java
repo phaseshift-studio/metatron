@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 /**
@@ -68,6 +69,22 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
         assertNotNull(MachinePerspective.last(), "a pop publishes too");
         assertEquals(Machine.root(), MachinePerspective.last().machine(),
                 "and the frame it landed on is what the bar shows again");
+    }
+
+    /**
+     * A push_pop is a push and its pop: once it returns, the bar draws the caller again, also when the code moved the
+     * thread elsewhere and the child it ran in is gone.
+     */
+    @Test
+    void shouldPublishTheCallerOnceAPushPopReturns() {
+        final Machine caller = Machine.current().push(f("~::perspective_caller::"));
+        try {
+            Machine.evaluate("41.push_pop(move(<::>).plus(1))");
+            assertEquals(caller, MachinePerspective.last().machine(), "the caller, where the thread stands again");
+            assertEquals(caller.vid(), MachinePerspective.vid(), "and the vid the bar would draw");
+        } finally {
+            Machine.current(caller).pop();
+        }
     }
 
     @ParameterizedTest

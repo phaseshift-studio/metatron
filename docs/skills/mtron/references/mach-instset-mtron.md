@@ -722,6 +722,7 @@ And `.` is no place: it is kept for switching dimensions, so `move(<.>)` is refu
 | `move(t)`   | walks to the machine at `t` and closes nothing; `move()` is `move(~::..)`                                                                                          |
 | `pop()`     | discards the current machine — its components, its address and its route — and lands on `..`; the root is not popped                                             |
 | `back()`    | closes the nearest open `move`: what follows it runs where that move was made, so `move(~::a::)…back()…move(~::b::)…back()` visits a, home, b, home                         |
+| `push_pop(c)` | pushes a fresh child, applies `c` to the lhs in it and pops that child: it returns `c`'s results, and the thread is back where it stood                        |
 
 A `move` relocates the rest of the whole chain, the statements after a `;` included, so a chain that should come home
 says so with `back()`. A `t` that spells a sum of places (`~::{a,b}::`, `//{0,1}`) is a lane at each of its terms, run
@@ -754,6 +755,22 @@ A pushed frame is its own scope (*components*): what it writes, imports and dial
 are its own, and a `pop` retracts them, the frame's address included. A frame holds no peers until it dials one. A frame
 lives in this process:
 `push(<ws://localhost:8555/worker>)` is refused, and code reaches another process by being shipped there.
+
+`push_pop(c)` is `push()`, `c` and `pop()` in one instruction. The child gets a fresh label below the current machine,
+compiles `c` with its own memory, instruction set and network levels, and applies it to the lhs. The results are read
+before the child is popped, each with its type and coefficient, and the caller stands where it stood, also when `c`
+moves the thread, pops the child itself or fails. A topology can be built this way with a network level of its own,
+and its adjacency record is passed to the next instruction.
+
+```mtron_pre
+41.push_pop(plus(1))
+41.push_pop(-<[plus(1),plus(1),plus(2)].>-)
+push(~::caller::)
+41.push_pop(move(<::>).plus(1))
+*~.vid()
+*<~::route>.dom()
+pop()
+```
 
 **Not yet**: the three instructions answer the whole machine, which over a wire is a large reply rather than a
 reference.

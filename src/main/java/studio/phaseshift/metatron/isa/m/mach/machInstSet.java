@@ -135,6 +135,13 @@ public class machInstSet extends AbstractInstSet {
      * refuses it (see {@link Machine#push(fURI)}).
      */
     public static final fURI POP_INST_TID = MACH_INST_TID.extend("pop");
+    /**
+     * The scoped frame — {@code push_pop(code)}: {@code push()}, the code, {@code pop()}, as one instruction that owns
+     * the frame it mints. The code is blocked ({@code Inst.Helper.BLOCKING_INST}), so the child compiles it, as the
+     * code after a {@link Law#nomadic} instruction is compiled by the machine it runs in, and the child popped is the
+     * one pushed, wherever the code left the thread.
+     */
+    public static final fURI PUSH_POP_INST_TID = MACH_INST_TID.extend("push_pop");
 
     public static final fURI MOVE_INST_TID = MACH_INST_TID.extend("move");
     public static final fURI STAY_INST_TID = MACH_INST_TID.extend("stay");
@@ -1979,6 +1986,66 @@ public class machInstSet extends AbstractInstSet {
                                                             }
                                                             MachinePerspective.publish(landed);
                                                             return lhs;
+                                                        })
+                                                        .create(),
+                                                // PUSH_POP OWNS THE FRAME IT MINTS: push(), the code, then pop(), as
+                                                // one instruction. pop() discards the machine the thread stands in,
+                                                // and the code may have moved the thread (a move, a cut, a worker
+                                                // publishing where it ended), so push_pop keeps a reference to the
+                                                // child it pushed, pops that child, and makes the caller current again
+                                                InstBuilder.build()
+                                                        .tid(PUSH_POP_INST_TID.addQ(BLOCK))
+                                                        .dom(
+                                                                A.maybe(),
+                                                                "the lhs obj the code is applied to in the child: with none, the code runs from its own seed")
+                                                        .rng(
+                                                                B.maybeSome(),
+                                                                "the code's results, each obj with its type and coefficient, and none when the code returns none")
+                                                        .argLst(
+                                                                T(B.maybeSome()),
+                                                                "the code, compiled and run in the child: an obj that is not a call is returned as it is")
+                                                        .desc("""
+                                                                      push() a child of the current machine, apply the code to the lhs in that child, and
+                                                                      pop() the child, returning the code's results to the caller. The child compiles the
+                                                                      code, the results are read before the pop, and the child pushed is the one popped,
+                                                                      whether the code returns, fails or moves the thread.""")
+                                                        .example(
+                                                                "41.push_pop(plus(1))             [-- 42, computed in a child machine that is then popped --]")
+                                                        .example(
+                                                                "push_pop(*~.vid())               [-- ~::<8 hex>::, a fresh child for each call --]")
+                                                        .example(
+                                                                "push_pop(push_pop(*~.vid()))     [-- the inner child's location, two labels below here --]")
+                                                        .body((lhs, inst) -> {
+                                                            final Machine parent = Machine.current();
+                                                            final Machine child = parent.push();
+                                                            MachinePerspective.publish(child);
+                                                            try {
+                                                                // the child compiles and processes the code, a single
+                                                                // instruction too, as a machine a cut moves to does
+                                                                // with its tail. The results are read here: a lazy
+                                                                // stream, the processor's running monads or a peer's
+                                                                // future read after the pop would run in a closed
+                                                                // child whose connections are hung up
+                                                                final Obj body = inst.arg(0);
+                                                                if (!body.isObjCall()) return body;
+                                                                final Code program = Code.wrapStart(
+                                                                        lhs,
+                                                                        code(new ArrayList<>(body.asCall()
+                                                                                                     .insts())));
+                                                                if (program.insts().isEmpty()) return noobj();
+                                                                return objs(child.processor()
+                                                                                    .apply(child.compiler().apply(program))
+                                                                                    .apply(lhs.isMonad() ? lhs : noobj())
+                                                                                    .stream()
+                                                                                    .toList());
+                                                            } finally {
+                                                                // the caller stands where it stood, and the child is
+                                                                // popped standing in it, once: a code that popped it
+                                                                // itself (pop()) left it routed nowhere
+                                                                MachinePerspective.publish(Machine.current(parent));
+                                                                if (null != Machine.Helper.space(child))
+                                                                    Machine.Helper.evalAt(child, child::pop);
+                                                            }
                                                         })
                                                         .create(),
                                                 // move() is move(<~::..>): the NON-destructive way up, and the
