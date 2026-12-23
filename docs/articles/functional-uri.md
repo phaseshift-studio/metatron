@@ -9,13 +9,11 @@ author: |
 [legend]
 
 [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) [[6]](#sec-references) specifies how to write a Uniform Resource
-Identifier (URI) and how to resolve one URI against another. It says nothing about how to compute with one. The RFC
-doesn't provide an arithmetic for adding two URIs, nor a means by which the path of a URI can be factored. Neither is it
-apparent how a family of addresses can be losslessly compressed into a single address. The URI specification, as it
-stands, renders the URI inert, waiting for something to resolve it. The **functional URI** (fURI) extends the URI with
-new structural components as well as a multi-theory algebra aimed at their construction, manipulation, and use in
-deductive processes. This article explores preliminary realizations of the fURI: its axioms and the entailments they
-yield.
+Identifier (URI) and how to resolve one URI against another. It says nothing about how to compute with one. The RFC provides no arithmetic for adding two URIs or factoring a path, and a family of addresses has no lossless
+compression into one. The URI specification renders the URI inert, waiting for resolution. The **functional URI**
+(fURI) extends the URI with new structural components and a multi-theory algebra for their construction, manipulation,
+and use in deductive processes. This article gives preliminary realizations of the fURI: its axioms and the entailments
+they yield.
 
 ```mtron_pre
 *uri?decq>>theory/+.-<[tid(),>>+]
@@ -72,19 +70,15 @@ resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
 [HIDDEN] *lite.sql("DROP TABLE IF EXISTS bodies; CREATE TABLE bodies (body TEXT PRIMARY KEY, orbits TEXT, radius INT, period REAL, distance REAL); INSERT INTO bodies VALUES ('mercury','sun',2440,87.969,57.9),('venus','sun',6052,224.701,108.2),('earth','sun',6371,365.256,149.6),('mars','sun',3390,686.980,228.0),('jupiter','sun',69911,4332.589,778.5),('saturn','sun',58232,10755.699,1432.0),('uranus','sun',25362,30685.400,2867.0),('neptune','sun',24622,60189.018,4515.0),('moon','earth',1737,27.322,0.384),('phobos','mars',11,0.319,0.0094),('deimos','mars',6,1.262,0.0235),('io','jupiter',1822,1.769,0.422),('europa','jupiter',1561,3.551,0.671),('ganymede','jupiter',2631,7.155,1.070),('callisto','jupiter',2410,16.689,1.883); SELECT 1")
 ```
 
-> **Side note.** The planets also live in an SQLite database the page mounts at the namespace prefix `solar:` and calls
-> `lite`.
-> [The Read Evaluates](#sec-the-read-evaluates) ends by writing and reading the bodies from SQL and from mtron alike:
-> one
-> table, two languages, as a read runs on whatever space owns its address.
+> **Side note.** The planets also live in an SQLite database mounted at the namespace prefix `solar:` as `lite`.
+> [The Read Evaluates](#sec-the-read-evaluates) writes and reads the bodies through SQL and mtron alike.
 
 # Introduction
 
 **Referential compression.** A functional URI (fURI) is a polynomial over three
 dimensions: the network, written `//`, which names places; the machine, written `::`, which names the machines a place
 runs; and the data, written `/`, which names addresses in a machine's spaces. Its sum is a branch, its product an
-extension, its coefficients count, and its dots step back. A fURI can be computed with prior to its referent being
-accessed.
+extension, its coefficients count, and its dots step back. Computation on a fURI precedes access to its referent.
 
 ```mtron_pre
 [NO_PROMPT] [== sums factor ==]
@@ -111,12 +105,9 @@ $$
 \end{equation*}
 $$
 
-Every identity applied to $P$ before the read is work the read never does, and the answer does not change. References
-projected onto a corpus interfere. Where their coefficients add, one lookup is counted twice: constructive interference.
-Where they cancel, the lookup never happens: destructive interference. A pattern that meets another pattern refines the
-taxonomy both name before any space is asked, and a corpus that repeats lets a read fold to a single period. That is why
-periodicity and frequency belong in an article about addresses. References become objects of computation, and the search
-space shrinks before the search begins.
+Every identity applied to $P$ before the read is work the read never does, and the answer does not change.
+References projected onto a corpus interfere: where their coefficients add, one lookup is counted twice, and where they
+cancel, the lookup never happens. The sections that follow make that precise, for patterns and for repeating corpora.
 
 **Referential routing.** A reference is also a route through a cluster. Figure 1 follows
 `*<//jupiter::juno::/flybys/1/target/discoverer>`. Its host docks at the place Jupiter and its machine part at the
@@ -220,25 +211,20 @@ move()
 
 One address reaches from a 2023 flyby back to 1610.
 
-**The life of an address.** The rest of the article follows an address from before its read to after it. Before the
-read, it is a term of a ring. [Anatomy of an Address](#sec-anatomy-of-an-address) sets RFC 3986's URI beside the fURI,
-part for part. [Sums Factor, Products Extend](#sec-sums-factor-products-extend) develops the arithmetic: factoring and
-quotients, patterns that spans and the converse generate, masks that act segment by segment, and the waves that points
-and spans make. Across places, the address is a pair. [Location and Data](#sec-location-and-data) shows that location
-and data commute, so the uri ring is a tensor product, and [Here, Back, and the
-Crossroads](#sec-here-back-and-the-crossroads) gives the three dimensions one algebra of steps back and a way to switch
-between them. A sum of routes is a topology, and its factorization a plan ([Topologies are
-Polynomials](#sec-topologies-are-polynomials)). At the read, the polynomial is evaluated where its terms live ([The Read
-Evaluates](#sec-the-read-evaluates)), and the arithmetic done beforehand pays off ([Search Before You
-Read](#sec-search-before-you-read)). After the read, the walk comes back as data ([The Walk Comes
-Back](#sec-the-walk-comes-back)), and an [Outlook](#sec-outlook) closes on schemes as types.
+**The life of an address.** The remainder follows an address from before its read to after it: [Anatomy of an
+Address](#sec-anatomy-of-an-address), [Sums Factor, Products Extend](#sec-sums-factor-products-extend),
+[Location and Data](#sec-location-and-data), [Here, Back, and the
+Crossroads](#sec-here-back-and-the-crossroads), [Topologies are
+Polynomials](#sec-topologies-are-polynomials), [The Read
+Evaluates](#sec-the-read-evaluates), [Search Before You
+Read](#sec-search-before-you-read), and [The Walk Comes
+Back](#sec-the-walk-comes-back). An [Outlook](#sec-outlook) closes on typed schemes.
 
 # Anatomy of an Address
 
 RFC 3986 cuts a URI into five parts [[6]](#sec-references): a scheme, an authority, a path, a query and a fragment
 ([§3](https://www.rfc-editor.org/rfc/rfc3986#section-3)). The authority names one host, with an optional port and an
-optional userinfo. The path, with the query, identifies a resource within the scope of that scheme and authority, one
-segment at a time. Figure 2 cuts a URL from the running example that way and sets a fURI beneath it, part for part. The
+optional userinfo. Figure 2 cuts a URL from the running example that way and sets a fURI beneath it, part for part. The
 fURI keeps the scheme and the query. Its authority grows a hierarchy, its path becomes a polynomial, and the fragment
 has no counterpart.
 
@@ -546,9 +532,9 @@ Figure 3 sets the two grammars side by side as syntax diagrams.
 ```
 
 **RFC 3986's URIs are fURIs.** A URI with neither userinfo nor fragment is a fURI with at most one stop, no machine
-part, data of one term, no poly, and span and point 1. So metatron reads the addresses the web already has, and the
-arithmetic of the sections that follow applies to them. Multiplying JPL's URL by a route moves the request on to Juno:
-the URL's own stop comes first, and the data stays where it was.
+part, data of one term, no poly, and span and point 1. Metatron therefore reads the addresses the web already has,
+and the arithmetic below applies to them. Multiplying JPL's URL by a route moves the request on to Juno: the URL's own
+stop comes first, and the data stays where it was.
 
 ```mtron_pre
 [NO_PROMPT] [== a URL is a fURI, and it travels ==]
@@ -574,11 +560,9 @@ links added back, in any order, are the one link again.
   <https://jpl.example.org:8443/missions/flybys>)
 ```
 
-**Three delimiters, three dimensions.** `//` separates host stops, `::` separates machine components, and `/`
-separates data path segments. They are the network, machine and data dimensions of the Introduction, and a step along
-each has its own cost. A `//` hop crosses between processes, and to Mars it costs 3 to 22 minutes of light. A `::` step
-changes frames inside one process. A `/` step is a lookup in a space. By its delimiters alone, a fURI says how far each
-part of a reference reaches before anything reads it.
+**Three delimiters, three costs.** A `//` hop crosses between processes, and to Mars it costs 3 to 22 minutes of
+light. A `::` step changes frames inside one process. A `/` step is a lookup in a space. The delimiters alone state how
+far each part of a reference reaches before anything reads it.
 
 In mtron the parts are values. `scheme()` reads the scheme, and `host()` and `port()` read the first stop's. A split
 (`-<`) expands the data's sum into its terms, and every term keeps the location, the poly, the point and the query.
@@ -760,12 +744,9 @@ each branch of two doubles them.
 <>.{0,10}mult(<{a,b}>).map(-<.count())
 ```
 
-The significance of the pinch is that if all 1024 of those paths end at one shared address (`!*d`), then that address
-need only be dereferenced once and the resultant referent is given a point coefficient of 1024. In other words, do not
-read the same reference 1024 times to only get the same referent 1024 times. The same principle holds for any
-evaluation. Don't perform five additions of `3` and `2` when one addition with a point coefficient of 5
-yields the same stream with a fifth of the work. metatron reads a stream in this manner: the
-five `3`s _bulk_ into `{5}3`, so `plus` runs once on both expressions below.
+If all 1024 paths end at one shared address (`!*d`), that address is dereferenced once and the referent carries a
+point coefficient of 1024. The same principle applies to any evaluation: the five `3`s _bulk_ into `{5}3`, so `plus`
+runs once on both expressions below.
 
 ```mtron_pre
 {3,3,3,3,3}
@@ -871,9 +852,9 @@ In mtron, `<<` (the instruction `lshift`) is the right quotient, and the convers
 A quotient distributes over the sum, so a single quotient strips a factor from every term at once. Both moons lose
 their shared `radius` in one step, and a term without the factor contributes nothing.
 
-A divisor that is a sum divides by each of its paths, and the quotients add, so the point counts the paths of the
-divisor that a prefix reaches. Over `{europa,ganymede}/radius`, the moons are reached twice. Io's radius ends no path
-of the divisor: it is the remainder, no part of the quotient.
+A divisor that is a sum divides by each of its paths, and the quotients add, so the point counts how many divisor
+paths a prefix reaches. Over `{europa,ganymede}/radius`, the moons are reached twice; Io's radius ends no divisor path
+and is the remainder.
 
 ```mtron_pre
 [NO_PROMPT] [== the moons, twice ==]
@@ -889,10 +870,8 @@ of the divisor: it is the remainder, no part of the quotient.
 A sum of paths is a table, a row for each path and a column for each segment, and its points are one more column.
 Figure 4's craft are the table `status(planet, craft, readings)`, two readings from each craft at Jupiter and three at
 Mars. In an SQLite database the page mounts as a `tblespace::T` with variable `lite` (relative uris exist in a machine's
-variable frame). Both SQL and mtron can evaluate against the space. In the examples below, both SQL and mtron answer the
-same questions, where SQL answers in rows and mtron in a sum of factored paths. In this section and others, realize that
-mtron need not touch the underlying data: the computation occurs completely in the uri arithmetic, agnostic to the
-referents referenced.
+variable frame). SQL and mtron both evaluate against the space. In the examples below, SQL answers in rows and mtron in a sum of
+factored paths.
 
 ```mtron_pre
 [HIDDEN] *lite.sql("DROP TABLE IF EXISTS status; CREATE TABLE status (planet TEXT, craft TEXT, readings INT); INSERT INTO status VALUES ('jupiter','orbiter',2),('jupiter','lander',2),('mars','orbiter',3),('mars','lander',3); SELECT 1")
@@ -964,15 +943,14 @@ has no SQL spelling: SQL has no factored result.
 A query does not grow with its data. `*readings << <{orbiter,lander}/status>` is as long over four rows as over four
 billion, and so is the SQL beside it. What makes it the shorter of the two is how much one operator does: the quotient
 is a `WHERE`, a projection and a `GROUP BY` in one symbol, a span is a `WITH RECURSIVE`, and the converse is a second
-index. That ratio holds at every scale.
+index.
 
-A reference held as data does grow, less what factoring shares. A product of branches is the best case: $k$ branches of
+A reference held as data grows, less what factoring shares. A product of branches is the best case: $k$ branches of
 $m$ segments name $m^k$ paths in $km$ segments, the 1024 paths of `<{a,b}>{10}` in twenty. A sum with no product in it
-is the worst: three of a rectangle's four corners stay three terms. Between the two, a trie shares prefixes, points
-absorb duplicates, spans absorb repetition, and a rule names an unbounded family in a few symbols ([Generated
-Patterns](#sec-generated-patterns)). How far factoring goes is a rank. A sum $\sum_{i,j} c_{ij}\, x_i y_j$ written as
-$r$ products has a point matrix $C$ of rank at most $r$, so it needs at least as many products as $C$ has rank, and
-Proposition 1 is the rank-one case. Structured data has a low rank, and data without structure has nothing to offer.
+is the worst: three of a rectangle's four corners stay three terms. Between the two, factoring is bounded by rank: a
+sum $\sum_{i,j} c_{ij}\, x_i y_j$ written as $r$ products has a point matrix $C$ of rank at most $r$, so it needs at
+least as many products as $C$ has rank, and Proposition 1 is the rank-one case. Structured data has low rank; data without
+structure has nothing to factor.
 
 ```mtron_pre
 [NO_PROMPT] [== ten branches of two: 1024 paths in twenty segments ==]
@@ -992,10 +970,9 @@ factorization. What the ring adds within the bounds is that the factored form is
 format to store.
 
 None of this beats a database's asymptotics. A one-line quotient over a large stored reference is a scan, as SQL
-without an index is, and at scale the catalog lives in a space whose planner pushes the read into its indexes, as the
-table space's rewrites turn a select into SQL's `WHERE`. What the ring adds is the algebra before the read:
-cancellation, folding and factoring shrink the set of addresses a read must touch (Definition 11), work the read never
-does.
+without an index is; at scale the catalog lives in a space whose planner pushes the read into its indexes, as the
+table space's rewrites turn a select into SQL's `WHERE`. The algebra before the read, cancellation, folding and
+factoring, shrinks the set of addresses a read must touch (Definition 11).
 
 </aside>
 
@@ -1037,10 +1014,6 @@ Data](#sec-location-and-data) shows why: location and data commute, and the conv
 <//jupiter//io::lander::/quakes/today>.conv()
 ```
 
-The rest of this section follows three consequences. [Generated Patterns](#sec-generated-patterns) iterates a map with a
-span and names whole families of addresses in one uri. [Segments as Positions](#sec-segments-as-positions) reads a path
-position by position with masks. [Points and Spans as Waves](#sec-points-and-spans-as-waves) finds Fourier analysis on
-the ring's commutative islands.
 
 ## Generated Patterns
 
@@ -1056,7 +1029,7 @@ and turns the path around, so Mars gathers on both sides of Earth.
 ```
 
 **The orbit's sum is one uri.** `sum()` adds the iterates into one reference. Five addresses become one value that a
-read takes at once, the referential compression of the Introduction, and that computes before anything resolves it.
+read takes at once: the compression stated in the Introduction.
 
 ```mtron_pre
 o -> (map(<earth>).{0,4}map(mult(mars).conv()).sum())
@@ -1145,8 +1118,8 @@ lists the three palindromes the span emits. A view keeps the query for the next 
 
 **Proposition 3 is the query's equation.** A recursive query computes the $S$ with $S = x + f(S)$: its rows are the
 seed and the step applied to its rows. Bounded at depth $N$, the step's last iterate falls outside, Proposition 3's
-$f^{N+1}(x)$. Read backwards, the orbit less its step is its two ends, and with the points in a column SQL telescopes
-the same way: six rows cancel to two, Earth at $+1$ and the next palindrome at $-1$.
+$f^{N+1}(x)$. With points in a column, SQL telescopes the same way: six rows cancel to two, Earth at $+1$ and the next
+palindrome at $-1$.
 
 ```mtron_pre
 [NO_PROMPT] [== SQL: the rows less the step, points in a column ==]
@@ -1338,9 +1311,6 @@ $$
 position $i$ of the right side. ◻
 :::
 
-Rotation and the converse together are the symmetries of a regular polygon, the dihedral group, acting on every path.
-Turning and then reversing reaches what reversing and then turning back reaches.
-
 ```mtron_pre
 [NO_PROMPT] [== turn, then reverse ==]
 <io/europa/ganymede>.rot(1).conv()
@@ -1512,9 +1482,6 @@ $$
 and then $u\,u^{\smile} - (u\,u^{\smile})^{\smile} = 0$. ◻
 :::
 
-Whether a route came back the way it went is decided by interference, before any read: the odd part of a round trip
-cancels.
-
 ```mtron_pre
 [NO_PROMPT] [== out to Mars and back: a round trip ==]
 <earth/mars>.mult(<earth/mars>{-1})
@@ -1570,9 +1537,8 @@ $\varepsilon + w$ give sixteen walks, and grouped by how often each takes $w$ th
 <{,rev}>{4}
 ```
 
-**An aggregate is a character.** A `GROUP BY` reads a path through how often each segment occurs in it, as a character
-does (Proposition 8), so to SQL's aggregate `io/europa` and `europa/io` are one bag of segments. Order is a column the
-aggregate has to be told about, and in mtron it is the address itself.
+**An aggregate is a character.** A `GROUP BY` reads a path through segment counts, as a character does
+(Proposition 8), so to SQL's aggregate `io/europa` and `europa/io` are one bag of segments.
 
 ```mtron_pre
 [NO_PROMPT] [== SQL: one bag of segments ==]
@@ -1593,14 +1559,14 @@ points.
 
 # Location and Data
 
-A uri is a pair, its location and its data (ruling 20). The location is a word of stops, each a hop with its machine
+A uri is a pair, its location and its data. The location is a word of stops, each a hop with its machine
 part, and the data a word of segments. A product extends both: the locations chain and the data concatenates. A stop
 and a segment of absolute data pass each other in a product, while stops keep their order, as segments keep theirs.
 That partial commutation makes the uri monoid a trace monoid and its ring a tensor product.
 
-**A stop passes the data.** A location's data is absolute (ruling 11), and absolute data passes a stop either way. In a
-word of letters a stop may stand after the data, and the uri moves it in front: Juno's hop slides left past Jupiter's
-moons. Stops keep their order, so Juno before Jupiter is another route.
+**A stop passes the data.** Absolute data passes a stop either way. In a word of letters a stop may stand after the
+data, and the uri moves it in front: Juno's hop slides left past Jupiter's moons. Stops keep their order, so Juno
+before Jupiter is another route.
 
 ```mtron_pre
 [NO_PROMPT] [== the hop slides left past the data ==]
@@ -1707,9 +1673,6 @@ word in. A uri read through both comes back.
 <//jupiter//juno/moons/io>.as(lst::T)
 <//jupiter//juno/moons/io>.as(lst::T).as(uri::T)
 ```
-
-**The product works part by part.** By Proposition 9, $(x \otimes u)(y \otimes v) = xy \otimes uv$: the locations chain
-and the data concatenates.
 
 ```mtron_pre
 <//jupiter/moons> * <//juno/io>
@@ -1929,8 +1892,6 @@ at a time.
 
 ** Uri as Row**
 
-A uri is a pair (Proposition 9), so as data it is a row of two columns, its location and its data, and a product
-concatenates each column on its own: the locations chain and the data extends, and the two columns never interleave.
 Its three dimensions are three columns, and a move at the crossroads rewrites one of them while the other two ride
 along. A step back is a join on the parent. The Running Example's table is also the table `bodies` in `lite`, with a
 column `orbits` for the body each body orbits, and going up from Io is one join. Two walks up are two rows, and they
@@ -1959,9 +1920,7 @@ come back as one rec at point 2, the count the sum keeps.
 *<bodies/jupiter/moons/{io,europa}/..>
 ```
 
-**Where SQL stops.** Above the root a join finds no row. mtron's three dimensions answer three ways there: the data
-absorbs, a machine goes negative, and a step back across the network waits for the trail of hops a running walk
-leaves.
+**Where SQL stops.** Above the root a join finds no row, where the three dimensions answer three ways (see above).
 
 </aside>
 
@@ -2089,10 +2048,8 @@ receives the routes to its two moons, and a URL's server receives its path. `?ho
 <https://jpl.example.org:8443/missions/juno>.localize()
 ```
 
-**A sum that is a product folds.** A sum of routes that is a product of stops prints as that product, and one that is
-no product keeps a term per route, the rule data follows (Proposition 1). The trie is the planner's decomposition, not
-the printer's spelling: the article writes the trie, and the machine reads it, as a host brace of routes parses as their
-sum.
+**A sum that is a product folds.** A sum of routes that is a product of stops prints as that product; one that is no
+product keeps a term per route, the rule data follows (Proposition 1).
 
 ```mtron_pre
 [NO_PROMPT] [== a product of stops folds back into it ==]
@@ -2104,8 +2061,8 @@ sum.
 **The Deep Space Network is a ring of three.** Earth turns east, so a spacecraft passes westward from one complex to
 the next, Goldstone to Canberra to Madrid and back to Goldstone. On a ring of $n$ places named by their offset, route
 composition is cyclic convolution in $\mathcal C[x]/(x^n - 1)$, the characters are broadcasts with phases, and the
-broadcast `//+` is the zero frequency, which every hop leaves unchanged. This is a lens only: names are references
-(ruling 4), so metatron prints routes as words. As data, with the complex on duty first, the ring turns with `rot`.
+broadcast `//+` is the zero frequency, which every hop leaves unchanged. This is a lens only: names remain
+references, so routes print as words. As data, the ring turns with `rot`.
 
 ```mtron_pre
 <//earth//{goldstone,madrid,canberra}>.-<
@@ -2120,9 +2077,7 @@ broadcast `//+` is the zero frequency, which every hop leaves unchanged. This is
 **A Place Holds Its Partition**
 
 A topology is a table of routes, `routes(planet, moon)`, a row for each of its seven routes. Its trie is a `GROUP BY`
-on the first stop, the moons of each planet together, and what a place receives, its derivative (Proposition 11), is
-its partition: the rows a database partitioned by planet keeps together. `localize()` is partition pruning, the query
-sent only where its rows live.
+on the first stop, and `localize()` is partition pruning: the query goes only where its rows live.
 
 ```mtron_pre
 [HIDDEN] *lite.sql("DROP TABLE IF EXISTS routes; CREATE TABLE routes (planet TEXT, moon TEXT); INSERT INTO routes VALUES ('earth','moon'),('mars','phobos'),('mars','deimos'),('jupiter','io'),('jupiter','europa'),('jupiter','ganymede'),('jupiter','callisto'); SELECT 1")
@@ -2145,10 +2100,8 @@ place it reaches receives the rest of every route through it, one hop at a time.
 
 # The Read Evaluates
 
-Until now an address was a term to compute with. A read takes it to what it names, and the read is linear, so what the
-earlier sections computed survives it: a branch read sums, a wildcard is a sum the space supplies, and the data is a
-module over the uri ring. That is how Figure 1's walk works: each part of the address docks into its site, and the read
-follows.
+Until now an address was a term to compute with. A read takes it to what it names, and the read is linear
+(Definition 10), so computation done before the read survives it.
 
 **A read is linear.** A branch write writes every term, and a branch read sums what it reads. Both Voyagers launched in
 1977, so reading the branch reads 1977 twice.
@@ -2203,19 +2156,18 @@ ring.
 ```
 
 **A reference re-docks the walk, and a route read is a move.** A `!*` field holds a reference, and a read that reaches
-it carries on from the referent: the address re-docks there. That is Figure 1's walk, which the Introduction reads,
-from a flyby to Io's record and on to an archive machine. A route read moves the walk to the route's place and reads
-there: `*//1::c::d::/zzz` is `move(//1::c::d::).*<~/zzz>`, each machine on the way receiving its derivative
+it carries on from the referent: the address re-docks there (Figure 1). A route read moves the walk to the route's
+place and reads there: `*//1::c::d::/zzz` is `move(//1::c::d::).*<~/zzz>`, each machine on the way receiving its derivative
 ([Topologies are Polynomials](#sec-topologies-are-polynomials)), so the same read runs where the data lives.
 
 <aside class="deep-dive">
 
 **A Read as Join**
 
-A reference is a table of its terms and their points, and a read is a join of that table with the data, linear as a
-join is: each term's point multiplies what it reads, and a sum of references reads as the union of their tables
-(Definition 10). A wildcard is a join the space supplies (Proposition 12). Under `bodies/+/moons/+`, the first `+` is
-every planet and the second every moon of it: the join of `bodies` with itself, from planet to moon.
+A reference is a table of its terms and their points, and a read is a join of that table with the data: each term's
+point multiplies what it reads, and a sum of references reads as the union of their tables. Under
+`bodies/+/moons/+`, the first `+` is every planet and the second every moon of it: the join of `bodies` with itself,
+from planet to moon.
 
 ```mtron_pre
 [HIDDEN] *lite.sql("DROP TABLE IF EXISTS refs; CREATE TABLE refs (body TEXT, point INT); INSERT INTO refs VALUES ('earth',1),('jupiter',2); SELECT 1")
@@ -2231,8 +2183,8 @@ every planet and the second every moon of it: the join of `bodies` with itself, 
 *<bodies/+/moons/+/radius>.sum()
 ```
 
-**Where SQL stops.** A foreign key holds a key, and a query joins only where it says to. A `!*` field holds a
-reference, and a read that reaches one follows it, re-docking the walk at the referent, wherever that lives.
+**Where SQL stops.** A foreign key holds a key, and a query joins only where it says to; a `!*` field holds a
+reference the read follows wherever it lives.
 
 </aside>
 
@@ -2245,11 +2197,7 @@ at the namespace prefix `solar:`, a shortname its route table resolves, and the 
 `solar:planets` as a table, `earth` a row and `radius` a column. mtron declares the table before
 it holds a row, in one statement: a planet is a rec with a `nat::T` radius and perhaps its moons, keyed by name, each a
 moon with a `nat::T` radius of its own, and the table's type, `{2}planet{*}::T` at `solar:planets?typeq`, holds any
-number of planets one level below it. Then both
-languages write to the table and both read from it. mtron writes three planets and SQL reads them as rows; SQL inserts
-five more and mtron reads all eight; SQL sets Jupiter to its equatorial radius and mtron reads the new value; mtron
-restores Pluto and SQL's next query finds it, while Vulcan, written with a radius of `'unknown'`, is refused by the
-type, and so is a Saturn with one moon of unknown size: the type holds every moon to its `nat::T` radius.
+number of planets one level below it. Then both languages write to the table and both read from it. The type holds every moon to its `nat::T` radius.
 
 ```mtron_pre
 [HIDDEN] *lite.sql("DROP TABLE IF EXISTS planets; SELECT 1")
@@ -2301,10 +2249,8 @@ it: the address goes on past the column, into the rec the cell holds.
 
 # Search Before You Read
 
-The read is linear (Definition 10), so whatever the ring does to a reference before the read is work the read never
-does, and the answer does not change. This section counts that work in lookups. Paths that cancel are never looked
-up, paths that coincide are looked up once, two patterns meet before either is read, and a corpus that repeats folds a
-read to one period.
+This section counts the work of a read in lookups. Paths that cancel are never looked up, paths that coincide are
+looked up once, two patterns meet before either is read, and a corpus that repeats folds a read to one period.
 
 ::: **Definition 11** (Corpus, cost). A *corpus* is a space read as a function $S$ from paths to values,
 $S(u) = *u$. A reference $P = \sum_u p_u\,u$ reads $*P = \sum_u p_u\,S(u)$ (Definition 10), and the *cost* of the read
@@ -2349,8 +2295,7 @@ $$
 Each shared path saves a lookup, and each shared path whose points cancel saves two: the reads above cost
 $4 + 1 - 1 - 1 = 3$ and $4 + 3 - 3 - 0 = 4$.
 
-**Patterns meet and join before the read.** A pattern names a family of paths. Two patterns name the intersection of
-their families, their *meet*, and the union, their *join*, before either is read.
+**Patterns meet and join before the read.**
 
 ::: **Definition 12** (Meet and join). For references $P$ and $Q$, let $p_w$ be the point $P$ gives a walk $w$, the sum
 of the points of $P$'s terms whose patterns match $w$. The *meet* $P \wedge Q$ and the *join* $P \vee Q$ give each walk
@@ -2376,9 +2321,7 @@ $$
 and with $Q = 0$, where every $q_w$ is $0$, the same lines give $p_w = \max(p_w, 0) + \min(p_w, 0)$. ◻
 :::
 
-The sum of the two patterns reads Io twice. Their join, the sum less the meet, reads each moon once: the read subtracts
-the second Io before it is counted. Against the zero, the join keeps a reference's positive part and the meet its
-negative part.
+Against the zero, the join keeps a reference's positive part and the meet its negative part.
 
 ```mtron_pre
 anyio -> <bodies/+/moons/io/radius>
@@ -2622,9 +2565,8 @@ giants -> <{jupiter,saturn,uranus,neptune}>
 
 **Not is interference.** A query term with the point $-1$ cancels what it shares (Proposition 13). Saturn less Jupiter
 cancels the four craft that reached Saturn and leaves at $-1$ the five that reached Jupiter but not Saturn, so its
-positive part (Proposition 14) is empty: every craft that reached Saturn reached Jupiter on the way. The read comes
-after the search and looks up only what survives (Definition 11): four launch years for Saturn, and none for Saturn
-less Jupiter.
+positive part (Proposition 14) is empty: every craft that reached Saturn reached Jupiter on the way. Saturn yields
+four launch years; Saturn less Jupiter yields none.
 
 ```mtron_pre
 [NO_PROMPT] [== Saturn less Jupiter ==]
@@ -2647,8 +2589,8 @@ coupled by the references they share [[27]](#sec-references), and a join index s
 *visits.<<(*visits.conv().<<(<voyager2>).conv()).eq(*visits << *giants)
 ```
 
-**Linear on either side.** The quotient is linear in the store and in the query, and these are the two ways a search
-engine divides its index among machines. Linear in the store, each shard divides alone and the answers add. That is
+**Linear on either side.** Linearity in the store and in the query gives two ways a search engine divides its index
+among machines. Linear in the store, each shard divides alone and the answers add. That is
 *document partitioning*, how Google's cluster divides the web [[29]](#sec-references), and here each craft, a machine,
 could keep its own log. Linear in the query, each posting list answers alone, as the term-at-a-time line above shows.
 That is *term partitioning*: each planet, a place, keeps a log of its visitors, and the query of the giant planets
@@ -2778,12 +2720,9 @@ read moves one reading for two lookups.
 
 **Two periods beat.** Earth and Mars come back to one relative position every synodic period,
 $T_{\mathrm{syn}} = T_E T_M / (T_M - T_E)$, the period of the difference of their frequencies,
-$1/T_{\mathrm{syn}} = 1/T_E - 1/T_M$. Mars' oppositions and launch windows come with it, and on circular orbits so
-does the light time a `//` hop to Mars costs. Seven beats are close to fifteen Earth years and eight Mars years (The
-Running Example), so the planets' eccentric geometry nearly repeats too. On circular orbits, sampled at a step that
-divides the beat, a corpus of the two planets' geometry is periodic in it, and Proposition 15 folds a read of it to one
-synodic period. From the table's sidereal periods the beat comes to 779.93 days, against the 779.94 NASA gives for
-Mars [[15]](#sec-references).
+$1/T_{\mathrm{syn}} = 1/T_E - 1/T_M$. On circular orbits, sampled at a step that divides the beat, a corpus of the two
+planets' geometry is periodic in it, and Proposition 15 folds a read of it to one synodic period. From the table's
+sidereal periods the beat comes to 779.93 days, against the 779.94 NASA gives for Mars [[15]](#sec-references).
 
 ```mtron_pre
 [NO_PROMPT] [== the Earth–Mars beat, in days ==]
@@ -2802,11 +2741,10 @@ by agreement rather than arithmetic, as [The Walk Comes Back](#sec-the-walk-come
 **A Fold Is an Early GROUP BY**
 
 A periodic read folds (Proposition 15): reduce the reference modulo its period first, and the read looks up each phase
-once, with its count as the point. SQL folds the same way once its author knows the period. Grouped by phase, the
-thirteen orbits of the view `io13`, 0 to 12, are four phases at the points 4, 3, 3 and 3, the folded window. Read
-through the Laplace configurations, the table `laplace`, joining first looks up thirteen rows and grouping first looks
-up four, what databases call eager aggregation, and both give the angle the two reads give. The Deep Space Network's
-thousand and one rosters are three turns.
+once, with its count as the point. SQL folds the same way once its author knows the period: grouped by phase, the
+thirteen orbits of `io13` are four phases at the points 4, 3, 3 and 3. Grouping first looks up four rows where joining
+first looks up thirteen, what databases call eager aggregation. The Deep Space Network's thousand and one rosters are
+three turns.
 
 ```mtron_pre
 [HIDDEN] *lite.sql("DROP TABLE IF EXISTS laplace; CREATE TABLE laplace (t INT, europa INT, ganymede INT); INSERT INTO laplace VALUES (0,180,0),(1,0,90),(2,180,180),(3,0,270); DROP VIEW IF EXISTS io13; CREATE VIEW io13 AS WITH RECURSIVE r(k) AS (SELECT 0 UNION ALL SELECT k + 1 FROM r WHERE k < 12) SELECT k FROM r; SELECT 1")
@@ -2932,20 +2870,17 @@ $$
 ◻
 :::
 
-If Io's resonance is held at one place and Ganymede's at another, their shared Europa lies in a cross term. Neither
-place can bind it, and the binding waits where the two reads meet. That is why the bindings of Search Before You Read
-prune at the read rather than before it: the walks agree or disagree only once their values are in one place.
+If Io's resonance is held at one place and Ganymede's at another, their shared Europa lies in a cross term, and the
+binding waits where the two reads meet. Bindings therefore prune at the read, not before it.
 
 <aside class="deep-dive">
 
 **A Binding Is a Join Variable**
 
-The resonance is the table `resonance(moon, partner)`. A sum forgets its keys as a projection does: SQL's two rows for
-Europa come back as one rec at point 2, as the sum reads Europa twice. A repeated tag is a join variable, the shared
-`X` of the conjunctive query `q(X) :- resonance(io, X), resonance(ganymede, X)`, an equijoin (Definition 14), and two
-tagged fields that must agree are an equality between columns. Like a join, a binding is a barrier (Proposition 16):
-a distributed database shuffles the two inputs of a join to where their keys meet, while a sum of reads needs no
-shuffle.
+The resonance is the table `resonance(moon, partner)`. A repeated tag is a join variable, the shared `X` of the
+conjunctive query `q(X) :- resonance(io, X), resonance(ganymede, X)`, an equijoin (Definition 14), and two tagged fields
+that must agree are an equality between columns. A binding is a barrier (Proposition 16): a distributed database
+shuffles its inputs to where their keys meet.
 
 ```mtron_pre
 [HIDDEN] *lite.sql("DROP TABLE IF EXISTS resonance; CREATE TABLE resonance (moon TEXT, partner TEXT); INSERT INTO resonance VALUES ('io','europa'),('europa','io'),('europa','ganymede'),('ganymede','europa'); SELECT 1")
@@ -2988,11 +2923,8 @@ brace ({earth,mars}:P) reads nothing today.
 
 # Outlook
 
-A uri in metatron is a term of a ring before its read, a route during it and data after it. Before the read its sums
-factor, its products extend, its spans iterate maps, its masks select segments, its dots go back, and its patterns meet
-and join. At the read the polynomial is evaluated where its terms live and counted as it counts, so the arithmetic done
-beforehand is work the read never does. After the read the walk comes back as data, keys and all. The sister articles
-carry the algebra further. A read placed across peers is a fold that [Ring Theoretic Distributed
+A uri in metatron is a term of a ring before its read, a route during it, and data after it. The sister articles
+carry the algebra further: a read placed across peers is a fold that [Ring Theoretic Distributed
 Computing](./ring-theoretic-distributed-computing.md) [[17]](#sec-references) pushes into the branches of its input, a
 walk through `!*` references is a traversal of [Graph Traversal Rings](./graph-traversal-rings.md)
 [[18]](#sec-references), and the machine that evaluates a read computes in the tensor product of [An M ⊗_R N Computing
