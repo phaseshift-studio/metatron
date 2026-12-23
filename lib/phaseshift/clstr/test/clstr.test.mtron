@@ -120,19 +120,19 @@
   }],
   expect => [before_connect=>[//0=>[,],//1=>[,]],self_on_zero=>//local,self_on_one=>//local,next_on_zero=>true,zero_knows_one=>true,one_knows_zero=>true]
 ],
- connect_spread => [
+ dial_spread => [
   run => [start(1).inst(){
     <//{a,b}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
     //a.spread(|prefix([=>]));
-    //a.connect().count().cut(//a,to(/probe/empty));
-    [== Give //a two names for //b. Both should reach the same peer after repeated connect spreads. ==]
+    //a.cut(//a,/phaseshift/clstr/inst/dial().count().to(/probe/empty));
+    [== Give //a two names for //b. Both should reach the same peer after repeated dials. ==]
     //a.spread(|prefix(-<[//next=>*~::net/prefix.split().is(dom().eq(//b)).rng()]));
     <//{a,b}>.spread(|prefix());
     [== A marked client makes reuse observable. Replacing the socket would discard its name. ==]
     1.-<[host=>*~::net/prefix.split().is(dom().eq(//b)).rng(),name=>'seeded'].
       cut(//a,as(ws_client::T).barrier().>>host).count();
-    <//{a,b}>.spread(|connect());
-    <//{a,b}>.spread(|connect());
+    [//a=>//next,//b=>//a].spread(/phaseshift/clstr/inst/dial()).spread();
+    [//a=>//b,//b=>//a].spread(/phaseshift/clstr/inst/dial()).spread();
     [== Write from each sibling and read both destinations directly from the coordinator. ==]
     65.cut(//a,to(<//next/probe/forward>));
     73.cut(//b,to(<//a/probe/reverse>));
@@ -148,9 +148,7 @@
     [== An old alias for the left listener is outside the supplied clique. Dialing it would create a self-client. ==]
     *~::net/prefix.split().is(dom().eq(//cl)).rng().-<[//spare=>_].cut(//cl,to(::net/prefix));
     <//{cl,cr}>.spread(|prefix());
-    [//cl,//cr]./phaseshift/clstr/topo/clique().spread(inst(dst=>uri::T){
-      *::net/prefix.rshift(*dst).-<[host=>_].as(ws_client::T).barrier().>>host
-    }).spread();
+    [//cl,//cr]./phaseshift/clstr/topo/clique().spread(/phaseshift/clstr/inst/dial()).spread();
     37.cut(//cl,to(<//cl/probe/local>));
     41.cut(//cl,to(<//cr/probe/remote>));
     1.-<[left=>*<//cl::net/prefix>.split().is(dom().eq(//cl)).rng(),
@@ -172,7 +170,10 @@
     [== Introduce the leaves inside each family before the parents learn each other's names. ==]
     <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.cut(*parent,/phaseshift/clstr/inst/spread(|/phaseshift/clstr/inst/prefix()).count()) });
     <//{a,b}>.spread(|prefix());
-    <//{a,b}//{x,y}>.spread(|connect());
+    <//{a,b}>.spread(inst(parent=>uri::T){
+      [//x=>//y,//y=>//x].cut(*parent,/phaseshift/clstr/inst/spread(/phaseshift/clstr/inst/dial())./phaseshift/clstr/inst/spread().count())
+    });
+    [//a=>//b,//b=>//a].spread(/phaseshift/clstr/inst/dial()).spread();
 
     [== All three pairs write to their sibling. Read from the coordinator to identify the actual recipients. ==]
     17.cut(//a,to(<//b/probe/value>));
