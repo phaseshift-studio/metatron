@@ -4,11 +4,11 @@ Instruction set `/phaseshift/clstr`
 
 Use `clstr` to grow a tree of metatron peers and give those peers names for one another. A route such as `//a//b` means “my `//a`, then its `//b`.” Each machine resolves the next name in its own `::net/prefix` table.
 
-## Spawn topology and communication topology
+## Spawn graph and peer graph
 
-The **spawn topology** records which JVM forked each child. It is a tree, and it governs peer lifetime. Each child watches its parent process, so a parent's exit propagates down its branch. During `harvest()`, the parent also dials the child's WebSocket listener. Those connections give `spread()` a route through the tree from the start.
+The **spawn graph** records which JVM forked each child. It is a tree, and it governs peer lifetime. Each child watches its parent process, so a parent's exit propagates down its branch. During `harvest()`, the parent also dials the child's WebSocket listener. Those connections give `spread()` a route through the tree from the start.
 
-The **communication topology** records which peers have connections to which listeners. In the two-peer session, `prefix()` gives each child a local name for its sibling's listener. Then `connect()` dials that listener from the child. The coordinator keeps its original connections, and it still owns both children.
+The **peer graph** records which peers have connections to which listeners. In the two-peer session, `prefix()` gives each child a local name for its sibling's listener. A spread over the chosen peer graph applies `dial()` at each source to its target. The coordinator keeps its original connections, and it still owns both children.
 
 ### One coordinator and two children
 
@@ -16,7 +16,7 @@ The **communication topology** records which peers have connections to which lis
 \begin{tikzpicture}[>=stealth, font=\small,
   fork/.style={->,thick}, dial/.style={->,thick,cyan!50!white},
   machine/.style={inner sep=3pt,font=\small\ttfamily}]
-  \foreach \x/\panel/\heading in {0/L/Spawn,4.8/R/Communication}{
+  \foreach \x/\panel/\heading in {0/L/spawn,4.8/R/peer}{
     \begin{scope}[xshift=\x cm]
       \node at (0,2.2) {\textbf{\heading}};
       \node[machine] (\panel-root) at (0,1.5) {coordinator};
@@ -32,7 +32,7 @@ The **communication topology** records which peers have connections to which lis
 \end{tikzpicture}
 ```
 
-A spawn arrow points from the parent JVM to the child it forked. A communication arrow points from the machine that dialed to the listener it reached. After the three spreads below, the coordinator has dialed each child, and the children have dialed each other.
+A spawn arrow points from the parent JVM to the child it forked. A peer arrow points from the machine that dialed to the listener it reached. After the session below, the coordinator has dialed each child, and the children have dialed each other.
 
 ### Two children, four grandchildren, and a full clique
 
@@ -41,7 +41,7 @@ A spawn arrow points from the parent JVM to the child it forked. A communication
   machine/.style={inner sep=2pt,font=\footnotesize\ttfamily},
   member/.style={circle,inner sep=1.9pt,fill=cyan!50!white},
   link/.style={draw=cyan!50!white,thin}]
-  \node at (0,2.45) {\textbf{Spawn}};
+  \node at (0,2.45) {\textbf{spawn}};
   \node[machine] (root) at (0,1.65) {coordinator};
   \foreach \p/\x in {a/-1.4,b/1.4}{
     \node[machine] (\p) at (\x,0.3) {//\p};
@@ -52,7 +52,7 @@ A spawn arrow points from the parent JVM to the child it forked. A communication
     }
   }
   \begin{scope}[xshift=6cm]
-    \node at (0,2.45) {\textbf{Communication}};
+    \node at (0,2.45) {\textbf{peer}};
     \foreach \i/\name/\anchor in {
       1/coordinator/south,2/{//a}/west,3/{//a//x}/west,
       4/{//a//y}/north west,5/{//b//x}/north east,
@@ -81,19 +81,20 @@ import(/m/struct,struct)
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 ```
 
-These three spreads use the same route. Each changes a different part of the cluster.
+Harvest the two children together. Send the module to both children so each source can execute `clstr:dial()`, publish their names, then dial the edges of a two-member ring.
 
 ```mtron_pre
-<//{a,b}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"))
-<//{a,b}>.spread(|prefix())
-<//{a,b}>.spread(|connect())
+{//a,//b}.clstr:harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;")
+*clstr:.cut(<//{a,b}>,import(_,clstr))
+<//{a,b}>.clstr:spread(clstr:prefix())
+[//a,//b].push_pop(clstr:topo/ring()).clstr:spread(clstr:dial()).clstr:spread()
 ```
 
 | After | What you can observe |
 | --- | --- |
 | `harvest()` | The coordinator's `*~::net/prefix` contains the listener addresses for `//a` and `//b`. Each child has its own memory at `/probe/#`. |
 | `prefix()` | On the coordinator, `*<//a::net/prefix>` shows `//a => //local` and the listener for `//b`. The sibling connections are still to be opened. |
-| `connect()` | The children can send each other work over WebSockets. The topology has the directed edges `//a => //b` and `//b => //a`. |
+| `spread(dial()).spread()` | The children can send each other work over WebSockets. The topology has the directed edges `//a => //b` and `//b => //a`. |
 
 From the coordinator, `//b/probe/forward -> 65` writes directly to `//b`. To exercise the sibling connection, move to `//a` and write through its name for `//b`. Read the value back from the coordinator.
 
@@ -102,7 +103,7 @@ move(//a)..<//b/probe/forward> -> 65
 *<//b/probe/forward>
 ```
 
-The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at `/mtron` and MCP at `/mcp`. The later connect spread uses those existing listeners.
+The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at `/mtron` and MCP at `/mcp`. At each source, `dial()` resolves the target in `*~::net/prefix` and checks the resulting listener against `*~::net/peer`. Two aliases for the same listener reuse one client. The source returns the listener for either alias. Its own `//local` binding yields no result.
 
 The spawn route determines **where an action runs**. A prefix row determines **what a name means there**. For example, this gives `//a` the name `//next` for the endpoint the coordinator calls `//b`.
 
@@ -119,7 +120,7 @@ Use explicit rows when different generations reuse a name for different endpoint
 To grow two generations, give the children a boot that imports `clstr` and provides WebSocket support. Each spawning machine fetches the boot as text. Set the URL to a server reachable from that machine.
 
 ```mtron
-<//{0,1}//{0,1}>.spread(|harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>))
+<//{0,1}//{0,1}>.spread(harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>))
 ```
 
 The optional boot header can set a heap cap for each JVM.
@@ -133,25 +134,21 @@ The optional boot header can set a heap cap for each JVM.
 Grow two parents, each with children named `//x` and `//y`, using the peer boot that imports `clstr`. Then introduce siblings starting with the leaves.
 
 ```mtron
-<//{a,b}//{x,y}>.spread(|harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>))
+<//{a,b}//{x,y}>.spread(harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>))
 <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.cut(*parent,/phaseshift/clstr/inst/spread(|/phaseshift/clstr/inst/prefix()).count()) })
-<//{a,b}>.spread(|prefix())
-<//{a,b}//{x,y}>.spread(|connect())
+<//{a,b}>.clstr:spread(clstr:prefix())
+//y.cut(<//{a,b}>,cut(//x,/phaseshift/clstr/inst/dial()))
+//x.cut(<//{a,b}>,cut(//y,/phaseshift/clstr/inst/dial()))
+[//a=>//b,//b=>//a].spread(clstr:dial()).spread()
 ```
 
-The outer spread binds `parent` to `//a` and `//b` on their respective branches. The cut evaluates the entire inner spread at that parent. It publishes the local sibling names and returns the number of rows. Do this before introducing the parents to each other because `prefix()` shares the bindings a parent knows at the time it runs. The final spread opens the sibling connections at both levels.
+The outer spread binds `parent` to `//a` and `//b` on their respective branches. The cut evaluates the entire inner spread at that parent. It publishes the local sibling names and returns the number of rows. Do this before introducing the parents to each other because `prefix()` shares the bindings a parent knows at the time it runs. The nested cuts dial both directions inside each family. The final spread connects the parents.
 
 A write from `//a//x` to its `//y` reaches `//a//y`. The same local name used from `//b//x` reaches `//b//y`.
 
-## Choosing local ports
+## Child names and listeners
 
-To request a contiguous run, pass `root_port` to integer harvest. The distinct integer names are sorted, so the same names receive the same ports regardless of stream order.
-
-```mtron
-{35,32}.harvest(root_port=>5000)
-```
-
-Here `//32` listens on port 5000 and `//35` on 5001. Harvest checks the whole run before starting the first JVM. If either port is already occupied, the call fails and leaves that listener alone. If a port is taken between preflight and bind, a failed fork reaps any children already started by this call. In the named-argument form, `root_port=>?int::T.else(1111)` supplies the default and `boot` can carry boot data. The original positional boot form uses port `1111 + i` for integer name `i`. URI harvest lets the OS select a port for each child.
+`{//1,//2,//3}.harvest()` starts the missing local peers in parallel and returns their names bound to the allocated listeners. The operating system chooses the ports. Repeating the call on the same coordinator reuses its live children. The optional argument supplies the boot program.
 
 ## Peer lifetime
 
@@ -161,21 +158,19 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 
 | Call | Input and result | Effect |
 | --- | --- | --- |
-| `harvest(boot)` | Child URI → prefix record | Starts a local JVM on a free port and dials its listener from the parent. The boot argument is optional. |
-| `harvest(boot)` | Integer stream → prefix record | Names each child by its integer and uses port `1111 + i`. |
-| `harvest(root_port=>p,boot=>data)` | Integer stream → prefix record | Assigns one consecutive local port per distinct name, starting at `p`. The boot is optional. |
+| `harvest(boot)` | Bag of child URIs → prefix record | Starts missing children in parallel and dials the returned listeners. An integer input names the corresponding authority. |
+| `adjacency(children)` | Nested record → adjacency record | At each node the supplied instruction selects its child table. |
+| `row(destinations)` | Source URI → adjacency row | Applies the supplied rule to the source and collects its outgoing edges. |
 | `clstr:topo/{line,ring,tree,clique}` | Ordered peer list → `/m/struct/adj_rec::T` | Constructs the outgoing neighbors for each source. |
 | `spread(c)` | Adjacency record → `clstr:spread_program` | Turns each edge `a => b` into `a => [b => c]`. The instruction remains unevaluated. |
 | `spread()` | Code graph → result record | At each reachable source, apply the edge instruction to its target. Return `source => [target => result]` for each edge. |
-| `spread(\|action)` | Route URI → stream of action results from terminal hops | Runs the action once per first-hop group at each level. |
+| `spread(action)` | Route URI → stream of action results from terminal hops | Runs the action once per first-hop group at each level. |
 | `prefix()` | Child URI → updated prefix record | Publishes the parent's remote bindings and binds the child's own name to `//local`. |
 | `prefix(row)` | Child URI and prefix record → updated prefix record | Joins the supplied bindings into the child's table and sets its own entry to `//local`. |
-| `connect()` | Child URI → stream of listener URIs | Opens or reuses WebSocket connections for remote endpoints. A table containing only `//local` yields no endpoints. |
-| `clique()` | Member record → member record | Installs each member's own name as `//local` and dials its siblings. The result is the original member table. |
+| `dial()` | Target URI → listener URI, if remote | Looks up this target at the current source, skips its local binding, and reuses an existing client for the listener. |
 | `cluster(prefixes,shared_machine_name)` | Prefixes and machine stack → prefix record | Sets up the named machine stack across the selected peers. |
-| `reach()` | Current machine → sum of peer prefix tables | Visits known peers and reads the names visible from them. |
 
-The `clstr:cluster` type is a record with a required `prefix` table and optional `name` and `machine` fields. The module tests exercise the spawn, prefix, and connect phases on live peer JVMs. [Module tests](../test/clstr.test.mtron)
+The `clstr:cluster` type is a record with a required `prefix` table and optional `name` and `machine` fields. The module tests exercise the spawn, prefix, and peer graph construction on live peer JVMs. [Module tests](../test/clstr.test.mtron)
 
 ## Maintaining this guide
 

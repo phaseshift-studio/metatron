@@ -10,8 +10,6 @@
     rec::T[?[{?}name    => str::T,
              prefix     => [uri::T => uri::T],
              {?}machine => uri::T]]@clstr:cluster,
-    [== One level of a nested spawn plan. Leaves have an empty child table. ==]
-    rec::T[?[{*}/m/uri/authority::T=>rec::T]]@clstr:node_table,
     rec::T[?[{*}#::T=>rec{+}::T[?[#::T=>inst::T]]]]@clstr:spread_program
   ],
   inst=>[
@@ -107,24 +105,15 @@
           -<[dom()=>rng()].sum?rec<=rec{*}().join(-<[*child=>//local]).cut(*child,to(::net/prefix))
       }
     },
-    [==
-      On the child, represent the requested endpoints as [endpoint=>1]. Subtract their intersection with the
-      indexed peer hosts to find the sockets to open. Return the requested endpoints, including reused peers.
-    ==]
-    clstr:inst/connect?uri{*}<=uri(){
-      inst?uri{*}<=uri(child=>uri::T){
-        0.cut(*child,*::net/prefix.split().rng().is(neq(//local)).dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
-          side(minus(meet(*::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
-            -<[host=>_].as(ws_client::T)).dom())
-      }
-    },
+    [== Resolve one target at this source and open its WebSocket client if the listener is missing. ==]
+    clstr:inst/dial?uri{?}<=uri(){ inst?uri{?}<=uri(target=>uri::T){
+      *~::net/prefix.rshift(*target).is(neq(//local)).-<[_=>1].
+        side(minus(meet(*~::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
+          -<[host=>_].as(ws_client::T).barrier()).dom()
+    } },
     [== Set up the named machine stack across the selected peers. ==]
     clstr:inst/cluster?rec<={0}(prefixes=>uri{*}::T,shared_machine_name=>uri::T){
       1./m/mach/inst/cluster?rec<=int(*prefixes,*shared_machine_name)
-    },
-    [== Visit each known peer and sum the prefix tables visible from those peers. ==]
-    clstr:inst/reach?#{*}<=#{?}() {
-      *~::net/prefix.<<.map(move(_).*::net/prefix).sum()
     }
   ]
 ]@clstr:

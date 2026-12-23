@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -95,7 +96,12 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * EVERY MACHINE OWNS ITS COMPILER (Marko, 2026-11-10). push gives the child a deep clone of its parent's compiler,
  * stages and all: the child compiles as its parent did at the push, a write under the child's {@code ~::compiler}
  * stays the child's, and a write the parent makes after the push stays the parent's.
+ * <p>
+ * Isolated: its tests temporarily replace the root machine's resolver, rewriter and instruction candidates, and assert
+ * the root machine's shared compiler and processor counters. A concurrent test in the same fork can mint a computer or
+ * force a re-preparation between two applications, as CompilerTest.testBodyReusesItsPlan saw (expected 71, was 72).
  */
+@Isolated("asserts the root machine's shared compiler and processor counters")
 public class CompilerTest extends AbstractMetatronTest {
 
     @Test
