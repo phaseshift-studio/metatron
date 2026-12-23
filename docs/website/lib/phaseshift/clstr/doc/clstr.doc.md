@@ -77,6 +77,7 @@ The spawn tree has six parent–child edges. To build the clique on the right, g
 Run these examples in order on one machine with WebSocket support and the module library mounted at `lib:`.
 
 ```mtron_pre
+import(/m/struct,struct)
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 ```
 
@@ -91,7 +92,7 @@ These three spreads use the same route. Each changes a different part of the clu
 | After | What you can observe |
 | --- | --- |
 | `harvest()` | The coordinator's `*~::net/prefix` contains the listener addresses for `//a` and `//b`. Each child has its own memory at `/probe/#`. |
-| `prefix()` | On the coordinator, `*<//a::net/prefix>` contains a binding for `//b`. The sibling connections are still to be opened. |
+| `prefix()` | On the coordinator, `*<//a::net/prefix>` shows `//a => //local` and the listener for `//b`. The sibling connections are still to be opened. |
 | `connect()` | The children can send each other work over WebSockets. The topology has the directed edges `//a => //b` and `//b => //a`. |
 
 From the coordinator, `//b/probe/forward -> 65` writes directly to `//b`. To exercise the sibling connection, move to `//a` and write through its name for `//b`. Read the value back from the coordinator.
@@ -133,12 +134,12 @@ Grow two parents, each with children named `//x` and `//y`, using the peer boot 
 
 ```mtron
 <//{a,b}//{x,y}>.spread(|harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>))
-<//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|prefix()) })
+<//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.cut(*parent,/phaseshift/clstr/inst/spread(|/phaseshift/clstr/inst/prefix()).count()) })
 <//{a,b}>.spread(|prefix())
 <//{a,b}//{x,y}>.spread(|connect())
 ```
 
-The outer spread binds `parent` to `//a` and `//b` on their respective branches. On each branch, `move(*parent)` carries the route `<//{x,y}>` onto that parent, where the inner spread publishes the local sibling names. Do this before introducing the parents to each other because `prefix()` shares the bindings a parent knows at the time it runs. The final spread opens the sibling connections at both levels.
+The outer spread binds `parent` to `//a` and `//b` on their respective branches. The cut evaluates the entire inner spread at that parent. It publishes the local sibling names and returns the number of rows. Do this before introducing the parents to each other because `prefix()` shares the bindings a parent knows at the time it runs. The final spread opens the sibling connections at both levels.
 
 A write from `//a//x` to its `//y` reaches `//a//y`. The same local name used from `//b//x` reaches `//b//y`.
 
@@ -163,13 +164,14 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 | `harvest(boot)` | Child URI → prefix record | Starts a local JVM on a free port and dials its listener from the parent. The boot argument is optional. |
 | `harvest(boot)` | Integer stream → prefix record | Names each child by its integer and uses port `1111 + i`. |
 | `harvest(root_port=>p,boot=>data)` | Integer stream → prefix record | Assigns one consecutive local port per distinct name, starting at `p`. The boot is optional. |
-| `generate_spread(c)` | Adjacency record → code graph | Turns each edge `a => b` into `a => [c => b]`. The instruction remains unevaluated. |
-| `execute_spread()` | Code graph → result record | At each reachable source, apply the edge instruction to its target. Return `source => [target => result]` for each edge. |
+| `clstr:topo/{line,ring,tree,clique}` | Ordered peer list → `/m/struct/adj_rec::T` | Constructs the outgoing neighbors for each source. |
+| `spread(c)` | Adjacency record → `clstr:spread_program` | Turns each edge `a => b` into `a => [b => c]`. The instruction remains unevaluated. |
+| `spread()` | Code graph → result record | At each reachable source, apply the edge instruction to its target. Return `source => [target => result]` for each edge. |
 | `spread(\|action)` | Route URI → stream of action results from terminal hops | Runs the action once per first-hop group at each level. |
-| `prefix()` | Child URI → updated prefix record | Offers the parent’s known bindings except the child’s own name. |
-| `prefix(row)` | Child URI and prefix record → updated prefix record | Joins the supplied bindings into the child's table. Repeating a binding leaves one entry. |
-| `connect()` | Child URI → stream of listener URIs | On the child, opens WebSocket connections to its published endpoints. An empty table yields no endpoints. |
-| `clique()` | Member record → member record | Publishes the full table on every member and dials its entries. |
+| `prefix()` | Child URI → updated prefix record | Publishes the parent's remote bindings and binds the child's own name to `//local`. |
+| `prefix(row)` | Child URI and prefix record → updated prefix record | Joins the supplied bindings into the child's table and sets its own entry to `//local`. |
+| `connect()` | Child URI → stream of listener URIs | Opens or reuses WebSocket connections for remote endpoints. A table containing only `//local` yields no endpoints. |
+| `clique()` | Member record → member record | Installs each member's own name as `//local` and dials its siblings. The result is the original member table. |
 | `cluster(prefixes,shared_machine_name)` | Prefixes and machine stack → prefix record | Sets up the named machine stack across the selected peers. |
 | `reach()` | Current machine → sum of peer prefix tables | Visits known peers and reads the names visible from them. |
 

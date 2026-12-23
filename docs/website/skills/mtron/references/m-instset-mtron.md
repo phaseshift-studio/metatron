@@ -322,17 +322,8 @@ mtron> {1,2,3}                                  [-- equivalent to {2,1,3} (unord
 ==>3
 mtron> {1,2,3}.isa({1,2,3})                     [-- wrong assumption: checks 1, then 2, then 3 against isa arg --]
 mtron> {1,2,3}.isa?int{*}<=int{*}({1,2,3})      [-- isa now a barrier and checks stream against stream --]
-==>1
-==>2
-==>3
 mtron> {1,2,3}.isa?int{*}<=int{*}({3,1,2})      [-- streams are unordered --]
-==>1
-==>2
-==>3
 mtron> {3,1,2,3}.isa?int{*}<=int{*}({1,{2}3,2}) [-- coefficients accounted for --]
-==>{2}3
-==>1
-==>2
 ```
 ---
 
@@ -455,13 +446,13 @@ mtron> (x=>int::T){ *x + 2 }@bump; 10.bump(5)                  [-- 7 --]
 mtron> (x=>int::T){ *x + 2 }@bump; 10.bump()                   [-- 12       (an empty slot is the lhs) --]
 ==>12
 mtron> (x=>int::T){ *x + 2 }@bump; 10.bump('five')     [-- a type error: 'five' is not an int --]
-==>fail::['five' is not a int::T (x)]@::proc/fail/1
+==>fail::['five' is not a int::T (x)]@::proc/fail/4
 mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?int::T filters to nothing) --]
 ==>[=>]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@::proc/fail/10
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/13
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -480,15 +471,15 @@ mtron> 3.isa(int::T)                      [-- 3  (filter based on value-type tes
 mtron> 3.is(true)                         [-- 3 --]
 ==>3
 mtron> {1,2,3,4,5}.is(gt(2))              [-- {3,4,5} --]
-==>3
 ==>4
 ==>5
+==>3
 mtron> {1,2,3,4,5}.is(and(gt(2),lt(5)))   [-- {3,4} --]
 ==>3
 ==>4
 mtron> {1,2,3,4,5}.?>2.?<5                [-- {3,4} (using sugar'd syntax)--]
-==>3
 ==>4
+==>3
 mtron> 1.and(gt(2),lt(5))                 [-- false --]
 ==>false
 ```
@@ -734,18 +725,18 @@ mtron> posint::-1           [-- refused: a predicate-only type has no constructo
 mtron> {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
 ==>3
 ==>4
-==>5
 ==>6
+==>5
 mtron> {1,2,3,4}.map(_).plus(2)         [-- same --]
 ==>3
 ==>4
-==>5
 ==>6
+==>5
 mtron> {1,2,3,4}.map(map(+2))           [-- nested --]
 ==>3
 ==>4
-==>5
 ==>6
+==>5
 mtron> {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
 ==>2
 ==>3
@@ -854,10 +845,11 @@ mtron> {1,2,3}>-                            [-- {1,2,3}  (the bare members, unba
 mtron> {<x/a>,<x/b>}>-                      [-- <x/{a,b}>  (uris collect into their sum) --]
 ==><x/{a,b}>
 mtron> {(1=>2),(1=>3),(2=>4)}>-             [-- {1=>{2,3},2=>4}  (rels collect into their sum, one rel per head) --]
-==>1=>{2,3}
 ==>2=>4
+==>1=>{2,3}
 mtron> {[a=>1],[a=>2]}>-                    [-- [a=>{1,2}]  (recs collect into one rec) --]
-==>[a=>{1,2}]
+==>[a=>2]
+==>[a=>1]
 mtron> {1,2}>-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==>[1,2,3,4]
 mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
@@ -865,11 +857,14 @@ mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the st
 ==>2
 ==>3
 mtron> {(a=>1),(b=>2)}>-[b=>2]             [-- [a=>1, b=>{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
-==>[a=>1,b=>{2}2]
+==>[b=>{2}2]
+==>[a=>1,b=>2]
 mtron> {(a=>c),(a=>d),(b=>c)}>-[=>]        [-- [a=>{c,d}, b=>c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=>c] + [a=>d] + [b=>c]) --]
-==>[a=>{c,d},b=>c]
+==>[a=>c,b=>c]
+==>[a=>d]
 mtron> {(a=>c),(b=>c),(a=>d)}>-[#=>_]      [-- [{a,b}=>c, a=>d]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
-==>[{a,b}=>c,a=>d]
+==>[{a,b}=>c]
+==>[a=>d]
 ```
 ### split (`-<`)
 
@@ -1142,7 +1137,8 @@ mtron> 10.to(a).plus(10).to(b).math('a+b')   [-- 30.0  --]
 mtron> a/b/c.split(/)                     [-- [a,b,c] --]
 ==>[a,b,c]
 mtron> {a,b,c}>-/                         [-- a/b/c --]
-==>a/b/c
+==>c
+==>a/b
 mtron> a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==>a/b/c
 mtron> a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
@@ -1150,9 +1146,10 @@ mtron> a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
 ```
 ### link
 
-`a/b ~* b/c` spells `a/b.link(b/c)`. The last segment on the left meets the first on the right.
-The linked path includes their shared endpoint once. A `+` at either endpoint accepts the other segment.
-A mismatch returns the uri zero, `<noobj>`.
+`a/b ~* b/c` spells `a/b.link(b/c)`. Each uri reads the last component it defines: its `/data`, else the
+`::machine::` of its last hop, else its `//host` hops. The last letter on the left meets the first on the right, and
+the linked uri includes their shared letter once. A `+` at either end accepts the other letter. A mismatch, two
+components, or two uris whose other parts differ return the uri zero, `<noobj>`.
 
 ```mtron
 mtron> a/b ~* b/c ~* c/d          [-- a/b/c/d --]
@@ -1161,6 +1158,46 @@ mtron> a/b ~* b/c ~* d/e          [-- <noobj> --]
 ==><noobj>
 mtron> <a/+> ~* <b/c>             [-- a/b/c --]
 ==>a/b/c
+mtron> /a/b/c ~* /c/e/f           [-- /a/b/c/e/f --]
+==>/a/b/c/e/f
+mtron> /a/b/c ~* /d/e/f           [-- <noobj> --]
+==><noobj>
+```
+A coordinator names a node by its route through the spawn tree: `//a//b` reaches the child called `//b` from `//a`.
+Two routes link where the left route ends at the first hop of the right route:
+
+```mtron
+mtron> //a//b ~* //b//c           [-- //a//b//c --]
+==>//a//b//c
+mtron> //a//b.link(//b//c)        [-- //a//b//c --]
+==>//a//b//c
+mtron> //a//b ~* //x//c           [-- <noobj> --]
+==><noobj>
+mtron> //a//b ~* //b              [-- //a//b --]
+==>//a//b
+mtron> //a//a ~* //a//b           [-- //a//a//b --]
+==>//a//a//b
+mtron> //a//b ~* //b//c ~* //c//d [-- //a//b//c//d --]
+==>//a//b//c//d
+```
+A machine stack links at a shared machine. A matching name in another component, a hop or a segment, never meets a
+machine:
+
+```mtron
+mtron> ::a::b:: ~* ::b::c::        [-- ::a::b::c:: --]
+==>::a::b::c::
+mtron> ::a::b::.link(::b::c::)     [-- ::a::b::c:: --]
+==>::a::b::c::
+mtron> ::a::b:: ~* ::x::c::        [-- <noobj> --]
+==><noobj>
+mtron> ::a::a::b:: ~* ::b::c::     [-- ::a::a::b::c:: --]
+==>::a::a::b::c::
+mtron> //h::a::b:: ~* //h::b::c::  [-- //h::a::b::c:: --]
+==>//h::a::b::c::
+mtron> //a//b ~* ::b::c::          [-- <noobj> --]
+==><noobj>
+mtron> ::a::b:: ~* <b/c>           [-- <noobj> --]
+==><noobj>
 ```
 ### shuffle (the shuffle product)
 
@@ -1180,6 +1217,25 @@ mtron> <a>.shuffle(<a>)                   [-- two interleavings spell a/a, so it
 mtron> <b>.shuffle(</a>)                  [-- the root is kept --]
 ==></{a/b,b/a}>
 mtron> <//0/a>.shuffle(<//1/b>)           [-- two places interleave nothing: the zero --]
+==><noobj>
+```
+Two uris with no data interleave their `//host` hops, each keeping the order of its own hops. Two distinct peers give
+both directed edges between them. The routes share one place, their scheme and query, which a bare side takes, and a
+route keeps its own root, while a lone root (`/`) adds none, as `//a/` reads `//a`. A route and a uri with data
+interleave nothing, and neither do two machine stacks, whose order is the stack's:
+
+```mtron
+mtron> <//a>.shuffle(<//b>)               [-- both directed edges --]
+==><{//a//b,//b//a}>
+mtron> <//a//b>.shuffle(<//c//d>)         [-- six routes, a before b and c before d in each --]
+==><{//a//b//c//d,//a//c//b//d,//a//c//d//b,//c//a//b//d,//c//a//d//b,//c//d//a//b}>
+mtron> <//a>.shuffle(<//a>)               [-- two interleavings spell //a//a, so it counts twice --]
+==><//a//a{2}>
+mtron> <ws://localhost>.shuffle(<//www.com>)  [-- the bare side takes the scheme --]
+==><{ws://localhost//www.com,ws://www.com//localhost}>
+mtron> <//0>.shuffle(<//0/b>)             [-- a route and data interleave nothing: the zero --]
+==><noobj>
+mtron> <::a::>.shuffle(<::b::>)           [-- two machines interleave nothing: the zero --]
 ==><noobj>
 ```
 For rels, `shuffle?rel{*}<=rel{*}(rel{*}::T)` interleaves each lhs walk with each rhs walk. Each
@@ -1225,6 +1281,24 @@ mtron> </bodies/jupiter/moons/io>.rot(1)  [-- the root rides along --]
 ==>/io/bodies/jupiter/moons
 mtron> <a/b/c>.conv().rot(1)              [-- the same as <a/b/c>.rot(-1).conv() --]
 ==>a/c/b
+mtron> a/b/c.rot(2)                       [-- b/c/a --]
+==>b/c/a
+```
+A uri with no data turns its `//host` hops the same way, modulo the number of hops. A uri that ends at a
+`::machine::` stays as it is, since a stack has no turn, and a route whose earlier hop carries a machine part is
+refused, since the turn would end the route at that machine:
+
+```mtron
+mtron> //1//2//3.rot(1)    [-- //3//1//2 --]
+==>//3//1//2
+mtron> //1//2//3.rot(2)    [-- //2//3//1 --]
+==>//2//3//1
+mtron> //1//2//3.rot(-1)   [-- //2//3//1 --]
+==>//2//3//1
+mtron> //1//2//3.rot(3)    [-- //1//2//3 --]
+==>//1//2//3
+mtron> //1//2//3.rot(4)    [-- //3//1//2 --]
+==>//3//1//2
 ```
 ### meet and join (the lattice of walks)
 

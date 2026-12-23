@@ -1,13 +1,38 @@
-[adj_rec_tree => [
-  run => [start(clstr:adj_rec::[//local=>[//1=>[//4=>[=>]],//2=>[=>]]]).eq([//local=>{//1,//2},//1=>//4])],
+[topo_line => [
+  run => [start([//c,//a,//b])./phaseshift/clstr/topo/line()],
+  expect => /m/struct/adj_rec::[//c=>//a,//a=>//b]
+],
+ path_rows => [
+  run => [start(1).-<[
+    children=><//1//2>./phaseshift/clstr/inst/row(inst?uri{*}<=uri(){ mult(<//{1,2,3}>).split() }),
+    siblings=><//1//2>./phaseshift/clstr/inst/row(inst?uri{*}<=uri(p=>uri::T){ *p.mult(<//..//{1,2,3}>).split().is(neq(*p)) }),
+    match=>/a/b/c./phaseshift/clstr/inst/row(link(/c/e/f)),
+    miss=>/a/b/c./phaseshift/clstr/inst/row(link(/d/e/f))]],
+  expect => [children=>[//1//2=>{//1//2//1,//1//2//2,//1//2//3}],
+             siblings=>[//1//2=>{//1//1,//1//3}],match=>[/a/b/c=>/a/b/c/e/f],miss=>[=>]]
+],
+ topo_clique => [
+  run => [start([//1,//2,//3])./phaseshift/clstr/topo/clique()],
+  expect => /m/struct/adj_rec::[//1=>{//2,//3},//2=>{//1,//3},//3=>{//1,//2}]
+],
+ topo_ring => [
+  run => [start([//c,//a,//b])./phaseshift/clstr/topo/ring()],
+  expect => /m/struct/adj_rec::[//c=>//a,//a=>//b,//b=>//c]
+],
+ topo_tree => [
+  run => [start([//a,//b,//c,//d])./phaseshift/clstr/topo/tree()],
+  expect => /m/struct/adj_rec::[//a=>{//b,//c},//b=>//d]
+],
+ adj_rec_tree => [
+  run => [start([//local=>[//1=>[//4=>[=>]],//2=>[=>]]]).as(/m/struct/adj_rec::T).as(rec::T).eq([//local=>{//1,//2},//1=>//4])],
   expect => true
 ],
  adj_rec_flat => [
-  run => [start(clstr:adj_rec::[//local=>{//1,//2},//1=>//4]).eq([//local=>{//1,//2},//1=>//4])],
+  run => [start([//local=>{//1,//2},//1=>//4]).as(/m/struct/adj_rec::T).as(rec::T).eq([//local=>{//1,//2},//1=>//4])],
   expect => true
 ],
  adj_rec_empty => [
-  run => [start(clstr:adj_rec::[=>]).eq([=>])],
+  run => [start([=>]).as(/m/struct/adj_rec::T).as(rec::T).eq([=>])],
   expect => true
 ],
  adjacency => [
@@ -22,35 +47,50 @@
   run => [start([=>]).adjacency(id())],
   expect => [=>]
 ],
- generate_spread => [
-  run => [start([a=>{b,c,d},b=>d,c=>{e,f}]).generate_spread(plus(1))],
-  expect => [a=>{[plus(1)=>b],[plus(1)=>c],[plus(1)=>d]},b=>[plus(1)=>d],c=>{[plus(1)=>e],[plus(1)=>f]}]
+ spread_program => [
+  run => [start([a=>{2,3},b=>4])./phaseshift/clstr/inst/spread(plus(1))],
+  expect => /phaseshift/clstr/spread_program::[a=>{[2=>plus(1)],[3=>plus(1)]},b=>[4=>plus(1)]]
 ],
- execute_spread => [
+ spread_graph => [
+  run => [start([//local=>{2,3}])./phaseshift/clstr/inst/spread(plus(1)).
+    /phaseshift/clstr/inst/spread()],
+  expect => [//local=>{[2=>3],[3=>4]}]
+],
+ spread_empty => [
+  run => [start([=>])./phaseshift/clstr/inst/spread(plus(1))./phaseshift/clstr/inst/spread()],
+  expect => [=>]
+],
+ spread_route => [
+  run => [start(//a)./phaseshift/clstr/inst/spread(id())],
+  expect => //a
+],
+ spread_bound_job => [
+  run => [start([coordinator=>//local]).mult([//local=>2,unused=>99]).rshift().
+    /phaseshift/clstr/inst/spread(plus(1))./phaseshift/clstr/inst/spread()],
+  expect => [//local=>[2=>3]]
+],
+ spread_source_frames => [
   run => [start(1).inst(){
     1.side(push(::clstr_spread_left::)).side(push(::clstr_spread_right::));
     [<::clstr_spread_left::>=>17,<::clstr_spread_right::>=>17].
-      generate_spread(inst(){ *~.vid() }).execute_spread().side(move(<::clstr_spread_left::>).pop()).side(move(<::clstr_spread_right::>).pop())
+      /phaseshift/clstr/inst/spread(inst(){ *~.vid() })./phaseshift/clstr/inst/spread().side(move(<::clstr_spread_left::>).pop()).side(move(<::clstr_spread_right::>).pop())
   }],
   expect => [<::clstr_spread_left::>=>[17=><::clstr_spread_left::>],<::clstr_spread_right::>=>[17=><::clstr_spread_right::>]]
 ],
- integer_harvest => [
-  run => [start(1).inst(){
-    {71,73}.harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;");
-    17.cut(//71,to(/probe/value));
-    29.cut(//73,to(/probe/value));
-    [== Reharvest both peers. Their listener addresses and the values stored on them must survive. ==]
-    {71,73}.harvest().-<[listeners=>_,left=>*<//71/probe/value>,right=>*<//73/probe/value>]
-  }],
-  expect => [listeners=>[//71=><ws://localhost:1182/mtron>,//73=><ws://localhost:1184/mtron>],left=>17,right=>29]
+ virtual_spread => [
+  run => [start([//local=>{2,3}]).spread(inst(n=>int::T){
+    -<[code=>|plus(1)].as(virtual::T).apply(*n)
+  }).spread().-<[threads=>rng().rng().vid().dedup().count(),
+                 answers=>rng().-<[dom()=>rng().await()].sum?rec<=rec{*}()]],
+  expect => [threads=>2,answers=>[2=>3,3=>4]]
 ],
  spawn_spread => [
   run => [start(1).inst(){
-    <//{left,right}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    <//{left,right}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
     [== The coordinator writes the same address on each child. Distinct values show the children have separate memories. ==]
     17.cut(//left,to(/probe/value));
     29.cut(//right,to(/probe/value));
-    [== Harvest gives the coordinator a name for each child. The children's own prefix tables start empty. ==]
+    [== Spawning and dialing give the coordinator a name for each child. The children's own prefix tables start empty. ==]
     1.-<[left=>*<//left/probe/value>,right=>*<//right/probe/value>,
          left_prefixes=>*<//left::net/prefix>,right_prefixes=>*<//right::net/prefix>]
   }],
@@ -58,29 +98,32 @@
 ],
  prefix_spread => [
   run => [start(1).inst(){
-    <//{0,1}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    <//{0,1}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
 
     [==
       Give //0 a local name, //next, for the listener that the parent calls //1.
       Publish the sibling names twice to check that repeating the spread preserves the bindings.
     ==]
+    [== Simulate a previous table with a self-listener. Publication replaces that binding. ==]
+    *~::net/prefix.split().is(dom().eq(//0)).-<[dom()=>rng()].cut(//0,to(::net/prefix));
     //0.spread(|prefix(-<[//next=>*~::net/prefix.split().is(dom().eq(//1)).rng()]));
     <//{0,1}>.spread(|prefix());
     <//{0,1}>.spread(|prefix());
 
-    [== Compare each binding with the endpoint harvest assigned, and capture the topology before either sibling dials. ==]
+    [== Compare each binding with the endpoint spawn assigned, and capture the topology before either sibling dials. ==]
     1.-<[before_connect=>1./m/mach/inst/topology({//0,//1},<::>),
-       self_on_zero=>*<//0::net/prefix>.split().is(dom().eq(//0)).count(),
-       self_on_one=>*<//1::net/prefix>.split().is(dom().eq(//1)).count(),
+       self_on_zero=>*<//0::net/prefix>.split().is(dom().eq(//0)).rng(),
+       self_on_one=>*<//1::net/prefix>.split().is(dom().eq(//1)).rng(),
        next_on_zero=>*<//0::net/prefix>.split().is(dom().eq(//next)).rng().eq(*~::net/prefix.split().is(dom().eq(//1)).rng()),
        zero_knows_one=>*<//0::net/prefix>.split().is(dom().eq(//1)).rng().eq(*~::net/prefix.split().is(dom().eq(//1)).rng()),
        one_knows_zero=>*<//1::net/prefix>.split().is(dom().eq(//0)).rng().eq(*~::net/prefix.split().is(dom().eq(//0)).rng())]
   }],
-  expect => [before_connect=>[//0=>[,],//1=>[,]],self_on_zero=>0,self_on_one=>0,next_on_zero=>true,zero_knows_one=>true,one_knows_zero=>true]
+  expect => [before_connect=>[//0=>[,],//1=>[,]],self_on_zero=>//local,self_on_one=>//local,next_on_zero=>true,zero_knows_one=>true,one_knows_zero=>true]
 ],
  connect_spread => [
   run => [start(1).inst(){
-    <//{a,b}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    <//{a,b}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
+    //a.spread(|prefix([=>]));
     //a.connect().count().cut(//a,to(/probe/empty));
     [== Give //a two names for //b. Both should reach the same peer after repeated connect spreads. ==]
     //a.spread(|prefix(-<[//next=>*~::net/prefix.split().is(dom().eq(//b)).rng()]));
@@ -99,15 +142,35 @@
   }],
   expect => [empty=>0,client_name=>'seeded',edges=>[//a=>//b,//b=>//a],forward=>65,reverse=>73]
 ],
+ clique_local => [
+  run => [start(1).inst(){
+    <//{cl,cr}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
+    [== An old alias for the left listener is outside the supplied clique. Dialing it would create a self-client. ==]
+    *~::net/prefix.split().is(dom().eq(//cl)).rng().-<[//spare=>_].cut(//cl,to(::net/prefix));
+    <//{cl,cr}>.spread(|prefix());
+    [//cl,//cr]./phaseshift/clstr/topo/clique().spread(inst(dst=>uri::T){
+      *::net/prefix.rshift(*dst).-<[host=>_].as(ws_client::T).barrier().>>host
+    }).spread();
+    37.cut(//cl,to(<//cl/probe/local>));
+    41.cut(//cl,to(<//cr/probe/remote>));
+    1.-<[left=>*<//cl::net/prefix>.split().is(dom().eq(//cl)).rng(),
+         spare=>*<//cl::net/prefix>.split().is(dom().eq(//spare)).rng().eq(*~::net/prefix.split().is(dom().eq(//cl)).rng()),
+         right=>*<//cr::net/prefix>.split().is(dom().eq(//cr)).rng(),
+         left_self_clients=>0.cut(//cl,*::net/peer.>>.>>host).is(eq(*~::net/prefix.split().is(dom().eq(//cl)).rng())).count(),
+         right_self_clients=>0.cut(//cr,*::net/peer.>>.>>host).is(eq(*~::net/prefix.split().is(dom().eq(//cr)).rng())).count(),
+         local_read=>*<//cl/probe/local>,remote_read=>*<//cr/probe/remote>]
+  }],
+  expect => [left=>//local,spare=>true,right=>//local,left_self_clients=>0,right_self_clients=>0,local_read=>37,remote_read=>41]
+],
  nested_sibling_spread => [
   run => [start(1).inst(){
-    [== mtest mounts the module at its declared address. Import that declaration on each parent before the inner harvest. ==]
-    <//{a,b}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    [== mtest mounts the module at its declared address. Import that declaration on each parent before spawning its children. ==]
+    <//{a,b}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
     <//{a,b}>.spread(|inst(parent=>uri::T){ *</phaseshift/clstr>.move(*parent).import(_,clstr).count() });
-    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;")).count() });
+    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host }).count() });
 
     [== Introduce the leaves inside each family before the parents learn each other's names. ==]
-    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|prefix()).count() });
+    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.cut(*parent,/phaseshift/clstr/inst/spread(|/phaseshift/clstr/inst/prefix()).count()) });
     <//{a,b}>.spread(|prefix());
     <//{a,b}//{x,y}>.spread(|connect());
 
@@ -124,5 +187,5 @@
          ax_names=>*<//a//x::net/prefix>.dom(),ay_names=>*<//a//y::net/prefix>.dom(),
          bx_names=>*<//b//x::net/prefix>.dom(),by_names=>*<//b//y::net/prefix>.dom()]
   }],
-  expect => [a=>29,b=>17,ax=>43,ay=>41,bx=>67,by=>61,ax_names=>//y,ay_names=>//x,bx_names=>//y,by_names=>//x]
+  expect => [a=>29,b=>17,ax=>43,ay=>41,bx=>67,by=>61,ax_names=>{//x,//y},ay_names=>{//x,//y},bx_names=>{//x,//y},by_names=>{//x,//y}]
 ]]

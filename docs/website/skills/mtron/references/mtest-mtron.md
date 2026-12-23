@@ -2,7 +2,7 @@
 *clstr:.to(motifs/clstr_selected/instset)
 
 *<fs:lib/phaseshift/clstr/test/clstr.test.mtron>.
-  -<[<generate_spread> => >>generate_spread].
+  -<[<spread_graph> => >>spread_graph].
   to(motifs/clstr_selected/test)
 
 mtest::[module=>motifs/clstr_selected].run().

@@ -3,7 +3,8 @@ name: mach-instset
 description: |
   The machine instruction set at `/m/mach`. A machine is a `rec::T` of five components — instruction set, compiler,
   memory, network, processor — three of which are prefixed (a name table resolved by nearest declaration). Machines nest
-  as frames (`push`, `move`, `pop`); work reaches another process by shipping code to a peer.
+  as frames (`push`, `move`, `pop`, and `push_pop` for a frame that lasts one call); work reaches another process by
+  shipping code to a peer.
 ---
 
 # mach instruction set (`/m/mach`)
@@ -363,8 +364,8 @@ mtron> [a=>b,b=>c]{+}
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>processor::T,
           args=>[
-           {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
            {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
+           {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
            comp=>'the computers this processor minted, one per evaluation, by...',
            fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
@@ -486,10 +487,10 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::ne
 mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
-           code=>"the thread's executing code",
-           {?}time=>'the datetime::T when the thread was started',
+           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
            {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
-           {?}rhs=>'the right-hand side: the last result the thread produced, p...'],
+           {?}time=>'the datetime::T when the thread was started',
+           code=>"the thread's executing code"],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -545,13 +546,13 @@ mtron> */m/mach/component/network?docq
 ==>docs::[obj=>network::T,
           args=>[
            {?}topology=>'the directed topology visible from this frame, read at ~::n...',
-           {?}roster=>'what the system knows, connectionless, one listing at the r...',
-           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
-           {?}session=>"the sessions this machine's routes serve, one per live conn...",
-           {?}listener=>'the sockets this machine serves through, one per authority:...',
-           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
+           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
            {?}status=>'the health method — an auto inst closing over this network,...',
-           {?}pattern=>'the branch this network answers as a space: <location>net/#...'],
+           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
+           {?}listener=>'the sockets this machine serves through, one per authority:...',
+           {?}session=>"the sessions this machine's routes serve, one per live conn...",
+           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
+           {?}roster=>'what the system knows, connectionless, one listing at the r...'],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
@@ -670,17 +671,17 @@ network as `memspace::[pattern=>xyz/#]` indexes into memory.
 
 ```mtron
 mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
-==>[pattern=>ws://localhost:8555/mtron,
-    host=>ws://localhost:8555/mtron,
-    send=>λ(){<j>},
-    send_recv=>λ(){<j>},
-    inst=>[
-     /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
-     /m/inst/from=>*uri::T,
-     /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
-    status=>!λstatus?bool<=(){<j>},
-    close=>λ(){<j>},
-    on_message=>print('received ${_}')]
+==>ws_client::[pattern=>ws://localhost:8555/mtron,
+               host=>ws://localhost:8555/mtron,
+               send=>λ(){<j>},
+               send_recv=>λ(){<j>},
+               inst=>[
+                /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
+                /m/inst/from=>*uri::T,
+                /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
+               status=>!λstatus?bool<=(){<j>},
+               close=>λ(){<j>},
+               on_message=>print('received ${_}')]
 ```
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an
@@ -706,10 +707,10 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
-           last=>'check: time the latest check began; failure: peer and time ...',
-           status=>"the supervisor thread's state: run, pause, or stop",
+           retry=>'maximum consecutive failed redials per peer (default 5, zer...',
            retrying=>'active redials by peer key: failures completed, status wait...',
-           retry=>'maximum consecutive failed redials per peer (default 5, zer...'],
+           status=>"the supervisor thread's state: run, pause, or stop",
+           last=>'check: time the latest check began; failure: peer and time ...'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```
@@ -765,7 +766,13 @@ name and dialing a peer are separate acts:
 ws_client::[pattern=><ws://ginger.local:8555/mtron>];
 ```
 
-No table holds `local`, and none may: `//local` is the current authority, read where it is used as `~` is. Bare, it
+A row can name another row in the same effective prefix table. With `[//1 => //2, //2 => ws://abc:123/mtron]`,
+`//1/data/g/42` resolves to `ws://abc:123/data/g/42`. Dialing the bare name uses the endpoint including `/mtron`.
+Each lookup uses the current frame. A cycle or a missing target fails when the alias is resolved.
+
+A node can bind its own cluster name to the current authority. With `[//1 => //local]` in its prefix table,
+a space route that places a vertex at `//1` on that node writes it locally. A sibling can bind the same name
+to the node's listener. The `local` key itself is reserved: `//local` is the current authority, read where it is used as `~` is. Bare, it
 is this host and the machine the code stands in (`~`, so `::a::` after `push(::a::)`); `//local/x` is `~/x`, and
 `//local::b::` is this host's `::b::`. A sum may hold it beside peers: `move(<//{local,0,1}>)` runs a lane here and
 one at each peer. It is neither `localhost`, this physical box, nor `loop:`, the scheme of the identity client. An obj
@@ -803,6 +810,7 @@ And `.` is no place: it is kept for switching dimensions, so `move(<.>)` is refu
 | `move(t)`   | walks to the machine at `t` and closes nothing; `move()` is `move(~::..)`                                                                                          |
 | `pop()`     | discards the current machine — its components, its address and its route — and lands on `..`; the root is not popped                                             |
 | `back()`    | closes the nearest open `move`: what follows it runs where that move was made, so `move(~::a::)…back()…move(~::b::)…back()` visits a, home, b, home                         |
+| `push_pop(c)` | pushes a fresh child, applies `c` to the lhs in it and pops that child: it returns `c`'s results, and the thread is back where it stood                        |
 
 A `move` relocates the rest of the whole chain, the statements after a `;` included, so a chain that should come home
 says so with `back()`. A `t` that spells a sum of places (`~::{a,b}::`, `//{0,1}`) is a lane at each of its terms, run
@@ -852,6 +860,27 @@ lives in this process:
 **Not yet**: the three instructions answer the whole machine, which over a wire is a large reply rather than a
 reference.
 
+`push_pop(c)` is `push()`, `c` and `pop()` in one instruction. The child gets a fresh label below the current machine,
+compiles `c` with its own memory, instruction set and network levels, and applies it to the lhs. The child runs `c` to
+its end before it is popped, and the results keep their types and coefficients. What `c` writes, imports and dials in
+the child is retracted with it. The caller stands where it stood, also when `c` moves the thread, pops the child itself
+or fails; a `c` that pops the caller's own machine leaves the thread where that pop landed, and a machine `c` pushes
+and leaves standing is `c`'s to pop.
+
+```mtron
+mtron> 41.push_pop(plus(1))
+==>42
+mtron> 41.push_pop(-<[plus(1),plus(1),plus(2)].>-)
+==>{2}42
+==>43
+mtron> push(~::caller::)
+mtron> 41.push_pop(move(<::>).plus(1))
+==>42
+mtron> *~.vid()
+==>::caller::
+mtron> *<~::route>.dom()
+mtron> pop()
+```
 ## distribution
 
 Distribution ships code over a client (`ws`, `http`, `mcp`) and returns values. `law_shard`

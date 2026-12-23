@@ -180,15 +180,9 @@ mtron> *::net/prefix
 ==>[//0=>ws://localhost:1111/mtron,
     //1=>ws://localhost:1112/mtron]
 mtron> *//0::net/prefix
-==>[//0=>ws://localhost:1111/mtron,
-    //1=>ws://localhost:1112/mtron,
-    //2=>ws://localhost:1113/mtron,
-    //3=>ws://localhost:1114/mtron]
+==>[=>]
 mtron> *//1::net/prefix
-==>[//0=>ws://localhost:1111/mtron,
-    //1=>ws://localhost:1112/mtron,
-    //4=>ws://localhost:1115/mtron,
-    //5=>ws://localhost:1116/mtron]
+==>[=>]
 ```
 Both peer tables are empty, written as `[=>]`. To each peer, the coordinator is simply a client that connects to read
 and write data.
@@ -306,16 +300,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[7646,//0/data/weather]
-==>[2782,//0/data/weather]
-==>[2738,//0/data/weather]
-==>[9196,//0/data/weather]
-==>[7022,//0/data/weather]
-==>[3346,//1/data/weather]
-==>[1142,//0/data/weather]
-==>[2953,//1/data/weather]
-==>[6913,//0/data/weather]
-==>[5589,//1/data/weather]
+==>[853,//0/data/weather]
+==>[8030,//0/data/weather]
+==>[3441,//0/data/weather]
+==>[1555,//0/data/weather]
+==>[5754,//0/data/weather]
+==>[7766,//1/data/weather]
+==>[9967,//1/data/weather]
+==>[4557,//1/data/weather]
+==>[961,//0/data/weather]
+==>[7805,//1/data/weather]
 ```
 </aside>
 
@@ -741,13 +735,13 @@ one read. Compare that total with the ordinary routed read at the coordinator.
 
 ```mtron
 mtron> *//0/data/weather/+/temp.sum()
-==>18
+==>0
 mtron> *//1/data/weather/+/temp.sum()
-==>73
+==>0
 mtron> *//{0,1}/data/weather/+/temp.sum()
-==>91
+==>0
 mtron> */data/weather/+/temp.sum()
-==>91
+==>0
 ```
 The peer sums are `18` and `73`. Both ways of reading the whole column give `91`. Run the same
 reads at `/data/new` after the split.

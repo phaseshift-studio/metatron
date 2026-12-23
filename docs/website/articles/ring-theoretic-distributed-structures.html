@@ -249,6 +249,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
+                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
+                            alt="struct"/>/m/struct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -347,6 +350,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
@@ -703,15 +707,9 @@ The peers acknowledge no peers.</p>
 ==&gt;[//0=&gt;ws://localhost:1111/mtron,
     //1=&gt;ws://localhost:1112/mtron]
 mtron&gt; *//0::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111/mtron,
-    //1=&gt;ws://localhost:1112/mtron,
-    //2=&gt;ws://localhost:1113/mtron,
-    //3=&gt;ws://localhost:1114/mtron]
+==&gt;[=&gt;]
 mtron&gt; *//1::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111/mtron,
-    //1=&gt;ws://localhost:1112/mtron,
-    //4=&gt;ws://localhost:1115/mtron,
-    //5=&gt;ws://localhost:1116/mtron]
+==&gt;[=&gt;]
 </code></pre>
 <p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
 and write data.</p>
@@ -812,16 +810,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[7646,//0/data/weather]
-==&gt;[2782,//0/data/weather]
-==&gt;[2738,//0/data/weather]
-==&gt;[9196,//0/data/weather]
-==&gt;[7022,//0/data/weather]
-==&gt;[3346,//1/data/weather]
-==&gt;[1142,//0/data/weather]
-==&gt;[2953,//1/data/weather]
-==&gt;[6913,//0/data/weather]
-==&gt;[5589,//1/data/weather]
+==&gt;[853,//0/data/weather]
+==&gt;[8030,//0/data/weather]
+==&gt;[3441,//0/data/weather]
+==&gt;[1555,//0/data/weather]
+==&gt;[5754,//0/data/weather]
+==&gt;[7766,//1/data/weather]
+==&gt;[9967,//1/data/weather]
+==&gt;[4557,//1/data/weather]
+==&gt;[961,//0/data/weather]
+==&gt;[7805,//1/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
@@ -1168,13 +1166,13 @@ resolved location of a value so an update through the anchor can write back to \
 <p>Read each peer’s temperature column and sum it. Then use <code>//{0,1}</code> to ask for both partitions in
 one read. Compare that total with the ordinary routed read at the coordinator.</p>
 <pre><code class="language-mtron">mtron&gt; *//0/data/weather/+/temp.sum()
-==&gt;18
+==&gt;0
 mtron&gt; *//1/data/weather/+/temp.sum()
-==&gt;73
+==&gt;0
 mtron&gt; *//{0,1}/data/weather/+/temp.sum()
-==&gt;91
+==&gt;0
 mtron&gt; */data/weather/+/temp.sum()
-==&gt;91
+==&gt;0
 </code></pre>
 <p>The peer sums are <code>18</code> and <code>73</code>. Both ways of reading the whole column give <code>91</code>. Run the same
 reads at <code>/data/new</code> after the split.</p>

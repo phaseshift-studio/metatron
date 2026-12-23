@@ -249,6 +249,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
+                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
+                            alt="struct"/>/m/struct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -347,6 +350,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
@@ -709,24 +713,23 @@ core::[code=&gt;expensive_computation]            [-- &lt;3&gt; --]</code></pre>
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/thread/executor/run
 ==&gt;[,]
 mtron&gt; */sys/thread/executor/stop
-==&gt;[!*/sys/thread/a135758f,
-    !*/sys/thread/d3146957,
-    !*/sys/thread/ad021e09,
-    !*/sys/thread/fdae7c81,
-    !*/sys/thread/d6cb5b91,
-    !*/sys/thread/1f71c869,
+==&gt;[!*/sys/thread/cee57934,
+    !*/sys/thread/f8260bed,
+    !*/sys/thread/4e8db674,
+    !*/sys/thread/c8fe8cd5,
+    !*/sys/thread/182f1144,
     !*/sys/thread/main,
-    !*/sys/thread/001fc15a,
-    !*/sys/thread/fcbe90ee]
+    !*/sys/thread/523d73ca,
+    !*/sys/thread/8feebef6]
 mtron&gt; */sys/thread/executor/stop/+/source
 ==&gt;analyzer{6}::[state=&gt;!λ(#{*}::T){&lt;j&gt;},
                  format=&gt;!λ(#{*}::T){&lt;j&gt;},
                  analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
                  mute=&gt;!λ(#{*}::T){&lt;j&gt;}]
-==&gt;analyzer{2}::[state=&gt;!λ(#{*}::T){&lt;j&gt;},
-                 format=&gt;!λ(#{*}::T){&lt;j&gt;},
-                 analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
-                 mute=&gt;!λ(#{*}::T){&lt;j&gt;}]
+==&gt;analyzer::[state=&gt;!λ(#{*}::T){&lt;j&gt;},
+              format=&gt;!λ(#{*}::T){&lt;j&gt;},
+              analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
+              mute=&gt;!λ(#{*}::T){&lt;j&gt;}]
 mtron&gt; */sys/thread/executor/stop/+/source/source</code></pre>
 </div>
 </div>
@@ -749,18 +752,18 @@ mtron&gt; virtual::[code  =&gt; @ab + 'B',
 ==&gt;virtual::[code=&gt;at(ab).plus('B'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/24/557?tz=-0700&gt;]@/sys/thread/b
+             time=&gt;datetime::&lt;//2026.12:23/04/59/41/441?tz=-0700&gt;]@/sys/thread/b
 mtron&gt; virtual::[code  =&gt; @ab + 'A',
                  loop  =&gt; millis::50.0]@/sys/thread/a     ​3​
 ==&gt;virtual::[code=&gt;at(ab).plus('A'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/24/565?tz=-0700&gt;]@/sys/thread/a
+             time=&gt;datetime::&lt;//2026.12:23/04/59/41/450?tz=-0700&gt;]@/sys/thread/a
 mtron&gt; */sys/thread/b.yield(*/sys/thread/a)     ​4​
 ==&gt;virtual::[code=&gt;at(ab).plus('B'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/24/557?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:23/04/59/41/441?tz=-0700&gt;,
              rhs=&gt;'B'@ab]@/sys/thread/b
 mtron&gt; sleep(millis::300.0)
 mtron&gt; */sys/thread/a.state()
@@ -771,27 +774,27 @@ mtron&gt; */sys/thread/a.yield(*/sys/thread/b)     ​5​
 ==&gt;virtual::[code=&gt;at(ab).plus('A'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/24/565?tz=-0700&gt;,
-             rhs=&gt;'BAAAAAAAA'@ab]@/sys/thread/a
+             time=&gt;datetime::&lt;//2026.12:23/04/59/41/450?tz=-0700&gt;,
+             rhs=&gt;'BABAAAAAAA'@ab]@/sys/thread/a
 mtron&gt; sleep(millis::300.0)
 mtron&gt; */sys/thread/a.state()
 ==&gt;pause
 mtron&gt; */sys/thread/b.state()
 ==&gt;run
 mtron&gt; *ab     ​6​
-==&gt;'BAAAAAAAABBBBBB'
+==&gt;'BABAAAAAAABBBBBB'
 mtron&gt; */sys/thread/a.stop()
 ==&gt;virtual::[code=&gt;at(ab).plus('A'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/24/565?tz=-0700&gt;,
-             rhs=&gt;'BAAAAAAAA'@ab]@/sys/thread/a
+             time=&gt;datetime::&lt;//2026.12:23/04/59/41/450?tz=-0700&gt;,
+             rhs=&gt;'BABAAAAAAA'@ab]@/sys/thread/a
 mtron&gt; */sys/thread/b.stop()
 ==&gt;virtual::[code=&gt;at(ab).plus('B'),
              loop=&gt;millis::50.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/24/557?tz=-0700&gt;,
-             rhs=&gt;'BAAAAAAAABBBBBBBB'@ab]@/sys/thread/b</code></pre>
+             time=&gt;datetime::&lt;//2026.12:23/04/59/41/441?tz=-0700&gt;,
+             rhs=&gt;'BABAAAAAAABBBBBBBB'@ab]@/sys/thread/b</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -836,14 +839,14 @@ mtron&gt; virtual::[code  =&gt; @cd + 'D'.map(*/sys/thread/d.yield(*/sys/thread/
 ==&gt;virtual::[code=&gt;at(cd).plus('D').map(*/sys/thread/d.yield(*/sys/thread/c)).map(*cd),
              loop=&gt;millis::10.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/25/612?tz=-0700&gt;]@/sys/thread/d
+             time=&gt;datetime::&lt;//2026.12:23/04/59/42/473?tz=-0700&gt;]@/sys/thread/d
 mtron&gt; sleep(millis::100.0)
 mtron&gt; virtual::[code  =&gt; @cd + 'C'.map(*/sys/thread/c.yield(*/sys/thread/d)).map(*cd),
                  loop  =&gt; millis::10.0]@/sys/thread/c     ​3​
 ==&gt;virtual::[code=&gt;at(cd).plus('C').map(*/sys/thread/c.yield(*/sys/thread/d)).map(*cd),
              loop=&gt;millis::10.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/25/728?tz=-0700&gt;]@/sys/thread/c
+             time=&gt;datetime::&lt;//2026.12:23/04/59/42/591?tz=-0700&gt;]@/sys/thread/c
 mtron&gt; sleep(millis::200.0)
 mtron&gt; *cd     ​4​
 ==&gt;'DCD'
@@ -851,13 +854,13 @@ mtron&gt; */sys/thread/c.stop()
 ==&gt;virtual::[code=&gt;at(cd).plus('C').map(*/sys/thread/c.yield(*/sys/thread/d)).map(*cd),
              loop=&gt;millis::10.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/25/728?tz=-0700&gt;,
-             rhs=&gt;'DCDC']@/sys/thread/c
+             time=&gt;datetime::&lt;//2026.12:23/04/59/42/591?tz=-0700&gt;,
+             rhs=&gt;'DC']@/sys/thread/c
 mtron&gt; */sys/thread/d.stop()
 ==&gt;virtual::[code=&gt;at(cd).plus('D').map(*/sys/thread/d.yield(*/sys/thread/c)).map(*cd),
              loop=&gt;millis::10.0,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/25/612?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:23/04/59/42/473?tz=-0700&gt;,
              rhs=&gt;'DCD']@/sys/thread/d</code></pre>
 </div>
 </div>
@@ -891,12 +894,12 @@ mtron&gt; */sys/thread/d.stop()
 ==&gt;virtual::[code=&gt;print('.'),
              loop=&gt;second::2.5,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/26/042?tz=-0700&gt;]@/sys/thread/example
+             time=&gt;datetime::&lt;//2026.12:23/04/59/42/905?tz=-0700&gt;]@/sys/thread/example
 mtron&gt; */sys/thread/example.pause()     ​2​
 ==&gt;virtual::[code=&gt;print('.'),
              loop=&gt;second::2.5,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/26/042?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:23/04/59/42/905?tz=-0700&gt;,
              rhs=&gt;noobj]@/sys/thread/example
 mtron&gt; */sys/thread/example.state()     ​3​
 ==&gt;pause
@@ -904,7 +907,7 @@ mtron&gt; */sys/thread/example.resume()     ​4​
 ==&gt;virtual::[code=&gt;print('.'),
              loop=&gt;second::2.5,
              source=&gt;!*/sys/thread/main,
-             time=&gt;datetime::&lt;//2026.12:22/21/33/26/042?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:23/04/59/42/905?tz=-0700&gt;,
              rhs=&gt;noobj]@/sys/thread/example
 mtron&gt; */sys/thread/example.state()     ​5​
 ==&gt;run</code></pre>
@@ -945,12 +948,12 @@ mtron&gt; */sys/thread/example.state()     ​5​
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/thread/main
 ==&gt;core::[code=&gt;λ(#{*}::T){&lt;j&gt;},
-          time=&gt;datetime::&lt;//2026.12:22/21/32/50/184?tz=-0700&gt;,
+          time=&gt;datetime::&lt;//2026.12:23/04/59/24/905?tz=-0700&gt;,
           rhs=&gt;noobj]@/sys/thread/main
 mtron&gt; */sys/thread/main?docq
 ==&gt;docs::[obj=&gt;core::[
            code=&gt;λ(#{*}::T){&lt;j&gt;},
-           time=&gt;datetime::&lt;//2026.12:22/21/32/50/184?tz=-0700&gt;,
+           time=&gt;datetime::&lt;//2026.12:23/04/59/24/905?tz=-0700&gt;,
            rhs=&gt;noobj]@/sys/thread/main,
           desc=&gt;'this root thread waits till all child threads are complete ...']</code></pre>
 </div>

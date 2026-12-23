@@ -2,26 +2,19 @@
 \begin{tikzpicture}[>={Stealth},edge/.style={->,thick},fork/.style={->,color=linkcolor},
   peer/.style={circle,draw,inner sep=2pt,font=\small\ttfamily},box/.style={draw,rounded corners,align=center,inner sep=5pt},
   title/.style={font=\small\bfseries}]
-\node[box] (s) at (0,2) {Spawn graph $S$\\\texttt{[//local => \{//1,//2,//3\}]}};
-\foreach \x/\kind in {-6/Tree,-2/Line,2/Ring,6/Clique}{
+\node[box] (s) at (0,2) {ordered peers\\\texttt{[//1,//2,//3]}};
+\foreach \x/\kind in {-6/tree,-2/line,2/ring,6/clique}{
   \node[title] (t\kind) at (\x,0.55) {\kind};
   \draw[fork] (s.south) -- (t\kind.north);
   \node[peer] (a\kind) at (\x-0.85,-1.15) {1};
   \node[peer] (b\kind) at (\x,-0.32) {2};
   \node[peer] (c\kind) at (\x+0.85,-1.15) {3};
 }
-\node[peer] (root) at (-6,-1.65) {local};
-\foreach \v in {aTree,bTree,cTree}{\draw[edge] (root) -- (\v);}
-\foreach \k in {Line,Ring}{\draw[edge] (a\k) -- (b\k); \draw[edge] (b\k) -- (c\k);}
-\draw[edge] (cRing) -- (aRing);
-\draw[<->,thick] (aClique) -- (bClique);
-\draw[<->,thick] (bClique) -- (cClique);
-\draw[<->,thick] (aClique) -- (cClique);
-\node[box] (p) at (0,-3.45) {Chosen edges + listener bindings $\longrightarrow$ prefix rows $P$};
-\draw[fork] (cRing.south) -- node[right,font=\small]{choose the ring} (p.north);
-\node[box] (install) at (-4,-5.45) {Program 1: install each row\\\texttt{P.generate\_spread(install code)}};
-\node[box] (dial) at (4,-5.45) {Program 2: dial its listeners\\\texttt{P.generate\_spread(dial code)}};
-\draw[edge] (p.south) -- (install.north);
-\draw[edge] (p.south) -- (dial.north);
+\draw[edge] (atree) -- (btree); \draw[edge] (atree) -- (ctree);
+\foreach \k in {line,ring}{\draw[edge] (a\k) -- (b\k); \draw[edge] (b\k) -- (c\k);}
+\draw[edge] (cring) -- (aring);
+\draw[<->,thick] (aclique) -- (bclique);
+\draw[<->,thick] (bclique) -- (cclique);
+\draw[<->,thick] (aclique) -- (cclique);
 \end{tikzpicture}
 \end{equation*}

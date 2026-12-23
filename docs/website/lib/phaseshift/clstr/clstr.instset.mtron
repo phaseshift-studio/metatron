@@ -2,7 +2,7 @@
 [== |
   [instset => /phaseshift/clstr,
    prefix  => clstr,
-   desc    => "harvest local peers, share their network prefixes, and connect their shared machine stacks."]
+   desc    => "construct cluster topologies, spread code across them, and publish peer prefixes."]
 | ==]
 /m/instset::[
   pattern=>clstr:#,
@@ -12,35 +12,47 @@
              {?}machine => uri::T]]@clstr:cluster,
     [== One level of a nested spawn plan. Leaves have an empty child table. ==]
     rec::T[?[{*}/m/uri/authority::T=>rec::T]]@clstr:node_table,
-    [== Flatten a tree of authority-keyed child tables. Already-flat rows pass through to the adjacency predicate. ==]
-    rec::T[?[{*}/m/uri/authority::T=>/m/uri/authority{+}::T]][
-      -<|[isa(clstr:node_table::T)=>/phaseshift/clstr/inst/adjacency?rec<=rec&block(as(clstr:node_table::T)),
-          _=>_] >>
-    ]@clstr:adj_rec
+    rec::T[?[{*}#::T=>rec{+}::T[?[#::T=>inst::T]]]]@clstr:spread_program
   ],
   inst=>[
-    [== Each integer names a local JVM and selects its port (1111 + the integer). Collect the connected listeners by prefix. ==]
+    [== Evaluate the destination rule on the source and collect its outgoing edges. ==]
+    clstr:inst/row?rec<=uri&block(destinations=>inst::T){ (src=>uri::T){
+      *destinations.apply(*src).is(neq(<noobj>)).-<[*src=>_].sum?rec<=rec{*}()
+    } },
+    [== Each member points to every other member. ==]
+    clstr:topo/clique?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
+      *peers.rshift()./phaseshift/clstr/inst/row(inst?uri{*}<=uri(member=>uri::T){
+        *peers.rshift().is(neq(*member))
+      }).sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
+    } },
+    [== Follow list order to the last member. ==]
+    clstr:topo/line?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
+      *peers.as(rec::T).split().(edge=>rec::T){
+        *edge.rng()./phaseshift/clstr/inst/row(inst?uri{?}<=uri(){ *peers.rshift(*edge.dom().plus(1)) })
+      }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
+    } },
+    [== Follow list order and close the ring at its first member. ==]
+    clstr:topo/ring?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
+      *peers.as(rec::T).split().(edge=>rec::T){
+        *edge.rng()./phaseshift/clstr/inst/row(inst(){ *peers.rshift(*edge.dom().plus(1)).else(*peers.rshift(0)) })
+      }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
+    } },
+    [== Read the list as a binary tree in breadth-first order. ==]
+    clstr:topo/tree?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
+      *peers.as(rec::T).split().(edge=>rec::T){
+        *edge.rng()./phaseshift/clstr/inst/row(inst?uri{*}<=uri(){
+          {1,2}.plus(*edge.dom().mult(2)).inst?uri{?}<=int(i=>int::T){ *peers.rshift(*i) }
+        })
+      }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
+    } },
+    [== Child names are local to their parent. Spawn the missing peers together, then dial their listeners. ==]
+    clstr:inst/harvest?rec<=uri{*}(#{?}::T){
+      dedup?uri{*}<=uri{*}().-<[_ => <//localhost/${host()}>].sum?rec<=rec{*}().
+        /m/mach/inst/spawn?rec<=rec(-<[boot=>*args>>0,reuse=>true]).
+        side(split().rng().-<[host=>_].as(ws_client::T).barrier())
+    },
     clstr:inst/harvest?rec<=int{*}(#{?}::T){
-      -<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().
-        /m/mach/inst/spawn?rec<=rec(-<[boot=>*args>>0,reuse=>true]).split().
-        -<[prefix=>dom(),listener=>rng().-<[host=>_].as(ws_client::T).barrier()>>host].
-        (member=>rec::T){
-          *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
-        }.sum?rec<=rec{*}()
-    },
-    [== Sort the distinct names; the position in that list is the offset from root_port. Spawn checks the whole plan first. ==]
-    clstr:inst/harvest?rec<=int{*}(root_port=>?int::T.else(1111),boot=>?#::T.else('')){
-      dedup?int{*}<=int{*}().order().as(rec::T).split().
-        -<[<//${rng()}> => <//localhost:${dom().plus(*root_port)}/${rng()}>].sum?rec<=rec{*}().
-        /m/mach/inst/spawn?rec<=rec(-<[boot=>*boot]).side(split().rng().-<[host=>_].as(ws_client::T))
-    },
-    [== A URI supplies the child name. Spawn chooses a free port, and the parent dials the returned listener. ==]
-    clstr:inst/harvest?rec<=uri(#{?}::T){
-      -<[prefix=>_,listener=>spawn(<//localhost/${host()}>,_,*0).
-          -<[host=>_].as(ws_client::T).barrier()>>host].
-        (member=>rec::T){
-          *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
-        }
+      <//${_}>./phaseshift/clstr/inst/harvest?rec<=uri{*}(*args>>0)
     },
     [== Walk a nested node map and collect its parent-to-child edges. children selects the child table from a node value. ==]
     clstr:inst/adjacency?rec<=rec&block(children=>inst::T){
@@ -50,50 +62,49 @@
         -<[*edge.dom()=>*children.apply(*edge.rng()).dom()]
       }.sum?rec<=rec{*}()
     },
-    [== Generate one blocked instruction step per edge, grouped by its source. ==]
-    clstr:inst/generate_spread?rec<=rec&block(c=>inst::T){
-      split().-<[src=>dom(),step=>-<[*c=>rng()]].group([>>src=> >>step])
+    [== Supplying code builds a graph program or walks a URI. A route job resumes on its child. ==]
+    clstr:inst/spread?#{*}<=#&block({?}code=>#::T){
+      choose([
+        *args.dom().is(eq(code))=>choose([
+          isa(uri::T)=>inst?#{*}<=uri(route=>uri::T){
+            *route.choose([
+              *code.sorta(/m/inst/block::T)=>-<[routes=>_,action=>*code.apply(*route)],
+              _=>-<[routes=>_,action=>*code]
+            ]).rng()./phaseshift/clstr/inst/spread()
+          },
+          _=>split().-<[<< => -<[>> => *code]].
+            group([<< => >>]).as(/phaseshift/clstr/spread_program::T)
+        ]) >>,
+        _=>choose([
+          isa(rec::T[?[routes=>uri::T,action=>inst::T]])=>inst?#{*}<=rec(job=>rec::T){
+            *job/routes.-<.group([as(lst::T).>>0=>localize().sum()]).split().
+              inst?#{*}<=rec(edge=>rec::T){
+                *edge.rng()-<|[
+                  is(eq(<>))=>*job/action.apply(*edge.dom()),
+                  _=>*job/action.apply(*edge.dom()).count().
+                    -<[routes=>*edge.rng(),action=>*job/action].move(*edge.dom()).
+                    /phaseshift/clstr/inst/spread()
+                ] >>
+              }
+          },
+          is(eq([=>]))=>as(rec::T),
+          _=>as(/phaseshift/clstr/spread_program::T).split().cut(dom(),
+            -<[source=>dom(),answer=>rng().-<[dom()=>cascade()]]).group([>>source=> >>answer])
+        ]) >>
+      ]) >>
     },
-    [== Run each instruction on the edge's source machine with its target as input. ==]
-    clstr:inst/execute_spread?rec<=rec(){
-      -<|[is(eq([=>]))=>_,
-          _=>split().cut(dom(),-<[source=>dom(),
-                                answer=>rng().-<[rng()=>inst(step=>rec::T){ *step.dom().apply(*step.rng()) }]]).
-              group([>>source=> >>answer])] >>
-    },
-    [== Carry the blocked action alongside the routes so the same job can resume on a child. ==]
-    clstr:inst/spread?#{*}<=uri(#::T){
-      -<[routes=>_,action=>*0]./phaseshift/clstr/inst/spread?#{*}<=rec()
-    },
-    clstr:inst/spread?#{*}<=rec(){
-      inst?#{*}<=rec(job=>rec::T){
-        [== Group routes by their first hop. Each edge carries the remaining routes relative to that child. ==]
-        *job/routes.-<.group([as(lst::T).>>0=>localize().sum()]).split().
-          inst?#{*}<=rec(edge=>rec::T){
-            [==
-              Run the action on the parent with the child name as its input. An empty tail ends this branch.
-              For a longer route, count the action's results before moving the job. Harvest can create the child on this step.
-            ==]
-            *edge.rng()-<|[
-              is(eq(<>))=>!*job/action.apply(*edge.dom()),
-              _=>!*job/action.apply(*edge.dom()).count().
-                -<[routes=>*edge.rng(),action=>*job/action].move(*edge.dom()).
-                /phaseshift/clstr/inst/spread?#{*}<=rec()
-            ] >>
-          }
-      }
-    },
-    [== Offer the child every binding in the parent's table except the child's own name. ==]
+    [== Offer the parent's remote bindings; a //local value belongs to the frame that declared it. ==]
     clstr:inst/prefix?rec<=uri(){
       (child=>uri::T){
-        *child./phaseshift/clstr/inst/prefix(*~::net/prefix.split().is(dom().neq(*child)).
+        *child./phaseshift/clstr/inst/prefix(*~::net/prefix.split().is(rng().neq(//local)).
           -<[dom()=>rng()].sum?rec<=rec{*}())
       }
     },
-    [== The cut runs the join on the child. Repeating the same binding leaves one entry in its prefix table. ==]
+    [== Keep the child's other bindings and replace its own entry with the current authority. ==]
     clstr:inst/prefix?rec<=uri(row=>rec::T){
       (child=>uri::T){
-        *row.cut(*child,join(*::net/prefix).to(::net/prefix))
+        *row.cut(*child,join(*::net/prefix)).split().is(dom().neq(*child)).
+          -<[dom()=>rng()].sum?rec<=rec{*}().join(-<[*child=>//local]).cut(*child,to(::net/prefix))
       }
     },
     [==
@@ -102,17 +113,11 @@
     ==]
     clstr:inst/connect?uri{*}<=uri(){
       inst?uri{*}<=uri(child=>uri::T){
-        0.cut(*child,*::net/prefix.split().rng().dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
+        0.cut(*child,*::net/prefix.split().rng().is(neq(//local)).dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
           side(minus(meet(*::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
             -<[host=>_].as(ws_client::T)).dom())
       }
     },
-    [== Publish the full member table on each peer and have each peer dial its entries. ==]
-    clstr:inst/clique?rec<=rec(){ (members=>rec::T){
-      *members.side(dom().(peer=>uri::T){
-        *members.move(*peer).to(~::net/prefix).as(lst::T).>-.>>.rng().-<[host=>_].as(ws_client::T)
-      })
-    } },
     [== Set up the named machine stack across the selected peers. ==]
     clstr:inst/cluster?rec<={0}(prefixes=>uri{*}::T,shared_machine_name=>uri::T){
       1./m/mach/inst/cluster?rec<=int(*prefixes,*shared_machine_name)

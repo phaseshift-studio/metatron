@@ -249,6 +249,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
+                            src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
+                            alt="struct"/>/m/struct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -347,6 +350,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
@@ -536,7 +540,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </script>
 <main class="container my-4 flex-grow-1">    <div class="skill-doc mb-4">
         <h1 class="skill-title mb-1">mach-instset</h1>
-        <small>The machine instruction set at /m/mach. A machine is a rec::T of five components — instruction set, compiler, memory, network, processor — three of which are prefixed (a name table resolved by nearest declaration). Machines nest as frames (push, move, pop); work reaches another process by shipping code to a peer.</small><br/>
+        <small>The machine instruction set at /m/mach. A machine is a rec::T of five components — instruction set, compiler, memory, network, processor — three of which are prefixed (a name table resolved by nearest declaration). Machines nest as frames (push, move, pop, and push_pop for a frame that lasts one call); work reaches another process by shipping code to a peer.</small><br/>
         <a href="mach-instset-mtron.md" class="text-decoration-none text-light small"><i class="bi bi-file-earmark-code me-1"></i>mach-instset-mtron.md</a>
     </div>
     <div class="markdown-body">
@@ -871,8 +875,8 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/processor?docq
 ==&gt;docs::[obj=&gt;processor::T,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
+           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            comp=&gt;'the computers this processor minted, one per evaluation, by...',
            fail=&gt;&quot;the machine's fail stack: an uncaught fail raised outside a...&quot;],
           desc=&gt;&quot;the processor contract of machine::T — a machine's executio...&quot;]
@@ -980,10 +984,10 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/thread?docq
 ==&gt;docs::[obj=&gt;/m/mach/thread::T,
           args=&gt;[
-           code=&gt;&quot;the thread's executing code&quot;,
-           {?}time=&gt;'the datetime::T when the thread was started',
+           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
            {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
-           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...'],
+           {?}time=&gt;'the datetime::T when the thread was started',
+           code=&gt;&quot;the thread's executing code&quot;],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1034,13 +1038,13 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
 ==&gt;docs::[obj=&gt;network::T,
           args=&gt;[
            {?}topology=&gt;'the directed topology visible from this frame, read at ~::n...',
-           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...',
-           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
-           {?}session=&gt;&quot;the sessions this machine's routes serve, one per live conn...&quot;,
-           {?}listener=&gt;'the sockets this machine serves through, one per authority:...',
-           {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
+           {?}pattern=&gt;'the branch this network answers as a space: &lt;location&gt;net/#...',
            {?}status=&gt;'the health method — an auto inst closing over this network,...',
-           {?}pattern=&gt;'the branch this network answers as a space: &lt;location&gt;net/#...'],
+           {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
+           {?}listener=&gt;'the sockets this machine serves through, one per authority:...',
+           {?}session=&gt;&quot;the sessions this machine's routes serve, one per live conn...&quot;,
+           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
+           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...'],
           desc=&gt;&quot;a machine's network: the endpoints the system knows about, ...&quot;,
           example=&gt;[
            'network::[roster=&gt;[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.16...',
@@ -1166,17 +1170,17 @@ nearer level serves is refused to a later level, and dropping a non-owner's key 
 <p>There is no connect instruction: constructing a protocol client is the dial, and the client indexes itself into the
 network as <code>memspace::[pattern=&gt;xyz/#]</code> indexes into memory.</p>
 <pre><code class="language-mtron">mtron&gt; ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]
-==&gt;[pattern=&gt;ws://localhost:8555/mtron,
-    host=&gt;ws://localhost:8555/mtron,
-    send=&gt;λ(){&lt;j&gt;},
-    send_recv=&gt;λ(){&lt;j&gt;},
-    inst=&gt;[
-     /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-     /m/inst/from=&gt;*uri::T,
-     /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
-    status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-    close=&gt;λ(){&lt;j&gt;},
-    on_message=&gt;print('received ${_}')]
+==&gt;ws_client::[pattern=&gt;ws://localhost:8555/mtron,
+               host=&gt;ws://localhost:8555/mtron,
+               send=&gt;λ(){&lt;j&gt;},
+               send_recv=&gt;λ(){&lt;j&gt;},
+               inst=&gt;[
+                /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+                /m/inst/from=&gt;*uri::T,
+                /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
+               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+               close=&gt;λ(){&lt;j&gt;},
+               on_message=&gt;print('received ${_}')]
 </code></pre>
 <p>A client's <code>inst</code> is a mini-instset of overrides with the native signatures: <code>from(&lt;uri&gt;)</code> reads, <code>obj.to(&lt;uri&gt;)</code> writes
 its lhs, and <code>eval(code)</code> ships a program for the far side to run. A <code>ws_client</code> declares all three, and so does an
@@ -1196,10 +1200,10 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 <pre><code class="language-mtron">mtron&gt; */m/mach/network_supervisor?docq
 ==&gt;docs::[obj=&gt;network_supervisor::T,
           args=&gt;[
-           last=&gt;'check: time the latest check began; failure: peer and time ...',
-           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
+           retry=&gt;'maximum consecutive failed redials per peer (default 5, zer...',
            retrying=&gt;'active redials by peer key: failures completed, status wait...',
-           retry=&gt;'maximum consecutive failed redials per peer (default 5, zer...'],
+           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
+           last=&gt;'check: time the latest check began; failure: peer and time ...'],
           desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
           example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]
 </code></pre>
@@ -1245,7 +1249,12 @@ name and dialing a peer are separate acts:</p>
 <pre><code class="language-mtron">&lt;::net/prefix/ginger&gt; -&gt; &lt;ws://ginger.local:8555&gt;;
 ws_client::[pattern=&gt;&lt;ws://ginger.local:8555/mtron&gt;];
 </code></pre>
-<p>No table holds <code>local</code>, and none may: <code>//local</code> is the current authority, read where it is used as <code>~</code> is. Bare, it
+<p>A row can name another row in the same effective prefix table. With <code>[//1 =&gt; //2, //2 =&gt; ws://abc:123/mtron]</code>,
+<code>//1/data/g/42</code> resolves to <code>ws://abc:123/data/g/42</code>. Dialing the bare name uses the endpoint including <code>/mtron</code>.
+Each lookup uses the current frame. A cycle or a missing target fails when the alias is resolved.</p>
+<p>A node can bind its own cluster name to the current authority. With <code>[//1 =&gt; //local]</code> in its prefix table,
+a space route that places a vertex at <code>//1</code> on that node writes it locally. A sibling can bind the same name
+to the node's listener. The <code>local</code> key itself is reserved: <code>//local</code> is the current authority, read where it is used as <code>~</code> is. Bare, it
 is this host and the machine the code stands in (<code>~</code>, so <code>::a::</code> after <code>push(::a::)</code>); <code>//local/x</code> is <code>~/x</code>, and
 <code>//local::b::</code> is this host's <code>::b::</code>. A sum may hold it beside peers: <code>move(&lt;//{local,0,1}&gt;)</code> runs a lane here and
 one at each peer. It is neither <code>localhost</code>, this physical box, nor <code>loop:</code>, the scheme of the identity client. An obj
@@ -1281,6 +1290,7 @@ mtron&gt; &lt;::a::{b,c}::..&gt;
 <tr><td><code>move(t)</code></td><td>walks to the machine at <code>t</code> and closes nothing; <code>move()</code> is <code>move(~::..)</code></td></tr>
 <tr><td><code>pop()</code></td><td>discards the current machine — its components, its address and its route — and lands on <code>..</code>; the root is not popped</td></tr>
 <tr><td><code>back()</code></td><td>closes the nearest open <code>move</code>: what follows it runs where that move was made, so <code>move(~::a::)…back()…move(~::b::)…back()</code> visits a, home, b, home</td></tr>
+<tr><td><code>push_pop(c)</code></td><td>pushes a fresh child, applies <code>c</code> to the lhs in it and pops that child: it returns <code>c</code>'s results, and the thread is back where it stood</td></tr>
 </tbody>
 </table>
 <p>A <code>move</code> relocates the rest of the whole chain, the statements after a <code>;</code> included, so a chain that should come home
@@ -1325,6 +1335,25 @@ lives in this process:
 <code>push(&lt;ws://localhost:8555/worker&gt;)</code> is refused, and code reaches another process by being shipped there.</p>
 <p><strong>Not yet</strong>: the three instructions answer the whole machine, which over a wire is a large reply rather than a
 reference.</p>
+<p><code>push_pop(c)</code> is <code>push()</code>, <code>c</code> and <code>pop()</code> in one instruction. The child gets a fresh label below the current machine,
+compiles <code>c</code> with its own memory, instruction set and network levels, and applies it to the lhs. The child runs <code>c</code> to
+its end before it is popped, and the results keep their types and coefficients. What <code>c</code> writes, imports and dials in
+the child is retracted with it. The caller stands where it stood, also when <code>c</code> moves the thread, pops the child itself
+or fails; a <code>c</code> that pops the caller's own machine leaves the thread where that pop landed, and a machine <code>c</code> pushes
+and leaves standing is <code>c</code>'s to pop.</p>
+<pre><code class="language-mtron">mtron&gt; 41.push_pop(plus(1))
+==&gt;42
+mtron&gt; 41.push_pop(-&lt;[plus(1),plus(1),plus(2)].&gt;-)
+==&gt;{2}42
+==&gt;43
+mtron&gt; push(~::caller::)
+mtron&gt; 41.push_pop(move(&lt;::&gt;).plus(1))
+==&gt;42
+mtron&gt; *~.vid()
+==&gt;::caller::
+mtron&gt; *&lt;~::route&gt;.dom()
+mtron&gt; pop()
+</code></pre>
 <h3>distribution</h3>
 <p>Distribution ships code over a client (<code>ws</code>, <code>http</code>, <code>mcp</code>) and returns values. <code>law_shard</code>
 (<a href="cat-instset-mtron.html">the category graph</a>) emits $\mathrm{branch}(\mathrm{cut}(p_i, \mathrm{start}(\mathit{part}_i)

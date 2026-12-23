@@ -249,6 +249,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="geo"/>/m/math/geo</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
+                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
+                            alt="struct"/>/m/struct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -347,6 +350,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
@@ -840,10 +844,7 @@ peer harvests two peers of its own, with the <code>harvest</code> its boot file 
 a lane's default wait of five seconds, so a <code>timeout</code> of a minute times the branch:</p>
 <pre><code class="language-mtron">mtron&gt; timeout(second::60.0).branch(&lt;//0&gt; =&gt; start({2,3}).harvest(&lt;boot/space/grph/peer.boot.mtron&gt;),
                                     &lt;//1&gt; =&gt; start({4,5}).harvest(&lt;boot/space/grph/peer.boot.mtron&gt;))
-==&gt;[0=&gt;ws://localhost:1113/mtron,
-    1=&gt;ws://localhost:1114/mtron]
-==&gt;[0=&gt;ws://localhost:1115/mtron,
-    1=&gt;ws://localhost:1116/mtron]
+==&gt;fail{4}::[unable to locate inst-f int::T =&gt; harvest(&lt;boot/space/grph/peer.boot.mtron&gt;)@&lt;1&gt;]@::proc/fail/31
 </code></pre>
 <p>Now <code>//0</code> holds <code>//2</code> and <code>//3</code>, and <code>//1</code> holds <code>//4</code> and <code>//5</code>. Each level is the shard identity again: a place deals
 what it is handed over its children and recombines their partials through the same combiner, so with
@@ -862,13 +863,9 @@ mtron&gt; {1,2,3,4,5,6,7,8}.plus(1).sum?hop=2().explain()&gt;&gt;format
                                          start({3,4,5,6,7,8}).plus?int&lt;=int(1).sum?int&lt;=int{*}())]                                     
     sum     int{*}::T    int::T                                                                     &lt;j&gt;  reducer   {*}    {1}    {1}   
    
-                    ┌─►//1──────────────{1}─{1}─{1}─┐
-        ┌─►//0─{2}──┤                               ├─►//0─{2}─{1}─┐
-        │           └─►//localhost:1113─{1}─{1}─{1}─┘              │
-   {8}──┤                                                          ├─►//local─{2}─{1}
-        │           ┌─►//0──────────────{1}─{1}─{1}─┐              │
-        └─►//1─{6}──┼─►//localhost:1115─{2}─{2}─{1}─┼─►//1─{3}─{1}─┘
-                    └─►//localhost:1116─{3}─{3}─{1}─┘
+        ┌─►//0─{2}─{2}─{1}─┐
+   {8}──┤                  ├─►//local─{2}─{1}
+        └─►//1─{6}─{6}─{1}─┘
    
     Σ({1,2,3,4,5,6,7,8}+1) = Σ({1,2}+1) + Σ({3,4,5,6,7,8}+1)
    &quot;&quot;&quot;
@@ -917,103 +914,103 @@ other (the next section reads a coefficient as an index set). The profile counts
 expansion and contraction of each cut in figure 2, and lists <code>law_shard</code> among the rewrite rules:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4,5}.plus(1).sum().{0,3}plus(1).sum().profile()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-     master //local   apply 327.084 ms, 2 places
-       places      2, gathered in 327.084 ms (the master's apply, its gather wait included)
+     master //local   apply 406.142 ms, 2 places
+       places      2, gathered in 406.142 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //0           3       3.180   49.9%
-       //1           1       3.196   50.1%  straggler
-       apply       min 3.180   max 3.196   mean 3.188 (ms)
-       imbalance   1.00 (max ÷ mean apply)
+       //0           3       4.153   51.9%  straggler
+       //1           1       3.854   48.1%
+       apply       min 3.854   max 4.153   mean 4.003 (ms)
+       imbalance   1.04 (max ÷ mean apply)
        efficiency  0.010 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 2   objs 4   lane time 6.377 ms
-       level 1     2 places, imbalance 1.00
-       critical    //1 3.196 ms
+       tree        depth 1   leaves 2   objs 4   lane time 8.006 ms
+       level 1     2 places, imbalance 1.04
+       critical    //0 4.153 ms
        stage     min (ms)   max (ms)
-       rewrite     15.238     41.395
-       resolve      0.010      0.075
-       apply      327.084    451.533
+       rewrite     17.270     30.739
+       resolve      0.013      0.057
+       apply      406.142    564.077
        insts     3
        resolve sub-stages (avg ms):
-         inst-resolve         1.913   53.2%
-         generic-binding      1.008   28.0%
-         inst-composition     0.675   18.8%
+         inst-resolve         1.852   52.8%
+         generic-binding      1.023   29.1%
+         inst-composition     0.635   18.1%
        rewrite rules:
-                     law_shard           branch_factor       derivation_contractiontheory_unit_removal nomadic_extract     branch_collapse     
+                     law_shard           branch_factor       derivation_contractionnomadic_extract     gremlin_pushdown    law_monoidic        
            insts.in  110                 110                 110                 110                 110                 110                 
            insts.out 110                 110                 110                 110                 110                 110                 
-           time(ms)  34.699              19.167              11.430              2.650               2.321               2.145               
-           TOTAL     inst.in 3   inst.out 3   time(ms) 99.139
+           time(ms)  33.462              19.101              10.907              2.253               1.830               1.654               
+           TOTAL     inst.in 3   inst.out 3   time(ms) 95.538
        apply sub-stages (avg ms):
-         split        0.023    0.1%
-         apply       34.333   99.9%
-         next         0.004    0.0%
+         split        0.018    0.1%
+         apply       31.055   99.9%
+         next         0.003    0.0%
        per-instruction (per iteration):
                      branch    sum       branch    
            in.monad  0         1         0         
            in.coeff  0         2         0         
            out.monad 1         1         1         
            out.coeff 2         1         2         
-           time(ms)  34.333    0.000     0.000     
+           time(ms)  31.055    0.000     0.000     
        flow       monads=25 coeff-sum=25 compression=1.00 processors=10
-       cache     hits=50861 misses=0 hit=100.0%
-       //0   apply 3.180 ms, a leaf, objs 3
+       cache     hits=50891 misses=0 hit=100.0%
+       //0   apply 4.153 ms, a leaf, objs 3, straggler
          stage     min (ms)   max (ms)
-         rewrite      7.632      9.467
-         resolve      0.017      0.028
-         apply        3.180      4.046
+         rewrite      3.567      6.235
+         resolve      0.019      0.049
+         apply        4.153      5.892
          insts     3
          resolve sub-stages (avg ms):
-           inst-resolve         1.486   52.2%
-           generic-binding      0.782   27.5%
-           inst-composition     0.579   20.3%
+           inst-resolve         1.353   56.7%
+           generic-binding      0.610   25.6%
+           inst-composition     0.422   17.7%
          rewrite rules:
-                       law_shard           branch_factor       law_idempotent      law_monoidic        derivation_contractiontheory_unit_removal 
+                       branch_factor       law_idempotent      law_monoidic        theory_unit_removal derivation_contractionnomadic_extract     
              insts.in  30                  30                  30                  30                  30                  30                  
              insts.out 30                  30                  30                  30                  30                  30                  
-             time(ms)  26.965              5.167               2.387               1.787               1.340               1.057               
-             TOTAL     inst.in 3   inst.out 3   time(ms) 41.740
+             time(ms)  8.905               3.948               2.959               1.860               1.620               0.383               
+             TOTAL     inst.in 3   inst.out 3   time(ms) 23.571
          apply sub-stages (avg ms):
-           split        0.016   14.6%
-           apply        0.089   82.8%
-           next         0.003    2.6%
+           split        0.018   13.6%
+           apply        0.111   84.3%
+           next         0.003    2.1%
          per-instruction (per iteration):
                        start     plus      sum       
              in.monad  0         1         1         
              in.coeff  0         1         3         
              out.monad 1         1         1         
              out.coeff 1         3         1         
-             time(ms)  0.013     0.076     0.000     
+             time(ms)  0.021     0.090     0.000     
          flow       monads=20 coeff-sum=25 compression=1.25 processors=10
-         cache     hits=24675 misses=0 hit=100.0%
-       //1   apply 3.196 ms, a leaf, objs 1, straggler
+         cache     hits=13745 misses=0 hit=100.0%
+       //1   apply 3.854 ms, a leaf, objs 1
          stage     min (ms)   max (ms)
-         rewrite      8.169     10.499
-         resolve      0.017      0.023
-         apply        3.196      3.892
+         rewrite      4.223      5.266
+         resolve      0.021      0.028
+         apply        3.854      7.361
          insts     3
          resolve sub-stages (avg ms):
-           inst-resolve         1.694   52.5%
-           generic-binding      0.878   27.2%
-           inst-composition     0.655   20.3%
+           inst-resolve         1.321   57.6%
+           generic-binding      0.583   25.4%
+           inst-composition     0.388   16.9%
          rewrite rules:
-                       law_shard           branch_factor       law_idempotent      law_monoidic        theory_unit_removal derivation_contraction
+                       branch_factor       law_idempotent      law_monoidic        theory_unit_removal derivation_contractionnomadic_extract     
              insts.in  30                  30                  30                  30                  30                  30                  
              insts.out 30                  30                  30                  30                  30                  30                  
-             time(ms)  26.977              6.709               2.536               1.819               1.270               1.230               
-             TOTAL     inst.in 3   inst.out 3   time(ms) 43.823
+             time(ms)  8.056               3.540               2.467               1.681               1.519               0.432               
+             TOTAL     inst.in 3   inst.out 3   time(ms) 21.596
          apply sub-stages (avg ms):
-           split        0.018   14.2%
-           apply        0.103   83.7%
-           next         0.003    2.0%
+           split        0.021   14.0%
+           apply        0.123   83.2%
+           next         0.004    2.9%
          per-instruction (per iteration):
                        start     plus      sum       
              in.monad  0         1         1         
              in.coeff  0         1         1         
              out.monad 1         1         1         
              out.coeff 1         1         1         
-             time(ms)  0.015     0.089     0.000     
+             time(ms)  0.018     0.105     0.000     
          flow       monads=20 coeff-sum=15 compression=0.75 processors=10
-         cache     hits=25460 misses=0 hit=100.0%
+         cache     hits=14020 misses=0 hit=100.0%
    &quot;&quot;&quot;
 </code></pre>
 <p>[To be written: the home instructions in general (what a contract must state for one object to survive them), and the
@@ -1124,8 +1121,8 @@ frontier never holds more than six members: the traversers that reach one vertex
 riding as that vertex's coefficient, so a pass ships six objects, not hundreds of paths. Each traversal step declares
 itself pure, so <code>law_bsp</code> deals <code>both()</code> like any floatable run:</p>
 <pre><code class="language-mtron">mtron&gt; *g:V/+.repeat?&lt;=A{*}(code=&gt;both(),until=&gt;loop()?&gt;4)&gt;&gt;name
-==&gt;fail{4}::[unable to locate inst-f person::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/10
-==&gt;fail{2}::[unable to locate inst-f software::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/9
+==&gt;fail{4}::[unable to locate inst-f person::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/36
+==&gt;fail{2}::[unable to locate inst-f software::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/35
 mtron&gt; *g:V/+.repeat?&lt;=A{*}(code=&gt;both(),until=&gt;loop()?&gt;4).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom      rng      args                                                                                                                              f    desc      c_dom  c_rng  c_out 
@@ -1165,14 +1162,14 @@ form, so a pass collapses to \(f\) by induction on \(h\), and its \(n\)-th power
 Tree reduction (E) and the superstep (N), two entries of the menu, are one program at two settings of one query
 parameter, and the answer does not change between them.</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4,5,6,7,8}.repeat?&lt;=int{*}&amp;hop=2(code=&gt;plus(1),until=&gt;loop()?&gt;3)
+==&gt;5
 ==&gt;10
 ==&gt;12
-==&gt;5
 ==&gt;8
-==&gt;9
 ==&gt;6
-==&gt;7
+==&gt;9
 ==&gt;11
+==&gt;7
 mtron&gt; {1,2,3,4,5,6,7,8}.repeat?&lt;=int{*}&amp;hop=2(code=&gt;plus(1),until=&gt;loop()?&gt;3).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom          rng        args                                                                                                                          f    desc     c_dom  c_rng  c_out 
@@ -1190,8 +1187,8 @@ mtron&gt; {1,2,3,4,5,6,7,8}.repeat?&lt;=int{*}&amp;hop=2(code=&gt;plus(1),until=
     {1,2,3,4,5,6,7,8}.repeat(code=&gt;+1,until=&gt;loop().is(gt(3))) = {1,2,3,4,5,6,7,8}.repeat(code=&gt;Σₚ +1,until=&gt;loop().is(gt(3)))
    &quot;&quot;&quot;
 mtron&gt; *g:V/+.repeat?&lt;=A{*}&amp;hop=2(code=&gt;both(),until=&gt;loop()?&gt;4)&gt;&gt;name
-==&gt;fail{4}::[unable to locate inst-f person::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/12
-==&gt;fail{2}::[unable to locate inst-f software::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/14
+==&gt;fail{4}::[unable to locate inst-f person::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/40
+==&gt;fail{2}::[unable to locate inst-f software::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/39
 </code></pre>
 <p>Each lane of the root's <code>branch</code> states <code>?hop=1</code>, a level left, and the walk answers what the flat walk answers. The
 topology draws only the root's level: a peer plans its part of a frontier only when the part arrives, and <code>explain()</code>
@@ -1240,103 +1237,103 @@ the shares are cut by the work each costs, not by how many unrolls each holds. A
 that ran, a <code>branch</code> and a <code>sum</code>, and the time spent at the <code>branch</code> waiting on the two partials:</p>
 <pre><code class="language-mtron">mtron&gt; 0.{0,3}plus(1).sum().profile()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-     master //local   apply 270.059 ms, 2 places
-       places      2, gathered in 270.059 ms (the master's apply, its gather wait included)
+     master //local   apply 536.018 ms, 2 places
+       places      2, gathered in 536.018 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //0           3       2.879   49.4%
-       //1           1       2.951   50.6%  straggler
-       apply       min 2.879   max 2.951   mean 2.915 (ms)
-       imbalance   1.01 (max ÷ mean apply)
-       efficiency  0.011 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 2   objs 4   lane time 5.830 ms
-       level 1     2 places, imbalance 1.01
-       critical    //1 2.951 ms
+       //0           3       7.752   48.8%
+       //1           1       8.130   51.2%  straggler
+       apply       min 7.752   max 8.130   mean 7.941 (ms)
+       imbalance   1.02 (max ÷ mean apply)
+       efficiency  0.015 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 2   objs 4   lane time 15.881 ms
+       level 1     2 places, imbalance 1.02
+       critical    //1 8.130 ms
        stage     min (ms)   max (ms)
-       rewrite      6.708      8.360
-       resolve      0.010      0.026
-       apply      270.059    306.297
+       rewrite     16.399     28.642
+       resolve      0.023      0.046
+       apply      536.018    848.633
        insts     1
        resolve sub-stages (avg ms):
-         inst-resolve         0.970   52.8%
-         generic-binding      0.559   30.4%
-         inst-composition     0.309   16.8%
+         inst-resolve         3.310   57.4%
+         generic-binding      1.661   28.8%
+         inst-composition     0.794   13.8%
        rewrite rules:
-                     law_shard           branch_factor       derivation_contractionnomadic_extract     gremlin_pushdown    branch_collapse     
+                     law_shard           branch_factor       derivation_contractionnomadic_extract     gremlin_pushdown    theory_unit_removal 
            insts.in  50                  50                  50                  50                  50                  50                  
            insts.out 50                  50                  50                  50                  50                  50                  
-           time(ms)  12.474              6.053               4.812               0.602               0.508               0.493               
-           TOTAL     inst.in 1   inst.out 1   time(ms) 33.636
+           time(ms)  38.171              21.585              9.405               2.145               1.625               1.386               
+           TOTAL     inst.in 1   inst.out 1   time(ms) 94.882
        apply sub-stages (avg ms):
-         split        0.016    0.0%
-         apply      280.118  100.0%
-         next         0.002    0.0%
+         split        0.023    0.0%
+         apply      687.461  100.0%
+         next         0.004    0.0%
        per-instruction (per iteration):
                      branch    
            in.monad  0         
            in.coeff  0         
            out.monad 1         
            out.coeff 2         
-           time(ms)  280.118   
+           time(ms)  687.461   
        flow       monads=5 coeff-sum=0 compression=0.00 processors=10
-       cache     hits=34450 misses=1 hit=100.0%
-       //0   apply 2.879 ms, a leaf, objs 3
+       cache     hits=34423 misses=1 hit=100.0%
+       //0   apply 7.752 ms, a leaf, objs 3
          stage     min (ms)   max (ms)
-         rewrite      6.600      7.280
-         resolve      0.013      0.016
-         apply        2.879      3.565
+         rewrite      8.092     10.364
+         resolve      0.034      0.098
+         apply        7.752      9.473
          insts     3
          resolve sub-stages (avg ms):
-           inst-resolve         1.228   52.5%
-           generic-binding      0.635   27.2%
-           inst-composition     0.476   20.3%
+           inst-resolve         2.425   57.4%
+           generic-binding      1.068   25.3%
+           inst-composition     0.731   17.3%
          rewrite rules:
-                       law_shard           branch_factor       law_idempotent      law_monoidic        derivation_contractiontheory_unit_removal 
+                       branch_factor       law_idempotent      law_monoidic        derivation_contractiontheory_unit_removal nomadic_extract     
              insts.in  30                  30                  30                  30                  30                  30                  
              insts.out 30                  30                  30                  30                  30                  30                  
-             time(ms)  21.569              4.269               1.996               1.445               1.107               1.010               
-             TOTAL     inst.in 3   inst.out 3   time(ms) 34.015
+             time(ms)  15.757              7.009               5.928               2.632               2.339               0.798               
+             TOTAL     inst.in 3   inst.out 3   time(ms) 41.586
          apply sub-stages (avg ms):
-           split        0.017   15.2%
-           apply        0.090   82.6%
-           next         0.002    2.1%
+           split        0.031   13.1%
+           apply        0.201   84.8%
+           next         0.005    2.1%
          per-instruction (per iteration):
                        start     plus      sum       
              in.monad  0         1         1         
              in.coeff  0         1         3         
              out.monad 1         1         1         
              out.coeff 1         3         1         
-             time(ms)  0.013     0.077     0.000     
+             time(ms)  0.032     0.168     0.000     
          flow       monads=20 coeff-sum=25 compression=1.25 processors=10
-         cache     hits=24600 misses=0 hit=100.0%
-       //1   apply 2.951 ms, a leaf, objs 1, straggler
+         cache     hits=13730 misses=0 hit=100.0%
+       //1   apply 8.130 ms, a leaf, objs 1, straggler
          stage     min (ms)   max (ms)
-         rewrite      7.177      7.845
-         resolve      0.013      0.017
-         apply        2.951      3.121
+         rewrite      8.371     12.838
+         resolve      0.038      0.047
+         apply        8.130      8.923
          insts     3
          resolve sub-stages (avg ms):
-           inst-resolve         1.459   54.0%
-           generic-binding      0.686   25.4%
-           inst-composition     0.555   20.6%
+           inst-resolve         2.634   58.2%
+           generic-binding      1.137   25.1%
+           inst-composition     0.753   16.6%
          rewrite rules:
-                       law_shard           branch_factor       law_idempotent      law_monoidic        derivation_contractiontheory_unit_removal 
+                       branch_factor       law_idempotent      law_monoidic        theory_unit_removal derivation_contractionexplain_equation    
              insts.in  30                  30                  30                  30                  30                  30                  
              insts.out 30                  30                  30                  30                  30                  30                  
-             time(ms)  23.516              4.832               1.993               1.490               1.115               0.913               
-             TOTAL     inst.in 3   inst.out 3   time(ms) 36.219
+             time(ms)  16.736              7.418               5.980               2.679               2.610               2.012               
+             TOTAL     inst.in 3   inst.out 3   time(ms) 45.373
          apply sub-stages (avg ms):
-           split        0.014   13.0%
-           apply        0.092   85.0%
-           next         0.002    2.0%
+           split        0.040   18.4%
+           apply        0.175   79.8%
+           next         0.004    1.9%
          per-instruction (per iteration):
                        start     plus      sum       
              in.monad  0         1         1         
              in.coeff  0         1         1         
              out.monad 1         1         1         
              out.coeff 1         1         1         
-             time(ms)  0.012     0.080     0.000     
+             time(ms)  0.034     0.141     0.000     
          flow       monads=20 coeff-sum=15 compression=0.75 processors=10
-         cache     hits=25400 misses=0 hit=100.0%
+         cache     hits=14020 misses=0 hit=100.0%
    &quot;&quot;&quot;
 </code></pre>
 <p>A point is an index set too. The point \(a\{p\}\) is \(p\) copies of one term, and points add across a branch,
