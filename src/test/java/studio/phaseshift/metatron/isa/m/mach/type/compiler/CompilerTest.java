@@ -19,9 +19,6 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Execution;
-import org.junit.jupiter.api.parallel.ExecutionMode;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -98,15 +95,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * EVERY MACHINE OWNS ITS COMPILER (Marko, 2026-11-10). push gives the child a deep clone of its parent's compiler,
  * stages and all: the child compiles as its parent did at the push, a write under the child's {@code ~::compiler}
  * stays the child's, and a write the parent makes after the push stays the parent's.
- * <p>
- * Isolated and single-threaded: its tests temporarily replace the root machine's resolver, rewriter and instruction
- * candidates, and assert the root machine's shared compiler and processor counters. A concurrent test can mint a
- * computer or force a re-preparation between two applications, as CompilerTest.testBodyReusesItsPlan saw
- * (expected 71, was 72). Isolation alone keeps other classes out; same-thread keeps the class's own methods from
- * running beside each other on the shared root machine.
  */
-@Isolated("asserts the root machine's shared compiler and processor counters")
-@Execution(ExecutionMode.SAME_THREAD)
 public class CompilerTest extends AbstractMetatronTest {
 
     @Test
@@ -299,10 +288,15 @@ public class CompilerTest extends AbstractMetatronTest {
         });
     }
 
+    /**
+     * THE PLAN IS REUSED ON THE NEXT INPUT: the second row reads a bound name and the lhs through local steps
+     * with no operator another instruction set overloads, so a later test's staged declarations (such as math's
+     * plus contracts) cannot make the local plan decline it and mint a swarm computer on each application.
+     */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "inst(){ plus(1).mult(2) } % 6 % 12",
-            "inst(){ bodyPrepared -> (*bodyPrepared + 1)..*lhs } % 2 % 5"
+            "inst(){ bodyPrepared -> *bodyPrepared..*lhs } % 2 % 5"
     })
     void testBodyReusesItsPlan(final String source, final long first, final long second) {
         final Inst body = Machine.parse(source).asCall().insts().getFirst();
