@@ -4,17 +4,35 @@ description: |
   The motifs of distributed computing in mtron.
 ---
 
-# distributed computing motifs
+# Distributed Computing Motifs
 
-A **node** is a metatron virtual machine identified by a location, such as `//host`. A **cluster** comprises the
-resources available at the vertices of four graphs taken together. These graphs form the cluster's **topology**.
+Distributed computing in metatron revolves around 4 primary concepts: _node_, _machine_, _data_, and _cluster_. A
+node/machine pair is called a **location**. A location and data form the addressable components of a furi:
+`//node::machine/data`. A cluster is defined by a set of graphs over locations in the service manipulating the data
+component.
 
-| Layer            | How to read an edge `a => b`                                                                    |
-|------------------|-------------------------------------------------------------------------------------------------|
-| **Spawn graph**  | Node `a` spawned node `b` and owns its lifetime.                                                |
-| **Roster graph** | Node `a` knows where `b` advertises a service, including its protocol, transport, and endpoint. |
-| **Dial graph**   | Node `a` dialed `b` and holds the client for that connection.                                   |
-| **Prefix graph** | At node `a`, a local name such as `//1` resolves to a listener on `b`.                          |
+A **node** is a metatron virtual machine identified by the host component of a furi, e.g. `//host`.
+A **machine** is an isolated computation context on a node identified by the machine component of a furi, e.g. `::a::b`.
+A **datum** is an obj stored in the space of a machine at a node identified by the data component of a furi, e.g.
+`/x/y`.
+A **cluster** is the aggregation of all resources made available through the interconnection of a set of machines across
+nodes.
+
+A cluster is further refined by multiple graphs over the set of locations. These graphical layers are presented in the
+following table, where the vertices are locations (or simply a node) and the edges are relations maintaining different
+types of links between locations.
+
+| graph layer      | the meaning of an edge `a => b`                                                                                        |
+|------------------|------------------------------------------------------------------------------------------------------------------------|
+| **spawn graph**  | machine `a` spawned machine `b`                                                                                        |
+| **roster graph** | node `a` is aware of services advertised by node `b` which includes protocol, transport, and endpoint information.     |
+| **peer graph**   | machine `a` dials machine `b` and now `b` is a peer `a`.                                                               |
+| **prefix graph** | machine `a` mints prefix location for machine `b` enabling their connection to be leveraged for distributed computing. |
+
+These concepts will become explicit over the course of this document through a running example that will form a cluster
+to ultimately compute with it.
+
+## Coordinating with the Console
 
 ```mtron
 $ bin/metatron "[boot=><boot/boot.mtron>,log=>info]"
@@ -40,49 +58,51 @@ mounting boot/usr/# to /usr/# (count:noobj)
 mtron> 
 ```
 
-## Spawn Graph
+A metatron node is started with a **boot** file. The boot file above starts up an `/m/ui/console`. All console
+expression will be evaluated at this node. For ease of reference, this node will be called the
+'coordinator'.
 
-The console is loaded through a boot file. The boot file spawns a metatron node. The console's expressions are
-evaluating at that node. For ease of reference, this node will be called the 'coordinator'. Import the `clstr:` module.
-This module provides a collection algebraic types and instructions
+Import the `clstr:` module. This module provides a collection cluster-oriented types and instructions
 that make managing a cluster easier than what is provided through the more barebones `/m/mach` `instset` (the machine
-instruction set of the metatron).
+instruction set of metatron).
 
 ```mtron_pre
 import(/m/struct,struct)
 import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
 ```
 
-On a graph, `spread(code)` places the code on every edge and returns a `clstr:spread_program`.
+On a graph, `spread(code)` stores the instruction on each edge and returns a `clstr:spread_program`.
 Each step has the form `[target => code]`, so `>|` applies the code to that target.
-The resulting rec is the input to `spread()`, which runs each edge at its source with its target as input.
+Calling `spread()` on the program evaluates each step at its source with the target as input.
 
-| stage          | source and input                         | Code passed to `spread(code)`                                                                                     | result                                                                                         |
-|----------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| spawn peers    | coordinator, given a child location      | `/m/mach/inst/spawn(<//localhost/${host()}>,_)`                                                                        | a listener URI for each child.                                                                 |
-| reach peers    | coordinator, given the spawn results     | connect directly to the three returned listeners (bootstrap step below).                                               | the coordinator can send work to each child.                                                   |
-| share prefixes | each peer receives name, then prefix row | `inst(){ rshift(name).to(::net/ghost) }` for the name and `inst(){ join(*::net/prefix).to(::net/prefix) }` for the row | each peer knows its own name and resolves its siblings to their listeners.                     |
-| dial a clique  | each peer, given sibling prefixes        | `inst(){ split().rng().-<[host=>_].as(ws_client::T).barrier().rshift(host).count() }`                                  | each peer dials the listeners in its row. each of the three children reaches its two siblings. |
+| stage          | source and input                          | Code passed to `spread(code)`                                                                                             | result                                                                                         |
+|----------------|-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
+| spawn peers    | coordinator is given spawn locations      | `/m/mach/inst/spawn(<//localhost/${host()}>,_)`                                                                                | a listener URI for each child.                                                                 |
+| reach peers    | coordinator is given the spawn result     | connect directly to the three returned listeners (bootstrap step below).                                                       | the coordinator can send work to each child.                                                   |
+| share prefixes | each peer is assigned a name and a prefix | `inst(){ rshift(name).to(::net/ghost) }` for the name and <br/>`inst(){ join(*::net/prefix).to(::net/prefix) }` for the prefix | each peer resolves its own name to `//local` and its siblings to their listeners.              |
+| peer clique    | each peer creates peers of their siblings | `inst(){ split().rng().is(neq(//local)).-<[host=>_].as(ws_client::T).barrier().rshift(host).count() }`                         | each peer dials the listeners in its row. each of the three children reaches its two siblings. |
 
-Next create a spawn graph. For the examples to follow, we will spawn 3 child nodes from the coordinator.
-Store that single-row rec at `motifs/spawn` on the coordinator.
+## Spawn Graph
+
+A spawn graph is specified by the user. It is a single vertex graph with relations to prefixes that will be populated
+with endpoints on spawn.
 
 ```mtron_pre
 [//local=>{//1,//2,//3}].to(motifs/spawn)
 ```
 
-Next, the `spread(code)` forms a product of the lhs rec and code enabling the creation of a graph that specifies
-code to be evaluated at each node as an edge (`rel::T`) between source and target. There is only one node thus far,
-so the usefulness of this `clstr:inst` has not been made salient yet.
+Next, `spread(code)` forms a product of the lhs rec and code argument. The result is a graph that specifies
+code to be evaluated at each node. There is only one node thus far, so the usefulness of this `clstr:inst` is yet to be
+fully demonstrated.
 
 ```mtron_pre
-*motifs/spawn.spread(/m/mach/inst/spawn(<//localhost/${host()}>,_)).to(motifs/program)
+*motifs/spawn.spread(spawn(<//localhost/${host()}>,_)).to(motifs/program)
 ```
 
-`spread()` visits each reachable source node and applies the edge instruction to its target.
+The instruction `spread()` visits each reachable source node and applies the edge instruction to its target.
 Here all three edges start at the coordinator. For target `//1`, the arguments to `spawn()` are
-`//localhost/1` and `//1`. The coordinator boots a metatron node, records its listener in the
-roster, and names the prefix. The result is a rec of the listener associated with each child.
+`//localhost/1` and `//1`. This triggers the booting of new metatron nodes. The result is a rec of the listener
+associated with each child.
 
 ```mtron_pre
 *motifs/program.spread().to(motifs/listeners)
@@ -182,8 +202,8 @@ listener URIs returned by spawning. Both peer-side spreads use the same prefix r
 \node[box] (c) at (-4,-2.4) {Spawn code, one edge\\\texttt{[//local => [//1 => spawn(\ldots)]]}};
 \node[box] (r) at (-4,-5) {Spawn result $R$, one edge\\\texttt{[//local => [//1 => u1]]}};
 \node[box] (d) at (4,-2.4) {Desired dial graph $D$, one row\\\texttt{[//1 => \{//2,//3\}]}};
-\node[box] (p) at (4,-5) {Prefix graph $P$, one row\\\texttt{[//1 => [//2 => u2, //3 => u3]]}};
-\node[box] (done) at (4,-8) {At \texttt{//1}: two sibling bindings, two clients};
+\node[box] (p) at (4,-5) {Prefix graph $P$, one row\\\texttt{[//1 => [//1 => //local, //2 => u2, //3 => u3]]}};
+\node[box] (done) at (4,-8) {At \texttt{//1}: three names, two sibling clients};
 \draw[flow] (s.south west) -- node[midway,left,op]{\texttt{spread(code)}} (c.north);
 \draw[flow] (s.south east) -- node[midway,right,op]{\texttt{sibling\_rule}} (d.north);
 \draw[flow] (c) -- node[right,op]{\texttt{spread()}} (r);
@@ -195,18 +215,18 @@ listener URIs returned by spawning. Both peer-side spreads use the same prefix r
 ```
 
 The spawn result `R` retains both the family and its listeners. Recover the spawn edges from its
-parent and child keys and apply the sibling rule. For each distinct source in the resulting dial graph,
-collect the listener binding for each of its targets into a single prefix row.
+parent and child keys and apply the sibling rule. For each child in the spawn result, collect its siblings' listener
+bindings and add a binding from the child's own name to `//local`. A sole child gets just its own binding.
 
 ```mtron_pre
 inst(tree=>rec::T){ /
   *tree.split().-<[dom()=>rng().dom()].sum?rec<=rec{*}(). /
     (spawn_graph=>rec::T){ *motifs/sibling_rule.apply(*spawn_graph) }. /
     (dial=>rec::T){ /
-      *dial.dom().dedup?uri{*}<=uri{*}().(src=>uri::T){ /
+      *tree.rng().dom().dedup?uri{*}<=uri{*}().(src=>uri::T){ /
         *dial.split().is(dom().eq(*src)).rng().(dst=>uri::T){ /
           *tree.rng().is(dom().eq(*dst)) /
-        }.sum?rec<=rec{*}().-<[*src=>_] /
+        }.sum?rec<=rec{*}().join(-<[*src=>//local]).-<[*src=>_] /
       }.sum?rec<=rec{*}() /
     } /
 }@motifs/sibling_rows
@@ -217,20 +237,20 @@ inst(tree=>rec::T){ /
 ```
 
 The prefix graph already has the right shape for a spread: the source is the peer, and the target
-is the row to install there. For example, the code at `//1` joins the bindings for `//2` and `//3`
-into its own `::net/prefix`.
+is the row to install there. At `//1`, the row binds `//1` to `//local` and `//2` and `//3` to their listeners. The
+coordinator keeps the listener for `//1` in its own table.
 
 ```mtron_pre
 *motifs/prefix_rows.spread(inst(){ join(*::net/prefix).to(::net/prefix) }).spread()
 ```
 
-Use the same rows again. This time each source opens a WebSocket client for every listener in its row
-and counts the connected hosts. Read back the dial graph to check which peers those endpoints connect. Equality with the
+Use the same rows again. Skip the `//local` value when dialing. Each peer opens two sibling WebSocket clients; its own
+name already resolves locally. Read back the dial graph to check which peers those endpoints connect. Equality with the
 planned sibling graph checks all six directed edges.
 
 ```mtron_pre
 *motifs/prefix_rows.spread(inst(){ /
-  split().rng().-<[host=>_].as(ws_client::T).barrier().rshift(host).count() }).spread()
+  split().rng().is(neq(//local)).-<[host=>_].as(ws_client::T).barrier().rshift(host).count() }).spread()
 1.topology({//1,//2,//3},<::>).eq(*motifs/siblings)
 ```
 
@@ -322,7 +342,7 @@ the sibling clique gives it two. Neither computation needs to start another JVM.
 
 Take the three children of the coordinator in the order `[//1,//2,//3]`. The instructions under
 `clstr:topo/+` construct values of `/m/struct/adj_rec::T` from that list. Each key is a source and its range
-contains the destinations one step away. You can evaluate all four expressions before spawning a peer.
+contains the destinations one step away. A demonstration of each `clstr:topo/+` instruction is presented below.
 
 ```mtron_pre
 [//1,//2,//3].clstr:topo/clique()
@@ -358,43 +378,26 @@ inst(job=>rec::T){ /
     side(rng().dom().(child=>uri::T){ *child.cut(*child,to(::net/ghost)) }). /
     (tree=>rec::T){ *job/rule.apply(*tree) }. /
     side(split().(row=>rec::T){ *row.dom().prefix(*row.rng()) }). /
-    side(dom().dedup?uri{*}<=uri{*}().connect()) /
+    side(split().(row=>rec::T){ /
+      *row.rng().cut(*row.dom(),split().rng().is(neq(//local)).-<[host=>_].as(ws_client::T).barrier()) /
+    }) /
 }@motifs/wire
 ```
 
-A hash can select any of the three owners, including the node doing the lookup. For loading, each
-source therefore needs the full listener table. From the sibling cluster above, publish the table
-to each child and dial the newly added self-edge.
-
-```mtron_pre
-*motifs/listeners.rng().dom().prefix(*motifs/listeners.rng().sum?rec<=rec{*}())
-*motifs/listeners.rng().dom().connect()
-```
-
-We can request that topology from the outset by changing the rule. Collect the three listener
-bindings in one table and give each owner a row containing that table.
-
-```mtron_pre
-inst(tree=>rec::T){ /
-  *tree.rng().sum?rec<=rec{*}().(owners=>rec::T){ /
-    *owners.dom().-<[_=>*owners].sum?rec<=rec{*}() /
-  } /
-}@motifs/owner_rows
-```
+A hash can select the node doing the lookup. Its own name resolves to `//local`, so the space can
+store that vertex locally. The two sibling bindings take care of the other outcomes.
 
 On a fresh coordinator with the definitions above, this single expression spawns, names and wires
-the three owners for data loading. Substituting `*motifs/sibling_rows` as the rule gives the six-edge
-sibling graph instead. The stepwise session is already ready to load.
+the three owners for data loading with the same prefix rows and six sibling connections as the stepwise session.
 
 ```mtron
-*motifs/wire.apply([//local=>{//1,//2,//3}].spread(/m/mach/inst/spawn(<//localhost/${host()}>,_)).spread().-<[tree=>_,rule=>*motifs/owner_rows])
+*motifs/wire.apply([//local=>{//1,//2,//3}].spread(/m/mach/inst/spawn(<//localhost/${host()}>,_)).spread().-<[tree=>_,rule=>*motifs/sibling_rows])
 ```
 
 ## Data Graph
 
 Every node gets a `/data/#` space whose route sends each vertex of `/data/g` to the node identified by `hash()`, and
-an
-`fs:` space that reads a file in parts.
+an `fs:` space that reads a file in parts.
 
 ```mtron_pre
 [NO_PROMPT][== demonstrating the role of hash ==]
@@ -420,6 +423,14 @@ boundaries. Each part is an address, so the node that dereferences it reads only
 *<fs:src/test/resources/output.mtron?partq=3>
 ```
 
+The partition map gives each data node an input address. Here all three peers run on one physical machine, so
+each peer's `fsspace::T` can open the same file. Peer `//2`, for example, dereferences the URI at key `2` and reads
+its byte range from disk.
+
+**IMPORTANT**: On separate physical machines with local disks, stage the input before the bulk load. Read each range
+from the source file and write its contents through the assigned peer's `fsspace::T` to a local file. Give each peer the
+uri of that file for the load.
+
 <aside class="deep-dive" id="job-construction">
 
 **Construct a distributed job by record multiplication**
@@ -443,16 +454,32 @@ Run the program to get the count keyed by peer and partition.
 
 </aside>
 
-Allow up to 120 seconds for a remote batch write on each participating node. Each part goes to a node that sums the
-edges into an adjacency list and writes the list to `/data/g/`. The
-memspace route redirects (or not) each vertex parsed at a node to the node `hash()` returns. Finally, `;` is sugar for
+Once the cluster is set up, you can turn off type checking for a bulk load if you have already verified the input is
+intact and has the expected types. Skipping the type checks on each obj the generator emits can speed up the load.
+The update below reaches the coordinator and all three peers. The coefficient `{4}` means all four returned the same
+check settings. To resume type checking after the load, restore each node's previous settings.
+
+```mtron_pre
+@<//{local,1,2,3}::compiler/process/typer/check> >>= [_ => false]
+```
+
+Import `/m/math` on the peers before setting the timeout. A fresh peer accepts the label `second::60.0` even
+without the instruction set that defines the unit. With the import in place, allow 60 seconds for a remote batch write.
+
+`-<` splits the partition map into three entries. `timeout()` sets the timeout and passes each entry through to
+`partition()`, whose argument has the form `projection => location => computation`. For entry `2`,
+`<//${dom()}>` projects its key to `//2`, and `_` uses that location. On `//2`, `rng()` gets the file partition uri,
+`*_` reads that range through its fsspace, and `sum()` collects the relations into an adjacency list.
+The barrier write sends the batch to `/data/g/`. Its memspace stores each vertex locally or routes it to the peer
+selected by `hash()`. Finally, `;` is sugar for
 `end?{0}<=A{*}` (the terminal instruction -- the dual of `start?A{*}<={0}`). It ends the branch's computation by sinking
 the output to `noobj` after the routed write. Only the stored graph is needed by the next computation.
 
 ```mtron_pre
-move(<//{local,1,2,3}>)..@::proc/tracer/timeout >>= [future=>millis::120000.0]
-*<fs:src/test/resources/output.mtron?partq=2>.-<. /
-  timeout(second::120.0). /
+*/m/math.move(<//{1,2,3}>).import(_,math)
+move(<//{local,1,2,3}>)..@::proc/tracer/timeout >>= [future=>second::60.0]
+*<fs:src/test/resources/output.mtron?partq=3>.-<. /
+  timeout(second::60.0). /
   partition(<//${dom()}> => _ => /
     rng().*_.sum().to?<=#{*}(/data/g/);)
 ```
