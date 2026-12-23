@@ -1,3 +1,5 @@
-harvest -> |harvest?rec<=int{*}(#{?}::T){
-  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).
-    -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}
+[== With clstr imported, spread a spawn and dial over a route from the current machine:
+    <//{left,right}>.clstr:spread(|inst(){
+      spawn(<//localhost/${host()}>,_).-<[host=>_].as(ws_client::T).barrier().>>host
+    })
+==]

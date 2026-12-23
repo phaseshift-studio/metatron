@@ -3,7 +3,10 @@
      loads the same ids, so a vertex address such as g:V/4 names the same vertex on every machine, and a lane that walks
      the graph (out(), in(), both()) finds its types (person::T, software::T), its instructions and its data where it
      lands.
-       {3,4}.harvest(*<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>) ==]
+       <//{3,4}>.clstr:spread(|inst(){
+         spawn(<//localhost/${host()}>,_,*<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>).
+           -<[host=>_].as(ws_client::T).barrier().>>host
+       }) ==]
 import(/m/sys);
 import(/m/math,math);
 import(/m/math/cat,cat);
@@ -13,6 +16,7 @@ import(/m/db/grph);
 mdns_discovery::[=>];
 fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],
           route  => [fs: => <~>]]@~::mem/space/fs;
+import(<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
 [== in-memory work area: every data set below /data placed by row, each row at the place its key hashes to, and /data/a
      a copy at every place: a route to places keeps the whole set at each, written all and read one ==]
 memspace::[pattern=>/data/#,
@@ -32,10 +36,3 @@ grphspace::[pattern => g:#,
               dataset         => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>,
               <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>],
             route   => [g: => <>]]@<~::mem/space/grph/g>;
-[== peers create peers: every peer can harvest peers of its own, which makes it an interior node of a tree. From the
-     root, branch(<//0> => {2,3}.harvest(*<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>), <//1> => {4,5}.harvest(<…>)) has //0
-     dial //2 and //3 and //1 dial //4 and //5, and a plan with a budget of two (sum?hop=2(), repeat?<=A{*}&hop=2(…))
-     re-deals at //0 and //1. A number is a port on this host (n + 1111), so each peer in the tree takes its own. ==]
-harvest?rec<=int{*}(#{?}::T){
-  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).
-    -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest;

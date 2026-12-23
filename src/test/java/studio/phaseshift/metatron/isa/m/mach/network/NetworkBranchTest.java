@@ -69,12 +69,12 @@ public class NetworkBranchTest extends AbstractMetatronTest {
     }
 
     @Test
-    void harvestReadsTheOptionalBootFromItsOwnArgs() throws IOException {
+    void batchSpawnUsesTheSuppliedBoot() throws IOException {
         final String boot = """
                 memspace::[pattern=>/data/#]@~::mem/space/data;
                 /data/harvest_probe -> 42;
                 """;
-        // harvest maps an index to port 1111 + index; shift the indices onto a free block so this test cannot
+        // This plan maps an index to port 1111 + index; shift the indices onto a free block so this test cannot
         // adopt a sibling fork's node listening on the default ports 1111 to 1114
         final int portBase = freePortBlock(4);
         final int index = portBase - 1111;
@@ -86,20 +86,22 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             assertInstanceOf(Inst.class, Machine.read(f("0")), "the boot banner is bound at 0");
             this.script("[STATE] fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
             checkCodeParseApply(LOG, "import(<modules:clstr.instset.mtron>,clstr).count()", "1");
+            final String spawn = ".-<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().spawn(";
+            final String dial = ".side(split().rng().-<[host=>_].as(ws_client::T).barrier())";
             final String names = "{//" + index + ",//" + (index + 1) + "}";
-            checkCodeParseApply(LOG, first + ".harvest().dom()", names);
-            checkCodeParseApply(LOG, first + ".harvest().dom()", names);
+            checkCodeParseApply(LOG, first + spawn + "[reuse=>true])" + dial + ".dom()", names);
+            checkCodeParseApply(LOG, first + spawn + "[reuse=>true])" + dial + ".dom()", names);
             checkCodeParseApply(LOG, "1.cut(//" + index + ",plus(1))", "2");
             final var roster = Network.Helper.listed(child.network());
             final var prefixes = child.network().prefixes();
             // A failed new fork in a mixed batch must leave the reused peer and its original bindings intact.
-            checkCodeParseApply(LOG, "{" + index + "," + (index + 2) + "}.harvest('[== | [jvm=>[options=>\"-XX:InvalidOptionForHarvest\"]] | ==] 1')", "<ERROR>");
+            checkCodeParseApply(LOG, "{" + index + "," + (index + 2) + "}" + spawn + "[reuse=>true,boot=>'[== | [jvm=>[options=>\"-XX:InvalidOptionForHarvest\"]] | ==] 1'])", "<ERROR>");
             assertTrue(RemotePeerNode.alive(f("ws://localhost:" + portBase)));
             assertFalse(RemotePeerNode.alive(f("ws://localhost:" + (portBase + 2))));
             assertEquals(roster, Network.Helper.listed(child.network()));
             assertEquals(prefixes, child.network().prefixes());
             Machine.write(f("peer_program"), studio.phaseshift.metatron.isa.m.type.impl.MStr.str(boot));
-            checkCodeParseApply(LOG, booted + ".harvest(*peer_program).dom()", "{//" + (index + 2) + ",//" + (index + 3) + "}");
+            checkCodeParseApply(LOG, booted + spawn + "-<[reuse=>true,boot=>*peer_program])" + dial + ".dom()", "{//" + (index + 2) + ",//" + (index + 3) + "}");
             final fURI address = RemotePeerNode.address(f("ws://localhost:" + (portBase + 2)));
             try (final WebSocketRecClient client = new WebSocketRecClient(
                     new WebSocketRec(mutableMap(uri(HOST), uri(address)), WS_CLIENT_TID, null))) {

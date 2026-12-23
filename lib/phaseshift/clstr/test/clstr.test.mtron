@@ -77,23 +77,20 @@
   }],
   expect => [<::clstr_spread_left::>=>[17=><::clstr_spread_left::>],<::clstr_spread_right::>=>[17=><::clstr_spread_right::>]]
 ],
- integer_harvest => [
-  run => [start(1).inst(){
-    {71,73}.harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;");
-    17.cut(//71,to(/probe/value));
-    29.cut(//73,to(/probe/value));
-    [== Reharvest both peers. Their listener addresses and the values stored on them must survive. ==]
-    {71,73}.harvest().-<[listeners=>_,left=>*<//71/probe/value>,right=>*<//73/probe/value>]
-  }],
-  expect => [listeners=>[//71=><ws://localhost:1182/mtron>,//73=><ws://localhost:1184/mtron>],left=>17,right=>29]
+ virtual_spread => [
+  run => [start([//local=>{2,3}]).spread(inst(n=>int::T){
+    -<[code=>|plus(1)].as(virtual::T).apply(*n)
+  }).spread().-<[threads=>rng().rng().vid().dedup().count(),
+                 answers=>rng().-<[dom()=>rng().await()].sum?rec<=rec{*}()]],
+  expect => [threads=>2,answers=>[2=>3,3=>4]]
 ],
  spawn_spread => [
   run => [start(1).inst(){
-    <//{left,right}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    <//{left,right}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
     [== The coordinator writes the same address on each child. Distinct values show the children have separate memories. ==]
     17.cut(//left,to(/probe/value));
     29.cut(//right,to(/probe/value));
-    [== Harvest gives the coordinator a name for each child. The children's own prefix tables start empty. ==]
+    [== Spawning and dialing give the coordinator a name for each child. The children's own prefix tables start empty. ==]
     1.-<[left=>*<//left/probe/value>,right=>*<//right/probe/value>,
          left_prefixes=>*<//left::net/prefix>,right_prefixes=>*<//right::net/prefix>]
   }],
@@ -101,7 +98,7 @@
 ],
  prefix_spread => [
   run => [start(1).inst(){
-    <//{0,1}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    <//{0,1}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
 
     [==
       Give //0 a local name, //next, for the listener that the parent calls //1.
@@ -113,7 +110,7 @@
     <//{0,1}>.spread(|prefix());
     <//{0,1}>.spread(|prefix());
 
-    [== Compare each binding with the endpoint harvest assigned, and capture the topology before either sibling dials. ==]
+    [== Compare each binding with the endpoint spawn assigned, and capture the topology before either sibling dials. ==]
     1.-<[before_connect=>1./m/mach/inst/topology({//0,//1},<::>),
        self_on_zero=>*<//0::net/prefix>.split().is(dom().eq(//0)).rng(),
        self_on_one=>*<//1::net/prefix>.split().is(dom().eq(//1)).rng(),
@@ -125,7 +122,7 @@
 ],
  connect_spread => [
   run => [start(1).inst(){
-    <//{a,b}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    <//{a,b}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
     //a.spread(|prefix([=>]));
     //a.connect().count().cut(//a,to(/probe/empty));
     [== Give //a two names for //b. Both should reach the same peer after repeated connect spreads. ==]
@@ -147,11 +144,13 @@
 ],
  clique_local => [
   run => [start(1).inst(){
-    <//{cl,cr}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    <//{cl,cr}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
     [== An old alias for the left listener is outside the supplied clique. Dialing it would create a self-client. ==]
     *~::net/prefix.split().is(dom().eq(//cl)).rng().-<[//spare=>_].cut(//cl,to(::net/prefix));
-    1.-<[//cl=>*~::net/prefix.split().is(dom().eq(//cl)).rng(),//cr=>*~::net/prefix.split().is(dom().eq(//cr)).rng()].
-      /phaseshift/clstr/inst/clique()./phaseshift/clstr/inst/clique();
+    <//{cl,cr}>.spread(|prefix());
+    [//cl,//cr]./phaseshift/clstr/topo/clique().spread(inst(dst=>uri::T){
+      *::net/prefix.rshift(*dst).-<[host=>_].as(ws_client::T).barrier().>>host
+    }).spread();
     37.cut(//cl,to(<//cl/probe/local>));
     41.cut(//cl,to(<//cr/probe/remote>));
     1.-<[left=>*<//cl::net/prefix>.split().is(dom().eq(//cl)).rng(),
@@ -165,10 +164,10 @@
 ],
  nested_sibling_spread => [
   run => [start(1).inst(){
-    [== mtest mounts the module at its declared address. Import that declaration on each parent before the inner harvest. ==]
-    <//{a,b}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    [== mtest mounts the module at its declared address. Import that declaration on each parent before spawning its children. ==]
+    <//{a,b}>.spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host });
     <//{a,b}>.spread(|inst(parent=>uri::T){ *</phaseshift/clstr>.move(*parent).import(_,clstr).count() });
-    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;")).count() });
+    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|inst(){ spawn(<//localhost/${host()}>,_,"[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;").-<[host=>_].as(ws_client::T).barrier().>>host }).count() });
 
     [== Introduce the leaves inside each family before the parents learn each other's names. ==]
     <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.cut(*parent,/phaseshift/clstr/inst/spread(|/phaseshift/clstr/inst/prefix()).count()) });

@@ -9,7 +9,3 @@ import(<http://localhost:8777/lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
 mdns_discovery::[=>];
 fsspace::[pattern=>fs:#,
           route  => [fs: => <~>]]@~::mem/space/fs;
-harvest?rec<=int{*}(#{?}::T){
-  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).
-    -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest;
-

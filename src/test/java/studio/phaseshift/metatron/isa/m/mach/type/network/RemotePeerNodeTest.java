@@ -58,7 +58,7 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {"false % false", "true % false", "false % true"})
-    public void testLocalSpawnBootsTogether(final boolean refuseFirst, final boolean harvest) throws Exception {
+    public void testLocalSpawnBootsTogether(final boolean refuseFirst, final boolean virtualSpread) throws Exception {
         final fURI first = f("ws://localhost").port(generatePort()).extend("first");
         final fURI second = f("ws://localhost").port(generatePort()).extend("second");
         final CountDownLatch booting = new CountDownLatch(2);
@@ -91,12 +91,15 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
                 String firstName = "one";
                 String secondName = "two";
                 String call = "[//one=><" + first + ">,//two=><" + second + ">].spawn([boot=>'" + boot + "'])";
-                if (harvest) {
+                if (virtualSpread) {
+                    Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::60000.0]]");
                     Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
                     checkCodeParseApply(LOG, "import(<modules:clstr.instset.mtron>,clstr).count()", "1");
                     firstName = Integer.toString(first.port() - 1111);
                     secondName = Integer.toString(second.port() - 1111);
-                    call = "{" + firstName + "," + secondName + "}.harvest('" + boot + "')";
+                    call = "[//local=>{" + firstName + "," + secondName + "}].clstr:spread(inst(n=>int::T){ "
+                            + "-<[code=>|spawn(<//localhost:${_ + 1111}/${_}>,<//${_}>,'" + boot + "')].as(virtual::T).apply(*n)"
+                            + " }).clstr:spread().rng().-<[dom()=>rng().await()].sum?rec<=rec{*}()";
                 }
                 final var result = Machine.evaluate(call);
                 assertEquals(0L, booting.getCount(), () -> "both children must reach the boot gate: " + result);

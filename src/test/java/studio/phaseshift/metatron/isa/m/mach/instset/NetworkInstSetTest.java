@@ -66,12 +66,15 @@ class NetworkInstSetTest extends AbstractMetatronTest {
     }
 
     @Test
-    void harvestsConsecutivePortsForSparseNames() throws IOException {
+    void spawnsConsecutivePortsForSparseNames() throws IOException {
         InstSet.importInstSet(WEB_ISA_TID);
         final Machine frame = Machine.current().push(f("~::port_run_test::"));
         try {
             Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
             checkCodeParseApply(LOG, "import(<modules:clstr.instset.mtron>,clstr).count()", "1");
+            final String plan = ".dedup?int{*}<=int{*}().order().as(rec::T).split().-<[<//${rng()}> => <//localhost:${dom().plus(";
+            final String spawn = ")}/${rng()}>].sum?rec<=rec{*}()./m/mach/inst/spawn(";
+            final String dial = ".side(split().rng().-<[host=>_].as(ws_client::T).barrier())";
             int root;
             while (true) {
                 try (final ServerSocket second = new ServerSocket(0)) {
@@ -81,18 +84,18 @@ class NetworkInstSetTest extends AbstractMetatronTest {
                     } catch (final BindException busy) {
                         continue;
                     }
-                    final var answer = Machine.evaluate("{35,32}.harvest(root_port=>" + root + ")");
+                    final var answer = Machine.evaluate("{35,32}" + plan + root + spawn + "[=>])" + dial);
                     assertTrue(answer.isFail() && answer.toString().contains("port " + (root + 1) + " is unavailable"), answer::toString);
                     assertFalse(RemotePeerNode.alive(f("ws://localhost:" + root)));
                     checkCodeParseApply(LOG, "*~::net/prefix", "[=>]");
                     break;
                 }
             }
-            checkCodeParseApply(LOG, "{32,35}.harvest(root_port=>65535)", "<ERROR>");
+            checkCodeParseApply(LOG, "{32,35}" + plan + 65535 + spawn + "[=>])", "<ERROR>");
             final var roster = Network.Helper.listed(frame.network());
             // Both boots claim the next port after preflight. Either child can lose that race.
             final String claimNext = "ws_server::[origin=><ws://0.0.0.0:" + (root + 1) + ">,route=>[/hold=>mtron_ws]];";
-            final var failedFork = Machine.evaluate("{32,35}.harvest(root_port=>" + root + ",boot=>\"" + claimNext + "\")");
+            final var failedFork = Machine.evaluate("{32,35}" + plan + root + spawn + "[boot=>\"" + claimNext + "\"])");
             assertTrue(failedFork.isFail(), failedFork::toString);
             final String failure = failedFork.toString();
             assertTrue(failure.contains("node ws://localhost:" + root + " ") || failure.contains("node ws://localhost:" + (root + 1) + " "),
@@ -112,13 +115,13 @@ class NetworkInstSetTest extends AbstractMetatronTest {
                 child.pop();
             }
             assertFalse(RemotePeerNode.alive(f("ws://localhost:" + root)));
-            checkCodeParseApply(LOG, "{35,32,35}.harvest(root_port=>" + root + ",boot=>\"memspace::[pattern=>/probe/#]@~::mem/space/probe;\")",
+            checkCodeParseApply(LOG, "{35,32,35}" + plan + root + spawn + "[boot=>\"memspace::[pattern=>/probe/#]@~::mem/space/probe;\"])" + dial,
                     "[//32=><ws://localhost:" + root + "/mtron>,//35=><ws://localhost:" + (root + 1) + "/mtron>]");
-            checkCodeParseApply(LOG, "{32,35}.harvest(root_port=>" + root + ")", "<ERROR>");
+            checkCodeParseApply(LOG, "{32,35}" + plan + root + spawn + "[=>])", "<ERROR>");
             checkCodeParseApply(LOG, "1.cut(//32,plus(1))", "2");
             checkCodeParseApply(LOG, "3.cut(//35,to(/probe/value))", "3");
             checkCodeParseApply(LOG, "*<//35/probe/value>", "3");
-            checkCodeParseApply(LOG, "{51,53}.harvest()", "[//51=><ws://localhost:1162/mtron>,//53=><ws://localhost:1164/mtron>]");
+            checkCodeParseApply(LOG, "{51,53}.-<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().spawn([reuse=>true])" + dial, "[//51=><ws://localhost:1162/mtron>,//53=><ws://localhost:1164/mtron>]");
 
         } finally {
             frame.pop();
@@ -137,7 +140,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
                 checkEquality(LOG, peers.script(1, "*<~::instset/prefix/clstr>"), Machine.parse("noobj"), true);
                 checkCodeParseApply(LOG, "*clstr:.move(//1).import(_,clstr)", "noobj");
                 checkEquality(LOG, peers.script(1, "*<~::instset/prefix/clstr>"), uri("/phaseshift/clstr"), true);
-                checkEquality(LOG, peers.script(1, "*clstr:harvest.count()"), Machine.parse("3"), true);
+                checkEquality(LOG, peers.script(1, "*clstr:inst/spread.count()"), Machine.parse("1"), true);
             }
         } finally {
             frame.pop();
@@ -145,7 +148,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
     }
 
     @Test
-    void spreadsHarvestThroughTwoGenerations(@TempDir final Path directory) throws IOException, InterruptedException {
+    void spreadsSpawnThroughTwoGenerations(@TempDir final Path directory) throws IOException, InterruptedException {
         final String module = "fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules;\n"
                 + "import(<modules:clstr.instset.mtron>,clstr);\n";
         final int port;
@@ -171,7 +174,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             assertEquals(boot, response.body());
             assertEquals(boot, Machine.evaluate(readBoot).strValue());
             checkCodeParseApply(LOG, "*<~::mem/space/probe>", "noobj");
-            checkCodeParseApply(LOG, "<//{0,1}//{0,1}>.clstr:spread(|clstr:harvest(" + readBoot + ")).count()", "4");
+            checkCodeParseApply(LOG, "<//{0,1}//{0,1}>.clstr:spread(|inst(){ spawn(<//localhost/${host()}>,_," + readBoot + ").-<[host=>_].as(ws_client::T).barrier().>>host }).count()", "4");
             checkCodeParseApply(LOG, "*<//{0,1}//{0,1}/probe/booted>", "{4}73");
         } finally {
             frame.pop();
@@ -183,6 +186,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
         Files.writeString(directory.resolve("peer"), "memspace::[pattern=>/abc]@::mem/space/cluster_test;\n");
         final Machine frame = Machine.current().push(f("~::network_test::"));
         try {
+            InstSet.importInstSet(STRUCT_ISA_TID);
             InstSet.importInstSet(f("/m/math"));
             final int futureTimeout = frame.processor().tracer().futureTimeoutMillis();
             Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::" + futureTimeout + ".0]]");
@@ -197,7 +201,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             final String listeners =
                     "[//32=><ws://localhost:1143/mtron>,//35=><ws://localhost:1146/mtron>,//36=><ws://localhost:1147/mtron>]";
             Machine.evaluate("fsspace::[pattern=>profiles:#,q=>[mimeq::[=>]],route=>[profiles:=><" + directory + ">]]@~::mem/space/profiles");
-            checkCodeParseApply(LOG, "{32,35,36}.clstr:harvest(*<profiles:peer?mimeq=text/plain>)", listeners);
+            checkCodeParseApply(LOG, "{32,35,36}.-<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().spawn(-<[boot=>*<profiles:peer?mimeq=text/plain>,reuse=>true]).side(split().rng().-<[host=>_].as(ws_client::T).barrier())", listeners);
             checkCodeParseApply(LOG, "*<~::net/prefix>", listeners);
             final Network network = frame.network();
             final var localTopology = Machine.parse("[<" + frame.vid() + ">=>" + prefixes + "]");
@@ -212,7 +216,8 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             assertEquals(localTopology, Machine.Helper.evalAt(frame.parent(),
                     () -> Machine.evaluate("*<" + frame.vid() + "net/topology>")));
             checkCodeParseApply(LOG, "1./m/mach/inst/topology(" + prefixes + ",<::>)", "[//32=>[,],//35=>[,],//36=>[,]]");
-            checkCodeParseApply(LOG, listeners + ".clstr:clique()", listeners);
+            Machine.evaluate("<//{32,35,36}>.clstr:spread(|clstr:prefix())");
+            checkCodeParseApply(LOG, "[//32,//35,//36].clstr:topo/clique().clstr:spread(inst(dst=>uri::T){ *::net/prefix.rshift(*dst).-<[host=>_].as(ws_client::T).barrier().>>host }).clstr:spread().dom().dedup().count()", "3");
             final String row32 = listeners.replace("<ws://localhost:1143/mtron>", "//local");
             final String row35 = listeners.replace("<ws://localhost:1146/mtron>", "//local");
             final String row36 = listeners.replace("<ws://localhost:1147/mtron>", "//local");

@@ -2,7 +2,7 @@
 [== |
   [instset => /phaseshift/clstr,
    prefix  => clstr,
-   desc    => "harvest local peers, share their network prefixes, and connect their shared machine stacks."]
+   desc    => "construct cluster topologies, spread code across them, and publish peer prefixes."]
 | ==]
 /m/instset::[
   pattern=>clstr:#,
@@ -45,29 +45,6 @@
         })
       }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
     } },
-    [== Each integer names a local JVM and selects its port (1111 + the integer). Collect the connected listeners by prefix. ==]
-    clstr:inst/harvest?rec<=int{*}(#{?}::T){
-      -<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().
-        /m/mach/inst/spawn?rec<=rec(-<[boot=>*args>>0,reuse=>true]).split().
-        -<[prefix=>dom(),listener=>rng().-<[host=>_].as(ws_client::T).barrier()>>host].
-        (member=>rec::T){
-          *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
-        }.sum?rec<=rec{*}()
-    },
-    [== Sort the distinct names; the position in that list is the offset from root_port. Spawn checks the whole plan first. ==]
-    clstr:inst/harvest?rec<=int{*}(root_port=>?int::T.else(1111),boot=>?#::T.else('')){
-      dedup?int{*}<=int{*}().order().as(rec::T).split().
-        -<[<//${rng()}> => <//localhost:${dom().plus(*root_port)}/${rng()}>].sum?rec<=rec{*}().
-        /m/mach/inst/spawn?rec<=rec(-<[boot=>*boot]).side(split().rng().-<[host=>_].as(ws_client::T))
-    },
-    [== A URI supplies the child name. Spawn chooses a free port, and the parent dials the returned listener. ==]
-    clstr:inst/harvest?rec<=uri(#{?}::T){
-      -<[prefix=>_,listener=>spawn(<//localhost/${host()}>,_,*0).
-          -<[host=>_].as(ws_client::T).barrier()>>host].
-        (member=>rec::T){
-          *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
-        }
-    },
     [== Walk a nested node map and collect its parent-to-child edges. children selects the child table from a node value. ==]
     clstr:inst/adjacency?rec<=rec&block(children=>inst::T){
       {*}inst?rec{*}<=rec(){
@@ -132,15 +109,6 @@
             -<[host=>_].as(ws_client::T)).dom())
       }
     },
-    [== Publish a member table with a local diagonal and dial the sibling listeners. ==]
-    clstr:inst/clique?rec<=rec(){ (members=>rec::T){
-      *members.side(dom().(peer=>uri::T){
-        *peer./phaseshift/clstr/inst/prefix(*members).count();
-        *members.split().is(dom().neq(*peer)).rng().dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
-          cut(*peer,minus(meet(*::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
-            -<[host=>_].as(ws_client::T).barrier().count())
-      })
-    } },
     [== Set up the named machine stack across the selected peers. ==]
     clstr:inst/cluster?rec<={0}(prefixes=>uri{*}::T,shared_machine_name=>uri::T){
       1./m/mach/inst/cluster?rec<=int(*prefixes,*shared_machine_name)

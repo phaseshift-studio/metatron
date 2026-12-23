@@ -36,12 +36,12 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 
 /**
- * Loads an edge list into a cluster of four harvested peers. Each pattern is one mtron script, written as a user writes
+ * Loads an edge list into a cluster of four local peers. Each pattern is one mtron script, written as a user writes
  * it, so the script is the experience under test. A script runs at the root machine, where a console stands, so an
  * address it writes from {@code ::} names the machine it runs in. The class is isolated, so the VM it boots is its own:
- * closed when the class ends, with the peers it harvested and everything the script mounted and set.
+ * closed when the class ends, with the peers it spawned and everything the script mounted and set.
  */
-@Isolated("Harvests four local peers on ports 1111 to 1114")
+@Isolated("Spawns four local peers on ports 1111 to 1114")
 public class BulkLoadingTest extends AbstractMetatronTest {
 
     @BeforeAll
@@ -57,15 +57,20 @@ public class BulkLoadingTest extends AbstractMetatronTest {
         final String code = """
                 [== a server boots with fs: and the clstr module, which a test VM lacks ==]
                 fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;
+                import(/m/struct,struct);
                 import(<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
                 @::proc/tracer/timeout >>= [future=>second::120.0];
                 [== four local peers that boot the clstr module ==]
-                {0,1,2,3}.harvest(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>);
+                {0,1,2,3}.-<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().
+                  spawn(-<[boot=>*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,reuse=>true]).side(split().rng().-<[host=>_].as(ws_client::T).barrier());
                 [== a peer boots as a test VM does: it names seconds once it imports /m/math, and waits as long as home ==]
-                move(<//{0,1,2,3}>).import(/m/math,math);
+                1.cut(<//{0,1,2,3}>,import(/m/math,math));
                 <//{0,1,2,3}::proc/tracer/timeout/future> -> second::120.0;
                 [== then a mesh: each peer names all four ==]
-                {0,1,2,3}.move(<//{0,1,2,3}>).harvest();
+                <//{0,1,2,3}>./phaseshift/clstr/inst/spread(|/phaseshift/clstr/inst/prefix());
+                [//0,//1,//2,//3]./phaseshift/clstr/topo/clique()./phaseshift/clstr/inst/spread(inst(dst=>uri::T){
+                  *::net/prefix.rshift(*dst).-<[host=>_].as(ws_client::T).barrier().>>host
+                })./phaseshift/clstr/inst/spread();
                 [== every node reads the checkout and holds /data, its /data/g hashed over the four ==]
                 move(<//{local,0,1,2,3}>)..fsspace::[pattern=>fs:#,q=>[partq::[=>],mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;
                 move(<//{local,0,1,2,3}>)..memspace::[pattern=>/data/#,route=>[/data/g=>hash(<//{0,1,2,3}/data/g>)]]@::mem/space/data;
