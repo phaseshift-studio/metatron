@@ -165,8 +165,8 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 | `harvest(boot)` | Integer stream → prefix record | Names each child by its integer and uses port `1111 + i`. |
 | `harvest(root_port=>p,boot=>data)` | Integer stream → prefix record | Assigns one consecutive local port per distinct name, starting at `p`. The boot is optional. |
 | `clstr:topo/{line,ring,tree,clique}` | Ordered peer list → `/m/struct/adj_rec::T` | Constructs the outgoing neighbors for each source. |
-| `generate_spread(c)` | Adjacency record → code graph | Turns each edge `a => b` into `a => [c => b]`. The instruction remains unevaluated. |
-| `execute_spread()` | Code graph → result record | At each reachable source, apply the edge instruction to its target. Return `source => [target => result]` for each edge. |
+| `spread(c)` | Adjacency record → `clstr:spread_program` | Turns each edge `a => b` into `a => [b => c]`. The instruction remains unevaluated. |
+| `spread()` | Code graph → result record | At each reachable source, apply the edge instruction to its target. Return `source => [target => result]` for each edge. |
 | `spread(\|action)` | Route URI → stream of action results from terminal hops | Runs the action once per first-hop group at each level. |
 | `prefix()` | Child URI → updated prefix record | Publishes the parent's remote bindings and binds the child's own name to `//local`. |
 | `prefix(row)` | Child URI and prefix record → updated prefix record | Joins the supplied bindings into the child's table and sets its own entry to `//local`. |
@@ -174,6 +174,8 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 | `clique()` | Member record → member record | Installs each member's own name as `//local` and dials its siblings. The result is the original member table. |
 | `cluster(prefixes,shared_machine_name)` | Prefixes and machine stack → prefix record | Sets up the named machine stack across the selected peers. |
 | `reach()` | Current machine → sum of peer prefix tables | Visits known peers and reads the names visible from them. |
+
+Existing callers can use `generate_spread(c)` to produce a plain code-first record and `execute_spread()` to evaluate it.
 
 The `clstr:cluster` type is a record with a required `prefix` table and optional `name` and `machine` fields. The module tests exercise the spawn, prefix, and connect phases on live peer JVMs. [Module tests](../test/clstr.test.mtron)
 

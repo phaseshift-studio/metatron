@@ -11,7 +11,8 @@
              prefix     => [uri::T => uri::T],
              {?}machine => uri::T]]@clstr:cluster,
     [== One level of a nested spawn plan. Leaves have an empty child table. ==]
-    rec::T[?[{*}/m/uri/authority::T=>rec::T]]@clstr:node_table
+    rec::T[?[{*}/m/uri/authority::T=>rec::T]]@clstr:node_table,
+    rec::T[?[{*}#::T=>rec{+}::T[?[#::T=>inst::T]]]]@clstr:spread_program
   ],
   inst=>[
     [== Evaluate the destination rule on the source and collect its outgoing edges. ==]
@@ -75,38 +76,45 @@
         -<[*edge.dom()=>*children.apply(*edge.rng()).dom()]
       }.sum?rec<=rec{*}()
     },
-    [== Generate one blocked instruction step per edge, grouped by its source. ==]
+    [== Supplying code builds a graph program or walks a URI. A route job resumes on its child. ==]
+    clstr:inst/spread?#{*}<=#&block({?}code=>#::T){
+      choose([
+        *args.dom().is(eq(code))=>choose([
+          isa(uri::T)=>inst?#{*}<=uri(route=>uri::T){
+            *route.choose([
+              *code.sorta(/m/inst/block::T)=>-<[routes=>_,action=>*code.apply(*route)],
+              _=>-<[routes=>_,action=>*code]
+            ]).rng()./phaseshift/clstr/inst/spread()
+          },
+          _=>split().-<[<< => -<[>> => *code]].
+            group([<< => >>]).as(/phaseshift/clstr/spread_program::T)
+        ]) >>,
+        _=>choose([
+          isa(rec::T[?[routes=>uri::T,action=>inst::T]])=>inst?#{*}<=rec(job=>rec::T){
+            *job/routes.-<.group([as(lst::T).>>0=>localize().sum()]).split().
+              inst?#{*}<=rec(edge=>rec::T){
+                *edge.rng()-<|[
+                  is(eq(<>))=>*job/action.apply(*edge.dom()),
+                  _=>*job/action.apply(*edge.dom()).count().
+                    -<[routes=>*edge.rng(),action=>*job/action].move(*edge.dom()).
+                    /phaseshift/clstr/inst/spread()
+                ] >>
+              }
+          },
+          is(eq([=>]))=>as(rec::T),
+          _=>as(/phaseshift/clstr/spread_program::T).split().cut(dom(),
+            -<[source=>dom(),answer=>rng().-<[dom()=>cascade()]]).group([>>source=> >>answer])
+        ]) >>
+      ]) >>
+    },
+    [== Preserve the plain-record result of the original graph constructor. ==]
     clstr:inst/generate_spread?rec<=rec&block(c=>inst::T){
-      split().-<[src=>dom(),step=>-<[*c=>rng()]].group([>>src=> >>step])
+      split().-<[<< => -<[*c => >>]].group([<< => >>])
     },
-    [== Run each instruction on the edge's source machine with its target as input. ==]
     clstr:inst/execute_spread?rec<=rec(){
-      -<|[is(eq([=>]))=>_,
-          _=>split().cut(dom(),-<[source=>dom(),
-                                answer=>rng().-<[rng()=>inst(step=>rec::T){ *step.dom().apply(*step.rng()) }]]).
+      -<|[is(eq([=>]))=>as(rec::T),
+          _=>split().cut(dom(),-<[source=>dom(),answer=>rng().-<[rng()=>as(rel::T).conv().cascade()]]).
               group([>>source=> >>answer])] >>
-    },
-    [== Carry the blocked action alongside the routes so the same job can resume on a child. ==]
-    clstr:inst/spread?#{*}<=uri(#::T){
-      -<[routes=>_,action=>*0]./phaseshift/clstr/inst/spread?#{*}<=rec()
-    },
-    clstr:inst/spread?#{*}<=rec(){
-      inst?#{*}<=rec(job=>rec::T){
-        [== Group routes by their first hop. Each edge carries the remaining routes relative to that child. ==]
-        *job/routes.-<.group([as(lst::T).>>0=>localize().sum()]).split().
-          inst?#{*}<=rec(edge=>rec::T){
-            [==
-              Run the action on the parent with the child name as its input. An empty tail ends this branch.
-              For a longer route, count the action's results before moving the job. Harvest can create the child on this step.
-            ==]
-            *edge.rng()-<|[
-              is(eq(<>))=>!*job/action.apply(*edge.dom()),
-              _=>!*job/action.apply(*edge.dom()).count().
-                -<[routes=>*edge.rng(),action=>*job/action].move(*edge.dom()).
-                /phaseshift/clstr/inst/spread?#{*}<=rec()
-            ] >>
-          }
-      }
     },
     [== Offer the parent's remote bindings; a //local value belongs to the frame that declared it. ==]
     clstr:inst/prefix?rec<=uri(){

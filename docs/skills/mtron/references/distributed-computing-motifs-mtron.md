@@ -53,10 +53,11 @@ import(/m/struct,struct)
 import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
 ```
 
-Each stage uses the same pair of instructions. `generate_spread(code)` places the code on every edge.
-The resulting rec is the input to `execute_spread()`, which runs each edge at its source with its target as input.
+On a graph, `spread(code)` places the code on every edge and returns a `clstr:spread_program`.
+Each step has the form `[target => code]`, so `>|` applies the code to that target.
+The resulting rec is the input to `spread()`, which runs each edge at its source with its target as input.
 
-| stage          | source and input                         | Code passed to `generate_spread()`                                                                                     | result                                                                                         |
+| stage          | source and input                         | Code passed to `spread(code)`                                                                                     | result                                                                                         |
 |----------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
 | spawn peers    | coordinator, given a child location      | `/m/mach/inst/spawn(<//localhost/${host()}>,_)`                                                                        | a listener URI for each child.                                                                 |
 | reach peers    | coordinator, given the spawn results     | connect directly to the three returned listeners (bootstrap step below).                                               | the coordinator can send work to each child.                                                   |
@@ -70,21 +71,21 @@ Store that single-row rec at `motifs/spawn` on the coordinator.
 [//local=>{//1,//2,//3}].to(motifs/spawn)
 ```
 
-Next, the `generate_spread()` forms a product of the lhs rec and code enabling the creation of a graph that specifies
+Next, the `spread(code)` forms a product of the lhs rec and code enabling the creation of a graph that specifies
 code to be evaluated at each node as an edge (`rel::T`) between source and target. There is only one node thus far,
 so the usefulness of this `clstr:inst` has not been made salient yet.
 
 ```mtron_pre
-*motifs/spawn.generate_spread(/m/mach/inst/spawn(<//localhost/${host()}>,_)).to(motifs/program)
+*motifs/spawn.spread(/m/mach/inst/spawn(<//localhost/${host()}>,_)).to(motifs/program)
 ```
 
-`execute_spread()` visits each reachable source node and applies the edge instruction to its target.
+`spread()` visits each reachable source node and applies the edge instruction to its target.
 Here all three edges start at the coordinator. For target `//1`, the arguments to `spawn()` are
 `//localhost/1` and `//1`. The coordinator boots a metatron node, records its listener in the
 roster, and names the prefix. The result is a rec of the listener associated with each child.
 
 ```mtron_pre
-*motifs/program.execute_spread().to(motifs/listeners)
+*motifs/program.spread().to(motifs/listeners)
 *::net/prefix
 ```
 
@@ -146,7 +147,7 @@ return its own key.
 ```mtron_pre
 *motifs/listeners.rng().rng().-<[host=>_].as(ws_client::T).barrier().rshift(host)
 *motifs/spawn.rng().-<[_=>-<[name=>_]].sum?rec<=rec{*}(). /
-  generate_spread(inst(){ rshift(name).to(::net/ghost) }).execute_spread()
+  spread(inst(){ rshift(name).to(::net/ghost) }).spread()
 1.-<[//1=>*<//1::net/ghost>,//2=>*<//2::net/ghost>,//3=>*<//3::net/ghost>]
 ```
 
@@ -178,14 +179,14 @@ listener URIs returned by spawning. Both peer-side spreads use the same prefix r
 \begin{tikzpicture}[>={Stealth},box/.style={draw,rounded corners,inner sep=6pt,align=center},
  op/.style={font=\small,align=center},flow/.style={->,thick}]
 \node[box] (s) at (0,0) {Spawn graph $S$\\\texttt{[//local => \{//1,//2,//3\}]}};
-\node[box] (c) at (-4,-2.4) {Spawn code, one edge\\\texttt{[//local => [spawn(\ldots) => //1]]}};
+\node[box] (c) at (-4,-2.4) {Spawn code, one edge\\\texttt{[//local => [//1 => spawn(\ldots)]]}};
 \node[box] (r) at (-4,-5) {Spawn result $R$, one edge\\\texttt{[//local => [//1 => u1]]}};
 \node[box] (d) at (4,-2.4) {Desired dial graph $D$, one row\\\texttt{[//1 => \{//2,//3\}]}};
 \node[box] (p) at (4,-5) {Prefix graph $P$, one row\\\texttt{[//1 => [//2 => u2, //3 => u3]]}};
 \node[box] (done) at (4,-8) {At \texttt{//1}: two sibling bindings, two clients};
-\draw[flow] (s.south west) -- node[midway,left,op]{\texttt{generate\_spread}} (c.north);
+\draw[flow] (s.south west) -- node[midway,left,op]{\texttt{spread(code)}} (c.north);
 \draw[flow] (s.south east) -- node[midway,right,op]{\texttt{sibling\_rule}} (d.north);
-\draw[flow] (c) -- node[right,op]{\texttt{execute\_spread()}} (r);
+\draw[flow] (c) -- node[right,op]{\texttt{spread()}} (r);
 \draw[flow] (r) -- node[above,op]{listeners} (p);
 \draw[flow] (d) -- node[right,op]{look up targets} (p);
 \draw[flow] (p) -- node[right,op]{spread 1: install row\\spread 2: dial listeners} (done);
@@ -220,7 +221,7 @@ is the row to install there. For example, the code at `//1` joins the bindings f
 into its own `::net/prefix`.
 
 ```mtron_pre
-*motifs/prefix_rows.generate_spread(inst(){ join(*::net/prefix).to(::net/prefix) }).execute_spread()
+*motifs/prefix_rows.spread(inst(){ join(*::net/prefix).to(::net/prefix) }).spread()
 ```
 
 Use the same rows again. This time each source opens a WebSocket client for every listener in its row
@@ -228,8 +229,8 @@ and counts the connected hosts. Read back the dial graph to check which peers th
 planned sibling graph checks all six directed edges.
 
 ```mtron_pre
-*motifs/prefix_rows.generate_spread(inst(){ /
-  split().rng().-<[host=>_].as(ws_client::T).barrier().rshift(host).count() }).execute_spread()
+*motifs/prefix_rows.spread(inst(){ /
+  split().rng().-<[host=>_].as(ws_client::T).barrier().rshift(host).count() }).spread()
 1.topology({//1,//2,//3},<::>).eq(*motifs/siblings)
 ```
 
@@ -289,7 +290,7 @@ change who should dial whom by applying a different instruction to that same val
 instruction the **topology generator**. For example, the ring gives `//1` one outgoing edge;
 the sibling clique gives it two. Neither computation needs to start another JVM.
 
-```tikzd width="52%" fig=fig-03 alt="One spawn graph supplies four possible dial graphs: tree, line, ring and clique. A selected graph supplies the prefix rows. Passing two different instructions to generate_spread on those rows builds the install program and the dial program."
+```tikzd width="52%" fig=fig-03 alt="One spawn graph supplies four possible dial graphs: tree, line, ring and clique. A selected graph supplies the prefix rows. Passing two different instructions to spread on those rows builds the install program and the dial program."
 \begin{equation*}
 \begin{tikzpicture}[>={Stealth},edge/.style={->,thick},fork/.style={->,color=linkcolor},
   peer/.style={circle,draw,inner sep=2pt,font=\small\ttfamily},box/.style={draw,rounded corners,align=center,inner sep=5pt},
@@ -311,8 +312,8 @@ the sibling clique gives it two. Neither computation needs to start another JVM.
 \draw[<->,thick] (aClique) -- (cClique);
 \node[box] (p) at (0,-3.45) {Chosen edges + listener bindings $\longrightarrow$ prefix rows $P$};
 \draw[fork] (cRing.south) -- node[right,font=\small]{choose the ring} (p.north);
-\node[box] (install) at (-4,-5.45) {Program 1: install each row\\\texttt{P.generate\_spread(install code)}};
-\node[box] (dial) at (4,-5.45) {Program 2: dial its listeners\\\texttt{P.generate\_spread(dial code)}};
+\node[box] (install) at (-4,-5.45) {Program 1: install each row\\\texttt{P.spread(install code)}};
+\node[box] (dial) at (4,-5.45) {Program 2: dial its listeners\\\texttt{P.spread(dial code)}};
 \draw[edge] (p.south) -- (install.north);
 \draw[edge] (p.south) -- (dial.north);
 \end{tikzpicture}
@@ -336,7 +337,7 @@ Here `//1` is the root and `//3` is a leaf, so it appears only as a destination.
 This tree describes the three listed peers. The spawn tree in the figure also includes their coordinator.
 
 Once we have chosen the edges and looked up their listeners, the rows $P$ are fixed.
-This is where `generate_spread(c)` is **higher order**: its argument `c` is an instruction,
+This is where `spread(c)` is **higher order**: its argument `c` is an instruction,
 and the returned record is a program carrying that instruction on every edge. In the walkthrough
 above, the same row at `//1` first carries the code that installs its prefix bindings, then the code
 that dials its listeners. Execute the first program, then the second. Changing the topology generator
@@ -386,7 +387,7 @@ the three owners for data loading. Substituting `*motifs/sibling_rows` as the ru
 sibling graph instead. The stepwise session is already ready to load.
 
 ```mtron
-*motifs/wire.apply([//local=>{//1,//2,//3}].generate_spread(/m/mach/inst/spawn(<//localhost/${host()}>,_)).execute_spread().-<[tree=>_,rule=>*motifs/owner_rows])
+*motifs/wire.apply([//local=>{//1,//2,//3}].spread(/m/mach/inst/spawn(<//localhost/${host()}>,_)).spread().-<[tree=>_,rule=>*motifs/owner_rows])
 ```
 
 ## Data Graph

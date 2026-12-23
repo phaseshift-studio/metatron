@@ -59,7 +59,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             final var report = Machine.evaluate("mtest::[module=><modules:clstr.instset.mtron>].run()");
             assertTrue(report.isRec(), report::toString);
             assertEquals(0L, report.asRec().at(uri("failed")).intValue(), report::toString);
-            assertEquals(19L, report.asRec().at(uri("passed")).intValue(), report::toString);
+            assertEquals(23L, report.asRec().at(uri("passed")).intValue(), report::toString);
         } finally {
             frame.pop();
         }
