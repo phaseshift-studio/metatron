@@ -72,6 +72,9 @@ class NetworkInstSetTest extends AbstractMetatronTest {
         try {
             Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
             checkCodeParseApply(LOG, "import(<modules:clstr.instset.mtron>,clstr).count()", "1");
+            checkCodeParseApply(LOG, "*harvest", "noobj");
+            checkCodeParseApply(LOG, "*clstr:inst/harvest", "noobj");
+            checkCodeParseApply(LOG, "*clstr:inst/clique", "noobj");
             final String plan = ".dedup?int{*}<=int{*}().order().as(rec::T).split().-<[<//${rng()}> => <//localhost:${dom().plus(";
             final String spawn = ")}/${rng()}>].sum?rec<=rec{*}()./m/mach/inst/spawn(";
             final String dial = ".side(split().rng().-<[host=>_].as(ws_client::T).barrier())";

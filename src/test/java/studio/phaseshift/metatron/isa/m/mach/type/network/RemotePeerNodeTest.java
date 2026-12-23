@@ -99,7 +99,7 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
                     secondName = Integer.toString(second.port() - 1111);
                     call = "[//local=>{" + firstName + "," + secondName + "}].clstr:spread(inst(n=>int::T){ "
                             + "-<[code=>|spawn(<//localhost:${_ + 1111}/${_}>,<//${_}>,'" + boot + "')].as(virtual::T).apply(*n)"
-                            + " }).clstr:spread().rng().-<[dom()=>rng().await()].sum?rec<=rec{*}()";
+                            + " }).clstr:spread().rng().-<[<//${dom()}>=>rng().await()].sum?rec<=rec{*}()";
                 }
                 final var result = Machine.evaluate(call);
                 assertEquals(0L, booting.getCount(), () -> "both children must reach the boot gate: " + result);
@@ -111,7 +111,8 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
                     assertTrue(Machine.read(f("~::net/prefix/one")).isNoObj());
                     assertTrue(Machine.read(f("~::net/prefix/two")).isNoObj());
                 } else {
-                    assertTrue(result.isRec(), result::toString);
+                    checkEquality(LOG, result, Machine.parse("[//" + firstName + "=><" + RemotePeerNode.address(first)
+                            + ">,//" + secondName + "=><" + RemotePeerNode.address(second) + ">]"), true);
                     assertEquals(RemotePeerNode.address(first), Machine.read(f("~::net/prefix/" + firstName)).uriValue());
                     assertEquals(RemotePeerNode.address(second), Machine.read(f("~::net/prefix/" + secondName)).uriValue());
                 }
