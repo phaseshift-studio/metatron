@@ -2848,14 +2848,19 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         private static Pattern addressPattern(final boolean value) {
             final String span = value ? "(?:\\{(?<span>" + COEFFICIENT_BODY + ")}(?=/|~?::))?" : SPAN_PREFIX;
-            final String segmentSpan = value ? "(?<=[^/{}:])\\{(?:" + COEFFICIENT_BODY + ")}|" : "";
+            final String data = "[^?\\[{&]++|(?<=::)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" + COEFFICIENT_BODY +
+                    ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY + ")}[^/{}?&]+";
+            // A VALUE'S SPAN FOLLOWS A DATA SEGMENT'S ATOM (a/b{2} is a/b/b), so it never opens the data: a brace right
+            // after a host or a route's hop is the uri's point, as in an address (//a//b{2} is //a//b at the point 2),
+            // where valueString() writes a location's point, so the value reads back
+            final String dataRun = value ? "(?:(?:" + data + ")(?:(?<=[^/{}:])\\{(?:" + COEFFICIENT_BODY + ")}|" + data +
+                    ")*)?" : "(?:" + data + ")*";
             return Pattern.compile(
                     span + "((?<scheme>(?!\\{|~::)[^:/.]+):)?" + "(//((?<host>" + IP_LITERAL +
                             "|" + HOST_NAME + "|(?<=://)(?=/|$))(:(?<port>\\d+))?))?" +
-                            "(?<path>(?://(?:\\{(?:[^{}]++|\\{[^{}]*})*}(?=[/:?\\[{]|$))?[^/?\\[{&]*+)*(?:" + segmentSpan + "[^?\\[{&]++|(?<=::)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" +
-                            COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY +
-                            ")}[^/{}?&]+)*)?" + "(\\[(?<poly>[^]]+)])?" + "(\\{(?<coefficient>" + COEFFICIENT_BODY +
-                            ")})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" + "&?" +
+                            "(?<path>(?://(?:\\{(?:[^{}]++|\\{[^{}]*})*}(?=[/:?\\[{]|$))?[^/?\\[{&]*+)*" + dataRun + ")?" +
+                            "(\\[(?<poly>[^]]+)])?" + "(\\{(?<coefficient>" + COEFFICIENT_BODY + ")})?" + "(\\?" +
+                            "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" + "&?" +
                             "(?<query>[^&=]+(?:=(?:\\[[^]]*]|[^&=]+))?(&[^&=]+(?:=(?:\\[[^]]*]|[^&=]+))?)*)?)?");
         }
 
@@ -2870,10 +2875,19 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         private static final Pattern VALUE_TEMPLATE_PATTERN = templatePattern(true);
 
         private static Pattern templatePattern(final boolean value) {
-            final String pathSlot = value ? "|\\{(?:" + COEFFICIENT_BODY + ")}" : "";
+            final String atom = "[^?\\[&{]|\\$\\{[^}]+}";
+            final String slot = "\\{(?:" + COEFFICIENT_BODY + ")}";
+            // as in addressPattern, a value's span follows a data atom and never opens the data: a route's hops lead the
+            // path, so a brace right after a host or a hop is the uri's point (//${h}//b{2} is //${h}//b at the point 2),
+            // while the data opens with an atom or with the point before one ({2}a/${x}), and a hop named by a whole brace
+            // keeps its name (//${h}//{2}). The hops are read once, atomically, so a text that does not parse is not
+            // re-read from every position in them
+            final String run = "(?:" + atom + "|(?<![^/:])" + slot + "(?=[^?\\[&{/]|\\$\\{))(?:" + atom + "|" + slot + ")*";
+            final String path = value ? "(?>(?://(?:" + slot + "(?=[/:?\\[{]|$))?(?:\\$\\{[^}]+}|[^/?\\[&{])*)+)(?:" + run +
+                    ")?|" + run : "(" + atom + ")+";
             return Pattern.compile(SPAN_PREFIX + "((?<scheme>\\$\\{[^}]+}|[^:/.]+):)?" + "(//((?<host>\\$\\{[^}]+}|" + IP_LITERAL +
                                            "|" + HOST_NAME + "|(?<=://)(?=/|$))(:(?<port>\\$\\{[^}]+}|\\d+))?))?" +
-                                           "(?<path>([^?\\[&{]|\\$\\{[^}]+}" + pathSlot + ")+)?" + "(\\[(?<poly>[^]]+)])?" +
+                                           "(?<path>" + path + ")?" + "(\\[(?<poly>[^]]+)])?" +
                                            "((?<!\\$)\\{(?<coefficient>[^}\\]]+)})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" +
                                            "&?" + "(?<query>.+)?)?");
         }

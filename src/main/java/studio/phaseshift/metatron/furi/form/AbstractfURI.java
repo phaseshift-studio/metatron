@@ -1470,6 +1470,9 @@ public abstract class AbstractfURI implements fURI {
                 sb.append("/");
             else
                 sb.append(this.path().stream().collect(Collectors.joining("/")));
+            // the point is written where the non-template branch writes it, so //${h}{2} reads back at the point 2
+            if (!this.p().isOne())
+                sb.append("{").append(this.p().toString()).append("}");
             this.getTemplate(QUERY).map(s -> "${" + s + "}").or(() -> Optional.ofNullable(this.qString().isEmpty() ? null : this.qString())).ifPresent(s -> sb.append("?").append(s));
         } else {
             if (null != scheme())

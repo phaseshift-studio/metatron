@@ -1845,6 +1845,36 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A POINT AFTER A HOST CLOSES A VALUE TOO: in a value a span follows a data segment's atom, and a host or a route's
+     * hop is no data segment, so a brace right after one is the uri's point, as in an address ({@code //ginger{2}}), a
+     * templated host's or hop's too. valueString() writes a location's point there ({@code //a//b + //a//b} is
+     * {@code <//a//b{2}>}), so the value reads back. The data after the location is read as before: a span after its
+     * atom, a point before it. Each row: the value % the uri it denotes.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "<//a{2}>            % //a{2}",
+            "<//a//b{2}>         % //a//b{2}",
+            "<ws://h//b{2}>      % ws://h//b{2}",
+            "<ws://h{2}>         % ws://h{2}",
+            "<//a:1{2}>          % //a:1{2}",
+            "<//a//b:1{2}>       % //a//b:1{2}",
+            "<//[::1]{2}>        % //[::1]{2}",
+            "<//a{2}?x=1>        % //a{2}?x=1",
+            "<//a//b{-1}>        % //a//b{-1}",
+            "<//a//b{0,3}>       % //a//b{0,3}",
+            "<//${h}{2}>         % //${h}{2}",
+            "<//a//${h}{2}>      % //a//${h}{2}",
+            "<//${h}//b{2}>      % //${h}//b{2}",
+            "<//a/b{2}>          % //a/b/b",
+            "<//a//b/c{2}>       % //a//b/c/c",
+            "<ws://h//b/{2}c>    % ws://h//b/c{2}",
+    })
+    public void testAPointAfterAHostClosesAValue(final String source, final String expected) {
+        assertEquals(f(expected.trim()), idemf(source.trim(), true));
+    }
+
+    /**
      * A POINT CLOSES A URI (Marko, 2026-12-11), after a host as after data: text that goes on past it is no uri, as mtron
      * refuses {@code <a{2}/b>} and {@code <//ginger{2}/data>}. After the first host the host rule refuses it; after a
      * later hop's host or in data the grammar does. Each row: a uri that goes on past its point.

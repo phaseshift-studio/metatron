@@ -400,7 +400,8 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
 
     /**
      * A VALUE KEEPS EVERY COEFFICIENT ACROSS THE WIRE, through the wire's own writer and reader: a point positive,
-     * negative and ranged, a span curled on the value, both at once, on a str and on a uri; a point at a lst slot and a
+     * negative and ranged, a span curled on the value, both at once, on a str and on a uri, and a location's point after
+     * its last host, a route's too; a point at a lst slot and a
      * span laid along one, a point in a rec value and on a whole lst; and a type's point, and the slot mass and slot run
      * of a lst type.
      */
@@ -416,6 +417,10 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "{-1}5{4}",
             "{3}'a'",
             "{2}a/b",
+            // a location's point, written after its last host
+            "<//a{2}>",
+            "<//a//b{2}>",
+            "<ws://h//b{2}>",
             "[{2}3,4]",
             "[3{2}]",
             "[a=>{3}5]",

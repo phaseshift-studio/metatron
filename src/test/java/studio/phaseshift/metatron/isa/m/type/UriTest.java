@@ -228,6 +228,8 @@ public class UriTest extends AbstractObjTest {
             "a/{b,d}/c", "/a/{b,d}/c", "+/x", "a/#",
             "//0", "//0/data/g", "//0//1/data/g", "//1/a/b", "//1/a", "ws://h:1//b:2/c",
             "//abc.com:234//12.34.5.4:1111", "//ginger//ginger:1111/a",
+            // a location's point is written after its last host, as a data path's is after its data
+            "//a{2}", "//a//b{2}", "ws://h//b{2}",
             // a location's place letter holds its machine part (docs/design/furi-location-data.md)
             "::a::/x", "::a::b::", "~::c::/x", "//0::a::/x", "//0::a:://1/x", "//0//1::b::/x", "//0::a:://1::b:://2/x",
             "::a::proc/fail",
@@ -282,6 +284,29 @@ public class UriTest extends AbstractObjTest {
             "[a].mult([</>,b])                                 % [a,</>,b]",
     }, delimiter = '%')
     public void testTheWordAUriSpells(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A POINTED ROUTE READS BACK AS IT IS WRITTEN: a uri with no data has its point written after its last host
+     * ({@code //a//b + //a//b} is {@code <//a//b{2}>}), and a brace there is the uri's point, so the written uri is the sum
+     * again. Text after a hop's point or an IP literal's point is no uri, and the data after the location takes its span
+     * after its atom. Each row: the expression % its result.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<//a>.plus(<//a>)                % <//a{2}>",
+            "<//a{2}>                         % <//a>.plus(<//a>)",
+            "<//a//b>.plus(<//a//b>)          % <//a//b{2}>",
+            "<//a//b{2}>                      % <//a//b>.plus(<//a//b>)",
+            "<ws://h//b>.plus(<ws://h//b>)    % <ws://h//b{2}>",
+            "<ws://h//b{2}>                   % <ws://h//b>.plus(<ws://h//b>)",
+            "<//a//b{2}>.plus(<//a//b>)       % <//a//b{3}>",
+            "<//a//b{2}/x>                    % <ERROR>",
+            "<//[::1]{2}/x>                   % <ERROR>",
+            "<//a//b/c{2}>                    % <//a//b/c/c>",
+    }, delimiter = '%')
+    public void testAPointedRouteReadsBackAsItIsWritten(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -1308,6 +1333,12 @@ public class UriTest extends AbstractObjTest {
             "[user=>alice].map(<http://example.com/${>>user}/s{2}>)                       % <http://example.com/alice/s/s>",
             "[user=>alice].map(<http://example.com/${>>user}/s{2}/z>)                     % <http://example.com/alice/s/s/z>",
             "[user=>alice].map(<http://example.com/${>>user}{2}>)                         % <http://example.com/alice/alice>",
+            // a brace right after a templated host or hop is the uri's point, kept by the expansion, while a brace that
+            // is a hop's whole name names it, and one before the data's first atom is that atom's point
+            "[h=>ginger].map(<//${>>h}{2}>)                                               % <//ginger{2}>",
+            "[h=>ginger].map(<//a//${>>h}{2}>)                                            % <//a//ginger{2}>",
+            "[h=>ginger].map(<//${>>h}//{2}>)                                             % <//ginger//2>",
+            "[x=>b].map(<{2}a/${>>x}>)                                                    % <{2}a/b>",
             // Variable reference in PATH
             "[user=>alice].map(<http://example.com/${>>user}>)                             % <http://example.com/alice>",
             "[user=>alice].map(<http://example.com/${user}>)                               % <http://example.com/user>",
