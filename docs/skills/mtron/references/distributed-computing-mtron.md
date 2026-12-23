@@ -54,7 +54,7 @@ running is reached the same way, by binding a name to its address and dialing it
 `//1` already names, and work sent to it runs there:
 
 ```mtron_pre
-@~::net/prefix >>= +[//one=>*~::net/prefix.rshift(//1)]
+*~::net/prefix.join(-<[//one=>rshift(//1)]).to(~::net/prefix)
 move(//one)..5.plus(1)
 ```
 
