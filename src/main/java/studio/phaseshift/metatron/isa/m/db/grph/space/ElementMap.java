@@ -58,18 +58,6 @@ public class ElementMap<T extends Element> extends AbstractMap<Obj, Obj> {
         return properties.entrySet();
     }
 
-    @Override
-    public Obj put(final Obj key, final Obj value) {
-        if (Objects.equals("mtron", key.uriValue().scheme()) && value.isPoly()) {
-            final String serial = ObjmtronSerializer.single().write(value);
-            this.element.property(key.uriValue().toString(), serial);
-        } else if (value.isPoly()) {
-            this.element.property(key.uriValue().scheme("mtron").toString(), ObjmtronSerializer.single().write(value));
-        } else
-            this.element.property(key.uriValue().toString(), value.jvm());
-        return value;
-    }
-
     /**
      * The value at a key as the element holds it: an {@code mtron:} key's serialized poly, else the native value (an
      * absent one is noobj). A poly asked for by its bare key is {@link ElementRec#at(Obj)}'s to find.

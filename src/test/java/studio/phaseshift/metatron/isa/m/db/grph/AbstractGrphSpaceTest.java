@@ -55,6 +55,7 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.isa.m.type.Type;
@@ -1269,6 +1270,39 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     static Stream<Arguments> provideAllRewriteTestCases() {
         return new AbstractGrphSpaceTest(f("/g")) {
         }.generateAllRewriteTestCases();
+    }
+
+    // ========================================================================
+    //  Element writes — through the space
+    // ========================================================================
+
+    /**
+     * AN ELEMENT IS WRITTEN THROUGH ITS SPACE (Marko, 2026-12-23): at() on a vertex or an edge writes the property at
+     * its own address with Machine.write, whatever the operation, poly values and deletes included, and returns the
+     * element. A detached element (no vid) is a value: its at() changes a copy, and the graph keeps what it held.
+     */
+    @Test
+    public void testAnElementIsWrittenThroughItsSpace() {
+        final Rec marko = Machine.read(f("/g/V/+")).stream()
+                .filter(vertex -> str("marko").equals(vertex.asRec().at(uri("name"))))
+                .findFirst().orElseThrow().asRec();
+        final String at = "*" + marko.vid();
+        checkEquality(LOG, marko, marko.at(uri("nick"), str("okram"), Poly.MUTABLE), true);
+        AbstractMetatronTest.checkCodeParseApply(LOG, at + "/nick", "'okram'");
+        marko.at(uri("age"), jnt(30));
+        AbstractMetatronTest.checkCodeParseApply(LOG, at + "/age", "30");
+        marko.at(uri("address"), rec(uri("city"), str("santa fe")), Poly.MUTABLE);
+        AbstractMetatronTest.checkCodeParseApply(LOG, at + "/address/city", "'santa fe'");
+        marko.at(uri("nick"), noobj(), Poly.MUTABLE);
+        AbstractMetatronTest.checkCodeParseApply(LOG, at + "/nick", "noobj");
+        final Rec knows = Machine.read(marko.vid().extend("OUT").extend("knows")).stream().findFirst().orElseThrow().asRec();
+        knows.at(uri("since"), jnt(2010), Poly.MUTABLE);
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + knows.vid() + "/since", "2010");
+        knows.at(uri("since"), noobj(), Poly.MUTABLE);
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + knows.vid() + "/since", "noobj");
+        final Rec copy = marko.<Rec>vid(null).at(uri("nick"), str("copy"));
+        checkEquality(LOG, str("copy"), copy.at(uri("nick")), true);
+        AbstractMetatronTest.checkCodeParseApply(LOG, at + "/nick", "noobj");
     }
 
     // ========================================================================

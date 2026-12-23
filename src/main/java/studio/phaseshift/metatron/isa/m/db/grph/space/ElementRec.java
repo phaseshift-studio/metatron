@@ -20,12 +20,17 @@ package studio.phaseshift.metatron.isa.m.db.grph.space;
 
 import org.apache.tinkerpop.gremlin.structure.Element;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.LinkedHashMap;
 import java.util.function.BiFunction;
 
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -47,13 +52,21 @@ public class ElementRec<T extends Element> extends MRec {
         this.vid = vid;
     }
 
+    /**
+     * AN ELEMENT IS WRITTEN THROUGH ITS SPACE (Marko, 2026-12-23): a property is written at its own address with
+     * {@link Machine#write}, where a route may keep it elsewhere (a relational table, say), and the element, a live view
+     * of what the graph holds, is returned. A copy that kept the element's vid would be written back at that address
+     * anyway, so every operation writes. A detached element (no vid: a value an instruction holds) is a value, and
+     * changes as any rec does.
+     */
     @Override
-    public ElementRec<T> at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
-        if (value.isPoly()) {
-            this.jvm().put(key, value);
-            return this;
-        } else
-            return (ElementRec<T>) super.at(key, value, operation);
+    public Rec at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
+        if (null == this.vid())
+            return rec(new LinkedHashMap<>(this.recValue()), this.tid(), null).at(key, value, operation);
+        if (!key.isUri())
+            throw MTronException.of("an element property is named by a uri, not %s", key);
+        Machine.write(this.vid().extend(key.uriValue()), value);
+        return this;
     }
 
     @Override
