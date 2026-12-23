@@ -277,10 +277,13 @@ not depend on §4.
   - It is now a `SettableParser` that `addSugar` re-sets. The packrat cache is per parse run, so a re-set choice is
     never read stale.
 - **Longest match.** The FURTHEST choice made `~T~>` beat `~T~`.
-- **The `~` character.** A bare uri never ends in a `~` it did not start with (`m_furi_rest`): past its first character,
-  a `~` is part of the uri only before another uri character.
-  - `~` alone (the frame: `*~.vid()` in MachineIsolationScriptTest), `~/processor/fail` and `a~b` stay one uri.
-  - A bare `backup~` no longer parses. A quoted uri keeps every `~`.
+- **The `~` character.** A bare uri did not end in a `~` it did not start with (`m_furi_rest`): past its first
+  character, a `~` was part of the uri only before another uri character, so `~T~` could close on it.
+  - `~` alone (the frame: `*~.vid()` in MachineIsolationScriptTest), `~/processor/fail` and `a~b` stayed one uri.
+  - A bare `backup~` did not parse. A quoted uri kept every `~`.
+  - `m_furi_rest` was deleted after the sugars (Marko, 2026-12-23): a bare uri keeps every `~` again, so `a~` is one
+    uri. It also kept a name from taking the `~` of a `~::`, so a type is now never named with a `~`: `*~::a/b => c`
+    stays `from(~::a/b) => c` rather than a rel typed `*~`.
 - **`m_code`'s type prefix backtracks.**
   - `~knows::[weight=>?>0.4]~>` failed because `m_code` read `~knows::` as the code's own type, with a greedy `opt`,
     and then found no chain.
@@ -290,7 +293,8 @@ not depend on §4.
   - the link `~*`, with grphInstSet built: `~::a::b:: ~* ~::b::c::` is `~::a::b::.link(~::b::c::)`;
   - the traversal's run and bare, predicated and typed edge types, written as calls since 2026-12-23;
   - a typed middle in `within`;
-  - the uris a `~` already belongs to.
+  - the uris a `~` already belongs to; `mParserTest.testATildeInABareUri` covers `a~`, `~::backup~`, `*~.vid()` and
+    `*~::` before and after `=>`.
 
 **Slice 2, nominal edge types**, depends on §4.5.
 

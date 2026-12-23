@@ -86,7 +86,6 @@ public class mParser {
 
     private static final ThreadLocal<UnaryOperator<fURI>> SOURCE_PREFIX = new ThreadLocal<>();
 
-    private static final SettableParser furi_parser = SettableParser.undefined();
     private static final GraphittyLogger LOG = Graphitty.log(mParser.class);
 
     /**
@@ -232,6 +231,9 @@ public class mParser {
         private static final Parser SIGNATURE_SIDE = m_furi(REDUCED_FURI_CHARS, true, true, false);
         private static final Parser QUERY = m_furi_query();
         private static final Parser ADDRESS = m_furi(REDUCED_FURI_CHARS, true, true, true);
+        // A TYPE IS NEVER NAMED WITH A ~ (Marko, 2026-12-23): ~ is the frame, so *~::a/b is no type *~ before :: but
+        // the dereference of ~::a/b, where a rel's or a code's type could lead too
+        private static final Parser TYPE = m_furi(REDUCED_FURI_CHARS.replace("~", ""), true, true, true);
         private static final Parser URI_VALUE = m_furi(REDUCED_FURI_CHARS, true, true, true, true);
         private static final Parser VID_POSTFIX = m_vid_postfix();
     }
@@ -241,10 +243,6 @@ public class mParser {
         new mInstSet().sugars().forEach(mParser::addSugar);
         new catInstSet().sugars().forEach(mParser::addSugar);
         // Initialize all parsers first
-        final Parser furiChar = word().or(seq(of("::").not(), anyOf(REDUCED_FURI_CHARS)));
-        furi_parser.set(seq(seq(furiChar, m_furi_rest(furiChar).star()).flatten(), opt(m_furi_poly_type(), null),
-                            opt(m_furi_coefficient(), null), opt(none(), null)).map(
-                t -> f(pick(t, 0)).poly(pick(t, 1)).p(coefficientOrOne(pick(t, 2))).qString(pick(t, 3))));
         // A TYPED ARROW NAMES ITS TYPE AS A TYPE DOES, {span}type{point} (Marko, 2026-12-09): {-1}created::(lop=>marko)
         // is an arrow of created's converse, the span its label's power, as the writer prints the tid, and
         // created{-1}::(lop=>marko) is the arrow's point, its additive inverse. A coefficient with no type after it is
@@ -1300,16 +1298,6 @@ public class mParser {
                    opt(seq(of('%'), word().or(anyOf(".~-%")).plus()), null), of(']')).flatten();
     }
 
-    /**
-     * A BARE URI NEVER ENDS IN A '~' IT DID NOT START WITH (docs/design/smooth-crumple-relations.md): past its first
-     * character, a '~' is part of the uri only when another uri character follows it, so a bare backup~ does not parse
-     * while ~ (the frame), ~::proc/fail and a~b stay one uri. It was written for grph's path sugars ~T~ and ~T~>, which
-     * closed on that '~'; they were removed (Marko, 2026-12-23) and the rule stays until it is ruled on.
-     */
-    private static Parser m_furi_rest(final Parser element) {
-        return seq(of('~').not(), element).or(seq(of('~'), element.and()));
-    }
-
     private static Parser m_furi_internal(final String furiCharacterSet, final boolean polynomial,
                                           final boolean coefficient, final boolean query, final boolean allowLeadingBranch) {
         return m_furi_internal(furiCharacterSet, polynomial, coefficient, query, allowLeadingBranch, false);
@@ -1331,10 +1319,8 @@ public class mParser {
         final Parser first = allowLeadingBranch ?
                 seq(m_furi_coefficient(), choice(of('/'), of("::"), of("~::")).and()).or(
                         m_furi_leading_coefficient_marked_atom()).or(element) : element;
-        // a bare uri (m_furi_bare) keeps a '~' past its first character only before another uri character
-        // (m_furi_rest); a quoted one has its own closer and keeps every '~'
         final Parser next = value ? element.or(m_furi_coefficient()) : element;
-        final Parser contentParser = seq(first, (allowLeadingBranch ? next : m_furi_rest(next)).star()).flatten();
+        final Parser contentParser = seq(first, next.star()).flatten();
         final Parser leadingBraceGuard = allowLeadingBranch ? of("") : of('{').not();
         // A POINT THE TEXT ITSELF SPELLS STANDS when none follows it here: past the data a // is data, so the brace
         // after it is the uri's own point (</a//{2}> is /a// with {2}), though the host branch took its text
@@ -1419,7 +1405,7 @@ public class mParser {
                 .or(m_furi_template()).or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom())
                 .or(seq(of("->").not(), anyOf(furiCharacterSet)));
         // a point the text itself spells stands when none follows it, as in m_furi_internal (//0::a/x//{2})
-        return new FuriPolyRuleParser(seq(seq(anchor, m_furi_rest(value ? element.or(m_furi_coefficient()) : element).star()).flatten(),
+        return new FuriPolyRuleParser(seq(seq(anchor, (value ? element.or(m_furi_coefficient()) : element).star()).flatten(),
                                           opt(polynomial ? m_furi_poly_type() : none(), null),
                                           opt(coefficient ? m_furi_coefficient() : none(), null), opt(query ? FuriRules.QUERY : none(), null)).map(
                 t -> {
@@ -1777,10 +1763,10 @@ public class mParser {
         // a type is {span}type{point}: a leading coefficient is the span (how many in a row), not the point that
         // m_furi_bare would read it as; `{0}::T` is the noobj type, so a coefficient right before `::` is not a span
         return (null == baseType) ? seq(opt(seq(m_furi_coefficient(), of("::").not()).pick(0), null),
-                                        FuriRules.ADDRESS, of("://").not(),
+                                        FuriRules.TYPE, of("://").not(),
                                         of(":").repeat(2, Integer.MAX_VALUE)).map(
                 t -> null == pick(t, 0) ? pick(t, 1) : mParser.<fURI>pick(t, 1).s(coefficientOrOne(pick(t, 0)))) :
-                opt(choice(seq(FuriRules.ADDRESS, of("://").not(),
+                opt(choice(seq(FuriRules.TYPE, of("://").not(),
                                of(":").repeat(2, Integer.MAX_VALUE)).pick(0), m_furi_coefficient().map(t -> {
                     try {
                         return baseType.p(coefficientOrOne(t));
@@ -1995,7 +1981,7 @@ public class mParser {
         // (docs/design/smooth-crumple-relations.md)
         // A CODE IS ITS CHAIN, one element at least and no brackets around it (Marko, 2026-11-24: the |[…]| brackets
         // are gone, and an empty code is the unit, spelled id())
-        final Parser prefixed = seq(seq(FuriRules.ADDRESS, of("://").not(),
+        final Parser prefixed = seq(seq(FuriRules.TYPE, of("://").not(),
                                         of(":").repeat(2, Integer.MAX_VALUE)).pick(0), m_chain_element().plus(), FuriRules.VID_POSTFIX);
         final Parser plain = seq(of("").map(t -> Tokens.CODE_TID), m_chain_element().plus(), FuriRules.VID_POSTFIX);
         return choice(prefixed, plain).map(t -> {

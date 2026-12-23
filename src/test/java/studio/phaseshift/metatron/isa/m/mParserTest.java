@@ -915,8 +915,7 @@ public class mParserTest extends AbstractMetatronTest {
      * <ul>
      *   <li>{@code ~*} links uris, one that starts with {@code ~} too.</li>
      *   <li>An edge type is the instruction's argument, bare, predicated or typed.</li>
-     *   <li>A bare uri never ends in a {@code ~} it did not start with, so {@code ~}, {@code ~::proc/fail} and
-     *       {@code a~b} stay one uri.</li>
+     *   <li>{@code ~}, {@code ~::proc/fail} and {@code a~b} are each one uri.</li>
      * </ul>
      */
     @Test
@@ -957,6 +956,23 @@ public class mParserTest extends AbstractMetatronTest {
         assertEquals(uri("a~b"), ObjmtronSerializer.parse("a~b"));
         assertEquals(uri("~"), ObjmtronSerializer.parse("~"));
         assertFalse(mParser.parse("*~.vid()").isFail(), "~ alone is the frame");
+    }
+
+    /**
+     * A ~ IN A BARE URI: a ~ past the uri's first character is the uri's, at its end too, and a type is never named
+     * with a ~ (Marko, 2026-12-23), so *~:: dereferences a frame address where a rel's or a code's type could lead.
+     * Each row: the source % its named form.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "a~             % <a~>",
+            "~::backup~     % <~::backup~>",
+            "*~.vid()       % from(~).vid()",
+            "*~::a/b => c   % from(~::a/b) => c",
+            "x => *~::+/y   % x => from(~::+/y)",
+    })
+    void testATildeInABareUri(final String source, final String named) {
+        checkEquality(LOG, mParser.parse(named), mParser.parse(source), true);
     }
 
     // ========================================
