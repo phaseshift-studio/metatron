@@ -599,6 +599,34 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         }
     }
 
+    /**
+     * A VERTEX THE GRAPH GIVES AN ID IS AT THE ADDRESS ITS ID NAMES (Marko, 2026-12-23: "mtron's int::T is backed by a
+     * Java long. so we should use long as the canonical ID type"): ada, a person added by Gremlin's addV or written at a
+     * {@code _?incrq}, is read and written at V/her id and at her label's, and a walk pushed down from her names her id
+     * in its script. A TinkerGraph gave such a vertex a Long id, and an address read a small number as an Integer, so
+     * neither found her. Each row is {@code how ada is added % a code, $id her id % its answer}.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "addV                                           % */g/V/$id/name                          % \"ada\"",
+            "addV                                           % */g/person/$id>>age                     % 36",
+            "addV                                           % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
+            "addV                                           % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
+            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/V/$id/name                          % \"ada\"",
+            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/person/$id>>age                     % 36",
+            "/g/person/_?incrq -> [name=>'ada',age=>36]     % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
+            "/g/person/_?incrq -> [name=>'ada',age=>36]     % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
+    }, delimiter = '%')
+    public void testAnAddedVertexIsAtItsAddress(final String added, final String code, final String expected) {
+        final grphSpace graph = Machine.current().memory().getSpaceFor(f("/g"));
+        if ("addV".equals(added))
+            graph.sjvm().addV("person").property("name", "ada").property("age", 36).next();
+        else
+            ObjmtronSerializer.parse(added).apply();
+        final Object id = graph.sjvm().V().has("name", "ada").id().next();
+        AbstractMetatronTest.checkCodeParseApply(LOG, code.replace("$id", id.toString()), expected);
+    }
+
     @Test
     void testModernEndpointProjection() {
         final String arrows = "@/g/E/+.split((outV()>>name => inV()>>name))";

@@ -182,11 +182,6 @@ public class grphInstSet extends AbstractInstSet {
             throw MTronException.of("addE target vertex missing from %s", localIds);
         return objs(heads.stream().map(head -> {
             final GraphTraversal<Vertex, Edge> insert = g.V(tail.id()).addE(label).to(head);
-            // ANY-id TinkerGraph can generate a small Long whose path already names an Integer.
-            // A string UUID gives the new edge an unambiguous, round-trippable vid.
-            if (g.getGraph() instanceof org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph
-                    && g.getGraph().features().edge().supportsStringIds())
-                insert.property(org.apache.tinkerpop.gremlin.structure.T.id, UUID.randomUUID().toString());
             properties.forEach(insert::property);
             return new EdgeRec(insert.next(), tail.space()).selfTID(edgeLabel);
         }));

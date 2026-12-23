@@ -81,10 +81,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 @Isolated
 @Execution(ExecutionMode.SAME_THREAD)
 @SkipRegexTest({
-        // alice is added with addV, so her id is a Long, and the address lookup reads a small number as an Integer (the
-        // modern graph's ids): */g/V/<alice> finds nothing on TinkerGraph (still so, measured 2026-12-08). JanusGraph
-        // normalizes ids and counts 1
-        @SkipRegexTest.Skip(method = "testEdgePropertyIsa"),
         // a graph keeps values on its vertices and edges: /g/ints and /g/rec are neither, so the typed lst and the rec
         // written there are not kept, and each update answers [] with nothing typed to fail
         @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail")
@@ -767,6 +763,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * A REC WRITTEN AT A VERTEX IS ITS PROPERTIES (Marko, 2026-12-02: "V/1 -> rec overwrites all properties and adds the
      * rec's"): the vertex's properties are the rec's alone, its label and its edges kept, and a vertex not there is
      * created at the address's id, so it reads back where it was written. The graph's own id is asked for at V/_?incrq.
+     * An id is a long (Marko, 2026-12-23), one past an int's range too, and a Gremlin script names it in its digits.
      * A write below a vertex is one of its properties, the rest kept, and the label's type holds either write whole: a
      * person is a name and an age. Each row is {@code write % read % answer}.
      */
@@ -779,6 +776,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                     "/g/V/1/likes -> food; /g/V/1 -> person::[name=>'marko',age=>29]             % */g/V/1/likes                         % noobj",
                     "/g/V/100 -> person::[name=>'stynx',age=>33]                                 % */g/V/100/age                         % 33",
                     "/g/V/100 -> person::[name=>'stynx',age=>33]                                 % */g/V/+.count()                       % 7",
+                    "/g/V/2147483648 -> person::[name=>'max',age=>1]                             % */g/person/2147483648/name            % \"max\"",
+                    "/g/V/2147483648 -> person::[name=>'max',age=>1]                             % */g/V/2147483648.gremlin('values(\"name\")') % \"max\"",
                     "/g/person/101 -> [name=>'kit',age=>2]                                       % */g/person/101/name                   % \"kit\"",
                     "/g/V/_?incrq -> person::[name=>'gremlin',age=>10]                           % */g/V/+.?[name=>'gremlin'].count()    % 1",
                     "/g/V/1/age -> 30                                                            % */g/V/1/age                           % 30",

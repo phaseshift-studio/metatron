@@ -28,6 +28,7 @@
  import org.apache.tinkerpop.gremlin.structure.*;
  import org.apache.tinkerpop.gremlin.structure.io.binary.TypeSerializerRegistry;
  import org.apache.tinkerpop.gremlin.structure.util.GraphFactory;
+ import org.apache.tinkerpop.gremlin.tinkergraph.structure.AbstractTinkerGraph;
  import org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph;
  import org.apache.tinkerpop.gremlin.util.ser.GraphBinaryMessageSerializerV1;
  import org.janusgraph.graphdb.tinkerpop.JanusGraphIoRegistry;
@@ -128,16 +129,19 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      /**
       * A config naming a {@code gremlin.graph} opens that graph embedded, a config or a host without one connects to a
-      * remote graph, and neither opens an empty TinkerGraph.
+      * remote graph, and neither is the config naming a TinkerGraph: it opens an empty one.
       */
      public static grphSpace of(final Rec grph, final fURI vid) {
-         final Rec config = grph.at(CONFIG).orElse(rec());
+         final Rec given = grph.at(CONFIG).orElse(rec());
+         final Rec config = given.isEmpty() && grph.at(HOST).isNoObj()
+                 ? rec(uri(Graph.GRAPH), uri(TinkerGraph.class.getName()))
+                 : given;
          final GraphTraversalSource graphTraversalSource;
          final DriverRemoteConnection driverRemoteConnection;
          if (!config.at(uri(Graph.GRAPH)).isNoObj()) {
              graphTraversalSource = GraphFactory.open(toApacheConfiguration(config)).traversal();
              driverRemoteConnection = null;
-         } else if (!config.isEmpty() || !grph.at(HOST).isNoObj()) {
+         } else {
              TypeSerializerRegistry typeSerializerRegistry = TypeSerializerRegistry.build()
                      .addRegistry(JanusGraphIoRegistry.instance())
                      .create();
@@ -147,9 +151,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      .serializer(new GraphBinaryMessageSerializerV1(typeSerializerRegistry)).create();
              driverRemoteConnection = DriverRemoteConnection.using(cluster);
              graphTraversalSource = AnonymousTraversalSource.traversal().with(driverRemoteConnection);
-         } else {
-             driverRemoteConnection = null;
-             graphTraversalSource = TinkerGraph.open().traversal();
          }
          final boolean supportsUserIds = driverRemoteConnection == null;
          try {
@@ -173,7 +174,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      /**
       * The config as the Apache Commons Configuration {@link GraphFactory#open} reads: each key with its value as a
-      * string, a lst's values as a list of strings.
+      * string, a lst's values as a list of strings. A TinkerGraph keys its elements on longs, as a JanusGraph does
+      * (Marko, 2026-12-23: "mtron's int::T is backed by a Java long. so we should use long as the canonical ID type"):
+      * its LONG id managers convert the id a lookup names to the long it keys on, where its default ANY keys an element
+      * on its id's own class, so an Integer lookup missed a vertex the graph had given a Long id. A config naming its
+      * own id managers keeps them.
       */
      private static Configuration toApacheConfiguration(final Rec config) {
          final BaseConfiguration apacheConfig = new BaseConfiguration();
@@ -182,6 +187,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  rel.second().isLst()
                          ? rel.second().elements().map(Str.Helper::cleanString).toList()
                          : Str.Helper.cleanString(rel.second())));
+         if (TinkerGraph.class.getName().equals(apacheConfig.getString(Graph.GRAPH)))
+             Stream.of(AbstractTinkerGraph.GREMLIN_TINKERGRAPH_VERTEX_ID_MANAGER,
+                             AbstractTinkerGraph.GREMLIN_TINKERGRAPH_EDGE_ID_MANAGER,
+                             AbstractTinkerGraph.GREMLIN_TINKERGRAPH_VERTEX_PROPERTY_ID_MANAGER)
+                     .filter(key -> !apacheConfig.containsKey(key))
+                     .forEach(key -> apacheConfig.setProperty(key, AbstractTinkerGraph.DefaultIdManager.LONG.name()));
          return apacheConfig;
      }
 
@@ -281,23 +292,22 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      private static final Set<String> DIRECTIONS = Set.of("OUT", "IN", "BOTH");
 
      /**
-      * THE ID AN ENTRY NAMES, as reads and writes look a vertex up alike: the modern graph loads Integer ids, so a number
-      * that fits an int is one, and a larger one (JanusGraph's) stays a Long. A Long lookup misses an Integer id, and the
-      * write path made one: an update of {@code /g/V/1} added a vertex and left vertex 1 as it was.
+      * THE ID AN ENTRY NAMES, as reads and writes look an element up alike: a number is a long (Marko, 2026-12-23:
+      * "mtron's int::T is backed by a Java long. so we should use long as the canonical ID type"), the id a JanusGraph
+      * keys on and the one a TinkerGraph's LONG id managers convert any number to. Any other entry is the id it spells.
       */
      public static Object coerceId(final Object entry) {
-         if (!(entry instanceof Number) && !CommonUtil.isInt(entry.toString()))
-             return entry;
-         final long id = entry instanceof Number number ? number.longValue() : Long.parseLong(entry.toString());
-         return id == (int) id ? (Object) Integer.valueOf((int) id) : (Object) Long.valueOf(id);
+         if (entry instanceof Number number)
+             return number.longValue();
+         return CommonUtil.isInt(entry.toString()) ? Long.valueOf(entry.toString()) : entry;
      }
 
-     /** Render an element address entry for Gremlin using the same native ID as a space read. */
+     /**
+      * An element address entry as a Gremlin script names its id: a number as its digits, which Gremlin reads as an int,
+      * or as a long past an int's range, and either backend looks up as the long it keys on; any other entry quoted.
+      */
      public static String gremlinId(final String entry) {
-         final Object id = coerceId(entry);
-         if (id instanceof Long) return id + "L";
-         if (id instanceof Number) return id.toString();
-         return gremlinString(entry);
+         return coerceId(entry) instanceof Long id ? id.toString() : gremlinString(entry);
      }
 
      public static String gremlinString(final String entry) {

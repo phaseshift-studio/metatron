@@ -110,12 +110,14 @@ public final class GraphLoader {
                 final Object V_ID_KEY = supportsUserIds ? T.id : MTRON_ID;
                 final Object E_ID_KEY = supportsUserIds ? T.id : MTRON_ID;
                 LOG.info("[{{c}}*{{X}}] using id keys [idV: %s, idE: %s]", V_ID_KEY, E_ID_KEY);
-                // Seed vertices — use T.id for embedded graphs, MTRON_ID for remote
+                // Seed vertices — use T.id for embedded graphs, MTRON_ID for remote. A dataset's ids are ints, copied as
+                // the longs a graph space keys on (grphSpace.coerceId), and looked up as the longs they were written as
                 final AtomicInteger counter = new AtomicInteger(0);
                 template.traversal().V().forEachRemaining(v -> {
                     counter.incrementAndGet();
-                    g.addV(v.label()).property(V_ID_KEY, grphSpace.coerceId(v.id())).next();
-                    (supportsUserIds ? g.V().hasId(v.id()) : g.V().has(MTRON_ID, v.id())).forEachRemaining(v1 -> {
+                    final Object id = grphSpace.coerceId(v.id());
+                    g.addV(v.label()).property(V_ID_KEY, id).next();
+                    (supportsUserIds ? g.V().hasId(id) : g.V().has(MTRON_ID, id)).forEachRemaining(v1 -> {
                         v.properties().forEachRemaining(p ->
                                 g.V(v1).property(p.key(), p.value()).next());
                     });
@@ -124,8 +126,10 @@ public final class GraphLoader {
                 // Seed edges
                 template.traversal().E().forEachRemaining(e -> {
                     counter.incrementAndGet();
-                    final Vertex outV = (supportsUserIds ? g.V().hasId(e.outVertex().id()) : g.V().has(MTRON_ID, e.outVertex().id())).next();
-                    final Vertex inV = (supportsUserIds ? g.V().hasId(e.inVertex().id()) : g.V().has(MTRON_ID, e.inVertex().id())).next();
+                    final Object outId = grphSpace.coerceId(e.outVertex().id());
+                    final Object inId = grphSpace.coerceId(e.inVertex().id());
+                    final Vertex outV = (supportsUserIds ? g.V().hasId(outId) : g.V().has(MTRON_ID, outId)).next();
+                    final Vertex inV = (supportsUserIds ? g.V().hasId(inId) : g.V().has(MTRON_ID, inId)).next();
                     final Edge edge = g.addE(e.label()).from(__.V(outV.id())).to(__.V(inV.id())).property(E_ID_KEY, grphSpace.coerceId(e.id())).next();
                     e.properties().forEachRemaining(p -> {
                         if (!T.id.getAccessor().equals(p.key())) {

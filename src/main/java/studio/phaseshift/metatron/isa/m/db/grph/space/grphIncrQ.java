@@ -123,9 +123,9 @@ public class grphIncrQ extends BaseQ {
                                         return obj;
                                     }
                                     final Vertex outVertex = space.sjvm().V(
-                                            Long.parseLong(outV.toString())).next();
+                                            grphSpace.coerceId(outV.toString())).next();
                                     final Vertex inVertex = space.sjvm().V(
-                                            Long.parseLong(inV.toString())).next();
+                                            grphSpace.coerceId(inV.toString())).next();
                                     final org.apache.tinkerpop.gremlin.structure.Edge edge =
                                             space.sjvm().addE(label)
                                                     .from(outVertex).to(inVertex).next();
