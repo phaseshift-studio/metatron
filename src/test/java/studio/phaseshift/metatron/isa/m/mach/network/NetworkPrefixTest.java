@@ -286,10 +286,11 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
      * A NAME DIALS ITS ROW AS DECLARED (Marko, 2026-11-27): connect(//svc) dials the row's route, where an address the
      * name aligns takes the origin alone, so a dial by name reaches the endpoint its row was declared with.
      */
-    @Test
-    void testANameDialsItsRowAsDeclared() {
-        Machine.write(f("::net/prefix"), rec(uri("//svc"), uri("loop://self/mtron")));
-        final Obj client = Network.Helper.dial(f("//svc"), null);
+    @ParameterizedTest
+    @CsvSource({"//svc", "//alias"})
+    void testANameDialsItsRowAsDeclared(final String name) {
+        Machine.write(f("::net/prefix"), rec(uri("//alias"), uri("//svc"), uri("//svc"), uri("loop://self/mtron")));
+        final Obj client = Network.Helper.dial(f(name), null);
         assertTrue(client.isRec(), () -> "the dial answers a client: " + client);
         assertEquals(f("loop://self/mtron"), client.asRec().atDirect(uri(HOST)).uriValue(), "the dial keeps the declared route");
         assertEquals(f("loop://self/sys/thread/main"), Machine.Helper.align(Machine.current(), f("//svc/sys/thread/main")),
@@ -333,6 +334,45 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         final Obj moved = Machine.evaluate("move(boo:)");
         assertTrue(moved.isFail(), "an unresolvable move fails: " + moved);
         assertFalse(moved.toString().contains("Index"), "it must fail by address, not by list arithmetic: " + moved);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//1/data/g/42?depth=3 % ws://ginger.local:8555/data/g/42?depth=3",
+            "//1::a:::fs:x % ws://ginger.local:8555::a:::fs:x",
+            "//1//other/a % ws://ginger.local:8555//other/a"
+    })
+    void testNetworkPrefixChain(final String input, final String expected) {
+        final Network network = Machine.current().network();
+        network.registerPrefix(f("//1"), f("//2"));
+        network.registerPrefix(f("//2"), GINGER);
+        network.registerPrefix(GINGER, f("ws://ginger.local:8555/mtron"));
+        assertEquals(f(expected), network.alignPrefix(f(input)));
+    }
+
+    @Test
+    void testNetworkPrefixChainThroughDoor() {
+        Machine.write(f("::net/prefix"), rec(uri("//1"), uri("//2"), uri("//2"), uri("//local")));
+        checkCodeParseApply(LOG, "3.move(//1).plus(1)", "4");
+        Machine.write(f("//1/tmp/chain"), jnt(17));
+        try {
+            checkCodeParseApply(LOG, "*//local/tmp/chain", "17");
+        } finally {
+            Machine.write(f("//local/tmp/chain"), noobj());
+        }
+    }
+
+    @Test
+    void testNetworkPrefixCycleAndMissingTarget() {
+        final Network network = Machine.current().network();
+        network.registerPrefix(f("//1"), f("//2"));
+        assertEquals("network prefix //1 refers to unbound //2",
+                assertThrows(MTronException.class, () -> network.alignPrefix(f("//1/a"))).getMessage());
+        network.registerPrefix(f("//2"), f("//1"));
+        assertEquals("cyclic network prefix: 1 -> 2 -> 1",
+                assertThrows(MTronException.class, () -> network.alignPrefix(f("//1/a"))).getMessage());
+        network.registerPrefix(f("//2"), f("//local"));
+        assertEquals(f("~/a"), network.alignPrefix(f("//1/a")));
     }
 
     @Test

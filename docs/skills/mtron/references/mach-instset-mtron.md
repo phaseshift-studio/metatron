@@ -680,6 +680,10 @@ name and dialing a peer are separate acts:
 ws_client::[pattern=><ws://ginger.local:8555/mtron>];
 ```
 
+A row can name another row in the same effective prefix table. With `[//1 => //2, //2 => ws://abc:123/mtron]`,
+`//1/data/g/42` resolves to `ws://abc:123/data/g/42`. Dialing the bare name uses the endpoint including `/mtron`.
+Each lookup uses the current frame. A cycle or a missing target fails when the alias is resolved.
+
 A node can bind its own cluster name to the current authority. With `[//1 => //local]` in its prefix table,
 a space route that places a vertex at `//1` on that node writes it locally. A sibling can bind the same name
 to the node's listener. The `local` key itself is reserved: `//local` is the current authority, read where it is used as `~` is. Bare, it

@@ -334,7 +334,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                                            }));
         // THE SHADOWING LOOKUP, not this level's table: the meaning of a name is the nearest declaration above the
         // machine the caller stands in, so a frame that declares nothing still resolves the root's vocabulary.
-        final Obj origin = Component.Prefix.Helper.effectivePrefix(this, f(vid.host()));
+        final Obj origin = this.prefixTarget(vid.host());
         if (!origin.isUri()) return vid;
         final fURI full = origin.uriValue();
         if (LOCAL_AUTHORITY.equals(full)) return this.alignPrefix(vid.host(LOCAL));
@@ -348,6 +348,23 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // rides with the tail: //ginger::a:: names the machine ::a:: there, as ws://ginger.local:8555::a:: does, and a
         // relative uri stays one, //ginger:::x the variable x there. The span is the origin's, none
         return vid.origin(full.origin()).s(cInt.ONE());
+    }
+
+    /** Follow bare authority names in this frame's effective table, preserving the final endpoint for dialing. */
+    private Obj prefixTarget(final String name) {
+        Obj target = Component.Prefix.Helper.effectivePrefix(this, f(name));
+        if (!target.isUri() || !Helper.alias(target.uriValue())) return target;
+        final Set<String> seen = new LinkedHashSet<>();
+        seen.add(name);
+        while (target.isUri() && Helper.alias(target.uriValue())) {
+            final String next = target.uriValue().host();
+            if (!seen.add(next))
+                throw MTronException.of("cyclic network prefix: %s -> %s", String.join(" -> ", seen), next);
+            target = Component.Prefix.Helper.effectivePrefix(this, f(next));
+            if (!target.isUri())
+                throw MTronException.of("network prefix //%s refers to unbound //%s", name, next);
+        }
+        return target;
     }
 
     /**
@@ -367,9 +384,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * the root is inherited by every frame below it.
      */
     default Obj registerPrefix(final fURI name, final fURI origin) {
-        if ((!origin.hasScheme() || !origin.hasHost()) && !LOCAL_AUTHORITY.equals(origin))
+        if ((!origin.hasScheme() || !origin.hasHost()) && !LOCAL_AUTHORITY.equals(origin) && !Helper.alias(origin))
             throw MTronException.of(
-                    "a network prefix names //local or a full origin (scheme://host[:port]): %s => %s", name, origin);
+                    "a network prefix names a bare authority or a full origin (scheme://host[:port]): %s => %s", name, origin);
         // EITHER SPELLING, ONE ROW: the accessor takes the name a caller calls a peer by (`//ginger`) or the label the
         // table is stored under (`ginger`), and binds exactly one row -- under the LABEL, which is the key resolution
         // asks for. A spelling that is not a name at all is refused here rather than filed somewhere no read reaches.
@@ -824,6 +841,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             return !spelling.hasScheme() && !spelling.hasPort() && Helper.plainLabel(tail)
                     ? Optional.of(f(tail))
                     : Optional.empty();
+        }
+
+        private static boolean alias(final fURI target) {
+            return target.isHosted() && plainLabel(target.host()) && target.equals(target.origin());
         }
 
         /**
@@ -1873,12 +1894,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // that origin's path encoding — so both the ensure-peered lookup and the dial ask the ONE door. The table
             // is the NETWORK'S LEVEL, not whatever thread happens to be current: a name means what the level that
             // holds the connection says it means.
-            final fURI uri = Component.Prefix.Helper.align(network.machine(), dialURI);
+            final fURI uri = dialAddress(network, dialURI);
             // ENSURE-PEERED, as an optimization: a surface this level already holds is not dialed twice. A member
             // its owner hung up is not one to answer -- it is retracted, and the dial below replaces it.
             final Obj existing = network.peer(uri.pathEncoding());
             if (!existing.isNoObj() && !Helper.hungUp(existing)) return existing;
-            final Obj dialed = Helper.dial(uri, handler);
+            final Obj dialed = dialResolved(uri, handler);
             WIRE_LOG.debug(
                     "connect %s handler=%s net=%s dialed=%s", uri, handler, System.identityHashCode(network), dialed);
             if (dialed.isNoObj() || dialed.isFail()) return noobj();
@@ -1896,25 +1917,19 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         public static Obj dial(final fURI dialURI, final fURI handler) {
-            // ONE dial path for every protocol: resolve the DIALER through instruction memory, and a
-            // protocol client type's constructor IS the dial ([host=>...] in, live client out). The only
-            // scheme default the table carries is loop: -> id_client::T, the identity element of the
-            // client family (its eval override evaluates the shipped code against the local machine) --
-            // discovery supplies dialers per description for everything else (step 5).
-            // AN ALIAS IS A NAME FOR THE ORIGIN: resolve it here, so `connect(//ginger)` dials what the name
-            // denotes. Whether that origin is dialable is the mapped value's business, not the alias's.
             final Machine machine = Machine.current();
-            // A NAME DIALS ITS ROW AS DECLARED, route and all (ws://ginger.local:8555/mtron), where an address aligns
-            // to
-            // the row's origin alone: a dial needs the route, a place and a read must not carry it (Marko, 2026-11-27)
-            final Obj declared = null == machine
-                    || !dialURI.isHosted()
-                    || !dialURI.pathString().isEmpty()
-                    ? noobj()
-                    : Component.Prefix.Helper.effectivePrefix(machine.network(), f(dialURI.host()));
-            final fURI uri = declared.isUri()
-                    ? declared.uriValue()
-                    : null == machine ? dialURI : Component.Prefix.Helper.align(machine, dialURI);
+            return dialResolved(null == machine ? dialURI : dialAddress(machine.network(), dialURI), handler);
+        }
+
+        private static fURI dialAddress(final Network network, final fURI dialURI) {
+            if (dialURI.isHosted() && dialURI.pathString().isEmpty()) {
+                final Obj declared = network.prefixTarget(dialURI.host());
+                if (declared.isUri()) return declared.uriValue();
+            }
+            return Component.Prefix.Helper.align(network.machine(), dialURI);
+        }
+
+        private static Obj dialResolved(final fURI uri, final fURI handler) {
             final String scheme = uri.scheme();
             final String dialerTid = null == scheme ? null : Signatures.dialerOf(scheme);
             final fURI dialer = null != handler ? handler : null == dialerTid ? null : f(dialerTid);
