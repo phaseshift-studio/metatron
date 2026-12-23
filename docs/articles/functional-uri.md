@@ -15,6 +15,11 @@ compression into one. The URI specification renders the URI inert, waiting for r
 and use in deductive processes. This article gives preliminary realizations of the fURI: its axioms and the entailments
 they yield.
 
+The declaration of a type in mtron is read through `?decq`, and `>>theory` lists the theories it declares, each with the
+instructions that play its roles. The block below lists the theories declared for `uri`: the rings, the monoids and
+group they rest on, the actions, the shuffle ring, the lattice of meet and join, and the polynomial theory. The sections
+that follow develop these declarations.
+
 ```mtron_pre
 *uri?decq>>theory/+.-<[tid(),>>+]
 ```
@@ -94,7 +99,7 @@ extension, its coefficients count, and its dots step back. Computation on a fURI
 The first three lines compute with addresses alone. The sum of two moons' addresses is one address, its shared path
 factored around a branch. The product of an address and a place puts the hop to Juno in the location, and the data stays
 where it was. The third line steps back from Io and goes on to Europa, keeping the lander and the reading. Only the last
-line reads, and a tag used twice joins two walks: Europa is the one moon in resonance with both Io and Ganymede.
+line reads, and a tag used twice joins two traversals: Europa is the one moon in resonance with both Io and Ganymede.
 
 Why compute with a reference at all? Because a read is linear. Writing $\ast$ for the read, a reference
 $P = \sum_u c_u\,u$ resolves term by term:
@@ -112,8 +117,8 @@ cancel, the lookup never happens. The sections that follow make that precise, fo
 **Referential routing.** A reference is also a route through a cluster. Figure 1 follows
 `*<//jupiter::juno::/flybys/1/target/discoverer>`. Its host docks at the place Jupiter and its machine part at the
 spacecraft Juno. Its data docks at the record of a flyby and then at the record's `target` field, which holds a
-reference, `!*`, to the moon the flyby visited. The walk continues there, into Io's record and its `discoverer` field,
-which holds a reference into another machine, an archive, where the walk ends at a string. Each part of the address
+reference, `!*`, to the moon the flyby visited. The traversal continues there, into Io's record and its `discoverer` field,
+which holds a reference into another machine, an archive, where the traversal ends at a string. Each part of the address
 locks into its own site, the way a folded protein's residues lock into theirs.
 
 ```tikzd fig=fig-00 alt="One address docking into a cluster: its host at the place //jupiter, its machine part at ::juno::, its data at a flyby's record and its target field, then, through two !* references, at Io's record and an archive machine's str." width="100%"
@@ -192,17 +197,17 @@ locks into its own site, the way a folded protein's residues lock into theirs.
 \end{equation*}
 ```
 
-The same walk runs in one process, with the two machines pushed beside each other. On a cluster it begins with the hop
+The same traversal runs in one process, with the two machines pushed beside each other. On a cluster it begins with the hop
 to `//jupiter`.
 
 ```mtron_pre
-push(~::juno::)
-move()
-push(~::archive::)
-move()
-<::juno::/flybys/1> -> [moon=>'Io',target=>!*<::juno::/moons/io>]
-<::juno::/moons/io> -> [name=>'Io',radius=>1822,discoverer=>!*<::archive::/astronomers/galileo>]
-<::archive::/astronomers/galileo> -> 'Galileo Galilei'
+[HIDDEN] push(~::juno::)
+[HIDDEN] move()
+[HIDDEN] push(~::archive::)
+[HIDDEN] move()
+[HIDDEN] <::juno::/flybys/1> -> [moon=>'Io',target=>!*<::juno::/moons/io>]
+[HIDDEN] <::juno::/moons/io> -> [name=>'Io',radius=>1822,discoverer=>!*<::archive::/astronomers/galileo>]
+[HIDDEN] <::archive::/astronomers/galileo> -> 'Galileo Galilei'
 [NO_PROMPT] [== one !* jump ==]
 *<::juno::/flybys/1/target/radius>
 [NO_PROMPT] [== two !* jumps, across machines ==]
@@ -318,8 +323,8 @@ has no counterpart.
 optional port, followed by an optional **machine part**: the labels of the machines the host runs, each label a child of
 the one before it. `::juno::jiram::` names Juno's infrared mapper, a machine the spacecraft runs, the way
 `jpl.example.org` names a host that `example.org` delegates. A machine is a sub-authority, delegated one level at a
-time. Stops chain with `//`, so `//jupiter.local:8555::juno::jiram:://io::lander::` dials Jupiter, enters the mapper,
-and from there dials the lander on Io. The order of the stops matters, because a hop belongs to the machine that dials
+time. Stops chain with `//`, so `//jupiter.local:8555::juno::jiram:://io::lander::` connects to Jupiter, enters the mapper,
+and from there connects to the lander on Io. The order of the stops matters, because a hop belongs to the machine that connects
 it.
 
 **The path becomes data.** Past the location every character is data, and data is a sum of paths. A brace is a branch,
@@ -870,7 +875,7 @@ and is the remainder.
 A sum of paths is a table, a row for each path and a column for each segment, and its points are one more column.
 Figure 4's craft are the table `status(planet, craft, readings)`, two readings from each craft at Jupiter and three at
 Mars. In an SQLite database the page mounts as a `tblespace::T` with variable `lite` (relative uris exist in a machine's
-variable frame). SQL and mtron both evaluate against the space. In the examples below, SQL answers in rows and mtron in a sum of
+variable frame). SQL and mtron both evaluate against the space. In the examples below, SQL returns rows and mtron returns a sum of
 factored paths.
 
 ```mtron_pre
@@ -931,8 +936,8 @@ quotient, but has to scan for a craft's rows, a suffix. Proposition 2 says what 
            EXPLAIN QUERY PLAN SELECT * FROM status WHERE craft = 'lander'")>>detail
 ```
 
-**Where SQL stops.** SQL answers in rows. The product mtron prints, `</{{2}jupiter,{3}mars}/{lander,orbiter}/status>`,
-has no SQL spelling: SQL has no factored result.
+**Where SQL stops.** SQL returns rows. The product mtron prints, `</{{2}jupiter,{3}mars}/{lander,orbiter}/status>`,
+has no SQL expression: SQL has no factored result.
 
 </aside>
 
@@ -1001,7 +1006,7 @@ $u\,u^{\smile}$, is a round trip that visits every segment twice, not the empty 
 <io/europa> * <io/europa>{-1}
 ```
 
-A step back cancels a step, and the converse walks it again in reverse. [Points and Spans as
+A step back cancels a step, and the converse traverses it again in reverse. [Points and Spans as
 Waves](#sec-points-and-spans-as-waves) shows that a round trip is a palindrome, the even part of the converse's
 symmetry.
 
@@ -1019,7 +1024,7 @@ Data](#sec-location-and-data) shows why: location and data commute, and the conv
 
 A span on an instruction repeats it: `{n}a` is $a^n$ [[2]](#sec-references). On `map`, whose argument maps a uri to a
 uri, a span iterates the map, and a span range `{0,n}` emits every iterate on the way. One uri can then name a family
-of addresses that grows by a rule, a family that no wildcard can spell.
+of addresses that grows by a rule, a family that no wildcard can denote.
 
 **A span iterates a map.** The map below extends a uri by `mars` and takes the converse. Each step puts Mars on one end
 and turns the path around, so Mars gathers on both sides of Earth.
@@ -1186,7 +1191,7 @@ hole, which absorbs it. A mask reads data alone: the hops, the machines and the 
 ```
 
 **The select is linear.** A sum of uris selects as its terms do, and a sum of masks as its words do. A branched
-position is one position that holds a sum, so it keeps its mass: Ganymede replacing both moons counts twice. A brace
+position is one position that holds a sum, so it keeps its point coefficient: Ganymede replacing both moons counts twice. A brace
 in a slot is a sum of masks.
 
 ```mtron_pre
@@ -1247,7 +1252,7 @@ Callisto: the shuffle is every merged timeline that keeps both orders, $\binom{4
 ```
 
 The shuffle is a second product over the same sum, declared on uri as `shuffle_ring`. It commutes and associates, the
-empty path is its one, and it distributes over the sum. Two interleavings that spell one word add, so Io shuffled with
+empty path is its one, and it distributes over the sum. Two interleavings that denote one word add, so Io shuffled with
 Io is `io/io` counted twice. The data interleaves at one place: a path at no place takes the other's, and two places
 interleave nothing.
 
@@ -1679,8 +1684,8 @@ word in. A uri read through both comes back.
 ```
 
 **A machine label is a location letter.** It passes the data but not a hop, so a machine part belongs to the stop it
-follows. Dialing host 1 from the machine `::a::b::` on host 0 is another route than reaching `::a::b::` on host 1: reach
-belongs to the machine that dialed.
+follows. Connecting to host 1 from the machine `::a::b::` on host 0 is another route than reaching `::a::b::` on host 1: reach
+belongs to the machine that connected.
 
 ```mtron_pre
 [NO_PROMPT] [== dial 1 from ::a::b:: on 0 ==]
@@ -1706,13 +1711,13 @@ both groupings land at `a`.
 
 # Here, Back, and the Crossroads
 
-A dot walks without naming anything: `.` is here, and `..` is one step back. Each dimension has its dots, `/..` in the
+A dot traverses without naming anything: `.` is here, and `..` is one step back. Each dimension has its dots, `/..` in the
 data, `::..` among machines and `//..` across the network, and one algebra governs all three. They differ only at the
 root. The dot `.` is also the crossroads, where a walk switches dimension.
 
-**A step back cancels a step.** In the data, `..` undoes the segment before it. Every walk is then some steps back and
+**A step back cancels a step.** In the data, `..` undoes the segment before it. Every traversal is then some steps back and
 some steps forward, which is how RFC 3986 writes a relative reference [[6]](#sec-references), and a read folds the dots
-as it walks: two steps up from Io is Jupiter.
+as it traverses: two steps up from Io is Jupiter.
 
 ```mtron_pre
 <../../moons/io>
@@ -1746,10 +1751,10 @@ $$
 ◻
 :::
 
-**Three behaviors at the root.** A walk back past the root has nowhere to go, and each dimension answers in its own way.
+**Three behaviors at the root.** A walk back past the root has nowhere to go, and each dimension responds in its own way.
 The data absorbs: above the root is the root, as RFC 3986 resolves `/..` to `/`. A machine goes negative: two steps
 back from the root machine are the anti-machine of depth $-2$. The network keeps its step pending: a step back across
-machines needs the trail of hops a running walk leaves, so `//..` after data waits, while a hop and its own step back
+machines needs the trail of hops a running traversal leaves, so `//..` after data waits, while a hop and its own step back
 cancel at once.
 
 ```mtron_pre
@@ -1763,20 +1768,10 @@ cancel at once.
 <//1> * <//..>
 ```
 
-**NOTE**: As of the time of this writing, the concept of an anti-machine has yet to be understood. The initial
-impression is that of a machine that runs backwards, easily realized in quantum metatron, where the coefficient ring's
-carrier is the complex numbers, $\mathcal C = \mathbb C$ with $i^2 = -1$. There a sum adds parts, a product multiplies
-by the rule $i^2 = -1$, and the product distributes over the sum:
-$$
-\begin{equation*}
-\begin{array}{lcl} (a + bi) + (c + di) &=& (a + c) + (b + d)\,i \\ (a + bi)\,(c + di) &=& (ac - bd) + (ad + bc)\,i \\
-z\,(w + v) &=& z\,w + z\,v.
-\end{array}
-\end{equation*}
-$$
+The anti-machine is, at present, a formal object of depth $-2$; its semantics are not yet specified.
 
 **A branch distributes over the dots that meet it.** A step back from a branch steps back from each of its terms, so
-two walks up land twice: $a\,(b + c)\,q = a\,b\,q + a\,c\,q = 2a$. Hops and machines fold at once, and data dots fold
+two traversals up land twice: $a\,(b + c)\,q = a\,b\,q + a\,c\,q = 2a$. Hops and machines fold at once, and data dots fold
 when they are read.
 
 ```mtron_pre
@@ -1790,9 +1785,10 @@ when they are read.
 <a/b> * <../..>
 ```
 
-**The crossroads** On its own dimension `.` is here. On a dimension the walk has passed, it is a switch: each move
-after it runs along its own dimension, and the other two ride along. Figure 6 walks a cube of eight addresses: a lander
-on Io and one on Europa, an arm on each lander, and two readings on each arm. The walk takes four edges, one dimension
+**The crossroads** A dot names here on the dimension its delimiter names. On the dimension the traversal is already on,
+it is a no-op; on a dimension the traversal has already passed, it is the crossroads: each move after it runs along the
+dimension its own delimiter names, and the other two ride along. Figure 6 traverses a cube of eight addresses: a lander
+on Io and one on Europa, an arm on each lander, and two readings on each arm. The traversal takes four edges, one dimension
 at a time.
 
 ```tikzd fig=fig-05 alt="The crossroads cube: a lander on Io and on Europa, an arm on each lander, two readings on each arm, eight uris at the corners of a cube whose edges are the network, machine and data dimensions. The walk moves along one dimension at a time while the other two ride along: across the network from Io to Europa, down the machine to the arm, along the data from quakes to heat, and back across the network to Io. The corners off the walk are faint."
@@ -1894,7 +1890,7 @@ at a time.
 
 Its three dimensions are three columns, and a move at the crossroads rewrites one of them while the other two ride
 along. A step back is a join on the parent. The Running Example's table is also the table `bodies` in `lite`, with a
-column `orbits` for the body each body orbits, and going up from Io is one join. Two walks up are two rows, and they
+column `orbits` for the body each body orbits, and going up from Io is one join. Two traversals up are two rows, and they
 come back as one rec at point 2, the count the sum keeps.
 
 ```mtron_pre
@@ -1920,7 +1916,7 @@ come back as one rec at point 2, the count the sum keeps.
 *<bodies/jupiter/moons/{io,europa}/..>
 ```
 
-**Where SQL stops.** Above the root a join finds no row, where the three dimensions answer three ways (see above).
+**Where SQL stops.** Above the root a join finds no row, where the three dimensions respond three ways (see above).
 
 </aside>
 
@@ -2038,8 +2034,8 @@ Applied again to each derivative, the expansion is the trie, as Brzozowski's exp
 [Sums Factor, Products Extend](#sec-sums-factor-products-extend).
 
 **A place receives its derivative.** When a route reaches a machine, the network hands that machine the route past its
-stop, its derivative, which the machine reads through its own door, one hop at a time. `localize()` computes it: Mars
-receives the routes to its two moons, and a URL's server receives its path. `?hop=n` bounds how deep the walk goes.
+stop, its derivative, which the machine reads through its own access point, one hop at a time. `localize()` computes it: Mars
+receives the routes to its two moons, and a URL's server receives its path. `?hop=n` bounds how deep the traversal goes.
 
 ```mtron_pre
 [NO_PROMPT] [== what Mars receives ==]
@@ -2059,10 +2055,7 @@ product keeps a term per route, the rule data follows (Proposition 1).
 ```
 
 **The Deep Space Network is a ring of three.** Earth turns east, so a spacecraft passes westward from one complex to
-the next, Goldstone to Canberra to Madrid and back to Goldstone. On a ring of $n$ places named by their offset, route
-composition is cyclic convolution in $\mathcal C[x]/(x^n - 1)$, the characters are broadcasts with phases, and the
-broadcast `//+` is the zero frequency, which every hop leaves unchanged. This is a lens only: names remain
-references, so routes print as words. As data, the ring turns with `rot`.
+the next, Goldstone to Canberra to Madrid and back to Goldstone. As data, the ring turns with `rot`.
 
 ```mtron_pre
 <//earth//{goldstone,madrid,canberra}>.-<
@@ -2155,7 +2148,7 @@ ring.
 *<bodies/jupiter/radius>
 ```
 
-**A reference re-docks the walk, and a route read is a move.** A `!*` field holds a reference, and a read that reaches
+**A reference re-docks the traversal, and a route read is a move.** A `!*` field holds a reference, and a read that reaches
 it carries on from the referent: the address re-docks there (Figure 1). A route read moves the walk to the route's
 place and reads there: `*//1::c::d::/zzz` is `move(//1::c::d::).*<~/zzz>`, each machine on the way receiving its derivative
 ([Topologies are Polynomials](#sec-topologies-are-polynomials)), so the same read runs where the data lives.
@@ -2235,7 +2228,7 @@ solar:planets/pluto -> [radius=>1188]
 ```
 
 **Where SQL stops.** A planet's moons ride in one column. From SQL's perspective, the cell is a string of text, while
-mtron walks into
+mtron traverses into
 it: the address goes on past the column, into the rec the cell holds.
 
 ```mtron_pre
@@ -2374,7 +2367,7 @@ nothing.
 | `*visits << <{saturn,{-1}jupiter}>`, its positive part | `SELECT craft FROM visits WHERE planet = 'saturn' EXCEPT SELECT craft FROM visits WHERE planet = 'jupiter'`       | an anti-join                  |
 | Voyager 2's row as the divisor                         | `SELECT b.craft, COUNT(*) FROM visits a JOIN visits b USING (planet) WHERE a.craft = 'voyager2' GROUP BY b.craft` | a self-join, "more like this" |
 | `early` and `late` divide alone, and the answers add   | each server groups its own rows, and the counts add                                                               | sharding by row               |
-| each posting list answers alone                        | each planet's rows live on one server, and the query visits four                                                  | sharding by key               |
+| each posting list returns alone                       | each planet's rows live on one server, and the query visits four                                                  | sharding by key               |
 | `<clipper/jupiter> << *giants`                         | an `INSERT` changes each count by its own count                                                                   | incremental view maintenance  |
 
 The SQL runs off the space, against `lite`, and its rows are the answers the quotients below compute in the space.
@@ -2488,7 +2481,7 @@ $$
 Divided by a query of planets, a craft's point counts the planets of the query it reached, what retrieval calls its
 coordination level. With weights on the query it is the inner product of Salton's vector space model
 [[25]](#sec-references): the quotient is the product $C\,q$ of the matrix and the query, the posting lists added term
-at a time. A craft at the query's full mass reached every planet in it. That is Codd's relational division
+at a time. A craft at the query's full point coefficient reached every planet in it. That is Codd's relational division
 [[26]](#sec-references), the relational algebra's quotient, and it is the meet of the posting lists (Definition 12):
 Voyager 2, the only craft to fly the Grand Tour. Figure 9 maps the query into the grid.
 
@@ -2563,7 +2556,7 @@ giants -> <{jupiter,saturn,uranus,neptune}>
 \end{equation*}
 ```
 
-**Not is interference.** A query term with the point $-1$ cancels what it shares (Proposition 13). Saturn less Jupiter
+**Negation is interference.** A query term with the point $-1$ cancels what it shares (Proposition 13). Saturn less Jupiter
 cancels the four craft that reached Saturn and leaves at $-1$ the five that reached Jupiter but not Saturn, so its
 positive part (Proposition 14) is empty: every craft that reached Saturn reached Jupiter on the way. Saturn yields
 four launch years; Saturn less Jupiter yields none.
@@ -2592,9 +2585,9 @@ coupled by the references they share [[27]](#sec-references), and a join index s
 **Linear on either side.** Linearity in the store and in the query gives two ways a search engine divides its index
 among machines. Linear in the store, each shard divides alone and the answers add. That is
 *document partitioning*, how Google's cluster divides the web [[29]](#sec-references), and here each craft, a machine,
-could keep its own log. Linear in the query, each posting list answers alone, as the term-at-a-time line above shows.
+could keep its own log. Linear in the query, each posting list returns alone, as the term-at-a-time line above shows.
 That is *term partitioning*: each planet, a place, keeps a log of its visitors, and the query of the giant planets
-dials four places rather than nine machines.
+connects to four places rather than nine machines.
 
 ```mtron_pre
 [NO_PROMPT] [== document partitioning: each shard divides alone ==]
@@ -2784,8 +2777,8 @@ spectrally; the Hadamard product, which multiplies points where the meet takes t
 # The Walk Comes Back
 
 A read adds what it reads, and a sum forgets where its terms came from. Io and Ganymede are both in resonance with
-Europa, and a read of the two reads Europa twice, its two keys gone. A *tag* keeps the walk. Written after a segment,
-`:X` names the walk through it, and the read answers each value under the key its walk took, so part of the reference
+Europa, and a read of the two reads Europa twice, its two keys gone. A *tag* keeps the traversal. Written after a segment,
+`:X` names the traversal through it, and the read returns each value under the key its traversal took, so part of the reference
 comes back as a field of the answer.
 
 ```mtron_pre
@@ -2797,7 +2790,7 @@ comes back as a field of the answer.
 
 **Arms share their key.** Two arms below one key read as one record, so each body's radius and period come back
 side by side. Arms may differ in length. Mars' radius and its moons' radii share the key of Mars, and one occurrence
-of Mars serves both walks. Tags in series nest in walk order, the moons' walks inside the planet's.
+of Mars serves both traversals. Tags in series nest in traversal order, the moons' traversals inside the planet's.
 
 ```mtron_pre
 [NO_PROMPT] [== two arms, one record per body ==]
@@ -2808,7 +2801,7 @@ of Mars serves both walks. Tags in series nest in walk order, the moons' walks i
 *<bodies/mars:P/moons/+:M/radius>
 ```
 
-**The key comes back as data.** A trailing `/` returns each walk's key as a uri: Io's radius comes back on the arrow
+**The key comes back as data.** A trailing `/` returns each traversal's key as a uri: Io's radius comes back on the arrow
 from `io/radius`, the part of the reference that found it. Extended by that key, the head `bodies/jupiter/moons` names
 the reading again. A value alone could not, since it holds no address and two bodies may share one.
 
@@ -2819,7 +2812,7 @@ the reading again. A value alone could not, since it holds no address and two bo
 from(<bodies/jupiter/moons>.mult(<io/radius>))
 ```
 
-**A repeated tag joins.** A tag used twice binds its arms: each keeps only the walks to values that every arm under
+**A repeated tag joins.** A tag used twice binds its arms: each keeps only the traversals to values that every arm under
 the tag reaches. Europa is the one moon in resonance with both Io and Ganymede, and Io and Europa share no partner.
 Distinct tags bind nothing, so each arm comes back whole. Among the Laplace configurations of [Search Before You
 Read](#sec-search-before-you-read), the one where Europa and Ganymede line up is the one where their angles agree, both
@@ -2841,14 +2834,14 @@ at 180°, on the far side of Jupiter from Io.
 ::: **Definition 14** (Binding). Below a key $k$, let the arms $a_1, \ldots, a_n$ of a reference carry the tags
 $X_1, \ldots, X_n$, and let $r_i = \sum_w c_w\, w$ be what $a_i$ reads, a sum of walks, each walk $w$ ending at a value
 $\mathrm{val}(w)$. Write $S(r_i) = \{\mathrm{val}(w) : c_w \neq 0\}$ for the values $a_i$ reaches and
-$V_X = \bigcap_{X_i = X} S(r_i)$ for the values every arm tagged $X$ reaches. Under $k$ the read answers the record
+$V_X = \bigcap_{X_i = X} S(r_i)$ for the values every arm tagged $X$ reaches. Under $k$ the read returns the record
 $\sum_i \big(X_i \Rightarrow \sum_{\mathrm{val}(w) \in V_{X_i}} c_w\, w\big)$, each arm under its tag and kept to its
 tag's values, and nothing when some $V_X$ is empty. A tag used once keeps its arm whole, and a tag used twice is an
 *equijoin*.
 :::
 
-The arms of one tag merge under it, as records merge at a key (Claim 15 of [[7]](#sec-references)), and each walk
-keeps its own point: a binding filters walks, it does not multiply them.
+The arms of one tag merge under it, as records merge at a key (Claim 15 of [[7]](#sec-references)), and each traversal
+keeps its own point: a binding filters traversals, it does not multiply them.
 
 **A binding is a barrier.** A sum of reads can be taken in parts and added. A binding cannot: the values two arms
 share are known only where both arms are read.
@@ -2909,7 +2902,7 @@ reading again: what was found is an address.
 
 </aside>
 
-**After the read.** What comes back is data. A key is a uri, a record holds the walks a reference took, and a binding
+**After the read.** What comes back is data. A key is a uri, a record holds the traversals a reference took, and a binding
 holds the values its arms share. What was address before the read is answer after it, and an answer can be written,
 moved and read again, the questions
 of [Ring Theoretic Distributed Structures](./ring-theoretic-distributed-structures.md)
@@ -2926,7 +2919,7 @@ brace ({earth,mars}:P) reads nothing today.
 A uri in metatron is a term of a ring before its read, a route during it, and data after it. The sister articles
 carry the algebra further: a read placed across peers is a fold that [Ring Theoretic Distributed
 Computing](./ring-theoretic-distributed-computing.md) [[17]](#sec-references) pushes into the branches of its input, a
-walk through `!*` references is a traversal of [Graph Traversal Rings](./graph-traversal-rings.md)
+traversal through `!*` references is a traversal of [Graph Traversal Rings](./graph-traversal-rings.md)
 [[18]](#sec-references), and the machine that evaluates a read computes in the tensor product of [An M ⊗_R N Computing
 Machine](./tensor-product-computing-machine.md) [[19]](#sec-references).
 
@@ -2993,7 +2986,7 @@ addresses, such as the period of a corpus, so that a planner folds a read in its
 | term             | example         | in the ring                                         | section                                         |
 |------------------|-----------------|-----------------------------------------------------|-------------------------------------------------|
 | read/dereference | `*u`, `from(u)` | linear, counted as $u$ counts (Definition 10)       | [The Read Evaluates](#sec-the-read-evaluates)   |
-| anchor/attach    | `@u`            | the read obj maintain reference to the source       | [The Read Evaluates](#sec-the-read-evaluates)   |
+| anchor/attach    | `@u`            | the read obj maintains a reference to the source       | [The Read Evaluates](#sec-the-read-evaluates)   |
 | wildcard         | `+`, `#`        | a free variable the space resolves (Proposition 12) | [The Read Evaluates](#sec-the-read-evaluates)   |
 | project          | `*a>>b`         | data as a module                                    | [The Read Evaluates](#sec-the-read-evaluates)   |
 | auto from        | `!*<u>`         | the traversal jumps to $u$                          | [Introduction](#sec-introduction)               |
