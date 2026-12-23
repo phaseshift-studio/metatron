@@ -718,17 +718,9 @@ const Helper = {
     /* A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME ITS POINT LEADS: a brace in a host is the whole host, a branch of
        names whose members are hosts in turn after the point each leads with, or a point leading a name ({2}east). A
        point after a host is the uri's own and closes it, so //ginger{2}/data is no uri, and a brace of names glued to
-       a name (//peer{a,b}, //ginger{a}) names no host. Given the path, each later hop's host is held to the same rule.
-       A host that holds a template is the template's */
-    validateHost(host, path) {
-        if (path !== undefined) {
-            Helper.validateHost(host);
-            for (let at = 1, end = path == null ? 0 : Helper.hopsEnd(path); at < end; at += 2) {
-                const hop = path[at + 1];
-                Helper.validateHost(hop.slice(0, hostEnd(hop)));
-            }
-            return;
-        }
+       a name (//peer{a,b}, //ginger{a}) names no host. A later hop's host is held to the same rule (normalHops). A host
+       that holds a template is the template's */
+    validateHost(host) {
         if (host == null || (!host.includes('{') && !host.includes('}')) || host.includes('${')) return;
         const open = host.indexOf('{');
         const close = closingBrace(host, open);
@@ -745,21 +737,29 @@ const Helper = {
             + '({2}east), and a point after it closes the uri (//ginger{2})');
     },
 
-    /* A LATER HOP IS WRITTEN AS A FIRST HOP IS (the Java Helper.normalHops): its host, its port as a number and its
-       machine part, the root alone collapsing after the host, so //a//b:: is //a//b and //a//b:0080 is //a//b:80, as
-       //b:: is //b. The path itself where every hop is written so */
+    /* THE LATER HOPS, EACH HELD TO THE HOST'S RULE AND WRITTEN AS A FIRST HOP IS (the Java Helper.normalHops): a later
+       hop's host obeys validateHost, and the hop is written with its port's digits and its machine part, the root alone
+       collapsing after the host, so //a//b:: is //a//b and //a//b:0080 is //a//b:80, as //b:: is //b. A hop whose text
+       reads no single host and port (12:05:30, a:b:1::) or whose host holds a brace ({a}::) is kept as written. The path
+       itself where every hop is written so */
     normalHops(path) {
         let normal = path;
         for (let at = 1, end = Helper.hopsEnd(path); at < end; at += 2) {
             const hop = path[at + 1];
+            Helper.validateHost(hop.slice(0, hostEnd(hop)));
             const host = hop.startsWith('[') ? Math.max(0, hop.indexOf(']')) + 1 : hostEnd(hop);
             const machine = hop.indexOf('::', host);
             const portEnd = machine === -1 ? hop.length : machine;
+            let digit = host + 1;
+            while (digit < portEnd && hop[digit] >= '0' && hop[digit] <= '9') digit++;
             const padded = portEnd - host > 2 && hop[host + 1] === '0';
             const root = machine !== -1 && machine + 2 === hop.length;
-            if (!padded && !root) continue;
+            if ((portEnd > host && hop[host] !== ':') || digit < portEnd || hop.includes('{') || (!padded && !root))
+                continue;
+            let first = host + 1;
+            while (first < portEnd - 1 && hop[first] === '0') first++;
             if (normal === path) normal = [...path];
-            normal[at + 1] = hop.slice(0, host) + (portEnd === host ? '' : ':' + parseInt(hop.slice(host + 1, portEnd), 10))
+            normal[at + 1] = hop.slice(0, host) + (portEnd === host ? '' : ':' + hop.slice(first, portEnd))
                 + (root || machine === -1 ? '' : hop.slice(machine));
         }
         return normal;
@@ -1131,8 +1131,8 @@ class fURI {
         this._host = host === '' && scheme == null ? null : host;   // string | null
         this._port = this._host == null || port == null ? -1 : port; // int, -1 = absent
         this._path = path == null ? [] : path;          // string[] — the data
-        Helper.validateHost(this._host, this._path);
-        this._path = Helper.normalHops(this._path);      // each later hop written as the first is: //a//b:: is //a//b
+        Helper.validateHost(this._host);
+        this._path = Helper.normalHops(this._path);      // each later hop held to the host's rule and written as the first is
         this._machine = Helper.machine(machine, scheme, host, this._path);   // string[] — the machine part, [] for none
         this._point = point == null ? cInt.ONE() : point; // the point path{p}: how many at each
         this._poly = poly == null ? [] : poly;          // string[] (the [bracket])

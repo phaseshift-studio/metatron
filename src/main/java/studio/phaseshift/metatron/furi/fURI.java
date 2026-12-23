@@ -1449,6 +1449,42 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * THE LATER HOPS, EACH HELD TO THE HOST'S RULE AND WRITTEN AS A FIRST HOP IS (Marko, 2026-12-23): a later hop's
+         * host is a name, a branch of names or a name its point leads ({@link #validateHost(String)}), and the hop is
+         * written with its port's digits and its machine part, the root alone collapsing after the host, so
+         * {@code //a//b::} is {@code //a//b} and {@code //a//b:0080} is {@code //a//b:80}, as {@code //b::} is
+         * {@code //b}. A hop whose text reads no single host and port ({@code 12:05:30}, {@code a:b:1::}) or whose host
+         * holds a brace ({@code {a}::}) is kept as written. The path itself where every hop is written so, read in one
+         * walk.
+         */
+        static List<String> normalHops(final List<String> path) {
+            List<String> normal = path;
+            for (int at = 1, end = null == path ? 0 : hopsEnd(path); at < end; at += 2) {
+                final String hop = path.get(at + 1);
+                validateHost(hop.substring(0, hostEnd(hop)));
+                final int host = hop.startsWith("[") ? Math.max(0, hop.indexOf(']')) + 1 : hostEnd(hop);
+                final int machine = hop.indexOf("::", host);
+                final int portEnd = -1 == machine ? hop.length() : machine;
+                int digit = host + 1;
+                while (digit < portEnd && '0' <= hop.charAt(digit) && hop.charAt(digit) <= '9')
+                    digit++;
+                final boolean padded = portEnd - host > 2 && '0' == hop.charAt(host + 1);
+                final boolean root = -1 != machine && machine + 2 == hop.length();
+                if ((portEnd > host && ':' != hop.charAt(host)) || digit < portEnd || hop.indexOf('{') >= 0 ||
+                        (!padded && !root))
+                    continue;
+                int first = host + 1;
+                while (first < portEnd - 1 && '0' == hop.charAt(first))
+                    first++;
+                if (normal == path)
+                    normal = new ArrayList<>(path);
+                normal.set(at + 1, hop.substring(0, host) + (portEnd == host ? "" : ":" + hop.substring(first, portEnd)) +
+                        (root || -1 == machine ? "" : hop.substring(machine)));
+            }
+            return normal;
+        }
+
+        /**
          * A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME ITS POINT LEADS (Marko, 2026-12-11: "//peer{a,b}/data <-- that
          * shouldn't parse. That's a bad URI", and "//ginger{a} is bad"): a brace in a host is the whole host, a branch of
          * names ({@code //{a,b}}) whose members are hosts in turn after the point each leads with, or a point leading a
@@ -1458,40 +1494,6 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * of names glued to a name ({@code //peer{a,b}}, {@code //ginger{a}}) names no host, and a branch could not take
          * it apart. A later hop's host is held to the same rule. A host that holds a template is the template's.
          */
-        static void validateHost(final String host, final List<String> path) {
-            validateHost(host);
-            for (int at = 1, end = null == path ? 0 : hopsEnd(path); at < end; at += 2) {
-                final String hop = path.get(at + 1);
-                validateHost(hop.substring(0, hostEnd(hop)));
-            }
-        }
-
-        /**
-         * A LATER HOP IS WRITTEN AS A FIRST HOP IS (Marko, 2026-12-23): its host, its port as a number and its machine
-         * part, the root alone collapsing after the host, so {@code //a//b::} is {@code //a//b} and {@code //a//b:0080}
-         * is {@code //a//b:80}, as {@code //b::} is {@code //b} and {@code //b:0080} is {@code //b:80}. The path itself
-         * where every hop is written so.
-         */
-        static List<String> normalHops(final List<String> path) {
-            List<String> normal = path;
-            for (int at = 1, end = null == path ? 0 : hopsEnd(path); at < end; at += 2) {
-                final String hop = path.get(at + 1);
-                final int host = hop.startsWith("[") ? Math.max(0, hop.indexOf(']')) + 1 : hostEnd(hop);
-                final int machine = hop.indexOf("::", host);
-                final int portEnd = -1 == machine ? hop.length() : machine;
-                final boolean padded = portEnd - host > 2 && '0' == hop.charAt(host + 1);
-                final boolean root = -1 != machine && machine + 2 == hop.length();
-                if (!padded && !root)
-                    continue;
-                if (normal == path)
-                    normal = new ArrayList<>(path);
-                normal.set(at + 1, hop.substring(0, host) +
-                        (portEnd == host ? "" : ":" + Integer.parseInt(hop.substring(host + 1, portEnd))) +
-                        (root || -1 == machine ? "" : hop.substring(machine)));
-            }
-            return normal;
-        }
-
         private static void validateHost(final String host) {
             if (null == host || (host.indexOf('{') < 0 && host.indexOf('}') < 0) || host.contains("${")) return;
             final int open = host.indexOf('{');
@@ -3709,7 +3711,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // ... and so the templates in its brackets are read here
         final List<Tuple.Pair<Component, String>> templates = Helper.polyTemplates(poly, given);
         // ... and the one host gate, for the authority and every later hop, each later hop written as the first is
-        Helper.validateHost(host, written);
+        Helper.validateHost(host);
         final List<String> path = Helper.normalHops(written);
         final List<String> machines = Helper.machine(machine, scheme, host, path);
         // a machine part is rare until vids are locations: with a path, and a scheme and an authority, it has a form of

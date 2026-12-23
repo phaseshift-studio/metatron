@@ -151,6 +151,13 @@ test('furi — a replaced bracket takes its templates with it (as fURITest reads
     assert.ok(replaced.equals(f('lst[int]')));
 });
 
+test('furi — a built path\'s later hops are written as a first hop is (fURITest builds the same paths)', () => {
+    eq(f('//0').path(['', '', '[::1]:0080']).toString(), '//0//[::1]:80');
+    eq(f('//0').path(['', '', '[::1]::']).toString(), '//0//[::1]');
+    eq(f('//0').path(['', '', '[::1]:0080::a::']).toString(), '//0//[::1]:80::a::');
+    eq(f('//0').path(['', '', 'a:b:1::']).toString(), '//0//a:b:1::');
+});
+
 test('furi — a machine part is part of the uri\'s identity (the rows fURITest reads)', () => {
     const wrong = [];
     for (const [uri, other, equal, matches, prefix] of sharedRows('machine-identity.csv')) {

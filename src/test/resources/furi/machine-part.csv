@@ -32,6 +32,11 @@
 //0::a:://1::             % //0::a:://1              % 0         % -1   % <><a><>       % //1
 //0//1:0080               % //0//1:80                % 0         % -1   %               % //1:80
 //0//1:0080::b::/x        % //0//1:80::b::/x         % 0         % -1   %               % //1:80::b::/x
+//0//b:02147483648        % //0//b:2147483648        % 0         % -1   %               % //b:2147483648
+# a hop whose text reads no single host and port, or whose host is a brace, is kept as written (a host holding a
+# colon, a:b:1::, is built in fURITest: mParser's bare grammar reads one otherwise)
+//0//12:05:30             % //0//12:05:30            % 0         % -1   %               % //12:05:30
+//0//{a}::                % //0//{a}::               % 0         % -1   %               % //{a}::
 # past the location every character is data (Marko, 2026-12-04): a :: and a // there are plain data
 <::a::/x::b>              % ::a::/x::b               % null      % -1   % <><a><>       % /x::b
 //a::b::c::/x/y//z        % //a::b::c::/x/y//z       % a         % -1   % <><b><c><>    % /x/y//z

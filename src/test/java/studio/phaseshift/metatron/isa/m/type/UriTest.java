@@ -138,7 +138,7 @@ public class UriTest extends AbstractObjTest {
             "<file:////a//b> ~* <//b//c> % <noobj>",
             "<::p:://a//b> ~* <::p:://b//c> % <::p:://a//b//c>",
             "<::p:://a//b> ~* <//b//c> % <noobj>",
-            // a hop reads alike wherever it stands: b:: is b, as //b:: is //b
+            // a later hop is written as a first hop is, b:: as b, so the link meets it at b
             "<//x//b::> ~* <//b:://c> % <//x//b//c>",
             // a route and data are two components: the hop b is no segment b
             "//a//b ~* //b//c/x % <noobj>",
@@ -170,7 +170,7 @@ public class UriTest extends AbstractObjTest {
             "::a::b:: ~* ::b:: % <::a::b::>",
             "<::a::+::> ~* <::b::c::> % <::a::b::c::>",
             "::a::b:: ~* ::b::c:: ~* ::c::d:: % <::a::b::c::d::>",
-            // a bare ~:: would open grph's ~T~ sugar wherever grph is loaded, so a here-anchored stack is bracketed
+            // a here-anchored stack is bracketed: bare, ~::a::b:: before ~* read as grph's smooth wrap where it was loaded
             "<~::a::b::> ~* <~::b::c::> % <~::a::b::c::>",
             "<+> ~* ::a::b:: % <::a::b::>",
             // the machines of a route's last hop, at one route
@@ -1780,7 +1780,7 @@ public class UriTest extends AbstractObjTest {
             "<file:////a//b>.rot(0)            % <file:////a//b>",
             "<file:////a//b>.rot(1)            % <file:////b//a>",
             "<::p:://a//b>.rot(1)              % <::p:://b//a>",
-            // a hop reads alike wherever it stands, so the turns compose: b:: is b, and a port is its number
+            // a later hop is written as a first hop is, b:: as b and a port as its digits, so the turns compose
             "<//a//b::>.rot(1).rot(1)          % <//a//b::>.rot(2)",
             "<//a//b:0080>.rot(2)              % <//a//b:80>",
             // a hop's machine part would turn last and end the route at a machine; a machine stack has no turn

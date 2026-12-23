@@ -337,6 +337,19 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A BUILT PATH'S LATER HOPS ARE WRITTEN AS A FIRST HOP IS (Marko, 2026-12-23), where no text reaches them: the parse
+     * refuses an IP literal in a later hop, whose brackets hold its colons while its port is read past them, and a host
+     * that holds a colon reads no single port, so it is kept as written. The JS port's test builds the same paths.
+     */
+    @Test
+    public void testABuiltPathsLaterHopsAreWrittenAsAFirstHopIs() {
+        assertEquals("//0//[::1]:80", f("//0").path(List.of("", "", "[::1]:0080")).toString());
+        assertEquals("//0//[::1]", f("//0").path(List.of("", "", "[::1]::")).toString());
+        assertEquals("//0//[::1]:80::a::", f("//0").path(List.of("", "", "[::1]:0080::a::")).toString());
+        assertEquals("//0//a:b:1::", f("//0").path(List.of("", "", "a:b:1::")).toString());
+    }
+
+    /**
      * A MACHINE PART IS PART OF THE URI'S IDENTITY: equality, the hash, pattern matching and a prefix all read it. A
      * location's data is not another location's, so {@code ::a::/x} is neither {@code /x} nor {@code ::b::/x}, and a
      * machine's data is not its part's ({@code ::a::/x} is not {@code ::a/x}, ruling 11), while a bare root before data
