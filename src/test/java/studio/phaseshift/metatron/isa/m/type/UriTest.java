@@ -170,7 +170,8 @@ public class UriTest extends AbstractObjTest {
             "::a::b:: ~* ::b:: % <::a::b::>",
             "<::a::+::> ~* <::b::c::> % <::a::b::c::>",
             "::a::b:: ~* ::b::c:: ~* ::c::d:: % <::a::b::c::d::>",
-            "~::a::b:: ~* ~::b::c:: % <~::a::b::c::>",
+            // a bare ~:: would open grph's ~T~ sugar wherever grph is loaded, so a here-anchored stack is bracketed
+            "<~::a::b::> ~* <~::b::c::> % <~::a::b::c::>",
             "<+> ~* ::a::b:: % <::a::b::>",
             // the machines of a route's last hop, at one route
             "//h::a::b:: ~* //h::b::c:: % <//h::a::b::c::>",
@@ -182,7 +183,7 @@ public class UriTest extends AbstractObjTest {
             "//a//b ~* ::b::c:: % <noobj>",
             "::a::b:: ~* //b//c % <noobj>",
             "::a::x::/b ~* ::b::c:: % <noobj>",
-            "~::a::b:: ~* ::b::c:: % <noobj>",
+            "<~::a::b::> ~* ::b::c:: % <noobj>",
             "::a::b:: ~* ::b::proc % <noobj>"
     })
     void testALinkJoinsMachineStacksAtASharedMachine(final String code, final String expected) {
