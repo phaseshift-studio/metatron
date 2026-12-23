@@ -423,9 +423,9 @@ public final class mTypes {
                 // THE HADAMARD RING (Marko, 2026-12-23): a second product over the word ring's sum, hmult (=o=), the
                 // words of two lsts multiplied position by position where their lengths agree. It has the word ring's
                 // zero, and its one is [{*}_], every word at point one, which keeps any lst, as uri's mask [{*}_] keeps
-                // any uri. It commutes, and is keyed by its family, as a second structure over one sum is, so each of its
-                // laws is judged in its own block. Declared after the word ring, whose sum and product AlgebraTool reads
-                // as lst's
+                // any uri. It commutes, and is keyed by the product's name (Marko, 2026-12-23) where a second structure
+                // over one sum is otherwise keyed by its operation's family, so each of its laws is judged in its own
+                // block. Declared after the word ring, whose sum and product AlgebraTool reads as lst's
                 uri(HADAMARD_RING_FORM), rec(mutableMap(
                                                   uri(ADD), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                                   uri(MUL), auto_from_(HMULT_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),

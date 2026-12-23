@@ -171,6 +171,7 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             "shuffle_ring            % true",
             "shuffle_monoid          % true",
             "shuffle_commutative_monoid % true",
+            // lst's Hadamard product is keyed by the product's name (Marko, 2026-12-23), not by hmult, its instruction
             "hadamard_ring           % true",
             "hadamard_commutative_monoid % true",
             // a one-op theory's bare name says nothing of the instruction its op binds

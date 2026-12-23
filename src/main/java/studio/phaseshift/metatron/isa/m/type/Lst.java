@@ -402,45 +402,71 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * ring's sum, linear in both lsts. Each word of one meets each word of the other position by position, and a pair
          * makes a word only where their lengths agree, a run of keeps ({@code {*}_}, {@code {2,5}_}) stretched to the
          * other's length ({@link #lay}). At a position the keep {@code _} hands the other letter on, two values meet
-         * when they are equal, and code or a type meets a value for which it returns something, keeping the value, as the rec
-         * join's acting keys do. A letter that meets nothing is a hole, and no word runs through a hole, so a pair that
-         * differs anywhere, in a letter or in its length, adds nothing, and a product of no word is the zero,
-         * {@code [noobj]}. The words' coefficients multiply, and {@code [{*}_]}, every word at point one, is the one.
-         * The lhs's own point is left out here: the instruction writes the product into the lhs, which keeps it, as
-         * plus does.
+         * when they are equal, and code or a type meets a value for which it returns something, keeping the value, as
+         * the rec join's acting keys do. A letter that meets nothing is a hole, and no word runs through a hole, so a
+         * pair that differs anywhere, in a letter or in its length, adds nothing, and a product of no word is the zero,
+         * {@code [noobj]}. The words' coefficients multiply, and {@code [{*}_]}, every word at point one, is the one: it
+         * meets every word as that word. Two instructions or types at one position, two runs of keeps neither of which
+         * is the one, and a run stretched past the typer's bound for lsts are refused. The lhs's own point is left out
+         * here: the instruction writes the product into the lhs, which keeps it, as plus does.
          */
         public static Lst hmult(final Lst lhs, final Lst rhs) {
-            final Map<List<Obj>, cInt> right = words(rhs.lstValue(), rhs.tid().p());
-            return sum(words(lhs.lstValue(), cInt.ONE()).entrySet().stream().flatMap(left -> right.entrySet().stream()
-                    .flatMap(other -> hmult(left.getKey(), other.getKey())
-                            .map(word -> scaled(word, left.getValue().mult(other.getValue()))))));
+            final List<Term> right = terms(words(rhs.lstValue(), rhs.tid().p()));
+            // a word of one length meets only the words of that length and the runs, so the exact words are read by it
+            final Map<Long, List<Term>> exact = right.stream().filter(term -> term.length().isExact())
+                    .collect(Collectors.groupingBy(term -> term.length().min()));
+            final List<Term> runs = right.stream().filter(term -> !term.length().isExact()).toList();
+            final List<Term> left = terms(words(lhs.lstValue(), cInt.ONE()));
+            return sum(left.stream().flatMap(u -> {
+                if (Thread.currentThread().isInterrupted())
+                    throw MTronException.of("the Hadamard product of %s words and %s words was interrupted", left.size(),
+                                            right.size());
+                final Stream<Term> partners = u.length().isExact()
+                        ? Stream.concat(exact.getOrDefault(u.length().min(), List.of()).stream(), runs.stream())
+                        : right.stream();
+                return partners.flatMap(v -> hmult(u, v).map(word -> scaled(word, u.coefficient().mult(v.coefficient()))));
+            }));
         }
 
         /**
-         * Two words met position by position ({@link #hmult(Lst, Lst)}): the word their letters make, or none. A word
-         * with a run of keeps meets a word of any length its run reaches. Two such words meet only where one is every
-         * word, {@code [{*}_]}, as two runs meet at every length both reach, a product not taken yet.
+         * A word of a lst as the Hadamard product reads it ({@link #hmult(Lst, Lst)}): its letters, those letters laid
+         * ({@link #laid}), the positions they take ({@link #length}) and its coefficient
          */
-        private static Stream<List<Obj>> hmult(final List<Obj> left, final List<Obj> right) {
-            final List<Obj> u = laid(left);
-            final List<Obj> v = laid(right);
-            final long[] uLength = length(u);
-            final long[] vLength = length(v);
-            if (uLength[0] != uLength[1] && vLength[0] != vLength[1]) {
-                if (isEveryWord(u))
-                    return Stream.of(right);
-                if (isEveryWord(v))
-                    return Stream.of(left);
+        private record Term(List<Obj> letters, List<Obj> laid, cInt length, cInt coefficient) {
+        }
+
+        private static List<Term> terms(final Map<List<Obj>, cInt> words) {
+            return words.entrySet().stream().map(word -> {
+                final List<Obj> laid = laid(word.getKey());
+                return new Term(word.getKey(), laid, length(laid), word.getValue());
+            }).toList();
+        }
+
+        /**
+         * Two words met position by position ({@link #hmult(Lst, Lst)}): the word their letters make, or none. The one,
+         * {@code [{*}_]}, meets any word as that word. Otherwise a word with a run of keeps meets a word of any length its
+         * run reaches, stretched as a span is, within the typer's bound for lsts in copies of the slots the two words
+         * hold. Two runs of keeps meet at every length both reach, a product not taken yet.
+         */
+        private static Stream<List<Obj>> hmult(final Term u, final Term v) {
+            if (isEveryWord(u.laid()))
+                return Stream.of(v.letters());
+            if (isEveryWord(v.laid()))
+                return Stream.of(u.letters());
+            if (!u.length().isExact() && !v.length().isExact())
                 throw MTronException.of("the Hadamard product of two runs of keeps, %s and %s, is not taken yet",
-                                        lst(new ArrayList<>(left)), lst(new ArrayList<>(right)));
-            }
-            final long positions = uLength[0] == uLength[1] ? uLength[0] : vLength[0];
-            if (positions < Math.max(uLength[0], vLength[0]) || positions > Math.min(uLength[1], vLength[1]))
+                                        lst(new ArrayList<>(u.letters())), lst(new ArrayList<>(v.letters())));
+            final long positions = u.length().isExact() ? u.length().min() : v.length().min();
+            final cInt at = cInt.of(positions);
+            if (!at.within(u.length()) || !at.within(v.length()))
                 return Stream.empty();
-            final List<Obj> a = lay(u, (int) positions);
-            final List<Obj> b = lay(v, (int) positions);
-            final List<Obj> word = new ArrayList<>();
-            for (int i = 0; i < positions; i++) {
+            Typer.Helper.unfolds(Typer.UNFOLD_LST,
+                                 Math.ceilDiv(positions, Math.max(1L, Math.max(u.laid().size(), v.laid().size()))));
+            final int width = Math.toIntExact(positions);
+            final List<Obj> a = lay(u.laid(), width);
+            final List<Obj> b = lay(v.laid(), width);
+            final List<Obj> word = new ArrayList<>(width);
+            for (int i = 0; i < width; i++) {
                 final Obj letter = letter(a.get(i), b.get(i));
                 if (letter.isNoObj())
                     return Stream.empty();
@@ -451,8 +477,9 @@ public interface Lst extends Poly<Lst, List<Obj>> {
 
         /**
          * Two letters met at one position ({@link #hmult(Lst, Lst)}): the keep hands the other on, a value meets a value
-         * it equals, and code or a type meets a value for which it returns something, keeping the value. Two instructions
-         * meet only where they are one; any other two are a product not taken yet. noobj where they do not meet.
+         * it equals, and code or a type meets a value for which it returns something, keeping the value. Two
+         * instructions or types meet only where they are one; any other two are a product not taken yet. noobj where
+         * they do not meet.
          */
         private static Obj letter(final Obj left, final Obj right) {
             if (isKeep(left) && isKeep(right))
@@ -466,8 +493,9 @@ public interface Lst extends Poly<Lst, List<Obj>> {
             if (leftActs && rightActs) {
                 if (left.equals(right))
                     return left;
-                throw MTronException.of("the Hadamard product of two instructions at one position, %s and %s, is not taken yet",
-                                        left, right);
+                throw MTronException.of(
+                        "the Hadamard product of two instructions or types at one position, %s and %s, is not taken yet",
+                        left, right);
             }
             if (leftActs)
                 return left.apply(right).isNothing() ? noobj() : right;
@@ -477,29 +505,30 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * The least and the most positions a word takes: one a letter, and a keep its span's, unbounded for an open
-         * run ({@link #lay}).
+         * The positions a word takes, from the least to the most: one a letter, and a keep its span's, open for an open
+         * run ({@link #lay})
          */
-        private static long[] length(final List<Obj> word) {
-            long least = 0L;
-            long most = 0L;
-            for (final Obj slot : word) {
-                least = saturatedAdd(least, least(slot));
-                final cInt span = slot.tid().s();
-                most = !isKeep(slot) || span.isExact() ? saturatedAdd(most, least(slot))
-                        : null == span.max() ? Long.MAX_VALUE : saturatedAdd(most, Math.max(0L, span.max()));
-            }
-            return new long[]{least, most};
+        private static cInt length(final List<Obj> word) {
+            final long least = word.stream().mapToLong(Helper::least).reduce(0L, (a, b) -> saturatedAdd(a, b));
+            final long most = word.stream().mapToLong(Helper::most).reduce(0L, (a, b) -> saturatedAdd(a, b));
+            return cInt.of(least, Long.MAX_VALUE == most ? null : most);
+        }
+
+        /**
+         * The positions a slot takes at most: one, or the most of a keep slot's span, unbounded for an open run.
+         */
+        private static long most(final Obj slot) {
+            final cInt span = slot.tid().s();
+            if (!isKeep(slot) || span.isExact())
+                return least(slot);
+            return null == span.max() ? Long.MAX_VALUE : Math.max(0L, span.max());
         }
 
         /**
          * The word of one open run of keeps from none, {@code [{*}_]}: every word at point one, the Hadamard product's one
          */
         private static boolean isEveryWord(final List<Obj> word) {
-            if (1 != word.size() || !isKeep(word.getFirst()))
-                return false;
-            final cInt span = word.getFirst().tid().s();
-            return null == span.max() && (null == span.min() || span.min() <= 0L);
+            return 1 == word.size() && isKeep(word.getFirst()) && word.getFirst().tid().s().isMaybeSome();
         }
 
         /**

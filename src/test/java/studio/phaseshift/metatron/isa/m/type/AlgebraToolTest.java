@@ -33,6 +33,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.BOOLEAN_GRAPH_THEORY_TID
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HMULT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
@@ -1640,6 +1641,37 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                         .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
                         .noneMatch(side -> side.stream().anyMatch(Obj::isFail) || Uri.Helper.isHole(side.uriValue())),
                 "no side of the shuffle's laws is a fail or the zero, got " + report.toRec());
+    }
+
+    /**
+     * LST'S HADAMARD PRODUCT IS A SECOND RING OVER ITS SUM (Marko, 2026-12-23): hadamard_ring and
+     * hadamard_commutative_monoid declare hmult beside the word ring, and each of its laws is judged in its own block.
+     * It associates, has its one, [{*}_], distributes over the sum on both sides and commutes, on two lsts that write one
+     * word once and twice, [1,2,3] and [{2}1,2,3], so each product is that word, its points multiplied. No side of its
+     * laws is a fail or the zero, [noobj], either of which would hold of itself. It is asked of hmult alone, as lst
+     * compares its other products' answers as written.
+     */
+    @Test
+    public void lstHmultIsASecondRingOverTheSum() {
+        AlgebraTool.registerSample(LST_TID, lst(jnt(1), jnt(2), jnt(3)), ObjmtronSerializer.parse("[{2}1,2,3]"));
+        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(LST_TYPE, instB(HMULT_INST_TID, lst()),
+                List.of(Law.monoidic, Law.unit, Law.left_distributive, Law.right_distributive, Law.commutative));
+        assertTrue(report.ok(), "lst's Hadamard ring holds, got " + report.toRec());
+        final Lst hmult = lst(report.holds().lstValue());
+        assertEquals(
+                List.of(
+                        "*a.hmult(*b).hmult(*a) = *a.hmult(*b.hmult(*a))",
+                        "*a.hmult(*d) = *a",
+                        "*a.hmult(*b.plus(*a)) = *a.hmult(*b).plus(*a.hmult(*a))",
+                        "*a.plus(*b).hmult(*a) = *a.hmult(*a).plus(*b.hmult(*a))",
+                        "*a.hmult(*b) = *b.hmult(*a)"),
+                equations(hmult),
+                "the Hadamard product's five laws hold, got " + report.toRec());
+        assertTrue(
+                hmult.lstValue().stream()
+                        .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
+                        .noneMatch(side -> side.stream().anyMatch(Obj::isFail) || lst(noobj()).equals(side)),
+                "no side of the Hadamard product's laws is a fail or the zero, got " + report.toRec());
     }
 
     /**

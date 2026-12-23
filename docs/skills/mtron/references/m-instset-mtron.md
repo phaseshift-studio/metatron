@@ -1192,6 +1192,7 @@ nothing, so it defines no type. So:
 | `;`       | `end()`          | sequence separator       |
 | `?type`   | `isa(type)`      | type/condition check     |
 | `==`      | `select()`       | structural select        |
+| `=o=`     | `hmult()`        | Hadamard product         |
 
 An instruction query follows the sugar token, with its arguments in parentheses. For `?` (isa),
 leave a space before the query so the two question marks stay separate. `??` is the token for

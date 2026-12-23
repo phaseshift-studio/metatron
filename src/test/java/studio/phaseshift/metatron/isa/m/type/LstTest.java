@@ -154,16 +154,32 @@ public class LstTest extends AbstractObjTest {
             "[1] =o= [_,_,{*}_]                                     % [noobj]",
             "[1,2,3] =o= [{2}_,_]                                   % [1,2,3]",
             "[1,2,3] =o= [{0,1}_,_]                                 % [noobj]",
+            "[1,2,3] =o= [{1,2}_,_]                                 % [1,2,3]",
+            "[1,2,3,4] =o= [{1,2}_,_]                               % [noobj]",
+            // a run laid over keeps leaves keeps, its span spent on the positions it takes
+            "[_,{*}_] =o= [_,_,_]                                   % [_,_,_]",
+            // the one meets every word as that word, a run of keeps or the one included
+            "[{2}_,_] =o= [{*}_]                                    % [{2}_,_]",
+            "[{*}_] =o= [{2}_,_]                                    % [{2}_,_]",
+            "[{*}_] =o= [_,{*}_]                                    % [_,{*}_]",
+            "[_,{*}_] =o= [{*}_]                                    % [_,{*}_]",
+            "[{*}_] =o= [{*}_]                                      % [{*}_]",
             // code and types keep a value for which they return something
             "[1,2,3] =o= [_,?(2),_]                                 % [1,2,3]",
             "[1,5,3] =o= [_,?(2),_]                                 % [noobj]",
             "[1,5,3] =o= [_,?>1,_]                                  % [1,5,3]",
             "[1,'a'] =o= [int::T,str::T]                            % [1,'a']",
+            "[1,'a'] =o= [str::T,str::T]                            % [noobj]",
+            // code keeps the value, never its own answer, and false is an answer
+            "[1,5,3] =o= [_,plus(1),_]                              % [1,5,3]",
+            "[1,5,3] =o= [_,gt(10),_]                               % [1,5,3]",
             // linear in each lst: a sum meets as its words do, and the coefficients multiply
             "[1,{2,5},3] =o= [_,2,_]                                % [1,2,3]",
             "[1,{2,5},3] =o= [1,{2,7},3]                            % [1,2,3]",
             "[{2}a,b] =o= [{3}a,b]                                  % [{6}a,b]",
             "[a,b] =o= {2}[a,b]                                     % [{2}a,b]",
+            // a sub-word in a brace splices, so the words have their own lengths
+            "[x,{[a,b],c}] =o= [_,_,_]                              % [x,a,b]",
             // the empty word, the zero and nothing
             "[,] =o= [,]                                            % [,]",
             "[,] =o= [{*}_]                                         % [,]",
@@ -182,12 +198,34 @@ public class LstTest extends AbstractObjTest {
             // a mask meets itself, the same instruction met as one
             "[_,2,_] =o= [_,2,_]                                    % [_,2,_]",
             "[_,?(2),_] =o= [_,?(2),_]                              % [_,?(2),_]",
-            // two different instructions, or two runs neither of which is the one, are products not taken yet
-            "[_,?(2),_] =o= [_,?(3),_]                              % <ERROR>",
-            "[_,{*}_] =o= [{*}_,_]                                  % <ERROR>",
     }, delimiter = '%')
     public void testHmult(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * WHAT THE HADAMARD PRODUCT DOES NOT TAKE YET IS REFUSED BY NAME (Marko, 2026-12-23): two instructions or types that
+     * meet at one position, and two runs of keeps neither of which is the one, [{*}_]. Each row names the refusal, so a
+     * parse that fails, or any other error, fails the row.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[_,?(2),_] =o= [_,?(3),_]     % the Hadamard product of two instructions or types at one position",
+            "[int::T] =o= [str::T]         % the Hadamard product of two instructions or types at one position",
+            "[_,{*}_] =o= [{*}_,_]         % the Hadamard product of two runs of keeps",
+    }, delimiter = '%')
+    public void testHmultRefusesWhatItDoesNotTakeYet(final String code, final String refusal) {
+        String answer;
+        try {
+            answer = Machine.parse(code).apply(noobj()).stream()
+                    .map(o -> ObjmtronSerializer.single().write(o))
+                    .toList()
+                    .toString();
+        } catch (final Exception e) {
+            answer = String.valueOf(e.getMessage());
+        }
+        final String refused = answer;
+        assertTrue(refused.contains(refusal.trim()), () -> code + " => " + refused);
     }
 
     /**
@@ -732,6 +770,9 @@ public class LstTest extends AbstractObjTest {
             value = {
                     "[{a,b}]{100}.pow(11).mult([{2}[,]]).plus([y])                                % <BOUND 4190537045367913>",
                     "[{a,b}]{100}.pow(11).mult([noobj]).plus([y])                                 % [y]",
+                    // a run of keeps the Hadamard product stretches is bounded in copies of the slots the words hold
+                    "[{1000000000}_] =o= [_,{*}_]                                                 % <BOUND 500000000>",
+                    "[{3000000000}_] =o= [_,{*}_]                                                 % <BOUND 1500000000>",
                     "[{a,b}]{100}.pow(11).mult([y,noobj]).plus([y])                               % [y]",
                     "[{2}[{2}[{a,b}]{100}]{11}] + [y]                                             % <BOUND 43920819223117981>",
                     "[{2}[,],{2}[{2}[{a,b}]{100}]{11}] + [y]                                      % <BOUND 43712663681776189>",
