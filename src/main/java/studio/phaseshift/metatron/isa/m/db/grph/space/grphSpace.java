@@ -111,6 +111,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return this.supportsUserSuppliedIds;
      }
 
+     /**
+      * Whether the graph keys its vertices, and its edges, on longs alone, refusing any other id: a TinkerGraph's LONG id
+      * managers (grphSpace opens it with them unless its config names others), and the remote JanusGraph's vertices. A
+      * JanusGraph spells its edge ids itself ({@code e8sl-loo8-wet-mtv4}).
+      */
+     private final boolean longVertexIds;
+     private final boolean longEdgeIds;
+
      public static final fURI GRPH_SPACE_TID = grphInstSet.GRPH_ISA_TID.extend(SPACE).extend("grphspace");
      public static final Type GRPH_SPACE_TYPE = TypeBuilder.build()
              .tid(SPACE_TID)
@@ -263,6 +271,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                          final boolean supportsUserSuppliedIds) {
          super(graph, config, GRPH_SPACE_TID, vid);
          this.supportsUserSuppliedIds = supportsUserSuppliedIds;
+         this.longVertexIds = !supportsUserSuppliedIds || longIds(graph, AbstractTinkerGraph.GREMLIN_TINKERGRAPH_VERTEX_ID_MANAGER);
+         this.longEdgeIds = longIds(graph, AbstractTinkerGraph.GREMLIN_TINKERGRAPH_EDGE_ID_MANAGER);
          if (!this.at(f(CONFIG).extend(DATASET)).isNoObj()) {
              GraphLoader.get(this.at(f(CONFIG).extend(DATASET)).uriValue()).accept(this);
          }
@@ -294,12 +304,36 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      /**
       * THE ID AN ENTRY NAMES, as reads and writes look an element up alike: a number is a long (Marko, 2026-12-23:
       * "mtron's int::T is backed by a Java long. so we should use long as the canonical ID type"), the id a JanusGraph
-      * keys on and the one a TinkerGraph's LONG id managers convert any number to. Any other entry is the id it spells.
+      * keys on its vertices and the one a TinkerGraph's LONG id managers convert any number to. Any other entry is
+      * answered as it is: the id as a graph spells it, a JanusGraph edge's {@code e8sl-loo8-wet-mtv4}.
       */
      public static Object coerceId(final Object entry) {
          if (entry instanceof Number number)
              return number.longValue();
          return CommonUtil.isInt(entry.toString()) ? Long.valueOf(entry.toString()) : entry;
+     }
+
+     /** Whether a TinkerGraph's id manager named by {@code key} is LONG. */
+     private static boolean longIds(final GraphTraversalSource graph, final String key) {
+         return graph.getGraph() instanceof AbstractTinkerGraph tinker
+                 && AbstractTinkerGraph.DefaultIdManager.LONG.name().equals(tinker.configuration().getString(key));
+     }
+
+     /**
+      * WHETHER AN ENTRY IS A VERTEX'S, OR AN EDGE'S, ID HERE: a number is (an id is a long), and any other entry only where
+      * the graph spells those ids itself, as a JanusGraph does its edges'. Where they are longs alone the graph refuses
+      * it, so {@code V/marko} names no vertex and its read answers nothing.
+      */
+     public boolean isId(final String entry, final Class<? extends Element> kind) {
+         return !(Edge.class.equals(kind) ? this.longEdgeIds : this.longVertexIds) || coerceId(entry) instanceof Long;
+     }
+
+     private Iterator<Vertex> vertices(final String entry) {
+         return this.isId(entry, Vertex.class) ? this.sjvm.V(coerceId(entry)) : IteratorUtil.of();
+     }
+
+     private Iterator<Edge> edges(final String entry) {
+         return this.isId(entry, Edge.class) ? this.sjvm.E(coerceId(entry)) : IteratorUtil.of();
      }
 
      /**
@@ -316,7 +350,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      private Iterator<IdObj> readVertexTraversal(final DataPath dp) {
          final Iterator<Vertex> vertices = dp.entryIsWildcard()
-                 ? this.sjvm.V() : this.sjvm.V(coerceId(dp.entry()));
+                 ? this.sjvm.V() : this.vertices(dp.entry());
          return IteratorUtil.stream(vertices).flatMap(v -> traverseVertex(v, dp)).iterator();
      }
 
@@ -385,7 +419,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      }
 
      private Iterator<IdObj> readEdgeTraversal(final DataPath dp) {
-         final Edge e = IteratorUtil.stream(this.sjvm.E(coerceId(dp.entry()))).findFirst().orElse(null);
+         final Edge e = IteratorUtil.stream(this.edges(dp.entry())).findFirst().orElse(null);
          if (e == null) return IteratorUtil.of();
          final Vertex bare = "OUT".equalsIgnoreCase(dp.field()) ? e.outVertex() : e.inVertex();
          // Re-fetch full vertex — edge endpoints from remote traversals are ReferenceVertex refs
@@ -510,7 +544,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      if (dp.hasField() && ("OUT".equalsIgnoreCase(dp.field()) || "IN".equalsIgnoreCase(dp.field()))) {
                          return readVertexTraversal(dp);
                      }
-                     final Iterator<Vertex> iterator = dp.entryIsWildcard() ? this.sjvm.V() : this.sjvm.V(coerceId(dp.entry()));
+                     final Iterator<Vertex> iterator = dp.entryIsWildcard() ? this.sjvm.V() : this.vertices(dp.entry());
                      return IteratorUtil.stream(iterator)
                              .map(v -> IdObj.of(this.elementVID(v), new VertexRec(v, this)))
                              .map(idobj -> {
@@ -525,7 +559,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      if (dp.hasField() && ("OUT".equalsIgnoreCase(dp.field()) || "IN".equalsIgnoreCase(dp.field()))) {
                          return readEdgeTraversal(dp);
                      }
-                     final Iterator<Edge> iterator = dp.entryIsWildcard() ? this.sjvm.E() : this.sjvm.E(coerceId(dp.entry()));
+                     final Iterator<Edge> iterator = dp.entryIsWildcard() ? this.sjvm.E() : this.edges(dp.entry());
                      return (Iterator) IteratorUtil.stream(iterator)
                              .map(e -> IdObj.of(this.elementVID(e), new EdgeRec(e, this)))
                              .map(idobj -> {
@@ -544,7 +578,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                          }
                          final Iterator<Vertex> vIter = dp.entryIsWildcard()
                                  ? this.sjvm.V().hasLabel(dp.collection())
-                                 : this.sjvm.V(coerceId(dp.entry()));
+                                 : this.vertices(dp.entry());
                          return IteratorUtil.stream(vIter)
                                  .map(v -> IdObj.of(this.elementVID(v), new VertexRec(v, this)))
                                  .map(idobj -> {
@@ -561,7 +595,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                          }
                          final Iterator<Edge> eIter = dp.entryIsWildcard()
                                  ? this.sjvm.E().hasLabel(dp.collection())
-                                 : this.sjvm.E(coerceId(dp.entry()));
+                                 : this.edges(dp.entry());
                          return (Iterator) IteratorUtil.stream(eIter)
                                  .map(e -> IdObj.of(this.elementVID(e), new EdgeRec(e, this)))
                                  .map(idobj -> {

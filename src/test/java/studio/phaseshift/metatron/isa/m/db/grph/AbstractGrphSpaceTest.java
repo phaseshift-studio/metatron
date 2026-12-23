@@ -605,7 +605,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * Java long. so we should use long as the canonical ID type"): ada, a person added by Gremlin's addV or written at a
      * {@code _?incrq}, is read and written at V/her id and at her label's, and a walk pushed down from her names her id
      * in its script. A TinkerGraph gave such a vertex a Long id, and an address read a small number as an Integer, so
-     * neither found her. Each row is {@code how ada is added % a code, $id her id % its answer}.
+     * neither found her. An entry that is no number names no element: her name is no address of hers, and a read or a
+     * walk there answers nothing, where a TinkerGraph's LONG id managers refuse the name as an id. Each row is
+     * {@code how ada is added % a code, $id her id % its answer}.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -615,8 +617,15 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "addV                                           % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
             "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/V/$id/name                          % \"ada\"",
             "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/person/$id>>age                     % 36",
-            "/g/person/_?incrq -> [name=>'ada',age=>36]     % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
-            "/g/person/_?incrq -> [name=>'ada',age=>36]     % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
+            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
+            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
+            "addV                                           % */g/V/ada                               % noobj",
+            "addV                                           % */g/person/ada                          % noobj",
+            "addV                                           % */g/E/ada                               % noobj",
+            "addV                                           % */g/knows/ada                           % noobj",
+            "addV                                           % */g/V/ada/OUT/+                         % noobj",
+            "addV                                           % */g/E/ada/IN                            % noobj",
+            "addV                                           % */g/V/ada.out()                         % noobj",
     }, delimiter = '%')
     public void testAnAddedVertexIsAtItsAddress(final String added, final String code, final String expected) {
         final grphSpace graph = Machine.current().memory().getSpaceFor(f("/g"));

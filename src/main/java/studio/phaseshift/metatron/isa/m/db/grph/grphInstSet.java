@@ -610,7 +610,10 @@ public class grphInstSet extends AbstractInstSet {
         if (!arg.isUri()) return null;
         final fURI address = arg.uriValue();
         final DataPath path = elementPath(address);
-        return elementLevel(path) == null ? null : address;
+        final Level level = elementLevel(path);
+        // an entry the graph takes as no id (V/marko where its vertex ids are longs) names no element to seed a walk from
+        return null == level || (!path.entryIsWildcard() && !Machine.current().memory().<grphSpace>getSpaceFor(address)
+                .isId(path.entry(), Level.EDGE == level ? Edge.class : Vertex.class)) ? null : address;
     }
 
     /**
