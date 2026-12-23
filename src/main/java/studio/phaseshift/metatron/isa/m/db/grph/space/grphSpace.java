@@ -902,11 +902,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              final Vertex vertex = null != existing ? existing
                      : this.supportsUserSuppliedIds ? this.sjvm.addV(label).property(org.apache.tinkerpop.gremlin.structure.T.id, id).next()
                      : this.sjvm.addV(label).next();
-             // the rec's properties are set before the ones it lacks are dropped, so a refusal on the way never empties it
+             // the rec's properties are set before the ones it lacks are dropped, so a refusal on the way never empties it.
+             // toList(), not iterate(): a 3.8 client's iterate() sends a discard() step, which a 3.7 server (JanusGraph
+             // 1.1) cannot locate
              stored.forEach((key, value) -> this.sjvm.V(vertex.id()).property(key, value).next());
              if (null != existing)
                  existing.keys().stream().filter(key -> !stored.containsKey(key)).toList()
-                         .forEach(key -> this.sjvm.V(vertex.id()).properties(key).drop().iterate());
+                         .forEach(key -> this.sjvm.V(vertex.id()).properties(key).drop().toList());
              this.at(AUTO_TX).ifPresent(x -> {
                  if (x.boolValue())
                      this.sjvm.tx().commit();

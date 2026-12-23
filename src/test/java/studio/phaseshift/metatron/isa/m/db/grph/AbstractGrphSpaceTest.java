@@ -68,6 +68,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -646,6 +647,14 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                 .where(__.inV().has("name", head)).next()).vid();
     }
 
+    /**
+     * A VERTEX NAMED IN BRACES IS ITS ID, as the graph minted it: {marko} is 1 on TinkerGraph and the id JanusGraph gave
+     * marko there, so one row reads alike on both backends.
+     */
+    private static String ids(final String code) {
+        return Pattern.compile("\\{([a-z]+)}").matcher(code).replaceAll(name -> vertexVid(name.group(1)).name());
+    }
+
     @Test
     void testMountedGraphLabelDeclarations() {
         checkGraphLabelDeclarations(f("/g"));
@@ -718,6 +727,66 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final Obj edge = add.args(lst(uri("created"), uri(vertexVid("ripple")))).apply(markoAtJosh);
         assertNotNull(edge.vid(), edge::toString);
         assertEquals(vertexVid("josh"), ObjmtronSerializer.eval("*" + edge.vid() + ".outV()").vid());
+    }
+
+    /**
+     * AN ELEMENT WRITTEN AT {@code _?incrq} TAKES AN ID THE GRAPH MINTS, and the write answers what it wrote at the
+     * address it landed at, the element's, as a tble row's write does (2026-12-23). An edge's {@code outV} and
+     * {@code inV} name its endpoints by their ids, looked up as every grph read looks an id up
+     * ({@link grphSpace#coerceId}), and the rec's other fields are its properties (the edge kept none). A row is
+     * {@code write % read % answer}: a vertex named in braces in the write is its id, and {element} in the read and the
+     * answer is the address the write answered.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % *{element}>>weight                                                % 0.25",
+            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % *{element}.outV()>>name                                           % \"marko\"",
+            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % *{element}.inV()>>name                                            % \"ripple\"",
+            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % */g/V/+.?[name=>'marko'].outE(knows).?[weight=>0.25].inV()>>name  % \"ripple\"",
+            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % */g/V/+.?[name=>'marko'].outE(knows).?[weight=>0.25].vid()        % <{element}>",
+            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % *{element}>>+.count()                                             % 1",
+            "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]    % *{element}.tid()                                                  % likes",
+            "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]    % *{element}>>stars                                                 % 5",
+            "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]    % *{element}>>+.count()                                             % 1",
+            "/g/V/_?incrq -> person::[name=>'gremlin',age=>10]                  % */g/V/+.?[name=>'gremlin'].vid()                                  % <{element}>",
+    })
+    void testAnIncrqWriteAnswersWhereItLanded(final String write, final String read, final String answer) {
+        final String element = String.valueOf(ObjmtronSerializer.parse(ids(write)).apply().vid());
+        AbstractMetatronTest.checkCodeParseApply(LOG, read.replace("{element}", element), answer.replace("{element}", element));
+    }
+
+    /**
+     * AN ?incrq EDGE'S ENDPOINTS ARE VERTICES (2026-12-23): an outV or inV that names no vertex, by an id no vertex holds
+     * or by a real, which is no id, refuses the write, and the graph keeps the six edges it had. A row is the write, a
+     * vertex named in braces its id.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/g/E/_?incrq -> knows::[outV=>0,inV=>{ripple},weight=>0.25]",
+            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>0,weight=>0.25]",
+            "/g/E/_?incrq -> knows::[outV=>1.5,inV=>{ripple},weight=>0.25]",
+    })
+    void testAnIncrqEdgeNeedsItsEndpointVertices(final String write) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids(write), "<ERROR>");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/E/+.count()", "6");
+    }
+
+    /**
+     * A REC WRITTEN AT A VERTEX IS ITS PROPERTIES, the ones it lacks dropped (Marko, 2026-12-02), on a remote graph as on
+     * an embedded one: a 3.8 client's {@code iterate()} sends a {@code discard()} step that a 3.7 server (JanusGraph 1.1)
+     * cannot locate, so the drop runs with {@code toList()}. A row is {@code write % read % answer}, a vertex named in
+     * braces its id.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko} -> person::[name=>'marko',age=>29]  % */g/V/{marko}/nickname       % noobj",
+            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko} -> person::[name=>'marko',age=>29]  % */g/V/{marko}/age            % 29",
+            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko} -> person::[name=>'marko',age=>29]  % */g/V/{marko}/OUT/+.count()  % 3",
+            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko}/nickname -> noobj                   % */g/V/{marko}/nickname       % noobj",
+            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko}/nickname -> noobj                   % */g/V/{marko}/name           % \"marko\"",
+    })
+    void testARecWrittenAtAVertexDropsThePropertiesItLacks(final String write, final String read, final String answer) {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, ids(write), ids(read), answer);
     }
 
     @Test

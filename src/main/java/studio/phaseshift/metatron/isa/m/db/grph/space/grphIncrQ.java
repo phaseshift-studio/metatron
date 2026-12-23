@@ -18,7 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.db.grph.space;
 
-import org.apache.tinkerpop.gremlin.structure.Vertex;
+import org.apache.tinkerpop.gremlin.process.traversal.dsl.graph.GraphTraversal;
+import org.apache.tinkerpop.gremlin.structure.Element;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.BaseQ;
@@ -29,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.LinkedHashMap;
@@ -56,9 +58,17 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * Extends {@link BaseQ} with a reference to the space so the preWrite
  * interceptor can create a vertex or edge without an explicit element ID,
  * letting JanusGraph (or the underlying TinkerPop graph) auto-assign it.
- * Follows the same pattern as {@code tbleIncrQ} and {@code dcmntIncrQ}.
+ * Follows the same pattern as {@code tbleIncrQ} and {@code dcmntIncrQ}, and answers as {@code tbleIncrQ} does for a
+ * new row: with the obj it wrote, at the address of the element it created.
  */
 public class grphIncrQ extends BaseQ {
+
+    /**
+     * The fields of an edge's rec that name its endpoints, each by its vertex's id. The rec's other fields are the edge's
+     * properties.
+     */
+    private static final Uri OUT_V = uri("outV");
+    private static final Uri IN_V = uri("inV");
 
     public grphIncrQ(final grphSpace space) {
         super(buildJvm(space), INCRQ_PATTERN, INCRQ_TID);
@@ -90,57 +100,49 @@ public class grphIncrQ extends BaseQ {
                                 final boolean isV = "V".equals(collection);
                                 final boolean isE = "E".equals(collection);
                                 final boolean isEdge = isE || (!isV && !space.isVertexLabel(collection) && space.isEdgeLabel(collection));
-
-                                if (!isEdge) {
-                                    // ── vertex: auto-generated ID ──
-                                    final String label = isV ? extractLabel(rec) : collection;
-                                    final Map<Obj, Obj> record = new LinkedHashMap<>();
-                                    rec.jvm().forEach((key, value) -> {
-                                        if (!key.equals(grphInstSet.LABEL) && !value.isNoObj() && !value.isNone() && !value.isAuto())
-                                            record.put(key, value);
-                                    });
-                                    SchemaSpace.Helper.admit(space, label, studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(record));
-                                    final Vertex vertex = space.sjvm().addV(label).next();
-                                    space.logger().debug("created vertex with auto-id {{b}}%s{{X}} label {{b}}%s{{X}}",
-                                            vertex.id(), label);
-                                    record.forEach((key, value) -> space.sjvm().V(vertex.id())
-                                            .property(key.isUri() ? key.uriValue().name() : key.toString(), ObjTP3Serializer.tp3Value(value))
-                                            .next());
-                                    // Optional auto-commit
-                                    space.at(uri("auto_tx")).ifPresent(x -> {
-                                        if (x.boolValue())
-                                            space.sjvm().tx().commit();
-                                    });
-                                } else if (isEdge) {
-                                    // ── edge: auto-generated ID ──
-                                    // Edges need OUT-V and IN-V references in the Rec.
-                                    final String label = isE ? extractLabel(rec) : collection;
-                                    final Obj outV = rec.at(uri("outV"));
-                                    final Obj inV = rec.at(uri("inV"));
+                                final String label = isV || isE ? extractLabel(rec) : collection;
+                                final GraphTraversal<?, ? extends Element> insert;
+                                if (isEdge) {
+                                    final Obj outV = rec.at(OUT_V);
+                                    final Obj inV = rec.at(IN_V);
                                     if (outV.isNoObj() || inV.isNoObj()) {
                                         space.logger().warn(
                                                 "edge write via incrQ requires outV and inV fields");
                                         return obj;
                                     }
-                                    final Vertex outVertex = space.sjvm().V(
-                                            grphSpace.coerceId(outV.toString())).next();
-                                    final Vertex inVertex = space.sjvm().V(
-                                            grphSpace.coerceId(inV.toString())).next();
-                                    final org.apache.tinkerpop.gremlin.structure.Edge edge =
-                                            space.sjvm().addE(label)
-                                                    .from(outVertex).to(inVertex).next();
-                                    space.logger().debug("created edge with auto-id {{b}}%s{{X}} label {{b}}%s{{X}}",
-                                            edge.id(), label);
-                                    // Optional auto-commit
-                                    space.at(uri("auto_tx")).ifPresent(x -> {
-                                        if (x.boolValue())
-                                            space.sjvm().tx().commit();
-                                    });
-                                }
+                                    // the endpoints are looked up as every grph read looks an id up
+                                    insert = space.sjvm().addE(label)
+                                            .from(space.sjvm().V(grphSpace.coerceId(outV.toString())).next())
+                                            .to(space.sjvm().V(grphSpace.coerceId(inV.toString())).next());
+                                } else
+                                    insert = space.sjvm().addV(label);
+                                // the element's properties: the rec's fields but its label and an edge's endpoints
+                                final Map<Obj, Obj> record = new LinkedHashMap<>();
+                                rec.jvm().forEach((key, value) -> {
+                                    if (!key.equals(grphInstSet.LABEL) && !(isEdge && (key.equals(OUT_V) || key.equals(IN_V)))
+                                            && !value.isNoObj() && !value.isNone() && !value.isAuto())
+                                        record.put(key, value);
+                                });
+                                // a vertex's record is admitted to its label's type, as writeStructured admits one; an edge's
+                                // is not, as addE's is not
+                                if (!isEdge)
+                                    SchemaSpace.Helper.admit(space, label, studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(record));
+                                record.forEach((key, value) -> insert.property(
+                                        key.isUri() ? key.uriValue().name() : key.toString(), ObjTP3Serializer.tp3Value(value)));
+                                final Element element = insert.next();
+                                space.logger().debug("created %s with auto-id {{b}}%s{{X}} label {{b}}%s{{X}}",
+                                        isEdge ? "edge" : "vertex", element.id(), label);
+                                // Optional auto-commit
+                                space.at(grphSpace.AUTO_TX).ifPresent(x -> {
+                                    if (x.boolValue())
+                                        space.sjvm().tx().commit();
+                                });
+                                // the write answers what it wrote at the element's address, as tbleIncrQ answers a new row: a
+                                // copy stamped with selfVID, since vid() would write it there a second time
+                                return obj.clone().selfVID(space.elementVID(element));
                             } catch (final Exception e) {
                                 throw MTronException.of(e);
                             }
-                            return obj;
                         }),
                 uri(POST_WRITE), noobj(),
                 uri(PRE_READ), noobj(),
