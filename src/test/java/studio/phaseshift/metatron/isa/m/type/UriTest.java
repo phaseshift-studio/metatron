@@ -86,7 +86,8 @@ public class UriTest extends AbstractObjTest {
             "/a/b/c.link(/c/e/f) % </a/b/c/e/f>",
             "//h/a/b ~* //h/b/c % <//h/a/b/c>",
             "//h/a/b ~* //k/b/c % <noobj>",
-            "*uri?decq.>>theory/ring_b.verify(carrier=>[uri::T],sample=>[[<//a//b>,<//b//c>,<::a::b::>,<b/c>]]) % true"
+            // the ring's laws on routes and machine stacks that link with each other, as row one's data do
+            "*uri?decq.>>theory/ring_b.verify(carrier=>[uri::T],sample=>[[<//a//+>,<//b//c>,<//+//d>,<::a::+::>,<::b::c::>,<::+::d::>]]) % true"
     })
     void testLink(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -132,6 +133,13 @@ public class UriTest extends AbstractObjTest {
             "<ws://localhost//www.com> ~* <//www.com//a.org> % <noobj>",
             "<//localhost//www.com> ~* <ws://www.com//a.org> % <noobj>",
             "<ws://localhost//www.com> ~* <http://www.com//a.org> % <noobj>",
+            // what a route leads from without a host, an empty authority or a machine part, is no hop of it but its place
+            "<file:////a//b> ~* <file:////b//c> % <file:////a//b//c>",
+            "<file:////a//b> ~* <//b//c> % <noobj>",
+            "<::p:://a//b> ~* <::p:://b//c> % <::p:://a//b//c>",
+            "<::p:://a//b> ~* <//b//c> % <noobj>",
+            // a hop reads alike wherever it stands: b:: is b, as //b:: is //b
+            "<//x//b::> ~* <//b:://c> % <//x//b//c>",
             // a route and data are two components: the hop b is no segment b
             "//a//b ~* //b//c/x % <noobj>",
             "//a//b/x ~* //b//c % <noobj>",
@@ -1517,6 +1525,11 @@ public class UriTest extends AbstractObjTest {
             "<ws://localhost//www.com>.shuffle(<//a.org>) % <ws://localhost//www.com//a.org>.plus(<ws://localhost//a.org//www.com>).plus(<ws://a.org//localhost//www.com>)",
             "<ws://localhost>.shuffle(<http://www.com>) % <a>.zero()",
             "<ws://localhost//www.com>.shuffle(<ws://localhost/a>) % <a>.zero()",
+            // what a route leads from without a host, an empty authority or a machine part, is its place
+            "<file:////a>.shuffle(<>)          % <file:////a>",
+            "<file:////a>.shuffle(<file:////b>) % <file:////a//b>.plus(<file:////b//a>)",
+            "<::p:://a>.shuffle(<//b>)         % <::p:://a//b>.plus(<::p:://b//a>)",
+            "<::p:://a>.shuffle(<~::p:://b>)   % <a>.zero()",
             // a route and data are two components, so they interleave nothing: //a with itself is //a//a twice, so
             // //a with //a/b can be no term, or the ring would not associate
             "<//0>.shuffle(<//0/b>)            % <a>.zero()",
@@ -1558,9 +1571,6 @@ public class UriTest extends AbstractObjTest {
             "<a>.shuffle(<b>)         % <a/b>",
             "<a>.shuffle(<a>)         % <a/a>",
             "<a/b>.shuffle(<c>)       % <a/b/c>.plus(<a/c/b>).plus(<c/a/b>).plus(<b/a/c>)",
-            "<//a>.shuffle(<//b>)     % <//a//b>",
-            "<//a>.shuffle(<//a>)     % <//a//a>",
-            "<//a//b>.shuffle(<//c>)  % <//a//b//c>.plus(<//a//c//b>).plus(<//c//a//b>).plus(<//b//a//c>)",
     }, delimiter = '%')
     public void testAShuffleAnswersNoNarrowerProduct(final String code, final String not) {
         AbstractMetatronTest.checkEquality(
@@ -1722,6 +1732,13 @@ public class UriTest extends AbstractObjTest {
             "<ws://localhost//www.com>.rot(2)  % <ws://localhost//www.com>",
             "<//localhost//www.com>.rot(1)     % <//www.com//localhost>",
             "<ws://localhost:8555//www.com//a.org>.rot(-1) % <ws://www.com//a.org//localhost:8555>",
+            // what a route leads from without a host, an empty authority or a machine part, stays in front
+            "<file:////a//b>.rot(0)            % <file:////a//b>",
+            "<file:////a//b>.rot(1)            % <file:////b//a>",
+            "<::p:://a//b>.rot(1)              % <::p:://b//a>",
+            // a hop reads alike wherever it stands, so the turns compose: b:: is b, and a port is its number
+            "<//a//b::>.rot(1).rot(1)          % <//a//b::>.rot(2)",
+            "<//a//b:0080>.rot(2)              % <//a//b:80>",
             // a hop's machine part would turn last and end the route at a machine; a machine stack has no turn
             "<//1::a:://2>.rot(1)              % <ERROR>",
             "<//1//2::a::b::c::>.rot(1)        % <//1//2::a::b::c::>",

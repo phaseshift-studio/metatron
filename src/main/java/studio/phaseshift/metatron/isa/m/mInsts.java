@@ -1159,7 +1159,7 @@ public final class mInsts {
                             final Obj rhs = inst.arg(0);
                             return lhs.asUri().jvm(Uri.Helper.link(lhs.uriValue(), rhs.uriValue().p(rhs.uriValue().p().mult(rhs.c()))));
                         })
-                        .desc("joins two walks where the last letter of the lhs's last defined component, its /data, else its ::machine:: or else its //host hops, is the first letter of the rhs's, that letter written once; a mismatch, or two components, is the uri zero")
+                        .desc("joins two walks where the last letter of the lhs's last defined component, its /data, else its ::machine:: or else its //host hops, is the first letter of the rhs's, that letter written once; a mismatch, two components, or other parts that differ (a scheme, a query, a machine's anchor or closing) are the uri zero")
                         .example("<a/b>.link(<b/c>)", "<a/b/c>", null).example("<//a//b>.link(<//b//c>)", "<//a//b//c>", null).example("<::a::b::>.link(<::b::c::>)", "<::a::b::c::>", null)
                         .law(Law.pure)
                         .create(),
@@ -1168,12 +1168,12 @@ public final class mInsts {
                 // ring, as shuffle_ring and as a commutative monoid (mTypes), and each law of it is judged in those
                 // blocks. the argument's point is the ring's scalar, as mult's is
                 InstBuilder.build()
-                        .tid(SHUFFLE_INST_TID, "interleave the data of the argument uri with the data of the lhs uri, every way at once")
+                        .tid(SHUFFLE_INST_TID, "interleave the data, or with no data the //host hops, of the argument uri with those of the lhs uri, every way at once")
                         .dom(URI_TID, "a uri")
                         .rng(URI_TID.maybe(), "the sum of the interleavings")
                         .argLst(T(URI_TID.any()), "the rhs uri, of any point")
                         .body((lhs, inst) -> lhs.asUri().jvm(Uri.Helper.shuffle(lhs.uriValue(), inst.arg(0).uriValue().p(inst.arg(0).uriValue().p().mult(inst.arg(0).c())))))
-                        .desc("the shuffle product \\(f(x, y) \\mapsto x \\sqcup\\!\\sqcup\\, y\\): the sum of the interleavings of the lhs and rhs uris' data, or of their //host hops when neither has data, each keeping the order of its own letters, at one place: a uri at no place (none, or the root alone) takes the other's, the root and the branch marker are kept if either has one, and two places (two hosts, two machines, two queries) or hops and data interleave nothing (the zero). it is commutative and associative, \\(<>\\) is its one, and it distributes over the sum, a second ring on the path ring's sum")
+                        .desc("the shuffle product \\(f(x, y) \\mapsto x \\sqcup\\!\\sqcup\\, y\\): the sum of the interleavings of the lhs and rhs uris' data, each keeping the order of its own segments, at one place: a uri at no place (none, or the root alone) takes the other's, the root and the branch marker are kept if either has one, and two places (two hosts, two machines, two queries) interleave nothing (the zero). two uris with no data interleave their //host hops at one place (their scheme and query), a route's own root kept, while a route and data, or two machine stacks, interleave nothing. it is commutative and associative, \\(<>\\) is its one, and it distributes over the sum, a second ring on the path ring's sum")
                         .example("<a>.shuffle(<b>)", "<{a/b,b/a}>", null).example("<a>.shuffle(<a>)", "<a/{2}a>", null).example("</a/b>.shuffle(<>)", "</a/b>", null).example("<//a>.shuffle(<//b>)", "<{//a//b,//b//a}>", null)
                         .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
                         .create(),
@@ -1430,15 +1430,15 @@ public final class mInsts {
                 InstBuilder.build()
                         .tid(ROT_INST_TID, "push the data segments, or with no data the //host hops, of the lhs uri forward by the argument int, cyclically")
                         .dom(URI_TID, "a uri")
-                        .rng(URI_TID.maybe(), "the uri with its data rotated")
-                        .argLst(INT_TYPE, "how many positions each segment moves forward, back where negative")
+                        .rng(URI_TID.maybe(), "the uri with its data, or its //host hops, rotated")
+                        .argLst(INT_TYPE, "how many positions each segment or hop moves forward, back where negative")
                         .body((lhs, inst) -> {
                             if (!inst.arg(0).c().isOne())
                                 throw MTronException.of("a shift is an integer, and %s, with a point coefficient, is a sum of shifts",
                                                         inst.arg(0));
                             return lhs.asUri().jvm(Uri.Helper.rot(lhs.uriValue(), inst.arg(0).intValue()));
                         })
-                        .desc("a rotation \\(x \\cdot k\\) of a uri's data by an integer: each term's segments move \\(k\\) positions forward, the last wrapping to the front, its location, query and branch marker kept. a term with no data turns its //host hops, and one that ends at a ::machine:: stays. it is linear in \\(x\\), and the integers act through it: \\(x \\cdot 0 = x\\), \\((x \\cdot j) \\cdot k = x \\cdot (j + k)\\), \\((x + y) \\cdot k = x \\cdot k + y \\cdot k\\) and \\(0 \\cdot k = 0\\)")
+                        .desc("a rotation \\(x \\cdot k\\) of a uri's data by an integer: each term's segments move \\(k\\) positions forward, the last wrapping to the front, its location, query and branch marker kept. a term with no data turns its //host hops, one that ends at a ::machine:: stays, and a route whose earlier hop carries a machine part is refused. it is linear in \\(x\\), and the integers act through it: \\(x \\cdot 0 = x\\), \\((x \\cdot j) \\cdot k = x \\cdot (j + k)\\), \\((x + y) \\cdot k = x \\cdot k + y \\cdot k\\) and \\(0 \\cdot k = 0\\)")
                         .example("<a/b/c>.rot(1)", "<c/a/b>", null).example("<a/b/c>.rot(-1)", "<b/c/a>", null).example("</bodies/io>.rot(1)", "</io/bodies>", null).example("<//1//2//3>.rot(1)", "<//3//1//2>", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),

@@ -909,8 +909,9 @@ branch marker are kept if either has one, and two places (two hosts, two machine
 ```
 
 Two uris with no data interleave their `//host` hops, each keeping the order of its own hops. Two distinct peers give
-both directed edges between them. A route and a uri with data interleave nothing, and neither do two machine stacks,
-whose order is the stack's:
+both directed edges between them. The routes share one place, their scheme and query, which a bare side takes, and a
+route keeps its own root, while a lone root (`/`) adds none, as `//a/` reads `//a`. A route and a uri with data
+interleave nothing, and neither do two machine stacks, whose order is the stack's:
 
 ```mtron_pre
 <//a>.shuffle(<//b>)               [-- both directed edges --]
