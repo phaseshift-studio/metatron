@@ -72,6 +72,8 @@ class NetworkInstSetTest extends AbstractMetatronTest {
         try {
             Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
             checkCodeParseApply(LOG, "import(<modules:clstr.instset.mtron>,clstr).count()", "1");
+            assertFalse(frame.instset().insts().stream().anyMatch(inst ->
+                    "/phaseshift/clstr/inst/clique".equals(inst.tid().pathString())));
             final String plan = ".dedup?int{*}<=int{*}().order().as(rec::T).split().-<[<//${rng()}> => <//localhost:${dom().plus(";
             final String spawn = ")}/${rng()}>].sum?rec<=rec{*}()./m/mach/inst/spawn(";
             final String dial = ".side(split().rng().-<[host=>_].as(ws_client::T).barrier())";
@@ -123,7 +125,10 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "*<//35/probe/value>", "3");
             checkCodeParseApply(LOG, "{51,53}.-<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().spawn([reuse=>true])" + dial, "[//51=><ws://localhost:1162/mtron>,//53=><ws://localhost:1164/mtron>]");
 
-            checkCodeParseApply(LOG, "{70000,80000}.clstr:harvest().rng().dedup().count()", "2");
+            final var listenersByName = Machine.evaluate("{//70000,//80000}.clstr:harvest()");
+            assertTrue(listenersByName.isRec(), listenersByName::toString);
+            assertEquals(listenersByName, Machine.evaluate("{70000,80000}.clstr:harvest()"));
+            assertEquals(2L, listenersByName.asRec().jvm().values().stream().distinct().count());
             checkCodeParseApply(LOG, "1.cut(<//{70000,80000}>,plus(1))", "{2}2");
 
         } finally {

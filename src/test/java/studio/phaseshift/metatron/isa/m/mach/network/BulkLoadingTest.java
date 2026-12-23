@@ -61,7 +61,7 @@ public class BulkLoadingTest extends AbstractMetatronTest {
                 import(<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
                 @::proc/tracer/timeout >>= [future=>second::120.0];
                 [== four local peers that boot the clstr module ==]
-                {0,1,2,3}./phaseshift/clstr/inst/harvest(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>);
+                {//0,//1,//2,//3}./phaseshift/clstr/inst/harvest(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>);
                 [== a peer boots as a test VM does: it names seconds once it imports /m/math, and waits as long as home ==]
                 1.cut(<//{0,1,2,3}>,import(/m/math,math));
                 <//{0,1,2,3}::proc/tracer/timeout/future> -> second::120.0;

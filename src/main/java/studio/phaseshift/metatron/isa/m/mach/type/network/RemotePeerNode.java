@@ -199,12 +199,27 @@ public final class RemotePeerNode implements PeerNode {
         final Map<Obj, Obj> endpoints = new LinkedHashMap<>();
         SPAWN_LOCK.writeLock().lock();
         try {
-            // Reserve explicit ports in the plan first, including those listed after an unported authority.
+            final Machine owner = Machine.current();
+            final Network network = owner.network();
+            final Rec previous = Network.Helper.markedTable(network.prefixes());
+            final Set<fURI> allocated = new HashSet<>();
             authorities.replaceAll((name, requested) -> {
-                fURI authority = resolve(requested);
-                if (!requested.hasPort())
-                    while (!ports.add(authority.port())) authority = resolve(requested);
-                return authority;
+                if (requested.hasPort()) return resolve(requested);
+                final Obj known = previous.atDirect(name);
+                if (reuse && known.isUri() && known.uriValue().hasPort()) {
+                    final fURI origin = known.uriValue().origin();
+                    final Forked child = FORKED.get(origin);
+                    if (child != null && child.owner() == network && child.process().isAlive())
+                        return resolve(requested.port(origin.port()));
+                }
+                for (int attempt = 0; attempt < 128; attempt++) {
+                    final fURI authority = resolve(requested);
+                    if (ports.add(authority.port())) {
+                        allocated.add(authority.origin());
+                        return authority;
+                    }
+                }
+                throw MTronException.of("no distinct free port found for %s", name);
             });
             if (!reuse) {
                 for (final fURI authority : authorities.values()) {
@@ -217,7 +232,6 @@ public final class RemotePeerNode implements PeerNode {
                     }
                 }
             }
-            final Machine owner = Machine.current();
             try (final var workers = Executors.newVirtualThreadPerTaskExecutor()) {
                 final var completions = new ExecutorCompletionService<fURI>(workers);
                 try {
@@ -226,7 +240,7 @@ public final class RemotePeerNode implements PeerNode {
                         if (reuse && (DECLARED.contains(origin) || FORKED.containsKey(origin))) continue;
                         completions.submit(() -> {
                             Machine.current(owner);
-                            return spawn(authority, boot.isNoObj() ? null : "-", boot, Rec.rec_noobj(), !reuse);
+                            return spawn(authority, boot.isNoObj() ? null : "-", boot, Rec.rec_noobj(), !reuse || allocated.contains(origin));
                         });
                         launches.add(origin);
                     }
@@ -243,7 +257,6 @@ public final class RemotePeerNode implements PeerNode {
             } catch (final ExecutionException e) {
                 throw MTronException.of(e.getCause());
             }
-            final Network network = owner.network();
             synchronized (network) {
                 final Map<Obj, Obj> bindings = new LinkedHashMap<>(Network.Helper.markedTable(network.prefixes()).jvm());
                 bindings.putAll(endpoints);

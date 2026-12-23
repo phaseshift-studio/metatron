@@ -45,19 +45,14 @@
         })
       }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
     } },
-    [== The integers name the children. Spawn allocates their listeners and returns the bindings to dial. ==]
-    clstr:inst/harvest?rec<=int{*}(#{?}::T){
-      dedup?int{*}<=int{*}().-<[<//${_}> => <//localhost/${_}>].sum?rec<=rec{*}().
-        /m/mach/inst/spawn?rec<=rec(-<[boot=>*args>>0]).
+    [== Child names are local to their parent. Spawn the missing peers together, then dial their listeners. ==]
+    clstr:inst/harvest?rec<=uri{*}(#{?}::T){
+      dedup?uri{*}<=uri{*}().-<[_ => <//localhost/${host()}>].sum?rec<=rec{*}().
+        /m/mach/inst/spawn?rec<=rec(-<[boot=>*args>>0,reuse=>true]).
         side(split().rng().-<[host=>_].as(ws_client::T).barrier())
     },
-    [== A URI supplies the child name. Spawn chooses a free port, and the parent dials the returned listener. ==]
-    clstr:inst/harvest?rec<=uri(#{?}::T){
-      -<[prefix=>_,listener=>spawn(<//localhost/${host()}>,_,*0).
-          -<[host=>_].as(ws_client::T).barrier()>>host].
-        (member=>rec::T){
-          *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
-        }
+    clstr:inst/harvest?rec<=int{*}(#{?}::T){
+      <//${_}>./phaseshift/clstr/inst/harvest?rec<=uri{*}(*args>>0)
     },
     [== Walk a nested node map and collect its parent-to-child edges. children selects the child table from a node value. ==]
     clstr:inst/adjacency?rec<=rec&block(children=>inst::T){
