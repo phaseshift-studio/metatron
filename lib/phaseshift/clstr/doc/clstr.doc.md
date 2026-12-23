@@ -81,10 +81,11 @@ import(/m/struct,struct)
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 ```
 
-Harvest the two children together, publish their names, then dial the edges of a two-member ring.
+Harvest the two children together. Send the module to both children so each source can execute `clstr:dial()`, publish their names, then dial the edges of a two-member ring.
 
 ```mtron_pre
 {//a,//b}.clstr:harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;")
+*clstr:.move(<//{a,b}>).import(_,clstr)
 <//{a,b}>.clstr:spread(clstr:prefix())
 [//a,//b].push_pop(clstr:topo/ring()).clstr:spread(clstr:dial()).clstr:spread()
 ```
@@ -102,7 +103,7 @@ move(//a)..<//b/probe/forward> -> 65
 *<//b/probe/forward>
 ```
 
-The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at `/mtron` and MCP at `/mcp`. The peer graph spread uses those existing listeners.
+The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at `/mtron` and MCP at `/mcp`. At each source, `dial()` resolves the target in `*~::net/prefix` and checks the resulting listener against `*~::net/peer`. Two aliases for the same listener reuse one client. The source returns the listener for either alias. Its own `//local` binding yields no result.
 
 The spawn route determines **where an action runs**. A prefix row determines **what a name means there**. For example, this gives `//a` the name `//next` for the endpoint the coordinator calls `//b`.
 
