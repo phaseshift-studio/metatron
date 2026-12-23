@@ -916,9 +916,14 @@ public class RelTest extends AbstractObjTest {
             "(1=>5) =o= (_=>plus(10))                           % (1=>5)",
             "(1=>5) =o= (_=>int::T)                             % (1=>5)",
             "(1=>5) =o= (_=>str::T)                             % noobj",
+            // two equal instructions meet as one
+            "(_=>is(gt(3))) =o= (_=>is(gt(3)))                  % (_=>is(gt(3)))",
             // a nested rel meets a nested rel end by end; bracketing is part of the cell, and a value is no rel
             "(a=>(b=>c)) =o= (a=>(_=>c))                        % (a=>(b=>c))",
             "(a=>(b=>c)) =o= (a=>(b=>d))                        % noobj",
+            // a nested rel's point multiplies as the outer rel's does, kept by the lhs's nested rel
+            "(a=>{2}(b=>c)) =o= (a=>{3}(b=>c))                  % (a=>{6}(b=>c))",
+            "(a=>{2}(b=>c)) =o= (a=>(_=>c))                     % (a=>{2}(b=>c))",
             "(a=>(b=>c)) =o= ((a=>b)=>c)                        % noobj",
             "(a=>b) =o= (_=>(_=>_))                             % noobj",
             // the lhs's type passes through, a nested rel's too, and the argument's is not compared
@@ -944,17 +949,7 @@ public class RelTest extends AbstractObjTest {
             "(_=>int::T) =o= (_=>str::T)          % the Hadamard product of two instructions or types at one position",
     }, delimiter = '%')
     public void testRelHmultRefusesWhatItDoesNotTakeYet(final String code, final String refusal) {
-        String answer;
-        try {
-            answer = Machine.parse(code).apply(noobj()).stream()
-                    .map(o -> ObjmtronSerializer.single().write(o))
-                    .toList()
-                    .toString();
-        } catch (final Exception e) {
-            answer = String.valueOf(e.getMessage());
-        }
-        final String refused = answer;
-        assertTrue(refused.contains(refusal.trim()), () -> code + " => " + refused);
+        AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
     }
 
     @Test
@@ -2147,8 +2142,9 @@ public class RelTest extends AbstractObjTest {
      * sum is a gather, so the branch's second step adds *a to the branch's whole stream once, never once per member.
      * The two arrows share no cell, so their Hadamard product (hmult) is the zero, and a registration before them holds
      * it to its laws on two rels that share one, a=>1 and a=>{1,2}, under the same gap. Its first sample is one walk:
-     * select's action law, (x·s)·t = x·(st), does not hold over a=>{1,2}, two walks the probed masks send to one. The
-     * registrations leave the last one's samples registered for the rel tests after them, the two arrows.
+     * over a=>{1,2}, select's action law, (x·s)·t = x·(st), answers {4}(4=>5) for {2}(4=>5): a computed mask, applied to
+     * the bag the first select gathers, counts that bag's points a second time. The registrations leave the last one's
+     * samples registered for the rel tests after them, the two arrows.
      */
     @Override
     protected AlgebraTester algebra() {

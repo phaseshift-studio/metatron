@@ -432,25 +432,26 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
          * THE HADAMARD PRODUCT (Marko, 2026-12-23), {@code hmult}, sugar {@code =o=}: a second product over the sum of
          * arrows, linear in both rels, their arrows multiplied as the cells of two matrices are. A rel's jvm is the pair of
          * its ends, so the lhs meets each rel of the argument end by end, first with first and second with second, and
-         * the product is written into the lhs, which keeps its type, its vid and its own point (Marko, 2026-12-23: the
-         * lhs type is what passes through). A nested rel meets a nested rel the same way, written into itself, and a
-         * stream end meets the other end member by member, as => is bilinear: {@code (a=>{b,c}) =o= (_=>c)} is
-         * {@code a=>c}. Ends that are no rels meet as lst's letters do ({@link Lst.Helper#letter}). The points multiply,
-         * a rel with an end that meets nothing is no arrow, and {@code (_=>_)}, every arrow, is the one.
+         * the product is written into the lhs, which keeps its type and its vid (Marko, 2026-12-23: the lhs type is what
+         * passes through), at the lhs's point times the argument's. A nested rel meets a nested rel the same way, written
+         * into itself, and a stream end meets the other end member by member, as => is bilinear:
+         * {@code (a=>{b,c}) =o= (_=>c)} is {@code a=>c}. Ends that are no rels meet as lst's letters do
+         * ({@link Lst.Helper#letter}), their points multiplied. A rel with an end that meets nothing is no arrow, and
+         * {@code (_=>_)}, every arrow, is the one.
          */
         public static Obj hmult(final Rel lhs, final Obj rhs) {
             return objs(rhs.stream().map(member -> hmult(lhs, member.asRel())).filter(product -> !product.isNoObj()));
         }
 
         private static Obj hmult(final Rel lhs, final Rel rhs) {
-            final Obj first = meet(lhs.jvm().get0(), rhs.jvm().get0());
-            final Obj second = meet(lhs.jvm().get1(), rhs.jvm().get1());
+            final Obj first = ends(lhs.jvm().get0(), rhs.jvm().get0());
+            final Obj second = ends(lhs.jvm().get1(), rhs.jvm().get1());
             return first.isNoObj() || second.isNoObj() ? noobj()
                     : lhs.<Obj>jvm(Pair.with(first, second)).p(lhs.tid().p().mult(rhs.tid().p()));
         }
 
         /** Two ends met member by member, their points multiplied: two rels as {@link #hmult(Rel, Rel)}, else as letters. */
-        private static Obj meet(final Obj left, final Obj right) {
+        private static Obj ends(final Obj left, final Obj right) {
             return objs(left.stream().flatMap(u -> right.stream().map(v -> {
                 if (u.isRel() && v.isRel())
                     return hmult(u.asRel(), v.asRel());

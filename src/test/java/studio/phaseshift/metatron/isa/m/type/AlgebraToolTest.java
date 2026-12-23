@@ -1684,24 +1684,29 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     @Test
     public void relHmultIsASecondRingOverTheSum() {
         AlgebraTool.registerSample(REL_TID, rel(uri("a"), objs(jnt(1), jnt(2))), rel(uri("a"), objs(jnt(2), jnt(3))));
-        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(REL_TYPE, instB(HMULT_INST_TID, lst()),
-                List.of(Law.monoidic, Law.unit, Law.left_distributive, Law.right_distributive, Law.commutative));
-        assertTrue(report.ok(), "rel's Hadamard ring holds, got " + report.toRec());
-        final Lst hmult = lst(report.holds().lstValue());
-        assertEquals(
-                List.of(
-                        "*a.hmult(*b).hmult(*a) = *a.hmult(*b.hmult(*a))",
-                        "*a.hmult(*d) = *a",
-                        "*a.hmult(*b.plus(*a)) = *a.hmult(*b).plus(*a.hmult(*a))",
-                        "*a.plus(*b).hmult(*a) = *a.hmult(*a).plus(*b.hmult(*a))",
-                        "*a.hmult(*b) = *b.hmult(*a)"),
-                equations(hmult),
-                "the Hadamard product's five laws hold, got " + report.toRec());
-        assertTrue(
-                hmult.lstValue().stream()
-                        .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
-                        .noneMatch(side -> side.isNoObj() || side.stream().anyMatch(Obj::isFail)),
-                "no side of the Hadamard product's laws is a fail or nothing, got " + report.toRec());
+        try {
+            final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(REL_TYPE, instB(HMULT_INST_TID, lst()),
+                    List.of(Law.monoidic, Law.unit, Law.left_distributive, Law.right_distributive, Law.commutative));
+            assertTrue(report.ok(), "rel's Hadamard ring holds, got " + report.toRec());
+            final Lst hmult = lst(report.holds().lstValue());
+            assertEquals(
+                    List.of(
+                            "*a.hmult(*b).hmult(*a) = *a.hmult(*b.hmult(*a))",
+                            "*a.hmult(*d) = *a",
+                            "*a.hmult(*b.plus(*a)) = *a.hmult(*b).plus(*a.hmult(*a))",
+                            "*a.plus(*b).hmult(*a) = *a.hmult(*a).plus(*b.hmult(*a))",
+                            "*a.hmult(*b) = *b.hmult(*a)"),
+                    equations(hmult),
+                    "the Hadamard product's five laws hold, got " + report.toRec());
+            assertTrue(
+                    hmult.lstValue().stream()
+                            .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
+                            .noneMatch(side -> side.isNoObj() || side.stream().anyMatch(Obj::isFail)),
+                    "no side of the Hadamard product's laws is a fail or nothing, got " + report.toRec());
+        } finally {
+            // the fork's other rel tests read rel's registered pair: give back the default, one walk each
+            AlgebraTool.registerSample(REL_TID, rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")));
+        }
     }
 
     /**

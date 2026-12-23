@@ -215,17 +215,7 @@ public class LstTest extends AbstractObjTest {
             "[_,{*}_] =o= [{*}_,_]         % the Hadamard product of two runs of keeps",
     }, delimiter = '%')
     public void testHmultRefusesWhatItDoesNotTakeYet(final String code, final String refusal) {
-        String answer;
-        try {
-            answer = Machine.parse(code).apply(noobj()).stream()
-                    .map(o -> ObjmtronSerializer.single().write(o))
-                    .toList()
-                    .toString();
-        } catch (final Exception e) {
-            answer = String.valueOf(e.getMessage());
-        }
-        final String refused = answer;
-        assertTrue(refused.contains(refusal.trim()), () -> code + " => " + refused);
+        AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
     }
 
     /**

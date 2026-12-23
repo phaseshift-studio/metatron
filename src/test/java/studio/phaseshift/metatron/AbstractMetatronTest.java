@@ -874,6 +874,24 @@ public abstract class AbstractMetatronTest {
         });
     }
 
+    /**
+     * A REFUSAL BY NAME: the code throws, or answers a fail, with {@code refusal} in its message. An {@code <ERROR>} row
+     * takes any failure, so a parse that fails passes it; here a parse that fails, or any other error, fails the row.
+     */
+    public static void checkCodeRefusal(final GraphittyLogger LOG, final String code, final String refusal) {
+        final String answer = refused(code);
+        LOG.debug("testing %s => %s [refusal:%s]", code, answer, refusal);
+        assertTrue(answer.contains(refusal.trim()), () -> code + " => " + answer);
+    }
+
+    private static String refused(final String code) {
+        try {
+            return Machine.parse(code).apply(noobj()).stream().map(o -> ObjmtronSerializer.single().write(o)).toList().toString();
+        } catch (final Exception e) {
+            return String.valueOf(e.getMessage());
+        }
+    }
+
     public static void checkCodeParseApply(final GraphittyLogger LOG, final String code, final String expected) {
         final Machine before = Machine.current();
         Machine.Helper.evalAt(before, () -> {
