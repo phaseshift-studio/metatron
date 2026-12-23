@@ -24,20 +24,28 @@
     --maqua: #0082ae;
     --mbrown: #b1abc2;
     --mheading: #f5f5f5; /* headings */
-    /* the brand crimson as text on black (5.0:1, where --mred is 2.1:1): a document's headings, title, bold
-       terms and hovered links. --primary and --mred keep drawing rules, borders and the glow. */
-    --crimsonink: #e0433f;
+    /* the brand crimson as text on black, at two strengths. Headings and titles are large type and take
+       a muted brick between --mred and --primary (2.8:1, Marko's pick from a sheet of eight; the floor
+       for large type is 3:1, and --mred's 2.1:1 is where the pages stopped reading); bold terms and
+       hovered links are text size and take --primary's hue a step lighter (3.9:1), which is what makes
+       small and large text look like one color. A crimson cannot go much brighter on black without
+       turning coral: luminance lives in the green channel, which crimson has none of. --primary and
+       --mred keep drawing rules, borders and the glow. */
+    --crimsonheading: #9e2b26;
+    --crimsonink: #d4151b;
     /*------------------------*/
     /* code: the nano color slots of conf/nanorc/mtron.nanorc, painted for the site's black
        ground. The chrome colors above are too dark for small code text (#7a2518 on black is
-       2.1:1, #3864ac is 3.6:1); these sit between 6.8:1 and 13.7:1, and the portal
-       (portal.css) paints the same slots with the same values. Keep the two in step. */
-    --nanorc-blue: #7aa2f7;
-    --nanorc-yellow: #e3b341;
-    --nanorc-red: #ff7b72;
-    --nanorc-green: #7ee787;
-    --nanorc-cyan: #56d4dd;
-    --nanorc-magenta: #c792ea;
+       2.1:1, #3864ac is 3.6:1); these are the Kanagawa palette's values (Marko's pick from a
+       sheet of seven, 2026-12-23), between 6.0:1 and 12.5:1, chosen over brighter sets that read
+       as neon on a black page. The comment gray is kept a step lighter than Kanagawa's own. The
+       portal (portal.css) paints the same slots brighter for its slate ground. */
+    --nanorc-blue: #7e9cd8;
+    --nanorc-yellow: #e6c384;
+    --nanorc-red: #e46876;
+    --nanorc-green: #98bb6c;
+    --nanorc-cyan: #7aa89f;
+    --nanorc-magenta: #957fb8;
     --nanorc-bright-black: #8b949e;
 }
 
@@ -1316,7 +1324,7 @@ pre.nowrap > code {
     background: var(--secondarycolor);
     border: 1px solid rgba(151, 2, 7, 0.35);
     border-radius: 2px;
-    padding: 0.75rem 1rem;
+    padding: 0.5rem; /* tight: a transcript's width is for its lines */
 }
 
 .markdown-body pre > code,
@@ -1381,7 +1389,6 @@ pre.nowrap > code {
  * carries a link (metatron.js). */
 .markdown-body aside.deep-dive {
     border: 1px solid var(--mmagenta, #9f4040);
-    border-left-width: 4px;
     border-radius: 4px;
     background: rgba(159, 64, 64, 0.05);
     margin: 1.6em 0;
@@ -2330,10 +2337,10 @@ h6:hover .heading-anchor {
 }
 
 /* ── The two document bodies: a skill page's .markdown-body and an article's .article-body ──────────
-   One crimson, two jobs. --primary and --mred draw rules, borders and the glow; --crimsonink is the crimson
-   that reads as text on black. Titles, headings and bold terms take the ink. A link is body text with a
-   crimson underline and turns to ink on hover; a heading's anchor is a control, not a link in the text,
-   and keeps its own style. */
+   One crimson, two jobs. --primary and --mred draw rules, borders and the glow; --crimsonheading and
+   --crimsonink are the crimson that reads as text on black: titles and headings take the deeper, bold
+   terms the lighter. A link is body text with a crimson underline and turns to ink on hover; a heading's
+   anchor is a control, not a link in the text, and keeps its own style. */
 
 .skill-title,
 .article-title,
@@ -2346,7 +2353,10 @@ h6:hover .heading-anchor {
 .article-body h3,
 .article-body h4,
 .article-body h5,
-.article-body h6,
+.article-body h6 {
+    color: var(--crimsonheading);
+}
+
 .markdown-body strong,
 .article-body strong {
     color: var(--crimsonink);

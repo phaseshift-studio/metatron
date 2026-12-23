@@ -118,7 +118,6 @@ strong {
  * the blank lines let the markdown inside render, math and listings included. */
 .article-body aside.deep-dive {
     border: 1px solid var(--mmagenta, #9f4040);
-    border-left-width: 4px;
     border-radius: 4px;
     background: rgba(159, 64, 64, 0.05);
     margin: 1.6em 0;

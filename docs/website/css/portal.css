@@ -4138,7 +4138,8 @@ dialog.popup .actions {
 /* ── mtron syntax (the docs' own highlight.js grammar) ──────────────
    NanorcToHljs writes one class per nano color. The docs' stylesheet
    (docs/website/css/metatron.css, its --nanorc-* slots) paints the same
-   classes with these same values; keep the two in step. */
+   classes with the Kanagawa palette's muted values for its black page;
+   this brighter set is for the portal's slate ground. */
 .hljs {
     color: var(--fg);
     background: none;
