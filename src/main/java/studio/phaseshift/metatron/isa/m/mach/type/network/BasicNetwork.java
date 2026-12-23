@@ -227,7 +227,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
      */
     protected fURI stored(final fURI vid) {
         if (vid.isRelative())
-            return Machine.Helper.fromHere(vid) || vid.hasHost() || vid.hasMachine() ? null : vid;
+            return Machine.Helper.fromHere(vid) || vid.hasLocation() ? null : vid;
         final fURI at = vid.qLess().resolve();
         final fURI branch = this.branch();
         return at.hasPrefix(branch) && !at.equals(branch)

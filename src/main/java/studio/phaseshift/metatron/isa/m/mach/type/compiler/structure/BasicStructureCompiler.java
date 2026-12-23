@@ -94,7 +94,7 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         if (!routed.isUri() || routed.isNoObj())
             throw MTronException.of("router must yield a target uri: %s", routed);
         final fURI target = routed.uriValue();
-        final fURI address = target.segmentLength() == 0 && (target.hasHost() || target.hasMachine())
+        final fURI address = target.segmentLength() == 0 && target.hasLocation()
                 ? Space.Helper.atPlace(target, logical) : target;
         final Obj payload = value.vid(null);
         final Rec part = rec(KEY, uri(key), SOURCE, value.hasVID() ? uri(value.vid()) : noobj(),

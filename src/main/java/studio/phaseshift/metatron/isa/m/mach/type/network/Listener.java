@@ -241,8 +241,8 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
     /**
      * a level's routing table on this socket, read from the listener's machine aspect — empty when the level keeps
      * none. A row is matched by the level's ADDRESS, compared as a value: a level key is a machine location
-     * ({@code ::net}), and {@code at} walks a path, so the flat comparison is the one that answers. The listener's
-     * {@code route} field is the flat union of these rows.
+     * ({@code ::net}), and {@code at} would add the rows below that location to the row keyed by it, so the flat
+     * comparison is the one that answers. The listener's {@code route} field is the flat union of these rows.
      */
     public Rec routes(final Network level) {
         final Obj rows = this.atDirect(uri(MACHINE));

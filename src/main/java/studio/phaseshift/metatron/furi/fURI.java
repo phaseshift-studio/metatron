@@ -641,6 +641,39 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         return factors;
     }
 
+    /**
+     * Whether the uri has a location, a host or a machine part: {@code //a/x} and {@code ::a::/x} have one, {@code a/x}
+     * and {@code /x} none, and so does {@code file:///x}, whose empty authority names no host ({@link #hasHost()}).
+     */
+    default boolean hasLocation() {
+        return this.hasHost() || this.hasMachine();
+    }
+
+    /**
+     * A URI'S FIRST STEP AND WHAT FOLLOWS IT, the rest null where nothing does: a relative path's first segment and the
+     * segments after it, or a uri's first hop ({@link #of}). Where {@link #localize()} hands a hop's machine part on with
+     * the rest, the machine the rest is connected from, a step keeps it with its hop, as {@link #splitByAuthority()}
+     * cuts a route.
+     */
+    record Step(fURI first, fURI rest) {
+        /**
+         * A URI WITH A LOCATION AS ITS FIRST HOP, a location of its own, AND WHAT FOLLOWS IT (Marko, 2026-12-22):
+         * {@code //a//b/c} is the hop {@code //a} and the route {@code //b/c}, {@code //a/c} the hop {@code //a} and
+         * the data {@code c}, and {@code //a} the hop alone. The rest keeps its hops as hops: past {@code //1} the rest
+         * of {@code //1//2/x} is {@code //2/x}, never {@code 2/x}, as //1 is a host and 1 an index. A host's root is the
+         * host ({@code //1:::x} steps through {@code //1}, as {@code //0::/x} is {@code //0/x}), and a rest with no data
+         * segment is none: {@code //a?x=1} steps to {@code //a}, as a write drops an address's query.
+         */
+        public static Step of(final fURI located) {
+            final List<fURI> hops = located.splitByAuthority();
+            final fURI hop = (hops.size() > 1 ? hops.getFirst() : located).location();
+            final fURI rest = hops.size() > 1 ? hops.subList(1, hops.size()).stream().reduce(fURI::mult).orElseThrow()
+                    : located.location(null).asRelative();
+            return new Step(hop.hasHost() && List.of("").equals(hop.machine()) ? hop.machine(List.of()) : hop,
+                            hops.size() > 1 || !rest.path().isEmpty() ? rest : null);
+        }
+    }
+
     default fURI location() {
         // A ROUTE IS LOCATED AT EVERY STOP (ruling 20; Marko, 2026-12-21): the location is the scheme, the authority, the
         // machine part and a route's hops, which lead its path (Helper.hopsEnd), so //0//1/x is at //0//1, as

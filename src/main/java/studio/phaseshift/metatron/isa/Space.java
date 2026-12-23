@@ -1488,7 +1488,7 @@ public interface Space extends Addressable, Rec, Closeable {
                 throw MTronException.of("the key %s spells no address below %s: a placed key is an int, str, uri or bool",
                         key, vid.qLess());
             final fURI path = keyPath(key);
-            if (path.toString().isEmpty() || path.hasScheme() || path.hasHost() || path.hasMachine() || path.hasQ()
+            if (path.toString().isEmpty() || path.hasScheme() || path.hasLocation() || path.hasQ()
                     || path.hasTemplates() || path.hasDotSegments() || path.hasBranches() || path.isBranch() || path.hasPattern())
                 throw MTronException.of("the key %s spells %s, which names no one address below %s: a placed key spells a path of plain segments",
                         key, path, vid.qLess());

@@ -412,6 +412,71 @@ public class RecTest extends AbstractObjTest {
             "[a/+=>2]>>(a/b)                                                             % 2",
             "{2}[a/b=>35]>>a                                                            % {2}[b=>35]",
             "{2}[a=>[b=>35]]>>a                                                         % {2}[b=>35]",
+            // an address with a location reads hop by hop: //a is an authority with no data, and ://a is the data :, <>
+            // and a, another key
+            "[//a=>1] >> //a                                                            % 1",
+            "[//a=>1] >> <//a>                                                          % 1",
+            "[://a=>[val=>1]] >> <://a>                                                 % [val=>1]",
+            "[//a=>1,://a=>2] >> //a                                                    % 1",
+            "[//a=>1,://a=>2] >> <://a>                                                 % 2",
+            "[//a=>1] >> <://a>                                                         % noobj",
+            "[//a=>1] >> //b                                                            % noobj",
+            "[//a=>1,//b=>2] >> {//a,//b}                                               % {1,2}",
+            "{2}[//a=>{3}1] >> {5}//a                                                   % {30}1",
+            "[::m::=>1] >> ::m::                                                        % 1",
+            // ... a route nested by hop, keyed whole, or keyed by its data is one term, as a path is
+            "[//a=>[//b=>[c=>[d=>[e=>6]]]]] >> <//a//b/c/d/e>                           % 6",
+            "[//a//b=>[c=>[d=>[e=>6]]]] >> <//a//b/c/d/e>                               % 6",
+            "[//a=>[//b=>[c/d/e=>6]]] >> <//a//b/c/d/e>                                 % 6",
+            "[//a//b/c/d/e=>6] >> <//a//b/c/d/e>                                        % 6",
+            "[//a=>[x=>1]] >> //a/x                                                     % 1",
+            "[//a/b=>35] >> //a                                                         % [b=>35]",
+            "[//a=>[b=>35]] >> //a                                                      % [b=>35]",
+            "[//a=>5,//a/b=>6] >> //a                                                   % {5,[b=>6]}",
+            "[//a//b/c=>1] >> //a                                                       % [//b=>[c=>1]]",
+            "[//a=>[//b=>[c=>1]]] >> <//a//b/c/>                                        % //a//b/c=>1",
+            // ... a pattern is positional, //+ one hop and + one segment, and a key whose hop is a pattern responds
+            // only where no hop the address names does
+            "[//a//b/c=>1,//b//d/e=>2,//x/z=>3] >> <//+//+/+>                           % {1,2}",
+            "[//a//b/c=>1,//b//d/e=>2,//x/z=>3] >> <//+/+>                              % 3",
+            "[//a=>1,b=>2] >> <+>                                                       % 2",
+            "[//+=>1] >> //a                                                            % 1",
+            "[//+/x=>1] >> //a/x                                                        % 1",
+            "[//+/x=>1,//a/x=>2] >> //a/x                                               % 2",
+            // ... and a key at a location meets only an address at that location: local reads nothing at or below
+            // //local, //b/x nothing below //a/x, and a scheme or a machine part is a location of its own. A hop is a
+            // host, never a segment or an index: //1 is not 1
+            "[local=>a,//local=>[local=>9]] >> local                                    % a",
+            "[local=>a,//local/local/x=>b] >> local                                     % a",
+            "[//h/a/b=>1] >> a                                                          % noobj",
+            "[//a/x/y=>1] >> //b/x                                                      % noobj",
+            "[//a/x/y=>1] >> //a/x                                                      % [y=>1]",
+            "[ws://h:1/x/y=>1] >> //h:1/x                                               % noobj",
+            "[//h::m::/x/y=>1] >> //h/x                                                 % noobj",
+            "[1=>a,//1=>b] >> //1                                                       % b",
+            "[1=>a,//1=>b] >> 1                                                         % a",
+            "[//1=>[x,y]] >> <//1/1>                                                    % y",
+            "[//1=>[x=>1]] >> <//1:::x>                                                 % 1",
+            // ... even through a host pattern, and a + step, one segment of data, matches no key with a location
+            "[//#=>1] >> a                                                              % noobj",
+            "[//+/x=>1] >> </x>                                                         % noobj",
+            "[//a=>1,b=>2] >> <+/>                                                      % b=>2",
+            // ... where # matches every key, /# every key of data and //# every key with a location, whatever follows
+            // its host, each read as written (Marko, 2026-12-22)
+            "[x=>[//a=>1,b=>2]] >> <x/#>                                                % {1,2}",
+            "[a=>1,b/c=>2,//d=>3,//e/f=>4,//g//h/i=>5] >> #                             % {1,2,3,4,5}",
+            "[a=>1,b/c=>2,//d=>3,//e/f=>4,//g//h/i=>5] >> </#>                          % {1,2}",
+            "[a=>1,b/c=>2,//d=>3,//e/f=>4,//g//h/i=>5] >> <//#>                         % {3,4,5}",
+            "[a=>1,//b=>2] >> <#/>                                                      % {a=>1,//b=>2}",
+            "[a=>1,//b=>2] >> </#/>                                                     % a=>1",
+            // ... a key whose rest past the hop is a pattern responds only where nothing else does, as below a path
+            "[//b/#=>x] >> //b                                                          % x",
+            "[//a=>5,//a/+=>6] >> //a                                                   % 5",
+            // ... the hop the address names responds first, and a host without a port only where no such hop does
+            "[//h=>1,//h:1=>2] >> //h:1                                                 % 2",
+            "[//h=>1] >> //h:1                                                          % 1",
+            // ... and a reference below a key with a location reads the rec under its hop, as the nested form does
+            "[//a/b=>!*<../c>,//a/c=>5] >> //a/b                                        % 5",
     }, delimiter = '%')
     public void testAt(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -509,6 +574,17 @@ public class RecTest extends AbstractObjTest {
             "[a=>1,b=>2,c=>3]==[a=>plus(2),b=>plus(10)]==[a=>_,b=>-<[count(),sum()]>-.count()]  % [a=>3,b=>2]",
             //"[a=>1,b=>2,c=>3]==[a=>plus(2),map(b)=>plus(10)]==[a=>_,b=>(-<[count(),sum()]>-.sum().sum())]    % [a=>3,b=>39]",
             "[a=>1,b=>2,c=>3]==[a=>plus(2),b=>+10]==[a=>_,b=>-<[count(),sum()]>-.sum?int<=int{*}().sum()]     % [a=>3,b=>13]",
+            // a select reads each key of the lhs back, a key with a location as any other, and local and //local each
+            // keep their own value
+            "[//local=>{b,d}]==[_=>_]                                                                % [//local=>{b,d}]",
+            "[local=>a,//local=>b]==[_=>_]                                                           % [local=>a,//local=>b]",
+            // ... and a row's code takes //local's value as it takes local's (>- collects a uri stream into one uri, the
+            // sum of its members)
+            "[//local=>{b,d}]==[_=> >-.-<[|plus(1)=>_]]                                              % [//local=>[plus(1)=><{b,d}>]]",
+            "[local=>{b,d}]==[_=> >-.-<[|plus(1)=>_]]                                                % [local=>[plus(1)=><{b,d}>]]",
+            "[local=>a,//local=>[local=>9]]==[_=>_]                                                  % [local=>a,//local=>[local=>9]]",
+            "[local=>a,//local/local/x=>b]==[_=>_]                                                   % [local=>a,//local/local/x=>b]",
+            "[local=>a,//local=>b] == {//local,local}                                                % {b,a}",
             "[1,2,3]-<[>-.?>2=>>-.?>1>-?<=int{*}[,],>-.?>1=>_/id()\\_]                          % [3=>[2,3],{2,3}=>[1,2,3]]",
     }, delimiter = '%')
     public void testCode(final String code, final String expected) {
@@ -528,6 +604,9 @@ public class RecTest extends AbstractObjTest {
             // the join keeps the middle, and builds nothing where an end meets no key
             "[a=>b] * [b=>c]                                            % [a=>[b=>c]]",
             "[a=>b] * [x=>c]                                            % [=>]",
+            // an end with a location meets the key equal to it, as any end does
+            "[//0=>//1] * [//1=>//2]                                    % [//0=>[//1=>//2]]",
+            "[//0=>//1] * [//2=>//3]                                    % [=>]",
             "[a=>b,c=>d] * [b=>e,d=>f]                                  % [a=>[b=>e],c=>[d=>f]]",
             "[b=>c] * [a=>b]                                            % [=>]",
             // a walk extends at its end, its innermost range, so both bracketings build the same walk
@@ -1234,6 +1313,11 @@ public class RecTest extends AbstractObjTest {
             "[a=>1,b=>2,c=>3]   % a   % 99  % 3   % 99  % true",     // existing key
             "[a=>1,b=>2]        % c   % 42  % 3   % 42  % true",     // new key
             "[x=>10]            % x   % -1  % 1   % -1  % true",     // overwrite
+            // a key with a location is written hop by hop, as it is read
+            "[a=>1]             % //a        % 7   % 2   % 7   % true",
+            "[a=>1]             % //a/b      % 7   % 2   % 7   % true",
+            "[a=>1]             % //a//b/c   % 7   % 2   % 7   % true",
+            "[//a=>[x=>1]]      % //a/y      % 7   % 1   % 7   % true",     // into the rec at //a
     }, delimiter = '%')
     public void testMutableSet(final String recStr, final String key, final int value,
                                final int expectedCount, final int expectedVal,
@@ -1274,6 +1358,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>10,b=>20,c=>30]  % b   % 2",     // delete middle
             "[a=>10,b=>20,c=>30]  % a   % 2",     // delete first
             "[x=>42]              % x   % 0",     // delete only → empty
+            "[//a=>10,a=>20]      % //a % 1",     // a key with a location
     }, delimiter = '%')
     public void testMutableDelete(final String recStr, final String key,
                                   final int expectedCount) {
@@ -1282,6 +1367,29 @@ public class RecTest extends AbstractObjTest {
         assertSame(original, result, "MUTABLE delete should return same reference");
         assertEquals(expectedCount, original.count());
         assertTrue(original.at(uri(key)).isNoObj(), "MUTABLE delete should remove key");
+    }
+
+    /**
+     * A KEY WITH A LOCATION IS WRITTEN HOP BY HOP, as it is read: each row is a rec, the key written, the value written
+     * there and the rec that results. A host's root is the host, and a write drops an address's query, as it does at
+     * a key with no location.
+     */
+    @Training.SkipTraining(reason = "writes through the Java Rec.at(key, value, op); no mtron instruction writes a key into a rec")
+    @ParameterizedTest
+    @CsvSource(value = {
+            // rec              % key          % value  % written
+            "[a=>1]             % //a          % 7      % [a=>1,//a=>7]",
+            "[a=>1]             % //a/b        % 7      % [a=>1,//a=>[b=>7]]",
+            "[a=>1]             % //a//b/c     % 7      % [a=>1,//a=>[//b=>[c=>7]]]",
+            "[//a=>[x=>1]]      % //a/y        % 7      % [//a=>[x=>1,y=>7]]",
+            "[//a=>1]           % //a?x=1      % 7      % [//a=>7]",
+            "[//1=>[y=>1]]      % //1:::x      % 7      % [//1=>[y=>1,x=>7]]",
+            "[//a=>1,a=>2]      % //a          % noobj  % [a=>2]",
+    }, delimiter = '%')
+    public void testLocatedWrites(final String rec, final String key, final String value, final String written) {
+        final Rec original = ObjmtronSerializer.parse(rec);
+        assertEquals(ObjmtronSerializer.parse(written), original.at(uri(key), ObjmtronSerializer.parse(value), IMMUTABLE),
+                     rec + " written at " + key);
     }
 
     @Training.SkipTraining(reason = "asserts only that the filter expression yields a non-noobj result; the ? sugar cannot be grouped so that the boolean column becomes the evaluated value")
@@ -1677,6 +1785,14 @@ public class RecTest extends AbstractObjTest {
             "[k1=>a]>>k2                                             % noobj",
             // ... and that holds for an accepted literal reading a key its declaration never named
             "rec[k1,k2]::[k1=>a,k2=>b]>>k3                           % noobj",
+            // a field may be an authority, a key with no data segment, present and read as any other field
+            "rec[//1,//2]::[//1=>1,//2=>2]                           % rec[//1,//2]::[//1=>1,//2=>2]",
+            "rec[//1,//2]::[//1=>1]                                  % <ERROR>",
+            "rec[//1,//2]::[//1=>1,//2=>2] >> //2                    % 2",
+            // ... and a field that is a pattern of hosts is present wherever a key matches it
+            "rec[//+]::[//1=>1,//2=>2]                               % rec[//+]::[//1=>1,//2=>2]",
+            "rec[//+]::[//1=>1,//2=>2] >> //+                        % {1,2}",
+            "rec[//+]::[a=>1]                                        % <ERROR>",
     }, delimiter = '%')
     public void testRecPolyDeclaredFields(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -1937,6 +2053,12 @@ public class RecTest extends AbstractObjTest {
             "[a=>[b=>[c=>1,d=>2]]] >>= [a=>[b=>[e=>3]]]          % [a=>[b=>[c=>1,d=>2,e=>3]]]",
             "[a=>[b=>[c=>1]]] >>= [a=>+[b=>[e=>3]]]              % [a=>[b=>[c=>1,e=>3]]]",
             "[a=>[b=>[c=>1]]] >>= [a=>[b=>+[e=>3]]]              % [a=>[b=>[c=>1,e=>3]]]",
+            // ── keys with a location, updated where they are read, hop by hop ──
+            "[//a=>1,b=>2] >>= [//a=>+3]                         % [//a=>4,b=>2]",
+            "[local=>1,//local=>2] >>= [_=>+10]                  % [local=>11,//local=>12]",
+            "[//a=>1,b=>2] >>= [//a=>none]                       % [b=>2]",
+            "[//a=>[b=>1]] >>= [//a/b=>+1]                       % [//a=>[b=>2]]",
+            "[//a=>[//b=>[c=>1]]] >>= [//a//b/c=>+1]             % [//a=>[//b=>[c=>2]]]",
     }, delimiter = '%')
     public void testUpdateOperator(final String expression, final String expected) {
         final Obj result = ObjmtronSerializer.parse(expression).apply();

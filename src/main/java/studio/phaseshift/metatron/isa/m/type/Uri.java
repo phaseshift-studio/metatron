@@ -638,7 +638,7 @@ public interface Uri extends Mono, Comparable<Uri> {
 
         private static Stream<fURI> residual(final fURI word, final fURI prefix) {
             final List<String> letters = fURI.Helper.positions(prefix);
-            final boolean location = prefix.hasHost() || prefix.hasMachine() || null != prefix.scheme();
+            final boolean location = prefix.hasLocation() || null != prefix.scheme();
             final List<String> poly = word.poly();
             final int consumed = prefix.poly().size();
             if (consumed > poly.size() || !poly.subList(0, consumed).equals(prefix.poly())

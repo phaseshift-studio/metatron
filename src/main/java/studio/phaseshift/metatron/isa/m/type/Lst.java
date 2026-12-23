@@ -717,7 +717,9 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                 // if (key.uriValue().isEmpty())
                 //            return this.c(c -> c.mult(cKey)).as();
 
-                if (key.uriValue().segmentLength() == 0)
+                // a lst's keys are its indices, so an address with a location names none of them: //1 is a host, never
+                // the index 1 (Marko, 2026-12-22), and [x,y]>>//1/1 is noobj
+                if (key.uriValue().segmentLength() == 0 || key.uriValue().hasLocation())
                     return (OBJ) noobj();
                 // A TRAILING '/' NAMES THE RELATION OF THE WHOLE READ (Marko, 2026-11-25), keyed by the whole address as a
                 // rec's read is, so the read that runs through a slot is one rel: [[a=>[b=>1]]]>>(0/a/b/) is 0/a/b=>1, not

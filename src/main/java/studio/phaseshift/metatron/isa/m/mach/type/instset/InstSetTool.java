@@ -86,7 +86,7 @@ public final class InstSetTool {
             throw MTronException.of("expected a module header matching %s in %s", HEADER_TYPE, source);
         final Rec metadata = header.metadata();
         final fURI instset = metadata.atDirect(uri(INSTSET)).uriValue();
-        if (!instset.isAbsolute() || instset.hasScheme() || instset.hasHost() || instset.hasMachine()
+        if (!instset.isAbsolute() || instset.hasScheme() || instset.hasLocation()
                 || instset.hasQ() || instset.hasPattern() || instset.hasBranches() || instset.isBranch())
             throw MTronException.of("expected an absolute package path for instset in %s: %s", source, instset);
         final Path declared = Path.of("", instset.segments().toArray(String[]::new));

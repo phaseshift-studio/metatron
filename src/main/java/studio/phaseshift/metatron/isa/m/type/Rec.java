@@ -167,15 +167,19 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
     default Rec at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
         if (key.isUri()) {
             final fURI k = key.uriValue().resolve();
-            if (k.path().isEmpty())
+            // a key with a location is written hop by hop, as it is read (Helper.readLocated): //a//b/c is written as
+            // [//a=>[//b=>[c=>v]]], and //a alone as [//a=>v]
+            final fURI.Step hop = k.hasLocation() ? fURI.Step.of(k) : null;
+            if (null == hop && k.path().isEmpty())
                 return this;
+            final fURI rest = null != hop ? hop.rest() : 1 == k.path().size() ? null : k.pretract(1);
             final Map<Obj, Obj> map = new LinkedHashMap<>(this.recValue());
-            map.compute(uri(k.path().getFirst()), (k1, v) ->
-                    k.path().size() == 1 ?
+            map.compute(null != hop ? uri(hop.first()) : uri(k.path().getFirst()), (k1, v) ->
+                    null == rest ?
                             (value.isNoObj() ? null : (operation != REPLACE_VALUE && null != v && v.isObjs() ? v.append(value) : value)) :
                             (null != v && v.isPoly()
-                                    ? v.<Poly<?, ?>>as().at(k.pretract(1).toUri(), value, operation)
-                                    : rec().at(k.pretract(1).toUri(), value, operation)));
+                                    ? v.<Poly<?, ?>>as().at(rest.toUri(), value, operation)
+                                    : rec().at(rest.toUri(), value, operation)));
             final Poly<?, ?> applied1 = operation.apply(this, map);
             if (applied1 instanceof Fail fail)
                 throw MTronException.of("rec at(%s): operation failed: %s", key, fail.message());
@@ -947,6 +951,91 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             return notType.get();
         }
 
+        /**
+         * whether a key has a location ({@link fURI#hasLocation()}), which is part of its name (Marko, 2026-12-22):
+         * //local is not local, and //1 is a host, never the index 1
+         */
+        private static boolean located(final Obj key) {
+            return key.isUri() && key.uriValue().hasLocation();
+        }
+
+        /**
+         * AN ADDRESS WITH A LOCATION READS HOP BY HOP (Marko, 2026-12-22): {@code //a//b/c/d/e} is the hop {@code //a},
+         * the hop {@code //b} and the data {@code c/d/e} ({@link fURI.Step}), so {@code [//a=>[//b=>[c=>[d=>[e=>6]]]]]},
+         * {@code [//a//b=>[c=>[d=>[e=>6]]]]} and {@code [//a=>[//b=>[c/d/e=>6]]]} are one term, each reading 6 there. The
+         * keys whose first hop matches the address's read as one rec under that hop, keyed by what follows the hop, and
+         * a key that is the hop alone has its value there. The rest of the address is read below them, and the hop alone
+         * reads its values and that rec, added as the terms of a read are ({@code [//a=>5,//a/b=>6]>>//a} is
+         * {@code {5,[b=>6]}}), a key whose rest is a pattern responding only where nothing else does
+         * ({@code [//b/#=>x]>>//b} is x, as {@code [b/#=>x]>>b} is). A hop is a host, never data, so a key with no
+         * location matches no address with one. The hop the address names responds first, and a hop that only matches
+         * it, a pattern ({@code [//+=>1]>>//a} is 1) or a host without a port ({@code [//h=>1]>>//h:1} is 1), only where
+         * that one does not. A pattern is positional, {@code //+} one hop and {@code +} one segment
+         * ({@code [//a//b/c=>1,//b//d/e=>2,//x/z=>3]>><//+//+/+>} is {@code {1,2}}, and {@code >><//+/+>} is 3), and the
+         * reads of the hops it matches gather apart, where {@code //#} matches every key with a location, as written. A
+         * trailing {@code /} reads the relation of the address.
+         */
+        private static Obj readLocated(final Rec arec, final fURI address, final boolean doAuto) {
+            // //# matches every key with a location, whatever follows its host, and reads its value as written, as #
+            // reads every key's value and /# every key's of data (Marko, 2026-12-22)
+            if (address.hasHost('#') && 0 == address.segmentLength() && !address.hasMachine())
+                return objs(arec.jvm().entrySet().stream().filter(e -> located(e.getKey()))
+                                    .map(e -> (Obj) autoToggle(arec, e.getValue(), doAuto)));
+            final boolean whole = address.isBranch() && !address.hasPattern();
+            final fURI.Step at = fURI.Step.of(whole ? address.asNode() : address);
+            final Map<fURI, List<Obj>> values = new LinkedHashMap<>();
+            final Map<fURI, Map<Obj, Obj>> longer = new LinkedHashMap<>();
+            arec.jvm().forEach((k, v) -> {
+                if (!located(k))
+                    return;
+                final fURI.Step step = fURI.Step.of(k.uriValue());
+                if (!step.first().bimatches(at.first()))
+                    return;
+                if (null == step.rest())
+                    values.computeIfAbsent(step.first(), first -> new ArrayList<>()).add(v);
+                else
+                    longer.computeIfAbsent(step.first(), first -> new LinkedHashMap<>()).put(uri(step.rest()), v);
+            });
+            final List<fURI> hops = Stream.concat(values.keySet().stream(), longer.keySet().stream()).distinct().toList();
+            final boolean pattern = at.first().hasPattern();
+            final Obj named = pattern ? noobj() : Poly.Helper.added(hops.stream().filter(at.first()::equals)
+                    .map(hop -> readHop(arec, at.rest(), values.get(hop), longer.get(hop), doAuto)).toList());
+            final Obj read = !named.isNoObj() ? named : objs(hops.stream()
+                    .filter(hop -> pattern || !at.first().equals(hop))
+                    .flatMap(hop -> readHop(arec, at.rest(), values.get(hop), longer.get(hop), doAuto).stream()));
+            return read.isNoObj() ? noobj() : whole ? rel(uri(address.asNode()), read) : read;
+        }
+
+        /**
+         * what one hop has at the rest of an address: below its values, and in the rec keyed by what follows the hop in
+         * its longer keys; with no rest, its values and that rec, where a key whose rest is a pattern responds only if
+         * nothing else does
+         */
+        private static Obj readHop(final Rec arec, final fURI rest, final List<Obj> values, final Map<Obj, Obj> longer,
+                                   final boolean doAuto) {
+            final List<Obj> reads = new ArrayList<>();
+            final Uri below = null == rest ? null : uri(rest);
+            if (null != values)
+                values.forEach(v -> {
+                    if (null == below)
+                        reads.add(autoToggle(arec, v, doAuto));
+                    else
+                        reads.addAll(Poly.Helper.readsBelow(autoToggle(arec, v, doAuto), doAuto ? arec : null,
+                                                            poly -> doAuto ? poly.at(below) : poly.atDirect(below)));
+                });
+            if (null != longer && null != below)
+                reads.add(atToggle(rec(longer), below, doAuto));
+            if (null != longer && null == below)
+                longer.forEach((k, v) -> {
+                    if (!k.uriValue().hasPattern())
+                        reads.add(rec().at(k, v));
+                });
+            final Obj read = Poly.Helper.added(reads);
+            return !read.isNoObj() || null != below || null == longer ? read
+                    : objs(longer.entrySet().stream().filter(e -> e.getKey().uriValue().hasPattern())
+                                   .map(e -> (Obj) autoToggle(arec, e.getValue(), doAuto)));
+        }
+
         public static <OBJ extends Obj> OBJ atToggle(final Rec arec, final Obj key, final boolean doAuto) {
             if (!key.isUri())
                 return autoToggle(arec, arec.jvm().getOrDefault(key, NoObj.noobj()), doAuto);
@@ -954,6 +1043,9 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 //if (key.uriValue().isEmpty())
                 //   return this.c(c -> c.mult(key.c())).as();
                 final fURI keyF = key.uriValue().resolve();
+                // an address with a location reads hop by hop (readLocated), and one without reads the keys without
+                if (keyF.hasLocation())
+                    return (OBJ) readLocated(arec, keyF, doAuto).c(c -> c.mult(key.c()));
                 if (keyF.segmentLength() == 0)
                     return (OBJ) noobj();
                 final boolean singleSegment = keyF.segmentLength() == 1;
@@ -965,15 +1057,20 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                         && !key.hasVID() && !keyF.isBranch() ? key.asUri() : uri(node);
                 final cInt cKey = key.c();
                 final boolean isBranch = keyF.isBranch();
-                if (step.equals("+") || step.equals("#")) {
+                if (step.equals("+") || step.equals("#") || step.equals("/#")) {
                     // a trailing '/' asks for rels at the LAST step only: an earlier step hands its values on, and the
-                    // walk below carries the branch to the step it belongs to (z/+/ is z's entries, not z as a rel)
+                    // walk below carries the branch to the step it belongs to (z/+/ is z's entries, not z as a rel). #
+                    // matches every key, one with a location among them, where + is one segment of data and /# every key
+                    // of data, so neither matches a key with a location (Marko, 2026-12-22: //+ matches one hop and //#
+                    // every key with a location, readLocated)
+                    final boolean data = !step.equals("#");
                     result = objs(isBranch && singleSegment ?
-                                          arec.jvm().entrySet().stream().map(e -> rel(
+                                          arec.jvm().entrySet().stream().filter(e -> !data || !located(e.getKey())).map(e -> rel(
                                                           autoToggle(arec, e.getKey(), doAuto),
                                                           autoToggle(arec, e.getValue(), doAuto)))
                                                   .map(o -> o.c(c -> c.mult(cKey))) :
-                                          arec.jvm().values().stream().map(obj -> (Obj) autoToggle(arec, obj, doAuto))
+                                          arec.jvm().entrySet().stream().filter(e -> !data || !located(e.getKey()))
+                                                  .map(e -> (Obj) autoToggle(arec, e.getValue(), doAuto))
                                                   // a step that hands its values on hands each in the merge's normal form
                                                   // (Poly.Helper.normal); a path key the wildcard would match is not read here
                                                   // (open: [a=>[b=>[x=>1]],a/b=>[y=>2]]>><+/b> is [x=>1], where a/b reads [x=>1,y=>2])
@@ -1020,6 +1117,10 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                             if (!k.isUri() || k.uriValue().segmentLength() == length)
                                 return;
                             final fURI kF = k.uriValue();
+                            // a key's location is part of its name, so an address with none meets no key with one: local
+                            // runs through no //local and reads nothing below //local/local
+                            if (kF.hasLocation())
+                                return;
                             if (kF.segmentLength() < length && (v.isPoly() || v.isObjs() || v.isObjCall()) && (k.equals(literal) || Space.Helper.runsThrough(kF, keyF))) {
                                 // the raw toggle runs the whole path: atDirect stays raw below the key, as on a flat key
                                 final Uri rest = uri(isBranch && !whole ? keyF.pretract(kF.segmentLength()).asBranch() : keyF.pretract(kF.segmentLength()).asNode());
@@ -1041,10 +1142,12 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     final Obj sum = null == reads ? (keyF.hasPattern() ? objs(direct.stream()) : direct)
                             : keyF.hasPattern() ? objs(reads.stream().flatMap(Obj::stream)) : Poly.Helper.added(reads);
                     // a sum whose terms cancel answered the address; only an address no key answers falls to the patterns
+                    // (a key with a location matches no address without one, even through a host pattern: [//#=>1]>>a and
+                    // [//+/x=>1]>></x> are noobj, where a.test(//#) and /x.test(//+/x) are true)
                     if (sum.isNoObj() && (null == reads ? direct.isNoObj() : reads.stream().allMatch(Obj::isNoObj)))
                         return (OBJ) objs(arec.jvm().entrySet()
                                                   .stream()
-                                                  .filter(kv -> kv.getKey().isUri())
+                                                  .filter(kv -> kv.getKey().isUri() && !kv.getKey().uriValue().hasLocation())
                                                   .filter(kv -> kv.getKey().uriValue().bimatches(node))
                                                   .map(kv -> isBranch ? rel(
                                                           kv.getKey(), autoToggle(arec, kv.getValue(), doAuto)) :

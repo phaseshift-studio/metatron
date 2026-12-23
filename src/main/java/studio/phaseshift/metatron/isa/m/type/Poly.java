@@ -533,28 +533,40 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          */
         private static Rec nestedRules(final Rec lhs, final Rec rhs) {
             final Map<Obj, Obj> rules = new LinkedHashMap<>();
-            final Map<Obj, Obj> paths = new LinkedHashMap<>();
+            final Map<Obj, fURI.Step> paths = new LinkedHashMap<>();
             rhs.jvm().forEach((key, rule) -> {
-                final fURI path = key.isUri() ? key.uriValue() : null;
-                if (null != path && path.isRelative() && 1 < path.segmentLength() && !path.hasPattern() && !path.isBranch()
-                        && key.c().isOne() && !lhs.jvm().containsKey(key)
-                        && Rec.Helper.atToggle(lhs, uri(path.head(1)), false).isPoly())
-                    paths.put(key, rule);
+                final fURI.Step step = key.isUri() && !key.uriValue().hasPattern() && !key.uriValue().isBranch()
+                        ? firstStep(key.uriValue()) : null;
+                if (null != step && key.c().isOne() && !lhs.jvm().containsKey(key)
+                        && Rec.Helper.atToggle(lhs, uri(step.first()), false).isPoly())
+                    paths.put(key, step);
                 else
                     rules.put(key, rule);
             });
-            paths.forEach((key, rule) -> {
-                final Obj head = uri(key.uriValue().head(1));
+            paths.forEach((key, step) -> {
+                final Obj head = uri(step.first());
                 final Obj gathered = rules.get(head);
                 if (null != gathered && !gathered.isRec()) {
-                    rules.put(key, rule);
+                    rules.put(key, rhs.jvm().get(key));
                     return;
                 }
                 final Map<Obj, Obj> below = null == gathered ? new LinkedHashMap<>() : new LinkedHashMap<>(gathered.asRec().jvm());
-                below.put(uri(key.uriValue().pretract(1)), rule);
+                below.put(uri(step.rest()), rhs.jvm().get(key));
                 rules.put(head, rec(below));
             });
             return rec(rules);
+        }
+
+        /**
+         * a path rule's first step and its rest: a hop and what follows it, as a key with a location is read
+         * ({@link fURI.Step#of}), or a relative path's first segment and the segments after it; null for one step
+         */
+        private static fURI.Step firstStep(final fURI path) {
+            if (path.hasLocation()) {
+                final fURI.Step hop = fURI.Step.of(path);
+                return null == hop.rest() ? null : hop;
+            }
+            return path.isRelative() && 1 < path.segmentLength() ? new fURI.Step(path.head(1), path.pretract(1)) : null;
         }
 
         private static Obj updateRecRecursion(final Rec lhs, final Rec pathRhs, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {

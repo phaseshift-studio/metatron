@@ -938,6 +938,9 @@ public class LstTest extends AbstractObjTest {
                     "[a,b,c]>>1                                                                 % b",
                     "[a,b,c]>>2                                                                 % c",
                     "[a,b,c]>>3                                                                 % noobj",
+                    // a lst's keys are its indices: //1 is a host, never the index 1
+                    "[a,b,c] >> //1                                                             % noobj",
+                    "[a,b,c] >> <//1/1>                                                         % noobj",
                     "[a,b,c]>><0/>                                                              % <0>=>a",
                     "[a,b,c]>><1/>                                                              % <1>=>b",
                     "[a,b,c]>><2/>                                                              % <2>=>c",
