@@ -70,20 +70,15 @@ public class ElementMap<T extends Element> extends AbstractMap<Obj, Obj> {
         return value;
     }
 
+    /**
+     * The value at a key as the element holds it: an {@code mtron:} key's serialized poly, else the native value (an
+     * absent one is noobj). A poly asked for by its bare key is {@link ElementRec#at(Obj)}'s to find.
+     */
     @Override
     public Obj get(final Object key) {
         final fURI keyf = ((Uri) key).uriValue();
-        if (Objects.equals("mtron", keyf.scheme())) {
-            final Obj serial = ObjmtronSerializer.single().read(this.element.property(keyf.toString()).orElse((Object) "noobj").toString());
-            return serial;
-        } else {
-            final Obj object = ObjTP3Serializer.tp3FromValue(this.element.property(keyf.toString()).orElse(null));
-            if (null == object) {
-                final Obj serial = ObjmtronSerializer.single().read(this.element.property(keyf.scheme("mtron").toString()).orElse((Object) "noobj").toString());
-                return serial;
-            } else {
-                return object;
-            }
-        }
+        return Objects.equals("mtron", keyf.scheme())
+                ? ObjmtronSerializer.single().read(this.element.property(keyf.toString()).orElse((Object) "noobj").toString())
+                : ObjTP3Serializer.tp3FromValue(this.element.property(keyf.toString()).orElse(null));
     }
 }

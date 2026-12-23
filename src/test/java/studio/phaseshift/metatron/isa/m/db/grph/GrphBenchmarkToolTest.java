@@ -1,0 +1,173 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.db.grph;
+
+import org.apache.tinkerpop.gremlin.structure.Graph;
+import org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
+import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static studio.phaseshift.metatron.Tokens.CONFIG;
+import static studio.phaseshift.metatron.Tokens.PATTERN;
+import static studio.phaseshift.metatron.Tokens.ROUTE;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+/**
+ * EVERY ROW IS ONE TRAVERSAL WRITTEN TWICE, as an mtron expression and as the raw Gremlin it stands for, and its
+ * expected result ({@link GrphBenchmarkTool}). The mtron expression runs with the gremlin pushdown on and off, the
+ * Gremlin through the space and raw, and the four results each equal the expected one. Every side's timings are kept,
+ * and the class ends by logging them as one table.
+ * <p>
+ * The graphs are TinkerGraphs loaded with TinkerPop's toy datasets: the modern graph at {@code g:} and the Grateful
+ * Dead graph at {@code gd:}, neither with a schema, so each label's type is inferred.
+ *
+ * @author Marko A. Rodriguez (http://markorodriguez.com)
+ */
+public class GrphBenchmarkToolTest extends AbstractMetatronTest {
+
+    private static final GraphittyLogger REPORT = Graphitty.log(GrphBenchmarkToolTest.class);
+    private static final List<GrphBenchmarkTool.Measurement> MEASUREMENTS = new ArrayList<>();
+    private static grphSpace modern;
+    private static grphSpace grateful;
+
+    @BeforeAll
+    public static void mountGraphs() {
+        InstSet.importInstSet(GRPH_ISA_TID);
+        modern = graph(f("g:#"), f("g:"), f("/sys/space/grph/benchmark/g"), GraphLoader.MODERN);
+        grateful = graph(f("gd:#"), f("gd:"), f("/sys/space/grph/benchmark/gd"), GraphLoader.GRATEFUL);
+    }
+
+    private static grphSpace graph(final fURI pattern, final fURI route, final fURI vid, final fURI dataset) {
+        return grphSpace.of(rec(uri(PATTERN), uri(pattern),
+                uri(CONFIG), rec(uri(grphSpace.DATASET), uri(dataset), uri(Graph.GRAPH), uri(TinkerGraph.class.getName())),
+                uri(ROUTE), rec(uri(route), uri(""))), vid);
+    }
+
+    @AfterAll
+    public static void report() {
+        REPORT.warn("the grph benchmark in microseconds:\n%s", GrphBenchmarkTool.table(MEASUREMENTS));
+        Machine.current().memory().removeSpace(modern.vid());
+        Machine.current().memory().removeSpace(grateful.vid());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            // reads
+            "*g:V/1>>name                              % g.V(1).values('name')                                      % 'marko'",
+            "*g:V/1/age                                % g.V(1).values('age')                                       % 29",
+            "*g:V/+.count()                            % g.V().count()                                              % 6",
+            "*g:E/+.count()                            % g.E().count()                                              % 6",
+            "*g:person/+>>name                         % g.V().hasLabel('person').values('name')                    % {'marko','vadas','josh','peter'}",
+            // path traversals
+            "*g:V/1/OUT/knows/IN/name                  % g.V(1).outE('knows').inV().values('name')                  % {'vadas','josh'}",
+            "*g:V/1/OUT/knows/IN/+.count()             % g.V(1).outE('knows').inV().count()                         % 2",
+            "*g:E/7/IN/name                            % g.E(7).inV().values('name')                                % 'vadas'",
+            // instruction traversals
+            "*g:V/1.out(knows)>>name                   % g.V(1).out('knows').values('name')                         % {'vadas','josh'}",
+            "*g:V/4.in(knows)>>name                    % g.V(4).in('knows').values('name')                          % 'marko'",
+            "*g:V/4.both(knows)>>name                  % g.V(4).both('knows').values('name')                        % 'marko'",
+            "*g:V/1.out()                              % g.V(1).out()                                               % {g:V/2,g:V/3,g:V/4}",
+            "*g:V/1.outE(knows)                        % g.V(1).outE('knows')                                       % {g:E/7,g:E/8}",
+            "*g:V/4.inE(knows)                         % g.V(4).inE('knows')                                        % g:E/8",
+            "*g:V/1.outE(knows)>>weight                % g.V(1).outE('knows').values('weight')                      % {0.5,1.0}",
+            "*g:E/9.inV()>>name                        % g.E(9).inV().values('name')                                % 'lop'",
+            "*g:V/1.out(knows).out(created)>>name      % g.V(1).out('knows').out('created').values('name')          % {'ripple','lop'}",
+            "*g:V/+.out(created)>>name                 % g.V().out('created').values('name')                        % {'lop','lop','lop','ripple'}",
+            "*g:V/+.out(created).count()               % g.V().out('created').count()                               % 4",
+            "*g:V/+.out().out()>>name                  % g.V().out().out().values('name')                           % {'ripple','lop'}",
+            // spans
+            "*g:V/1.{2}out()>>name                     % g.V(1).out().out().values('name')                          % {'ripple','lop'}",
+            "*g:V/1.{0,2}out()>>name                   % g.V(1).emit().repeat(out()).times(2).values('name')        % {'marko','vadas','lop','josh','ripple','lop'}",
+            // filters and barriers
+            "*g:person/+.isa([name=>'marko']).count()  % g.V().hasLabel('person').has('name','marko').count()       % 1",
+            "*g:person/+.isa([age=>?>30])>>name        % g.V().hasLabel('person').has('age',P.gt(30)).values('name') % {'josh','peter'}",
+            "*g:V/+.take(2).count()                    % g.V().limit(2).count()                                     % 2",
+            "*g:person/+.skip(1).count()               % g.V().hasLabel('person').skip(1).count()                   % 3",
+    }, delimiter = '%', quoteCharacter = '"')
+    public void testModern(final String mtron, final String gremlin, final String expected) {
+        this.check(modern, mtron, gremlin, expected, 10, 30);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "*gd:V/+.count()                                    % g.V().count()                                          % 808",
+            "*gd:E/+.count()                                    % g.E().count()                                          % 8049",
+            "*gd:song/+.count()                                 % g.V().hasLabel('song').count()                         % 584",
+            "*gd:artist/+.count()                               % g.V().hasLabel('artist').count()                       % 224",
+            "*gd:V/+.out(followedBy).count()                    % g.V().out('followedBy').count()                        % 7047",
+            "*gd:V/+.out(sungBy).count()                        % g.V().out('sungBy').count()                            % 501",
+            "*gd:V/+.out(writtenBy).count()                     % g.V().out('writtenBy').count()                         % 501",
+            "*gd:song/+.isa([name=>'DARK STAR'])>>performances  % g.V().hasLabel('song').has('name','DARK STAR').values('performances') % 219",
+            "*gd:V/+.out(followedBy).out(followedBy).count()    % g.V().out('followedBy').out('followedBy').count()      % 314932",
+    }, delimiter = '%', quoteCharacter = '"')
+    public void testGratefulDead(final String mtron, final String gremlin, final String expected) {
+        // one run a side: the unfused two-step row takes half a minute and more (2026-12-23)
+        this.check(grateful, mtron, gremlin, expected, 0, 1);
+    }
+
+    /**
+     * The table reports each side's median and 95th percentile run in microseconds, and each other side's median over
+     * raw's: of two runs, the median is the faster and the 95th percentile the slower.
+     */
+    @Test
+    public void testTheTableReportsMediansAndRatios() {
+        final String table = GrphBenchmarkTool.table(List.of(new GrphBenchmarkTool.Measurement("*g:V/1", "g.V(1)",
+                noobj(), noobj(), noobj(), noobj(), new long[]{4_000L, 2_000L}, new long[]{8_000L, 6_000L},
+                new long[]{1_000L, 3_000L}, new long[]{1_000L, 1_000L})));
+        assertEquals(List.of("*g:V/1", "2.0", "4.0", "6.0", "8.0", "1.0", "3.0", "1.0", "1.0", "2.0x", "6.0x", "1.0x"),
+                List.of(table.lines().skip(1).findFirst().orElseThrow().trim().split("\\s+")));
+    }
+
+    private void check(final grphSpace space, final String mtron, final String gremlin, final String expected,
+                       final int warmups, final int runs) {
+        final Set<fURI> checks = Typer.Helper.enabled();
+        final GrphBenchmarkTool.Measurement measurement = GrphBenchmarkTool.measure(space, mtron, gremlin, warmups, runs);
+        MEASUREMENTS.add(measurement);
+        assertEquals(checks, Typer.Helper.enabled(), "the type checks are back as they were");
+        final Obj result = objs(idem(expected).stream());
+        LOG.warn("%s => %s", mtron, measurement.raw());
+        assertEquals(result, measurement.raw(), () -> "raw gremlin: " + gremlin);
+        assertEquals(result, measurement.space(), () -> "gremlin through the space: " + gremlin);
+        assertEquals(result, measurement.fused(), () -> "pushed down: " + mtron);
+        assertEquals(result, measurement.unfused(), () -> "unfused: " + mtron);
+    }
+}

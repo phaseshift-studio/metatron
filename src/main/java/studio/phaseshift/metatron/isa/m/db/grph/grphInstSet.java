@@ -58,7 +58,6 @@ import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
-import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -66,7 +65,6 @@ import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace.*;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace.SERIALIZER;
@@ -94,10 +92,10 @@ public class grphInstSet extends AbstractInstSet {
     public static final fURI GRPH_ISA_TID = DB_ISA_TID.extend("grph");
     public static final fURI GRPH_INST_TID = GRPH_ISA_TID.extend("inst");
     public static final fURI GRPH_REWRITE_TID = GRPH_INST_TID.extend("rewrite");
+    public static final fURI GREMLIN_PUSHDOWN_TID = GRPH_REWRITE_TID.extend("gremlin_pushdown");
     //
     public static final fURI GREMLIN_INST_TID = GRPH_INST_TID.extend("gremlin");
     public static final fURI ADDE_INST_TID = GRPH_INST_TID.extend("addE");
-    public static final fURI PROPERTIES_INST_TID = GRPH_INST_TID.extend("properties");
     public static final fURI LABEL_INST_TID = GRPH_INST_TID.extend("label");
     public static final fURI VALUES_INST_TID = GRPH_INST_TID.extend("values");
     public static final fURI BOTHV_INST_TID = GRPH_INST_TID.extend("bothV");
@@ -109,18 +107,7 @@ public class grphInstSet extends AbstractInstSet {
     public static final fURI OUTE_INST_TID = GRPH_INST_TID.extend("outE");
     public static final fURI IN_INST_TID = GRPH_INST_TID.extend("in");
     public static final fURI OUT_INST_TID = GRPH_INST_TID.extend("out");
-    // reserved for the path instructions smooth(T) and crumple(T), which are not built
-    // (docs/design/smooth-crumple-relations.md)
-    public static final fURI SMOOTH_INST_TID = GRPH_INST_TID.extend("smooth");
-    public static final fURI CRUMPLE_INST_TID = GRPH_INST_TID.extend("crumple");
     public static final String AUTO_ROUTE_STRING = "!route";
-    public static final Uri BOTH = uri(Direction.BOTH.name());
-    public static final Uri ID = uri("ID");
-    public static final fURI IN_FURI = f(Direction.IN.name());
-    public static final fURI OUT_FURI = f(Direction.OUT.name());
-    public static final fURI BOTH_FURI = f(Direction.BOTH.name());
-    public static final fURI LABEL_FURI = f("LABEL");
-    public static final fURI ID_FURI = f("ID");
     public static final Uri LABEL = uri("LABEL");
     public static final Uri IN = uri(Direction.IN.name());
     public static final Uri OUT = uri(Direction.OUT.name());
@@ -407,49 +394,42 @@ public class grphInstSet extends AbstractInstSet {
         return objs(Stream.concat(outResult.stream(), inResult.stream()));
     }
 
-    protected static BiFunction<Obj, Inst, Obj> V_E_FUNCTION(final Direction direction) {
-        return (lhs, inst) -> edgeTraversal(lhs, inst, direction);
-    }
-
-    public static BiFunction<Obj, Inst, Obj> V_V_FUNCTION(final Direction direction) {
-        return (lhs, inst) -> vertexTraversal(lhs, inst, direction);
-    }
-
     /// ── THE GREMLIN STEPS: mtron instruction ⇄ Gremlin step ────────────────────────────────────────────────
 
     /** THE GREMLIN STEPS' ADDRESS: where mtron reads {@link #GREMLIN_STEPS}. */
     public static final fURI GREMLIN_STEPS_VID = GRPH_ISA_TID.extend("gremlin_steps");
 
     /**
-     * THE TABLE: every mtron instruction that has a server-side Gremlin form, bound to that step's spelling.
-     * {@code %s} is the instruction's argument list, already quoted ({@code out(knows)} ⇒ {@code out('knows')}); a
-     * step with no arguments ignores it ({@code count()}). The rewrite reads these forms to compile a traversal.
+     * THE TABLE: every mtron instruction that has a server-side Gremlin form, keyed by its tid and bound to that step's
+     * spelling. {@code %s} is the instruction's argument list, already quoted ({@code out(knows)} ⇒
+     * {@code out('knows')}); a step with no arguments ignores it ({@code count()}). The rewrite reads these forms to
+     * compile a traversal, and a step is the instruction it resolves to, never its name: a user's own {@code out}, or
+     * any instruction named like a Gremlin step, is no row of the table (Marko, 2026-12-23).
      * <p>
      * It is published at {@link #GREMLIN_STEPS_VID}, so {@code *</m/db/grph/gremlin_steps>} shows mtron the vocabulary
      * the compiler uses.
      */
     public static final Rec GREMLIN_STEPS = rec(
-            uri("out"), str("out(%s)"),
-            uri("in"), str("in(%s)"),
-            uri("both"), str("both(%s)"),
-            uri("outE"), str("outE(%s)"),
-            uri("inE"), str("inE(%s)"),
-            uri("bothE"), str("bothE(%s)"),
+            uri(OUT_INST_TID), str("out(%s)"),
+            uri(IN_INST_TID), str("in(%s)"),
+            uri(BOTH_INST_TID), str("both(%s)"),
+            uri(OUTE_INST_TID), str("outE(%s)"),
+            uri(INE_INST_TID), str("inE(%s)"),
+            uri(BOTHE_INST_TID), str("bothE(%s)"),
             // an endpoint step filters its edge by label first: outV(L) is the edge's tail if its label is in L
             // (Marko, 2026-11-22), and with no label the filter is dropped (gremlinSuffix)
-            uri("inV"), str("hasLabel(%s).inV()"),
-            uri("outV"), str("hasLabel(%s).outV()"),
-            uri("bothV"), str("hasLabel(%s).bothV()"),
+            uri(INV_INST_TID), str("hasLabel(%s).inV()"),
+            uri(OUTV_INST_TID), str("hasLabel(%s).outV()"),
+            uri(BOTHV_INST_TID), str("hasLabel(%s).bothV()"),
             // a field read ON AN ELEMENT is a values() step: (person::[name=>'marko']).>>name ⇒ values('name')
-            uri("rshift"), str("values(%s)"),
-            uri(COUNT), str("count()"));
-
+            uri(RSHIFT_INST_TID), str("values(%s)"),
+            uri(COUNT_INST_TID), str("count()"));
 
     /**
      * The Gremlin steps a fused run may BEGIN with: the lhs must be a graph element, not data.
      */
-    private static final Set<String> ADJACENCY_STEPS =
-            Set.of("out", "in", "both", "outE", "inE", "bothE", "inV", "outV", "bothV");
+    private static final Set<fURI> ADJACENCY_STEPS = Set.of(OUT_INST_TID, IN_INST_TID, BOTH_INST_TID,
+            OUTE_INST_TID, INE_INST_TID, BOTHE_INST_TID, INV_INST_TID, OUTV_INST_TID, BOTHV_INST_TID);
 
     /**
      * What a value is as a traversal walks it.
@@ -526,6 +506,10 @@ public class grphInstSet extends AbstractInstSet {
                 && inst.tid().p().isOne() && Set.of(step.out()).equals(step.in()));
     }
 
+    /**
+     * The table's row for a step, by the instruction the step names (its tid, which the parser writes in full:
+     * {@code out(knows)} is {@code /m/db/grph/inst/out}), or a graph role's two traversals.
+     */
     private static Obj gremlinStep(final Inst inst) {
         Inst call = inst;
         if (LAMBDA_TID.equals(inst.tid().basePath()) && inst.args().isEmpty()) {
@@ -534,7 +518,7 @@ public class grphInstSet extends AbstractInstSet {
             // span, point or specialized contract to the evaluator.
             if (body.isObjInst() && GREMLIN_INST_TID.equals(body.tid().removeQ(ARGS))) call = body.asInst();
         }
-        if (!GREMLIN_INST_TID.equals(call.tid().basePath())) return GREMLIN_STEPS.at(inst.tid().name());
+        if (!GREMLIN_INST_TID.equals(call.tid().basePath())) return GREMLIN_STEPS.at(uri(inst.tid().basePath()));
         // Only the known graph traversals have a StepLevel on both sorts. An arbitrary script is opaque.
         final Obj steps = call.arg(0);
         if (!steps.isRec() || GRAPH_TRAVERSALS.jvm().values().stream().noneMatch(steps::equals)) return noobj();
@@ -555,6 +539,8 @@ public class grphInstSet extends AbstractInstSet {
      * ({@code te:hot}) labels are left alone: the space routes those, not Gremlin.
      */
     private static Code fuseGremlinRuns(final Code code) {
+        // A STEP IS THE INSTRUCTION IT NAMES, BY ITS TID, NEVER ITS NAME (Marko, 2026-12-23): an instruction of another
+        // path that is merely called out (my/out()) is no row of the table, and stays out of Gremlin.
         // AN EXACT SPAN ON A GREMLIN STEP IS THAT MANY GREMLIN STEPS ({2}out() is out().out()): the code keeps the span,
         // a run Inst.Helper.runs walks, and one Gremlin step says no run, so the run is laid out where it is pushed down.
         // A ranged or open span stays on its step, spelled as Gremlin's repeat() (gremlinSuffix), and a negative span
@@ -583,7 +569,7 @@ public class grphInstSet extends AbstractInstSet {
                 if (role && (level == null || level == Level.VALUE)) break;
                 // A legacy step returning a vertex follows !route when it is materialized.
                 if (role && end > start && level == Level.VERTEX && !elementResult) break;
-                if (end == start && !role && !ADJACENCY_STEPS.contains(inst.tid().name())) break;
+                if (end == start && !role && !ADJACENCY_STEPS.contains(inst.tid().basePath())) break;
                 final String template = role ? row.asRec().at(uri(level == Level.EDGE ? "E" : "V")).strValue() : row.strValue();
                 final String last = lastStep(template);
                 final StepLevel nativeStep = GREMLIN_LEVELS.get(last);
@@ -624,7 +610,7 @@ public class grphInstSet extends AbstractInstSet {
      * compiles to {@code g.V()}, so the read and the walk are one traversal.
      */
     private static fURI seedAddress(final Inst inst) {
-        if (!FROM.equals(inst.tid().name())) return null;      // @<uri> names the address, it does not read it
+        if (!FROM_INST_TID.equals(inst.tid().basePath())) return null;      // @<uri> names the address, it does not read it
         final Obj arg = inst.arg(0);
         if (!arg.isUri()) return null;
         final fURI address = arg.uriValue();
@@ -716,9 +702,10 @@ public class grphInstSet extends AbstractInstSet {
     /// ── GREMLIN EXECUTION ──────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * One script engine per thread: a factory+manager per evaluation is pure setup cost.
+     * One script engine per thread: a factory+manager per evaluation is pure setup cost. The benchmark's raw Gremlin
+     * runs on it too ({@link GrphBenchmarkTool}).
      */
-    private static final ThreadLocal<GremlinScriptEngine> GREMLIN_ENGINE =
+    static final ThreadLocal<GremlinScriptEngine> GREMLIN_ENGINE =
             ThreadLocal.withInitial(() -> {
                 final GremlinLangScriptEngineFactory factory = new GremlinLangScriptEngineFactory();
                 factory.setCustomizerManager(new DefaultGremlinScriptEngineManager());
@@ -774,9 +761,9 @@ public class grphInstSet extends AbstractInstSet {
      * on a cycle ({@code {*}both()}) is a {@code repeat()} that never runs dry. TinkerPop asks once a traverser and
      * clears the flag as it throws, so the flag is set again for the callers above (a mapped call is one traversal per
      * element, and the next one would loop on). A bulked traverser hands out its object once per bulk without asking, so
-     * the walk asks once an element.
+     * the walk asks once an element. The benchmark's space side runs scripts here too ({@link GrphBenchmarkTool}).
      */
-    private static Obj runGremlin(final grphSpace space, final String script, final boolean elementResult) {
+    static Obj runGremlin(final grphSpace space, final String script, final boolean elementResult) {
         try {
             final GremlinScriptEngine engine = GREMLIN_ENGINE.get();
             engine.put("g", space.sjvm());
@@ -907,17 +894,13 @@ public class grphInstSet extends AbstractInstSet {
                                 .converse(BOTHE_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
-                    /*    docWrap(instC(GRPH_INST_TID.extend("graph").dom(ALL.maybe()).rng(GRAPH_SPACE_TID),
-                                        lst(GRAPH_CONFIG),
-                                        (lhs, inst) -> grphSpace.of(inst.arg(0).asRec(), lhs.vid())),
-                                "a graph space", "the graph space", Map.of(jnt(0), "the graph configuration"), "a space for graph traversal"),*/
                         InstBuilder.build()
                                 .tid(OUT_INST_TID)
                                 .dom(REC_TID, "a vertex")
                                 .rng(REC_TID.maybeSome(), "out adjacent vertices")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent outgoing vertices")
-                                .body(V_V_FUNCTION(Direction.OUT))
+                                .body((lhs, inst) -> vertexTraversal(lhs, inst, Direction.OUT))
                                 .converse(IN_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
@@ -927,7 +910,7 @@ public class grphInstSet extends AbstractInstSet {
                                 .rng(REC_TID.maybeSome(), "in adjacent vertices")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent incoming vertices")
-                                .body(V_V_FUNCTION(Direction.IN))
+                                .body((lhs, inst) -> vertexTraversal(lhs, inst, Direction.IN))
                                 .converse(OUT_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
@@ -937,7 +920,7 @@ public class grphInstSet extends AbstractInstSet {
                                 .rng(REC_TID.maybeSome(), "both adjacent vertices")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent incoming and outgoing vertices")
-                                .body(V_V_FUNCTION(Direction.BOTH))
+                                .body((lhs, inst) -> vertexTraversal(lhs, inst, Direction.BOTH))
                                 .converse(BOTH_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
@@ -947,7 +930,7 @@ public class grphInstSet extends AbstractInstSet {
                                 .rng(REC_TID.maybeSome(), "out adjacent edges")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent outgoing edges")
-                                .body(V_E_FUNCTION(Direction.OUT))
+                                .body((lhs, inst) -> edgeTraversal(lhs, inst, Direction.OUT))
                                 .converse(OUTV_INST_TID.dom(REC_TID).rng(REC_TID.maybe()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
@@ -957,7 +940,7 @@ public class grphInstSet extends AbstractInstSet {
                                 .rng(REC_TID.maybeSome(), "in adjacent edges")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent incoming edges")
-                                .body(V_E_FUNCTION(Direction.IN))
+                                .body((lhs, inst) -> edgeTraversal(lhs, inst, Direction.IN))
                                 .converse(INV_INST_TID.dom(REC_TID).rng(REC_TID.maybe()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
@@ -967,7 +950,7 @@ public class grphInstSet extends AbstractInstSet {
                                 .rng(REC_TID.maybeSome(), "both adjacent edges")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent incoming and outgoing edges")
-                                .body(V_E_FUNCTION(Direction.BOTH))
+                                .body((lhs, inst) -> edgeTraversal(lhs, inst, Direction.BOTH))
                                 .converse(BOTHV_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
@@ -1069,8 +1052,7 @@ public class grphInstSet extends AbstractInstSet {
                         // ONE SERVER-SIDE TRAVERSAL PER RUN: a maximal chain of instructions that has a Gremlin step
                         // in GREMLIN_STEPS becomes a single gremlin(...) call (this subsumes the old outE+inV→out /
                         // inE+outV→in pair rules, and keeps the pair's label AND the run's coefficient).
-                        docWrap(InstSet.Helper.rewriter(GRPH_REWRITE_TID.extend("gremlin_pushdown"),
-                                        grphInstSet::fuseGremlinRuns),
+                        docWrap(InstSet.Helper.rewriter(GREMLIN_PUSHDOWN_TID, grphInstSet::fuseGremlinRuns),
                                 "pre-rewrite code", "post-rewrite code", Map.of(),
                                 "compiles a maximal run of Gremlin-backed instructions into one gremlin(...) call"))));
         docWrap(this, "from vertex to vertex, the edge of the metatron is traversed");

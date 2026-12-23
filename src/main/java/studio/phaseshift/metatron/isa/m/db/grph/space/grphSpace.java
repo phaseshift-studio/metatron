@@ -41,11 +41,9 @@
  import studio.phaseshift.metatron.isa.m.db.grph.grphInstSet;
  import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
  import studio.phaseshift.metatron.isa.m.type.*;
- import studio.phaseshift.metatron.isa.m.type.impl.MObjFactory;
  import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
  import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
  import studio.phaseshift.metatron.isa.m.mach.type.Machine;
- import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
  import studio.phaseshift.metatron.util.CommonUtil;
  import studio.phaseshift.metatron.util.IteratorUtil;
  import studio.phaseshift.metatron.util.MTronException;
@@ -64,7 +62,6 @@
  import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
  import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
  import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
- import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
  import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
  import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
  import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -77,11 +74,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
  public class grphSpace extends AbstractDataPathSpace<GraphTraversalSource> implements SchemaSpace, QCollection.SchemaDeclarations {
 
      public static final ObjSerializer<String> SERIALIZER = ObjmtronSerializer.single();
-     protected static ObjFactory FACTORY = null;
 
      protected static final String AUTO_TX = "auto_tx";
      /**
-      * Config key for loading a pre-defined toy dataset (e.g. {@code /tinkerpop/modern}).
+      * Config key for loading one of TinkerPop's toy datasets, named by its {@link GraphLoader} key
+      * ({@code <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>}).
       */
      public static final String DATASET = "dataset";
 
@@ -108,19 +105,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * Embedded graphs ({@code gremlin.graph}) support them; remote backends don't.
       */
      private final boolean supportsUserSuppliedIds;
-     private final Class<?> vertexIdClass;
-     private final Class<?> edgeIdClass;
 
      public boolean supportsUserSuppliedIds() {
          return this.supportsUserSuppliedIds;
-     }
-
-     public Class<?> vertexIdClass() {
-         return this.vertexIdClass;
-     }
-
-     public Class<?> edgeIdClass() {
-         return this.edgeIdClass;
      }
 
      public static final fURI GRPH_SPACE_TID = grphInstSet.GRPH_ISA_TID.extend(SPACE).extend("grphspace");
@@ -139,21 +126,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                                  return grphSpace.of(inst.arg(0).asRec(), inst.arg(0).vid());
                              })).create();
 
+     /**
+      * A config naming a {@code gremlin.graph} opens that graph embedded, a config or a host without one connects to a
+      * remote graph, and neither opens an empty TinkerGraph.
+      */
      public static grphSpace of(final Rec grph, final fURI vid) {
-         final Rec configBase = grph.at(CONFIG).orElse(rec());
-         final Rec configWithHosts = grph.at(HOST).isNoObj()
-                 ? configBase
-                 : configBase
-                 .at("hosts", lst(grph.at(HOST).elements().map(e -> (Obj) uri(e.uriValue().host())).toList()))
-                 .at("ports", lst(grph.at(HOST).elements().map(e -> (Obj) jnt(e.uriValue().port())).toList()));
-         final Configuration graphConfig = toApacheConfiguration(configWithHosts);
+         final Rec config = grph.at(CONFIG).orElse(rec());
          final GraphTraversalSource graphTraversalSource;
          final DriverRemoteConnection driverRemoteConnection;
-         if (!configBase.at(uri(Graph.GRAPH)).isNoObj()) {
-             final Graph graph = GraphFactory.open(graphConfig);
-             graphTraversalSource = graph.traversal();
+         if (!config.at(uri(Graph.GRAPH)).isNoObj()) {
+             graphTraversalSource = GraphFactory.open(toApacheConfiguration(config)).traversal();
              driverRemoteConnection = null;
-         } else if (graphConfig.containsKey("clusterConfiguration") || graphConfig.containsKey("clusterConfigurationFile")) {
+         } else if (!config.isEmpty() || !grph.at(HOST).isNoObj()) {
              TypeSerializerRegistry typeSerializerRegistry = TypeSerializerRegistry.build()
                      .addRegistry(JanusGraphIoRegistry.instance())
                      .create();
@@ -173,16 +157,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              return Space.Helper.construct(() -> {
                  final grphSpace space = new grphSpace(graphTraversalSource, grph.jvm(), vid, supportsUserIds);
                  space.remoteConnection = driverRemoteConnection;
-
-                 // Load a pre-defined toy dataset if configured
-                 grph.at(uri(DATASET)).ifPresent(datasetUri -> {
-                     final java.util.function.Consumer<grphSpace> loader = GraphLoader.get(datasetUri.uriValue());
-                     if (loader != null) {
-                         loader.accept(space);
-                     } else {
-                         Graphitty.log(grphSpace.class).warn("unknown dataset key: %s", datasetUri);
-                     }
-                 });
                  SchemaSpace.Helper.mount(space);
                  return space;
              });
@@ -198,36 +172,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      }
 
      /**
-      * Converts metatron rec configuration to Apache Commons Configuration.
-      * Returns empty config when no connection properties are provided,
-      *
-      * @param config metatron configuration rec
-      * @return Apache Commons Configuration for Cluster.open() or Settings.from()
+      * The config as the Apache Commons Configuration {@link GraphFactory#open} reads: each key with its value as a
+      * string, a lst's values as a list of strings.
       */
      private static Configuration toApacheConfiguration(final Rec config) {
          final BaseConfiguration apacheConfig = new BaseConfiguration();
          config.logger().info("processing configuration: %s", config);
-         boolean isLocal = !config.at(uri(Graph.GRAPH)).isNoObj();
-         if (!config.isEmpty()) {
-             if (!isLocal)
-                 apacheConfig.setProperty("clusterConfiguration", ".");
-             config.elements().forEach(rel -> {
-                 final String key = Str.Helper.cleanString(rel.first());
-                 final Object value = rel.second().isLst() ?
-                         rel.second().elements().map(Str.Helper::cleanString).toList() :
-                         Str.Helper.cleanString(rel.second());
-                 // Route cluster-connection properties into inline YAML so
-                 // TinkerPop 3.8+ Cluster.open() parses them with correct types
-                 // (hosts as list, port as int) rather than as flat strings.
-                 if (!isLocal) {
-                     config.logger().info("clusterConfiguration.%s => %s", key, value);
-                     apacheConfig.setProperty("clusterConfiguration." + key, value);
-                 }
-                 apacheConfig.setProperty(key, value);
-             });
-         } else {
-             config.logger().info("no remote config provided — defaulting to local TinkerGraph");
-         }
+         config.elements().forEach(rel -> apacheConfig.setProperty(Str.Helper.cleanString(rel.first()),
+                 rel.second().isLst()
+                         ? rel.second().elements().map(Str.Helper::cleanString).toList()
+                         : Str.Helper.cleanString(rel.second())));
          return apacheConfig;
      }
 
@@ -294,30 +248,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          }));
      }
 
-     protected grphIncrQ grphIncrQ;
-
      protected grphSpace(final GraphTraversalSource graph, final Map<Obj, Obj> config, final fURI vid,
                          final boolean supportsUserSuppliedIds) {
          super(graph, config, GRPH_SPACE_TID, vid);
          this.supportsUserSuppliedIds = supportsUserSuppliedIds;
-         if (supportsUserSuppliedIds) {
-             final Optional<Object> vId = IteratorUtil.findFirst(graph.V()).map(v -> v.id());
-             final Optional<Object> eId = IteratorUtil.findFirst(graph.E()).map(e -> e.id());
-             this.vertexIdClass = vId.map(Object::getClass).orElse((Class) Integer.class);
-             this.edgeIdClass = eId.map(Object::getClass).orElse((Class) Integer.class);
-         } else {
-             this.vertexIdClass = Long.class;
-             this.edgeIdClass = Long.class;
-         }
-         //this.graphClass = MTronException.wrap(() -> (Class<GraphFactory>) Class.forName(Str.Helper.cleanString(this.at("config/gremlin/graph"))));
-         //LOG.info("connected to %s", this.graphClass);
-         // graph.configuration().setProperty(GRAPH_CONFIGURATION_KEY, vid.toString());
-         if (null == FACTORY) {
-             LOG.warn("no obj factory specified. defaulting to an extended mobjfactory that assumes 64-bit long element ids");
-             FACTORY = MObjFactory.of()
-                     .addExtension(Vertex.class, v -> new VertexRec(v, this))
-                     .addExtension(Edge.class, e -> new EdgeRec(e, this));
-         }
          if (!this.at(f(CONFIG).extend(DATASET)).isNoObj()) {
              GraphLoader.get(this.at(f(CONFIG).extend(DATASET)).uriValue()).accept(this);
          }
@@ -335,21 +269,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          if (qprocs.<QProc>elements().noneMatch(q -> QCollection.DECQ_PATTERN.equals(q.pattern())))
              this.addQ(QCollection.decQ());
          LOG.debug("initialized {{g}}auto-increment{{X}} support");
-
-         // final Rec tp3Config = rec();
-        /* new ConfigurationMap(sjvm.getGraph().configuration()).forEach((key, value) -> {
-             try {
-                 tp3Config.at(uri(key.toString()), MObjFactory.of().toObj(value), MUTABLE);
-             } catch (final Exception e) {
-                 LOG.warn("unable to encode %s:%s: %s", key, value, e);
-             }
-         });*/
-         /*this.at(uri(NATIVE), rec(
-                 uri("factory"), FACTORY,
-                 uri(CONFIG), tp3Config,
-                 uri("id"), rec(
-                         uri(VERTEX), uri(IteratorUtil.findFirst(this.sjvm.V()).map(i -> i.id().getClass().getSimpleName()).orElse("unknown")),
-                         uri(EDGE), uri(IteratorUtil.findFirst(this.sjvm.E()).map(i -> i.id().getClass().getSimpleName()).orElse("unknown")))), MUTABLE);*/
      }
 
      // =========================================================================
@@ -522,7 +441,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          // Intercept incrQ: replace the default in-memory counter with
          // grphIncrQ that lets JanusGraph auto-assign element IDs.
          final QProc toAdd = qProc.pattern().equals(INCRQ_PATTERN)
-                 ? (this.grphIncrQ = new grphIncrQ(this)) : qProc;
+                 ? new grphIncrQ(this) : qProc;
          final Obj key = uri(QPROC);
          if (this.at(key).isNoObj())
              this.at(key, lst(), MUTABLE);

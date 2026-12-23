@@ -30,14 +30,11 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * A Rec backed by a live TinkerPop {@link Vertex}.
- * Provides structural graph access (edges, adjacent vertices) through
- * the live vertex reference while carrying a materialized property map.
+ * A Rec backed by a live TinkerPop {@link Vertex}: its incident edges are read through the live vertex reference.
  */
 public class VertexRec extends ElementRec<Vertex> {
 
@@ -62,18 +59,6 @@ public class VertexRec extends ElementRec<Vertex> {
         return IteratorUtil.stream(it).map(e -> new EdgeRec(e, this.space));
     }
 
-    /**
-     * Adjacent vertex lookup via remote traversal — DetachedVertex.vertices() returns empty.
-     */
-    public Stream<Obj> vertices(final Direction direction, final String... labels) {
-        final var t = this.space.sjvm().V(this.element().id());
-        final Iterator<Vertex> it = switch (direction) {
-            case OUT -> labels.length > 0 ? t.out(labels) : t.out();
-            case IN -> labels.length > 0 ? t.in(labels) : t.in();
-            case BOTH -> labels.length > 0 ? t.both(labels) : t.both();
-        };
-        return IteratorUtil.stream(it).map(v -> new VertexRec(v, this.space));
-    }
 
     /**
      * Intercept OUT/IN key access — handles both single-segment keys and

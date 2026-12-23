@@ -268,8 +268,8 @@ that bracket: `marko=[knows·created]=>lop`. Nothing needs this yet. It is where
 
 **Slice 1, the parser layer, was done** *(observed)*, and its sugars were removed on 2026-12-23 (see Status). It does
 not depend on §4.
-- **Tids and sugars.** `SMOOTH_INST_TID` and `CRUMPLE_INST_TID` sit under `GRPH_INST_TID` (`/m/db/grph/inst/…`), where
-  the other graph instructions live. `grphInstSet.sugars()` declared `Sugar.wrap("~", "~>", [CRUMPLE], 1)` and
+- **Tids and sugars.** `SMOOTH_INST_TID` and `CRUMPLE_INST_TID` sat under `GRPH_INST_TID` (`/m/db/grph/inst/…`), where
+  the other graph instructions are. Unused, they were removed on 2026-12-23, and come back with the instructions. `grphInstSet.sugars()` declared `Sugar.wrap("~", "~>", [CRUMPLE], 1)` and
   `Sugar.wrap("~", "~", [SMOOTH], 1)`.
 - **Instruction-set sugars reach the grammar now.**
   - The sugar choice was built once in mParser's static block, from `mInstSet` and `catInstSet` only. The grammar

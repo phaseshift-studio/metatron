@@ -37,11 +37,7 @@ import java.nio.ByteBuffer;
 
 import static studio.phaseshift.metatron.Tokens.BASE_TYPES;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_TP3_SERIALIZER_TID;
 
@@ -126,68 +122,4 @@ public class ObjTP3Serializer extends AbstractObjSerializer<Element> {
         }
         return MObjFactory.single().toObj(value);
     }
-
-    /**
-     * Map a Java property type to its mtron Type representation.
-     * Returns {@code null} for unsupported types.
-     */
-    public static Type javaTypeToMtronType(final Class<?> javaType) {
-        if (javaType == String.class) return T(str("").tid());
-        if (javaType == Integer.class || javaType == Long.class) return T(jnt(0).tid());
-        if (javaType == Double.class || javaType == Float.class) return T(real(0.0).tid());
-        if (javaType == Boolean.class) return T(bool(false).tid());
-        return null;
-    }
-
-/*
-private Map<Obj, Obj> createProperties(final Element element) {
-        final Map<Obj, Obj> props = new LinkedHashMap<>();
-        element.properties().forEachRemaining(tpP -> props.put(uri(tpP.key()), MObjFactory.of().toObj(tpP.value())));
-        return props;
-    }
-
-    private Rec createEdge(final Edge tpEdge) {
-        final Map<Obj, Obj> props = createProperties(tpEdge);
-        return rec(Map.of(uri(LABEL), uri(tpEdge.label()),
-                        uri(PROPS), props.isEmpty() ? noobj() : rec(props),
-                        uri(Direction.OUT.name()), auto(this.builder.root.extend("V").extend(tpEdge.outVertex().id().toString())),
-                        uri(Direction.IN.name()), auto(this.builder.root.extend("V").extend(tpEdge.inVertex().id().toString()))),
-                EDGE_TID,null);
-        //this.builder.root.extend("E").extend(tpEdge.id().toString()));
-    }
-
-    @Override
-    public Obj translate(final Graph graph) {
-        graph.vertices().forEachRemaining(tpV -> {
-            final Map<Obj, Obj> out = mutableMap();
-            tpV.edges(Direction.OUT).forEachRemaining(tpE -> out.compute(uri(tpE.label()), (k, v) -> null == v ? createEdge(tpE) : v.append(createEdge(tpE))));
-            final Map<Obj, Obj> in = mutableMap();
-            tpV.edges(Direction.IN).forEachRemaining(tpE -> in.compute(uri(tpE.label()), (k, v) -> null == v ? createEdge(tpE) : v.append(createEdge(tpE))));
-            final Map<Obj, Obj> props = createProperties(tpV);
-            Machine.write(this.builder.root.extend("V").extend(tpV.id().toString()), rec(
-                    Map.of(uri(ID), uri(tpV.id().toString()),
-                            uri(LABEL), uri(tpV.label()),
-                            uri(PROPS), props.isEmpty() ? noobj() : rec(props),
-                            uri(Direction.OUT.name()), out.isEmpty() ? noobj() : rec(out),
-                            uri(Direction.IN.name()), in.isEmpty() ? noobj() : rec(in)),
-                    VRTX_TID,
-                   null));
-            //this.builder.root.extend("V").extend(tpV.id().toString()));
-        });
-        
-              graph.edges().forEachRemaining(tpE -> {
-            Machine.write(Machine.read(this.builder.root.extend("V").extend(tpE.outVertex().id().toString()))
-                    .stream()
-                    .map(v -> v.as(RVertex.class))
-                    .map(v -> {
-                        v.edge(tpE.label(), this.builder.root.extend("V").extend(tpE.inVertex().id().toString()),
-                                IteratorUtil.stream(tpE.properties()).map(p -> rel(uri(p.key()), MObjFactory.of().create(p.value()))).collect(new Common.RecCollector()));
-                        return v;
-                    }).iterator().next());
-        });
-         
-        return Machine.read(this.builder.root.extend("+"));
-}
- */
-
 }

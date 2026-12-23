@@ -28,7 +28,6 @@ import org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.LinkedHashMap;
@@ -43,10 +42,10 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * Loads TinkerPop toy datasets into a {@link grphSpace} via the
  * {@code GraphTraversalSource} API.
  * <p>
- * Each dataset is identified by a {@code fURI} key whose path
- * mirrors the dataset's class name (e.g. {@code /tinkerpop/modern}
- * for the "modern" graph).  The loader wipes any existing data
- * before seeding.
+ * Each dataset is identified by a {@code fURI} key, the fully-qualified name of its
+ * {@link org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData} constant (e.g.
+ * {@code org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN}).  The loader wipes any
+ * existing data before seeding.
  * <p>
  * To add a new dataset, register a new entry in {@link #LOADERS}.
  *
@@ -74,7 +73,7 @@ public final class GraphLoader {
      * for wiping existing data, seeding vertices/edges with {@code mtron_id}
      * properties, and committing if the graph supports transactions.
      */
-    public static final Map<fURI, Consumer<grphSpace>> LOADERS = new LinkedHashMap<>();
+    private static final Map<fURI, Consumer<grphSpace>> LOADERS = new LinkedHashMap<>();
 
     static {
         LOADERS.put(MODERN, loadFromTinkerGraph(TinkerFactory.createModern()));
@@ -82,12 +81,6 @@ public final class GraphLoader {
         LOADERS.put(CLASSIC, loadFromTinkerGraph(TinkerFactory.createClassic()));
         LOADERS.put(CREW, loadFromTinkerGraph(TinkerFactory.createTheCrew()));
 
-    }
-
-    private static Object coerceId(final Object entry) {
-        if (entry instanceof Number)
-            return ((Number) entry).intValue();
-        return CommonUtil.isInt(entry.toString()) ? Integer.parseInt(entry.toString()) : entry;
     }
 
     // ========================================================================
@@ -110,10 +103,10 @@ public final class GraphLoader {
                 LOG.info("[{{c}}*{{X}}] loading example graph data: %s [user_ids: %s]", template, supportsUserIds);
                 if (g.getGraph().features().graph().supportsTransactions())
                     g.tx().open();
-                // Wipe existing data
-                final boolean hasV = g.V().drop().hasNext();
-                final boolean hasE = g.E().drop().hasNext();
-                LOG.info("[{{c}}*{{X}}] dropping current graph [hasV: %s, hasE: %s]", hasV, hasE);
+                // Wipe existing data in one drop, as a vertex's edges go with it. toList(), not iterate(): a 3.8
+                // client's iterate() sends a discard() step, which a 3.7 server (JanusGraph 1.1) cannot locate
+                LOG.info("[{{c}}*{{X}}] dropping current graph");
+                g.V().drop().toList();
                 final Object V_ID_KEY = supportsUserIds ? T.id : MTRON_ID;
                 final Object E_ID_KEY = supportsUserIds ? T.id : MTRON_ID;
                 LOG.info("[{{c}}*{{X}}] using id keys [idV: %s, idE: %s]", V_ID_KEY, E_ID_KEY);
@@ -121,7 +114,7 @@ public final class GraphLoader {
                 final AtomicInteger counter = new AtomicInteger(0);
                 template.traversal().V().forEachRemaining(v -> {
                     counter.incrementAndGet();
-                    g.addV(v.label()).property(V_ID_KEY, coerceId(v.id())).next();
+                    g.addV(v.label()).property(V_ID_KEY, grphSpace.coerceId(v.id())).next();
                     (supportsUserIds ? g.V().hasId(v.id()) : g.V().has(MTRON_ID, v.id())).forEachRemaining(v1 -> {
                         v.properties().forEachRemaining(p ->
                                 g.V(v1).property(p.key(), p.value()).next());
@@ -133,7 +126,7 @@ public final class GraphLoader {
                     counter.incrementAndGet();
                     final Vertex outV = (supportsUserIds ? g.V().hasId(e.outVertex().id()) : g.V().has(MTRON_ID, e.outVertex().id())).next();
                     final Vertex inV = (supportsUserIds ? g.V().hasId(e.inVertex().id()) : g.V().has(MTRON_ID, e.inVertex().id())).next();
-                    final Edge edge = g.addE(e.label()).from(__.V(outV.id())).to(__.V(inV.id())).property(E_ID_KEY, coerceId(e.id())).next();
+                    final Edge edge = g.addE(e.label()).from(__.V(outV.id())).to(__.V(inV.id())).property(E_ID_KEY, grphSpace.coerceId(e.id())).next();
                     e.properties().forEachRemaining(p -> {
                         if (!T.id.getAccessor().equals(p.key())) {
                             Object val = p.value();

@@ -46,6 +46,7 @@ import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
+import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -124,7 +125,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // the reference-cell contract under a mount routed from the root writes int-keyed records, which are vertices,
         // and a vertex keeps no auto value as a property (grphSpace.writeStructured): the cell reads noobj under
         // /{fen,dell}/# and null under /fen/# (measured 2026-12-12)
-        @SkipRegexTest.Skip(method = "testAReferenceCellReadsAsWrittenWhereverItsSpaceIsMounted")
+        @SkipRegexTest.Skip(method = "testAReferenceCellReadsAsWrittenWhereverItsSpaceIsMounted"),
+        // skipped: a str is stored as its text, and ObjTP3Serializer.tp3FromValue guesses a type from the text it reads,
+        // so a str that opens with [ or {, contains ::, or is wrapped in <> reads back as another obj. Open until the
+        // property encoding is decided (Hindsight initiative "grph smoothing", 2026-12-23: is every non-native value
+        // stored under its mtron: key?)
+        @SkipRegexTest.Skip(method = "testAValueGoesToItsStoredFormAndBack",
+                params = {"^'(\\[draft\\] notes|\\{x\\}|C\\+\\+::STL|<b>)'$"})
 })
 public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, SchemaSpaceTestContract {
 
@@ -409,7 +416,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final grphSpace graph = Machine.current().memory().getSpaceFor(f("/g"));
         records.forEach(record -> {
             final GraphTraversal<Vertex, Vertex> vertex = graph.sjvm().addV(name);
-            record.recValue().forEach((key, value) -> vertex.property(key.uriValue().name(), ObjTP3Serializer.tp3Value(value)));
+            record.recValue().forEach((key, value) -> vertex.property(key.uriValue().name(), ObjTP3Serializer.tp3Value(idem(graph, value))));
             vertex.next();
         });
     }
@@ -1137,6 +1144,41 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     static Stream<Arguments> provideAllRewriteTestCases() {
         return new AbstractGrphSpaceTest(f("/g")) {
         }.generateAllRewriteTestCases();
+    }
+
+    // ========================================================================
+    //  Stored form round-trip — every value the graph keeps
+    // ========================================================================
+
+    /**
+     * EVERY VALUE A GRAPH KEEPS GOES TO ITS STORED FORM AND BACK (Marko, 2026-12-23): written as a property the way the
+     * space writes one ({@link ObjTP3Serializer#tp3Value}, a poly under its {@code mtron:} key) and read back the way an
+     * element read reads it ({@link ElementRec#at(Obj)}), the obj is itself again. The vertex is the space's own, so a remote
+     * graph takes the value through its server's serialization too, and a key per stored Java type keeps a graph that
+     * types its keys (JanusGraph types a key by its first value) from refusing the next value.
+     */
+    public static Obj idem(final grphSpace space, final Obj obj) {
+        final Object stored = ObjTP3Serializer.tp3Value(obj);
+        final String key = "idem_" + stored.getClass().getSimpleName();
+        final Vertex vertex = space.sjvm().addV("idem").property((obj.isPoly() ? "mtron:" : "") + key, stored).next();
+        try {
+            final Obj back = space.elementRec(space.sjvm().V(vertex.id()).next()).at(uri(key));
+            assertEquals(obj, back, () -> "%s is stored as %s, which reads back as %s".formatted(obj, stored, back));
+            return back;
+        } finally {
+            space.sjvm().V(vertex.id()).drop().toList();
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "1", "-3", "3.5", "true", "'marko'", "''", "a/b/c", "<http://example.com/a?x=1>", "nat::23",
+            "[name=>'marko',age=>29]", "[1,2,3]", "(a=>b)", "[address=>[home=>[city=>'santa fe']]]",
+            // strs whose text reads as another obj
+            "'[draft] notes'", "'{x}'", "'C++::STL'", "'<b>'",
+    }, delimiter = '%', quoteCharacter = '"')
+    public void testAValueGoesToItsStoredFormAndBack(final String obj) {
+        idem(Machine.current().memory().getSpaceFor(f("/g")), idem(obj));
     }
 
     // ========================================================================

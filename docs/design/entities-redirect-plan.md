@@ -88,7 +88,7 @@ Same pattern using `collection.find()` with regex or BSON field-path matching.
 MongoDB collections map 1:1 with the container concept — a collection listing
 already returns metadata.
 
-### grphSpace (planned, see redesign plan)
+### grphSpace (planned)
 
 Vertex/edge LABELS are collections.  Each label's container Rec carries:
 - `schema` — auto-discovered property types

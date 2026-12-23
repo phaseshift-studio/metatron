@@ -1,0 +1,182 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.db.grph;
+
+import org.apache.tinkerpop.gremlin.jsr223.GremlinScriptEngine;
+import org.apache.tinkerpop.gremlin.process.traversal.Traversal;
+import org.apache.tinkerpop.gremlin.structure.Element;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
+import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.MObjFactory;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_INST_TID;
+import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_PUSHDOWN_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+/**
+ * THE GRAPH BENCHMARK: one traversal, written as an mtron expression and as the raw Gremlin it stands for, run against
+ * one graph space four ways. The mtron expression runs with the gremlin pushdown on (each run of graph steps compiled to
+ * one {@code gremlin(...)} call) and off (unfused, step by step); the Gremlin runs through the space, as the
+ * {@code gremlin} instruction runs a script (its results the space's objs), and raw, on the space's traversal source.
+ * Each is evaluated from its text, warmed up, then timed run by run. Each result is a bag of objs, an element named by
+ * its vid, so the four compare with each other and with an expected result. Raw to space is the cost of the objs, and
+ * space to fused the cost of compiling mtron.
+ *
+ * @author Marko A. Rodriguez (http://markorodriguez.com)
+ */
+public final class GrphBenchmarkTool {
+
+    private GrphBenchmarkTool() {
+    }
+
+    /**
+     * One traversal's results, fused, unfused, through the space and raw, with each run's time in nanoseconds.
+     */
+    public record Measurement(String mtron, String gremlin, Obj fused, Obj unfused, Obj space, Obj raw,
+                              long[] fusedNanos, long[] unfusedNanos, long[] spaceNanos, long[] rawNanos) {
+    }
+
+    /**
+     * Run a traversal four ways: the mtron expression with the pushdown on, the same expression in a frame whose
+     * pushdown is off, the Gremlin through the space, and the raw Gremlin. Each side is run {@code warmups} times
+     * untimed, then {@code runs} times (at least once), and returns what its last run returned. The mtron sides run
+     * with every type check off, as raw Gremlin checks nothing (Marko, 2026-12-23), and the checks the machine had on
+     * are back on when it ends. A frame whose pushdown is still on fails the measurement, as its side would be fused.
+     */
+    public static Measurement measure(final grphSpace space, final String mtron, final String gremlin,
+                                      final int warmups, final int runs) {
+        final Supplier<List<?>> evaluate = () -> Machine.evaluate(mtron).stream().toList();
+        final Typer typer = Machine.current().compiler().process().typer();
+        final Set<fURI> checks = Typer.CHECKS.stream().filter(typer::asserts).collect(Collectors.toSet());
+        try {
+            // a pushed frame shares the machine's compiler, so the frame's typer is this one
+            Typer.CHECKS.forEach(flag -> typer.asserts(flag, false));
+            final Timed fused = time(evaluate, warmups, runs);
+            final Machine frame = Machine.current().push(f("~::grph_benchmark::"));
+            final Timed unfused;
+            try {
+                final Obj off = Machine.evaluate("*~::instset/rewrite/%1$s.inactive().to(~::instset/rewrite/%1$s)"
+                        .formatted(GREMLIN_PUSHDOWN_TID.name()));
+                final Obj compiled = Machine.current().compiler().process().apply(str(mtron));
+                if (off.isFail() || (compiled.isCode() && compiled.asCode().insts().stream()
+                        .anyMatch(inst -> GREMLIN_INST_TID.equals(inst.tid().basePath()))))
+                    throw MTronException.of("the pushdown is on in the unfused frame: %s compiles to %s", mtron, compiled);
+                unfused = time(evaluate, warmups, runs);
+            } finally {
+                frame.pop();
+            }
+            final Timed spaced = time(() -> grphInstSet.runGremlin(space, gremlin, false).stream().toList(), warmups, runs);
+            final Timed raw = time(() -> traverse(space, gremlin), warmups, runs);
+            return new Measurement(mtron, gremlin, result(space, fused.result()), result(space, unfused.result()),
+                    result(space, spaced.result()), result(space, raw.result()),
+                    fused.nanos(), unfused.nanos(), spaced.nanos(), raw.nanos());
+        } finally {
+            Typer.CHECKS.forEach(flag -> typer.asserts(flag, checks.contains(flag)));
+        }
+    }
+
+    /**
+     * The measurements as a table: the median and 95th percentile run of each side in microseconds, and each other
+     * side's median over raw Gremlin's.
+     */
+    public static String table(final List<Measurement> measurements) {
+        final int width = measurements.stream().mapToInt(m -> m.mtron().length()).max().orElse(5);
+        final String row = "%-" + width + "s %10s %10s %11s %11s %10s %10s %10s %10s %9s %11s %9s%n";
+        final StringBuilder table = new StringBuilder(row.formatted("mtron", "fused p50", "fused p95",
+                "unfused p50", "unfused p95", "space p50", "space p95", "raw p50", "raw p95",
+                "fused/raw", "unfused/raw", "space/raw"));
+        for (final Measurement m : measurements) {
+            final double raw = micros(m.rawNanos(), 0.5);
+            table.append(row.formatted(m.mtron(),
+                    "%.1f".formatted(micros(m.fusedNanos(), 0.5)), "%.1f".formatted(micros(m.fusedNanos(), 0.95)),
+                    "%.1f".formatted(micros(m.unfusedNanos(), 0.5)), "%.1f".formatted(micros(m.unfusedNanos(), 0.95)),
+                    "%.1f".formatted(micros(m.spaceNanos(), 0.5)), "%.1f".formatted(micros(m.spaceNanos(), 0.95)),
+                    "%.1f".formatted(raw), "%.1f".formatted(micros(m.rawNanos(), 0.95)),
+                    "%.1fx".formatted(micros(m.fusedNanos(), 0.5) / raw),
+                    "%.1fx".formatted(micros(m.unfusedNanos(), 0.5) / raw),
+                    "%.1fx".formatted(micros(m.spaceNanos(), 0.5) / raw)));
+        }
+        return table.toString();
+    }
+
+    /**
+     * A side's last result, and the time each run took.
+     */
+    private record Timed(List<?> result, long[] nanos) {
+    }
+
+    private static Timed time(final Supplier<List<?>> run, final int warmups, final int runs) {
+        for (int i = 0; i < warmups; i++)
+            run.get();
+        final long[] nanos = new long[Math.max(1, runs)];
+        for (int i = 0; i < nanos.length - 1; i++) {
+            final long start = System.nanoTime();
+            run.get();
+            nanos[i] = System.nanoTime() - start;
+        }
+        final long start = System.nanoTime();
+        final List<?> result = run.get();
+        nanos[nanos.length - 1] = System.nanoTime() - start;
+        return new Timed(result, nanos);
+    }
+
+    /**
+     * Raw Gremlin: the script evaluated on the space's traversal source, as the gremlin instruction evaluates one, and
+     * iterated to its end.
+     */
+    private static List<?> traverse(final grphSpace space, final String script) {
+        final GremlinScriptEngine engine = grphInstSet.GREMLIN_ENGINE.get();
+        engine.put("g", space.sjvm());
+        final Object result = MTronException.wrap(() -> engine.eval(script));
+        return result instanceof Traversal<?, ?> traversal ? traversal.toList() : List.of(result);
+    }
+
+    /**
+     * A result as a bag of objs: an element, live or native, as its vid, an obj without the vid a read anchors on it
+     * (raw Gremlin's values have none), and any other value as the obj it converts to.
+     */
+    private static Obj result(final grphSpace space, final List<?> members) {
+        return objs(members.stream().<Obj>map(member -> switch (member) {
+            case ElementRec<?> element -> uri(element.elementVID());
+            case Element element -> uri(space.elementRec(element).elementVID());
+            case Obj obj -> obj.vid(null);
+            default -> MObjFactory.single().toObj(member);
+        }));
+    }
+
+    private static double micros(final long[] nanos, final double quantile) {
+        final long[] sorted = nanos.clone();
+        Arrays.sort(sorted);
+        return sorted[Math.min(sorted.length - 1, Math.max(0, (int) Math.ceil(quantile * sorted.length) - 1))] / 1000.0;
+    }
+}

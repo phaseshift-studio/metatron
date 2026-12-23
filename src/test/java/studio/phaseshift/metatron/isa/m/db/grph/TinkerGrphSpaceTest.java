@@ -546,9 +546,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     public void testGremlinStepTable() {
         final Rec rows = grphInstSet.GREMLIN_STEPS;
         checkEquality(LOG, rows, Machine.read(grphInstSet.GREMLIN_STEPS_VID), true);
-        assertEquals("out(%s)", rows.at(uri("out")).strValue());
-        assertEquals("values(%s)", rows.at(uri("rshift")).strValue());
-        assertEquals("count()", rows.at(uri(COUNT)).strValue());
+        // the table is keyed by the instructions themselves, never their names
+        assertEquals("out(%s)", rows.at(uri(grphInstSet.OUT_INST_TID)).strValue());
+        assertEquals("values(%s)", rows.at(uri(RSHIFT_INST_TID)).strValue());
+        assertEquals("count()", rows.at(uri(COUNT_INST_TID)).strValue());
+        checkEquality(LOG, noobj(), rows.at(uri("out")), true);
         assertEquals(
                 "g.V(1).out('knows').values('name').count()",
                 script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
@@ -988,6 +990,43 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
             AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/3.branch(id(),id())>>name", "{2}'lop'");
         } finally {
             Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
+        }
+    }
+
+    /**
+     * A STEP IS THE INSTRUCTION IT NAMES, BY ITS TID, NEVER ITS NAME (Marko, 2026-12-23). An instruction at another path
+     * that is only called out ({@code my/out}) is no graph step: its chain is never pushed down and returns as written.
+     * Matched by name, {@code 5.my/out().my/out()} compiled to one gremlin call, which failed on 5 ("a gremlin suffix
+     * needs a graph element"). A read by another path is no seed either: {@code my/from(</g/V/1>)} is never folded as
+     * {@code g.V(1)}. A vertex's {@code out} names grph's, and is one gremlin call still.
+     */
+    @Test
+    public void testAStepIsTheInstructionItNames() {
+        final Machine frame = Machine.current().push(f("~::own_out::"));
+        try {
+            Machine.evaluate("my/out -> |inst?<=int(){ plus(1) }");
+            final Code own = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse("5.my/out().my/out()")
+                    .asCode()
+                    .rewrite();
+            assertTrue(
+                    own.insts().stream().noneMatch(inst -> grphInstSet.GREMLIN_INST_TID.equals(inst.tid().basePath())),
+                    () -> "my/out is no gremlin step: " + own);
+            AbstractMetatronTest.checkCodeParseApply(LOG, "5.my/out().my/out()", "7");
+            final Code read = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse("my/from(</g/V/1>).out()")
+                    .asCode()
+                    .rewrite();
+            assertTrue(
+                    read.insts().stream().noneMatch(inst -> grphInstSet.GREMLIN_INST_TID.equals(inst.tid().basePath())),
+                    () -> "my/from is no seed: " + read);
+            assertEquals(
+                    "g.V(1).out().values('name')",
+                    script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse("*/g/V/1.out()>>name")
+                                   .asCode()
+                                   .rewrite()),
+                    "a vertex's out is grph's, and one gremlin call");
+        } finally {
+            Machine.evaluate("my/out -> noobj");
+            frame.pop();
         }
     }
 

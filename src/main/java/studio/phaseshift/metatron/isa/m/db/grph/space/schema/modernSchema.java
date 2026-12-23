@@ -44,14 +44,11 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 @JREService(vid = "/m/db/grph/schema/modern")
 public class modernSchema extends AbstractInstSet {
 
-
     public static final fURI MODERN_SCHEMA_TID = GRPH_ISA_TID.extend("schema").extend("modern");
     public static final fURI PERSON_TID = MODERN_SCHEMA_TID.extend("person");
     public static final fURI SOFTWARE_TID = MODERN_SCHEMA_TID.extend("software");
     public static final fURI KNOWS_TID = MODERN_SCHEMA_TID.extend("knows");
     public static final fURI CREATED_TID = MODERN_SCHEMA_TID.extend("created");
-
-    // public static final Type MODERN_SCHEMA_TYPE = T(MODERN_SCHEMA_TID);
 
     public static final Type PERSON_TYPE = TypeBuilder.build()
             .tid(REC_TID)
@@ -66,12 +63,6 @@ public class modernSchema extends AbstractInstSet {
             .isaPredicate(rec(
                     uri("name"), STR_TYPE,
                     uri("lang"), STR_TYPE)).create();
-
-    /*public static final Type WEIGHTED_EDGE_TYPE = TypeBuilder.build()
-            .tid(REC_TID)
-            .vid(MODERN_SCHEMA_TID.extend("weighted_edge"))
-            .isaPredicate(rec(
-                    uri("weight"), REAL_TYPE)).create();*/
 
     public static final Type KNOWS_TYPE = TypeBuilder.build()
             .tid(REC_TID)
@@ -107,4 +98,3 @@ public class modernSchema extends AbstractInstSet {
 
     public static final modernSchema MODERN_SCHEMA = new modernSchema();
 }
-
