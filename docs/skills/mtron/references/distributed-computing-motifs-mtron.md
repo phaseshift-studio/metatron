@@ -49,6 +49,7 @@ that make managing a cluster easier than what is provided through the more bareb
 instruction set of the metatron).
 
 ```mtron_pre
+import(/m/struct,struct)
 import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
 ```
 
@@ -319,7 +320,7 @@ the sibling clique gives it two. Neither computation needs to start another JVM.
 ```
 
 Take the three children of the coordinator in the order `[//1,//2,//3]`. The instructions under
-`clstr:topo/+` construct adjacency records from that list. Each key is a source and its range
+`clstr:topo/+` construct values of `/m/struct/adj_rec::T` from that list. Each key is a source and its range
 contains the destinations one step away. You can evaluate all four expressions before spawning a peer.
 
 ```mtron_pre

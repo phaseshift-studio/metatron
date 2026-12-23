@@ -77,6 +77,7 @@ The spawn tree has six parent–child edges. To build the clique on the right, g
 Run these examples in order on one machine with WebSocket support and the module library mounted at `lib:`.
 
 ```mtron_pre
+import(/m/struct,struct)
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 ```
 
@@ -163,6 +164,7 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 | `harvest(boot)` | Child URI → prefix record | Starts a local JVM on a free port and dials its listener from the parent. The boot argument is optional. |
 | `harvest(boot)` | Integer stream → prefix record | Names each child by its integer and uses port `1111 + i`. |
 | `harvest(root_port=>p,boot=>data)` | Integer stream → prefix record | Assigns one consecutive local port per distinct name, starting at `p`. The boot is optional. |
+| `clstr:topo/{line,ring,tree,clique}` | Ordered peer list → `/m/struct/adj_rec::T` | Constructs the outgoing neighbors for each source. |
 | `generate_spread(c)` | Adjacency record → code graph | Turns each edge `a => b` into `a => [c => b]`. The instruction remains unevaluated. |
 | `execute_spread()` | Code graph → result record | At each reachable source, apply the edge instruction to its target. Return `source => [target => result]` for each edge. |
 | `spread(\|action)` | Route URI → stream of action results from terminal hops | Runs the action once per first-hop group at each level. |

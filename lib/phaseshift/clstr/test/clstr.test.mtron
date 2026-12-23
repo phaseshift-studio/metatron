@@ -1,6 +1,6 @@
 [topo_line => [
   run => [start([//c,//a,//b])./phaseshift/clstr/topo/line()],
-  expect => /phaseshift/clstr/adj_rec::[//c=>//a,//a=>//b]
+  expect => /m/struct/adj_rec::[//c=>//a,//a=>//b]
 ],
  path_rows => [
   run => [start(1).-<[
@@ -13,26 +13,26 @@
 ],
  topo_clique => [
   run => [start([//1,//2,//3])./phaseshift/clstr/topo/clique()],
-  expect => /phaseshift/clstr/adj_rec::[//1=>{//2,//3},//2=>{//1,//3},//3=>{//1,//2}]
+  expect => /m/struct/adj_rec::[//1=>{//2,//3},//2=>{//1,//3},//3=>{//1,//2}]
 ],
  topo_ring => [
   run => [start([//c,//a,//b])./phaseshift/clstr/topo/ring()],
-  expect => /phaseshift/clstr/adj_rec::[//c=>//a,//a=>//b,//b=>//c]
+  expect => /m/struct/adj_rec::[//c=>//a,//a=>//b,//b=>//c]
 ],
  topo_tree => [
   run => [start([//a,//b,//c,//d])./phaseshift/clstr/topo/tree()],
-  expect => /phaseshift/clstr/adj_rec::[//a=>{//b,//c},//b=>//d]
+  expect => /m/struct/adj_rec::[//a=>{//b,//c},//b=>//d]
 ],
  adj_rec_tree => [
-  run => [start(clstr:adj_rec::[//local=>[//1=>[//4=>[=>]],//2=>[=>]]]).eq([//local=>{//1,//2},//1=>//4])],
+  run => [start([//local=>[//1=>[//4=>[=>]],//2=>[=>]]]).as(/m/struct/adj_rec::T).as(rec::T).eq([//local=>{//1,//2},//1=>//4])],
   expect => true
 ],
  adj_rec_flat => [
-  run => [start(clstr:adj_rec::[//local=>{//1,//2},//1=>//4]).eq([//local=>{//1,//2},//1=>//4])],
+  run => [start([//local=>{//1,//2},//1=>//4]).as(/m/struct/adj_rec::T).as(rec::T).eq([//local=>{//1,//2},//1=>//4])],
   expect => true
 ],
  adj_rec_empty => [
-  run => [start(clstr:adj_rec::[=>]).eq([=>])],
+  run => [start([=>]).as(/m/struct/adj_rec::T).as(rec::T).eq([=>])],
   expect => true
 ],
  adjacency => [

@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.struct.structInstSet.STRUCT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
@@ -49,6 +50,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
 
     @Test
     void runsClusterModuleTests() {
+        InstSet.importInstSet(STRUCT_ISA_TID);
         InstSet.importInstSet(WEB_ISA_TID);
         final Machine frame = Machine.current().push(f("~::clstr_module_test::"));
         try {

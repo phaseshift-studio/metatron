@@ -11,12 +11,7 @@
              prefix     => [uri::T => uri::T],
              {?}machine => uri::T]]@clstr:cluster,
     [== One level of a nested spawn plan. Leaves have an empty child table. ==]
-    rec::T[?[{*}/m/uri/authority::T=>rec::T]]@clstr:node_table,
-    [== Flatten a tree of authority-keyed child tables. Already-flat rows pass through to the adjacency predicate. ==]
-    rec::T[?[{*}/m/uri/authority::T=>/m/uri/authority{+}::T]][
-      -<|[isa(clstr:node_table::T)=>/phaseshift/clstr/inst/adjacency?rec<=rec&block(as(clstr:node_table::T)),
-          _=>_] >>
-    ]@clstr:adj_rec
+    rec::T[?[{*}/m/uri/authority::T=>rec::T]]@clstr:node_table
   ],
   inst=>[
     [== Evaluate the destination rule on the source and collect its outgoing edges. ==]
@@ -24,30 +19,30 @@
       *destinations.apply(*src).is(neq(<noobj>)).-<[*src=>_].sum?rec<=rec{*}()
     } },
     [== Each member points to every other member. ==]
-    clstr:topo/clique?/phaseshift/clstr/adj_rec<=lst(){ (peers=>lst::T){
+    clstr:topo/clique?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
       *peers.rshift()./phaseshift/clstr/inst/row(inst?uri{*}<=uri(member=>uri::T){
         *peers.rshift().is(neq(*member))
-      }).sum?rec<=rec{*}().as(/phaseshift/clstr/adj_rec::T)
+      }).sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
     } },
     [== Follow list order to the last member. ==]
-    clstr:topo/line?/phaseshift/clstr/adj_rec<=lst(){ (peers=>lst::T){
+    clstr:topo/line?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
       *peers.as(rec::T).split().(edge=>rec::T){
         *edge.rng()./phaseshift/clstr/inst/row(inst?uri{?}<=uri(){ *peers.rshift(*edge.dom().plus(1)) })
-      }.sum?rec<=rec{*}().as(/phaseshift/clstr/adj_rec::T)
+      }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
     } },
     [== Follow list order and close the ring at its first member. ==]
-    clstr:topo/ring?/phaseshift/clstr/adj_rec<=lst(){ (peers=>lst::T){
+    clstr:topo/ring?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
       *peers.as(rec::T).split().(edge=>rec::T){
         *edge.rng()./phaseshift/clstr/inst/row(inst(){ *peers.rshift(*edge.dom().plus(1)).else(*peers.rshift(0)) })
-      }.sum?rec<=rec{*}().as(/phaseshift/clstr/adj_rec::T)
+      }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
     } },
     [== Read the list as a binary tree in breadth-first order. ==]
-    clstr:topo/tree?/phaseshift/clstr/adj_rec<=lst(){ (peers=>lst::T){
+    clstr:topo/tree?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
       *peers.as(rec::T).split().(edge=>rec::T){
         *edge.rng()./phaseshift/clstr/inst/row(inst?uri{*}<=uri(){
           {1,2}.plus(*edge.dom().mult(2)).inst?uri{?}<=int(i=>int::T){ *peers.rshift(*i) }
         })
-      }.sum?rec<=rec{*}().as(/phaseshift/clstr/adj_rec::T)
+      }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
     } },
     [== Each integer names a local JVM and selects its port (1111 + the integer). Collect the connected listeners by prefix. ==]
     clstr:inst/harvest?rec<=int{*}(#{?}::T){
