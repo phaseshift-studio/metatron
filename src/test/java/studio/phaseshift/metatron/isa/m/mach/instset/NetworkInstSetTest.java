@@ -213,10 +213,14 @@ class NetworkInstSetTest extends AbstractMetatronTest {
                     () -> Machine.evaluate("*<" + frame.vid() + "net/topology>")));
             checkCodeParseApply(LOG, "1./m/mach/inst/topology(" + prefixes + ",<::>)", "[//32=>[,],//35=>[,],//36=>[,]]");
             checkCodeParseApply(LOG, listeners + ".clstr:clique()", listeners);
-            checkCodeParseApply(LOG, "*<//32::net/prefix>", listeners);
-            checkCodeParseApply(LOG, "*<//35::net/prefix>", listeners);
-            checkCodeParseApply(LOG, "*<//{32,35,36}::net/prefix>", "{3}" + listeners);
-            checkCodeParseApply(LOG, "*<//+::net/prefix>", "{3}" + listeners);
+            final String row32 = listeners.replace("<ws://localhost:1143/mtron>", "//local");
+            final String row35 = listeners.replace("<ws://localhost:1146/mtron>", "//local");
+            final String row36 = listeners.replace("<ws://localhost:1147/mtron>", "//local");
+            final String rows = "{" + String.join(",", row32, row35, row36) + "}";
+            checkCodeParseApply(LOG, "*<//32::net/prefix>", row32);
+            checkCodeParseApply(LOG, "*<//35::net/prefix>", row35);
+            checkCodeParseApply(LOG, "*<//{32,35,36}::net/prefix>", rows);
+            checkCodeParseApply(LOG, "*<//+::net/prefix>", rows);
 
             checkCodeParseApply(LOG, "clstr:inst/cluster({//32,//35},<::a::blue>)", "<ERROR>");
             checkCodeParseApply(LOG, "clstr:inst/cluster({//32,//35},<blue>)", "<ERROR>");
