@@ -41,7 +41,7 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
  * address it writes from {@code ::} names the machine it runs in. The class is isolated, so the VM it boots is its own:
  * closed when the class ends, with the peers it spawned and everything the script mounted and set.
  */
-@Isolated("Spawns four local peers on ports 1111 to 1114")
+@Isolated("Spawns four local peers")
 public class BulkLoadingTest extends AbstractMetatronTest {
 
     @BeforeAll
@@ -61,8 +61,7 @@ public class BulkLoadingTest extends AbstractMetatronTest {
                 import(<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
                 @::proc/tracer/timeout >>= [future=>second::120.0];
                 [== four local peers that boot the clstr module ==]
-                {0,1,2,3}.-<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().
-                  spawn(-<[boot=>*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,reuse=>true]).side(split().rng().-<[host=>_].as(ws_client::T).barrier());
+                {0,1,2,3}./phaseshift/clstr/inst/harvest(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>);
                 [== a peer boots as a test VM does: it names seconds once it imports /m/math, and waits as long as home ==]
                 1.cut(<//{0,1,2,3}>,import(/m/math,math));
                 <//{0,1,2,3}::proc/tracer/timeout/future> -> second::120.0;

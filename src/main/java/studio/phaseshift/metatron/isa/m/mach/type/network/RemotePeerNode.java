@@ -189,16 +189,23 @@ public final class RemotePeerNode implements PeerNode {
             final fURI name = entry.getKey().uriValue();
             final fURI authority = entry.getValue().uriValue();
             if (!name.hasHost() || Network.Helper.label(name).isEmpty()
-                    || !authority.isLoopbackHost() || !authority.hasPort()
-                    || authority.port() < 1 || authority.port() > 65535 || !ports.add(authority.port()))
+                    || !authority.isLoopbackHost() || (authority.hasPort()
+                    && (authority.port() < 1 || authority.port() > 65535 || !ports.add(authority.port()))))
                 throw MTronException.of("invalid local spawn binding: %s => %s", name, authority);
-            authorities.put(entry.getKey(), resolve(authority));
+            authorities.put(entry.getKey(), authority);
         }
 
         final Set<fURI> launches = new HashSet<>();
         final Map<Obj, Obj> endpoints = new LinkedHashMap<>();
         SPAWN_LOCK.writeLock().lock();
         try {
+            // Reserve explicit ports in the plan first, including those listed after an unported authority.
+            authorities.replaceAll((name, requested) -> {
+                fURI authority = resolve(requested);
+                if (!requested.hasPort())
+                    while (!ports.add(authority.port())) authority = resolve(requested);
+                return authority;
+            });
             if (!reuse) {
                 for (final fURI authority : authorities.values()) {
                     if (DECLARED.contains(authority.origin()) || FORKED.containsKey(authority.origin()))

@@ -1783,7 +1783,7 @@ public class machInstSet extends AbstractInstSet {
                                 .create(),
                         InstBuilder.build()
                                 .tid(SPAWN_INST_TID)
-                                .dom(REC_TID, "local prefix => explicitly ported spawn authority")
+                                .dom(REC_TID, "local prefix => local spawn authority; an omitted port selects a free listener")
                                 .rng(REC_TID, "the local prefixes and their new listener endpoints")
                                 .argLst(REC_TYPE, "local spawn options: boot data for each forked peer and reuse=>true to accept existing listeners")
                                 .desc("By default require every port to be free. With reuse=>true, keep declared peers and adopt listening addresses. Start the remaining peers in parallel on virtual threads. Publish the prefix bindings once the new peers report ready. If startup fails, reap the children started by this request.")
