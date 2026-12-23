@@ -66,6 +66,7 @@ public final class RawComputer extends SingleComputer {
 
     /** A local body carries scalar values directly until its result needs swarm scheduling. */
     public static Obj applyLocal(final Code code, final Obj input) {
+        System.err.println("DBG applyLocal code=" + code + " failHalt=" + Tracer.Helper.failHalt());
         if (Tracer.Helper.failHalt() < 0)
             return Machine.current().processor().apply(Code.wrapStart(input, code), ComputerPlan.SWARM).apply(noobj());
         return apply(code, input, () -> true, true);
@@ -91,8 +92,12 @@ public final class RawComputer extends SingleComputer {
                 value = Space.Helper.streamed(() -> step.apply(before));
             else
                 value = null == profile ? step.apply(value) : profiled(profile, steps, index, value);
-            if (local && (value.isFail() || value.isObjs() || value.isCode() || !value.isNoObj() && !value.unique()))
+            if (local && (value.isFail() || value.isObjs() || value.isCode() || !value.isNoObj() && !value.unique())) {
+                System.err.println("DBG applyLocal continueAfter step=" + step + " valueClass=" + value.getClass().getSimpleName()
+                        + " fail=" + value.isFail() + " objs=" + value.isObjs() + " code=" + value.isCode()
+                        + " unique=" + value.unique());
                 return BasicSwarmComputer.continueAfter(code, step, before, value);
+            }
             if (value.isFail()) return value;
             // Iterating unblocked code runs it. Continue from its answers without replaying this step.
             if (value.isCode() && !value.tid().hasQ(BLOCK))

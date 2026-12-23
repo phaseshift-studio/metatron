@@ -19,8 +19,8 @@ import(/m/sys/ui,ui);
 import(/m/sys);
 import(/m/math);
 [== spaces ==]
-memspace::[pattern => /usr/#,
-              q => [subq::[=>],docq::[=>]]]@~::mem/space/usr;
+fsspace::[pattern => lib:#, route => [lib: => lib/]]@~::mem/space/lib;
+memspace::[pattern => /usr/#, q => [subq::[=>],docq::[=>]]]@~::mem/space/usr;
 [== the console ==]
 console::[header=>!*header2]@/sys/console;
 print("{{g}}console created{{X}} {{k}}— import(/m/ai/llm) or any other inst set from the repl as needed{{X}}\n");

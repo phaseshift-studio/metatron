@@ -379,6 +379,9 @@ public interface Processor extends Component {
 
         /** Run an open instruction body with this invocation's argument frames still in scope. */
         private static Obj applyBody(final Obj lhs, final Obj body) {
+            System.err.println("DBG applyBody bodyCode=" + body.isCode() + " bound=" + PREPARED_ARGUMENTS.isBound()
+                    + " profile=" + Analyzer.PROFILE.get() + " global=" + usesGlobalDispatch(lhs)
+                    + " report=" + Report.current().getClass().getSimpleName());
             if (!body.isCode() || !PREPARED_ARGUMENTS.isBound() || null != Analyzer.PROFILE.get()
                     || !usesGlobalDispatch(lhs) || Report.current() != Report.NoopReport.INSTANCE)
                 return body.apply(lhs);
@@ -403,12 +406,17 @@ public interface Processor extends Component {
                 prepared = prepareBody(compiler, code, lhs);
                 bodies.put(key, prepared);
             }
+            System.err.println("DBG applyBody preparedPresent=" + prepared.isPresent()
+                    + " accepts=" + (prepared.isPresent() && prepared.get().acceptsBindings()));
             return prepared.isPresent() && prepared.get().acceptsBindings() ? prepared.get().program().apply(lhs) : body.apply(lhs);
         }
 
         private static Optional<PreparedBody> prepareBody(final ProcessCompiler compiler, final Code code, final Obj lhs) {
             final Map<fURI, Obj> reads = new HashMap<>();
-            if (!code.insts().stream().allMatch(step -> bodyStep(step, reads)) || !usesBodyRewrites(compiler)) return Optional.empty();
+            final boolean stepsOk = code.insts().stream().allMatch(step -> bodyStep(step, reads));
+            final boolean rewritesOk = usesBodyRewrites(compiler);
+            System.err.println("DBG prepareBody code=" + code + " stepsOk=" + stepsOk + " rewritesOk=" + rewritesOk + " reads=" + reads);
+            if (!stepsOk || !rewritesOk) return Optional.empty();
             // Resolve local reads against the same bindings whose types guard reuse. A concurrent root
             // write during rewriting must not pair the new plan with the previous binding's type.
             final Map<fURI, fURI> types = new HashMap<>();
@@ -429,17 +437,21 @@ public interface Processor extends Component {
                     stack.pop();
                 }
             }
-            if (typed.insts().isEmpty() || !Resolver.Helper.isNumbered(typed) || Code.Helper.computesPath(typed)
+            final boolean typedOk = !(typed.insts().isEmpty() || !Resolver.Helper.isNumbered(typed) || Code.Helper.computesPath(typed)
                     || typed.insts().stream().anyMatch(step -> step.isInitial() || step.isBatching() || step.tid().hasQ(MONAD_IN)
-                    || step.tid().hasQ(MONAD_OUT))) return Optional.empty();
+                    || step.tid().hasQ(MONAD_OUT)));
+            System.err.println("DBG prepareBody typedOk=" + typedOk + " typed=" + typed);
+            if (!typedOk) return Optional.empty();
             // Ordinary body evaluation prepends start(lhs) at position zero. Keep its instruction
             // positions in diagnostics even though the prepared program receives lhs directly.
             final List<Inst> steps = typed.insts();
             final Code program = typed.jvm(IntStream.range(0, steps.size())
                     .mapToObj(i -> steps.get(i).clone().selfVID(f(i + 1)).asInst()).toList());
             final ComputerPlan plan = compiler.plan(program);
+            System.err.println("DBG prepareBody plan=" + plan + " program=" + program);
             if (plan == ComputerPlan.SWARM) {
                 final Optional<Code> local = prepareLocalSteps(program, reads);
+                System.err.println("DBG prepareBody local=" + local);
                 if (local.isPresent())
                     return Optional.of(new PreparedBody(input -> RawComputer.applyLocal(local.get(), input), Map.copyOf(types)));
             }

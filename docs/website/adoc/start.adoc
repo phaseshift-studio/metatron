@@ -47,7 +47,8 @@
 
 [mtron]
 ----
-import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
+[HIDDEN]import(/m/sys,sys)
+import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 [NO_PROMPT][== spawn four peers and form a clique ==]
 [//0,//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
 [NO_PROMPT][== an execution plan across all four ==]
@@ -240,7 +241,7 @@ However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and sta
 
 [mtron]
 ----
-import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
+import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 [//0,//1].harvest(*clstr:topo/clique,*clstr:)                       [-- <1> --]
 move(//{local,0,1}).                                            /
  .memspace::[                                                   /

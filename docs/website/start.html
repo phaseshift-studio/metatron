@@ -562,13 +562,22 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
-==&gt;fail::[inst apply failure: expected an instruction set or its address, got noobj (at /m/inst/import)]
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 [== spawn four peers and form a clique ==]
 mtron&gt; [//0,//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==&gt;fail::[unable to locate inst-f lst::T =&gt; harvest(*clstr:topo/clique,*clstr:)@&lt;1&gt;]
+==&gt;[//0=&gt;ws://localhost:36155/mtron,
+    //1=&gt;ws://localhost:44933/mtron,
+    //2=&gt;ws://localhost:44361/mtron,
+    //3=&gt;ws://localhost:45545/mtron]
 [== an execution plan across all four ==]
-mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format</code></pre>
+mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
+==&gt;"""
+        ┌─►//0─{1}─{54}─{1}─┐
+        ├─►//2─{1}─{27}─{1}─┤
+   {1}──┤                   ├─►//local─{4}─{1}
+        ├─►//1─{1}─{13}─{1}─┤
+        └─►//3─{1}─{7}──{1}─┘
+   """</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -606,7 +615,7 @@ mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format</code></pr
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">ERROR: /m/inst/to is not reachable from ::: no peer is dialed at //0</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">2</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">write to a remote uri, then&#8230;&#8203;</p></td>
@@ -620,7 +629,7 @@ mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format</code></pr
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">ERROR: /m/inst/from is not reachable from ::: no peer is dialed at //0</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">3</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;dereference a remote uri so <code>plus()</code> can process its referent locally (data-to-process)&#8230;&#8203;</p></td>
@@ -634,7 +643,7 @@ mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format</code></pr
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">fail::[inst apply failure: //0 is not reachable from ::: no peer is dialed at //0 (at /m/mach/inst/cut@0)]</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">11</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or move to the remote machine and have <code>plus()</code> process it 'remotely-locally' (process-to-data)&#8230;&#8203;</p></td>
@@ -648,7 +657,7 @@ mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format</code></pr
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">fail::[inst apply failure: //0 is not reachable from ::: no peer is dialed at //0 (at /m/mach/inst/cut@1)]</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">13</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or lose all sense of local and remote moving between machines&#8230;&#8203;</p></td>
@@ -662,7 +671,7 @@ mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format</code></pr
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">0</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">3</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;all regardless of where your data partitions lay within the cluster.</p></td>
@@ -804,7 +813,7 @@ marko=&gt;lop</code></pre>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">[noobj]</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">[{1,2}]</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">where coupling an infinite coefficient to a function creates a cluster-wide synchronization point</p></td>
@@ -816,7 +825,12 @@ marko=&gt;lop</code></pre>
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">*//+/x + 25</code></pre>
 </div>
 </div></div></td>
-<td class="tableblock halign-left valign-top"><div class="content"></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">26
+27</code></pre>
+</div>
+</div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">where a few characters spawn the data local evaluation of a function across all machines in the cluster</p></td>
 </tr>
 <tr>
@@ -863,7 +877,7 @@ bin/metatron --help</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>...with Docker compose.</p>
+<p>...with docker compose.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -904,7 +918,7 @@ The web portal interface (<a href="http://localhost:8777/portal">http://localhos
 <h3 id="sec-the-structure" class="discrete">The Structure</h3>
 <div class="paragraph">
 <p>In mtron, instructions are composed in series using the <code>.</code> (×) operator, and stacked parallel using the <code>{,}</code> (+) operator.
-Any structure with a binary <code>×</code> and <code>+</code> operator that respect the axioms of ring theory is called a <strong>ring</strong>. mtron <code>code::T</code> forms a ring.</p>
+Any structure with a binary <code>×</code> and <code>+</code> operator that respect the axioms of ring theory is called a <strong>ring</strong>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -945,7 +959,7 @@ mtron&gt; 1.{+2+3+5,+2+4+5}  [--             (ab+ac)*d = (abd+acd) --]
 </ul>
 </div>
 <div class="paragraph">
-<p>This structure from abstract algebra exists throughout metatron.
+<p>This abstract algebra structure exists throughout metatron.
 While it is popular to think of computing as just 1s and 0s, metatron extends the idea with computing being just <code>×</code> and <code>\+</code>.</p>
 </div>
 <h3 id="sec-the-process" class="discrete">The Process</h3>
@@ -978,7 +992,7 @@ mtron&gt; 6+1+_.-&lt;[* 2,neg()]&gt;-.sum()                                     
 </div>
 <h3 id="sec-the-console" class="discrete">The Console</h3>
 <div class="paragraph">
-<p>The metatron console is a REPL with syntax highlighting and collection of terminal widgets like a network obj sniffer, an LLM shared console panel, and more.</p>
+<p>The metatron console is a REPL with syntax highlighting and a collection of terminal widgets like a network obj sniffer, an LLM shared console panel, and more.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -999,8 +1013,8 @@ For an interactive compilation table, type the expression into the <code>console
 [{2}3{4}]&gt;-
 1-&lt;[_,+2,*5]&gt;-.sum()
 [a=&gt;1,b=&gt;[c=&gt;[5,6,7]]]&gt;&gt;b/c/1
-[a=&gt;[b=&gt;2,c=&gt;2]]&gt;&gt;=?rec{*}&lt;=[a=&gt;[_=&gt;+4]]==[_=&gt;&gt;-]&gt;-.-&lt;?&lt;=lst[#{4}][&gt;&gt;.&gt;-]&gt;-.?int{+}::T
-[a=&gt;[b=&gt;2,c=&gt;2]]&gt;&gt;=?rec{*}&lt;=[a=&gt;[_=&gt;+4]]==[_=&gt;&gt;-]&gt;-.-&lt;?&lt;=lst[#{4}][&gt;&gt;.&gt;-]&gt;-.?int{+}::T.explain()&gt;&gt;format</code></pre>
+[a=&gt;[b=&gt;2,c=&gt;2]]&gt;&gt;=?rec{*}&lt;=[a=&gt;[_=&gt;+4]]==[_=&gt;&gt;-]-&lt;.-&lt;?&lt;=lst[#{4}][&gt;&gt;.&gt;-].{2}&gt;&gt;.?int{+}::T
+[a=&gt;[b=&gt;2,c=&gt;2]]&gt;&gt;=?rec{*}&lt;=[a=&gt;[_=&gt;+4]]==[_=&gt;&gt;-]-&lt;.-&lt;?&lt;=lst[#{4}][&gt;&gt;.&gt;-].{2}&gt;&gt;.?int{+}::T.explain()&gt;&gt;format</code></pre>
 </div>
 </div>
 <div class="admonitionblock note">
@@ -1020,25 +1034,25 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 <h3 id="sec-a-simple-distributed-computation" class="discrete">A Simple Distributed Computation</h3>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
-==&gt;fail::[inst apply failure: expected an instruction set or its address, got noobj (at /m/inst/import)]
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].harvest(*clstr:topo/clique,*clstr:)     ​1​
-==&gt;fail::[unable to locate inst-f lst::T =&gt; harvest(*clstr:topo/clique,*clstr:)@&lt;1&gt;]
+==&gt;[//0=&gt;ws://localhost:36155/mtron,
+    //1=&gt;ws://localhost:44933/mtron]
 mtron&gt; move(//{local,0,1}).
         .memspace::[
           pattern=&gt; /data/#,
           route  =&gt; [/data/g/ =&gt; hash(//{0,1}/data/g/)]]@::mem/space/data     ​2​
-==&gt;fail::[inst apply failure: //0 is not reachable from ::: no peer is dialed at //0 (at /m/mach/inst/cut@0)]
-==&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@0)]
 mtron&gt; [marko=&gt;josh,marko=&gt;lop,marko=&gt;vadas,
         josh =&gt;lop,josh=&gt;ripple,peter=&gt;lop].to(/data/g/)     ​3​
-==&gt;fail::[inst apply failure: //0/data/g/?hop=0 is not reachable from ::: no peer is dialed at //0 (at /m/inst/to@1)]
+==&gt;[marko=&gt;{josh,lop,vadas},
+    josh=&gt;{lop,ripple},
+    peter=&gt;lop]
 mtron&gt; *//0/data/g     ​4​
-==&gt;ERROR: /m/inst/from is not reachable from ::: no peer is dialed at //0
+==&gt;[peter=&gt;lop,josh=&gt;{lop,ripple}]
 mtron&gt; *//1/data/g     ​5​
-==&gt;ERROR: /m/inst/from is not reachable from ::: no peer is dialed at //1
+==&gt;[marko=&gt;{josh,lop,vadas}]
 mtron&gt; */data/g * */data/g     ​6​
-==&gt;fail::[inst apply failure: //0/data/g?hop=0 is not reachable from ::: no peer is dialed at //0 (at /m/inst/from@0)]</code></pre>
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]</code></pre>
 </div>
 </div>
 <div class="colist arabic">

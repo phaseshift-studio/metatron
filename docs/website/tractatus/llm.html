@@ -565,23 +565,60 @@ mtron&gt; http_server::[origin     =&gt; http://localhost:8777,
                      pattern  =&gt; &lt;http://#&gt;,
                      route    =&gt; [/mcp     =&gt; mcp_mtron_http,
                                    /       =&gt; &lt;&gt;]]
-==&gt;fail::[error at line 1, col 1: unable to construct http_server::T: fail::['inst apply failure: unable to bind http://localhost:8777: Address already in use [Net&lt;-2&gt;] (at /m/inst/ctor) [Net&lt;-2&gt;]']
-   	while parsing: http_server::[origin     =&gt; http://localhost:8777,
-                        q        =&gt; [mimeq::[=&gt;]],
-                        pattern  =&gt; &lt;http://#&gt;,
-                        route    =&gt; [/mcp     =&gt; mcp_mtron_http,
-                                      /       =&gt; &lt;&gt;]]]
+==&gt;http_server::[origin=&gt;http://localhost:8777,
+                 status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+                 q=&gt;[
+                  analq::[
+                   pattern=&gt;analq,
+                   pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                   pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                   qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                   qless_read=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                   obj=&gt;analyzer::[
+                    state=&gt;!λ(#{*}::T){&lt;j&gt;},
+                    format=&gt;!λ(#{*}::T){&lt;j&gt;},
+                    analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
+                    mute=&gt;!λ(#{*}::T){&lt;j&gt;},
+                    cap=&gt;[=&gt;]]],
+                  mimeq::[
+                   pattern=&gt;mimeq,
+                   post_read=&gt;inst(uri::T,#::T){&lt;j&gt;}]],
+                 machine=&gt;[::net=&gt;[/mcp=&gt;mcp_mtron_http,/=&gt;&lt;&gt;]],
+                 route=&gt;[/=&gt;&lt;&gt;,/mcp=&gt;mcp_mtron_http]]
 mtron&gt; ws_server::[origin   =&gt; ws://localhost:8555,
                    pattern  =&gt; &lt;ws://#&gt;,
                    q        =&gt; [docq::[=&gt;],subq::[=&gt;]],
                    route    =&gt; [/mtron  =&gt; mtron_ws,
                               /mcp    =&gt; mcp_mtron_ws]]
-==&gt;fail::[error at line 1, col 1: unable to construct ws_server::T: fail::['inst apply failure: unable to bind localhost/127.0.0.1:8555: Address already in use [Net&lt;-2&gt;] (at /m/inst/ctor) [Net&lt;-2&gt;]']
-   	while parsing: ws_server::[origin   =&gt; ws://localhost:8555,
-                      pattern  =&gt; &lt;ws://#&gt;,
-                      q        =&gt; [docq::[=&gt;],subq::[=&gt;]],
-                      route    =&gt; [/mtron  =&gt; mtron_ws,
-                                 /mcp    =&gt; mcp_mtron_ws]]]
+==&gt;ws_server::[origin=&gt;ws://localhost:8555,
+               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+               q=&gt;[
+                analq::[
+                 pattern=&gt;analq,
+                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 qless_read=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 obj=&gt;analyzer::[
+                  state=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  format=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  mute=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  cap=&gt;[=&gt;]]],
+                docq::[
+                 pattern=&gt;docq,
+                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 obj=&gt;memspace::[pattern=&gt;&lt;#&gt;,q=&gt;[,]],
+                 inst=&gt;/m/instset::[q=&gt;[,]]],
+                subq::[
+                 pattern=&gt;subq,
+                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 obj=&gt;[,]]],
+               machine=&gt;[::net=&gt;[/mtron=&gt;mtron_ws,/mcp=&gt;mcp_mtron_ws]],
+               route=&gt;[/mcp=&gt;mcp_mtron_ws,/mtron=&gt;mtron_ws]]
 mtron&gt; fsspace::[pattern  =&gt; fs:#,
                  route    =&gt; [fs:=&gt;&lt;.metatron&gt;]]@/sys/space/fs</code></pre>
 </div>
