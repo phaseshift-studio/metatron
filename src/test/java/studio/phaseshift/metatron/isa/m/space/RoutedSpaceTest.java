@@ -96,6 +96,13 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testLocalAliasSelectsTheSecondCopy() {
+        Machine.current().network().registerPrefix(f("me"), f("ws://localhost:" + generatePort()));
+        Machine.current().network().registerPrefix(f("notme"), f("//local"));
+        checkCodeParseApply(LOG, "7.to(</r/a/vertex?hop=0>).map(*/r/a/vertex)", "7");
+    }
+
+    @Test
     void testBindingsAcrossSeparateMounts() {
         Machine.evaluate("memspace::[pattern=>/catalog/left/#,route=>[/catalog/left/stations/x/temp=>hash(<//me/catalog/right/value>)]]@::mem/space/left");
         Machine.evaluate("memspace::[pattern=>/catalog/right/#]@::mem/space/right");
