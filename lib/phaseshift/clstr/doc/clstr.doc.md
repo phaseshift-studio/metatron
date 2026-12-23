@@ -91,7 +91,7 @@ These three spreads use the same route. Each changes a different part of the clu
 | After | What you can observe |
 | --- | --- |
 | `harvest()` | The coordinator's `*~::net/prefix` contains the listener addresses for `//a` and `//b`. Each child has its own memory at `/probe/#`. |
-| `prefix()` | On the coordinator, `*<//a::net/prefix>` contains a binding for `//b`. The sibling connections are still to be opened. |
+| `prefix()` | On the coordinator, `*<//a::net/prefix>` shows `//a => //local` and the listener for `//b`. The sibling connections are still to be opened. |
 | `connect()` | The children can send each other work over WebSockets. The topology has the directed edges `//a => //b` and `//b => //a`. |
 
 From the coordinator, `//b/probe/forward -> 65` writes directly to `//b`. To exercise the sibling connection, move to `//a` and write through its name for `//b`. Read the value back from the coordinator.
@@ -166,10 +166,10 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 | `generate_spread(c)` | Adjacency record → code graph | Turns each edge `a => b` into `a => [c => b]`. The instruction remains unevaluated. |
 | `execute_spread()` | Code graph → result record | At each reachable source, apply the edge instruction to its target. Return `source => [target => result]` for each edge. |
 | `spread(\|action)` | Route URI → stream of action results from terminal hops | Runs the action once per first-hop group at each level. |
-| `prefix()` | Child URI → updated prefix record | Offers the parent’s known bindings except the child’s own name. |
-| `prefix(row)` | Child URI and prefix record → updated prefix record | Joins the supplied bindings into the child's table. Repeating a binding leaves one entry. |
-| `connect()` | Child URI → stream of listener URIs | On the child, opens WebSocket connections to its published endpoints. An empty table yields no endpoints. |
-| `clique()` | Member record → member record | Publishes the full table on every member and dials its entries. |
+| `prefix()` | Child URI → updated prefix record | Publishes the parent's remote bindings and binds the child's own name to `//local`. |
+| `prefix(row)` | Child URI and prefix record → updated prefix record | Joins the supplied bindings into the child's table and sets its own entry to `//local`. |
+| `connect()` | Child URI → stream of listener URIs | Opens or reuses WebSocket connections for remote endpoints. A table containing only `//local` yields no endpoints. |
+| `clique()` | Member record → member record | Installs each member's own name as `//local` and dials its siblings. The result is the original member table. |
 | `cluster(prefixes,shared_machine_name)` | Prefixes and machine stack → prefix record | Sets up the named machine stack across the selected peers. |
 | `reach()` | Current machine → sum of peer prefix tables | Visits known peers and reads the names visible from them. |
 

@@ -83,17 +83,18 @@
           }
       }
     },
-    [== Offer the child every binding in the parent's table except the child's own name. ==]
+    [== Offer the parent's remote bindings; a //local value belongs to the frame that declared it. ==]
     clstr:inst/prefix?rec<=uri(){
       (child=>uri::T){
-        *child./phaseshift/clstr/inst/prefix(*~::net/prefix.split().is(dom().neq(*child)).
+        *child./phaseshift/clstr/inst/prefix(*~::net/prefix.split().is(rng().neq(//local)).
           -<[dom()=>rng()].sum?rec<=rec{*}())
       }
     },
-    [== The cut runs the join on the child. Repeating the same binding leaves one entry in its prefix table. ==]
+    [== Keep the child's other bindings and replace its own entry with the current authority. ==]
     clstr:inst/prefix?rec<=uri(row=>rec::T){
       (child=>uri::T){
-        *row.cut(*child,join(*::net/prefix).to(::net/prefix))
+        *row.cut(*child,join(*::net/prefix)).split().is(dom().neq(*child)).
+          -<[dom()=>rng()].sum?rec<=rec{*}().join(-<[*child=>//local]).cut(*child,to(::net/prefix))
       }
     },
     [==
@@ -102,15 +103,16 @@
     ==]
     clstr:inst/connect?uri{*}<=uri(){
       inst?uri{*}<=uri(child=>uri::T){
-        0.cut(*child,*::net/prefix.split().rng().dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
+        0.cut(*child,*::net/prefix.split().rng().is(neq(//local)).dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
           side(minus(meet(*::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
             -<[host=>_].as(ws_client::T)).dom())
       }
     },
-    [== Publish the full member table on each peer and have each peer dial its entries. ==]
+    [== Publish a member table with a local diagonal and dial the sibling listeners. ==]
     clstr:inst/clique?rec<=rec(){ (members=>rec::T){
       *members.side(dom().(peer=>uri::T){
-        *members.move(*peer).to(~::net/prefix).as(lst::T).>-.>>.rng().-<[host=>_].as(ws_client::T)
+        *peer./phaseshift/clstr/inst/prefix(*members).count();
+        *peer./phaseshift/clstr/inst/connect()
       })
     } },
     [== Set up the named machine stack across the selected peers. ==]
