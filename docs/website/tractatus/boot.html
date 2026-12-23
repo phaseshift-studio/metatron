@@ -597,36 +597,36 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    """
 ==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
-==&gt;[executor=&gt;thread_executor::[
-     stop=&gt;[
-      !*/sys/thread/b6557e5f,
-      !*/sys/thread/6530d64b,
-      !*/sys/thread/b78bd0af,
-      !*/sys/thread/588c9de2],
-     run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
-    b6557e5f=&gt;virtual::[
+==&gt;[ad021e09=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:21/21/12/44/441?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/b6557e5f,
-    main=&gt;core::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     time=&gt;datetime::&lt;//2026.12:21/21/12/46/161?tz=-0700&gt;]@/sys/thread/main,
-    b78bd0af=&gt;virtual::[
+     time=&gt;datetime::&lt;//2026.12:22/21/32/50/077?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/ad021e09,
+    a135758f=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:21/21/12/46/084?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/b78bd0af,
-    &lt;6530d64b&gt;=&gt;virtual::[
+     time=&gt;datetime::&lt;//2026.12:22/21/32/48/715?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/a135758f,
+    d3146957=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:21/21/12/45/726?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/6530d64b,
-    &lt;588c9de2&gt;=&gt;virtual::[
+     time=&gt;datetime::&lt;//2026.12:22/21/32/49/791?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/d3146957,
+    fdae7c81=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::proc/analyzer,
-     time=&gt;datetime::&lt;//2026.12:21/21/12/46/118?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/588c9de2]
+     time=&gt;datetime::&lt;//2026.12:22/21/32/50/115?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/fdae7c81,
+    executor=&gt;thread_executor::[
+     stop=&gt;[
+      !*/sys/thread/a135758f,
+      !*/sys/thread/d3146957,
+      !*/sys/thread/ad021e09,
+      !*/sys/thread/fdae7c81],
+     run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
+    main=&gt;core::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     time=&gt;datetime::&lt;//2026.12:22/21/32/50/184?tz=-0700&gt;]@/sys/thread/main]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',

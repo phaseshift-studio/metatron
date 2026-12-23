@@ -1,0 +1,144 @@
+/*
+ * metatron: a ring-oriented distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.struct;
+
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+@InstSet.JREService(vid = "/m/struct")
+public class structInstSet extends AbstractInstSet {
+
+    public static final fURI STRUCT_ISA_TID = M_ISA_TID.extend("struct");
+    public static final fURI ADJ_REC_TID = STRUCT_ISA_TID.extend("adj_rec");
+    public static final fURI TREE_REC_TID = STRUCT_ISA_TID.extend("tree_rec");
+    public static final fURI BINARY_REC_TID = STRUCT_ISA_TID.extend("binary_rec");
+
+    public structInstSet() {
+        this(Map.of(), INSTSET_TID, STRUCT_ISA_TID);
+    }
+
+    public structInstSet(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
+        super(mutableMap(Map.of(uri(PATTERN), uri(STRUCT_ISA_TID.extend("#")))), INSTSET_TID, STRUCT_ISA_TID);
+    }
+
+    @Override
+    public void setup() {
+        this.jvm().putAll(mutableMap(
+                uri(PATTERN), uri(STRUCT_ISA_TID.extend(ALL)),
+                uri(TYPE), lst(
+                        TypeBuilder.build()
+                                .tid(REC_TID)
+                                .vid(ADJ_REC_TID, "a record of outgoing neighbors keyed by source")
+                                .isaPredicate(rec(T(ALL_STAR), T(ALL.some())))
+                                .constructor(structInstSet::adjacency)
+                                .create(),
+                        TypeBuilder.build()
+                                .tid(REC_TID.poly(ALL.s(cInt.MAYBESOME())))
+                                .vid(TREE_REC_TID, "a tree of vertex-keyed child records")
+                                .isaPredicate(rec(T(ALL_STAR), T(TREE_REC_TID)))
+                                .constructor(structInstSet::tree)
+                                .create(),
+                        TypeBuilder.build()
+                                .tid(REC_TID.poly(ALL.s(cInt.MAYBESOME())))
+                                .vid(BINARY_REC_TID, "a tree with at most two child keys per node")
+                                .predicate((lhs, inst) -> isTree(inst.arg(0), 2) ? lhs : noobj())
+                                .constructor(input -> {
+                                    final Obj result = tree(input);
+                                    if (!isTree(result, 2))
+                                        throw MTronException.of("binary_rec accepts at most two children per node");
+                                    return result;
+                                })
+                                .create()
+                )));
+        docWrap(this, "a collection of poly refinement structures and instructions that leverage the constraints");
+        super.setup();
+    }
+
+    private static Obj adjacency(final Obj input) {
+        final Map<Obj, Obj> nodes = input.recValue();
+        if (input.tid().equals(ADJ_REC_TID) || !nodes.values().stream().allMatch(Obj::isRec)) return input;
+        final Map<Obj, Obj> rows = new LinkedHashMap<>();
+        collectEdges(nodes, rows);
+        return rec(rows);
+    }
+
+    private static void collectEdges(final Map<Obj, Obj> nodes, final Map<Obj, Obj> rows) {
+        nodes.forEach((parent, subtree) -> {
+            final Map<Obj, Obj> children = subtree.recValue();
+            if (!children.isEmpty()) rows.merge(parent, objs(children.keySet()), Obj::append);
+            collectEdges(children, rows);
+        });
+    }
+
+    private static boolean isTree(final Obj node, final int maxChildren) {
+        return node.isRec() && node.recValue().size() <= maxChildren &&
+                node.recValue().values().stream().allMatch(child -> isTree(child, maxChildren));
+    }
+
+    private static Obj tree(final Obj input) {
+        final Map<Obj, Obj> rows = input.recValue();
+        if (rows.isEmpty()) return input;
+        if (!input.tid().equals(ADJ_REC_TID) && rows.values().stream().allMatch(Obj::isRec)) {
+            if (!isTree(input, Integer.MAX_VALUE))
+                throw MTronException.of("tree_rec requires a child record at every vertex");
+            return input;
+        }
+        final Set<Obj> children = new LinkedHashSet<>();
+        rows.values().forEach(targets -> targets.stream().forEach(target -> {
+            if (!target.c().isOne() || !children.add(target))
+                throw MTronException.of("tree_rec requires one incoming edge per child: %s", target);
+        }));
+        final Set<Obj> roots = new LinkedHashSet<>(rows.keySet());
+        roots.removeAll(children);
+        if (roots.size() != 1) throw MTronException.of("tree_rec requires one root, found %s", roots);
+        final Obj root = roots.iterator().next();
+        final Set<Obj> visited = new LinkedHashSet<>();
+        final Obj result = rec(root, childTable(root, rows, visited));
+        if (visited.size() != children.size() + 1) throw MTronException.of("tree_rec contains an unreachable cycle");
+        return result;
+    }
+
+    private static Obj childTable(final Obj parent, final Map<Obj, Obj> rows, final Set<Obj> visited) {
+        visited.add(parent);
+        final Map<Obj, Obj> children = new LinkedHashMap<>();
+        if (rows.containsKey(parent))
+            rows.get(parent).stream().forEach(child -> children.put(child, childTable(child, rows, visited)));
+        return rec(children);
+    }
+}

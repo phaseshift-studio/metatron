@@ -563,11 +563,10 @@ mtron&gt; {1,2,3,4}.harvest(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;)
     //3=&gt;ws://localhost:1114/mtron,
     //4=&gt;ws://localhost:1115/mtron]
 mtron&gt; {1,2,3,4}.move(//{1,2,3,4}).harvest()
-==&gt;{2}[//1=&gt;ws://localhost:1112/mtron,
+==&gt;{4}[//1=&gt;ws://localhost:1112/mtron,
+       //2=&gt;ws://localhost:1113/mtron,
        //3=&gt;ws://localhost:1114/mtron,
-       //4=&gt;ws://localhost:1115/mtron,
-       //2=&gt;ws://localhost:1113/mtron]
-==&gt;fail{2}::[inst apply failure: future get timed out after 5000 ms [FutureObj&lt;250&gt;] (at /m/inst/eval) [FutureObj&lt;250&gt;]]
+       //4=&gt;ws://localhost:1115/mtron]
 mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 ==&gt;&quot;&quot;&quot;
         ┌─►//1─{1}─{54}─{1}─┐
@@ -677,7 +676,7 @@ mtron&gt; */data/g/+.dedup().take(5)
 mtron&gt; *&lt;res:output.mtron&gt;.count()
 ==&gt;108818
 mtron&gt; */data/g/+.count()
-==&gt;100638
+==&gt;108726
 </code></pre>
 <p>The two counts differ by the edges of the vertices whose edges straddle two parts. Both lanes write such a
 vertex, and the second write replaces the first. Split the file where one vertex's edges end and the next one's
@@ -712,7 +711,7 @@ mtron&gt; *&lt;res:output_100.mtron&gt;.sum()&gt;&gt;0
 live at one node, so a traversal step is a local read. The edge list answers per-edge questions, such as counts and
 filters, without building anything, and a node can append to it without reading what it holds.</p>
 <pre><code class="language-mtron">mtron&gt; *&lt;/data/g/0&gt;.count()
-==&gt;0
+==&gt;46
 mtron&gt; *&lt;//{1,2,3,4}/data/e&gt;.is(dom().eq(0)).count()
 ==&gt;184
 </code></pre>
@@ -734,14 +733,14 @@ data. At a node, <code>//local</code> names that node, so <code>*//local/data/g/
 <p>On the cluster: a pull of <code>//1</code>'s part, a push of an edge to <code>//3</code>, read back and taken back so <code>/data/g</code> holds the
 graph alone, and a move that counts <code>//1</code>'s part where it lies, so one number comes home:</p>
 <pre><code class="language-mtron">mtron&gt; *//1/data/g/+.count()
-==&gt;36498
+==&gt;27868
 mtron&gt; &lt;//3/data/g/x&gt; -&gt; y
 ==&gt;y
 mtron&gt; *//3/data/g/x
 ==&gt;y
 mtron&gt; &lt;//3/data/g/x&gt; -&gt; noobj
 mtron&gt; move(//1)..*//local/data/g/+.count()
-==&gt;36498
+==&gt;27868
 </code></pre>
 <p>With a sum of places, <code>move(//{1,2,3,4})..code</code> runs <code>code</code> at each node and brings the answers home, which makes it a
 parallel shell: the same check at every node, one answer each. Use it to confirm a cluster is configured alike:</p>
@@ -750,10 +749,10 @@ parallel shell: the same check at every node, one answer each. Use it to confirm
 mtron&gt; move(//{1,2,3,4})..*~::proc/tracer/timeout/future
 ==&gt;millis{4}::5000.0
 mtron&gt; move(//{1,2,3,4})..*//local/data/g/+.count()
-==&gt;36498
-==&gt;39875
-==&gt;13175
-==&gt;11090
+==&gt;27868
+==&gt;28596
+==&gt;26096
+==&gt;26166
 </code></pre>
 <p>The first line checks that each node reads the file through its own <code>res:</code>. The second is how long each node waits
 for a reply, 5 seconds by default, which is why the load in section 3 carries its own <code>timeout()</code>. In the last,
@@ -766,12 +765,12 @@ edges.</p>
 ==&gt;6
 ==&gt;7
 mtron&gt; {1,2,3,4,5,6}.partition(&lt;//${mod(2) + 1}&gt; =&gt; _ =&gt; plus(10))
-==&gt;13
 ==&gt;15
 ==&gt;11
+==&gt;13
 ==&gt;12
-==&gt;14
 ==&gt;16
+==&gt;14
 mtron&gt; {1,2,3,4,5,6}.partition(&lt;//${mod(2) + 1}&gt; =&gt; _ =&gt; plus(10)).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op         dom          rng        args                                   f    desc     c_dom  c_rng  c_out 
@@ -820,11 +819,11 @@ branch is still dealt to the nodes that hold the data, and the branch then sends
                                    cut(ws://localhost:1113,id())]                                                                         
     sum     #{*}::T    #::T                                                                            &lt;?&gt;  reducer   {*}    {1}    {1}   
    
-        ┌─►//one─{*}─{*}─{1}─┐
-        ├─►//2───{*}─{*}─{1}─┤                   ┌─►//one─{1}─{1}─┐
-   {*}──┤                    ├─►//local─{4}─{1}──┤                ├─►//local─{2}─{*}
-        ├─►//3───{*}─{*}─{1}─┤                   └─►//2───{1}─{1}─┘
-        └─►//4───{*}─{*}─{1}─┘
+        ┌─►//1─{*}─{*}─{1}─┐
+        ├─►//2─{*}─{*}─{1}─┤                   ┌─►//1─{1}─{1}─┐
+   {*}──┤                  ├─►//local─{4}─{1}──┤              ├─►//local─{2}─{*}
+        ├─►//3─{*}─{*}─{1}─┤                   └─►//2─{1}─{1}─┘
+        └─►//4─{*}─{*}─{1}─┘
    
     Σₚ ((+).count()).id() = Σₖ (Σₚ (Δₚ+).count()).id()
    &quot;&quot;&quot;
@@ -862,13 +861,13 @@ counts travel:</p>
          .move(//2).timeout(second::60.0).plus(*//local/data/g/+.count())
          .move(//3).timeout(second::60.0).plus(*//local/data/g/+.count())
          .move(//4).plus(*//local/data/g/+.count())
-==&gt;100638
+==&gt;108726
 mtron&gt; {move(//{1,2,3,4}).*//local/data/g/+.count()}.sum()
-==&gt;100638
+==&gt;108726
 mtron&gt; *&lt;//{1,2,3,4}/data/g/+&gt;.count()
-==&gt;100638
+==&gt;108726
 mtron&gt; */data/g/+.count()
-==&gt;100638
+==&gt;108726
 mtron&gt; */data/g/+.count().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom        rng        args                                                                 f    desc      c_dom  c_rng  c_out 
@@ -878,11 +877,11 @@ mtron&gt; */data/g/+.count().explain()&gt;&gt;format
                                    cut(&lt;ws://localhost:1115?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=())]                                     
     sum     int{*}::T  int::T                                                                          &lt;j&gt;  reducer   {*}    {1}    {1}   
    
-        ┌─►//one─{*}─{*}─{1}─┐
-        ├─►//2───{*}─{*}─{1}─┤
-   {*}──┤                    ├─►//local─{4}─{1}
-        ├─►//3───{*}─{*}─{1}─┤
-        └─►//4───{*}─{*}─{1}─┘
+        ┌─►//1─{*}─{*}─{1}─┐
+        ├─►//2─{*}─{*}─{1}─┤
+   {*}──┤                  ├─►//local─{4}─{1}
+        ├─►//3─{*}─{*}─{1}─┤
+        └─►//4─{*}─{*}─{1}─┘
    
     (+).count() = Σₚ (Δₚ+).count()
    &quot;&quot;&quot;
@@ -899,16 +898,16 @@ mtron&gt; *&lt;res:output_100.mtron&gt;.group([dom()=&gt;count()]).-&lt;.order(r
 <p><code>random(n)</code> draws an int below <code>n</code>, so <code>skip(random(n)).take(1)</code> picks a stored entry at random, a different one every
 time the page is built, as a place to start a walk:</p>
 <pre><code class="language-mtron">mtron&gt; */data/g/+.skip(random(3345)).take(1)
-==&gt;232
+==&gt;363
 </code></pre>
 <p>A traversal step can also name the vertex it reads with the address template <code>${_}</code>, and <code>repeat</code> runs a step until
 its condition holds, each pass over a whole frontier dealt to the nodes:</p>
 <pre><code class="language-mtron">mtron&gt; *&lt;/data/g/0&gt;.count()
-==&gt;0
+==&gt;46
 mtron&gt; *&lt;/data/g/0&gt;.*&lt;/data/g/${_}&gt;.dedup().count()
-==&gt;fail::[no route of the partition admits fail::['inst apply failure: //0/data/g/2?hop=0 is not reachable from ::cluster::: no peer is dialed at ws://localhost:1111 (dialed at ::, but reach belongs to the machine that dialed it) (at /m/inst/from@1)']: [/m/inst/hash([ws://localhost:1112,ws://localhost:1113,ws://localhost:1114,ws://localhost:1115])=&gt;{(&lt;ws://localhost:1112?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1113?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1114?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1115?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=())}]]
+==&gt;910
 mtron&gt; {0}.repeat?&lt;=int{*}(code=&gt;*&lt;/data/g/${_}&gt;,until=&gt;loop()?&gt;1).dedup().count()
-==&gt;fail::[no route of the partition admits fail::['inst apply failure: //0/data/g/2?hop=0 is not reachable from ::cluster::: no peer is dialed at ws://localhost:1111 (dialed at ::, but reach belongs to the machine that dialed it) (at /m/inst/from@1)']: [/m/inst/hash([ws://localhost:1112,ws://localhost:1113,ws://localhost:1114,ws://localhost:1115])=&gt;{(&lt;ws://localhost:1112?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1113?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1114?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=()),(&lt;ws://localhost:1115?hop=0&gt;=&gt;/m/inst/count?/m/int&lt;=())}]]
+==&gt;910
 </code></pre>
 <p><strong>Memory.</strong> A distributed computation holds what its lanes send home. Fold in the lane and send the result, as the
 load in section 3 sends counts. A paged fold bounds what one step holds: <code>sum?&lt;=rel{1,10}()</code> folds ten edges at a
@@ -932,20 +931,20 @@ merges every part.</li>
 <li><strong>Profiles.</strong> <code>profile()</code> times a chain where it runs, and a profiled lane answers its node's report.</li>
 </ul>
 <pre><code class="language-mtron">mtron&gt; *~::proc/tracer/timeout/future
-==&gt;millis::5000.0
+==&gt;millis::120000.0
 mtron&gt; */data/g/+.count().profile()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-     master //local   apply 869.811 ms, 4 places
-       places      4, gathered in 869.811 ms (the master's apply, its gather wait included)
+     master //local   apply 674.042 ms, 4 places
+       places      4, gathered in 674.042 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //one     36498      86.734   34.9%
-       //2       39875      90.772   36.6%  straggler
-       //3       13175      35.982   14.5%
-       //4       11090      34.843   14.0%
-       apply       min 34.843   max 90.772   mean 62.083 (ms)
-       imbalance   1.46 (max ÷ mean apply)
-       efficiency  0.071 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 4   objs 100638   lane time 248.331 ms
+       //1       27868      58.826   24.1%
+       //2       28596      64.256   26.3%  straggler
+       //3       26096      61.803   25.3%
+       //4       26166      59.268   24.3%
+       apply       min 58.826   max 64.256   mean 61.038 (ms)
+       imbalance   1.05 (max ÷ mean apply)
+       efficiency  0.091 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 4   objs 108726   lane time 244.153 ms
    ...
 </code></pre>
 <aside class="deep-dive" id="analysis">
@@ -989,14 +988,14 @@ mtron&gt; *&lt;res:output.mtron?partq=5&gt;.-&lt;.partition(&lt;//${dom()-1}&gt;
 ==&gt;760
 ==&gt;1562
 mtron&gt; move(//{1,2,3,4})..*//local/data/g/+.count()
-==&gt;36466
-==&gt;39832
-==&gt;12804
-==&gt;11941
+==&gt;22141
+==&gt;22557
+==&gt;21270
+==&gt;20707
 mtron&gt; *//0/data/g/+.count()
-==&gt;28671
+==&gt;21974
 mtron&gt; */data/g/+.count()
-==&gt;129714
+==&gt;108649
 </code></pre>
 <h3>10. clean up</h3>
 <p><code>pop()</code> takes down what the pushed machine built: it reaps the nodes the machine harvested and drops the names it

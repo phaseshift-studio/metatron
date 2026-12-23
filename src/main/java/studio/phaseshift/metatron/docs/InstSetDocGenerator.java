@@ -485,8 +485,8 @@ public class InstSetDocGenerator {
                 .toList();
 
         LOG.info("  " + vid + ": " + types.size() + " types, " + insts.size() + " insts, "
-                + rewrites.size() + " rewrites, " + spaces.size() + " spaces, " + consts.size() + " consts, "
-                + declared.size() + " declared (" + contributed.size() + " elsewhere)");
+                         + rewrites.size() + " rewrites, " + spaces.size() + " spaces, " + consts.size() + " consts, "
+                         + declared.size() + " declared (" + contributed.size() + " elsewhere)");
         if (vid.equals("/m")) {
             LOG.info("  /m types: " + types.stream().map(t -> String.valueOf(t.vid())).collect(Collectors.joining(", ")));
             LOG.info("  /m spaces: " + spaces.stream().map(s -> s.vid()).collect(Collectors.joining(", ")));
@@ -504,7 +504,7 @@ public class InstSetDocGenerator {
                                        final int buildNumber) {
         if (websiteTemplate) {
             final String header = SiteChrome.header(depth, DocsUtil.esc(page.meta().name()) + " - metatron Instruction Set",
-                    "    <link rel=\"stylesheet\" href=\"" + depth + "/css/instset_doc.css\">");
+                                                    "    <link rel=\"stylesheet\" href=\"" + depth + "/css/instset_doc.css\">");
             final String footer = SiteChrome.footer(depth);
             if (!header.isEmpty() && !footer.isEmpty()) {
                 return header + bodyContent(page, declaring, built, buildNumber, depth) + footer;
@@ -530,7 +530,7 @@ public class InstSetDocGenerator {
                 </body>
                 </html>
                 """.formatted(DocsUtil.esc(page.meta().name()), depth, depth,
-                bodyContent(page, declaring, built, buildNumber, depth), depth, depth);
+                              bodyContent(page, declaring, built, buildNumber, depth), depth, depth);
     }
 
     private static String bodyContent(final Page page,
@@ -636,7 +636,7 @@ public class InstSetDocGenerator {
                                 <div id="flush-collapseOne" class="accordion-collapse collapse"
                                     aria-labelledby="flush-headingOne" data-bs-parent="#accordionInstSet">
                                     <div class="accordion-body">
-                                        <pre><code>%3$s</code></pre>
+                                        <pre><code class="hljs language-mtron">%3$s</code></pre>
                                     </div>
                                 </div>
                             </div>
@@ -651,7 +651,7 @@ public class InstSetDocGenerator {
      */
     static String statTiles(final Page page) {
         return statTiles(page.consts().size(), page.types().size(), page.spaces().size(),
-                page.insts().size(), page.rewrites().size(), page.contributed().size());
+                         page.insts().size(), page.rewrites().size(), page.contributed().size());
     }
 
     static String statTiles(final int consts, final int types, final int spaces, final int insts,
@@ -708,7 +708,7 @@ public class InstSetDocGenerator {
                         <nav class="instset-subnav-inner" aria-label="sections">%s</nav>
                     </div>
                 </div>""".formatted(subnavLinks(page.consts().size(), page.types().size(),
-                page.spaces().size(), page.insts().size(), page.contributed().size(), page.rewrites().size()));
+                                                page.spaces().size(), page.insts().size(), page.contributed().size(), page.rewrites().size()));
     }
 
     static String subnavLinks(final int consts, final int types, final int spaces, final int insts,
@@ -743,64 +743,64 @@ public class InstSetDocGenerator {
 
         // Constants
         tocFlatGroup(cols, "constants", "bg-secondary", "C",
-                consts.stream()
-                        .filter(c -> c.vid() != null)
-                        .map(c -> tocPill(vidToAnchor(c.vid().toString()), c.vid().name(), "bg-secondary", "C"))
-                        .sorted()
-                        .collect(Collectors.joining()));
+                     consts.stream()
+                             .filter(c -> c.vid() != null)
+                             .map(c -> tocPill(vidToAnchor(c.vid().toString()), c.vid().name(), "bg-secondary", "C"))
+                             .sorted()
+                             .collect(Collectors.joining()));
 
         // Types (grouped by branch)
         cols.append(tocTypesSection(instsetVid, instsetName, types));
 
         // Spaces
         tocFlatGroup(cols, "spaces", "bg-info text-dark", "S",
-                spaces.stream().sorted((a, b) -> a.name().compareTo(b.name()))
-                        .map(s -> tocPill(vidToAnchor(s.vid()), s.name(), "bg-info text-dark", "S"))
-                        .collect(Collectors.joining()));
+                     spaces.stream().sorted((a, b) -> a.name().compareTo(b.name()))
+                             .map(s -> tocPill(vidToAnchor(s.vid()), s.name(), "bg-info text-dark", "S"))
+                             .collect(Collectors.joining()));
 
         // Instructions — ONE PILL PER OPERATION, anchored at its base path (never at a variant's full tid:
         // that carries the variant that happened to be first, dom/rng/args query included, and is neither
         // stable across runs nor a usable link target for another page).
         tocFlatGroup(cols, "insts", "bg-success", "I",
-                insts.stream()
-                        .filter(inst -> inst.tid() != null)
-                        .collect(Collectors.toMap(
-                                inst -> inst.tid().name(),
-                                inst -> vidToAnchor(inst.tid().basePath().toString()),
-                                (a, b) -> a,
-                                LinkedHashMap::new))
-                        .entrySet().stream()
-                        .sorted(Map.Entry.comparingByKey())
-                        .map(e -> tocPill(e.getValue(), e.getKey(), "bg-success", "I"))
-                        .collect(Collectors.joining()));
+                     insts.stream()
+                             .filter(inst -> inst.tid() != null)
+                             .collect(Collectors.toMap(
+                                     inst -> inst.tid().name(),
+                                     inst -> vidToAnchor(inst.tid().basePath().toString()),
+                                     (a, b) -> a,
+                                     LinkedHashMap::new))
+                             .entrySet().stream()
+                             .sorted(Map.Entry.comparingByKey())
+                             .map(e -> tocPill(e.getValue(), e.getKey(), "bg-success", "I"))
+                             .collect(Collectors.joining()));
 
         // Defined elsewhere — the contracts this set declared at ANOTHER set's address. They are documented
         // on the address's page too; this is the page that says who wrote them.
         tocFlatGroup(cols, "external definition", "bg-info", "D",
-                page.contributed().stream()
-                        .collect(Collectors.toMap(
-                                inst -> inst.tid().name(),
-                                inst -> "defined-" + vidToAnchor(inst.tid().basePath().toString()),
-                                (a, b) -> a,
-                                LinkedHashMap::new))
-                        .entrySet().stream()
-                        .sorted(Map.Entry.comparingByKey())
-                        .map(e -> tocPill(e.getValue(), e.getKey(), "bg-info", "D"))
-                        .collect(Collectors.joining()));
+                     page.contributed().stream()
+                             .collect(Collectors.toMap(
+                                     inst -> inst.tid().name(),
+                                     inst -> "defined-" + vidToAnchor(inst.tid().basePath().toString()),
+                                     (a, b) -> a,
+                                     LinkedHashMap::new))
+                             .entrySet().stream()
+                             .sorted(Map.Entry.comparingByKey())
+                             .map(e -> tocPill(e.getValue(), e.getKey(), "bg-info", "D"))
+                             .collect(Collectors.joining()));
 
         // Rewrites
         tocFlatGroup(cols, "rewrites", "bg-warning text-dark", "R",
-                rewrites.stream()
-                        .filter(r -> r.tid() != null)
-                        .collect(Collectors.toMap(
-                                r -> r.tid().name(),
-                                r -> vidToAnchor(r.tid().basePath().toString()),
-                                (a, b) -> a,
-                                LinkedHashMap::new))
-                        .entrySet().stream()
-                        .sorted(Map.Entry.comparingByKey())
-                        .map(e -> tocPill(e.getValue(), e.getKey(), "bg-warning text-dark", "R"))
-                        .collect(Collectors.joining()));
+                     rewrites.stream()
+                             .filter(r -> r.tid() != null)
+                             .collect(Collectors.toMap(
+                                     r -> r.tid().name(),
+                                     r -> vidToAnchor(r.tid().basePath().toString()),
+                                     (a, b) -> a,
+                                     LinkedHashMap::new))
+                             .entrySet().stream()
+                             .sorted(Map.Entry.comparingByKey())
+                             .map(e -> tocPill(e.getValue(), e.getKey(), "bg-warning text-dark", "R"))
+                             .collect(Collectors.joining()));
 
         if (cols.isEmpty()) return "";
 
@@ -827,10 +827,10 @@ public class InstSetDocGenerator {
                                      final String letter, final String pills) {
         if (pills.isEmpty()) return;
         sb.append("""
-                <div class="mb-3">
-                    <h6 class="text-primary mb-2">%s</h6>
-                    <div class="d-flex flex-wrap">%s</div>
-                </div>""".formatted(title, pills));
+                          <div class="mb-3">
+                              <h6 class="text-primary mb-2">%s</h6>
+                              <div class="d-flex flex-wrap">%s</div>
+                          </div>""".formatted(title, pills));
     }
 
     private static String tocTypesSection(final String instsetVid, final String instsetName,
@@ -864,7 +864,7 @@ public class InstSetDocGenerator {
         if (rootTypes != null && !rootTypes.isEmpty()) {
             final String pills = rootTypes.stream()
                     .map(t -> tocPill(vidToAnchor(t.vid().toString()),
-                            t.vid() != null ? t.vid().name() : "", "bg-primary", "T"))
+                                      t.vid() != null ? t.vid().name() : "", "bg-primary", "T"))
                     .collect(Collectors.joining());
             if (!branches.isEmpty()) {
                 rows.append("<div class=\"d-flex align-items-start mb-1\">")
@@ -878,7 +878,7 @@ public class InstSetDocGenerator {
         for (final var entry : branches.entrySet()) {
             final String pills = entry.getValue().stream()
                     .map(t -> tocPill(vidToAnchor(t.vid().toString()),
-                            t.vid() != null ? t.vid().name() : "", "bg-primary", "T"))
+                                      t.vid() != null ? t.vid().name() : "", "bg-primary", "T"))
                     .collect(Collectors.joining());
             rows.append("<div class=\"d-flex align-items-start mb-1\">")
                     .append(branchLabel(entry.getKey()))
@@ -928,14 +928,14 @@ public class InstSetDocGenerator {
                     + DocsUtil.esc(defn) + "</code></pre></div>" : "";
             final Rec doc = fetchDocByVid(c);
             cards.append("""
-                    <div class="card mb-3" id="%s">
-                        <div class="card-header d-flex justify-content-between align-items-center py-2">
-                            <span class="code text-secondary fw-bold">%s</span>
-                            <small class="text-muted code">%s</small>
-                        </div>
-                        %s
-                        %s
-                    </div>""".formatted(gid, DocsUtil.esc(name), DocsUtil.esc(uri), defnBlock, renderDoc(doc, gid, instsetVid)));
+                                 <div class="card mb-3" id="%s">
+                                     <div class="card-header d-flex justify-content-between align-items-center py-2">
+                                         <span class="code text-secondary fw-bold">%s</span>
+                                         <small class="text-muted code">%s</small>
+                                     </div>
+                                     %s
+                                     %s
+                                 </div>""".formatted(gid, DocsUtil.esc(name), DocsUtil.esc(uri), defnBlock, renderDoc(doc, gid, instsetVid)));
         }
         return """
                 <div class="container-xxl mb-4" id="consts">
@@ -1005,10 +1005,10 @@ public class InstSetDocGenerator {
         // each role is bound to; the mtron rec is the same fact in the language's own spelling. They are the
         // same information at two densities, so they are offered side by side rather than stacked.
         final String body = algebraTabs(id,
-                algebraTheories(algebra, built),
-                algebraEncoding(SER.write(lifted instanceof Rec r ? r : algebra)));
+                                        algebraTheories(algebra, built),
+                                        algebraEncoding(SER.write(lifted instanceof Rec r ? r : algebra)));
         return algebraDialogHtml(id,
-                DocsUtil.esc(t.vid() != null ? t.vid().name() : "") + "::T algebra", body);
+                                 DocsUtil.esc(t.vid() != null ? t.vid().name() : "") + "::T algebra", body);
     }
 
     /**
@@ -1065,7 +1065,7 @@ public class InstSetDocGenerator {
             sb.append("<div class=\"algebra-theory\">")
                     .append("<div class=\"algebra-theory-head\">")
                     .append(null == href ? chip
-                            : "<a class=\"text-decoration-none\" href=\"" + href + "\">" + chip + "</a>")
+                                    : "<a class=\"text-decoration-none\" href=\"" + href + "\">" + chip + "</a>")
                     .append(theoryLink(declaration, built));
             final Rec doc = fetchDoc(declaration.tid());
             final String desc = null == doc ? null : fieldStr(doc, "desc");
@@ -1241,20 +1241,20 @@ public class InstSetDocGenerator {
             final String algebra = algebraModal(t, gid, built);
             final Rec doc = fetchDocByVid(t);
             cards.append("""
-                    <div class="card mb-3" id="%s">
-                        <div class="card-header d-flex justify-content-between align-items-center py-2">
-                            <span>
-                                <span class="code text-primary fw-bold">%s::T</span>
-                                %s
-                            </span>
-                            <small class="text-muted code">%s</small>
-                        </div>
-                        %s
-                        %s
-                        %s
-                        %s
-                    </div>""".formatted(gid, DocsUtil.esc(name), refines, DocsUtil.esc(uri),
-                    defnBlock, algebra, inheritedFields, renderDoc(doc, gid, instsetVid)));
+                                 <div class="card mb-3" id="%s">
+                                     <div class="card-header d-flex justify-content-between align-items-center py-2">
+                                         <span>
+                                             <span class="code text-primary fw-bold">%s::T</span>
+                                             %s
+                                         </span>
+                                         <small class="text-muted code">%s</small>
+                                     </div>
+                                     %s
+                                     %s
+                                     %s
+                                     %s
+                                 </div>""".formatted(gid, DocsUtil.esc(name), refines, DocsUtil.esc(uri),
+                                                     defnBlock, algebra, inheritedFields, renderDoc(doc, gid, instsetVid)));
         }
         return """
                 <div class="container-xxl mb-4" id="types">
@@ -1276,8 +1276,8 @@ public class InstSetDocGenerator {
         LOG.info("refinementChain start: vid=" + t.vid() + " tid=" + t.tid() + " hasPred=" + t.hasPredicate());
         while (current != null && !current.isRootType()) {
             LOG.info("  ancestor: vid=" + current.vid() + " tid=" + current.tid()
-                    + " hasPred=" + current.hasPredicate() + " isBase=" + current.isBaseType()
-                    + " isaPred=" + current.isIsaPredicate());
+                             + " hasPred=" + current.hasPredicate() + " isBase=" + current.isBaseType()
+                             + " isaPred=" + current.isIsaPredicate());
             if (current.hasPredicate())
                 chain.add(current);
             if (current.isBaseType()) break;
@@ -1583,7 +1583,7 @@ public class InstSetDocGenerator {
                     %s
                     %s
                 </div>""".formatted(insts.size(), instFilterHtml(insts.size()),
-                instCards(instsetVid, insts, declaring, built, false));
+                                    instCards(instsetVid, insts, declaring, built, false));
     }
 
     /**
@@ -1604,7 +1604,7 @@ public class InstSetDocGenerator {
                     </p>
                     %s
                 </div>""".formatted(contributed.size(), DocsUtil.esc(instsetVid),
-                instCards(instsetVid, new LinkedHashSet<>(contributed), declaring, built, true));
+                                    instCards(instsetVid, new LinkedHashSet<>(contributed), declaring, built, true));
     }
 
     /**
@@ -1659,16 +1659,16 @@ public class InstSetDocGenerator {
                 final int tabIdx = variantTab.getOrDefault(inst.tid().toString(), 0);
                 final String tabId = gid + "-doc-" + tabIdx;
                 sigs.append("""
-                        <div class="variant-row">
-                        <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" \
-                        onclick="document.getElementById('%s-tab').click();\
-                        document.getElementById('%s').scrollIntoView({behavior:'smooth',block:'center'});">\
-                        <code class="language-mtron">%s</code>%s</pre>
-                        %s
-                        </div>
-                        """.formatted(tabId, tabId, DocsUtil.esc(sig),
-                        provenanceChip(inst, instsetVid, declaring, built, contributedSection),
-                        declarationLine(inst, built)));
+                                    <div class="variant-row">
+                                    <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" \
+                                    onclick="document.getElementById('%s-tab').click();\
+                                    document.getElementById('%s').scrollIntoView({behavior:'smooth',block:'center'});">\
+                                    <code class="language-mtron">%s</code>%s</pre>
+                                    %s
+                                    </div>
+                                    """.formatted(tabId, tabId, DocsUtil.esc(sig),
+                                                  provenanceChip(inst, instsetVid, declaring, built, contributedSection),
+                                                  declarationLine(inst, built)));
             }
 
             // the header's dom=>rng is the FIRST variant's, which is arbitrary for a polymorphic operation —
@@ -1676,20 +1676,20 @@ public class InstSetDocGenerator {
             final String typeSig = contributedSection ? "" : typeSignatureHtml(instsetVid, group.get(0));
             final String intended = contributedSection ? intendedFor(instsetVid, group) : "";
             cards.append("""
-                    <div class="card mb-3 instset-inst-card" id="%s">
-                        <div class="card-header d-flex justify-content-between align-items-center py-2 \
-                        text-light border-bottom border-secondary">
-                            <span>
-                                <span class="code text-primary fw-bold">%s</span>
-                                %s
-                            </span>
-                            <small class="text-muted code">%s</small>
-                        </div>
-                        <div class="card-body p-2">%s</div>
-                        %s
-                        %s
-                    </div>""".formatted(gid, DocsUtil.esc(name), typeSig, DocsUtil.esc(basePath.toString()),
-                    sigs.toString(), intended, renderMultiDoc(uniqueDocs, gid, instsetVid)));
+                                 <div class="card mb-3 instset-inst-card" id="%s">
+                                     <div class="card-header d-flex justify-content-between align-items-center py-2 \
+                                     text-light border-bottom border-secondary">
+                                         <span>
+                                             <span class="code text-primary fw-bold">%s</span>
+                                             %s
+                                         </span>
+                                         <small class="text-muted code">%s</small>
+                                     </div>
+                                     <div class="card-body p-2">%s</div>
+                                     %s
+                                     %s
+                                 </div>""".formatted(gid, DocsUtil.esc(name), typeSig, DocsUtil.esc(basePath.toString()),
+                                                     sigs.toString(), intended, renderMultiDoc(uniqueDocs, gid, instsetVid)));
         }
         return cards.toString();
     }
@@ -1772,17 +1772,17 @@ public class InstSetDocGenerator {
             final String typeSig = typeSignatureHtml(instsetVid, rw);
             final Rec doc = fetchDocByTid(rw);
             cards.append("""
-                    <div class="card mb-3" id="%s">
-                        <div class="card-header d-flex justify-content-between align-items-center py-2">
-                            <span>
-                                <span class="code text-warning fw-bold">%s</span>
-                                %s
-                            </span>
-                            <small class="text-muted code">%s</small>
-                        </div>
-                        %s
-                        %s
-                    </div>""".formatted(gid, DocsUtil.esc(name), typeSig, DocsUtil.esc(uri), sigBlock, renderDoc(doc, gid, instsetVid)));
+                                 <div class="card mb-3" id="%s">
+                                     <div class="card-header d-flex justify-content-between align-items-center py-2">
+                                         <span>
+                                             <span class="code text-warning fw-bold">%s</span>
+                                             %s
+                                         </span>
+                                         <small class="text-muted code">%s</small>
+                                     </div>
+                                     %s
+                                     %s
+                                 </div>""".formatted(gid, DocsUtil.esc(name), typeSig, DocsUtil.esc(uri), sigBlock, renderDoc(doc, gid, instsetVid)));
         }
         return """
                 <div class="container-xxl mb-4" id="rewrites">
@@ -1805,23 +1805,23 @@ public class InstSetDocGenerator {
                     ? sp.obj().asType()
                     : sp.obj() != null ? sp.obj().type().asType() : null;
             LOG.info("space " + sp.name() + ": obj=" + (sp.obj() != null ? sp.obj().getClass().getSimpleName() : "null")
-                    + " isType=" + (sp.obj() != null ? sp.obj().isType() : "null")
-                    + " spaceType=" + (spaceType != null ? spaceType.vid() : "null"));
+                             + " isType=" + (sp.obj() != null ? sp.obj().isType() : "null")
+                             + " spaceType=" + (spaceType != null ? spaceType.vid() : "null"));
             final String spaceInstset = extractInstset(sp.vid());
             final String inheritedFields = spaceType != null
                     ? renderInheritedFields(spaceType, spaceInstset) : "";
             final Rec doc = fetchDocByVid(sp.obj());
             cards.append("""
-                    <div class="card mb-3" id="%s">
-                        <div class="card-header d-flex justify-content-between align-items-center py-2">
-                            <a href="%s" class="code text-primary fw-bold text-decoration-none">%s</a>
-                            <small class="text-muted code">%s</small>
-                        </div>
-                        %s
-                        %s
-                        %s
-                    </div>""".formatted(gid, vidToFilename(sp.vid()), DocsUtil.esc(sp.name()), DocsUtil.esc(sp.vid()),
-                    spec, inheritedFields, renderDoc(doc, gid, instsetVid)));
+                                 <div class="card mb-3" id="%s">
+                                     <div class="card-header d-flex justify-content-between align-items-center py-2">
+                                         <a href="%s" class="code text-primary fw-bold text-decoration-none">%s</a>
+                                         <small class="text-muted code">%s</small>
+                                     </div>
+                                     %s
+                                     %s
+                                     %s
+                                 </div>""".formatted(gid, vidToFilename(sp.vid()), DocsUtil.esc(sp.name()), DocsUtil.esc(sp.vid()),
+                                                     spec, inheritedFields, renderDoc(doc, gid, instsetVid)));
         }
         return """
                 <div class="container-xxl mb-4" id="spaces">
@@ -1876,7 +1876,7 @@ public class InstSetDocGenerator {
                     window.addEventListener('scroll', update, {passive: true});
                     window.addEventListener('resize', update);
                     update();
-
+                
                     // THE INSTRUCTION FILTER — a card is matched by its own visible text, and hiding it
                     // (rather than removing it) keeps every anchor and tab handler working while leaving
                     // no gap: `hidden` is display:none. The count is in CONTRACTS, not names, because one
@@ -1935,18 +1935,18 @@ public class InstSetDocGenerator {
             final String active = i == 0 ? "active" : "";
             final String show = i == 0 ? "show active" : "";
             pills.append("""
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link py-1 px-2 %s text-start h-100"
-                            id="%s-tab" data-bs-toggle="pill" data-bs-target="#%s"
-                            type="button" role="tab" aria-selected="%s"
-                            style="font-size:0.75rem;max-width:60px;">
-                            <i class="bi bi-info-circle me-1"></i> %d
-                        </button>
-                    </li>""".formatted(active, tabId, tabId, i == 0 ? "true" : "false", i + 1));
+                                 <li class="nav-item" role="presentation">
+                                     <button class="nav-link py-1 px-2 %s text-start h-100"
+                                         id="%s-tab" data-bs-toggle="pill" data-bs-target="#%s"
+                                         type="button" role="tab" aria-selected="%s"
+                                         style="font-size:0.75rem;max-width:60px;">
+                                         <i class="bi bi-info-circle me-1"></i> %d
+                                     </button>
+                                 </li>""".formatted(active, tabId, tabId, i == 0 ? "true" : "false", i + 1));
             contents.append("""
-                    <div class="tab-pane fade %s" id="%s" role="tabpanel" aria-labelledby="%s-tab">
-                        %s
-                    </div>""".formatted(show, tabId, tabId, renderSingleDoc(docs.get(i), instsetVid)));
+                                    <div class="tab-pane fade %s" id="%s" role="tabpanel" aria-labelledby="%s-tab">
+                                        %s
+                                    </div>""".formatted(show, tabId, tabId, renderSingleDoc(docs.get(i), instsetVid)));
         }
 
         return """
@@ -1979,9 +1979,9 @@ public class InstSetDocGenerator {
         final String desc = fieldStr(doc, "desc");
         if (desc != null && !desc.isEmpty()) {
             parts.append("""
-                    <div class="card-body border-top py-2">
-                        <p class="mb-0 text-light">%1$s %2$s</p>
-                    </div>""".formatted(specChips(desc), DocsUtil.esc(specRest(desc))));
+                                 <div class="card-body border-top py-2">
+                                     <p class="mb-0 text-light">%1$s %2$s</p>
+                                 </div>""".formatted(specChips(desc), DocsUtil.esc(specRest(desc))));
         }
 
         // Signature (dom/rng) + args
@@ -1995,9 +1995,9 @@ public class InstSetDocGenerator {
             final StringBuilder inner = new StringBuilder();
             if (hasSig) {
                 final String domHtml = preLink(specRest(dom),
-                        "text-info", instsetVid);
+                                               "text-info", instsetVid);
                 final String rngHtml = preLink(specRest(rng),
-                        "text-success", instsetVid);
+                                               "text-success", instsetVid);
                 final String domChips = specChips(dom);
                 final String rngChips = specChips(rng);
                 final String sigLabel = hasArgs ? "<small class=\"text-muted fw-bold\">sig:</small>\n    " : "";
@@ -2029,10 +2029,10 @@ public class InstSetDocGenerator {
                     .map(e -> DocsUtil.esc(QCollection.Docs.renderExample(e)))
                     .collect(Collectors.joining("\n"));
             parts.append("""
-                    <div class="card-body border-top py-2">
-                        <small class="text-muted fw-bold">examples:</small>
-                        <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">%s</code></pre>
-                    </div>""".formatted(examples));
+                                 <div class="card-body border-top py-2">
+                                     <small class="text-muted fw-bold">examples:</small>
+                                     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">%s</code></pre>
+                                 </div>""".formatted(examples));
         }
 
         return parts.toString();
@@ -2195,29 +2195,29 @@ public class InstSetDocGenerator {
             final int nContributed = page.contributed().size();
 
             cards.append("""
-                    <div class="col-xl-4 col-md-6">
-                        <a href="%s" class="text-decoration-none">
-                            <div class="instset-card card">
-                                <div class="card-body d-flex flex-column p-2">
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <img src="%s" alt="" class="instset-card-icon"
-                                             onerror="this.style.display='none'">
-                                        <span class="code text-primary fw-bold instset-card-title">%s</span>
-                                    </div>
-                                    <p class="text-muted instset-card-desc">%s</p>
-                                    <div class="instset-card-stats">
-                                        <div><span class="stat-label">consts</span><span class="stat-val">%d</span></div>
-                                        <div><span class="stat-label">types</span><span class="stat-val">%d</span></div>
-                                        <div><span class="stat-label">spaces</span><span class="stat-val">%d</span></div>
-                                        <div><span class="stat-label">insts</span><span class="stat-val">%d</span></div>
-                                        <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">%d</span></div>
-                                        <div><span class="stat-label">rewrites</span><span class="stat-val">%d</span></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </a>
-                    </div>""".formatted(filename, iconPath, DocsUtil.esc(meta.vid()), DocsUtil.esc(desc),
-                    nConsts, nTypes, nSpaces, nInsts, nContributed, nRewrites));
+                                 <div class="col-xl-4 col-md-6">
+                                     <a href="%s" class="text-decoration-none">
+                                         <div class="instset-card card">
+                                             <div class="card-body d-flex flex-column p-2">
+                                                 <div class="d-flex align-items-center gap-2 mb-1">
+                                                     <img src="%s" alt="" class="instset-card-icon"
+                                                          onerror="this.style.display='none'">
+                                                     <span class="code text-primary fw-bold instset-card-title">%s</span>
+                                                 </div>
+                                                 <p class="text-muted instset-card-desc">%s</p>
+                                                 <div class="instset-card-stats">
+                                                     <div><span class="stat-label">consts</span><span class="stat-val">%d</span></div>
+                                                     <div><span class="stat-label">types</span><span class="stat-val">%d</span></div>
+                                                     <div><span class="stat-label">spaces</span><span class="stat-val">%d</span></div>
+                                                     <div><span class="stat-label">insts</span><span class="stat-val">%d</span></div>
+                                                     <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">%d</span></div>
+                                                     <div><span class="stat-label">rewrites</span><span class="stat-val">%d</span></div>
+                                                 </div>
+                                             </div>
+                                         </div>
+                                     </a>
+                                 </div>""".formatted(filename, iconPath, DocsUtil.esc(meta.vid()), DocsUtil.esc(desc),
+                                                     nConsts, nTypes, nSpaces, nInsts, nContributed, nRewrites));
         }
 
         final String content = """
@@ -2238,7 +2238,7 @@ public class InstSetDocGenerator {
 
         if (websiteTemplate) {
             final String header = SiteChrome.header(depth, "metatron instruction sets",
-                    "    <link rel=\"stylesheet\" href=\"" + depth + "/css/instset_doc.css\">");
+                                                    "    <link rel=\"stylesheet\" href=\"" + depth + "/css/instset_doc.css\">");
             final String footer = SiteChrome.footer(depth);
             if (!header.isEmpty() && !footer.isEmpty()) {
                 return header + content + footer;

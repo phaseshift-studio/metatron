@@ -226,6 +226,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
      * machine's ({@code //1:::x})
      */
     protected fURI stored(final fURI vid) {
+        // A peer's ::net fields belong to its network even when its machine path matches ours.
+        if (vid.hasHost()) return null;
         if (vid.isRelative())
             return Machine.Helper.fromHere(vid) || vid.hasLocation() ? null : vid;
         final fURI at = vid.qLess().resolve();

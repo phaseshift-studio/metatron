@@ -72,20 +72,20 @@ mtron> bash('ls')
     'CONTRIBUTING.md',
     'dist',
     'docs',
-    ...(19 more)]
+    ...(20 more)]
 mtron> bash(cmd=>'whoami')
 ==>['killswitch']
 mtron> bash('df -h')
 ==>['Filesystem             Size  Used Avail Use% Mounted on',
-    'tmpfs                  6.1G  7.0M  6.1G   1% /run',
+    'tmpfs                  6.1G  6.7M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme0n1p2         916G  667G  202G  77% /',
-    'tmpfs                   31G  188M   31G   1% /dev/shm',
+    '/dev/nvme1n1p2         916G  664G  205G  77% /',
+    'tmpfs                   31G  132M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
-    '/dev/nvme0n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  332K  6.1G   1% /run/user/1000',
-    '/dev/nvme1n1p2         932G  240G  692G  26% /media/hdd0',
+    '/dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi',
+    'tmpfs                  6.1G  260K  6.1G   1% /run/user/1000',
+    '/dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0',
     ...(1 more)]
 ```
 A timeout and a failed exit are both fails, and both are inspectable:
@@ -94,10 +94,10 @@ A timeout and a failed exit are both fails, and both are inspectable:
 mtron> bash(cmd=>'sleep 5', timeout=>millis::500.0)  [-- the timeout kills the process --]
 ==>fail::[inst apply failure: Process 'bash -c 'sleep 5'' timed out after 500ms. (at /m/sys/inst/bash) [Proc<155>]][Process 'bash -c 'sleep 5'' timed out after 500ms. [Proc<155>]]
 mtron> bash('ls /no/such/directory')                 [-- non-zero exit, stderr in the message --]
-==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 18ms:
+==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 4ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
-    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 18ms:
+    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 4ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
     [ProcBuilder<228>]]
@@ -119,7 +119,7 @@ mtron> {"ls", "whoami"}.-<[_ => _]==[_ => bash(_)]   [-- rec of cmds => rec of r
            'CONTRIBUTING.md',
            'dist',
            'docs',
-           ...(19 more)]]
+           ...(20 more)]]
 ==>['whoami'=>['killswitch']]
 mtron> ["ls", "whoami"]==[_ => bash(_)]>>.sum()       [-- lst of cmds => one flat lst --]
 ==>[{['AGENTS.md',
@@ -132,7 +132,7 @@ mtron> ["ls", "whoami"]==[_ => bash(_)]>>.sum()       [-- lst of cmds => one fla
       'CONTRIBUTING.md',
       'dist',
       'docs',
-      ...(19 more)],'killswitch'}]
+      ...(20 more)],'killswitch'}]
 ```
 `==` is a **select** — one branch per slot of the poly, the rec's value the projection
 applied to each. The glyphs are the actions, and the sugar says so in plain sight:
@@ -176,13 +176,13 @@ mtron> bash('ls')==[_ => bash("stat ${_}")>>0]          [-- each entry => its `F
     '  File: CONTRIBUTING.md',
     '  File: dist',
     '  File: docs',
-    ...(19 more)]
+    ...(20 more)]
 mtron> bash('ls').>>.bash("stat ${_}")    [-- drain: the full stat per entry --]
 ==>['  File: AGENTS.md',
-    '  Size: 8363      	Blocks: 24         IO Block: 4096   regu...',
-    'Device: 259,5	Inode: 22888026    Links: 1',
-    'Access: (0664/-rw-rw-r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-21 19:04:40.294692893 -0700',
+    '  Size: 8372      	Blocks: 24         IO Block: 4096   regu...',
+    'Device: 259,5	Inode: 22851514    Links: 1',
+    'Access: (0644/-rw-r--r--)  Uid: ( 1000/killswitch)   Gid: (...',
+    'Access: 2026-12-22 17:18:36.561635235 -0700',
    ...
 ```
 ### a shape of its own
@@ -193,7 +193,7 @@ converts against itself, so no `awk`, `grep`, or `du`:
 
 ```mtron
 mtron> bash('ls')==[_ => bash('stat ${_} | sed -n "s/.*Size: \([0-9]*\).*/\1/p"')>>0.as?int<=str(int::T).as(bB::T)]
-==>[bB::8363.0,
+==>[bB::8372.0,
     bB::4182.0,
     bB::4096.0,
     bB::4096.0,
@@ -203,7 +203,7 @@ mtron> bash('ls')==[_ => bash('stat ${_} | sed -n "s/.*Size: \([0-9]*\).*/\1/p"'
     bB::6984.0,
     bB::4096.0,
     bB::4096.0,
-    ...(19 more)]
+    ...(20 more)]
 ```
 Unit values test against each other's units:
 
@@ -272,17 +272,17 @@ One read each: the environment, the thread count, and the executor's own summary
 mtron> */sys/env/HOME
 ==>'/home/killswitch'
 mtron> */sys/thread/+.count()
-==>459
+==>380
 mtron> sys_stat()
-==>[total_mem_jvm=>mB::536.0,
-    free_mem_jvm=>mB::347.3040,
+==>[total_mem_jvm=>mB::512.0,
+    free_mem_jvm=>mB::209.0464,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::188.6959,
+    used_mem_jvm=>mB::302.9535,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::64,
+    free_jvm=>percent::40,
     free_mach=>percent::98,
     ...(9 more)]
 ```

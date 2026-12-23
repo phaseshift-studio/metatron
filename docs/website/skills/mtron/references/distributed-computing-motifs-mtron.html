@@ -541,6 +541,19 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     </div>
     <div class="markdown-body">
 <h2>distributed computing motifs</h2>
+<p>A <strong>node</strong> is a metatron virtual machine identified by a location, such as <code>//host</code>. A <strong>cluster</strong> comprises the
+resources available at the vertices of four graphs taken together. These graphs form the cluster's <strong>topology</strong>.</p>
+<table>
+<thead>
+<tr><th>Layer</th><th>How to read an edge <code>a =&gt; b</code></th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Spawn graph</strong></td><td>Node <code>a</code> spawned node <code>b</code> and owns its lifetime.</td></tr>
+<tr><td><strong>Roster graph</strong></td><td>Node <code>a</code> knows where <code>b</code> advertises a service, including its protocol, transport, and endpoint.</td></tr>
+<tr><td><strong>Dial graph</strong></td><td>Node <code>a</code> dialed <code>b</code> and holds the client for that connection.</td></tr>
+<tr><td><strong>Prefix graph</strong></td><td>At node <code>a</code>, a local name such as <code>//1</code> resolves to a listener on <code>b</code>.</td></tr>
+</tbody>
+</table>
 <pre><code class="language-mtron">$ bin/metatron &quot;[boot=&gt;&lt;boot/boot.mtron&gt;,log=&gt;info]&quot;
                             PhaseShift Studio Presents
  ___      ___   _______  ___________   __  ___________  _______     ______    _____  ___
@@ -563,39 +576,241 @@ mounting boot/usr/# to /usr/# (count:noobj)
 [INFO ] [boot] meTaTRoN successfully booted
 mtron&gt; 
 </code></pre>
+<h3>Spawn Graph</h3>
+<p>The console is loaded through a boot file. The boot file spawns a metatron node. The console's expressions are
+evaluating at that node. For ease of reference, this node will be called the 'coordinator'. Import the <code>clstr:</code> module.
+This module provides a collection algebraic types and instructions
+that make managing a cluster easier than what is provided through the more barebones <code>/m/mach</code> <code>instset</code> (the machine
+instruction set of the metatron).</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
-mtron&gt; {0,1,2}.harvest(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;)
-==&gt;[//0=&gt;ws://localhost:1111/mtron,
-    //1=&gt;ws://localhost:1112/mtron,
-    //2=&gt;ws://localhost:1113/mtron]
-mtron&gt; {0,1,2}.move(&lt;//{0,1,2}&gt;).harvest()
-==&gt;{3}[//0=&gt;ws://localhost:1111/mtron,
-       //1=&gt;ws://localhost:1112/mtron,
-       //2=&gt;ws://localhost:1113/mtron]
-mtron&gt; 1.topology({//0,//1,//2},&lt;::&gt;)
-==&gt;[//0=&gt;{//1,//2},
-    //1=&gt;{//0,//2},
-    //2=&gt;{//0,//1}]
 </code></pre>
-<img src="images/distributed-computing-motifs-mtron/fig-01.svg" alt="the roster, peer and prefix links from //local to //0, //1 and //2, and both ways among the three nodes" width="52%">
-<p>Every machine gets a <code>/data/#</code> space whose route sends each vertex of <code>/data/g</code> to the node identified by <code>hash()</code>, and
+<p>Each stage uses the same pair of instructions. <code>generate_spread(code)</code> places the code on every edge.
+The resulting rec is the input to <code>execute_spread()</code>, which runs each edge at its source with its target as input.</p>
+<table>
+<thead>
+<tr><th>stage</th><th>source and input</th><th>Code passed to <code>generate_spread()</code></th><th>result</th></tr>
+</thead>
+<tbody>
+<tr><td>spawn peers</td><td>coordinator, given a child location</td><td><code>/m/mach/inst/spawn(&lt;//localhost/${host()}&gt;,_)</code></td><td>a listener URI for each child.</td></tr>
+<tr><td>reach peers</td><td>coordinator, given the spawn results</td><td>connect directly to the three returned listeners (bootstrap step below).</td><td>the coordinator can send work to each child.</td></tr>
+<tr><td>share prefixes</td><td>each peer receives name, then prefix row</td><td><code>inst(){ rshift(name).to(::net/ghost) }</code> for the name and <code>inst(){ join(*::net/prefix).to(::net/prefix) }</code> for the row</td><td>each peer knows its own name and resolves its siblings to their listeners.</td></tr>
+<tr><td>dial a clique</td><td>each peer, given sibling prefixes</td><td><code>inst(){ split().rng().-&lt;[host=&gt;_].as(ws_client::T).barrier().rshift(host).count() }</code></td><td>each peer dials the listeners in its row. each of the three children reaches its two siblings.</td></tr>
+</tbody>
+</table>
+<p>Next create a spawn graph. For the examples to follow, we will spawn 3 child nodes from the coordinator.
+Store that single-row rec at <code>motifs/spawn</code> on the coordinator.</p>
+<pre><code class="language-mtron">mtron&gt; [//local=&gt;{//1,//2,//3}].to(motifs/spawn)
+==&gt;[//local=&gt;{//1,//2,//3}]
+</code></pre>
+<p>Next, the <code>generate_spread()</code> forms a product of the lhs rec and code enabling the creation of a graph that specifies
+code to be evaluated at each node as an edge (<code>rel::T</code>) between source and target. There is only one node thus far,
+so the usefulness of this <code>clstr:inst</code> has not been made salient yet.</p>
+<pre><code class="language-mtron">mtron&gt; *motifs/spawn.generate_spread(/m/mach/inst/spawn(&lt;//localhost/${host()}&gt;,_)).to(motifs/program)
+==&gt;[//local=&gt;{[spawn(&lt;//localhost/${host()}&gt;,id())=&gt;//1],[spawn(&lt;//localhost/${host()}&gt;,id())=&gt;//2],[spawn(&lt;//localhost/${host()}&gt;,id())=&gt;//3]}]
+</code></pre>
+<p><code>execute_spread()</code> visits each reachable source node and applies the edge instruction to its target.
+Here all three edges start at the coordinator. For target <code>//1</code>, the arguments to <code>spawn()</code> are
+<code>//localhost/1</code> and <code>//1</code>. The coordinator boots a metatron node, records its listener in the
+roster, and names the prefix. The result is a rec of the listener associated with each child.</p>
+<pre><code class="language-mtron">mtron&gt; *motifs/program.execute_spread().to(motifs/listeners)
+==&gt;[//local=&gt;{3}[=&gt;]]
+mtron&gt; *::net/prefix
+==&gt;[//peer=&gt;ws://localhost:39831/mtron]
+</code></pre>
+<aside class="deep-dive" id="nested-spawn">
+<p><strong>Recursive Spawns</strong></p>
+<p>In the main example the coordinator spawns three siblings. In this separate example the coordinator
+spawns <code>//left</code>, then <code>//left</code> spawns its own child under the name <code>//right</code>. We run the example in
+<code>::spawn_example::</code> so its peers can be released together. The returned listener is dialed by its
+parent before the next expression crosses that hop.</p>
+<pre><code class="language-mtron">mtron&gt; push(::spawn_example::)
+[== ... ==]
+mtron&gt; move(::spawn_example::).spawn(&lt;//localhost/left&gt;,//left).to(motifs/left_listener)
+==&gt;ws://localhost:42079/mtron
+[== ... ==]
+mtron&gt; move(::spawn_example::).timeout(millis::120000.0).move(//left).spawn(&lt;//localhost/right&gt;,//right).to(motifs/right_listener)
+==&gt;ws://localhost:33267/mtron
+[== ... ==]
+</code></pre>
+<p>The coordinator resolves the first hop of <code>move(//left//right)</code>. The left child resolves the second.
+Read a value stored at the grandchild through that route:</p>
+<pre><code class="language-mtron">[== ... ==]
+mtron&gt; move(::spawn_example::).move(//left//right).*::net/ghost
+==&gt;right
+mtron&gt; move(::spawn_example::).pop()
+</code></pre>
+<p>In the URI ring, <code>&lt;//{left,right}&gt;</code> is parallel: addition (<code>+</code>) gives one branch for each name.
+<code>&lt;//left//right&gt;</code> is serial: multiplication (<code>*</code>) follows <code>//left</code> and then resolves <code>//right</code>
+at the node reached. Multiply the parallel branches by that serial route and split the result
+with <code>-&lt;</code> to see the same two-hop suffix on each branch.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;//{left,right}&gt;
+==&gt;&lt;//{left,right}&gt;
+mtron&gt; &lt;//{left,right}&gt; * //left//right
+==&gt;&lt;//{left,right}//left//right&gt;
+mtron&gt; &lt;//{left,right}&gt; * //left//right -&lt;
+==&gt;//left//left//right
+==&gt;//right//left//right
+</code></pre>
+</aside>
+<h4>Naming Peers</h4>
+<p>With three existing servers, start here with their listener URIs bound to <code>//1</code>, <code>//2</code>, and <code>//3</code> in the
+coordinator's prefix table. Store their three bindings as
+<code>[//local=&gt;{[//1=&gt;endpoint1],[//2=&gt;endpoint2],[//3=&gt;endpoint3]}]</code> at <code>motifs/listeners</code> and the adjacency
+record at <code>motifs/spawn</code>.
+Dial their listeners from the coordinator. Now each child can be the source of a spread edge.
+Give it a one-field record containing its name to store at <code>::net/ghost</code>. Each named read in the last expression should
+return its own key.</p>
+<pre><code class="language-mtron">mtron&gt; *motifs/listeners.rng().rng().-&lt;[host=&gt;_].as(ws_client::T).barrier().rshift(host)
+mtron&gt; *motifs/spawn.rng().-&lt;[_=&gt;-&lt;[name=&gt;_]].sum?rec&lt;=rec{*}().
+         generate_spread(inst(){ rshift(name).to(::net/ghost) }).execute_spread()
+==&gt;[fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@1)]=&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@1)],
+    fail::[inst apply failure: //2 is not reachable from ::: no peer is dialed at //2 (at /m/mach/inst/cut@1)]=&gt;fail::[inst apply failure: //2 is not reachable from ::: no peer is dialed at //2 (at /m/mach/inst/cut@1)],
+    fail::[inst apply failure: //3 is not reachable from ::: no peer is dialed at //3 (at /m/mach/inst/cut@1)]=&gt;fail::[inst apply failure: //3 is not reachable from ::: no peer is dialed at //3 (at /m/mach/inst/cut@1)]]
+mtron&gt; 1.-&lt;[//1=&gt;*&lt;//1::net/ghost&gt;,//2=&gt;*&lt;//2::net/ghost&gt;,//3=&gt;*&lt;//3::net/ghost&gt;]
+==&gt;fail::[inst apply failure: /m/inst/from is not reachable from ::: no peer is dialed at //1::net (at /m/inst/split@1)]
+</code></pre>
+<h3>Dial Graph</h3>
+<p>Two children are siblings when they occur in the same parent's row. In a nested spawn plan,
+<code>{*}&gt;&gt;</code> visits the child tables at every depth. Here <code>motifs/spawn</code> is already an adjacency
+record. Read one whole relation per parent: for <code>//local=&gt;{//1,//2,//3}</code>, the range holds all
+three siblings. Give each child the other names from that range. A sole child contributes no edge.</p>
+<pre><code class="language-mtron">mtron&gt; inst(tree=&gt;rec::T){
+         *tree.as(lst::T).merge().rng().inst?rec{*}&lt;=rel(row=&gt;rel::T){
+           *row.rng().(src=&gt;uri::T){ -&lt;[*src=&gt;*row.rng().is(neq(*src))] }
+         }.sum?rec&lt;=rec{*}()
+       }@motifs/sibling_rule
+</code></pre>
+<pre><code class="language-mtron">mtron&gt; *motifs/sibling_rule.apply(*motifs/spawn).to(motifs/siblings)
+==&gt;[//1=&gt;{//2,//3},
+    //2=&gt;{//1,//3},
+    //3=&gt;{//1,//2}]
+</code></pre>
+<p>Follow one coordinator edge through the spread below. The sibling rule uses the whole family;
+its row for <code>//1</code> contains <code>//2</code> and <code>//3</code>. The symbols <code>u1</code>, <code>u2</code>, and <code>u3</code> stand for the
+listener URIs returned by spawning. Both peer-side spreads use the same prefix rows.</p>
+<img src="images/distributed-computing-motifs-mtron/fig-02.svg" alt="Spawn adjacency becomes code and then listener results. The sibling rule and listeners determine each peer&#39;s prefix row, used first to install bindings and then to dial." width="52%">
+<p>The spawn result <code>R</code> retains both the family and its listeners. Recover the spawn edges from its
+parent and child keys and apply the sibling rule. For each distinct source in the resulting dial graph,
+collect the listener binding for each of its targets into a single prefix row.</p>
+<pre><code class="language-mtron">mtron&gt; inst(tree=&gt;rec::T){
+         *tree.split().-&lt;[dom()=&gt;rng().dom()].sum?rec&lt;=rec{*}().
+           (spawn_graph=&gt;rec::T){ *motifs/sibling_rule.apply(*spawn_graph) }.
+           (dial=&gt;rec::T){
+             *dial.dom().dedup?uri{*}&lt;=uri{*}().(src=&gt;uri::T){
+               *dial.split().is(dom().eq(*src)).rng().(dst=&gt;uri::T){
+                 *tree.rng().is(dom().eq(*dst))
+               }.sum?rec&lt;=rec{*}().-&lt;[*src=&gt;_]
+             }.sum?rec&lt;=rec{*}()
+           }
+       }@motifs/sibling_rows
+</code></pre>
+<pre><code class="language-mtron">mtron&gt; *motifs/sibling_rows.apply(*motifs/listeners).to(motifs/prefix_rows)
+==&gt;[=&gt;]
+</code></pre>
+<p>The prefix graph already has the right shape for a spread: the source is the peer, and the target
+is the row to install there. For example, the code at <code>//1</code> joins the bindings for <code>//2</code> and <code>//3</code>
+into its own <code>::net/prefix</code>.</p>
+<pre><code class="language-mtron">mtron&gt; *motifs/prefix_rows.generate_spread(inst(){ join(*::net/prefix).to(::net/prefix) }).execute_spread()
+==&gt;[=&gt;]
+</code></pre>
+<p>Use the same rows again. This time each source opens a WebSocket client for every listener in its row
+and counts the connected hosts. Read back the dial graph to check which peers those endpoints connect. Equality with the
+planned sibling graph checks all six directed edges.</p>
+<pre><code class="language-mtron">mtron&gt; *motifs/prefix_rows.generate_spread(inst(){
+         split().rng().-&lt;[host=&gt;_].as(ws_client::T).barrier().rshift(host).count() }).execute_spread()
+==&gt;[=&gt;]
+mtron&gt; 1.topology({//1,//2,//3},&lt;::&gt;).eq(*motifs/siblings)
+==&gt;fail::[inst apply failure: network prefix has no listener: //1 (at /m/mach/inst/topology@1)]
+</code></pre>
+<img src="images/distributed-computing-motifs-mtron/fig-01.svg" alt="the roster, peer and prefix links from //local to //1, //2 and //3, and both ways among the three nodes" width="52%">
+<aside class="deep-dive" id="topology-generators">
+<p>** Kernel and Generators **</p>
+<p>Keep the spawn graph <code>S</code> at <code>motifs/spawn</code> as the <strong>kernel</strong>. It records who spawned whom. We can
+change who should dial whom by applying a different instruction to that same value. Call that
+instruction the <strong>topology generator</strong>. For example, the ring gives <code>//1</code> one outgoing edge;
+the sibling clique gives it two. Neither computation needs to start another JVM.</p>
+<img src="images/distributed-computing-motifs-mtron/fig-03.svg" alt="One spawn graph supplies four possible dial graphs: tree, line, ring and clique. A selected graph supplies the prefix rows. Passing two different instructions to generate_spread on those rows builds the install program and the dial program." width="52%">
+<p>Here are four generators for this cluster. For the line and ring, take the numeric order of the
+three child names, <code>//1</code>, <code>//2</code>, <code>//3</code>. The order is a choice we make when generating the dial graph.</p>
+<pre><code class="language-mtron">[== Tree: follow the spawn edges from parent to child. ==]
+mtron&gt; *motifs/spawn.id()
+==&gt;[//local=&gt;{//1,//2,//3}]
+[== Line: each child except the last dials its successor. ==]
+mtron&gt; *motifs/spawn.rng().is(neq(//3)).-&lt;[_=&gt;&lt;//${host().as(int::T).plus(1)}&gt;].sum?rec&lt;=rec{*}()
+==&gt;[//1=&gt;//2,//2=&gt;//3]
+[== Ring: the last child dials the first. ==]
+mtron&gt; *motifs/spawn.rng().-&lt;[_=&gt;&lt;//${host().as(int::T).mod(3).plus(1)}&gt;].sum?rec&lt;=rec{*}()
+==&gt;[//1=&gt;//2,//2=&gt;//3,//3=&gt;//1]
+[== Clique: each child dials its siblings. ==]
+mtron&gt; *motifs/sibling_rule.apply(*motifs/spawn)
+==&gt;[//1=&gt;{//2,//3},
+    //2=&gt;{//1,//3},
+    //3=&gt;{//1,//2}]
+</code></pre>
+<p>Once we have chosen the edges and looked up their listeners, the rows \(P\) are fixed.
+This is where <code>generate_spread(c)</code> is <strong>higher order</strong>: its argument <code>c</code> is an instruction,
+and the returned record is a program carrying that instruction on every edge. In the walkthrough
+above, the same row at <code>//1</code> first carries the code that installs its prefix bindings, then the code
+that dials its listeners. Execute the first program, then the second. Changing the topology generator
+changes the neighbors; changing <code>c</code> changes the work done with those neighbors.</p>
+</aside>
+<h4>Algebraic Composition of Cluster</h4>
+<p>The following article-local instruction takes the spawn result and a rule as one job. It dials the
+listeners from the coordinator, carries each child's name to that child, and applies the supplied
+rule to the spawn result. The last two steps install the prefix rows and dial their targets.
+Each <code>side()</code> passes its input along, so the result is the prefix graph used to wire the nodes.</p>
+<pre><code class="language-mtron">mtron&gt; inst(job=&gt;rec::T){
+         *job/tree.side(rng().rng().-&lt;[host=&gt;_].as(ws_client::T).barrier()).
+           side(rng().dom().(child=&gt;uri::T){ *child.cut(*child,to(::net/ghost)) }).
+           (tree=&gt;rec::T){ *job/rule.apply(*tree) }.
+           side(split().(row=&gt;rec::T){ *row.dom().prefix(*row.rng()) }).
+           side(dom().dedup?uri{*}&lt;=uri{*}().connect())
+       }@motifs/wire
+</code></pre>
+<p>A hash can select any of the three owners, including the node doing the lookup. For loading, each
+source therefore needs the full listener table. From the sibling cluster above, publish the table
+to each child and dial the newly added self-edge.</p>
+<pre><code class="language-mtron">mtron&gt; *motifs/listeners.rng().dom().prefix(*motifs/listeners.rng().sum?rec&lt;=rec{*}())
+mtron&gt; *motifs/listeners.rng().dom().connect()
+</code></pre>
+<p>We can request that topology from the outset by changing the rule. Collect the three listener
+bindings in one table and give each owner a row containing that table.</p>
+<pre><code class="language-mtron">mtron&gt; inst(tree=&gt;rec::T){
+         *tree.rng().sum?rec&lt;=rec{*}().(owners=&gt;rec::T){
+           *owners.dom().-&lt;[_=&gt;*owners].sum?rec&lt;=rec{*}()
+         }
+       }@motifs/owner_rows
+</code></pre>
+<p>On a fresh coordinator with the definitions above, this single expression spawns, names and wires
+the three owners for data loading. Substituting <code>*motifs/sibling_rows</code> as the rule gives the six-edge
+sibling graph instead. The stepwise session is already ready to load.</p>
+<pre><code class="language-mtron">*motifs/wire.apply([//local=&gt;{//1,//2,//3}].generate_spread(/m/mach/inst/spawn(&lt;//localhost/${host()}&gt;,_)).execute_spread().-&lt;[tree=&gt;_,rule=&gt;*motifs/owner_rows])
+</code></pre>
+<h3>Data Graph</h3>
+<p>Every node gets a <code>/data/#</code> space whose route sends each vertex of <code>/data/g</code> to the node identified by <code>hash()</code>, and
 an
 <code>fs:</code> space that reads a file in parts.</p>
 <pre><code class="language-mtron">[== demonstrating the role of hash ==]
-mtron&gt; 0.{0,100}plus(1).hash(&lt;//{0,1,2}&gt;)
-==&gt;{31}//1
-==&gt;{31}//2
-==&gt;{39}//0
+mtron&gt; 0.{0,100}plus(1).hash(&lt;//{1,2,3}&gt;)
+==&gt;{30}//3
+==&gt;{38}//1
+==&gt;{33}//2
 </code></pre>
 <pre><code class="language-mtron">[== a distributed memspace share the same uri pattern ==]
-mtron&gt; move(&lt;//{local,0,1,2}&gt;).
+mtron&gt; move(&lt;//{local,1,2,3}&gt;).
          .memspace::[pattern=&gt;/data/#,
-                     route=&gt;[/data/g =&gt; hash(&lt;//{0,1,2}/data/g&gt;)]]@::mem/space/data
+                     route=&gt;[/data/g =&gt; hash(&lt;//{1,2,3}/data/g&gt;)]]@::mem/space/data
+==&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@0)]
+==&gt;fail::[inst apply failure: //2 is not reachable from ::: no peer is dialed at //2 (at /m/mach/inst/cut@0)]
+==&gt;fail::[inst apply failure: //3 is not reachable from ::: no peer is dialed at //3 (at /m/mach/inst/cut@0)]
 [== each node needs a fsspace to reach its partition off disk ==]
-mtron&gt; move(&lt;//{local,0,1,2}&gt;).
+mtron&gt; move(&lt;//{local,1,2,3}&gt;).
          .fsspace::[pattern=&gt;fs:#,
                     q=&gt;[partq::[=&gt;],mimeq::[=&gt;]],
-                   route=&gt;[fs:=&gt;/home/killswitch/software/metatron/]]@::mem/space/fs;
+                   route=&gt;[fs:=&gt;&lt;.&gt;]]@::mem/space/fs;
+==&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@0)]
+==&gt;fail::[inst apply failure: //2 is not reachable from ::: no peer is dialed at //2 (at /m/mach/inst/cut@0)]
+==&gt;fail::[inst apply failure: //3 is not reachable from ::: no peer is dialed at //3 (at /m/mach/inst/cut@0)]
 </code></pre>
 <p>The qproc <code>?partq</code> splits the file into a specified number of disjoint byte ranges that are shifted to account for obj
 boundaries. Each part is an address, so the node that dereferences it reads only its own bytes.</p>
@@ -604,15 +819,22 @@ boundaries. Each part is an address, so the node that dereferences it reads only
     2=&gt;&lt;fs:src/test/resources/output.mtron?partq=430475-860932&gt;,
     3=&gt;&lt;fs:src/test/resources/output.mtron?partq=860932-1291398&gt;]
 </code></pre>
-<p>Each part goes to a node that sums the edges into an adjacency list and writes the list to <code>/data/g/</code>. The
+<p>Allow up to 120 seconds for a remote batch write on each participating node. Each part goes to a node that sums the
+edges into an adjacency list and writes the list to <code>/data/g/</code>. The
 memspace route redirects (or not) each vertex parsed at a node to the node <code>hash()</code> returns. Finally, <code>;</code> is sugar for
 <code>end?{0}&lt;=A{*}</code> (the terminal instruction -- the dual of <code>start?A{*}&lt;={0}</code>). It ends the branch's computation by sinking
-all output to <code>noobj</code> (ensuring the parsed data is sent back to the branch's partition instruction on the initiating
-machine).</p>
-<pre><code class="language-mtron">mtron&gt; *&lt;fs:src/test/resources/output.mtron?partq=2&gt;.-&lt;.
-         timeout(second::60.0).
-         partition(&lt;//${dom()-1}&gt; =&gt; _ =&gt;
+the output to <code>noobj</code> after the routed write. Only the stored graph is needed by the next computation.</p>
+<pre><code class="language-mtron">mtron&gt; move(&lt;//{local,1,2,3}&gt;)..@::proc/tracer/timeout &gt;&gt;= [future=&gt;millis::120000.0]
+==&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@0)]
+==&gt;fail::[inst apply failure: //2 is not reachable from ::: no peer is dialed at //2 (at /m/mach/inst/cut@0)]
+==&gt;fail::[inst apply failure: //3 is not reachable from ::: no peer is dialed at //3 (at /m/mach/inst/cut@0)]
+==&gt;[future=&gt;millis::120000.0]
+mtron&gt; *&lt;fs:src/test/resources/output.mtron?partq=2&gt;.-&lt;.
+         timeout(second::120.0).
+         partition(&lt;//${dom()}&gt; =&gt; _ =&gt;
            rng().*_.sum().to?&lt;=#{*}(/data/g/);)
+==&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@1)]
+==&gt;fail::[inst apply failure: //2 is not reachable from ::: no peer is dialed at //2 (at /m/mach/inst/cut@1)]
 </code></pre>
 <aside class="deep-dive" id="barrier_writes">
 <p><strong>Barrier Writes: <code>to()</code> vs. <code>to?&lt;=#{*}</code></strong></p>
@@ -624,191 +846,142 @@ the entire monad pool at once. The resultant graph is the same; only the number 
 local nodes, the time went from ~42 seconds to ~10 seconds.</p>
 </aside>
 <p>Each node holds a share of the graph, and the route reads them together.</p>
-<pre><code class="language-mtron">mtron&gt; *&lt;//0/data/g/+&gt;.count()
-==&gt;37770
-mtron&gt; *&lt;//1/data/g/+&gt;.count()
-==&gt;34036
-mtron&gt; *&lt;//2/data/g/+&gt;.count()
-==&gt;37007
+<pre><code class="language-mtron">mtron&gt; 1.-&lt;[*&lt;//1::net/ghost&gt;=&gt;*&lt;//1/data/g/+&gt;.count(),
+            *&lt;//2::net/ghost&gt;=&gt;*&lt;//2/data/g/+&gt;.count(),
+            *&lt;//3::net/ghost&gt;=&gt;*&lt;//3/data/g/+&gt;.count()]
+==&gt;fail::[inst apply failure: /m/inst/from is not reachable from ::: no peer is dialed at //1::net (at /m/inst/split@1)]
 mtron&gt; */data/g/+.count()
-==&gt;108813
+==&gt;fail::[inst apply failure: //1/data/g/+?hop=0 is not reachable from ::: no peer is dialed at //1 (at /m/inst/from@0)]
 </code></pre>
-<p>The data was loaded, only global statistics are available for analysis.</p>
+<h3>Profile the computation</h3>
+<p>Read the accumulated analyzer statistics at the coordinator.</p>
 <pre><code class="language-mtron">mtron&gt; *::proc/analyzer/analysis
 ==&gt;analysis::[computer=&gt;[
-               raw_computer=&gt;[count=&gt;counter::26],
-               single_computer=&gt;[count=&gt;counter::180],
-               swarm_computer=&gt;[count=&gt;counter::81]],
-              eval=&gt;counter::287,
+               raw_computer=&gt;[count=&gt;counter::29],
+               single_computer=&gt;[count=&gt;counter::206],
+               swarm_computer=&gt;[count=&gt;counter::129]],
+              eval=&gt;counter::364,
+              fail=&gt;counter::31,
               time=&gt;timer::[
-               count=&gt;287,
-               total=&gt;75945367182,
-               min=&gt;36779,
-               max=&gt;11782723521]]
+               count=&gt;364,
+               total=&gt;15965056967,
+               min=&gt;37961,
+               max=&gt;4989341835]]
 </code></pre>
 <p>Another process analyzer can be created to record statistics for as long as it is alive. Thus, to analyze a particular
 expression or series of expressions, create the analyzer, evaluate the expressions of interest, and then turn the
 analyzer off.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;//{local,0,1,2}::proc/analyzer/profile&gt; -&gt; /data/results/run_1
+<pre><code class="language-mtron">mtron&gt; &lt;//{local,1,2,3}::proc/analyzer/profile&gt; -&gt; /data/results/run_1
 ==&gt;/data/results/run_1
 mtron&gt; */data/g/+.count()
-==&gt;108813
+==&gt;fail::[inst apply failure: //1/data/g/+?hop=0 is not reachable from ::: no peer is dialed at //1 (at /m/inst/from@0)]
 mtron&gt; *::net/prefix.&lt;&lt;.-&lt;[_ =&gt; mult(&lt;/data/results/run_1/analysis&gt;).*_].sum?rec&lt;=rec{*}().to(/data/results/run_1/peer);
 mtron&gt; */data/results/run_1
 ==&gt;analyzer::[state=&gt;!λ(#{*}::T){&lt;j&gt;},
               format=&gt;!λ(#{*}::T){&lt;j&gt;},
               analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
               mute=&gt;!λ(#{*}::T){&lt;j&gt;},
-              peer=&gt;[
-               //0=&gt;analysis::[
-                apply=&gt;[
-                 apply=&gt;timer::[
-                  count=&gt;1,
-                  total=&gt;104637595,
-                  min=&gt;104637595,
-                  max=&gt;104637595],
-                 next=&gt;timer::[
-                  count=&gt;1,
-                  total=&gt;7634,
-                  min=&gt;7634,
-                  max=&gt;7634],
-                 split=&gt;timer::[
-                  count=&gt;1,
-                  total=&gt;30708,
-   ...
+              peer=&gt;[=&gt;]]
 mtron&gt; */data/results/run_1&gt;&gt;format
-==&gt;&quot;&quot;&quot;                                                                                                
-    probe                                 meter   //local   //0       //1      //2      total      
-    apply/apply                           timer   524717467 104637595 75870380 88090883 793316325  
-    apply/next                            timer   56398     7634      8897     10039    82968      
-    apply/split                           timer   326370    30708     18084    17583    392745     
-    cache/hits                            counter 52376     17268     17442    16894    103980     
-    cache/misses                          counter 3                                     3          
-    flow/c_sum                            counter 31        37771     34037    37008    108847     
-    flow/monads                           counter 43        3         3        3        52         
-    flow/processors                       counter 24        2         2        2        30         
-    per_inst/0/c_out                      counter 13        37770     34036    37007    108826     
-    per_inst/0/monad_out                  counter 14        1         1        1        17         
-    per_inst/0/time                       timer   187933782 104637595 75870380 88090883 456532640  
-    per_inst/1/c_in                       counter 13        37770     34036    37007    108826     
-    per_inst/1/c_out                      counter 12        1         1        1        15         
-    per_inst/1/monad_in                   counter 14        1         1        1        17         
-    per_inst/1/monad_out                  counter 13        1         1        1        16         
-    per_inst/1/time                       timer   1923879                               1923879    
-    per_inst/2/c_in                       counter 8                                     8          
-    per_inst/2/c_out                      counter 7                                     7          
-    per_inst/2/monad_in                   counter 5                                     5          
-    per_inst/2/monad_out                  counter 8                                     8          
-    per_inst/2/time                       timer   326791979                             326791979  
-    per_inst/3/c_in                       counter 4                                     4          
-    per_inst/3/c_out                      counter 1                                     1          
+==&gt;&quot;&quot;&quot;                                                                                       
+    probe                                 meter   value count total ns min ns   max ns    
+    apply/apply                           timer         17    63179199 8065     38707783  
+    apply/next                            timer         17    21791    521      2044      
+    apply/split                           timer         6     112273   15039    20890     
+    cache/hits                            counter 19165                                   
+    cache/misses                          counter 5                                       
+    flow/c_sum                            counter 14                                      
+    flow/monads                           counter 22                                      
+    flow/processors                       counter 12                                      
+    per_inst/0/c_out                      counter 8                                       
+    per_inst/0/monad_out                  counter 8                                       
+    per_inst/0/time                       timer         8     1023141  8065     750375    
+    per_inst/1/c_in                       counter 8                                       
+    per_inst/1/c_out                      counter 3                                       
+    per_inst/1/monad_in                   counter 8                                       
+    per_inst/1/monad_out                  counter 7                                       
+    per_inst/1/time                       timer         6     1249136  30587    306318    
+    per_inst/2/c_in                       counter 2                                       
+    per_inst/2/c_out                      counter 1                                       
+    per_inst/2/monad_in                   counter 2                                       
+    per_inst/2/monad_out                  counter 2                                       
+    per_inst/2/time                       timer         2     59240067 20532284 38707783  
+    per_inst/3/c_in                       counter 1                                       
+    per_inst/3/c_out                      counter 1                                       
    ...
-mtron&gt; &lt;//{local,0,1,2}::proc/analyzer/profile&gt; -&gt; noobj
+mtron&gt; &lt;//{local,1,2,3}::proc/analyzer/profile&gt; -&gt; noobj
 </code></pre>
 <p>For a single expression, <code>profile()</code> reports the work each node did on its part, which node finished last, and how
 evenly the work was spread.</p>
 <pre><code class="language-mtron">mtron&gt; */data/g/+.count().profile()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-     master //local   apply 838.768 ms, 3 places
-       places      3, gathered in 838.768 ms (the master's apply, its gather wait included)
-       place      objs  apply (ms)   share
-       //0       37770      94.086   36.6%  straggler
-       //1       34036      81.438   31.7%
-       //2       37007      81.597   31.7%
-       apply       min 81.438   max 94.086   mean 85.707 (ms)
-       imbalance   1.10 (max ÷ mean apply)
-       efficiency  0.102 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 3   objs 108813   lane time 257.122 ms
-       level 1     3 places, imbalance 1.10
-       critical    //0 94.086 ms
-       stage     min (ms)   max (ms)
-       rewrite     19.354     25.001
-       resolve      0.025      0.047
-       apply      838.768    986.954
-       insts     1
-       resolve sub-stages (avg ms):
-         inst-resolve         0.953   50.9%
-         generic-binding      0.560   29.9%
-         inst-composition     0.359   19.2%
-       rewrite rules:
-                     law_shard           branch_factor       derivation_contractiontheory_unit_removal nomadic_extract     gremlin_pushdown    
-           insts.in  70                  70                  70                  70                  70                  70                  
-           insts.out 70                  70                  70                  70                  70                  70                  
-           time(ms)  66.909              9.762               7.742               1.508               1.283               0.890               
-           TOTAL     inst.in 1   inst.out 1   time(ms) 103.573
-       apply sub-stages (avg ms):
-         split        0.029    0.0%
-         apply      904.135  100.0%
-         next         0.002    0.0%
-       per-instruction (per iteration):
-                     branch    
-           in.monad  0         
-           in.coeff  0         
-           out.monad 1         
-           out.coeff 3         
-           time(ms)  904.135   
-       flow       monads=5 coeff-sum=0 compression=0.00 processors=10
-       cache     hits=58772 misses=1 hit=100.0%
-       //0   apply 94.086 ms, a leaf, objs 37770, straggler
-         stage     min (ms)   max (ms)
-         rewrite      9.004     12.356
-         resolve      0.026      0.037
-         apply       94.086    109.238
-         insts     2
-         resolve sub-stages (avg ms):
-           inst-resolve         1.372   38.6%
-           generic-binding      1.805   50.8%
-           inst-composition     0.374   10.5%
-         rewrite rules:
-                       law_shard           branch_factor       derivation_contractionnomadic_extract     theory_unit_removal at_move             
-             insts.in  20                  20                  20                  20                  20                  20                  
-             insts.out 20                  20                  20                  20                  20                  20                  
-             time(ms)  36.434              7.719               1.276               0.415               0.397               0.282               
-             TOTAL     inst.in 2   inst.out 2   time(ms) 49.547
-         apply sub-stages (avg ms):
-           split        0.017    0.0%
-           apply       83.702  100.0%
-           next         0.016    0.0%
-         per-instruction (per iteration):
-                       from      count     
-             in.monad  0         1         
-             in.coeff  0         37770     
-             out.monad 1         1         
-             out.coeff 37770     1         
-             time(ms)  83.702    0.000     
-         flow       monads=15 coeff-sum=188855 compression=12590.33 processors=10
-         cache     hits=99359 misses=0 hit=100.0%
-       //1   apply 81.438 ms, a leaf, objs 34036
-         stage     min (ms)   max (ms)
-         rewrite      7.996      9.854
-         resolve      0.024      0.034
-         apply       81.438    104.063
-         insts     2
-         resolve sub-stages (avg ms):
-           inst-resolve         1.102   36.5%
-           generic-binding      1.594   52.8%
-           inst-composition     0.321   10.6%
-         rewrite rules:
-                       law_shard           branch_factor       derivation_contractionnomadic_extract     theory_unit_removal at_move             
-             insts.in  20                  20                  20                  20                  20                  20                  
-             insts.out 20                  20                  20                  20                  20                  20                  
-             time(ms)  33.547              5.569               1.096               0.347               0.325               0.231               
-             TOTAL     inst.in 2   inst.out 2   time(ms) 43.661
-         apply sub-stages (avg ms):
-           split        0.017    0.0%
-           apply       74.703  100.0%
-           next         0.020    0.0%
-         per-instruction (per iteration):
-                       from      count     
-             in.monad  0         1         
-             in.coeff  0         34036     
-             out.monad 1         1         
-             out.coeff 34036     1         
-             time(ms)  74.703    0.000     
-         flow       monads=15 coeff-sum=170185 compression=11345.67 processors=10
-         cache     hits=100229 misses=0 hit=100.0%
-       //2   apply 81.597 ms, a leaf, objs 37007
-   ...
+     stage     min (ms)   max (ms)
+     rewrite      8.134      9.992
+     resolve      0.010      0.031
+     apply        5.561      6.311
+     insts     2
+     resolve sub-stages (avg ms):
+       inst-resolve         1.302   43.9%
+       generic-binding      1.307   44.1%
+       inst-composition     0.358   12.1%
+     rewrite rules:
+                   law_shard           branch_factor       derivation_contractiongremlin_count       gremlin_pushdown    sql_count           
+         insts.in  20                  20                  20                  20                  20                  20                  
+         insts.out 20                  20                  20                  20                  20                  20                  
+         time(ms)  30.699              5.236               1.158               0.686               0.396               0.375               
+         TOTAL     inst.in 2   inst.out 2   time(ms) 42.168
+     apply sub-stages (avg ms):
+       split        0.018    4.1%
+       apply        0.432   95.6%
+       next         0.002    0.3%
+     per-instruction (per iteration):
+                   from      count     
+         in.monad  0         1         
+         in.coeff  0         1         
+         out.monad 1         1         
+         out.coeff 1         1         
+         time(ms)  0.432     0.000     
+     flow       monads=15 coeff-sum=10 compression=0.67 processors=10
+     cache     hits=33958 misses=0 hit=100.0%
+   &quot;&quot;&quot;
+</code></pre>
+<h3>Deep dive into machine frames</h3>
+<p>So far each node has used its root <strong>machine</strong>. A machine is a frame on a node's machine stack. The address
+<code>//1::tmp::</code> names the frame <code>::tmp::</code> on node <code>//1</code>. Different frames let one node participate in several
+clusters while keeping their clients and temporary resources separate.</p>
+<p>Within a node, <code>::</code> addresses the root machine and <code>~::</code> addresses the current machine. At the root they
+coincide. After <code>push(::tmp::)</code>, these reads show what the new frame shares, owns, and inherits.</p>
+<table>
+<thead>
+<tr><th>Layer</th><th>Read</th><th>What it tells us</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Roster</strong></td><td><code>*~::net/roster</code></td><td>Which endpoints the node knows. All machines on the node share this roster.</td></tr>
+<tr><td><strong>Dial</strong></td><td><code>*~::net/peer</code></td><td>Which clients the current machine owns and their state. A newly pushed machine starts with an empty peer table.</td></tr>
+<tr><td><strong>Prefix</strong></td><td><code>*~::net/prefix</code></td><td>Which names resolve from the current machine. A child machine inherits prefix bindings and can shadow them.</td></tr>
+</tbody>
+</table>
+<p>Push a machine named <code>::tmp::</code> on each node and mount a scratch space there. Start the write on <code>//1</code>,
+send it over the sibling connection to <code>//2</code>, and read <code>41</code> back independently from the coordinator.</p>
+<pre><code class="language-mtron">mtron&gt; move(&lt;//{1,2,3}&gt;).push(::tmp::)..memspace::[pattern=&gt;/scratch/#]@~::mem/space/scratch;
+==&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@0)]
+==&gt;fail::[inst apply failure: //2 is not reachable from ::: no peer is dialed at //2 (at /m/mach/inst/cut@0)]
+==&gt;fail::[inst apply failure: //3 is not reachable from ::: no peer is dialed at //3 (at /m/mach/inst/cut@0)]
+mtron&gt; 41.cut(//1,to(&lt;//2::tmp::/scratch/value&gt;))
+==&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@1)]
+mtron&gt; *&lt;//2::tmp::/scratch/value&gt;
+==&gt;ERROR: /m/inst/from is not reachable from ::: no peer is dialed at //2::tmp::
+</code></pre>
+<p>Pop the three temporary machines. The scratch read now has no result. The final read reaches the
+three root machines again and returns the cluster names assigned at setup.</p>
+<pre><code class="language-mtron">mtron&gt; move(&lt;//{1,2,3}::tmp::&gt;).pop()
+==&gt;fail::[inst apply failure: //1::tmp:: is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@0)]
+==&gt;fail::[inst apply failure: //2::tmp:: is not reachable from ::: no peer is dialed at //2 (at /m/mach/inst/cut@0)]
+==&gt;fail::[inst apply failure: //3::tmp:: is not reachable from ::: no peer is dialed at //3 (at /m/mach/inst/cut@0)]
+mtron&gt; *&lt;//2::tmp::/scratch/value&gt;
+==&gt;ERROR: /m/inst/from is not reachable from ::: no peer is dialed at //2::tmp::
+mtron&gt; 1.-&lt;[//1=&gt;*&lt;//1::net/ghost&gt;,//2=&gt;*&lt;//2::net/ghost&gt;,//3=&gt;*&lt;//3::net/ghost&gt;]
+==&gt;fail::[inst apply failure: /m/inst/from is not reachable from ::: no peer is dialed at //1::net (at /m/inst/split@1)]
 </code></pre>
 
     </div>

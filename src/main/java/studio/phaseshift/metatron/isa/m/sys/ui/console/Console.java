@@ -617,16 +617,12 @@ public class Console extends MRec implements Closeable, Runnable {
     static String entryMarkup(final Rec entry) {
         final Obj user = entry.at(uri(USER));
         final String name = literal(user.isNoObj() ? "?" : user.uriValue().toString());
-        final String who = "{{m}}" + name + "{{X}} ";
+        final String who = "{{k}}" + name + "{{X}} ";
         if (entry.has(uri(CODE)))
-            return "{{c}}" + name + "{{g}}> "
-                    + literal(Highlighter.line(ObjmtronUISerializer.blackWhite().write(entry.atDirect(uri(CODE)))));
+            return "{{k}}" + name + "> " + literal(Highlighter.line(ObjmtronUISerializer.blackWhite().write(entry.atDirect(uri(CODE)))));
         if (entry.has(uri(TEXT)))
-            return "{{y}}\uD83D\uDCAC{{X}} " + who
-                    + literal(entry.atDirect(uri(TEXT)).toCleanString());
-        return "{{c}}=={{g}}>{{X}} "
-                + Highlighter.indentResult(
-                Highlighter.format(ObjmtronUISerializer.unlinked().write(entry.atDirect(uri(OBJ)))));
+            return "{{k}}\uD83D\uDCAC{{X}} " + who + literal(entry.atDirect(uri(TEXT)).toCleanString());
+        return entry.atDirect(OBJ).stream().map(o -> "{{k}}==>{{X}}" + Highlighter.indentResult(Highlighter.format(ObjmtronUISerializer.unlinked().write(o)))).reduce("", (a, b) -> a + b + "\n").trim();
     }
 
     /**

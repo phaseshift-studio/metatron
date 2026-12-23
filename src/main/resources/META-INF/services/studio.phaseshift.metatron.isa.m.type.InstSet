@@ -20,6 +20,7 @@ studio.phaseshift.metatron.isa.m.mInstSet
 studio.phaseshift.metatron.isa.m.sys.sysInstSet
 studio.phaseshift.metatron.isa.m.math.mathInstSet
 studio.phaseshift.metatron.isa.m.mach.machInstSet
+studio.phaseshift.metatron.isa.m.struct.structInstSet
 studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet
 studio.phaseshift.metatron.isa.m.web.webInstSet
 studio.phaseshift.metatron.isa.m.web.rdf.rdfInstSet

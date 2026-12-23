@@ -12,9 +12,9 @@
   both ways/.style={thick, <->}
 ]
 \node[machine] (L)  at (0,5)    {//local};
-\node[machine] (n0) at (-6.7,0) {//0};
-\node[machine] (n1) at (0,0)    {//1};
-\node[machine] (n2) at (6.7,0)  {//2};
+\node[machine] (n0) at (-6.7,0) {//1};
+\node[machine] (n1) at (0,0)    {//2};
+\node[machine] (n2) at (6.7,0)  {//3};
 % //local to each node, one way: an arrow along each strand and one at its end; the roster
 % bends right, the peer runs straight, the prefix bends left, and a bundle's ends sit 4.5 mm apart
 \draw[roster link, ->] (L) to[bend right=12] pic[midway flow, color=linkcolor] {flow} node[relname, anchor=south east, color=linkcolor] {roster} ([xshift=-1mm]n0.north);

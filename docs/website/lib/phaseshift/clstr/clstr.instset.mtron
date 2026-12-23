@@ -9,7 +9,14 @@
   type=>[
     rec::T[?[{?}name    => str::T,
              prefix     => [uri::T => uri::T],
-             {?}machine => uri::T]]@clstr:cluster
+             {?}machine => uri::T]]@clstr:cluster,
+    [== One level of a nested spawn plan. Leaves have an empty child table. ==]
+    rec::T[?[{*}/m/uri/authority::T=>rec::T]]@clstr:node_table,
+    [== Flatten a tree of authority-keyed child tables. Already-flat rows pass through to the adjacency predicate. ==]
+    rec::T[?[{*}/m/uri/authority::T=>/m/uri/authority{+}::T]][
+      -<|[isa(clstr:node_table::T)=>/phaseshift/clstr/inst/adjacency?rec<=rec&block(as(clstr:node_table::T)),
+          _=>_] >>
+    ]@clstr:adj_rec
   ],
   inst=>[
     [== Each integer names a local JVM and selects its port (1111 + the integer). Collect the connected listeners by prefix. ==]
@@ -35,11 +42,25 @@
           *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
         }
     },
-    [== ==]
-    clstr:inst/connect?rec{*}<=rec(protocol=>uri::T,prefix=>int::T) {
-      *protocol.-<|[has('ws') => *lhs>><machine/+/+/${*protocol}>.
-                                 -<[host=>_,prefix=><//${*prefix}>].as(ws_client::T)]}
-    }
+    [== Walk a nested node map and collect its parent-to-child edges. children selects the child table from a node value. ==]
+    clstr:inst/adjacency?rec<=rec&block(children=>inst::T){
+      {*}inst?rec{*}<=rec(){
+        rshift().inst?rec{*}<=rec(node=>rec::T){ *children.apply(*node) }
+      }.split().(edge=>rec::T){
+        -<[*edge.dom()=>*children.apply(*edge.rng()).dom()]
+      }.sum?rec<=rec{*}()
+    },
+    [== Generate one blocked instruction step per edge, grouped by its source. ==]
+    clstr:inst/generate_spread?rec<=rec&block(c=>inst::T){
+      split().-<[src=>dom(),step=>-<[*c=>rng()]].group([>>src=> >>step])
+    },
+    [== Run each instruction on the edge's source machine with its target as input. ==]
+    clstr:inst/execute_spread?rec<=rec(){
+      -<|[is(eq([=>]))=>_,
+          _=>split().cut(dom(),-<[source=>dom(),
+                                answer=>rng().-<[rng()=>inst(step=>rec::T){ *step.dom().apply(*step.rng()) }]]).
+              group([>>source=> >>answer])] >>
+    },
     [== Carry the blocked action alongside the routes so the same job can resume on a child. ==]
     clstr:inst/spread?#{*}<=uri(#::T){
       -<[routes=>_,action=>*0]./phaseshift/clstr/inst/spread?#{*}<=rec()

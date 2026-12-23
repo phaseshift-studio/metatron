@@ -135,25 +135,18 @@ Where a coefficient is written depends on what it is written on:
 | a value         | point: `{c}x` is $cx$                     | span: `x{n}` lays `x` along $n$ slots |
 | a bracket entry | point: `{c}T` is $c$ objects at one slot  | span: `T{n}` is $n$ slots of `T`      |
 
-The point coefficient can be understood as the _mass_ at an address, copies compressed into a single point in space.
-The span coefficient can be understood as the _extent_ along a contiguous sequence of points in space. In this way, $+$
-is the 0-dimensional operation and $\cdot$ the 1-dimensional operation, which leads to the realization of the point
-iterating $+$ and the
-span iterating $\cdot$. In mtron, extension of instructions is function composition `(a.b.c)`, where the locality of
-composition is in a uri address space. For example, `plus(1).plus(2)` compiles to `plus(1)@<0>.plus(2)@<1>`, where
-`<0>` and `<1>` are _relative uri addresses_ in the virtual machine's _variable stack_. It's important to realize
-that composition is not application. A span lays one instruction along the axis of sequential addresses, so that
-`{3}plus(1)` means `plus(1)@<0>.plus(1)@<1>.plus(1)@<2>`, and it compresses that axis as the point compresses copies:
-the compiled code holds the one instruction `{3}plus(1)@<0>`, whose run is walked when it applies (Theorem 10).
+The point is the _mass_ at an address, copies compressed to one point; the span is the _extent_ along a
+sequence of points. $+$ is 0-dimensional, $\cdot$ 1-dimensional: the point iterates $+$, the span $\cdot$.
 
-**A span extends an object along its own axis.** An instruction's axis is code, so its span is composition wherever the
-instruction is written: in a chain, as an argument, or as an entry of a lst. `[{2}plus(1)]` is the lst of one slot
-holding `plus(1).plus(1)`, kept compressed as `{2}plus(1)`, and `1-<[{2}plus(1),{3}mult(2)]` is `[3,8]`. A value has no
-axis of its own, so its span takes the axis of the space that holds it: `[3{4}]` is `[3,3,3,3]`, and with no container
-the span stays curled on the value. A type is both. As a predicate, a step, it is a filter, and its span is its power.
-As a token, an argument or an entry of a lst or a bracket, it is a value, and its span lays the container's slots. To
-lay an instruction along a lst, the span goes on the lst: `[plus(1)]{2}` is `[plus(1),plus(1)]`, the lst's own power.
-Code moves onto a lst's axis by a cast, `as(lst::T)`, never by its container.
+In mtron, extension is composition over uri addresses: `plus(1).plus(2)` compiles to `plus(1)@<0>.plus(2)@<1>`,
+_relative uri addresses_ in the _variable stack_. Composition is not application. A span lays one instruction along
+sequential addresses, compressed as `{3}plus(1)@<0>`, walked on application (Theorem 10).
+
+**A span extends an object along its own axis.** An instruction's axis is code, so its span is composition in a chain,
+as an argument, or as a lst entry: `[{2}plus(1)]` is one slot. A value has no own axis and takes its holder's:
+`[3{4}]` is `[3,3,3,3]`; alone, it stays curled. A type is both: as a filter, span is power; as a value, span lays
+the container's slots. `[plus(1)]{2}` lays an instruction on the lst, the lst's own power:
+`[plus(1),plus(1)]`. Code reaches a lst's axis by a cast, `as(lst::T)`, never by its container.
 
 ```mtron
 mtron> [{2}plus(1)]
@@ -167,17 +160,8 @@ mtron> 1-<[plus(1)]{2}
 mtron> [plus(1).plus(1)]==[as(lst::T)]>-
 ==>[plus(1),plus(1)]
 ```
-**NOTES**:
-
-- The mirror: instructions and types write `{span}x{point}`, values write
-  `{point}value{span}`. `{3}2` is three 2s at one address; `2{3}` is 2 laid at
-  the uris 0, 1 and 2. Why does the value side flip? (My guess, not settled:
-  diagrammatic order, a value being where a chain starts.)
-- Brackets side with values: a bracket's entries are uris, and a uri is a value, so `lst[{2}int]` holds two ints at
-  one slot and `lst[int{2}]` is two slots. A type written outside a bracket keeps `{span}T{point}`,
-  `int{2}::T` being two parallel copies of the `int` filter.
-- Caution: the stream notation $\langle x \rangle$ above is a stream, so the
-  positions `<0>`, `<1>` stay in code font here, never in math.
+**Caution:** The notation $\langle x \rangle$ is a stream in math notation;
+`<0>` and `<1>` are uris in code notation.
 
 ### The Point Coefficient
 
@@ -455,19 +439,17 @@ annihilator is the unity, not the zero.
 a term (Theorem 4). ◻
 :::
 
-So a zero point annihilates only a step that runs: $(0a)^n = 0^n a^n$ is $0$ for
-$n \geq 1$ and $1$ for $n = 0$ (Theorem 7), and a span range, a sum of such runs (Definition 3, below), is $0$ only if
-it holds no zero-step run. In mtron, `{n}a{c}` is $c\,a^n$, the point on the run (Corollary 3), so `{0}a{c}` is
-`id{c}()` and an instruction is `noobj` exactly when its point is zero. So is a type, which as a step is a filter:
-`{0}int{3}::T` runs its filter no times, so it takes every object three times, while `int{0}::T` is `noobj`. The run of
-the pointed term, $(ca)^n$, is the pointed step written out, or a span on the branch its point stands for, so
-$(0a)^0 = 1$ is a zero span on the branch of no members. Tested by the product $c \cdot n$, which is the count of a
-value's copies, the zero span read as the
-zero: a branch member `{0}a` dropped its object, $\langle 5 \rangle (a^0 + b)$ answering $\langle 5 \rangle b$
-alone.
+In a chain, only a zero point kills the expression: $(0a)^n = 0^n a^n$ is $0$ for $n \geq 1$ and $1$
+for $n = 0$ (Theorem 7). A span range, a sum of such runs (Definition 3, below), is $0$ only if it holds no
+zero-step run. In mtron, `{n}a{c}` is $c\,a^n$, the point on the run (Corollary 3), so `{0}a{c}` is `id{c}()` and
+an instruction is `noobj` exactly when its point is zero. The same holds for a type used as a step, a filter:
+`{0}int{3}::T` runs its filter no times and takes every object three times, while `int{0}::T` is `noobj`. In a branch, a
+zero span is identity and a zero point is dead:
+$\langle 5 \rangle (a^0 + b) = \langle 5 \rangle + \langle 5 \rangle b$ and
+$\langle 5 \rangle (0a + b) = \langle 5 \rangle b$. The dead branch can be removed from the computation.
 
 **Live proof.** The run of the pointed step exponentiates its point (Corollary 4), the point on the run does not
-(Corollary 3), and a zero point annihilates whatever its span.
+(Corollary 3), and only a zero point kills the expression, a zero span being identity.
 
 ```mtron
 mtron> 5.id{3}().id{3}()
@@ -613,8 +595,11 @@ default stays per-object.
 
 ## Coefficient Ranges
 
-A coefficient may be a range $[m,n]$ with $m \leq n$. In mtron it is written
-`{m,n}`, and `{?}` is $[0,1]$, `{+}` is $[1,\infty)$ and `{*}` is $[0,\infty)$.
+A coefficient may be a range $[m,n]$ with $m \leq n$. A point range stands
+before its function in math, $[m,n]b$, and after the instruction in mtron,
+`b{m,n}`; a span range stands as its exponent in math, $a^{[m,n]}$, and before
+the instruction in mtron, `{m,n}a`. In mtron a range is written `{m,n}`, and
+`{?}` is $[0,1]$, `{+}` is $[1,\infty)$ and `{*}` is $[0,\infty)$.
 
 ::: **Definition 3** (Span range). If $m \leq n$, then
 $$
@@ -681,13 +666,42 @@ mtron> {2}1.{2,3}plus{3}(1)
 ==>{6}3
 ==>{6}4
 ```
-A range on a point is a range of multiplicities: if $b (x) = x + 2$, then
-$\langle 1 \rangle\, [0,1]\, b = \langle ([0,1])3 \rangle$, a three held zero
-or one times.
+::: **Definition** (Point range). If $m \leq n$, then $[m,n]b$ is $b$ with point
+coefficient $k$ for one $k$ with $m \leq k \leq n$:
+$$
+[m,n]b \in \{kb : m \leq k \leq n\}.
+$$
+In mtron it is written after the instruction, `b{m,n}`. Thus $[0,1]b$ is $0b$ or
+$1b$: the optional, or maybe, `{?}` case, with $b$ absent or present once.
+Likewise `{+}` is a point coefficient $k \geq 1$, and `{*}` is $k \geq 0$.
+:::
+
+If $b (x) = x + 2$, then $\langle 1 \rangle\, [0,1]\, b = \langle ([0,1])3 \rangle$:
+a $3$ held $0$ or $1$ times, absent when held $0$ times.
 
 ```mtron
 mtron> 1.plus{?}(2)
 ==>{?}3
+```
+On a value, a point range reads the same way: `{?}3` states that there may or may not
+exist a `3`, and its type is `int{?}::T`. With `test?<=int{**}`, the domain is `int{**}`,
+any signed mass from $-\infty$ to $+\infty$, so `test()` aggregates all the objects on its
+left and tests the aggregate against `int{?}::T` at once. Thus `3` and `{?}3` pass, with
+mass $1$ and mass $0$ or $1$, while `{2}3`, `{-1}3`, and `{-2}3` fail, with masses $2$,
+$-1$, and $-2$. Without that domain, `test()` would pull one object at a time: `{2}3` would
+pass twice, testing `3` and then `3` again, yielding `{2}true`.
+
+```mtron
+mtron> 3.test?<=int{**}(int{?}::T)
+==>true
+mtron> {?}3.test?<=int{**}(int{?}::T)
+==>true
+mtron> {2}3.test?<=int{**}(int{?}::T)
+==>false
+mtron> {-1}3.test?<=int{**}(int{?}::T)
+==>false
+mtron> {-2}3.test?<=int{**}(int{?}::T)
+==>false
 ```
 **Generation.** If $a (x) = x + 1$, then a range from zero counts. By
 Definition 3 and Corollary 1,
@@ -738,9 +752,64 @@ unroll, so it is taken as $a^* = 1 + a \cdot a^*$, its unrolls on demand, each
 one step past the last (Theorem 10), and it ends only where a run leaves the
 domain of $a$ (Corollary 8). `0.{*}plus(1)` never does.
 
-**NOTES**: to settle here: how a point range such as `{?}3` reads now that a
-range is no uncertainty, the type of a generator, and a lazy reader that takes
-a prefix of `0.{*}plus(1)` without walking all of it.
+The type of an open range cannot be determined by walking it:
+`0.{*}plus(1).type()` runs for infinity, as the walk never ends. A bounded range
+can be typed from its unrolls: `0.{1,3}plus(1)` answers `1`, `2`, `3`, and its
+type is `int{3}::T`.
+
+A range'd span is the independent branches of increasing span, taken one at a
+time. Thus `0.{0,3}plus(1)` answers as
+`0.branch(id(), plus(1), plus(1).plus(1), plus(1).plus(1).plus(1))` does, emitting
+`0`, `1`, `2`, `3` one at a time. The open range `0.{*}plus(1)` is the same walk
+without end, and a reader takes a prefix, the first few naturals, without walking
+all of it.
+
+Laziness, however, is a point concept, not a span one: a *lazy barrier* is a
+barrier whose domain point coefficient pages the left-hand side instead of gathering
+it all. An `inst()` with domain `int{2}` pages `{1,2,3,4,5,6}` into `[1,2]`,
+`[3,4]`, `[5,6]`, and with domain `int{3}` into `[1,2,3]`, `[4,5,6]`. The body
+`>-[,]` merges each page into a `lst::T`. The page
+size is exact: a domain of `int{4}` on six objects should fail, and a domain of
+`int{3}` on five should fail after the first page, with only two objects left, as
+the left-hand side does not meet the domain's point requirement. A partial page
+is a bug.
+
+```mtron
+mtron> 0.branch(id(), plus(1), plus(1).plus(1), plus(1).plus(1).plus(1))
+==>0
+==>1
+==>2
+==>3
+mtron> 0.{0,3}plus(1)
+==>0
+==>1
+==>2
+==>3
+mtron> 0.{1,3}plus(1)
+==>1
+==>2
+==>3
+mtron> 0.{1,3}plus(1).type()
+==>int{3}::T
+mtron> {1,2,3,4,5,6}.inst?lst<=int{2}(){ >-[,] }
+==>[1,2]
+==>[3,4]
+==>[5,6]
+mtron> {1,2,3,4,5,6}.inst?lst<=int{3}(){ >-[,] }
+==>[1,2,3]
+==>[4,5,6]
+mtron> {1,2,3,4,5}.inst?lst<=int{1,3}(){ >-[,] }
+==>[1,2,3]
+==>[4,5]
+mtron> {1,2,3,4,5}.inst?lst<=int{1,3}(){ >-[,] }.type()
+==>lst{2}::T
+mtron> {[1,2,3],[4,5,6]}.test?{**}(lst[int{3}]{2}::T)
+==>true
+```
+`{1,2,3,4,5}.inst?lst<=int{1,3}(){ >-[,] }.type()` is `lst{2}::T` — two pages.
+The same type can be written `lst[int{3}]{2}::T`, and `test?{**}` is the shorthand
+that gives one coefficient, `{**}`, for both dom and rng:
+`{[1,2,3],[4,5,6]}.test?{**}(lst[int{3}]{2}::T)` is `true`.
 
 ## Evaluating a Span
 
@@ -857,9 +926,11 @@ mtron> {1,2,3}.is(gt(5)).{1,2}count()
 ==>1
 ```
 In mtron, `{n}a` and `{m,n}a` are each one instruction, and the processor walks it: the input, then each run one step
-past the last, the runs from $m$ on kept, until the run $n$ or a run that leaves the domain of `a`. How much of a run a
-step takes is the coefficient of its domain: `sum?int<=int{*}()` takes a run whole, and `plus?int<=int()` one object at
-a time, as the swarm feeds them. A step compiled for the type of its first run is resolved again for a run of another
+past the last, the runs from $m$ on kept, until the run $n$ or a run that leaves the domain of `a`. The point
+coefficient on the domain, the right side of the `<=` token, denotes the lower and upper point boundary the
+instruction requires of incoming objects before it can evaluate. For instance, `plus?int<=int(...)` returns a single
+`int` for every incoming `int`. Similarly, `sum?int<=int{*}()` consumes every incoming `int` and returns a single
+`int`. A step compiled for the type of its first run is resolved again for a run of another
 type, as each copy of an unrolled chain was compiled against its own input: `1.{2}as(str::T)` casts an `int` to the
 `str`
 `'1'`, and its second run casts that `str`, which the cast compiled for an `int` never was.
@@ -1014,12 +1085,16 @@ adjoint: the conjugate transpose with which [1] inverts a wave. The adjoint of a
 Definition 4's $\mu$ is a matrix — rows are inputs, columns are outputs — and the converse is its transpose. Theorem
 11's
 first three equalities are then the three facts about transposes, $(A + B)^T = A^T + B^T$, $(AB)^T = B^T A^T$ and
-$(cA)^T = c\, A^T$, and the fourth is transposing twice. A transpose is total and loses nothing: every table has one,
-with the same entries. So the converse of a function is again a function wherever its table has one entry per output —
-injectivity — and a relation wherever it does not, with no defect to record and nothing to totalize. A reciprocal has no
-such reading: a number's table is a single entry, so the only way back is a division, and $0$ has no quotient, which is
-why a total division has to add a point while the converse needs none. Whether the converse is an inverse is therefore
-a question about the rows of a table, not about the operation, and Corollary 9 answers it.
+$(cA)^T = c\, A^T$, and the fourth is transposing twice. A function on objects maps one object to one object; a relation
+maps one object to many. metatron operates on streams, so a stream function takes a stream, an element of
+$\mathcal{P}(A)$, to a stream, an element of $\mathcal{P}(B)$. Over a full stream evaluation it is therefore
+many-to-many, and realizes a relation, not a function, per se. Reading the table backward, an output $y$ answers with
+its fiber, every $x$ with $\mu_a(x,y) > 0$, as many objects as $a$ sends there. The converse is again a function on
+objects exactly where each output has at most one preimage, and a relation wherever an output has more than one. It
+needs no repair: the transpose has the same entries, read from the other end. A reciprocal has no such reading: a
+number's table is a single entry, so the only way back is a division, and $0$ has no quotient, which is why a total
+division has to add a nullity, $\bot$, while the converse needs none. Whether the converse is an inverse is therefore a
+question about the table's fibers, and Corollary 9 answers it.
 
 ::: **Corollary 9** (A converse is no inverse). If $a$ is a bijection,
 then $a \cdot a^{\smile} = a^{\smile} \cdot a = 1$,
@@ -1155,12 +1230,17 @@ mtron> 5.minus{3}(1).minus{3}(1)
 In mtron, an instruction declares its converse in its `?decq` claim, as the contract it runs backward:
 `plus?int<=int(int)` names `minus?int<=int(int)`, and `neg` names itself. The walk of Theorem 10 splits a span at zero
 and runs a negative length as that many steps of the converse. An instruction that declares none has no backward run to
-compute, and that part of its span stays as code on its input, `start(x).{-n}inst`: in limbo. Integer `mult` declares
-none, as division truncates, and the converse of a count cannot be listed. A claim's *inverse* is another thing, a
-one-way retraction that the rewriter cancels, $f \cdot g = 1$, where a converse never cancels. A value is a constant
-(Corollary 2), whose converse relates its value to every object, so a value takes no negative span: `3{-1}` does not
-parse. A type used as a step is a filter, and so its own converse (Theorem 14): a filter answers itself backward by
-form, so a negative span of it is the filter, and the point rides along (Theorem 11).
+compute, and that part of its span stays as code on its input, `start(x).{-n}inst`: in limbo, unable to reach a normal
+form. With no declared converse there is no declared algorithm for the backward step, so the negative part remains
+curled up and unrealized. Integer `mult` declares none, as division truncates, and the converse of a count cannot be
+listed. A claim's *inverse* is another thing: a retraction in the standard sense, which cancels in one order,
+$f \cdot g = 1$, while a converse cancels in neither order except at a bijection (Corollary 9). A value is a constant
+(Corollary 2), whose converse relates its value to every object. A value therefore takes no negative span as a final
+value: `3{-1}` cannot be expressed. Mid-computation, however, a negative span can still be operated on: juxtaposed with
+`3{1}`, a `3{-1}` merges with it to `0`, the identity of the carrier set of `int`, so the negative span may resolve
+itself out of the computation and the final result need not carry a negative span. A type used as a step is a filter,
+and so its own converse (Theorem 14): a filter answers itself backward by form, so a negative span of it is the filter,
+and the point rides along (Theorem 11).
 
 ```mtron
 mtron> 5.{-1}is(gt(3))
@@ -1190,7 +1270,7 @@ law beside the function's, and the theories line up:
 | $c \mapsto /c$ is multiplicative, not additive      | $\smile$ is both (Theorem 11)                                                     | differs: a reciprocal moves values, a transpose moves relations                               |
 | $(x+y)z + 0z = xz + yz$                             | $a \cdot b + a \cdot c = a \cdot (b + c)$ for pure $a$ (Theorem 9)                | differs in repair: a defect term there, a restriction here                                    |
 | $x - x = 0x^2$                                      | $a \cdot a^{\smile} \neq 1$ in general (Corollary 9)                              | shared thesis: a reflection is no group inverse                                               |
-| $\{x : 0x = 0\}$ is a commutative ring              | $\{a : a \cdot a^{\smile} = 1\}$ is the injections, the bijections in both orders | shared: the part where the reflection is an inverse                                           |
+| $\{x : 0x = 0\}$ is a commutative ring              | $\{a : a \cdot a^{\smile} = 1\}$ is the injections: one way, $a$ then its converse, each $x$ comes back alone; with $a^{\smile} \cdot a = 1$ too, the bijections | shared: the defect-free part, where the reflection is an inverse the other way as well |
 | $\bot = 0/0$, $\bot + x = \bot$                     | limbo, `start(x).{-n}inst`                                                        | shared intent: reify the missing witness; different device: a value vs. a blocked computation |
 | $/0 = \bot$ is forced, $0 \cdot 0 = 0$              | $0^{\smile} = 0$, and $0a = 0$ (Theorem 4)                                        | differs: the stream's zero is a true zero, so no defect term $0z$ arises                      |
 | $x^m \cdot (/x)^n$ does not reduce to $x^{m-n}$     | $a^m \cdot a^n = a^{m+n}$ only when $mn \geq 0$ (Theorem 12)                      | shared: a reflection does not make a group                                                    |
@@ -1226,13 +1306,13 @@ mtron> 7.{-2}plus(4)
 mtron> 7.{-2}plus{5}(4)
 ==>{5}-1
 ```
-**What each keeps of the failure.** A wheel's defect is a number, and $\bot$ absorbs it, so nothing is learned from it.
-The converse's defect is the objects: $k$ of them at $k$ addresses, an extent a `count()` reads back as the point $k$.
-That is the difference between inverting a value and reversing a function. A number has no table to transpose, so its
-only backward reading is a reciprocal, and $0$ has none — hence a nullity that swallows what it touches. A function's
-table is many rows, and its transpose is total and exact (the section above), so its backward reading never needs a
-bottom: whether the transposed table is again a function is a question about its rows. A reciprocal is not even linear —
-$/(1+1)$ is $1/2$ in the wheel of fractions where $/1 + /1$ is $2$ — and a transpose is.
+**What each keeps of the failure.** A wheel's defect is a number, and $\bot$ absorbs it, so the failure itself is lost.
+The converse's defect is the objects: the fiber, $k$ objects, whose count reads back as the point $k$. That is the
+difference between inverting a value and reversing a function. A number has no table to transpose, so its only backward
+reading is a reciprocal, and $0$ has none — hence a nullity that swallows what it touches. A function's table can be
+transposed exactly, with the same entries, so its backward reading never needs a bottom: whether the converse is again a
+function is a question of whether each output has at most one preimage. A reciprocal is not even linear —
+$/(1+1)$ is $1/2$ in the wheel of fractions where $/1 + /1$ is $2$ — and a transpose is linear.
 
 **The one hole a wheel names.** Nullity, which a wheel needs exactly where the backward reading is no total function.
 $0$ has no reciprocal, and the function counterparts are the steps whose converse cannot even be listed: a constant,
@@ -1253,10 +1333,10 @@ declaring one more contract. The hole that *was* a declaration — a filter, who
 closed: `is()`, `isa()`, and every type used as a step answer themselves backward (the NOTES below).
 
 **The reciprocal the article declined.** A wheel's `/` on the coefficient would invert the lane count: three lanes read
-backward would be a third of a lane. A function's converse does no such thing, a transposed table having the same rows,
-so Theorem 13 keeps the lanes and raises the point to $|n|$. The wheel is the converse read where there is no table to
-transpose: the same involution and the same failing law, differing in what each keeps of the failure — a nullity there,
-the objects here.
+backward would be a third of a lane. A function's converse does no such thing: it keeps the same pairs, read from the
+other end, and Theorem 13 keeps the lanes and raises the point to $|n|$. The wheel is the converse read where there is
+no table to transpose: the same involution and the same failing law, differing in what each keeps of the failure — a
+nullity there, the objects here.
 
 <small>*The authors would like to thank [Ryan Wisnesky](https://wisnesky.net/) for bringing wheel theory to our
 attention.*</small>
@@ -1268,17 +1348,16 @@ attention.*</small>
 - Every filter answers its own converse by form (Theorem 14): `5.{-1}is(gt(3))` is `5.is(gt(3))`, `1.{-2}isa(int::T)`
   is `1`, and a type used as a step is its own converse. What stays in limbo is where the converse is no function on
   the type: integer `mult`'s truncating division, and a `count`, whose preimages cannot be listed.
-- A lst read as a word has its reversal for its converse; Claim 21 of
+- A lst read as a word has its reversal for its converse (Claim 21 of
   ring-theoretic-distributed-structures.md): a span after the brackets is the lst's power, so `[1,2,3]{-1}` is
   `[3,2,1]`, and `pow(-1)` is the same span at run time. The lst's `reverse()` retired with it.
 - On a rel, mtron's `conv()` swaps the ends, so `(1=>2).conv()` is `2=>1`. The arrow $x \Rightarrow y$ is the
   matrix with a $1$ at row $x$ and column $y$ [2], so the swap is its transpose, the converse
   $(x \Rightarrow y)^{\smile} = y \Rightarrow x$. Its additive inverse is the point, `(1=>2).neg()` is `{-1}(1=>2)`.
-- A lst under test lays a token's span as indices, a value's or a type's (an instruction's span is its own power, laid
-  along code), and reads a point as mass at its index, so `[{-1}3,4]` is no `[int::T]`: its index 0 holds a mass
-  of $-1$. A run of like slots read backward is the
-  same run, so a value's
-  negative span could lay its length, but a value's span is never negative: `3{-1}` does not parse.
+- A lst under test reads a point as mass at its index and unrolls a span along the lst's indices. The point at
+  index 0 must be a single `int`, mass `{1}`: `[{-1}3,4]` fails `lst[int]`, and so would `[{10}3,4]` — the
+  negative is no consequence, only that it is not `{1}`. A span unrolls instead: `[3{3},'3']` is `[3,3,3,'3']`, so
+  `lst[int{+},str]` accepts it, where `lst[int{+}]` fails on `'3'`, not on the span.
 
 ## Point and Span Coefficients in Type Systems
 
@@ -1399,7 +1478,7 @@ open range has no last unroll to sum: the generator's case.
 - Where it leads: a span range as one walk of its unrolls, so `{*}` is a
   generator that halts where its runs leave the domain (Corollary 8); layouts
   in space once a vid can be branched; and code as paths that sum like branched
-  uris.]
+  uris.
 
 # References
 
@@ -1410,4 +1489,4 @@ open range has no last unroll to sum: the generator's case.
    Automata Studies, Princeton University Press, 1956.
 4. Tarski, A., "On the Calculus of Relations," The Journal of Symbolic Logic, 6(3), pages 73–89, 1941.
 5. Carlström, J., "Wheels – on division by zero," Mathematical Structures in Computer Science, 14(1), pages 143–184,
-    2004.
+   2004.

@@ -211,6 +211,22 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
                 "the sum reads each name's term");
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"//{self,other}::net/prefix", "//+::net/prefix"})
+    void readsThePrefixTableAtEachNamedPeer(final String address) {
+        final Network network = Machine.current().network();
+        network.unregisterPrefix(GINGER);
+        Network.Helper.connect(network, OTHER_LOOP);
+        try {
+            final Obj table = Machine.read(f("::net/prefix"));
+            final Obj expected = objs(table, table);
+            assertEquals(expected, Machine.read(f(address)), address);
+            assertEquals(expected, Machine.evaluate("*<" + address + ">"), address);
+        } finally {
+            network.drop(OTHER_LOOP);
+        }
+    }
+
     /**
      * A READ OF A MACHINE NO PEER ANSWERS FAILS, by the address it named (Marko, 2026-11-26: "the user should know
      * that their expression fails"). The refusal was logged and swallowed, and the read answered nothing, as if

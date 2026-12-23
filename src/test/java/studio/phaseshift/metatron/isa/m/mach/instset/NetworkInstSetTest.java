@@ -57,7 +57,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             final var report = Machine.evaluate("mtest::[module=><modules:clstr.instset.mtron>].run()");
             assertTrue(report.isRec(), report::toString);
             assertEquals(0L, report.asRec().at(uri("failed")).intValue(), report::toString);
-            assertEquals(5L, report.asRec().at(uri("passed")).intValue(), report::toString);
+            assertEquals(7L, report.asRec().at(uri("passed")).intValue(), report::toString);
         } finally {
             frame.pop();
         }
@@ -213,6 +213,8 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, listeners + ".clstr:clique()", listeners);
             checkCodeParseApply(LOG, "*<//32::net/prefix>", listeners);
             checkCodeParseApply(LOG, "*<//35::net/prefix>", listeners);
+            checkCodeParseApply(LOG, "*<//{32,35,36}::net/prefix>", "{3}" + listeners);
+            checkCodeParseApply(LOG, "*<//+::net/prefix>", "{3}" + listeners);
 
             checkCodeParseApply(LOG, "clstr:inst/cluster({//32,//35},<::a::blue>)", "<ERROR>");
             checkCodeParseApply(LOG, "clstr:inst/cluster({//32,//35},<blue>)", "<ERROR>");

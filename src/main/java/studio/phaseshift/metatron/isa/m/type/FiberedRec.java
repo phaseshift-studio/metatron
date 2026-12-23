@@ -36,6 +36,7 @@ import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
 
 import static studio.phaseshift.metatron.Tokens.ALL_STAR;
+import static studio.phaseshift.metatron.Tokens.PLUS_FURI;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.Tokens.RNG;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -210,6 +211,19 @@ public interface FiberedRec extends Rec {
             // place is read at its path, the slot's coefficients aside: its point is the mass a type requires there
             if (slot.p().isOne() && !slot.basePath().hasBranches()) {
                 final fURI path = slot.basePath();
+                // An immediate child selector names one place per matching key. Keep a bag at a
+                // single key whole, just as for a named fiber. Deeper paths retain their usual fold.
+                if (path.equals(ALL) || path.equals(PLUS_FURI))
+                    return bundle.jvm().entrySet().stream()
+                            .filter(entry -> path.equals(ALL) || !entry.getKey().isUri() || !entry.getKey().uriValue().hasLocation())
+                            .map(entry -> new Place(entry.getKey().isUri() ? entry.getKey().uriValue() : path,
+                                                    Poly.Helper.autoToggle(bundle, entry.getValue(), auto)))
+                            .toList();
+                if (path.hasHost('+') && path.segmentLength() == 0 && !path.hasScheme() && !path.hasMachine() && !path.hasPort())
+                    return bundle.jvm().keySet().stream().filter(key -> key.isUri() && key.uriValue().hasLocation())
+                            .map(key -> fURI.Step.of(key.uriValue()).first()).distinct()
+                            .filter(hop -> hop.bimatches(path))
+                            .map(hop -> new Place(hop, Rec.Helper.atToggle(bundle, uri(hop), auto))).toList();
                 return List.of(new Place(path, !writtenBack(slot) || 1 == path.segmentLength()
                         ? Rec.Helper.atToggle(bundle, uri(path), auto) : ownAt(bundle, path, auto)));
             }

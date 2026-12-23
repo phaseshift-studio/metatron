@@ -812,16 +812,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[737,//1/data/weather]
-==&gt;[8312,//1/data/weather]
-==&gt;[8340,//1/data/weather]
-==&gt;[7787,//1/data/weather]
-==&gt;[2244,//0/data/weather]
-==&gt;[3375,//1/data/weather]
-==&gt;[7671,//0/data/weather]
-==&gt;[6776,//1/data/weather]
-==&gt;[5068,//0/data/weather]
-==&gt;[2240,//1/data/weather]
+==&gt;[7646,//0/data/weather]
+==&gt;[2782,//0/data/weather]
+==&gt;[2738,//0/data/weather]
+==&gt;[9196,//0/data/weather]
+==&gt;[7022,//0/data/weather]
+==&gt;[3346,//1/data/weather]
+==&gt;[1142,//0/data/weather]
+==&gt;[2953,//1/data/weather]
+==&gt;[6913,//0/data/weather]
+==&gt;[5589,//1/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>

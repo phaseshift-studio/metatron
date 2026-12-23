@@ -1,4 +1,40 @@
-[integer_harvest => [
+[adj_rec_tree => [
+  run => [start(clstr:adj_rec::[//local=>[//1=>[//4=>[=>]],//2=>[=>]]]).eq([//local=>{//1,//2},//1=>//4])],
+  expect => true
+],
+ adj_rec_flat => [
+  run => [start(clstr:adj_rec::[//local=>{//1,//2},//1=>//4]).eq([//local=>{//1,//2},//1=>//4])],
+  expect => true
+],
+ adj_rec_empty => [
+  run => [start(clstr:adj_rec::[=>]).eq([=>])],
+  expect => true
+],
+ adjacency => [
+  run => [start([local=>[a=>[d=>[g=>[=>]]],b=>[e=>[h=>[=>]]],c=>[=>]]]).adjacency(id())],
+  expect => [local=>{a,b,c},a=>d,b=>e,d=>g,e=>h]
+],
+ adjacency_children => [
+  run => [start([local=>[child=>[a=>[child=>[d=>[=>]]],b=>[=>]],note=>[fake=>[=>]]]]).adjacency(rshift(child))],
+  expect => [local=>{a,b},a=>d]
+],
+ adjacency_empty => [
+  run => [start([=>]).adjacency(id())],
+  expect => [=>]
+],
+ generate_spread => [
+  run => [start([a=>{b,c,d},b=>d,c=>{e,f}]).generate_spread(plus(1))],
+  expect => [a=>{[plus(1)=>b],[plus(1)=>c],[plus(1)=>d]},b=>[plus(1)=>d],c=>{[plus(1)=>e],[plus(1)=>f]}]
+],
+ execute_spread => [
+  run => [start(1).inst(){
+    1.side(push(::clstr_spread_left::)).side(push(::clstr_spread_right::));
+    [<::clstr_spread_left::>=>17,<::clstr_spread_right::>=>17].
+      generate_spread(inst(){ *~.vid() }).execute_spread().side(move(<::clstr_spread_left::>).pop()).side(move(<::clstr_spread_right::>).pop())
+  }],
+  expect => [<::clstr_spread_left::>=>[17=><::clstr_spread_left::>],<::clstr_spread_right::>=>[17=><::clstr_spread_right::>]]
+],
+ integer_harvest => [
   run => [start(1).inst(){
     {71,73}.harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;");
     17.cut(//71,to(/probe/value));
@@ -67,11 +103,11 @@
   run => [start(1).inst(){
     [== mtest mounts the module at its declared address. Import that declaration on each parent before the inner harvest. ==]
     <//{a,b}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
-    <//{a,b}>.spread(|inst(parent=>uri::T){ *</phaseshift/clstr>.move(*parent).import(_,clstr) });
-    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;")) });
+    <//{a,b}>.spread(|inst(parent=>uri::T){ *</phaseshift/clstr>.move(*parent).import(_,clstr).count() });
+    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;")).count() });
 
     [== Introduce the leaves inside each family before the parents learn each other's names. ==]
-    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|prefix()) });
+    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|prefix()).count() });
     <//{a,b}>.spread(|prefix());
     <//{a,b}//{x,y}>.spread(|connect());
 

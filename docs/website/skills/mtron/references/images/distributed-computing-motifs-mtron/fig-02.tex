@@ -1,0 +1,17 @@
+\begin{equation*}
+\begin{tikzpicture}[>={Stealth},box/.style={draw,rounded corners,inner sep=6pt,align=center},
+ op/.style={font=\small,align=center},flow/.style={->,thick}]
+\node[box] (s) at (0,0) {Spawn graph $S$\\\texttt{[//local => \{//1,//2,//3\}]}};
+\node[box] (c) at (-4,-2.4) {Spawn code, one edge\\\texttt{[//local => [spawn(\ldots) => //1]]}};
+\node[box] (r) at (-4,-5) {Spawn result $R$, one edge\\\texttt{[//local => [//1 => u1]]}};
+\node[box] (d) at (4,-2.4) {Desired dial graph $D$, one row\\\texttt{[//1 => \{//2,//3\}]}};
+\node[box] (p) at (4,-5) {Prefix graph $P$, one row\\\texttt{[//1 => [//2 => u2, //3 => u3]]}};
+\node[box] (done) at (4,-8) {At \texttt{//1}: two sibling bindings, two clients};
+\draw[flow] (s.south west) -- node[midway,left,op]{\texttt{generate\_spread}} (c.north);
+\draw[flow] (s.south east) -- node[midway,right,op]{\texttt{sibling\_rule}} (d.north);
+\draw[flow] (c) -- node[right,op]{\texttt{execute\_spread()}} (r);
+\draw[flow] (r) -- node[above,op]{listeners} (p);
+\draw[flow] (d) -- node[right,op]{look up targets} (p);
+\draw[flow] (p) -- node[right,op]{spread 1: install row\\spread 2: dial listeners} (done);
+\end{tikzpicture}
+\end{equation*}
