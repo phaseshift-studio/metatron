@@ -609,22 +609,22 @@ public class Console extends MRec implements Closeable, Runnable {
     }
 
     /**
-     * One entry of the shared stream as console markup: a submit as its prompt line, an answer as its result line, a
-     * chat line as said — each led by who it came from. Rendered by pager-off serializers only, and read with
-     * {@code atDirect}, so a stored code is not run and a stored pointer is not followed by the rendering.
+     * One entry of the shared stream as console markup: a submit as its prompt line, led by the submitter's own name
+     * in place of {@code mtron}, an answer as its result line, a chat line as said — led by who it came from. Rendered
+     * by pager-off serializers only, and read with {@code atDirect}, so a stored code is not run and a stored pointer
+     * is not followed by the rendering.
      */
     static String entryMarkup(final Rec entry) {
         final Obj user = entry.at(uri(USER));
-        final String who =
-                "{{m}}" + literal(user.isNoObj() ? "?" : user.uriValue().toString()) + "{{X}} ";
+        final String name = literal(user.isNoObj() ? "?" : user.uriValue().toString());
+        final String who = "{{m}}" + name + "{{X}} ";
         if (entry.has(uri(CODE)))
-            return who
-                    + PROMPT
+            return "{{c}}" + name + "{{g}}> "
                     + literal(Highlighter.line(ObjmtronUISerializer.blackWhite().write(entry.atDirect(uri(CODE)))));
         if (entry.has(uri(TEXT)))
             return "{{y}}\uD83D\uDCAC{{X}} " + who
                     + literal(entry.atDirect(uri(TEXT)).toCleanString());
-        return who + "{{m}}=={{g}}>{{X}} "
+        return "{{c}}=={{g}}>{{X}} "
                 + Highlighter.indentResult(
                 Highlighter.format(ObjmtronUISerializer.unlinked().write(entry.atDirect(uri(OBJ)))));
     }

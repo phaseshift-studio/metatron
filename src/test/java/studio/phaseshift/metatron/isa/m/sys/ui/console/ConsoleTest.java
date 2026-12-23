@@ -260,19 +260,23 @@ public class ConsoleTest extends AbstractMetatronTest {
 
     @Test
     void anEntryRendersAsWhatItIs() {
-        // a submit as its prompt line, an answer as its result line, a chat line as said: each led by who it came from,
-        // and what an agent wrote shown as written, never read as markup
+        // a submit as its prompt line, led by the submitter's name in place of mtron, an answer as its result line,
+        // a chat line as said: what an agent wrote shown as written, never read as markup
         final Executor executor = new Executor(f("/usr/marko"), null);
         executor.submit(jnt(7), uri("/usr/claude"));
         executor.chat(uri("/usr/claude"), str("{{r}}are you there?{{X}}"));
         assertEquals(
                 List.of(
-                        "/usr/claude mtron> 7",
-                        "/usr/claude ==> 7",
+                        "/usr/claude> 7",
+                        "==> 7",
                         "\uD83D\uDCAC /usr/claude {{r}}are you there?{{X}}"),
                 executor.entries().stream()
                         .map(entry -> shown(Console.entryMarkup(entry)))
                         .toList());
+        // the prompt and the result are cyan, the > green (the formatted value after them is highlight's, not ours)
+        final List<String> raw = executor.entries().stream().limit(2).map(Console::entryMarkup).toList();
+        assertTrue(raw.getFirst().startsWith("{{c}}/usr/claude{{g}}> "), "the prompt is cyan, the > green: " + raw);
+        assertTrue(raw.get(1).startsWith("{{c}}=={{g}}>{{X}} "), "the result is cyan, the > green: " + raw);
     }
 
     /**
@@ -307,9 +311,9 @@ public class ConsoleTest extends AbstractMetatronTest {
             console.executor().submit(ObjmtronSerializer.parse("5.mult(5)"), uri_noobj());
             console.executor().submit(ObjmtronSerializer.parse("6.mult(7)"), uri("/usr/claude"));
             assertTrue(
-                    awaits(() -> shown.contains("/usr/claude ==> 42"), 2000), "the agent's answer is shown: " + shown);
+                    awaits(() -> shown.contains("==> 42"), 2000), "the agent's answer is shown: " + shown);
             assertEquals(
-                    List.of("/usr/claude mtron> start(6).mult(7)", "/usr/claude ==> 42"),
+                    List.of("/usr/claude> start(6).mult(7)", "==> 42"),
                     List.copyOf(shown),
                     "the agent's submit then its answer, and nothing of the console's own");
         } finally {
