@@ -320,15 +320,16 @@ the sibling clique gives it two. Neither computation needs to start another JVM.
 
 Take the three children of the coordinator in the order `[//1,//2,//3]`. The instructions under
 `clstr:topo/+` construct adjacency records from that list. Each key is a source and its range
-contains the destinations one step away. You can evaluate all three expressions before spawning a peer.
+contains the destinations one step away. You can evaluate all four expressions before spawning a peer.
 
 ```mtron_pre
 [//1,//2,//3].clstr:topo/clique()
+[//1,//2,//3].clstr:topo/line()
 [//1,//2,//3].clstr:topo/ring()
 [//1,//2,//3].clstr:topo/tree()
 ```
 
-In the clique, `//3` points to both other peers. In the ring, `//3` points back to `//1`.
+In the clique, `//3` points to both other peers. The line ends at `//3`. In the ring, `//3` points back to `//1`.
 The tree reads the list in breadth-first order, assigning up to two children per parent.
 Here `//1` is the root and `//3` is a leaf, so it appears only as a destination.
 This tree describes the three listed peers. The spawn tree in the figure also includes their coordinator.
