@@ -909,41 +909,46 @@ public class mParserTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE PATH SUGARS (docs/design/smooth-crumple-relations.md). grphInstSet registers {@code ~T~} as
-     * {@code smooth(T)} and {@code ~T~>} as {@code crumple(T)}, wraps around an edge type.
+     * THE PATH INSTRUCTIONS ARE CALLS (docs/design/smooth-crumple-relations.md): grph's sugars {@code ~T~} and
+     * {@code ~T~>} are gone (Marko, 2026-12-23), so a traversal is written as the calls {@code smooth(T)} and
+     * {@code crumple(T)}, whose instructions are not built: those rows only parse.
      * <ul>
-     *   <li>An ISA's sugar reaches the grammar, because addSugar re-sets the sugar choice.</li>
-     *   <li>The longest wrap wins, so {@code ~T~>} is never {@code ~T~} and a stray {@code >}.</li>
+     *   <li>{@code ~*} links uris, one that starts with {@code ~} too.</li>
+     *   <li>An edge type is the instruction's argument, bare, predicated or typed.</li>
      *   <li>A bare uri never ends in a {@code ~} it did not start with, so {@code ~}, {@code ~::proc/fail} and
      *       {@code a~b} stay one uri.</li>
      * </ul>
      */
     @Test
     void testPathSugars() {
-        new studio.phaseshift.metatron.isa.m.db.grph.grphInstSet(); // registers its sugars, a no-op once registered
+        // a built instruction set registers its sugars, and grph's ~T~ (gone 2026-12-23) closed on the ~ of ~*
+        new studio.phaseshift.metatron.isa.m.db.grph.grphInstSet();
         final Obj linked = ObjmtronSerializer.parse("a/b ~* b/c ~* c/d");
         assertEquals(List.of("start", "link", "link"), linked.asCall().insts().stream()
                 .map(inst -> inst.tid().name()).toList());
-        final Obj walk = ObjmtronSerializer.parse("x.~knows~.~created~>.>>name");
-        final List<Inst> insts = walk.asCall().insts();
+        // a uri that starts with ~ links: the ~ of ~* is the link's, never a wrap's closing ~
+        checkEquality(LOG, ObjmtronSerializer.parse("~::a::b::.link(~::b::c::)"),
+                      ObjmtronSerializer.parse("~::a::b:: ~* ~::b::c::"), true);
+        final Obj traversal = ObjmtronSerializer.parse("x.smooth(knows).crumple(created).>>name");
+        final List<Inst> insts = traversal.asCall().insts();
         final List<String> ops = insts.stream().map(i -> i.tid().segments().getLast()).toList();
         final int at = ops.indexOf("smooth");
-        assertTrue(at >= 0, () -> "~knows~ is smooth: " + walk);
-        assertEquals(List.of("smooth", "crumple", "rshift"), ops.subList(at, at + 3), () -> "the walk's run: " + walk);
-        assertTrue(insts.get(at).tid().toString().startsWith("/m/db/grph/inst/smooth"), () -> "smooth is grph's: " + walk);
-        assertTrue(insts.get(at + 1).tid().toString().startsWith("/m/db/grph/inst/crumple"), () -> "crumple is grph's: " + walk);
-        assertEquals(uri("knows"), insts.get(at).arg(0), () -> "the edge type sits in the middle: " + walk);
-        assertEquals(uri("created"), insts.get(at + 1).arg(0), () -> "the '>' does not join the edge type: " + walk);
-        // an edge type with a predicate, closed by ~>
-        final Obj heavy = ObjmtronSerializer.parse("x.~knows::[weight=>?>0.4]~>");
+        assertTrue(at >= 0, () -> "smooth(knows) is smooth: " + traversal);
+        assertEquals(List.of("smooth", "crumple", "rshift"), ops.subList(at, at + 3),
+                     () -> "the traversal's run: " + traversal);
+        assertEquals(uri("knows"), insts.get(at).arg(0), () -> "the edge type is smooth's argument: " + traversal);
+        assertEquals(uri("created"), insts.get(at + 1).arg(0),
+                     () -> "the edge type is crumple's argument: " + traversal);
+        // an edge type with a predicate, and a typed one
+        final Obj heavy = ObjmtronSerializer.parse("x.crumple(knows::[weight=>?>0.4])");
         final Inst crumple = heavy.asCall().insts().stream().filter(i -> i.tid().segments().getLast().equals("crumple"))
-                .findFirst().orElseThrow(() -> new AssertionError("~knows::[...]~> is crumple: " + heavy));
+                .findFirst().orElseThrow(() -> new AssertionError("crumple(knows::[...]) is crumple: " + heavy));
         assertTrue(crumple.arg(0).toString().contains("knows") && crumple.arg(0).toString().contains("weight"),
                    () -> "the predicated edge type is the argument: " + heavy);
-        // a typed middle in any wrap: the code's type prefix no longer swallows the wrap's head (_/knows, ~knows)
-        assertFalse(mParser.parse("x.~knows::T~").isFail(), "a typed edge type in ~T~");
+        assertFalse(mParser.parse("x.smooth(knows::T)").isFail(), "a typed edge type in smooth(T)");
+        // a typed middle in within's wrap: the code's type prefix no longer swallows the wrap's head (_/knows)
         assertFalse(mParser.parse("[1,2]._/knows::[weight=>?>0.4]\\_").isFail(), "a typed middle in within's wrap");
-        final Inst queried = mParser.parse("~?hop=0(knows)~>").asInst();
+        final Inst queried = mParser.parse("crumple?hop=0(knows)").asInst();
         assertEquals(insts.get(at + 1).tid().basePath(), queried.tid().basePath());
         assertEquals("0", queried.tid().q(Tokens.HOP));
         assertEquals(uri("knows"), queried.arg(0));

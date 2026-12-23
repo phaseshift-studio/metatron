@@ -3,6 +3,12 @@
 **Status:** design note, written 2026-11-13 on main `83a05cf0c`, then updated for `5f374b0f5` and `f4800f3e9`. Anything
 marked **observed** was checked on that day, by a test row, a live probe or a code read, with the commit given. Anything
 marked **proposed** is not built. Slice 1, the parser layer, is done in worktree `friendly-jang-f35798` (§5).
+**The sugars are gone** (Marko, 2026-12-23: "those instructions aren't used"): grphInstSet registers neither `~T~` nor
+`~T~>`, so a traversal is written as the calls `smooth(T)` and `crumple(T)`, whose instructions are not built.
+Registered, `~T~` closed on the `~` of the link's `~*`: `~::a::b:: ~* ~::b::c::` read as
+`smooth(::a::b::).mult(~::b::c::)` *(observed 2026-12-23: UriTest.testALinkJoinsMachineStacksAtASharedMachine [12]
+and [22] after webInstSetTest in one surefire fork, on main `f9ef2d3af`; mParserTest.testPathSugars with the sugars put
+back, by bin/hunk-revert-check)*.
 **Grew out of:**
 - the join-propagating rel product (main `1ad7f9963`);
 - Marko's goal: "I would love to get rid of out()/in() such that out/in data is fetched based on => relation
@@ -260,16 +266,17 @@ that bracket: `marko=[knows·created]=>lop`. Nothing needs this yet. It is where
 
 ## 5. Implementation plan
 
-**Slice 1, the parser layer, is done** *(observed)*. It does not depend on §4.
+**Slice 1, the parser layer, was done** *(observed)*, and its sugars were removed on 2026-12-23 (see Status). It does
+not depend on §4.
 - **Tids and sugars.** `SMOOTH_INST_TID` and `CRUMPLE_INST_TID` sit under `GRPH_INST_TID` (`/m/db/grph/inst/…`), where
-  the other graph instructions live. `grphInstSet.sugars()` declares `Sugar.wrap("~", "~>", [CRUMPLE], 1)` and
+  the other graph instructions live. `grphInstSet.sugars()` declared `Sugar.wrap("~", "~>", [CRUMPLE], 1)` and
   `Sugar.wrap("~", "~", [SMOOTH], 1)`.
 - **Instruction-set sugars reach the grammar now.**
   - The sugar choice was built once in mParser's static block, from `mInstSet` and `catInstSet` only. The grammar
     captures that parser, so a sugar registered later never parsed.
   - It is now a `SettableParser` that `addSugar` re-sets. The packrat cache is per parse run, so a re-set choice is
     never read stale.
-- **Longest match.** The FURTHEST choice makes `~T~>` beat `~T~`.
+- **Longest match.** The FURTHEST choice made `~T~>` beat `~T~`.
 - **The `~` character.** A bare uri never ends in a `~` it did not start with (`m_furi_rest`): past its first character,
   a `~` is part of the uri only before another uri character.
   - `~` alone (the frame: `*~.vid()` in MachineIsolationScriptTest), `~/processor/fail` and `a~b` stay one uri.
@@ -280,8 +287,8 @@ that bracket: `marko=[knows·created]=>lop`. Nothing needs this yet. It is where
   - That was not new: `_/knows::[…]\_` in `within`'s wrap failed the same way.
   - `m_code` now reads the chain both with and without the prefix and keeps the one that reaches furthest.
 - **Test.** `mParserTest.testPathSugars` covers:
-  - the walk's run;
-  - bare, predicated and typed edge types in the middle;
+  - the link `~*`, with grphInstSet built: `~::a::b:: ~* ~::b::c::` is `~::a::b::.link(~::b::c::)`;
+  - the traversal's run and bare, predicated and typed edge types, written as calls since 2026-12-23;
   - a typed middle in `within`;
   - the uris a `~` already belongs to.
 

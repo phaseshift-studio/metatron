@@ -155,10 +155,9 @@ public class mParser {
     }
 
     // THE SUGARS ARE ONE SETTABLE CHOICE that every addSugar re-sets, so a sugar an ISA registers when it is
-    // constructed or mounted (grphInstSet's ~T~ and ~T~>) parses at once. It was a choice built once in the static
-    // block, and the grammar captures this parser when it is built, so only mInstSet's and catInstSet's sugars ever
-    // parsed. The packrat cache is per parse run (PARSE_GENERATION), so a choice re-set between runs is never read
-    // stale.
+    // constructed or mounted parses at once. It was a choice built once in the static block, and the grammar captures
+    // this parser when it is built, so only mInstSet's and catInstSet's sugars ever parsed. The packrat cache is per
+    // parse run (PARSE_GENERATION), so a choice re-set between runs is never read stale.
     private static final SettableParser sugar_parser = SettableParser.undefined();
     // m_call_prefix has already consumed the left operand when it reaches a queried infix.
     private static final SettableParser queried_infix_tail = SettableParser.undefined();
@@ -1303,8 +1302,9 @@ public class mParser {
 
     /**
      * A BARE URI NEVER ENDS IN A '~' IT DID NOT START WITH (docs/design/smooth-crumple-relations.md): past its first
-     * character, a '~' is part of the uri only when another uri character follows it. The path sugars ~T~ and ~T~>
-     * close on that '~' (~knows~ is smooth(knows)), while ~ (the frame), ~::proc/fail and a~b stay one uri.
+     * character, a '~' is part of the uri only when another uri character follows it, so a bare backup~ does not parse
+     * while ~ (the frame), ~::proc/fail and a~b stay one uri. It was written for grph's path sugars ~T~ and ~T~>, which
+     * closed on that '~'; they were removed (Marko, 2026-12-23) and the rule stays until it is ruled on.
      */
     private static Parser m_furi_rest(final Parser element) {
         return seq(of('~').not(), element).or(seq(of('~'), element.and()));
@@ -1991,8 +1991,8 @@ public class mParser {
         // span (m_inst_furi), so it is not read here as the code's coefficient
         // A TYPE PREFIX THAT LEADS NO CHAIN IS NOT ONE: the code's own type (code{2}::…) is read first, and when no
         // chain follows it, the chain is read from the same place without it. A wrap sugar's head reads like a prefix:
-        // before this, ~knows::[weight=>?>0.4]~> and _/knows::[…]\_ took ~knows and _/knows for the code's type and
-        // failed (docs/design/smooth-crumple-relations.md)
+        // before this, _/knows::[…]\_ took _/knows for the code's type and failed
+        // (docs/design/smooth-crumple-relations.md)
         // A CODE IS ITS CHAIN, one element at least and no brackets around it (Marko, 2026-11-24: the |[…]| brackets
         // are gone, and an empty code is the unit, spelled id())
         final Parser prefixed = seq(seq(FuriRules.ADDRESS, of("://").not(),
