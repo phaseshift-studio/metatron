@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -662,6 +663,26 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                                     if (null != insts)
                                         insts.removeIf(i -> i.tid().test(vid));
                                     REWRITE_TABLE.keySet().removeIf(tid -> tid.test(vid));
+                                    // a type or const is keyed by its vid, as a rewrite is by its tid, so a
+                                    // noobj at that vid clears it too — without this, deleting a type an
+                                    // instruction set declared left its table entry behind and every read
+                                    // answered it again
+                                    TYPE_TABLE.entrySet().removeIf(entry ->
+                                            entry.getKey().test(vid)
+                                                    || (null != entry.getValue().vid() && entry.getValue().vid().test(vid)));
+                                    CONST_TABLE.entrySet().removeIf(entry ->
+                                            entry.getKey().test(vid)
+                                                    || (null != entry.getValue().vid() && entry.getValue().vid().test(vid)));
+                                    // A COPY IN A DATA SPACE BELOW RESURFACES: a type's auto-register writes it
+                                    // through memory before its instruction set mounts, so it sits in a data space
+                                    // too, and the union's read falls through to that copy when this set answers
+                                    // noobj. The delete reaches every other covering space in scope, or the address
+                                    // is only hidden, not cleared
+                                    for (Memory memory = Machine.current().memory(); null != memory;
+                                            memory = memory.previous())
+                                        for (final Space space : Memory.spaces(memory.spaces()))
+                                            if (!(space instanceof InstSet) && vid.test(space.pattern()))
+                                                space.write(vid, obj);
                                 }
                             } else if (!Objects.isNull(vid)) {
                                 CONST_TABLE.put(vid, obj);
