@@ -656,14 +656,11 @@ integer it is given. It boots each one from the file it is handed, and dials it 
 {0,1}.harvest(<boot/space/grph/peer.boot.mtron>)
 ```
 
-Home dials both places, but neither place dials the other, and a read never dials. Each place harvests both peers (they
-are already up), so it dials them and names them in its prefix table, itself included. Then `//0` and `//1` name the
-same machines at every place. A computation that reads by address assumes that every place it reaches can reach every
-address it reads:
+Home has dialed both places. Publish the sibling names, then dial the two directed edges of their clique.
 
 ```mtron_pre
-{0,1}.move(//0).harvest()
-{0,1}.move(//1).harvest()
+<//{0,1}>.clstr:spread(clstr:prefix())
+[//0,//1].clstr:topo/clique().clstr:spread(clstr:dial()).clstr:spread()
 ```
 
 ## A graph partitioned by its rows

@@ -125,12 +125,34 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "*<//35/probe/value>", "3");
             checkCodeParseApply(LOG, "{51,53}.-<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().spawn([reuse=>true])" + dial, "[//51=><ws://localhost:1162/mtron>,//53=><ws://localhost:1164/mtron>]");
 
-            final var listenersByName = Machine.evaluate("{//70000,//80000}.clstr:harvest()");
-            assertTrue(listenersByName.isRec(), listenersByName::toString);
-            assertEquals(listenersByName, Machine.evaluate("{70000,80000}.clstr:harvest()"));
-            assertEquals(2L, listenersByName.asRec().jvm().values().stream().distinct().count());
-            checkCodeParseApply(LOG, "1.cut(<//{70000,80000}>,plus(1))", "{2}2");
+        } finally {
+            frame.pop();
+        }
+    }
 
+    @Test
+    void harvestsAnOrderedPeerTopology() {
+        InstSet.importInstSet(WEB_ISA_TID);
+        final Machine frame = Machine.current().push(f("~::ordered_harvest::"));
+        try {
+            Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
+            checkCodeParseApply(LOG, "import(<modules:clstr.instset.mtron>,clstr).count()", "1");
+            checkCodeParseApply(LOG, "*clstr:topo/line.isa(inst::T).count()", "1");
+            checkCodeParseApply(LOG, "@~::net/prefix >>= +[//outside=>//local]", "[//outside=>//local]");
+            final var listeners = Machine.evaluate("[//80000,//70000].clstr:harvest(*clstr:topo/line,*clstr:)");
+            assertTrue(listeners.isRec() && !listeners.isFail(), listeners::toString);
+            assertEquals(2L, listeners.asRec().jvm().values().stream().distinct().count(), listeners::toString);
+            checkCodeParseApply(LOG, "*<//{70000,80000}::instset/prefix/clstr>", "{2}/phaseshift/clstr");
+            checkCodeParseApply(LOG, "*<//70000::net/prefix>.rshift(//70000)", "//local");
+            checkCodeParseApply(LOG, "*<//70000::net/prefix>.rshift(//outside).count()", "0");
+            checkCodeParseApply(LOG, "1.cut(//70000,*::net/peer.>>.count())", "0");
+            checkCodeParseApply(LOG, "1.cut(//80000,cut(//70000,plus(1)))", "2");
+            assertEquals(listeners, Machine.evaluate("[//70000,//80000].clstr:harvest(*clstr:topo/clique,*clstr:)"));
+            checkCodeParseApply(LOG, "1.cut(//70000,cut(//80000,plus(1)))", "2");
+            assertEquals(listeners, Machine.evaluate("[//70000,//80000].clstr:harvest()"));
+            checkCodeParseApply(LOG, "{//70000,//80000}.clstr:harvest()", "<ERROR>");
+            checkCodeParseApply(LOG, "[,].clstr:harvest()", "<ERROR>");
+            checkCodeParseApply(LOG, "[//70000,7].clstr:harvest()", "<ERROR>");
         } finally {
             frame.pop();
         }

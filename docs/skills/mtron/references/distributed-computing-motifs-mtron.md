@@ -73,12 +73,12 @@ import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
 
 ## Spawn Graph
 
-At the coordinator, give `harvest()` a bag of child names. It starts the local JVMs in parallel, dials
+At the coordinator, give `harvest()` an ordered list of child names. It starts the local JVMs in parallel, dials
 their listeners, and returns the coordinator's bindings. The operating system chooses the ports.
 A second harvest of the same names from this coordinator reuses its live children.
 
 ```mtron_pre
-{//1,//2,//3}.harvest().to(motifs/listeners)
+[//1,//2,//3].harvest().to(motifs/listeners)
 *motifs/listeners.dom().-<[//local=>_].sum?rec<=rec{*}().to(motifs/spawn)
 *::net/prefix
 1.cut(<//{1,2,3}>,plus(1))

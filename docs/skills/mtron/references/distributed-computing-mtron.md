@@ -26,19 +26,14 @@ NOTE: The term _cluster_ in metatron refers to a group of peers that are directl
 
 An address written `~::` names the current node's current machine: `::cluster::`.
 
-The `clstr` module is metatron's first instruction set written completely in mtron. It provides a collection of useful utilities for managing a cluster. It spawns local JVMs and connects them. `{1,2,3,4}.harvest(boot)` starts one JVM per integer, `//1`
-to `//4` listening on ports 1112 to 1115 (1111 plus the integer), runs `boot` in each as it starts, and dials them all.
-The boot here is the `clstr` module itself, so each node can harvest too: `{1,2,3,4}.move(//{1,2,3,4}).harvest()` runs
-the same harvest at every node, which connects every node to every other and names every node, itself included. That
-is a full mesh. A route that names every node, as the placement in section 2 does, resolves at each of them, since a
+The `clstr` module is metatron's first instruction set written completely in mtron. It provides a collection of useful utilities for managing a cluster. It spawns local JVMs and connects them. `[//1,//2,//3,//4].harvest(*clstr:topo/clique,*clstr:)` starts the four named peers on allocated ports, publishes their prefix bindings, and dials each sibling. A route that names every node, as the placement in section 2 does, resolves at each of them, since a
 node writes its own share through its own name. `//0` is left for the coordinator, which joins the cluster as a data
 node in section 9. The plan below checks the mesh: a sum over a hundred unrolls is dealt to all four nodes.
 
 ```mtron_pre
 push(::cluster::)
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
-{1,2,3,4}.harvest(*<lib:phaseshift/clstr/clstr.instset.mtron>)
-{1,2,3,4}.move(//{1,2,3,4}).harvest()
+[//1,//2,//3,//4].harvest(*clstr:topo/clique,*clstr:)
 0.{0,100}plus(1).sum().explain()>>ext/topology/format
 ```
 
@@ -59,8 +54,7 @@ running is reached the same way, by binding a name to its address and dialing it
 `//1` already names, and work sent to it runs there:
 
 ```mtron_pre
-<~::net/prefix/one> -> <ws://localhost:1112>
-[NO_OUTPUT] ws_client::[pattern=><ws://localhost:1112/mtron>]
+@~::net/prefix >>= +[//one=>*~::net/prefix.rshift(//1)]
 move(//one)..5.plus(1)
 ```
 
@@ -81,10 +75,10 @@ cluster this page builds, and the deep dive below describes each.
   key/.style={font=\scriptsize, anchor=west}
 ]
 \node[machine] (L)  at (0,0)     {{\small\ttfamily //local}\\[-1pt]{\scriptsize coordinator}};
-\node[machine] (n0) at (-6,3.3)  {{\small\ttfamily //1 :1112}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
-\node[machine] (n1) at (6,3.3)   {{\small\ttfamily //2 :1113}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
-\node[machine] (n2) at (6,-3.3)  {{\small\ttfamily //3 :1114}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
-\node[machine] (n3) at (-6,-3.3) {{\small\ttfamily //4 :1115}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
+\node[machine] (n0) at (-6,3.3)  {{\small\ttfamily //1}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
+\node[machine] (n1) at (6,3.3)   {{\small\ttfamily //2}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
+\node[machine] (n2) at (6,-3.3)  {{\small\ttfamily //3}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
+\node[machine] (n3) at (-6,-3.3) {{\small\ttfamily //4}\\[-1pt]{\scriptsize\ttfamily [roster,peer,prefix]}};
 \node[known]   (lab) at (0,3.9)  {{\small\ttfamily lab}\\[-1pt]{\scriptsize\ttfamily [roster]}};
 \draw[roster] (L) -- (lab);
 \draw[roster] (L) to[bend left=12] (n0);
@@ -99,15 +93,15 @@ cluster this page builds, and the deep dive below describes each.
 \draw[peer] (n1) -- (n2);
 \draw[peer] (n2) -- (n3);
 \draw[peer] (n3) -- (n0);
-\node[names, anchor=south] at ([yshift=1mm]n0.north) {1 $\mapsto$ :1112 \ldots\ 4 $\mapsto$ :1115};
-\node[names, anchor=south] at ([yshift=1mm]n1.north) {1 $\mapsto$ :1112 \ldots\ 4 $\mapsto$ :1115};
-\node[names, anchor=north] at ([yshift=-1mm]n2.south) {1 $\mapsto$ :1112 \ldots\ 4 $\mapsto$ :1115};
-\node[names, anchor=north] at ([yshift=-1mm]n3.south) {1 $\mapsto$ :1112 \ldots\ 4 $\mapsto$ :1115};
-\node[names, anchor=north] at ([yshift=-1mm]L.south) {1 $\mapsto$ :1112\\ \ldots\\ 4 $\mapsto$ :1115};
+\node[names, anchor=south] at ([yshift=1mm]n0.north) {1 $\mapsto$ listener 1 \ldots\ 4 $\mapsto$ listener 4};
+\node[names, anchor=south] at ([yshift=1mm]n1.north) {1 $\mapsto$ listener 1 \ldots\ 4 $\mapsto$ listener 4};
+\node[names, anchor=north] at ([yshift=-1mm]n2.south) {1 $\mapsto$ listener 1 \ldots\ 4 $\mapsto$ listener 4};
+\node[names, anchor=north] at ([yshift=-1mm]n3.south) {1 $\mapsto$ listener 1 \ldots\ 4 $\mapsto$ listener 4};
+\node[names, anchor=north] at ([yshift=-1mm]L.south) {1 $\mapsto$ listener 1\\ \ldots\\ 4 $\mapsto$ listener 4};
 \begin{scope}[yshift=-5.3cm, xshift=-7cm]
   \draw[roster] (0,0) -- (0.9,0); \node[key, font=\scriptsize\ttfamily] at (1.0,0) {roster};
   \draw[peer] (3.0,0) -- (3.9,0); \node[key, font=\scriptsize\ttfamily] at (4.0,0) {peer};
-  \node[names, anchor=west] at (5.8,0) {1 $\mapsto$ :1112}; \node[key, font=\scriptsize\ttfamily] at (7.5,0) {prefix};
+  \node[names, anchor=west] at (5.8,0) {1 $\mapsto$ listener 1}; \node[key, font=\scriptsize\ttfamily] at (7.5,0) {prefix};
 \end{scope}
 \end{tikzpicture}
 \end{equation*}

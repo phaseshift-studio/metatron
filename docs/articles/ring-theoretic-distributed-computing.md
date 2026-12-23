@@ -315,8 +315,8 @@ a lane's default wait of five seconds, so a `timeout` of a minute times the bran
 
 ```mtron_pre
 [HIDDEN] @::proc/tracer/timeout/future + second::60.0
-timeout(second::60.0).branch(<//0> => start({2,3}).harvest(<boot/space/grph/peer.boot.mtron>), /
-                             <//1> => start({4,5}).harvest(<boot/space/grph/peer.boot.mtron>))
+timeout(second::60.0).branch(<//0> => start([//2,//3]).harvest(<boot/space/grph/peer.boot.mtron>), /
+                             <//1> => start([//4,//5]).harvest(<boot/space/grph/peer.boot.mtron>))
 ```
 
 Now `//0` holds `//2` and `//3`, and `//1` holds `//4` and `//5`. Each level is the shard identity again: a place deals

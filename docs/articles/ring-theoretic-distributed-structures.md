@@ -308,12 +308,12 @@ The structure is distributed across two peers (nodes) by a master, coordinating 
 
 A convenient `instset::T` for creating and managing a machine cluster within a metatron server pool is
 `phaseshift/clstr`.
-The `clstr:harvest?rec<=int{*}()` instruction gathers peers and wires up the `::net/prefix` table of the evaluating
+The `clstr:harvest?rec<=lst[uri{+}]()` instruction gathers peers and wires up the `::net/prefix` table of the evaluating
 machine (the coordinator).
 
 ```mtron_pre
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
-{0,1}.clstr:harvest()
+[//0,//1].clstr:harvest()
 ```
 
 The coordinator is aware of the other two nodes as identified by its respective network prefix table.

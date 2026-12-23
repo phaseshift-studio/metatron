@@ -47,10 +47,9 @@
 
 [mtron]
 ----
-[NO_PROMPT][== spawn four machines ==]
-{0,1,2,3}.harvest(*<fs:lib/+/+/clstr.instset.mtron>)
-[NO_PROMPT][== connect four machine into a mesh ==]
-{0,1,2,3}.move(<//{0,1,2,3}>).harvest()
+import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
+[NO_PROMPT][== spawn four peers and dial their clique ==]
+[//0,//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
 [NO_PROMPT][== an execution plan across all four ==]
 0.{0,100}plus(1).sum().explain()>>ext/topology/format
 ----
@@ -241,8 +240,10 @@ However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and sta
 
 [mtron]
 ----
-{0,1}.harvest(*<fs:lib/+/+/clstr.instset.mtron>)                    [-- <1> --]
-{0,1}.move(//{0,1}).harvest()                                       [-- <2> --]
+[//0,//1].harvest()                                                 [-- <1> --]
+*clstr:.cut(<//{0,1}>,import(_,clstr))
+<//{0,1}>.clstr:spread(clstr:prefix())
+[//0,//1].push_pop(clstr:topo/clique()).clstr:spread(clstr:dial()).clstr:spread() [-- <2> --]
 move(//{local,0,1}).                                            /
  .memspace::[                                                   /
    pattern=> /data/#,                                           /
@@ -254,8 +255,8 @@ move(//{local,0,1}).                                            /
 */data/g * */data/g                                                 [-- <7> --]
 ----
 
-<1> spawn two metatron nodes on the current physical machine (provide them the `clstr:` module)
-<2> have the spawns connect to one another to create a mesh
+<1> spawn two local peers or reuse the ones already named `//0` and `//1`
+<2> import `clstr:` on both peers, publish their prefix bindings, and dial the two directed edges
 <3> move to each machine and create a shared space with routes between two of the machines
 <4> write a rec of relations to `/data/g`
 <5> the current machine's route table distributes the rec across the nodes

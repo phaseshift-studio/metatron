@@ -4,9 +4,7 @@ import(/m/math,math)
 [== graph construction ==]
 |inst?{?}() {
   result -> [=>];
-  {0,1}.harvest(<boot/space/grph/peer.boot.mtron>);
-  {0,1}.move(//1).harvest();
-  {0,1}.move(//0).harvest();
+  [//0,//1].clstr:harvest(*clstr:topo/clique,<boot/space/grph/peer.boot.mtron>);
   @//0::proc/tracer/timeout/future + second::10.00;
   @//1::proc/tracer/timeout/future + second::10.00;
   ::proc/tracer/timeout/future + second::10.00;

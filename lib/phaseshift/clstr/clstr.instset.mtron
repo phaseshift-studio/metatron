@@ -44,13 +44,24 @@
       }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
     } },
     [== Child names are local to their parent. Spawn the missing peers together, then dial their listeners. ==]
-    clstr:inst/harvest?rec<=uri{*}(#{?}::T){
-      dedup?uri{*}<=uri{*}().-<[_ => <//localhost/${host()}>].sum?rec<=rec{*}().
-        /m/mach/inst/spawn?rec<=rec(-<[boot=>*args>>0,reuse=>true]).
-        side(split().rng().-<[host=>_].as(ws_client::T).barrier())
-    },
-    clstr:inst/harvest?rec<=int{*}(#{?}::T){
-      <//${_}>./phaseshift/clstr/inst/harvest?rec<=uri{*}(*args>>0)
+    clstr:inst/harvest?rec<=lst[uri{+}]({?}topology=>#::T,{?}boot=>#::T){
+      -<[members=>_,topology=>*args>>topology,boot=>*args>>boot].(request=>rec::T){
+        -<[peers=>*request/members,edges=>*request/topology.choose([isa(inst::T)=>*request/topology.apply(*request/members)]) >>,
+           boot=>*request/boot.else(*request/topology.is(isa(inst::T).count().eq(0)))].
+        (job=>rec::T){
+          *job/peers.rshift().dedup().-<[_ => <//localhost/${host()}>].sum?rec<=rec{*}().
+            /m/mach/inst/spawn?rec<=rec(-<[boot=>*job/boot,reuse=>true]).
+            side(split().rng().-<[host=>_].as(ws_client::T).barrier()).
+            (listeners=>rec::T){
+              *job/edges.(edges=>rec::T){
+                *</phaseshift/clstr>.cut(*listeners.dom().sum(),import(_,clstr));
+                *listeners.dom()./phaseshift/clstr/inst/prefix(*listeners).count();
+                *edges./phaseshift/clstr/inst/spread(/phaseshift/clstr/inst/dial())./phaseshift/clstr/inst/spread()
+              };
+              *listeners
+            }
+        }
+      }
     },
     [== Walk a nested node map and collect its parent-to-child edges. children selects the child table from a node value. ==]
     clstr:inst/adjacency?rec<=rec&block(children=>inst::T){
