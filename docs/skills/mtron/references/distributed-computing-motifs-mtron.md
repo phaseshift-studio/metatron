@@ -318,19 +318,20 @@ the sibling clique gives it two. Neither computation needs to start another JVM.
 \end{equation*}
 ```
 
-Here are four generators for this cluster. For the line and ring, take the numeric order of the
-three child names, `//1`, `//2`, `//3`. The order is a choice we make when generating the dial graph.
+Take the three children of the coordinator in the order `[//1,//2,//3]`. The instructions under
+`clstr:topo/+` construct adjacency records from that list. Each key is a source and its range
+contains the destinations one step away. You can evaluate all three expressions before spawning a peer.
 
 ```mtron_pre
-[NO_PROMPT] [== Tree: follow the spawn edges from parent to child. ==]
-*motifs/spawn.id()
-[NO_PROMPT] [== Line: each child except the last dials its successor. ==]
-*motifs/spawn.rng().is(neq(//3)).-<[_=><//${host().as(int::T).plus(1)}>].sum?rec<=rec{*}()
-[NO_PROMPT] [== Ring: the last child dials the first. ==]
-*motifs/spawn.rng().-<[_=><//${host().as(int::T).mod(3).plus(1)}>].sum?rec<=rec{*}()
-[NO_PROMPT] [== Clique: each child dials its siblings. ==]
-*motifs/sibling_rule.apply(*motifs/spawn)
+[//1,//2,//3].clstr:topo/clique()
+[//1,//2,//3].clstr:topo/ring()
+[//1,//2,//3].clstr:topo/tree()
 ```
+
+In the clique, `//3` points to both other peers. In the ring, `//3` points back to `//1`.
+The tree reads the list in breadth-first order, assigning up to two children per parent.
+Here `//1` is the root and `//3` is a leaf, so it appears only as a destination.
+This tree describes the three listed peers. The spawn tree in the figure also includes their coordinator.
 
 Once we have chosen the edges and looked up their listeners, the rows $P$ are fixed.
 This is where `generate_spread(c)` is **higher order**: its argument `c` is an instruction,

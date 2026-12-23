@@ -19,6 +19,24 @@
     ]@clstr:adj_rec
   ],
   inst=>[
+    [== Each member points to every other member. ==]
+    clstr:topo/clique?/phaseshift/clstr/adj_rec<=lst(){ (peers=>lst::T){
+      *peers.rshift().inst?rec{*}<=uri(src=>uri::T){
+        *peers.rshift().is(neq(*src)).-<[*src=>_]
+      }.sum?rec<=rec{*}().as(/phaseshift/clstr/adj_rec::T)
+    } },
+    [== Follow list order and close the ring at its first member. ==]
+    clstr:topo/ring?/phaseshift/clstr/adj_rec<=lst(){ (peers=>lst::T){
+      *peers.as(rec::T).split().(edge=>rec::T){
+        -<[*edge.rng()=>*peers.rshift(*edge.dom().plus(1)).else(*peers.rshift(0))]
+      }.sum?rec<=rec{*}().as(/phaseshift/clstr/adj_rec::T)
+    } },
+    [== Read the list as a binary tree in breadth-first order. ==]
+    clstr:topo/tree?/phaseshift/clstr/adj_rec<=lst(){ (peers=>lst::T){
+      *peers.as(rec::T).split().inst?rec{*}<=rec(edge=>rec::T){
+        {1,2}.plus(*edge.dom().mult(2)).inst?uri{?}<=int(i=>int::T){ *peers.rshift(*i) }.-<[*edge.rng()=>_]
+      }.sum?rec<=rec{*}().as(/phaseshift/clstr/adj_rec::T)
+    } },
     [== Each integer names a local JVM and selects its port (1111 + the integer). Collect the connected listeners by prefix. ==]
     clstr:inst/harvest?rec<=int{*}(#{?}::T){
       -<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().
