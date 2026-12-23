@@ -59,6 +59,14 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
         super(ObjmtronSerializer.single(), null, null);
     }
 
+    @Test
+    void testDeclarationKeepsItsExplicitRange() {
+        final Obj declaration = ObjmtronSerializer.parse("inst?#{*}<=rec(row=>rec::T){ *row.rng() }");
+        final String wire = ObjmtronSerializer.single().write(declaration);
+        final Obj restored = ObjmtronSerializer.parse(wire);
+        assertEquals(declaration.tid().rng(), restored.tid().rng(), wire);
+    }
+
     /**
      * AN ADDRESSED URI SURVIVES THE WIRE. The inherited corpus is TEXT IN, TEXT OUT, so it can only contain spellings
      * the parser already accepts — and a bare uri carrying a vid was not one of them: {@code @} was a legal bare-uri

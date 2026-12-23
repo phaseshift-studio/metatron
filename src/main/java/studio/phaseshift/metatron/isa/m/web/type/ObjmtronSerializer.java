@@ -596,7 +596,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     protected StringBuilder generateInstHead(final StringBuilder sb, final Inst inst) {
-        return this.generateInstHead(sb, inst, false);
+        return this.generateInstHead(sb, inst, inst.hasf() && !inst.f().isLambda());
     }
 
     private StringBuilder generateInstHead(final StringBuilder sb, final Inst inst, final boolean declaration) {
@@ -619,7 +619,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // of an untyped instruction carries, so plus(1,2) reads plus(1,2).  The other q params are
         // drawn whenever they are there, and take the '?' when the pair is absent.
         final StringBuilder params = new StringBuilder();
-        final String rng = defaultRng(tid) ? "" : tid.rng().isZero() ? "{0}" : tid.rng().toString();
+        // An omitted range on a declaration reads back with a single-result range.
+        final String rng = defaultRng(tid) && !(declaration && tid.hasRng()) ? "" : tid.rng().isZero() ? "{0}" : tid.rng().toString();
         final String dom = defaultDom(tid) && !(declaration && tid.hasDom()) ? "" : tid.dom().isZero() ? "{0}" : tid.dom().toString();
         if (!rng.isEmpty() || !dom.isEmpty()) params.append(rng).append("<=").append(dom);
         tid.qMap().forEach((key, value) -> {
