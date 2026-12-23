@@ -1032,8 +1032,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * <p>
      * A label naming another space ({@code te:hot}) is read at the vertex's routed address with the label whole,
      * {@code <vertex>/OUT/te:hot}, which grphSpace reads at {@code /te/hot/<id>}: a step responds as that address
-     * does. Element ids are the backend's (TinkerGraph: 1-6, JanusGraph: its own longs), so the external edges are
-     * keyed by the ids of the vertices.
+     * does. An external edge from a vertex is an out-edge, so IN reads none of them (Marko, 2026-12-23). Element ids
+     * are the backend's (TinkerGraph: 1-6, JanusGraph: its own longs), so the external edges are keyed by the ids of
+     * the vertices.
      */
     @Test
     public void testDistributedEdges() {
@@ -1046,18 +1047,18 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             assertNotNull(josh, "josh's vertex must have its routed address as its vid");
             // seed: hot edges for marko, cold edges for marko
             // external edges with auto_from pointers back to grphSpace
-            hot.write(f("/te/hot/" + marko.name() + "/a"), rec(uri("item"), str("laptop"), uri("total"), real(1200.0),
+            hot.write(f("/te/hot").extend(marko.name()).extend("a"), rec(uri("item"), str("laptop"), uri("total"), real(1200.0),
                                             uri("owner"), ObjmtronSerializer.parse("!(*/g/V/+.?[name=>'vadas'])").apply(noobj())));
-            hot.write(f("/te/hot/" + marko.name() + "/b"), rec(uri("item"), str("mouse"), uri("total"), real(25.0)));
+            hot.write(f("/te/hot").extend(marko.name()).extend("b"), rec(uri("item"), str("mouse"), uri("total"), real(25.0)));
             // also seed a hot edge for josh to test multi-vertex external reads
-            hot.write(f("/te/hot/" + josh.name() + "/c"), rec(uri("item"), str("monitor"), uri("total"), real(300.0)));
-            cold.write(f("/te/cold/" + marko.name() + "/x"), rec(uri("item"), str("book"), uri("total"), real(15.0),
+            hot.write(f("/te/hot").extend(josh.name()).extend("c"), rec(uri("item"), str("monitor"), uri("total"), real(300.0)));
+            cold.write(f("/te/cold").extend(marko.name()).extend("x"), rec(uri("item"), str("book"), uri("total"), real(15.0),
                                               uri("seller"), ObjmtronSerializer.parse("!(*/g/V/+.?[name=>'josh'])").apply(noobj())));
 
             // verify memSpace data is accessible directly
-            assertEquals(2, hot.read(f("/te/hot/" + marko.name() + "/+/")).stream().map(Obj::asRel).count(),
+            assertEquals(2, hot.read(f("/te/hot").extend(marko.name()).extend("+/")).stream().map(Obj::asRel).count(),
                          "memSpace should have 2 hot edges for marko");
-            assertEquals(1, hot.read(f("/te/hot/" + josh.name() + "/+/")).stream().map(Obj::asRel).count(),
+            assertEquals(1, hot.read(f("/te/hot").extend(josh.name()).extend("+/")).stream().map(Obj::asRel).count(),
                          "memSpace should have 1 hot edge for josh");
             final String[] tests = {
                     // ── hot edges: marko → OUT via te:hot, a label naming another space ──
@@ -1080,12 +1081,16 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                     "*/g/V/+.?[name=>'josh'].outE(te:hot).count()                                                % 1",
                     "*/g/V/+.?[name=>'josh'].outE(te:hot/c)>>item                                                     % \"monitor\"",
                     "*/g/V/+.?[name=>'josh'].outE(te:hot/c)>>total                                                    % 300.0",
-                    // ── the routed address each step reads ──
-                    "*" + marko + "/OUT/te:hot.count()                                                            % 2",
-                    "*" + marko + "/OUT/te:hot/+.count()                                                          % 2",
-                    "*" + marko + "/OUT/te:hot/a>>item                                                            % \"laptop\"",
-                    "*" + marko + "/OUT/te:hot/a>>owner>>name                                                     % \"vadas\"",
-                    "*" + marko + "/OUT/te:cold/x>>total                                                          % 15.0",
+                    // ── a step responds as its routed address does ──
+                    "*/g/V/+.?[name=>'marko'].outE(te:hot)                                % *" + marko + "/OUT/te:hot",
+                    "*/g/V/+.?[name=>'marko'].outE(te:hot/a)                              % *" + marko + "/OUT/te:hot/a",
+                    "*/g/V/+.?[name=>'marko'].outE(te:hot/+)                              % *" + marko + "/OUT/te:hot/+",
+                    "*/g/V/+.?[name=>'marko'].inE(te:hot)                                 % *" + marko + "/IN/te:hot",
+                    // ── an external edge from a vertex is an out-edge: IN reads none of them ──
+                    "*/g/V/+.?[name=>'marko'].inE(te:hot).count()                         % 0",
+                    "*/g/V/+.?[name=>'marko'].bothE(te:hot).count()                       % 2",
+                    "*/g/V/+.?[name=>'josh'].in(knows,te:hot)>>name                       % \"marko\"",
+                    "*/g/V/+.?[name=>'marko'].both(knows,te:hot)>>name                    % {'vadas','josh'}",
                     // ── an external label's pattern, several labels, a vertex with no external edges ──
                     "*/g/V/+.?[name=>'marko'].outE(te:hot/+).count()                                             % 2",
                     "*/g/V/+.?[name=>'marko'].outE(te:hot,te:cold).count()                                       % 3",

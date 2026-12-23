@@ -348,6 +348,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return "'" + entry.replace("\\", "\\\\").replace("'", "\\'") + "'";
      }
 
+     /**
+      * Whether a label names another space ({@code te:hot}): its text has a namespace prefix. A step's routed address
+      * keeps such a label whole ({@code <vertex>/OUT/te:hot}), and the vertex's edges in that space are read by it.
+      */
+     public static boolean isExternal(final String label) {
+         return label.indexOf(':') > 0;
+     }
+
      private Iterator<IdObj> readVertexTraversal(final DataPath dp) {
          final Iterator<Vertex> vertices = dp.entryIsWildcard()
                  ? this.sjvm.V() : this.vertices(dp.entry());
@@ -359,11 +367,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          final String firstExt = dp.extension() != null && dp.extension().segmentLength() > 0
                  ? dp.extension().segments().getFirst() : null;
          final boolean firstExtIsDirection = "IN".equalsIgnoreCase(firstExt) || "OUT".equalsIgnoreCase(firstExt);
-         final boolean isExternal = firstExt != null && firstExt.indexOf(':') > 0;
-         final boolean hasLabel = firstExt != null && !firstExt.equals("+") && !firstExt.equals("#") && !firstExtIsDirection && !isExternal;
+         final boolean external = firstExt != null && isExternal(firstExt);
+         final boolean hasLabel = firstExt != null && !firstExt.equals("+") && !firstExt.equals("#") && !firstExtIsDirection && !external;
 
          // ── external space traversal: scheme-prefixed label → Router ──
-         if (isExternal) {
+         if (external) {
+             // AN EXTERNAL EDGE FROM A VERTEX IS AN OUT-EDGE (Marko, 2026-12-23: "an external edge from a vertex would be an
+             // outedge. when a rdbms links to a vertex, its a inedge"): the space keys it by the vertex, so IN reads none of
+             // them. A record of another space that links to the vertex is an in-edge, which no read finds yet
+             if (Direction.IN == dir)
+                 return Stream.empty();
              final fURI externalBase = f(firstExt.indexOf("://") > 0 ? firstExt : "/" + firstExt.replace(':', '/'))
                      .extend(String.valueOf(dp.entry()));
              final List<String> remainder = dp.extension().segmentLength() > 1

@@ -208,22 +208,17 @@ public class grphInstSet extends AbstractInstSet {
      * the one declared slot {@code uri{*}::T} binds them all): {@code out(knows,created)} filters by both, as the
      * pushed-down {@code out('knows','created')} does ({@link #quotedArguments}). Nothing when the slot is empty OR
      * still holds the DECLARED arg type of an unbound inst — a type is not a label. Nothing, too, when a pattern is
-     * among this graph's labels ({@code out(+)}): it takes every label, as the pushed-down {@code out()} does, never an
-     * edge labeled {@code +}. A label naming another space ({@code te:hot}) keeps its namespace prefix and path, a
-     * pattern included ({@code te:hot/a}, {@code te:hot/+}): the routed address reads that space's edges by it
-     * ({@link #routeTraversal}), where its last segment alone named a label of this graph.
+     * among them ({@code out(+)}): it takes every label, as the pushed-down {@code out()} does, never an edge labeled
+     * {@code +}.
      */
     private static String[] edgeLabels(final Inst inst) {
         final List<String> labels = new ArrayList<>();
         for (final Obj arg : inst.args().orElse(lst()).values().flatMap(Obj::stream).toList()) {
-            if (arg.isType() || !arg.isUri())
+            if (arg.isType())
                 continue;
-            final String label = arg.uriValue().toString();
-            if (label.indexOf(':') > 0)
-                labels.add(label);
-            else if (arg.uriValue().hasPattern())
+            if (arg.isUri() && arg.uriValue().hasPattern())
                 return new String[0];
-            else
+            if (arg.isUri())
                 labels.add(arg.uriValue().name());
         }
         return labels.toArray(String[]::new);
@@ -233,8 +228,9 @@ public class grphInstSet extends AbstractInstSet {
      * A label naming another space ({@code te:hot}) is routed by the space's own depth walk
      * ({@code grphSpace.traverseVertex}), not by Gremlin: such a hop keeps the address walk and declines fusion.
      */
-    private static boolean isExternalLabel(final String[] labels) {
-        return Arrays.stream(labels).anyMatch(label -> label.indexOf(':') > 0);
+    private static boolean isExternalLabel(final Inst inst) {
+        return inst.args().orElse(lst()).values().flatMap(Obj::stream)
+                .anyMatch(arg -> !arg.isType() && arg.isUri() && isExternal(arg.uriValue().toString()));
     }
 
     /**
@@ -259,9 +255,9 @@ public class grphInstSet extends AbstractInstSet {
      */
     private static Obj vertexTraversal(final Obj lhs, final Inst inst, final Direction direction) {
         final List<VertexRec> vertices = vertexRecs(lhs);
+        if (vertices.isEmpty() || isExternalLabel(inst))
+            return routeTraversal(lhs, inst, direction, true);
         final String[] labels = edgeLabels(inst);
-        if (vertices.isEmpty() || isExternalLabel(labels))
-            return routeTraversal(lhs, labels, direction, true);
         return objs(switch (direction) {
             case OUT -> vertices.stream()
                     .flatMap(v -> v.edges(Direction.OUT, labels))
@@ -282,9 +278,9 @@ public class grphInstSet extends AbstractInstSet {
      */
     private static Obj edgeTraversal(final Obj lhs, final Inst inst, final Direction direction) {
         final List<VertexRec> vertices = vertexRecs(lhs);
+        if (vertices.isEmpty() || isExternalLabel(inst))
+            return routeTraversal(lhs, inst, direction, false);
         final String[] labels = edgeLabels(inst);
-        if (vertices.isEmpty() || isExternalLabel(labels))
-            return routeTraversal(lhs, labels, direction, false);
         return objs(switch (direction) {
             case OUT -> vertices.stream().flatMap(v -> v.edges(Direction.OUT, labels));
             case IN -> vertices.stream().flatMap(v -> v.edges(Direction.IN, labels));
@@ -338,23 +334,50 @@ public class grphInstSet extends AbstractInstSet {
     // ── the address fallback: a value with only a vid, or a label naming another space, reads the routed address ──
 
     /**
-     * An adjacency step read through the routed address. A vertex's edges are at its {@code OUT} and {@code IN}
-     * segments, one address per label the call names ({@code <vertex>/OUT/knows}) and the segment itself when it names
-     * none. A vertex step reads on to each edge's other end ({@code <vertex>/OUT/knows/IN}), and {@code both} reads both
-     * directions. A label naming another space ({@code <vertex>/OUT/te:hot/a}) responds with that space's edges as
-     * {@code *} reads them, without their addresses ({@link Space.Helper#detach}), as a {@code !route} endpoint responds
-     * with what it points to. The reads are summed, and a failed read is the response.
+     * The labels of an adjacency step as its routed address names them. A label of this graph is its name, as
+     * {@link #edgeLabels} reads it, and a label naming another space keeps its namespace prefix and path, a pattern
+     * included ({@code te:hot/a}, {@code te:hot/+}): grphSpace reads that space's edges by it. None when a pattern is
+     * among this graph's labels ({@code out(+)}): the direction's segment itself reads every label's edges.
      */
-    private static Obj routeTraversal(final Obj lhs, final String[] labels, final Direction direction, final boolean vertices) {
+    private static List<String> routedLabels(final Inst inst) {
+        final List<String> labels = new ArrayList<>();
+        for (final Obj arg : inst.args().orElse(lst()).values().flatMap(Obj::stream).toList()) {
+            if (arg.isType() || !arg.isUri())
+                continue;
+            final String label = arg.uriValue().toString();
+            if (isExternal(label))
+                labels.add(label);
+            else if (arg.uriValue().hasPattern())
+                return List.of();
+            else
+                labels.add(arg.uriValue().name());
+        }
+        return labels;
+    }
+
+    /**
+     * An adjacency step read through the routed address. A vertex's edges are at its {@code OUT} and {@code IN}
+     * segments, one address per label the call names ({@code <vertex>/OUT/knows}, {@link #routedLabels}) and the segment
+     * itself when it names none. A vertex step reads on to each edge's other end ({@code <vertex>/OUT/knows/IN}), and
+     * {@code both} reads both directions. A label naming another space ({@code <vertex>/OUT/te:hot/a}) responds with
+     * that space's edges as {@code *} reads them, without their addresses ({@link Space.Helper#detach}), as a
+     * {@code !route} endpoint responds with what it points to. The reads are summed, and a failed read is the response.
+     */
+    private static Obj routeTraversal(final Obj lhs, final Inst inst, final Direction direction, final boolean otherEnd) {
         final fURI base = resolveVid(lhs);
         if (base == null) return noobj();
+        final List<String> labels = routedLabels(inst);
         final List<Obj> reads = new ArrayList<>();
-        for (final Direction way : direction == Direction.BOTH ? List.of(Direction.OUT, Direction.IN) : List.of(direction))
-            for (final String label : 0 == labels.length ? new String[]{""} : labels) {
-                final fURI edges = label.isEmpty() ? base.extend(way.name()) : base.extend(way.name()).extend(label);
-                final Obj read = Machine.read(vertices ? edges.extend(way.opposite().name()) : edges);
-                reads.add(label.indexOf(':') > 0 ? Space.Helper.detach(read) : read);
+        for (final Direction way : direction == Direction.BOTH ? List.of(Direction.OUT, Direction.IN) : List.of(direction)) {
+            final fURI edges = base.extend(way.name());
+            final String end = way.opposite().name();
+            if (labels.isEmpty())
+                reads.add(Machine.read(otherEnd ? edges.extend(end) : edges));
+            for (final String label : labels) {
+                final Obj read = Machine.read(otherEnd ? edges.extend(label).extend(end) : edges.extend(label));
+                reads.add(isExternal(label) ? Space.Helper.detach(read) : read);
             }
+        }
         return reads.stream().filter(Obj::isFail).findFirst().orElseGet(() -> objs(reads.stream().flatMap(Obj::stream)));
     }
 
@@ -529,7 +552,7 @@ public class grphInstSet extends AbstractInstSet {
                 final Inst inst = insts.get(end);
                 final Obj row = gremlinStep(inst);
                 final boolean role = row.isRec();
-                if (row.isNoObj() || isExternalLabel(edgeLabels(inst))) break;
+                if (row.isNoObj() || isExternalLabel(inst)) break;
                 if (role && (level == null || level == Level.VALUE)) break;
                 // A legacy step returning a vertex follows !route when it is materialized.
                 if (role && end > start && level == Level.VERTEX && !elementResult) break;
