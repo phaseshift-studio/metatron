@@ -128,6 +128,69 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
+     * THE HADAMARD PRODUCT (Marko, 2026-12-23), hmult and its sugar =o=: a second product over the word ring's sum.
+     * Words meet position by position where their lengths agree, a run of keeps stretched to fit, so a length that
+     * differs is the zero, never a clip, as a hole kills its word in the sum. The keep hands a letter on, two values meet
+     * when equal, and code or a type keeps a value for which it returns something. The coefficients multiply, [noobj] is the
+     * zero and [{*}_] the one, and the ring's laws are stated on words that overlap.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            // position by position, the sugar and the instruction
+            "[1,2,3] =o= [_,_,_]                                    % [1,2,3]",
+            "[1,2,3].hmult([_,_,_])                                 % [1,2,3]",
+            "[1,2,3] =o= [1,2,3]                                    % [1,2,3]",
+            "[1,2,3] =o= [_,2,_]                                    % [1,2,3]",
+            // a value is met by equality, where select's replaces
+            "[1,2,3] =o= [_,5,_]                                    % [noobj]",
+            "[1,2,3] =o= [_,_,noobj]                                % [noobj]",
+            // the lengths agree or the pair adds nothing
+            "[1,2,3] =o= [_,_]                                      % [noobj]",
+            "[1,2] =o= [_,_,_]                                      % [noobj]",
+            // a run of keeps stretches to the other's length
+            "[1,2,3] =o= [{*}_]                                     % [1,2,3]",
+            "[{*}_] =o= [1,2,3]                                     % [1,2,3]",
+            "[1,2,3] =o= [_,{*}_]                                   % [1,2,3]",
+            "[1] =o= [_,_,{*}_]                                     % [noobj]",
+            "[1,2,3] =o= [{2}_,_]                                   % [1,2,3]",
+            "[1,2,3] =o= [{0,1}_,_]                                 % [noobj]",
+            // code and types keep a value for which they return something
+            "[1,2,3] =o= [_,?(2),_]                                 % [1,2,3]",
+            "[1,5,3] =o= [_,?(2),_]                                 % [noobj]",
+            "[1,5,3] =o= [_,?>1,_]                                  % [1,5,3]",
+            "[1,'a'] =o= [int::T,str::T]                            % [1,'a']",
+            // linear in each lst: a sum meets as its words do, and the coefficients multiply
+            "[1,{2,5},3] =o= [_,2,_]                                % [1,2,3]",
+            "[1,{2,5},3] =o= [1,{2,7},3]                            % [1,2,3]",
+            "[{2}a,b] =o= [{3}a,b]                                  % [{6}a,b]",
+            "[a,b] =o= {2}[a,b]                                     % [{2}a,b]",
+            // the empty word, the zero and nothing
+            "[,] =o= [,]                                            % [,]",
+            "[,] =o= [{*}_]                                         % [,]",
+            "[,] =o= [1]                                            % [noobj]",
+            "[noobj] =o= [1,2]                                      % [noobj]",
+            "[1,2] =o= [noobj]                                      % [noobj]",
+            "[1,2] =o= noobj                                        % noobj",
+            "{2}[1,2] =o= [1,2]                                     % {2}[1,2]",
+            // the laws on overlapping words: it commutes, associates, distributes over the sum, and has its one
+            "[_,2,_] =o= [1,2,3]                                    % [1,2,3]",
+            "[1,{2,5},3] =o= [1,{2,7},3]                            % [1,{2,7},3] =o= [1,{2,5},3]",
+            "[1,{2,5},3] =o= [_,{2,5},_] =o= [1,2,_]                % [1,{2,5},3].hmult([_,{2,5},_].hmult([1,2,_]))",
+            "[1,{2,5},3].hmult([1,2,3].plus([1,5,3]))               % [1,{2,5},3].hmult([1,2,3]).plus([1,{2,5},3].hmult([1,5,3]))",
+            "[1,2,3].plus([1,5,3]).hmult([1,{2,5},3])               % [1,2,3].hmult([1,{2,5},3]).plus([1,5,3].hmult([1,{2,5},3]))",
+            "[1,{2,5},3] =o= [{*}_]                                 % [1,{2,5},3]",
+            // a mask meets itself, the same instruction met as one
+            "[_,2,_] =o= [_,2,_]                                    % [_,2,_]",
+            "[_,?(2),_] =o= [_,?(2),_]                              % [_,?(2),_]",
+            // two different instructions, or two runs neither of which is the one, are products not taken yet
+            "[_,?(2),_] =o= [_,?(3),_]                              % <ERROR>",
+            "[_,{*}_] =o= [{*}_,_]                                  % <ERROR>",
+    }, delimiter = '%')
+    public void testHmult(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * THE WORD RING (Marko, 2026-11-24 and 11-25; Claims 19 and 20 of ring-theoretic-distributed-structures.md): a lst
      * is a word of objects, a timeline. It multiplies by concatenation, with the empty lst as its unity and [noobj], the
      * lst of a hole, as its zero, and it adds as a path adds: the prefix and suffix its words share around one brace of what lies between,
@@ -2079,10 +2142,17 @@ public class LstTest extends AbstractObjTest {
 
     /**
      * lst's declared algebra, over three of its words: disjoint words exercise distribution without combining a word
-     * with another copy of itself
+     * with another copy of itself. Registered again over one word written once and twice beside a disjoint one, as
+     * the Hadamard product (hadamard_ring, Marko, 2026-12-23) of disjoint words is the zero, which satisfies any law of it:
+     * [1,2,3] and [{2}1,2,3] multiply to a word, their points multiplied, and [4,5,6] meets neither. Each sample is one
+     * word, as a lst is compared as written: the product of a lst with a brace keeps its braces where they are written,
+     * while the sum of its words is written in the sum's form, so a(b + c) = ab + ac would compare two writings of one
+     * lst
      */
     @Override
     protected AlgebraTester algebra() {
-        return new AlgebraTester().register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)), lst(jnt(7), jnt(8), jnt(9)));
+        return new AlgebraTester()
+                .register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)), lst(jnt(7), jnt(8), jnt(9)))
+                .register(LST_TYPE, idem("[1,2,3]"), idem("[{2}1,2,3]"), idem("[4,5,6]"));
     }
 }

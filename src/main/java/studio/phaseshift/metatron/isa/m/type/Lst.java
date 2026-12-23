@@ -398,6 +398,111 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
+         * THE HADAMARD PRODUCT (Marko, 2026-12-23), {@code hmult}, sugar {@code =o=}: a second product over the word
+         * ring's sum, linear in both lsts. Each word of one meets each word of the other position by position, and a pair
+         * makes a word only where their lengths agree, a run of keeps ({@code {*}_}, {@code {2,5}_}) stretched to the
+         * other's length ({@link #lay}). At a position the keep {@code _} hands the other letter on, two values meet
+         * when they are equal, and code or a type meets a value for which it returns something, keeping the value, as the rec
+         * join's acting keys do. A letter that meets nothing is a hole, and no word runs through a hole, so a pair that
+         * differs anywhere, in a letter or in its length, adds nothing, and a product of no word is the zero,
+         * {@code [noobj]}. The words' coefficients multiply, and {@code [{*}_]}, every word at point one, is the one.
+         * The lhs's own point is left out here: the instruction writes the product into the lhs, which keeps it, as
+         * plus does.
+         */
+        public static Lst hmult(final Lst lhs, final Lst rhs) {
+            final Map<List<Obj>, cInt> right = words(rhs.lstValue(), rhs.tid().p());
+            return sum(words(lhs.lstValue(), cInt.ONE()).entrySet().stream().flatMap(left -> right.entrySet().stream()
+                    .flatMap(other -> hmult(left.getKey(), other.getKey())
+                            .map(word -> scaled(word, left.getValue().mult(other.getValue()))))));
+        }
+
+        /**
+         * Two words met position by position ({@link #hmult(Lst, Lst)}): the word their letters make, or none. A word
+         * with a run of keeps meets a word of any length its run reaches. Two such words meet only where one is every
+         * word, {@code [{*}_]}, as two runs meet at every length both reach, a product not taken yet.
+         */
+        private static Stream<List<Obj>> hmult(final List<Obj> left, final List<Obj> right) {
+            final List<Obj> u = laid(left);
+            final List<Obj> v = laid(right);
+            final long[] uLength = length(u);
+            final long[] vLength = length(v);
+            if (uLength[0] != uLength[1] && vLength[0] != vLength[1]) {
+                if (isEveryWord(u))
+                    return Stream.of(right);
+                if (isEveryWord(v))
+                    return Stream.of(left);
+                throw MTronException.of("the Hadamard product of two runs of keeps, %s and %s, is not taken yet",
+                                        lst(new ArrayList<>(left)), lst(new ArrayList<>(right)));
+            }
+            final long positions = uLength[0] == uLength[1] ? uLength[0] : vLength[0];
+            if (positions < Math.max(uLength[0], vLength[0]) || positions > Math.min(uLength[1], vLength[1]))
+                return Stream.empty();
+            final List<Obj> a = lay(u, (int) positions);
+            final List<Obj> b = lay(v, (int) positions);
+            final List<Obj> word = new ArrayList<>();
+            for (int i = 0; i < positions; i++) {
+                final Obj letter = letter(a.get(i), b.get(i));
+                if (letter.isNoObj())
+                    return Stream.empty();
+                word.add(letter);
+            }
+            return Stream.of(word);
+        }
+
+        /**
+         * Two letters met at one position ({@link #hmult(Lst, Lst)}): the keep hands the other on, a value meets a value
+         * it equals, and code or a type meets a value for which it returns something, keeping the value. Two instructions
+         * meet only where they are one; any other two are a product not taken yet. noobj where they do not meet.
+         */
+        private static Obj letter(final Obj left, final Obj right) {
+            if (isKeep(left) && isKeep(right))
+                return TypeHelper.span(left, null);
+            if (isKeep(left))
+                return right;
+            if (isKeep(right))
+                return left;
+            final boolean leftActs = left.isCall() || left.isType();
+            final boolean rightActs = right.isCall() || right.isType();
+            if (leftActs && rightActs) {
+                if (left.equals(right))
+                    return left;
+                throw MTronException.of("the Hadamard product of two instructions at one position, %s and %s, is not taken yet",
+                                        left, right);
+            }
+            if (leftActs)
+                return left.apply(right).isNothing() ? noobj() : right;
+            if (rightActs)
+                return right.apply(left).isNothing() ? noobj() : left;
+            return left.equals(right) ? left : noobj();
+        }
+
+        /**
+         * The least and the most positions a word takes: one a letter, and a keep its span's, unbounded for an open
+         * run ({@link #lay}).
+         */
+        private static long[] length(final List<Obj> word) {
+            long least = 0L;
+            long most = 0L;
+            for (final Obj slot : word) {
+                least = saturatedAdd(least, least(slot));
+                final cInt span = slot.tid().s();
+                most = !isKeep(slot) || span.isExact() ? saturatedAdd(most, least(slot))
+                        : null == span.max() ? Long.MAX_VALUE : saturatedAdd(most, Math.max(0L, span.max()));
+            }
+            return new long[]{least, most};
+        }
+
+        /**
+         * The word of one open run of keeps from none, {@code [{*}_]}: every word at point one, the Hadamard product's one
+         */
+        private static boolean isEveryWord(final List<Obj> word) {
+            if (1 != word.size() || !isKeep(word.getFirst()))
+                return false;
+            final cInt span = word.getFirst().tid().s();
+            return null == span.max() && (null == span.min() || span.min() <= 0L);
+        }
+
+        /**
          * THE WORDS A LST IS (Definition 11), each its letters at point one with its coefficient, the product of the
          * points along it and the lst's own: {@code [{2}a,b]} is the word {@code a b} twice, as a lst is multilinear in
          * its letters (Claim 24). A brace is a sum at one moment whose members are letters, or lsts, which are sub-words

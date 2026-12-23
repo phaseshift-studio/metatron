@@ -419,7 +419,23 @@ public final class mTypes {
                 uri(MUL_MONOID_FORM), rec(mutableMap(
                                                   uri(OP), auto_from_(MULT_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                                   uri(ID), lst()),
-                                          MONOID_THEORY_TID, null))));
+                                          MONOID_THEORY_TID, null),
+                // THE HADAMARD RING (Marko, 2026-12-23): a second product over the word ring's sum, hmult (=o=), the
+                // words of two lsts multiplied position by position where their lengths agree. It has the word ring's
+                // zero, and its one is [{*}_], every word at point one, which keeps any lst, as uri's mask [{*}_] keeps
+                // any uri. It commutes, and is keyed by its family, as a second structure over one sum is, so each of its
+                // laws is judged in its own block. Declared after the word ring, whose sum and product AlgebraTool reads
+                // as lst's
+                uri(HADAMARD_RING_FORM), rec(mutableMap(
+                                                  uri(ADD), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
+                                                  uri(MUL), auto_from_(HMULT_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
+                                                  uri(Tokens.ZERO), lst(noobj()),
+                                                  uri(Tokens.ONE), lst(instB(ID_INST_TID.s(cInt.MAYBESOME()), lst()))),
+                                          RING_THEORY_TID, null),
+                uri(HADAMARD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
+                                                                uri(OP), auto_from_(HMULT_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
+                                                                uri(ID), lst(instB(ID_INST_TID.s(cInt.MAYBESOME()), lst()))),
+                                                        COMMUTATIVE_MONOID_THEORY_TID, null))));
         // rel: a RING (Marko, 2026-11-28; Parametric Identities in Ring Theory, Definition 1). The carrier is a BAG of
         // rels, a lone rel a bag of one (Marko, 2026-12-01), and a rel is bilinear in its ends ({a,b}=>c is
         // (a=>c) + (b=>c)), so PLUS, which adds the argument's rels once, is the free abelian group on arrows, with NEG

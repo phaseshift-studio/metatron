@@ -151,6 +151,8 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI SHUFFLE_RING_FORM = f("shuffle_ring");
     public static final fURI SHUFFLE_MONOID_FORM = f("shuffle_monoid");
     public static final fURI SHUFFLE_COMMUTATIVE_MONOID_FORM = f("shuffle_commutative_monoid");
+    public static final fURI HADAMARD_RING_FORM = f("hadamard_ring");
+    public static final fURI HADAMARD_COMMUTATIVE_MONOID_FORM = f("hadamard_commutative_monoid");
 
     public static final Type INT_TYPE = mTypes.INT_TYPE;
 
@@ -216,6 +218,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI MULT_INST_TID = M_ISA_INST_TID.extend("mult");
     public static final fURI LINK_INST_TID = M_ISA_INST_TID.extend("link");
     public static final fURI SHUFFLE_INST_TID = M_ISA_INST_TID.extend("shuffle");
+    public static final fURI HMULT_INST_TID = M_ISA_INST_TID.extend("hmult");
     public static final fURI DIV_INST_TID = M_ISA_INST_TID.extend("div");
     public static final fURI INV_INST_TID = M_ISA_INST_TID.extend("inv");
     public static final fURI ZERO_INST_TID = M_ISA_INST_TID.extend("zero");
@@ -981,7 +984,8 @@ public class mInstSet extends AbstractInstSet {
      * it is stated in the theory's vocabulary, never in what an instruction does on a carrier. A second structure over
      * the same sum is keyed by its operation's family and its theory's name (Marko, 2026-12-11): uri's shuffle product
      * is a second ring beside mult's, {@code shuffle_ring}, and a commutative monoid, {@code shuffle_commutative_monoid}.
-     * rel's shuffle, over its group sum, is a {@code shuffle_ring} too.
+     * rel's shuffle, over its group sum, is a {@code shuffle_ring} too, and lst's Hadamard product (Marko, 2026-12-23)
+     * is {@code hadamard_ring} and {@code hadamard_commutative_monoid}, keyed by the product's name.
      * Each is judged in its own block ({@code AlgebraTool}), so the first structure's verdicts do not move.
      * {@code free_groupoid} is the machine's frame groupoid, until the category instruction set has a groupoid
      * theory. The union IS the predicate, as it is {@code law::T}'s, and a {@code ?decq} write keyed by anything else
@@ -992,7 +996,8 @@ public class mInstSet extends AbstractInstSet {
                              ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
                              MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
                              GRAPH_FORM, TENSOR_FORM, POLYNOMIAL_FORM, ACTION_FORM, MONOID_ACTION_FORM, MONOID_ACTION_FORM_A, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
-                             SHUFFLE_RING_FORM, SHUFFLE_MONOID_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM)
+                             SHUFFLE_RING_FORM, SHUFFLE_MONOID_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM, HADAMARD_RING_FORM,
+                             HADAMARD_COMMUTATIVE_MONOID_FORM)
                            .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
 
     // THE MONOID ACTION THEORY (2026-12-11; the name the article session chose, Marko delegating) is the action theory
@@ -3463,6 +3468,7 @@ public class mInstSet extends AbstractInstSet {
         return new LinkedHashSet<>(List.of(
                 Sugar.prefix(">=<", List.of(MAPP_INST_TID), 1),
                 Sugar.prefix("%==", List.of(GROUP_INST_TID), 1),
+                Sugar.prefix("=o=", List.of(HMULT_INST_TID), 1),
                 Sugar.prefix("==", List.of(SELECT_INST_TID), 1),
                 Sugar.prefix("??", List.of(SORTA_INST_TID), 1),
                 Sugar.prefix("?~", List.of(IS_INST_TID, SORTA_INST_TID), 1),

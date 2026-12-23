@@ -1923,6 +1923,28 @@ public final class mInsts {
                         .desc("a product function \\(f(x, y) \\mapsto xy\\): one timeline after another, \\([1,2] \\cdot [3] = [1,2,3]\\)")
                         .law(Law.monoidic, Law.absorbing, Law.pure)
                         .create(),
+                // the Hadamard product (Marko, 2026-12-23), sugar =o=: a second product over the word ring's sum, the
+                // words of two lsts multiplied position by position where their lengths agree (Lst.Helper.hmult). lst
+                // declares it beside mult's ring, as hadamard_ring and hadamard_commutative_monoid (mTypes), and each
+                // law of it is judged in those blocks. Its argument is no eager arg, as select's is not: a mask's keeps
+                // and code meet the letters in the body, and a computed argument is multiplied by its value
+                InstBuilder.build()
+                        .tid(HMULT_INST_TID, "multiply the lhs lst by the argument lst position by position: the word ring's Hadamard product")
+                        .dom(LST_TID, "the lhs lst")
+                        .rng(LST_TID.maybe(), "the product, the zero [noobj] when no word survives, noobj when the argument is noobj")
+                        .argLst(T(LST_TID.c(cInt.ANY())), "the lst to multiply by, counted by its point")
+                        .blocking()
+                        .body((lhs, inst) -> {
+                            final Obj rhs = inst.arg(0).isCall() ? inst.arg(0).apply(lhs) : inst.arg(0);
+                            return rhs.isNoObj() ? Lst.lst_noobj() : lhs.jvm(Lst.Helper.hmult(lhs.asLst(), rhs.asLst()).lstValue());
+                        })
+                        .desc("the Hadamard product \\(f(x, y) \\mapsto x \\odot y\\): each word of the lhs meets each word of the argument position by position, and a pair makes a word only where their lengths agree, a run of keeps ({*}_) stretched to fit. At a position the keep _ hands the other letter on, two values meet when they are equal, and code or a type meets a value for which it returns something, keeping the value. A pair that differs anywhere adds nothing, the coefficients multiply, [noobj] is the zero and [{*}_] the one")
+                        .example("[1,{2,5},3] =o= [_,2,_]", "[1,2,3]", null)
+                        .example("[1,2,3] =o= [_,_]", "[noobj]", "the lengths must agree")
+                        .example("[1,2,3] =o= [_,{*}_]", "[1,2,3]", "a run of keeps stretches to fit")
+                        .example("[{2}a,b] =o= [{3}a,b]", "[{6}a,b]", "the coefficients multiply")
+                        .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
+                        .create(),
                 InstBuilder.build()
                         .tid(SPLIT_INST_TID, "split the lhs into the slots of the lst the argument inst builds")
                         .dom(A, "the obj to split")

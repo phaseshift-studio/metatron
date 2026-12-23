@@ -171,6 +171,8 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             "shuffle_ring            % true",
             "shuffle_monoid          % true",
             "shuffle_commutative_monoid % true",
+            "hadamard_ring           % true",
+            "hadamard_commutative_monoid % true",
             // a one-op theory's bare name says nothing of the instruction its op binds
             "monoid                  % false",
             // mult is the instruction; mul is the theory's role
