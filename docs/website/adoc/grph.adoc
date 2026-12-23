@@ -65,7 +65,7 @@ grphspace::[                                                                    
 
 <1> spawning a `grphspace` backed by a locally embedded TinkerGraph.
 <2> the complete schema (`instset`) that refines the `grphspace` (as a ring module).
-<3> the refinement poset is `rec::T > elmnt::T > vrtx::T > person::T`.
+<3> the refinement poset is `rec::T > person::T`.
 <4> graph element labels form the metatron data path collections.
 
 .integrating a remote graph
@@ -83,7 +83,7 @@ See specific remote provider documentation for configuration details.
 ----
 grphspace::[
   pattern  => g:#,
-  host     => <http://example.com:8123/gremlin>
+  host     => <http://example.com:8123/gremlin>,
   q        => [incrq::[=>],subq::[=>]],
   route    => [g: => <>],
   config   => [
@@ -122,9 +122,7 @@ The same traversals expressed using both forms:
 🧱
 
 .instruction-call traversals (inst syntax)
-NOTE: shown for reference, not evaluated — the current VM surfaces the uri-path form above as the working equivalent; inst-call dispatch on space-read vertices is documented in `TRACTATUS-LOSS-NOTES.md`.
-
-[source,mtron]
+[mtron]
 ----
 *g:V/1                          [-- <1> --]
 *g:V/1.outE()                   [-- <2> --]
@@ -147,7 +145,9 @@ NOTE: shown for reference, not evaluated — the current VM surfaces the uri-pat
 [.card]
 --
 [discrete,.center]
-==== graph traversal is uri resolution At its core, metatron is a system designed __to map a reference to its referent__ -- i.e., to resolve identifiers.
+==== graph traversal is uri resolution
+
+At its core, metatron is a system designed __to map a reference to its referent__ -- i.e., to resolve identifiers.
 In metatron, every piece of data has a unique id -- and in fact, many unique ids: as an id is a uri which denotes a particular path through space from point **A** to point **B** (and many such paths may exist).
 However, not all potential paths can be solved with a URI.
 As such, when a URI segment requires more expressivity than what an explicit selection or wildcard pattern can offer, mtron instructions are attached.
@@ -175,7 +175,7 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 [cols=".^4a,.^3,.^4a",separator=🧱,options=header,role="table-bordered small center"]
 |===
 ^🧱 inst ^🧱 description ^🧱 diagram
-🧱 `out?vrtx{+*+}\<=vrtx(uri{+*+}::T})`   🧱 traverse to the outgoing adjacent vertices of the lhs vertex 1.8+a🧱
+🧱 `++out?rec{*}<=rec(uri{*}::T)++`               🧱 traverse to the outgoing adjacent vertices of the lhs vertex 1.13+a🧱
 [source,mtron]
 ----
                 
@@ -188,14 +188,18 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 └────────┘                     └────────┘
    outV                            inV
 ----
-🧱 `in?vrtx{+*+}\<=vrtx(uri{+*+}::T})`    🧱 traverse to the incoming adjacent vertices of the lhs vertex
-🧱 `both?vrtx{+*+}\<=vrtx(uri{+*+}::T})`  🧱 traverse to both the incoming and outgoing adjacent vertex of the lhs vertex
-🧱 `outE?edge{+*+}\<=vrtx(uri{+*+}::T})`  🧱 traverse to the outgoing incident edges of the lhs vertex
-🧱 `inE?edge{+*+}\<=vrtx(uri{+*+}::T})`   🧱 traverse to the incoming incident edges of the lhs vertex
-🧱 `bothE?edge{+*+}\<=vrtx(uri{+*+}::T})` 🧱 traverse to both the incoming and outgoing incident edges of the lhs vertex
-🧱 `inV?vrtx\<=edge()`                    🧱 traverse to the incoming incident vertex of the lhs edge
-🧱 `outV?vrtx\<=edge()`                   🧱 traverse to the outgoing incident vertex of the lhs edge
-🧱 `bothV?vrtx{2}\<=edge()`               🧱 traverse to both the incoming and outgoing incident vertex of the lhs edge
+🧱 `++in?rec{*}<=rec(uri{*}::T)++`                🧱 traverse to the incoming adjacent vertices of the lhs vertex
+🧱 `++both?rec{*}<=rec(uri{*}::T)++`              🧱 traverse to both the incoming and outgoing adjacent vertex of the lhs vertex
+🧱 `++outE?rec{*}<=rec(uri{*}::T)++`              🧱 traverse to the outgoing incident edges of the lhs vertex
+🧱 `++inE?rec{*}<=rec(uri{*}::T)++`               🧱 traverse to the incoming incident edges of the lhs vertex
+🧱 `++bothE?rec{*}<=rec(uri{*}::T)++`             🧱 traverse to both the incoming and outgoing incident edges of the lhs vertex
+🧱 `++inV?rec{?}<=rec(uri{*}::T)++`               🧱 traverse to the incoming incident vertex of the lhs edge
+🧱 `++outV?rec{?}<=rec(uri{*}::T)++`              🧱 traverse to the outgoing incident vertex of the lhs edge
+🧱 `++bothV?rec{*}<=rec(uri{*}::T)++`             🧱 traverse to both the incoming and outgoing incident vertex of the lhs edge
+🧱 `++addE?rec{*}<=#(uri::T,#{+}::T,rec{?}::T)++` 🧱 add a labeled edge from the lhs vertex to each target vertex, with optional properties
+🧱 `++values?<=rec(uri{*}::T)++`                  🧱 return the values of the lhs element's arg-labeled properties
+🧱 `++label?uri<=rec()++`                         🧱 return the label of the lhs element
+🧱 `++gremlin?<=rec(str::T)++`                    🧱 execute a gremlin expression: a full script on a graph space, or a traversal suffix from the lhs element
 |===
 
 [discrete]
@@ -236,17 +240,19 @@ The following examples demonstrate selection and filtering using multi-segment u
            address/work/city => 'nomansland']                   [-- <1> --]
 *g:V/1/address/home/city                                        [-- <2> --]
 *g:V/+.==[address/+/city/ => _]                                 [-- <4> --]
-*g:V/+.>>address/+/city/                                        [-- <5> --]
+*g:V/+.>>(address/+/city/)                                      [-- <5> --]
 *g:V/+.>>address/+/city                                         [-- <6> --]
 *g:V/+.>>address/#                                              [-- <7> --]
 ----
+
+NOTE: the current VM does not yet read the properties that a trailing-slash pattern (`++address/+/city/++`) names, so `++*g:V/+.==[address/+/city/ => _]++` selects `noobj` and `++*g:V/+.>>(address/+/city/)++` prints nothing.
 
 [source,mtron]
 ----
 *g:V/+.=?=[address/+/city => 'santa fe']                        [-- <3> --]
 ----
 
-NOTE: shown for reference — the where-clause filter over multi-segment wildcard keys is not yet supported by the current where-rewrite (single flat field only); see `TRACTATUS-LOSS-NOTES.md`.
+NOTE: shown for reference — mtron no longer parses the `=?=` (where) sugar.
 
 <1> add two properties keyed with 3 segment uris to vertex `1` .
 <2> uri properties uniquely identify values in the vertex.
@@ -263,8 +269,8 @@ NOTE: shown for reference — the where-clause filter over multi-segment wildcar
 
 [mtron]
 ----
-[HIDDEN] @g:V/1>>=+[address/home/city => none]
-[HIDDEN] @g:V/1>>=+[address/work/city => none]
+[HIDDEN] @g:V/1>>=[address/home/city => none]
+[HIDDEN] @g:V/1>>=[address/work/city => none]
 @g:V/1==[_=>_]                                                  [-- <1> --]
 @g:V/1>>=+[address=>[                        /
              home => [city =>'santa fe',     /
@@ -279,7 +285,7 @@ NOTE: shown for reference — the where-clause filter over multi-segment wildcar
 *g:V/+.=?=[address=>[_ => [state=>NM]]].>>address/+/city        [-- <5> --]
 ----
 
-NOTE: shown for reference — nested where-clauses (a predicate under a list of addresses) are not yet supported by the current where-rewrite (single flat field only); see `TRACTATUS-LOSS-NOTES.md`.
+NOTE: shown for reference — mtron no longer parses the `=?=` (where) sugar.
 
 <1> select the properties of vertex 1.
 <2> update the properties of vertex 1 with a nested address `rec`.
@@ -353,20 +359,20 @@ To unify these two contrasting perspectives, metatron capitalizes on each's most
 *acme:customers/357                                              [-- <2> --]
 @g:V/1.addE(consulted,|*acme:customers/357)                      [-- <3> --]
 *g:V/1/OUT/consulted/IN                                          [-- <4> --]
-*g:V/1/OUT/consulted/IN.matches(vrtx::T)                         [-- <5> --]
+*g:V/1/OUT/consulted/IN.matches(rec::T)                          [-- <5> --]
 ----
 <1> vertex `v[1]` in a graph database.
 <2> row `357` in a relational database.
 <3> an edge is created in the graph linking vertex `v[1]` to a reference vertex pointing to row `357`.
 <4> traverses the edge to the reference vertex carrying the relational pointer.
-<5> a `rrow::T` _is a_ `vrtx::T` according to metatron's structural type system.
+<5> a row _is a_ `rec::T` according to metatron's structural type system.
 
 The `addE` instruction creates a native TinkerPop edge in the graph that links
 vertex `v[1]` to a newly created reference vertex. The reference vertex carries
-a `:redirect` property pointing into the relational database via an `!*` auto-from
+a `!route` property pointing into the relational database via an `!*` auto-from
 instruction. The `out(consulted)` instruction traverses the edge to the reference
-vertex — the structural type system recognizes the reference vertex as a `vrtx::T`.
-The `:redirect` pointer is resolved transparently when the vertex is accessed,
+vertex — the structural type system recognizes the reference vertex as a `rec::T`.
+The `!route` pointer is resolved transparently when the vertex is accessed,
 bridging the two data sources.
 
 Some more expressions are provided below that extend what has been constructed thus far.
@@ -519,22 +525,14 @@ The scheme prefix in the label (`te:hot`, `te:cold`) instructs the engine to rou
 ----
 *g:V/1/OUT/te:hot/+.count()            [-- <1> --]
 *g:V/1/OUT/te:hot/a/item               [-- <2> --]
+*g:V/1/OUT/te:hot/a/owner/name         [-- <3> --]
 *g:V/1/OUT/te:cold/x/total             [-- <4> --]
 *g:V/1/OUT/knows.count()               [-- <5> --]
 ----
 
-[source,mtron]
-----
-*g:V/1/OUT/te:hot/a/owner/name         [-- <3> --]
-----
-
-NOTE: shown for reference — the `!*g:V/2` auto-from pointer round-trip through an external edge fails in the current VM (`predicate apply failed ... at /m/inst/auto_from`); see `TRACTATUS-LOSS-NOTES.md`.
-
 🧱
 
 .traversing a distributed edge set (instruction-call syntax)
-NOTE: shown for reference, not evaluated — the current VM surfaces the uri-path form above as the working equivalent; inst-call dispatch on space-read vertices is documented in `TRACTATUS-LOSS-NOTES.md`.
-
 [source,mtron]
 ----
 *g:V/1.outE(te:hot).count()            [-- <1> --]
@@ -543,6 +541,8 @@ NOTE: shown for reference, not evaluated — the current VM surfaces the uri-pat
 *g:V/1.outE(te:cold/x)>>total          [-- <4> --]
 *g:V/1.outE(knows).count()             [-- <5> --]
 ----
+
+NOTE: shown for reference, not evaluated — the current VM surfaces the uri-path form above as the working equivalent; `outE()` does not yet traverse to edges stored in another space (`*g:V/1.outE(te:hot).count()` returns `0`).
 |===
 
 <1> Count of hot edges for vertex `1` — returns `2`.
@@ -567,7 +567,7 @@ Whether expressed as uri-path segments or instruction calls, the traversal graph
 === metatron Encoded Graphs
 
 It is possible to encode an arbitrary graph structure (i.e. any extension of latexmath:[G=(V,E)]) in space.
-There are four aaspects of mtron that make graph encodings natural and universal -- applicable in any metatron space, regardless of the underlying storage system.
+There are four aspects of mtron that make graph encodings natural and universal -- applicable in any metatron space, regardless of the underlying storage system.
 
 * `!*` (**auto_from**): ensures that simply accessing a reference yields the reference's referent.
 To the user, there is no difference between the graph elements being colocated in the same `poly`, within the same space, within the same computer, or across the web as a whole.
@@ -589,10 +589,10 @@ An example of such a graph is presented in the code and diagram below.
 ----
 v1 -> [!*v2, !*v3, !*v4]
 v2 -> [,]
-v3 -> [!*v4, !*v5]
-v4 -> [,]
+v3 -> [,]
+v4 -> [!*v3, !*v5]
 v5 -> [,]
-v6 -> [!*v4]
+v6 -> [!*v3]
 
 v1                 [-- <1> --]
 *v1                [-- <2> --]
@@ -601,8 +601,8 @@ v1                 [-- <1> --]
 ----
 <1> `v1` denotes the source vertex (0-step traversal).
 <2> `*v1` references the adjacent vertices to v1 (1-step traversal).
-<3> `*v1>>` traversers the v1 incident edges to the v1 adjanct vertices.
-<4> `*v1>>.>>` traveres the those edges emanating from the 3 adjacent vertices to v1.
+<3> `*v1>>` traverses the v1 incident edges to the v1 adjacent vertices.
+<4> `*v1>>.>>` traverses the those edges emanating from the 3 adjacent vertices to v1.
 🧱
 
 
@@ -611,16 +611,16 @@ v1                 [-- <1> --]
               ┌────┐                                 
           ┌───► v3 ◄───┐                             
           │   └───▲┘   │     ┌────┐                  
- ┌────┐   │       │    └─────│ v5 │                  
+ ┌────┐   │       │    └─────│ v6 │                  
  │ v1 │───┘       │          └────┘                  
  └────┘           │                                  
   │  │            │                                  
   │  │           ┌┴───┐                              
-  │  └───────────│ v4 │                              
+  │  └───────────► v4 │                              
   │              └─┬──┘                              
   │                │                                 
   │ ┌────┐         │          ┌────┐                 
-  └─► v2 │         └──────────► v6 │                 
+  └─► v2 │         └──────────► v5 │                 
     └────┘                    └────┘
 ----
 
@@ -639,12 +639,12 @@ Again, the code and diagram below exemplify this form.
 🧱
 [mtron]
 ----
-v1 -> [knows=>{!*v2, !*v3},created=>!*v4]
+v1 -> [knows=>{!*v2, !*v4},created=>!*v3]
 v2 -> [,]
-v3 -> [created=>{!*v4, !*v5}]
-v4 -> [,]
+v3 -> [,]
+v4 -> [created=>{!*v3, !*v5}]
 v5 -> [,]
-v6 -> [created=>{!*v4}]
+v6 -> [created=>{!*v3}]
 
 v1                           [-- <1> --]
 *v1                          [-- <2> --]
@@ -657,7 +657,7 @@ v1                           [-- <1> --]
               ┌────┐                                 
           ┌───► v3 ◄───┐                             
           │   └───▲┘ created ┌────┐                  
- ┌────┐ created   │    └─────│ v5 │                  
+ ┌────┐ created   │    └─────│ v6 │                  
  │ v1 │───┘       │          └────┘                  
  └────┘        created                                  
   │  │            │                                  
@@ -666,7 +666,7 @@ v1                           [-- <1> --]
   │              └─┬──┘
 knows              │                                 
   │ ┌────┐      created       ┌────┐                 
-  └─► v2 │         └──────────► v6 │                 
+  └─► v2 │         └──────────► v5 │                 
     └────┘                    └────┘
 ----
 
@@ -685,14 +685,14 @@ knows              │
 [mtron]
 ----
 v1 -> [name=>'marko',age=>29, /
-       out_=>[knows=>{!*v2, !*v3},created=>!*v4]]
+       out_=>[knows=>{!*v2, !*v4},created=>!*v3]]
 v2 -> [name=>'vadas',age=>27]
-v3 -> [name=>'josh',age=>32, /
-       out_=>[created=>{!*v4, !*v5}]]
-v4 -> [name=>'lop',lang=>java]
+v3 -> [name=>'lop',lang=>java]
+v4 -> [name=>'josh',age=>32, /
+       out_=>[created=>{!*v3, !*v5}]]
 v5 -> [name=>'ripple',lang=>java]
 v6 -> [name=>'peter',age=>35, /
-       out_=>[created=>{!*v4}]]
+       out_=>[created=>{!*v3}]]
 
 v1                                            [-- <1> --]
 *v1                                           [-- <2> --]
@@ -710,7 +710,7 @@ v1                                            [-- <1> --]
               ┌────┐                                 
           ┌───► v3 ◄───┐      peter                        
  marko    │   └───▲┘ created ┌────┐                  
- ┌────┐ created   │    └─────│ v5 │                  
+ ┌────┐ created   │    └─────│ v6 │                  
  │ v1 │───┘       │          └────┘                  
  └────┘        created                                  
   │  │            │                                  
@@ -719,21 +719,21 @@ v1                                            [-- <1> --]
   │              └─┬──┘
 knows  vadas       │          ripple                       
   │ ┌────┐      created       ┌────┐                 
-  └─► v2 │         └──────────► v6 │                 
+  └─► v2 │         └──────────► v5 │                 
     └────┘                    └────┘
 ----
 |===
 
-To achieve a similar look and feel to Gremlin syntax, an `out` instruction can be defined to perform the respective `>>.>>` concatenation.
+To achieve a similar look and feel to Gremlin syntax, a `follow` instruction can be defined to perform the respective `>>.>>` concatenation.
 
 [mtron]
 ----
-out -> |outE?rec{*}<=rec(label=>uri{*}::T){ >>(out_).>>(*label) }
-v1                                      [-- <1> --]
-*v1                                     [-- <2> --]
-*v1.outE(knows)                         [-- <3> --]
-*v1.outE(knows).outE(created)           [-- <4> --]
-*v1.outE(knows).outE(created).>>name    [-- <5> --]
+follow -> |follow?rec{*}<=rec(label=>uri{*}::T){ >>(out_).>>(*label) }
+v1                                         [-- <1> --]
+*v1                                        [-- <2> --]
+*v1.follow(knows)                          [-- <3> --]
+*v1.follow(knows).follow(created)          [-- <4> --]
+*v1.follow(knows).follow(created).>>name   [-- <5> --]
 ----
 =====
 
@@ -753,11 +753,11 @@ For the sake of brevity, only vertex 1 and its incident edges will be developed 
 v1 -> [                                                    /
   name=>'marko',age=>29,                                   /
   outE_=>[knows=>{[weight=>0.5,inV_=>!*v2, outV_=>!*v1],   /
-                  [weight=>0.5,inV_=>!*v4, outV_=>!*v1]}], /
-          created=>[weight=>0.2,inV_=>!*v3, outV_=>!*v1]]
+                  [weight=>0.5,inV_=>!*v4, outV_=>!*v1]},  /
+          created=>[weight=>0.2,inV_=>!*v3, outV_=>!*v1]]]
 v2 -> [name=>'vadas']
-v3 -> [name=>'josh']
-v4 -> [name=>'lop']
+v3 -> [name=>'lop']
+v4 -> [name=>'josh']
 
 v1                                            [-- <1> --]
 *v1                                           [-- <2> --]
@@ -784,17 +784,17 @@ knows     0.5    └────┘
 ----
 |===
 
-To achieve a similar look and feel to Gremlin syntax, an `out` instruction can be defined to perform the respective `>>.>>` concatenation.
+To achieve a similar look and feel to Gremlin syntax, a `follow` instruction can be defined to perform the respective `>>.>>` concatenation.
 
 [mtron]
 ----
-out -> |out?rec{*}<=rec(label=>uri{*}::T){ /
-          >>(outE_).>>(*label).>>(inV_) }
-v1                                      [-- <1> --]
-*v1                                     [-- <2> --]
-*v1.out(knows)                          [-- <3> --]
-*v1.out(knows).out(created)             [-- <4> --]
-*v1.out(knows).out(created).>>name      [-- <5> --]
+follow -> |follow?rec{*}<=rec(label=>uri{*}::T){ /
+             >>(outE_).>>(*label).>>(inV_) }
+v1                                         [-- <1> --]
+*v1                                        [-- <2> --]
+*v1.follow(knows)                          [-- <3> --]
+*v1.follow(knows).follow(created)          [-- <4> --]
+*v1.follow(knows).follow(created).>>name   [-- <5> --]
 ----
 =====
 
@@ -818,7 +818,7 @@ memspace::[pattern=>mem:#]
 🧱
 [source,mtron]
 ----
-dcmtspace::[pattern=>dcmt:#]
+dcmntspace::[pattern=>dcmt:#]
 ----
 🧱
 * slow

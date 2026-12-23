@@ -641,7 +641,7 @@ mtron&gt; *g:person/+     ​4​
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>the refinement poset is <code>rec::T &gt; elmnt::T &gt; vrtx::T &gt; person::T</code>.</td>
+<td>the refinement poset is <code>rec::T &gt; person::T</code>.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
@@ -664,7 +664,7 @@ See specific remote provider documentation for configuration details.</p>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">grphspace::[
   pattern  =&gt; g:#,
-  host     =&gt; &lt;http://example.com:8123/gremlin&gt;
+  host     =&gt; &lt;http://example.com:8123/gremlin&gt;,
   q        =&gt; [incrq::[=&gt;],subq::[=&gt;]],
   route    =&gt; [g: =&gt; &lt;&gt;],
   config   =&gt; [
@@ -712,28 +712,27 @@ mtron&gt; *g:E/7/IN/name     ​7​
 ==&gt;'vadas'</code></pre>
 </div>
 </div></div></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="title">instruction-call traversals (inst syntax)</div>
-shown for reference, not evaluated — the current VM surfaces the uri-path form above as the working equivalent; inst-call dispatch on space-read vertices is documented in <code>TRACTATUS-LOSS-NOTES.md</code>.
-</td>
-</tr>
-</table>
-</div>
-<div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">*g:V/1                          [-- &lt;1&gt; --]
-*g:V/1.outE()                   [-- &lt;2&gt; --]
-*g:V/1.outE(created)            [-- &lt;3&gt; --]
-*g:V/1.out(created)             [-- &lt;4&gt; --]
-*g:V/1.out(knows)&gt;&gt;name         [-- &lt;5&gt; --]
-*g:V/1.out(knows).count()       [-- &lt;6&gt; --]
-*g:E/7.inV()&gt;&gt;name              [-- &lt;7&gt; --]</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
+==&gt;person::[name=&gt;'marko',age=&gt;29]
+mtron&gt; *g:V/1.outE()     ​2​
+==&gt;created::[weight=&gt;0.4]@g:E/9
+==&gt;knows::[weight=&gt;0.5]@g:E/7
+==&gt;knows::[weight=&gt;1.0]@g:E/8
+mtron&gt; *g:V/1.outE(created)     ​3​
+==&gt;created::[weight=&gt;0.4]@g:E/9
+mtron&gt; *g:V/1.out(created)     ​4​
+==&gt;software::[name=&gt;'lop',
+              lang=&gt;'java']@g:V/3
+mtron&gt; *g:V/1.out(knows)&gt;&gt;name     ​5​
+==&gt;'vadas'
+==&gt;'josh'
+mtron&gt; *g:V/1.out(knows).count()     ​6​
+==&gt;2
+mtron&gt; *g:E/7.inV()&gt;&gt;name     ​7​
+==&gt;'vadas'</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -773,9 +772,10 @@ shown for reference, not evaluated — the current VM surfaces the uri-path form
 </div>
 <div class="openblock card">
 <div class="content">
-<h4 id="_graph_traversal_is_uri_resolution_at_its_core_metatron_is_a_system_designed_to_map_a_reference_to_its_referenti_e_to_resolve_identifiers" class="discrete">graph traversal is uri resolution At its core, metatron is a system designed <em>to map a reference to its referent</em>&#8201;&#8212;&#8201;i.e., to resolve identifiers.</h4>
+<h4 id="_graph_traversal_is_uri_resolution" class="discrete">graph traversal is uri resolution</h4>
 <div class="paragraph">
-<p>In metatron, every piece of data has a unique id&#8201;&#8212;&#8201;and in fact, many unique ids: as an id is a uri which denotes a particular path through space from point <strong>A</strong> to point <strong>B</strong> (and many such paths may exist).
+<p>At its core, metatron is a system designed <em>to map a reference to its referent</em>&#8201;&#8212;&#8201;i.e., to resolve identifiers.
+In metatron, every piece of data has a unique id&#8201;&#8212;&#8201;and in fact, many unique ids: as an id is a uri which denotes a particular path through space from point <strong>A</strong> to point <strong>B</strong> (and many such paths may exist).
 However, not all potential paths can be solved with a URI.
 As such, when a URI segment requires more expressivity than what an explicit selection or wildcard pattern can offer, mtron instructions are attached.
 Thus, one way to think about mtron is that it&#8217;s resolving an identifier, where if a certain fragment requires a more in-depth computation, then that fragment defers to executable function&#8201;&#8212;&#8201;an <code>inst</code>.</p>
@@ -815,10 +815,10 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>out?vrtx{*}&lt;=vrtx(uri{*}::T})</code></p>
+<p><code>out?rec{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the outgoing adjacent vertices of the lhs vertex</p></td>
-<td class="tableblock halign-left valign-middle" rowspan="8"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-middle" rowspan="13"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">  vertex          edge           vertex
 ┌────────┐     ┌─────────┐     ┌────────┐
@@ -833,45 +833,75 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>in?vrtx{*}&lt;=vrtx(uri{*}::T})</code></p>
+<p><code>in?rec{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the incoming adjacent vertices of the lhs vertex</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>both?vrtx{*}&lt;=vrtx(uri{*}::T})</code></p>
+<p><code>both?rec{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to both the incoming and outgoing adjacent vertex of the lhs vertex</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>outE?edge{*}&lt;=vrtx(uri{*}::T})</code></p>
+<p><code>outE?rec{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the outgoing incident edges of the lhs vertex</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>inE?edge{*}&lt;=vrtx(uri{*}::T})</code></p>
+<p><code>inE?rec{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the incoming incident edges of the lhs vertex</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>bothE?edge{*}&lt;=vrtx(uri{*}::T})</code></p>
+<p><code>bothE?rec{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to both the incoming and outgoing incident edges of the lhs vertex</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>inV?vrtx&lt;=edge()</code></p>
+<p><code>inV?rec{?}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the incoming incident vertex of the lhs edge</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>outV?vrtx&lt;=edge()</code></p>
+<p><code>outV?rec{?}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the outgoing incident vertex of the lhs edge</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
+<p><code>bothV?rec{*}&lt;=rec(uri{*}::T)</code></p>
+</div></div></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to both the incoming and outgoing incident vertex of the lhs edge</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
+<p><code>addE?rec{*}&lt;=#(uri::T,#{+}::T,rec{?}::T)</code></p>
+</div></div></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">add a labeled edge from the lhs vertex to each target vertex, with optional properties</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
+<p><code>values?&lt;=rec(uri{*}::T)</code></p>
+</div></div></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">return the values of the lhs element&#8217;s arg-labeled properties</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
+<p><code>label?uri&lt;=rec()</code></p>
+</div></div></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">return the label of the lhs element</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
+<p><code>gremlin?&lt;=rec(str::T)</code></p>
+</div></div></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">execute a gremlin expression: a full script on a graph space, or a traversal suffix from the lhs element</p></td>
 </tr>
 </tbody>
 </table>
@@ -941,14 +971,26 @@ mtron&gt; *g:V/1/address/home/city     ​2​
 ==&gt;'santa fe'
 mtron&gt; *g:V/+.==[address/+/city/ =&gt; _]     ​4​
 ==&gt;{6}[address/+/city/=&gt;(address/+/city=&gt;noobj)]
-mtron&gt; *g:V/+.&gt;&gt;address/+/city
-       *g:V/+.&gt;&gt;address/+/city     ​6​
-==&gt;{7}'nomansland'
-==&gt;{7}'santa fe'
+mtron&gt; *g:V/+.&gt;&gt;(address/+/city/)     ​5​
+mtron&gt; *g:V/+.&gt;&gt;address/+/city     ​6​
+==&gt;'nomansland'
+==&gt;'santa fe'
 mtron&gt; *g:V/+.&gt;&gt;address/#     ​7​
 ==&gt;'nomansland'
 ==&gt;'santa fe'</code></pre>
 </div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+the current VM does not yet read the properties that a trailing-slash pattern (<code>address/+/city/</code>) names, so <code>*g:V/+.==[address/+/city/ =&gt; _]</code> selects <code>noobj</code> and <code>*g:V/+.&gt;&gt;(address/+/city/)</code> prints nothing.
+</td>
+</tr>
+</table>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -962,7 +1004,7 @@ mtron&gt; *g:V/+.&gt;&gt;address/#     ​7​
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-shown for reference — the where-clause filter over multi-segment wildcard keys is not yet supported by the current where-rewrite (single flat field only); see <code>TRACTATUS-LOSS-NOTES.md</code>.
+shown for reference — mtron no longer parses the <code>=?=</code> (where) sugar.
 </td>
 </tr>
 </table>
@@ -1007,24 +1049,18 @@ shown for reference — the where-clause filter over multi-segment wildcard keys
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; @g:V/1==[_=&gt;_]     ​1​
-==&gt;[address/work/city=&gt;{'nomansland',none},
-    name=&gt;'marko',
-    address/home/city=&gt;{'santa fe',none},
-    age=&gt;29]
+==&gt;[name=&gt;'marko',age=&gt;29]
 mtron&gt; @g:V/1&gt;&gt;=+[address=&gt;[
                     home =&gt; [city =&gt;'santa fe',
                              state=&gt;NM],
                     work =&gt; !*&lt;../home&gt;]]     ​2​
-==&gt;person::[address/work/city=&gt;{'nomansland',none},
-            name=&gt;'marko',
-            address/home/city=&gt;{'santa fe',none},
+==&gt;person::[name=&gt;'marko',
             age=&gt;29,
             address=&gt;[
              home=&gt;[city=&gt;'santa fe',state=&gt;NM],
              work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *g:V/1/address/home/city     ​3​
-==&gt;{2}'santa fe'
-==&gt;none</code></pre>
+==&gt;'santa fe'</code></pre>
 </div>
 </div>
 <div class="listingblock">
@@ -1040,7 +1076,7 @@ mtron&gt; *g:V/1/address/home/city     ​3​
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-shown for reference — nested where-clauses (a predicate under a list of addresses) are not yet supported by the current where-rewrite (single flat field only); see <code>TRACTATUS-LOSS-NOTES.md</code>.
+shown for reference — mtron no longer parses the <code>=?=</code> (where) sugar.
 </td>
 </tr>
 </table>
@@ -1146,18 +1182,16 @@ To unify these two contrasting perspectives, metatron capitalizes on each&#8217;
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
-==&gt;person::[address/work/city=&gt;{'nomansland',none},
-            name=&gt;'marko',
-            address/home/city=&gt;{'santa fe',none},
+==&gt;person::[name=&gt;'marko',
             age=&gt;29,
             address=&gt;[
              home=&gt;[city=&gt;'santa fe',state=&gt;NM],
              work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *acme:customers/357     ​2​
 mtron&gt; @g:V/1.addE(consulted,|*acme:customers/357)     ​3​
-==&gt;consulted::[=&gt;]@g:E/cf4c4f2e-e49d-45da-90e1-cb25ea08b568
+==&gt;consulted::[=&gt;]@g:E/27
 mtron&gt; *g:V/1/OUT/consulted/IN     ​4​
-mtron&gt; *g:V/1/OUT/consulted/IN.matches(vrtx::T)     ​5​</code></pre>
+mtron&gt; *g:V/1/OUT/consulted/IN.matches(rec::T)     ​5​</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1180,17 +1214,17 @@ mtron&gt; *g:V/1/OUT/consulted/IN.matches(vrtx::T)     ​5​</code></pre>
 </tr>
 <tr>
 <td><i class="conum" data-value="5"></i><b>5</b></td>
-<td>a <code>rrow::T</code> <em>is a</em> <code>vrtx::T</code> according to metatron&#8217;s structural type system.</td>
+<td>a row <em>is a</em> <code>rec::T</code> according to metatron&#8217;s structural type system.</td>
 </tr>
 </table>
 </div>
 <div class="paragraph">
 <p>The <code>addE</code> instruction creates a native TinkerPop edge in the graph that links
 vertex <code>v[1]</code> to a newly created reference vertex. The reference vertex carries
-a <code>:redirect</code> property pointing into the relational database via an <code>!*</code> auto-from
+a <code>!route</code> property pointing into the relational database via an <code>!*</code> auto-from
 instruction. The <code>out(consulted)</code> instruction traverses the edge to the reference
-vertex — the structural type system recognizes the reference vertex as a <code>vrtx::T</code>.
-The <code>:redirect</code> pointer is resolved transparently when the vertex is accessed,
+vertex — the structural type system recognizes the reference vertex as a <code>rec::T</code>.
+The <code>!route</code> pointer is resolved transparently when the vertex is accessed,
 bridging the two data sources.</p>
 </div>
 <div class="paragraph">
@@ -1367,15 +1401,22 @@ The scheme prefix in the label (<code>te:hot</code>, <code>te:cold</code>) instr
 ==&gt;2
 mtron&gt; *g:V/1/OUT/te:hot/a/item     ​2​
 ==&gt;'laptop'
+mtron&gt; *g:V/1/OUT/te:hot/a/owner/name     ​3​
+==&gt;'vadas'
 mtron&gt; *g:V/1/OUT/te:cold/x/total     ​4​
 ==&gt;15.0
 mtron&gt; *g:V/1/OUT/knows.count()     ​5​
 ==&gt;2</code></pre>
 </div>
-</div>
-<div class="listingblock">
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="title">traversing a distributed edge set (instruction-call syntax)</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">*g:V/1/OUT/te:hot/a/owner/name         [-- &lt;3&gt; --]</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">*g:V/1.outE(te:hot).count()            [-- &lt;1&gt; --]
+*g:V/1.outE(te:hot/a)&gt;&gt;item            [-- &lt;2&gt; --]
+*g:V/1.outE(te:hot/a)&gt;&gt;owner&gt;&gt;name     [-- &lt;3&gt; --]
+*g:V/1.outE(te:cold/x)&gt;&gt;total          [-- &lt;4&gt; --]
+*g:V/1.outE(knows).count()             [-- &lt;5&gt; --]</code></pre>
 </div>
 </div>
 <div class="admonitionblock note">
@@ -1385,32 +1426,10 @@ mtron&gt; *g:V/1/OUT/knows.count()     ​5​
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-shown for reference — the <code>!*g:V/2</code> auto-from pointer round-trip through an external edge fails in the current VM (<code>predicate apply failed &#8230;&#8203; at /m/inst/auto_from</code>); see <code>TRACTATUS-LOSS-NOTES.md</code>.
+shown for reference, not evaluated — the current VM surfaces the uri-path form above as the working equivalent; <code>outE()</code> does not yet traverse to edges stored in another space (<code>*g:V/1.outE(te:hot).count()</code> returns <code>0</code>).
 </td>
 </tr>
 </table>
-</div></div></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="title">traversing a distributed edge set (instruction-call syntax)</div>
-shown for reference, not evaluated — the current VM surfaces the uri-path form above as the working equivalent; inst-call dispatch on space-read vertices is documented in <code>TRACTATUS-LOSS-NOTES.md</code>.
-</td>
-</tr>
-</table>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">*g:V/1.outE(te:hot).count()            [-- &lt;1&gt; --]
-*g:V/1.outE(te:hot/a)&gt;&gt;item            [-- &lt;2&gt; --]
-*g:V/1.outE(te:hot/a)&gt;&gt;owner&gt;&gt;name     [-- &lt;3&gt; --]
-*g:V/1.outE(te:cold/x)&gt;&gt;total          [-- &lt;4&gt; --]
-*g:V/1.outE(knows).count()             [-- &lt;5&gt; --]</code></pre>
-</div>
 </div></div></td>
 </tr>
 </tbody>
@@ -1456,7 +1475,7 @@ Whether expressed as uri-path segments or instruction calls, the traversal graph
 <h3 id="sec-metatron-encoded-graphs" class="discrete">metatron Encoded Graphs</h3>
 <div class="paragraph">
 <p>It is possible to encode an arbitrary graph structure (i.e. any extension of \(G=(V,E)\)) in space.
-There are four aaspects of mtron that make graph encodings natural and universal&#8201;&#8212;&#8201;applicable in any metatron space, regardless of the underlying storage system.</p>
+There are four aspects of mtron that make graph encodings natural and universal&#8201;&#8212;&#8201;applicable in any metatron space, regardless of the underlying storage system.</p>
 </div>
 <div class="ulist">
 <ul>
@@ -1495,21 +1514,21 @@ An example of such a graph is presented in the code and diagram below.</p>
 ==&gt;[!*v2,!*v3,!*v4]
 mtron&gt; v2 -&gt; [,]
 ==&gt;[,]
-mtron&gt; v3 -&gt; [!*v4, !*v5]
-==&gt;[!*v4,!*v5]
-mtron&gt; v4 -&gt; [,]
+mtron&gt; v3 -&gt; [,]
 ==&gt;[,]
+mtron&gt; v4 -&gt; [!*v3, !*v5]
+==&gt;[!*v3,!*v5]
 mtron&gt; v5 -&gt; [,]
 ==&gt;[,]
-mtron&gt; v6 -&gt; [!*v4]
-==&gt;[!*v4]
+mtron&gt; v6 -&gt; [!*v3]
+==&gt;[!*v3]
 mtron&gt; v1     ​1​
 ==&gt;v1
 mtron&gt; *v1     ​2​
 ==&gt;[!*v2,!*v3,!*v4]
 mtron&gt; *v1.&gt;&gt;
 ==&gt;{2}[,]
-==&gt;[!*v4,!*v5]
+==&gt;[!*v3,!*v5]
 mtron&gt; *v1.&gt;&gt;.&gt;&gt;
 ==&gt;{2}[,]</code></pre>
 </div>
@@ -1526,11 +1545,11 @@ mtron&gt; *v1.&gt;&gt;.&gt;&gt;
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
-<td><code>*v1&gt;&gt;</code> traversers the v1 incident edges to the v1 adjanct vertices.</td>
+<td><code>*v1&gt;&gt;</code> traverses the v1 incident edges to the v1 adjacent vertices.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
-<td><code>*v1&gt;&gt;.&gt;&gt;</code> traveres the those edges emanating from the 3 adjacent vertices to v1.</td>
+<td><code>*v1&gt;&gt;.&gt;&gt;</code> traverses the those edges emanating from the 3 adjacent vertices to v1.</td>
 </tr>
 </table>
 </div></div></td>
@@ -1539,16 +1558,16 @@ mtron&gt; *v1.&gt;&gt;.&gt;&gt;
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">              ┌────┐
           ┌───► v3 ◄───┐
           │   └───▲┘   │     ┌────┐
- ┌────┐   │       │    └─────│ v5 │
+ ┌────┐   │       │    └─────│ v6 │
  │ v1 │───┘       │          └────┘
  └────┘           │
   │  │            │
   │  │           ┌┴───┐
-  │  └───────────│ v4 │
+  │  └───────────► v4 │
   │              └─┬──┘
   │                │
   │ ┌────┐         │          ┌────┐
-  └─► v2 │         └──────────► v6 │
+  └─► v2 │         └──────────► v5 │
     └────┘                    └────┘</code></pre>
 </div>
 </div></div></td>
@@ -1573,25 +1592,25 @@ Again, the code and diagram below exemplify this form.</p>
 <tr>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; v1 -&gt; [knows=&gt;{!*v2, !*v3},created=&gt;!*v4]
-==&gt;[knows=&gt;{!*v2,!*v3},created=&gt;!*v4]
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; v1 -&gt; [knows=&gt;{!*v2, !*v4},created=&gt;!*v3]
+==&gt;[knows=&gt;{!*v2,!*v4},created=&gt;!*v3]
 mtron&gt; v2 -&gt; [,]
 ==&gt;[,]
-mtron&gt; v3 -&gt; [created=&gt;{!*v4, !*v5}]
-==&gt;[created=&gt;{!*v4,!*v5}]
-mtron&gt; v4 -&gt; [,]
+mtron&gt; v3 -&gt; [,]
 ==&gt;[,]
+mtron&gt; v4 -&gt; [created=&gt;{!*v3, !*v5}]
+==&gt;[created=&gt;{!*v3,!*v5}]
 mtron&gt; v5 -&gt; [,]
 ==&gt;[,]
-mtron&gt; v6 -&gt; [created=&gt;{!*v4}]
-==&gt;[created=&gt;!*v4]
+mtron&gt; v6 -&gt; [created=&gt;{!*v3}]
+==&gt;[created=&gt;!*v3]
 mtron&gt; v1     ​1​
 ==&gt;v1
 mtron&gt; *v1     ​2​
-==&gt;[knows=&gt;{!*v2,!*v3},created=&gt;!*v4]
+==&gt;[knows=&gt;{!*v2,!*v4},created=&gt;!*v3]
 mtron&gt; *v1.&gt;&gt;knows     ​3​
 ==&gt;[,]
-==&gt;[created=&gt;{!*v4,!*v5}]
+==&gt;[created=&gt;{!*v3,!*v5}]
 mtron&gt; *v1.&gt;&gt;knows.&gt;&gt;created     ​4​
 ==&gt;{2}[,]</code></pre>
 </div>
@@ -1601,7 +1620,7 @@ mtron&gt; *v1.&gt;&gt;knows.&gt;&gt;created     ​4​
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">              ┌────┐
           ┌───► v3 ◄───┐
           │   └───▲┘ created ┌────┐
- ┌────┐ created   │    └─────│ v5 │
+ ┌────┐ created   │    └─────│ v6 │
  │ v1 │───┘       │          └────┘
  └────┘        created
   │  │            │
@@ -1610,7 +1629,7 @@ mtron&gt; *v1.&gt;&gt;knows.&gt;&gt;created     ​4​
   │              └─┬──┘
 knows              │
   │ ┌────┐      created       ┌────┐
-  └─► v2 │         └──────────► v6 │
+  └─► v2 │         └──────────► v5 │
     └────┘                    └────┘</code></pre>
 </div>
 </div></div></td>
@@ -1632,37 +1651,37 @@ knows              │
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; v1 -&gt; [name=&gt;'marko',age=&gt;29,
-              out_=&gt;[knows=&gt;{!*v2, !*v3},created=&gt;!*v4]]
+              out_=&gt;[knows=&gt;{!*v2, !*v4},created=&gt;!*v3]]
 ==&gt;[name=&gt;'marko',
     age=&gt;29,
-    out_=&gt;[knows=&gt;{!*v2,!*v3},created=&gt;!*v4]]
+    out_=&gt;[knows=&gt;{!*v2,!*v4},created=&gt;!*v3]]
 mtron&gt; v2 -&gt; [name=&gt;'vadas',age=&gt;27]
 ==&gt;[name=&gt;'vadas',age=&gt;27]
-mtron&gt; v3 -&gt; [name=&gt;'josh',age=&gt;32,
-              out_=&gt;[created=&gt;{!*v4, !*v5}]]
+mtron&gt; v3 -&gt; [name=&gt;'lop',lang=&gt;java]
+==&gt;[name=&gt;'lop',lang=&gt;java]
+mtron&gt; v4 -&gt; [name=&gt;'josh',age=&gt;32,
+              out_=&gt;[created=&gt;{!*v3, !*v5}]]
 ==&gt;[name=&gt;'josh',
     age=&gt;32,
-    out_=&gt;[created=&gt;{!*v4,!*v5}]]
-mtron&gt; v4 -&gt; [name=&gt;'lop',lang=&gt;java]
-==&gt;[name=&gt;'lop',lang=&gt;java]
+    out_=&gt;[created=&gt;{!*v3,!*v5}]]
 mtron&gt; v5 -&gt; [name=&gt;'ripple',lang=&gt;java]
 ==&gt;[name=&gt;'ripple',lang=&gt;java]
 mtron&gt; v6 -&gt; [name=&gt;'peter',age=&gt;35,
-              out_=&gt;[created=&gt;{!*v4}]]
+              out_=&gt;[created=&gt;{!*v3}]]
 ==&gt;[name=&gt;'peter',
     age=&gt;35,
-    out_=&gt;[created=&gt;!*v4]]
+    out_=&gt;[created=&gt;!*v3]]
 mtron&gt; v1     ​1​
 ==&gt;v1
 mtron&gt; *v1     ​2​
 ==&gt;[name=&gt;'marko',
     age=&gt;29,
-    out_=&gt;[knows=&gt;{!*v2,!*v3},created=&gt;!*v4]]
+    out_=&gt;[knows=&gt;{!*v2,!*v4},created=&gt;!*v3]]
 mtron&gt; *v1.&gt;&gt;out_.&gt;&gt;knows     ​3​
 ==&gt;[name=&gt;'vadas',age=&gt;27]
 ==&gt;[name=&gt;'josh',
     age=&gt;32,
-    out_=&gt;[created=&gt;{!*v4,!*v5}]]
+    out_=&gt;[created=&gt;{!*v3,!*v5}]]
 mtron&gt; *v1.&gt;&gt;out_.&gt;&gt;knows.&gt;&gt;out_.&gt;&gt;created     ​4​
 ==&gt;[name=&gt;'lop',lang=&gt;java]
 ==&gt;[name=&gt;'ripple',lang=&gt;java]
@@ -1673,7 +1692,7 @@ mtron&gt; *v1.&gt;&gt;out_/knows     ​3​
 ==&gt;[name=&gt;'vadas',age=&gt;27]
 ==&gt;[name=&gt;'josh',
     age=&gt;32,
-    out_=&gt;[created=&gt;{!*v4,!*v5}]]
+    out_=&gt;[created=&gt;{!*v3,!*v5}]]
 mtron&gt; *v1.&gt;&gt;out_/knows.&gt;&gt;out_/created     ​4​
 ==&gt;[name=&gt;'lop',lang=&gt;java]
 ==&gt;[name=&gt;'ripple',lang=&gt;java]
@@ -1688,7 +1707,7 @@ mtron&gt; *v1.&gt;&gt;out_/knows.&gt;&gt;out_/created.&gt;&gt;name     ​5​
               ┌────┐
           ┌───► v3 ◄───┐      peter
  marko    │   └───▲┘ created ┌────┐
- ┌────┐ created   │    └─────│ v5 │
+ ┌────┐ created   │    └─────│ v6 │
  │ v1 │───┘       │          └────┘
  └────┘        created
   │  │            │
@@ -1697,7 +1716,7 @@ mtron&gt; *v1.&gt;&gt;out_/knows.&gt;&gt;out_/created.&gt;&gt;name     ​5​
   │              └─┬──┘
 knows  vadas       │          ripple
   │ ┌────┐      created       ┌────┐
-  └─► v2 │         └──────────► v6 │
+  └─► v2 │         └──────────► v5 │
     └────┘                    └────┘</code></pre>
 </div>
 </div></div></td>
@@ -1705,21 +1724,29 @@ knows  vadas       │          ripple
 </tbody>
 </table>
 <div class="paragraph">
-<p>To achieve a similar look and feel to Gremlin syntax, an <code>out</code> instruction can be defined to perform the respective <code>&gt;&gt;.&gt;&gt;</code> concatenation.</p>
+<p>To achieve a similar look and feel to Gremlin syntax, a <code>follow</code> instruction can be defined to perform the respective <code>&gt;&gt;.&gt;&gt;</code> concatenation.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; out -&gt; |outE?rec{*}&lt;=rec(label=&gt;uri{*}::T){ &gt;&gt;(out_).&gt;&gt;(*label) }
-==&gt;outE?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(out_).rshift(*label)}
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; follow -&gt; |follow?rec{*}&lt;=rec(label=&gt;uri{*}::T){ &gt;&gt;(out_).&gt;&gt;(*label) }
+==&gt;follow?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(out_).rshift(*label)}
 mtron&gt; v1     ​1​
 ==&gt;v1
 mtron&gt; *v1     ​2​
 ==&gt;[name=&gt;'marko',
     age=&gt;29,
-    out_=&gt;[knows=&gt;{!*v2,!*v3},created=&gt;!*v4]]
-mtron&gt; *v1.outE(knows)     ​3​
-mtron&gt; *v1.outE(knows).outE(created)     ​4​
-mtron&gt; *v1.outE(knows).outE(created).&gt;&gt;name     ​5​</code></pre>
+    out_=&gt;[knows=&gt;{!*v2,!*v4},created=&gt;!*v3]]
+mtron&gt; *v1.follow(knows)     ​3​
+==&gt;[name=&gt;'vadas',age=&gt;27]
+==&gt;[name=&gt;'josh',
+    age=&gt;32,
+    out_=&gt;[created=&gt;{!*v3,!*v5}]]
+mtron&gt; *v1.follow(knows).follow(created)     ​4​
+==&gt;[name=&gt;'lop',lang=&gt;java]
+==&gt;[name=&gt;'ripple',lang=&gt;java]
+mtron&gt; *v1.follow(knows).follow(created).&gt;&gt;name     ​5​
+==&gt;'lop'
+==&gt;'ripple'</code></pre>
 </div>
 </div>
 </div>
@@ -1744,29 +1771,32 @@ For the sake of brevity, only vertex 1 and its incident edges will be developed 
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; v1 -&gt; [
          name=&gt;'marko',age=&gt;29,
          outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2, outV_=&gt;!*v1],
-                         [weight=&gt;0.5,inV_=&gt;!*v4, outV_=&gt;!*v1]}],
-                 created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3, outV_=&gt;!*v1]]
+                         [weight=&gt;0.5,inV_=&gt;!*v4, outV_=&gt;!*v1]},
+                 created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3, outV_=&gt;!*v1]]]
 ==&gt;[name=&gt;'marko',
     age=&gt;29,
-    outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],
-    created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]
+    outE_=&gt;[
+     knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]},
+     created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]
 mtron&gt; v2 -&gt; [name=&gt;'vadas']
 ==&gt;[name=&gt;'vadas']
-mtron&gt; v3 -&gt; [name=&gt;'josh']
-==&gt;[name=&gt;'josh']
-mtron&gt; v4 -&gt; [name=&gt;'lop']
+mtron&gt; v3 -&gt; [name=&gt;'lop']
 ==&gt;[name=&gt;'lop']
+mtron&gt; v4 -&gt; [name=&gt;'josh']
+==&gt;[name=&gt;'josh']
 mtron&gt; v1     ​1​
 ==&gt;v1
 mtron&gt; *v1     ​2​
 ==&gt;[name=&gt;'marko',
     age=&gt;29,
-    outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],
-    created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]
+    outE_=&gt;[
+     knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]},
+     created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]
 mtron&gt; *v1.&gt;&gt;outE_.&gt;&gt;knows.&gt;&gt;inV_     ​3​
 ==&gt;[name=&gt;'vadas']
-==&gt;[name=&gt;'lop']
-mtron&gt; *v1.&gt;&gt;outE_.&gt;&gt;created.&gt;&gt;inV_     ​4​</code></pre>
+==&gt;[name=&gt;'josh']
+mtron&gt; *v1.&gt;&gt;outE_.&gt;&gt;created.&gt;&gt;inV_     ​4​
+==&gt;[name=&gt;'lop']</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
@@ -1791,25 +1821,26 @@ knows     0.5    └────┘
 </tbody>
 </table>
 <div class="paragraph">
-<p>To achieve a similar look and feel to Gremlin syntax, an <code>out</code> instruction can be defined to perform the respective <code>&gt;&gt;.&gt;&gt;</code> concatenation.</p>
+<p>To achieve a similar look and feel to Gremlin syntax, a <code>follow</code> instruction can be defined to perform the respective <code>&gt;&gt;.&gt;&gt;</code> concatenation.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; out -&gt; |out?rec{*}&lt;=rec(label=&gt;uri{*}::T){
-                 &gt;&gt;(outE_).&gt;&gt;(*label).&gt;&gt;(inV_) }
-==&gt;out?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(outE_).rshift(*label).rshift(inV_)}
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; follow -&gt; |follow?rec{*}&lt;=rec(label=&gt;uri{*}::T){
+                    &gt;&gt;(outE_).&gt;&gt;(*label).&gt;&gt;(inV_) }
+==&gt;follow?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(outE_).rshift(*label).rshift(inV_)}
 mtron&gt; v1     ​1​
 ==&gt;v1
 mtron&gt; *v1     ​2​
 ==&gt;[name=&gt;'marko',
     age=&gt;29,
-    outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],
-    created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]
-mtron&gt; *v1.out(knows)     ​3​
-mtron&gt; *v1.out(knows).out(created)     ​4​
-==&gt;fail::[a gremlin suffix needs a graph element, not [name=&gt;'marko',age=&gt;29,outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]@::proc/fail/3
-mtron&gt; *v1.out(knows).out(created).&gt;&gt;name     ​5​
-==&gt;fail::[a gremlin suffix needs a graph element, not [name=&gt;'marko',age=&gt;29,outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]@::proc/fail/4</code></pre>
+    outE_=&gt;[
+     knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]},
+     created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]
+mtron&gt; *v1.follow(knows)     ​3​
+==&gt;[name=&gt;'vadas']
+==&gt;[name=&gt;'josh']
+mtron&gt; *v1.follow(knows).follow(created)     ​4​
+mtron&gt; *v1.follow(knows).follow(created).&gt;&gt;name     ​5​</code></pre>
 </div>
 </div>
 </div>
@@ -1842,7 +1873,7 @@ mtron&gt; *v1.out(knows).out(created).&gt;&gt;name     ​5​
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">dcmtspace::[pattern=&gt;dcmt:#]</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">dcmntspace::[pattern=&gt;dcmt:#]</code></pre>
 </div>
 </div></div></td>
 </tr>
