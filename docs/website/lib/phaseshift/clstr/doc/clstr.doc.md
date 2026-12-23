@@ -84,7 +84,7 @@ import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 Harvest the two children together. Send the module to both children so each source can execute `clstr:dial()`, publish their names, then dial the edges of a two-member ring.
 
 ```mtron_pre
-{//a,//b}.clstr:harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;")
+[//a,//b].clstr:harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;")
 *clstr:.cut(<//{a,b}>,import(_,clstr))
 <//{a,b}>.clstr:spread(clstr:prefix())
 [//a,//b].push_pop(clstr:topo/ring()).clstr:spread(clstr:dial()).clstr:spread()
@@ -120,7 +120,7 @@ Use explicit rows when different generations reuse a name for different endpoint
 To grow two generations, give the children a boot that imports `clstr` and provides WebSocket support. Each spawning machine fetches the boot as text. Set the URL to a server reachable from that machine.
 
 ```mtron
-<//{0,1}//{0,1}>.spread(harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>))
+<//{0,1}//{0,1}>.spread(inst(){ -<[_].harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>) })
 ```
 
 The optional boot header can set a heap cap for each JVM.
@@ -134,7 +134,7 @@ The optional boot header can set a heap cap for each JVM.
 Grow two parents, each with children named `//x` and `//y`, using the peer boot that imports `clstr`. Then introduce siblings starting with the leaves.
 
 ```mtron
-<//{a,b}//{x,y}>.spread(harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>))
+<//{a,b}//{x,y}>.spread(inst(){ -<[_].harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>) })
 <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.cut(*parent,/phaseshift/clstr/inst/spread(|/phaseshift/clstr/inst/prefix()).count()) })
 <//{a,b}>.clstr:spread(clstr:prefix())
 //y.cut(<//{a,b}>,cut(//x,/phaseshift/clstr/inst/dial()))
@@ -148,7 +148,7 @@ A write from `//a//x` to its `//y` reaches `//a//y`. The same local name used fr
 
 ## Child names and listeners
 
-`{//1,//2,//3}.harvest()` starts the missing local peers in parallel and returns their names bound to the allocated listeners. The operating system chooses the ports. Repeating the call on the same coordinator reuses its live children. The optional argument supplies the boot program.
+`[//1,//2,//3].harvest()` starts the missing local peers in parallel and returns their names bound to the allocated listeners. The operating system chooses the ports. Repeating the call on the same coordinator reuses its live children. Pass a topology generator such as `*clstr:topo/ring` to publish the prefix bindings and dial the directed peer graph in list order. For example, `[//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)` passes the coordinator’s cluster instruction set as the peer boot value.
 
 ## Peer lifetime
 
@@ -158,7 +158,7 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 
 | Call | Input and result | Effect |
 | --- | --- | --- |
-| `harvest(boot)` | Bag of child URIs → prefix record | Starts missing children in parallel and dials the returned listeners. An integer input names the corresponding authority. |
+| `harvest()`, `harvest(boot)`, `harvest(topology,boot)` | Nonempty list of child URIs → prefix record | Starts missing children in parallel and dials the returned listeners. |
 | `adjacency(children)` | Nested record → adjacency record | At each node the supplied instruction selects its child table. |
 | `row(destinations)` | Source URI → adjacency row | Applies the supplied rule to the source and collects its outgoing edges. |
 | `clstr:topo/{line,ring,tree,clique}` | Ordered peer list → `/m/struct/adj_rec::T` | Constructs the outgoing neighbors for each source. |

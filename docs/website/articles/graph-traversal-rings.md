@@ -644,16 +644,13 @@ mtron> {0,1}.harvest(<boot/space/grph/peer.boot.mtron>)
 ==>[0=>ws://localhost:1111/mtron,
     1=>ws://localhost:1112/mtron]
 ```
-Home dials both places, but neither place dials the other, and a read never dials. Each place harvests both peers (they
-are already up), so it dials them and names them in its prefix table, itself included. Then `//0` and `//1` name the
-same machines at every place. A computation that reads by address assumes that every place it reaches can reach every
-address it reads:
+Home has dialed both places. Publish the sibling names, then dial the two directed edges of their clique.
 
 ```mtron
-mtron> {0,1}.move(//0).harvest()
-==>fail::[unable to locate inst-f int::T => harvest?/m/rec<=/m/int{*}()@<1>]@::proc/fail/4
-mtron> {0,1}.move(//1).harvest()
-==>fail::[unable to locate inst-f int::T => harvest?/m/rec<=/m/int{*}()@<1>]@::proc/fail/6
+mtron> <//{0,1}>.clstr:spread(clstr:prefix())
+==>fail::[unable to locate inst-f uri::T => clstr:spread(clstr:prefix())@<1>]
+mtron> [//0,//1].clstr:topo/clique().clstr:spread(clstr:dial()).clstr:spread()
+==>fail::[unable to locate inst-f lst::T => clstr:topo/clique()@<1>]
 ```
 ## A graph partitioned by its rows
 
@@ -699,9 +696,9 @@ its left factor lives and reads the right one by its address, so the first produ
 
 ```mtron
 mtron> *//1/data/g * *//0/data/g
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/8
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/4
 mtron> *//0/data/g * *//1/data/g
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/10
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/6
 mtron> *//1/data/g.mult(*//0/data/g).explain()>>format
 ==>"""
     op      dom      rng      args                                                                 f    desc      c_dom  c_rng  c_out 
@@ -718,7 +715,7 @@ square are the empty rec (the zero of the rec's sum):
 
 ```mtron
 mtron> *//0/data/g * */data/g
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/12
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/8
 ```
 The three placements below split the whole product, each keeping the blocks where they are.
 
@@ -800,8 +797,8 @@ it. Home starts each step, and no walk comes home:
 
 ```mtron
 mtron> */data/c * */data/c.to(/data/c2);
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/19
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/20
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/15
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/16
 mtron> *//0/data/c2
 mtron> *//1/data/c2
 mtron> */data/c2 * */data/c.to(/data/c3);
@@ -864,7 +861,7 @@ mtron> */data/g * */data/a.explain()>>format
     g·a = Σₚ (Δₚg)·a
    """
 mtron> */data/g * */data/a.to(/data/g2);
-==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/23
+==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/18
 mtron> *//1/data/g2
 mtron> */data/g2
 mtron> *modern * *modern
@@ -1121,8 +1118,8 @@ mtron> *//1/data/k
 ==>marko=>josh
 ==>marko=>vadas
 mtron> */data/k.mult(*/data/k).mult(*/data/k.conv())
-==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/28
-==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/26
+==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/24
+==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/23
 mtron> */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()>>format
 ==>"""
     op      dom      rng        args                                                                                                                                                                                                                                                    f    desc      c_dom  c_rng  c_out 

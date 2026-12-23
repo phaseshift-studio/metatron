@@ -48,7 +48,7 @@
 [mtron]
 ----
 import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
-[NO_PROMPT][== spawn four peers and dial their clique ==]
+[NO_PROMPT][== spawn four peers and form a clique ==]
 [//0,//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
 [NO_PROMPT][== an execution plan across all four ==]
 0.{0,100}plus(1).sum().explain()>>ext/topology/format
@@ -124,7 +124,7 @@ docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
   ghcr.io/phaseshift-studio/metatron:latest
 ----
 
-\...with Docker compose.
+\...with docker compose.
 
 [source,mtron]
 ----
@@ -154,7 +154,7 @@ $ bin/metatron "[boot=><boot/boot.mtron>,log=>info]"
 === The Structure
 
 In mtron, instructions are composed in series using the `.` (×) operator, and stacked parallel using the `{,}` (\+) operator.
-Any structure with a binary `×` and `+` operator that respect the axioms of ring theory is called a *ring*. mtron `code::T` forms a ring.
+Any structure with a binary `×` and `+` operator that respect the axioms of ring theory is called a *ring*.
 
 [mtron]
 ----
@@ -171,7 +171,7 @@ Any structure with a binary `×` and `+` operator that respect the axioms of rin
 * mtron's graphs are constructed using a relational ring.
 * mtron's address space -- the `uri::T` (functional uri) -- is a ring.
 
-This structure from abstract algebra exists throughout metatron.
+This abstract algebra structure exists throughout metatron.
 While it is popular to think of computing as just 1s and 0s, metatron extends the idea with computing being just `×` and `\+`.
 
 [discrete]
@@ -207,7 +207,7 @@ start(6).plus(1).plus(id()).split([mult(2),neg()]).merge().sum()   [-- normal fo
 [discrete]
 === The Console
 
-The metatron console is a REPL with syntax highlighting and collection of terminal widgets like a network obj sniffer, an LLM shared console panel, and more.
+The metatron console is a REPL with syntax highlighting and a collection of terminal widgets like a network obj sniffer, an LLM shared console panel, and more.
 
 [source,mtron]
 ----
@@ -227,8 +227,8 @@ For an interactive compilation table, type the expression into the `console::T` 
 [{2}3{4}]>-
 1-<[_,+2,*5]>-.sum()
 [a=>1,b=>[c=>[5,6,7]]]>>b/c/1
-[a=>[b=>2,c=>2]]>>=?rec{*}<=[a=>[_=>+4]]==[_=>>-]>-.-<?<=lst[#{4}][>>.>-]>-.?int{+}::T
-[a=>[b=>2,c=>2]]>>=?rec{*}<=[a=>[_=>+4]]==[_=>>-]>-.-<?<=lst[#{4}][>>.>-]>-.?int{+}::T.explain()>>format
+[a=>[b=>2,c=>2]]>>=?rec{*}<=[a=>[_=>+4]]==[_=>>-]-<.-<?<=lst[#{4}][>>.>-].{2}>>.?int{+}::T
+[a=>[b=>2,c=>2]]>>=?rec{*}<=[a=>[_=>+4]]==[_=>>-]-<.-<?<=lst[#{4}][>>.>-].{2}>>.?int{+}::T.explain()>>format
 ----
 
 NOTE: The heavily sugar'd final expression abuses sugars.
@@ -240,28 +240,25 @@ However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and sta
 
 [mtron]
 ----
-[//0,//1].harvest()                                                 [-- <1> --]
-*clstr:.cut(<//{0,1}>,import(_,clstr))
-<//{0,1}>.clstr:spread(clstr:prefix())
-[//0,//1].push_pop(clstr:topo/clique()).clstr:spread(clstr:dial()).clstr:spread() [-- <2> --]
+import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
+[//0,//1].harvest(*clstr:topo/clique,*clstr:)                       [-- <1> --]
 move(//{local,0,1}).                                            /
  .memspace::[                                                   /
    pattern=> /data/#,                                           /
-   route  => [/data/g/ => hash(//{0,1}/data/g/)]]@::mem/space/data  [-- <3> --]
+   route  => [/data/g/ => hash(//{0,1}/data/g/)]]@::mem/space/data  [-- <2> --]
 [marko=>josh,marko=>lop,marko=>vadas,                           /
- josh =>lop,josh=>ripple,peter=>lop].to(/data/g/)                   [-- <4> --]
-*//0/data/g                                                         [-- <5> --]
-*//1/data/g                                                         [-- <6> --]
-*/data/g * */data/g                                                 [-- <7> --]
+ josh =>lop,josh=>ripple,peter=>lop].to(/data/g/)                   [-- <3> --]
+*//0/data/g                                                         [-- <4> --]
+*//1/data/g                                                         [-- <5> --]
+*/data/g * */data/g                                                 [-- <6> --]
 ----
 
 <1> spawn two local peers or reuse the ones already named `//0` and `//1`
-<2> import `clstr:` on both peers, publish their prefix bindings, and dial the two directed edges
-<3> move to each machine and create a shared space with routes between two of the machines
-<4> write a rec of relations to `/data/g`
-<5> the current machine's route table distributes the rec across the nodes
-<6> each node has some subset of the original rec
-<7> multiply the rec against itself to yield the latexmath:[A \cdot A = A^2]
+<2> move to each machine and create a shared space with routes between two of the machines
+<3> write a rec of relations to `/data/g`
+<4> the current machine's route table distributes the rec across the nodes
+<5> each node has some subset of the original rec
+<6> multiply the rec against itself to yield the latexmath:[A \cdot A = A^2]
 
 [discrete]
 === References

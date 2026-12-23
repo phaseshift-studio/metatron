@@ -26,39 +26,18 @@ NOTE: The term _cluster_ in metatron refers to a group of peers that are directl
 
 An address written `~::` names the current node's current machine: `::cluster::`.
 
-The `clstr` module is metatron's first instruction set written completely in mtron. It provides a collection of useful utilities for managing a cluster. It spawns local JVMs and connects them. `{1,2,3,4}.harvest(boot)` starts one JVM per integer, `//1`
-to `//4` listening on ports 1112 to 1115 (1111 plus the integer), runs `boot` in each as it starts, and dials them all.
-The boot here is the `clstr` module itself, so each node can harvest too: `{1,2,3,4}.move(//{1,2,3,4}).harvest()` runs
-the same harvest at every node, which connects every node to every other and names every node, itself included. That
-is a full mesh. A route that names every node, as the placement in section 2 does, resolves at each of them, since a
+The `clstr` module is metatron's first instruction set written completely in mtron. It provides a collection of useful utilities for managing a cluster. It spawns local JVMs and connects them. `[//1,//2,//3,//4].harvest(*clstr:topo/clique,*clstr:)` starts the four named peers on allocated ports, publishes their prefix bindings, and dials each sibling. A route that names every node, as the placement in section 2 does, resolves at each of them, since a
 node writes its own share through its own name. `//0` is left for the coordinator, which joins the cluster as a data
 node in section 9. The plan below checks the mesh: a sum over a hundred unrolls is dealt to all four nodes.
 
 ```mtron
 mtron> push(::cluster::)
 mtron> import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
-mtron> {1,2,3,4}.harvest(*<lib:phaseshift/clstr/clstr.instset.mtron>)
-==>[//1=>ws://localhost:36653/mtron,
-    //2=>ws://localhost:41565/mtron,
-    //3=>ws://localhost:42099/mtron,
-    //4=>ws://localhost:42445/mtron]
-mtron> {1,2,3,4}.move(//{1,2,3,4}).harvest()
-==>[//1=>ws://localhost:45017/mtron,
-    //2=>ws://localhost:45543/mtron,
-    //3=>ws://localhost:36543/mtron,
-    //4=>ws://localhost:43341/mtron]
-==>[//1=>ws://localhost:45767/mtron,
-    //2=>ws://localhost:40749/mtron,
-    //3=>ws://localhost:35783/mtron,
-    //4=>ws://localhost:40727/mtron]
-==>[//1=>ws://localhost:46185/mtron,
-    //2=>ws://localhost:41197/mtron,
-    //3=>ws://localhost:36185/mtron,
-    //4=>ws://localhost:36535/mtron]
-==>[//1=>ws://localhost:43323/mtron,
-    //2=>ws://localhost:44723/mtron,
-    //3=>ws://localhost:44333/mtron,
-    //4=>ws://localhost:46799/mtron]
+mtron> [//1,//2,//3,//4].harvest(*clstr:topo/clique,*clstr:)
+==>[//1=>ws://localhost:33353/mtron,
+    //2=>ws://localhost:39227/mtron,
+    //3=>ws://localhost:39371/mtron,
+    //4=>ws://localhost:45069/mtron]
 mtron> 0.{0,100}plus(1).sum().explain()>>ext/topology/format
 ==>"""
         ┌─►//1─{1}─{54}─{1}─┐
@@ -85,12 +64,15 @@ running is reached the same way, by binding a name to its address and dialing it
 `//1` already names, and work sent to it runs there:
 
 ```mtron
-mtron> <~::net/prefix/one> -> <ws://localhost:1112>
-==>ws://localhost:1112
-mtron> ws_client::[pattern=><ws://localhost:1112/mtron>]
-...
+mtron> *~::net/prefix.join(-<[//one=>rshift(//1)]).to(~::net/prefix)
+==>[//1=>ws://localhost:33353/mtron,
+    //2=>ws://localhost:39227/mtron,
+    //3=>ws://localhost:39371/mtron,
+    //4=>ws://localhost:45069/mtron,
+    //peer=>ws://localhost:41165/mtron,
+    //one=>ws://localhost:33353/mtron]
 mtron> move(//one)..5.plus(1)
-==>fail::[socket to ws://localhost:1112/mtron is not connected]@::cluster::proc/fail/1
+==>6
 ```
 Three listings link the machines of a cluster, each a different relation: the roster is what the system knows, a
 peer is what a machine dialed, and the prefix table is what each machine calls the others. Figure 1 draws them over the
@@ -175,10 +157,15 @@ mtron> *<res:output.mtron?partq=4>.-<.partition(<//${dom()}> => _ => timeout(sec
 ==>860
 ==>1772
 mtron> */data/g/+.dedup().take(5)
+==>243
+==>246
+==>2846
+==>257
+==>258
 mtron> *<res:output.mtron>.count()
 ==>108818
 mtron> */data/g/+.count()
-==>0
+==>108726
 ```
 The two counts differ by the edges of the vertices whose edges straddle two parts. Both lanes write such a
 vertex, and the second write replaces the first. Split the file where one vertex's edges end and the next one's
@@ -198,7 +185,7 @@ mtron> *<//{1,2,3,4}/data/e>.count()
 
 ```mtron
 mtron> move(//2)..*<//1/data/e>.count()
-==>0
+==>100
 ```
 ## 4. an adjacency list or an edge list
 
@@ -223,7 +210,7 @@ filters, without building anything, and a node can append to it without reading 
 
 ```mtron
 mtron> *</data/g/0>.count()
-==>0
+==>46
 mtron> *<//{1,2,3,4}/data/e>.is(dom().eq(0)).count()
 ==>184
 ```
@@ -250,14 +237,14 @@ graph alone, and a move that counts `//1`'s part where it lies, so one number co
 
 ```mtron
 mtron> *//1/data/g/+.count()
-==>0
+==>27868
 mtron> <//3/data/g/x> -> y
 ==>y
 mtron> *//3/data/g/x
 ==>y
 mtron> <//3/data/g/x> -> noobj
 mtron> move(//1)..*//local/data/g/+.count()
-==>0
+==>27868
 ```
 With a sum of places, `move(//{1,2,3,4})..code` runs `code` at each node and brings the answers home, which makes it a
 parallel shell: the same check at every node, one answer each. Use it to confirm a cluster is configured alike:
@@ -268,7 +255,10 @@ mtron> move(//{1,2,3,4})..*<res:output_100.mtron>.count()
 mtron> move(//{1,2,3,4})..*~::proc/tracer/timeout/future
 ==>millis{4}::5000.0
 mtron> move(//{1,2,3,4})..*//local/data/g/+.count()
-==>{4}0
+==>27868
+==>28596
+==>26096
+==>26166
 ```
 The first line checks that each node reads the file through its own `res:`. The second is how long each node waits
 for a reply, 5 seconds by default, which is why the load in section 3 carries its own `timeout()`. In the last,
@@ -285,12 +275,12 @@ mtron> 5.branch(//1 => plus(1), //2 => plus(2))
 ==>6
 ==>7
 mtron> {1,2,3,4,5,6}.partition(<//${mod(2) + 1}> => _ => plus(10))
+==>15
 ==>11
 ==>13
-==>15
+==>12
 ==>16
 ==>14
-==>12
 mtron> {1,2,3,4,5,6}.partition(<//${mod(2) + 1}> => _ => plus(10)).explain()>>format
 ==>"""
     op         dom          rng        args                                   f    desc     c_dom  c_rng  c_out 
@@ -334,13 +324,13 @@ branch is still dealt to the nodes that hold the data, and the branch then sends
 mtron> */data/g/+.count().branch(//1 => _, //2 => _).sum().explain()>>format
 ==>"""
     op      dom        rng        args                                                                  f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    int{*}::T  [cut(<ws://localhost:36653?hop=0>,*</data/g/+?hop=0>.count?int<=()),  <j>  standard  {?}    {*}    {*}   
-                                   cut(<ws://localhost:41565?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
-                                   cut(<ws://localhost:42099?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
-                                   cut(<ws://localhost:42445?hop=0>,*</data/g/+?hop=0>.count?int<=())]                                     
+    branch  A{?}::T    int{*}::T  [cut(<ws://localhost:33353?hop=0>,*</data/g/+?hop=0>.count?int<=()),  <j>  standard  {?}    {*}    {*}   
+                                   cut(<ws://localhost:39227?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
+                                   cut(<ws://localhost:39371?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
+                                   cut(<ws://localhost:45069?hop=0>,*</data/g/+?hop=0>.count?int<=())]                                     
     sum     int{*}::T  int::T                                                                           <j>  reducer   {*}    {1}    {1}   
-    branch  int{?}::T  #{*}::T    [cut(ws://localhost:36653,id()),                                      <j>  standard  {?}    {*}    {*}   
-                                   cut(ws://localhost:41565,id())]                                                                         
+    branch  int{?}::T  #{*}::T    [cut(ws://localhost:33353,id()),                                      <j>  standard  {?}    {*}    {*}   
+                                   cut(ws://localhost:39227,id())]                                                                         
     sum     #{*}::T    #::T                                                                             <?>  reducer   {*}    {1}    {1}   
    
         ┌─►//1─{*}─{*}─{1}─┐
@@ -391,20 +381,20 @@ mtron> 0.timeout(second::60.0).move(//1).timeout(second::60.0).plus(*//local/dat
          .move(//2).timeout(second::60.0).plus(*//local/data/g/+.count())
          .move(//3).timeout(second::60.0).plus(*//local/data/g/+.count())
          .move(//4).plus(*//local/data/g/+.count())
-==>fail::[unable to locate inst-f int::T => /m/math/timeout?<=#{*}(/m/inst/plus(*//local/data/g/+./m/inst/count())./m/mach/inst/move(//3)./m/math/timeout(second::60.0)./m/inst/plus(*//local/data/g/+./m/inst/count())./m/mach/inst/move(//4)./m/inst/plus(*//local/data/g/+./m/inst/count()),second::60.0)@<1>]@::proc/fail/3
+==>108726
 mtron> {move(//{1,2,3,4}).*//local/data/g/+.count()}.sum()
-==>0
+==>108726
 mtron> *<//{1,2,3,4}/data/g/+>.count()
-==>0
+==>108726
 mtron> */data/g/+.count()
-==>0
+==>108726
 mtron> */data/g/+.count().explain()>>format
 ==>"""
     op      dom        rng        args                                                                  f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    int{*}::T  [cut(<ws://localhost:36653?hop=0>,*</data/g/+?hop=0>.count?int<=()),  <j>  standard  {?}    {*}    {*}   
-                                   cut(<ws://localhost:41565?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
-                                   cut(<ws://localhost:42099?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
-                                   cut(<ws://localhost:42445?hop=0>,*</data/g/+?hop=0>.count?int<=())]                                     
+    branch  A{?}::T    int{*}::T  [cut(<ws://localhost:33353?hop=0>,*</data/g/+?hop=0>.count?int<=()),  <j>  standard  {?}    {*}    {*}   
+                                   cut(<ws://localhost:39227?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
+                                   cut(<ws://localhost:39371?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
+                                   cut(<ws://localhost:45069?hop=0>,*</data/g/+?hop=0>.count?int<=())]                                     
     sum     int{*}::T  int::T                                                                           <j>  reducer   {*}    {1}    {1}   
    
         ┌─►//1─{*}─{*}─{1}─┐
@@ -432,17 +422,18 @@ time the page is built, as a place to start a walk:
 
 ```mtron
 mtron> */data/g/+.skip(random(3345)).take(1)
+==>896
 ```
 A traversal step can also name the vertex it reads with the address template `${_}`, and `repeat` runs a step until
 its condition holds, each pass over a whole frontier dealt to the nodes:
 
 ```mtron
 mtron> *</data/g/0>.count()
-==>0
+==>46
 mtron> *</data/g/0>.*</data/g/${_}>.dedup().count()
-==>0
+==>910
 mtron> {0}.repeat?<=int{*}(code=>*</data/g/${_}>,until=>loop()?>1).dedup().count()
-==>0
+==>910
 ```
 **Memory.** A distributed computation holds what its lanes send home. Fold in the lane and send the result, as the
 load in section 3 sends counts. A paged fold bounds what one step holds: `sum?<=rel{1,10}()` folds ten edges at a
@@ -472,17 +463,17 @@ mtron> *~::proc/tracer/timeout/future
 ==>second::60.0
 mtron> */data/g/+.count().profile()>>format
 ==>"""
-     master //local   apply 359.532 ms, 4 places
-       places      4, gathered in 359.532 ms (the master's apply, its gather wait included)
+     master //local   apply 723.810 ms, 4 places
+       places      4, gathered in 723.810 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //1           1       3.692   26.6%  straggler
-       //2           1       3.585   25.8%
-       //3           1       3.284   23.7%
-       //4           1       3.314   23.9%
-       apply       min 3.284   max 3.692   mean 3.469 (ms)
-       imbalance   1.06 (max ÷ mean apply)
-       efficiency  0.010 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 4   objs 4   lane time 13.876 ms
+       //1       27868      63.256   24.7%
+       //2       28596      64.808   25.3%
+       //3       26096      65.310   25.5%  straggler
+       //4       26166      63.203   24.6%
+       apply       min 63.203   max 65.310   mean 64.144 (ms)
+       imbalance   1.02 (max ÷ mean apply)
+       efficiency  0.089 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 4   objs 108726   lane time 256.576 ms
    ...
 ```
 <aside class="deep-dive" id="analysis">
@@ -539,14 +530,14 @@ mtron> *<res:output.mtron?partq=5>.-<.partition(<//${dom()-1}> => _ => timeout(s
 ==>760
 ==>1562
 mtron> move(//{1,2,3,4})..*//local/data/g/+.count()
-==>3414
-==>4541
-==>4466
-==>5426
+==>22141
+==>22557
+==>21270
+==>20707
 mtron> *//0/data/g/+.count()
 ==>21974
 mtron> */data/g/+.count()
-==>39821
+==>108649
 ```
 ## 10. clean up
 

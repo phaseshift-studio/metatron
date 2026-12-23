@@ -545,14 +545,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.
 mtron> */m/mach/component/network?docq
 ==>docs::[obj=>network::T,
           args=>[
-           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
-           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
            {?}roster=>'what the system knows, connectionless, one listing at the r...',
            {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
            {?}session=>"the sessions this machine's routes serve, one per live conn...",
            {?}listener=>'the sockets this machine serves through, one per authority:...',
            {?}peer=>"machine's own connections, one per surface: <dial as a path...",
-           {?}status=>'the health method — an auto inst closing over this network,...'],
+           {?}status=>'the health method — an auto inst closing over this network,...',
+           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
+           {?}topology=>'the directed topology visible from this frame, read at ~::n...'],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
@@ -707,10 +707,10 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
-           retry=>'maximum consecutive failed redials per peer (default 5, zer...',
            last=>'check: time the latest check began; failure: peer and time ...',
            status=>"the supervisor thread's state: run, pause, or stop",
-           retrying=>'active redials by peer key: failures completed, status wait...'],
+           retrying=>'active redials by peer key: failures completed, status wait...',
+           retry=>'maximum consecutive failed redials per peer (default 5, zer...'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```

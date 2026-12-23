@@ -562,15 +562,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">[== spawn four machines ==]
-mtron&gt; {0,1,2,3}.harvest(*&lt;fs:lib/+/+/clstr.instset.mtron&gt;)
-==&gt;fail{4}::[unable to locate inst-f int::T =&gt; harvest(*&lt;fs:lib/+/+/clstr.instset.mtron&gt;)@&lt;1&gt;]
-[== connect four machine into a mesh ==]
-mtron&gt; {0,1,2,3}.move(&lt;//{0,1,2,3}&gt;).harvest()
-==&gt;fail::[inst apply failure: //0 is not reachable from ::: no peer is dialed at //0 (at /m/mach/inst/cut@1)]
-==&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@1)]
-==&gt;fail::[inst apply failure: //2 is not reachable from ::: no peer is dialed at //2 (at /m/mach/inst/cut@1)]
-==&gt;fail::[inst apply failure: //3 is not reachable from ::: no peer is dialed at //3 (at /m/mach/inst/cut@1)]
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
+==&gt;fail::[inst apply failure: expected an instruction set or its address, got noobj (at /m/inst/import)]
+[== spawn four peers and form a clique ==]
+mtron&gt; [//0,//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
+==&gt;fail::[unable to locate inst-f lst::T =&gt; harvest(*clstr:topo/clique,*clstr:)@&lt;1&gt;]
 [== an execution plan across all four ==]
 mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format</code></pre>
 </div>
@@ -1024,25 +1020,24 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 <h3 id="sec-a-simple-distributed-computation" class="discrete">A Simple Distributed Computation</h3>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; {0,1}.harvest(*&lt;fs:lib/+/+/clstr.instset.mtron&gt;)     ​1​
-==&gt;fail{2}::[unable to locate inst-f int::T =&gt; harvest(*&lt;fs:lib/+/+/clstr.instset.mtron&gt;)@&lt;1&gt;]
-mtron&gt; {0,1}.move(//{0,1}).harvest()     ​2​
-==&gt;fail::[inst apply failure: //0 is not reachable from ::: no peer is dialed at //0 (at /m/mach/inst/cut@1)]
-==&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@1)]
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
+==&gt;fail::[inst apply failure: expected an instruction set or its address, got noobj (at /m/inst/import)]
+mtron&gt; [//0,//1].harvest(*clstr:topo/clique,*clstr:)     ​1​
+==&gt;fail::[unable to locate inst-f lst::T =&gt; harvest(*clstr:topo/clique,*clstr:)@&lt;1&gt;]
 mtron&gt; move(//{local,0,1}).
         .memspace::[
           pattern=&gt; /data/#,
-          route  =&gt; [/data/g/ =&gt; hash(//{0,1}/data/g/)]]@::mem/space/data     ​3​
+          route  =&gt; [/data/g/ =&gt; hash(//{0,1}/data/g/)]]@::mem/space/data     ​2​
 ==&gt;fail::[inst apply failure: //0 is not reachable from ::: no peer is dialed at //0 (at /m/mach/inst/cut@0)]
 ==&gt;fail::[inst apply failure: //1 is not reachable from ::: no peer is dialed at //1 (at /m/mach/inst/cut@0)]
 mtron&gt; [marko=&gt;josh,marko=&gt;lop,marko=&gt;vadas,
-        josh =&gt;lop,josh=&gt;ripple,peter=&gt;lop].to(/data/g/)     ​4​
+        josh =&gt;lop,josh=&gt;ripple,peter=&gt;lop].to(/data/g/)     ​3​
 ==&gt;fail::[inst apply failure: //0/data/g/?hop=0 is not reachable from ::: no peer is dialed at //0 (at /m/inst/to@1)]
-mtron&gt; *//0/data/g     ​5​
+mtron&gt; *//0/data/g     ​4​
 ==&gt;ERROR: /m/inst/from is not reachable from ::: no peer is dialed at //0
-mtron&gt; *//1/data/g     ​6​
+mtron&gt; *//1/data/g     ​5​
 ==&gt;ERROR: /m/inst/from is not reachable from ::: no peer is dialed at //1
-mtron&gt; */data/g * */data/g     ​7​
+mtron&gt; */data/g * */data/g     ​6​
 ==&gt;fail::[inst apply failure: //0/data/g?hop=0 is not reachable from ::: no peer is dialed at //0 (at /m/inst/from@0)]</code></pre>
 </div>
 </div>
@@ -1050,30 +1045,26 @@ mtron&gt; */data/g * */data/g     ​7​
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>spawn two metatron nodes on the current physical machine (provide them the <code>clstr:</code> module)</td>
+<td>spawn two local peers or reuse the ones already named <code>//0</code> and <code>//1</code></td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>have the spawns connect to one another to create a mesh</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="3"></i><b>3</b></td>
 <td>move to each machine and create a shared space with routes between two of the machines</td>
 </tr>
 <tr>
-<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
 <td>write a rec of relations to <code>/data/g</code></td>
 </tr>
 <tr>
-<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
 <td>the current machine&#8217;s route table distributes the rec across the nodes</td>
 </tr>
 <tr>
-<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
 <td>each node has some subset of the original rec</td>
 </tr>
 <tr>
-<td><i class="conum" data-value="7"></i><b>7</b></td>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
 <td>multiply the rec against itself to yield the \(A \cdot A = A^2\)</td>
 </tr>
 </table>

@@ -163,12 +163,12 @@ The structure is distributed across two peers (nodes) by a master, coordinating 
 
 A convenient `instset::T` for creating and managing a machine cluster within a metatron server pool is
 `phaseshift/clstr`.
-The `clstr:harvest?rec<=int{*}()` instruction gathers peers and wires up the `::net/prefix` table of the evaluating
+The `clstr:harvest?rec<=lst[uri{+}]()` instruction gathers peers and wires up the `::net/prefix` table of the evaluating
 machine (the coordinator).
 
 ```mtron
 mtron> import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
-mtron> {0,1}.clstr:harvest()
+mtron> [//0,//1].clstr:harvest()
 ==>[//0=>ws://localhost:1111/mtron,
     //1=>ws://localhost:1112/mtron]
 ```
@@ -300,16 +300,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[5488,//0/data/weather]
-==>[5087,//1/data/weather]
-==>[4425,//1/data/weather]
-==>[1320,//1/data/weather]
-==>[9208,//1/data/weather]
-==>[7721,//0/data/weather]
-==>[115,//0/data/weather]
-==>[5270,//0/data/weather]
-==>[6,//1/data/weather]
-==>[9148,//1/data/weather]
+==>[5308,//1/data/weather]
+==>[6765,//1/data/weather]
+==>[5327,//0/data/weather]
+==>[1576,//0/data/weather]
+==>[456,//0/data/weather]
+==>[1979,//1/data/weather]
+==>[5973,//1/data/weather]
+==>[2349,//0/data/weather]
+==>[505,//1/data/weather]
+==>[5941,//1/data/weather]
 ```
 </aside>
 

@@ -846,6 +846,7 @@ mtron&gt; [=&gt;]?[n=&gt;int{?}::T]                             [-- admitted: an
 ==&gt;[=&gt;]
 mtron&gt; [=&gt;]?[n=&gt;int{+}::T]                             [-- nothing: some is at least one --]
 mtron&gt; {1,2}.isa(int{2}::T)                            [-- nothing: each int arrives alone --]
+==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/21
 </code></pre>
 <p>Coefficients can be negative as well, and they compose under the stream ring's arithmetic; the
 <a href="m-instset-mtron.html">language reference</a> (<em>coefficients</em>) covers that algebra.</p>
@@ -919,18 +920,7 @@ count with it.</p>
 <code>?&lt;={2,3}</code> takes two or three, and <code>{0}</code> is the zero type, so <code>?{0}&lt;=str</code> is a terminal and <code>?int{*}&lt;={0}</code> an
 initial. With no <code>&lt;=</code>, a coefficient alone is the dom, so <code>inst?{*}(…)</code> is a barrier and nothing more:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==&gt;fail::[unable to determine inst function:
-   	1           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
-==&gt;fail::[unable to determine inst function:
-   	2           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
-==&gt;fail::[unable to determine inst function:
-   	3           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
+==&gt;{3}1
 mtron&gt; {1,2,3}.inst?&lt;={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==&gt;3
 mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -942,7 +932,7 @@ mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is
 <pre><code class="language-mtron">mtron&gt; elder -&gt; |inst?bool&lt;=/farm/hen(){ &gt;&gt;age.gt(5) }
 ==&gt;inst?bool&lt;=/farm/hen(){rshift(age).gt(5)}
 mtron&gt; /farm/hen::[name=&gt;'snowbutt',age=&gt;7].elder()        [-- true --]
-==&gt;true
+==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/22
 mtron&gt; [name=&gt;'punky',age=&gt;3].elder()                      [-- false: an unnamed rec that fits a hen --]
 ==&gt;false
 mtron&gt; human::[name=&gt;'lady mam',age=&gt;30].elder()           [-- true: by structure, a human is a hen --]
@@ -1035,7 +1025,7 @@ root, unchanged, so the declaration's <code>obj</code> names the type that made 
 <pre><code class="language-mtron">mtron&gt; */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==&gt;true
 mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==&gt;fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/28
+==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/23
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==&gt;/farm/grams::118.75
 mtron&gt; /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -1055,7 +1045,7 @@ the refinement does:</p>
 </table>
 <p>An age is a <code>nat</code> under 120. It sorts by nat's order, and its <code>plus</code> can leave it:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/30
+==&gt;[/farm/age::7,/farm/age::29]
 mtron&gt; /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 </code></pre>
@@ -1092,12 +1082,12 @@ inherited one stores nothing, and the type keeps following its path.</p>
 <p>A rec type has no order until it declares one, and the <code>poset</code>'s projection says what to compare. Hens compare by
 age:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/32
+==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/24
 mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
 ==&gt;decs::[obj=&gt;/farm/hen::T,
           theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
 mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/34
+==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/25
 mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowbutt',age=&gt;7])      [-- true --]
 ==&gt;true
 </code></pre>
@@ -1109,11 +1099,11 @@ type before it compares them, as <code>gt</code> and its kin cast their lhs, and
 cast into the type whose path sorts first, and into the other when that type refuses the value (<code>nat::130</code> is no age
 under 120). Two carriers share no order:</p>
 <pre><code class="language-mtron">mtron&gt; {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hour::26.0]: 90 minutes is an hour and a half --]
-==&gt;[minute::90.0,hour::26.0]
+==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/26
 mtron&gt; hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==&gt;true
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()   [-- a datetime and a str share no order --]
-==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]@::proc/fail/36
+==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]
 </code></pre>
 <p>Which casts exist between two types, and the families they form, is read from the as-graph in the
 <a href="cat-instset-mtron.html">category graph</a>.</p>
