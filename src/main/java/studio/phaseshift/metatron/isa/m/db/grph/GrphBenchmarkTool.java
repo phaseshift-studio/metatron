@@ -71,10 +71,11 @@ public final class GrphBenchmarkTool {
      * pushdown is off, the Gremlin through the space, and the raw Gremlin. Each side is run {@code warmups} times
      * untimed, then {@code runs} times (at least once), and returns what its last run returned. The mtron sides run
      * with every type check off, as raw Gremlin checks nothing (Marko, 2026-12-23), and the checks the machine had on
-     * are back on when it ends. A frame whose pushdown is still on fails the measurement, as its side would be fused.
+     * are back on when it ends. With {@code withUnfused} false the unfused side is not run: its result is empty and no
+     * run of it is timed, for a traversal that takes too long step by step to run every time.
      */
     public static Measurement measure(final grphSpace space, final String mtron, final String gremlin,
-                                      final int warmups, final int runs) {
+                                      final int warmups, final int runs, final boolean withUnfused) {
         final Supplier<List<?>> evaluate = () -> Machine.evaluate(mtron).stream().toList();
         final Typer typer = Machine.current().compiler().process().typer();
         final Set<fURI> checks = Typer.CHECKS.stream().filter(typer::asserts).collect(Collectors.toSet());
@@ -82,19 +83,7 @@ public final class GrphBenchmarkTool {
             // a pushed frame shares the machine's compiler, so the frame's typer is this one
             Typer.CHECKS.forEach(flag -> typer.asserts(flag, false));
             final Timed fused = time(evaluate, warmups, runs);
-            final Machine frame = Machine.current().push(f("~::grph_benchmark::"));
-            final Timed unfused;
-            try {
-                final Obj off = Machine.evaluate("*~::instset/rewrite/%1$s.inactive().to(~::instset/rewrite/%1$s)"
-                        .formatted(GREMLIN_PUSHDOWN_TID.name()));
-                final Obj compiled = Machine.current().compiler().process().apply(str(mtron));
-                if (off.isFail() || (compiled.isCode() && compiled.asCode().insts().stream()
-                        .anyMatch(inst -> GREMLIN_INST_TID.equals(inst.tid().basePath()))))
-                    throw MTronException.of("the pushdown is on in the unfused frame: %s compiles to %s", mtron, compiled);
-                unfused = time(evaluate, warmups, runs);
-            } finally {
-                frame.pop();
-            }
+            final Timed unfused = withUnfused ? unfused(mtron, evaluate, warmups, runs) : new Timed(List.of(), new long[0]);
             final Timed spaced = time(() -> grphInstSet.runGremlin(space, gremlin, false).stream().toList(), warmups, runs);
             final Timed raw = time(() -> traverse(space, gremlin), warmups, runs);
             return new Measurement(mtron, gremlin, result(space, fused.result()), result(space, unfused.result()),
@@ -107,7 +96,7 @@ public final class GrphBenchmarkTool {
 
     /**
      * The measurements as a table: the median and 95th percentile run of each side in microseconds, and each other
-     * side's median over raw Gremlin's.
+     * side's median over raw Gremlin's. A side that was not run is a dash.
      */
     public static String table(final List<Measurement> measurements) {
         final int width = measurements.stream().mapToInt(m -> m.mtron().length()).max().orElse(5);
@@ -118,21 +107,46 @@ public final class GrphBenchmarkTool {
         for (final Measurement m : measurements) {
             final double raw = micros(m.rawNanos(), 0.5);
             table.append(row.formatted(m.mtron(),
-                    "%.1f".formatted(micros(m.fusedNanos(), 0.5)), "%.1f".formatted(micros(m.fusedNanos(), 0.95)),
-                    "%.1f".formatted(micros(m.unfusedNanos(), 0.5)), "%.1f".formatted(micros(m.unfusedNanos(), 0.95)),
-                    "%.1f".formatted(micros(m.spaceNanos(), 0.5)), "%.1f".formatted(micros(m.spaceNanos(), 0.95)),
-                    "%.1f".formatted(raw), "%.1f".formatted(micros(m.rawNanos(), 0.95)),
-                    "%.1fx".formatted(micros(m.fusedNanos(), 0.5) / raw),
-                    "%.1fx".formatted(micros(m.unfusedNanos(), 0.5) / raw),
-                    "%.1fx".formatted(micros(m.spaceNanos(), 0.5) / raw)));
+                    cell(m.fusedNanos(), 0.5), cell(m.fusedNanos(), 0.95),
+                    cell(m.unfusedNanos(), 0.5), cell(m.unfusedNanos(), 0.95),
+                    cell(m.spaceNanos(), 0.5), cell(m.spaceNanos(), 0.95),
+                    cell(m.rawNanos(), 0.5), cell(m.rawNanos(), 0.95),
+                    ratio(m.fusedNanos(), raw), ratio(m.unfusedNanos(), raw), ratio(m.spaceNanos(), raw)));
         }
         return table.toString();
+    }
+
+    private static String cell(final long[] nanos, final double quantile) {
+        return 0 == nanos.length ? "-" : "%.1f".formatted(micros(nanos, quantile));
+    }
+
+    private static String ratio(final long[] nanos, final double raw) {
+        return 0 == nanos.length ? "-" : "%.1fx".formatted(micros(nanos, 0.5) / raw);
     }
 
     /**
      * A side's last result, and the time each run took.
      */
     private record Timed(List<?> result, long[] nanos) {
+    }
+
+    /**
+     * The unfused side: the expression evaluated in a frame whose pushdown is off. A frame whose pushdown is still on
+     * fails the measurement, as its side would be fused.
+     */
+    private static Timed unfused(final String mtron, final Supplier<List<?>> evaluate, final int warmups, final int runs) {
+        final Machine frame = Machine.current().push(f("~::grph_benchmark::"));
+        try {
+            final Obj off = Machine.evaluate("*~::instset/rewrite/%1$s.inactive().to(~::instset/rewrite/%1$s)"
+                    .formatted(GREMLIN_PUSHDOWN_TID.name()));
+            final Obj compiled = Machine.current().compiler().process().apply(str(mtron));
+            if (off.isFail() || (compiled.isCode() && compiled.asCode().insts().stream()
+                    .anyMatch(inst -> GREMLIN_INST_TID.equals(inst.tid().basePath()))))
+                throw MTronException.of("the pushdown is on in the unfused frame: %s compiles to %s", mtron, compiled);
+            return time(evaluate, warmups, runs);
+        } finally {
+            frame.pop();
+        }
     }
 
     private static Timed time(final Supplier<List<?>> run, final int warmups, final int runs) {

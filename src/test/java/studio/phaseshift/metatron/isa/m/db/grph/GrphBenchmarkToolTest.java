@@ -124,7 +124,7 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
             "*g:person/+.skip(1).count()               % g.V().hasLabel('person').skip(1).count()                   % 3",
     }, delimiter = '%', quoteCharacter = '"')
     public void testModern(final String mtron, final String gremlin, final String expected) {
-        this.check(modern, mtron, gremlin, expected, 10, 30);
+        this.check(modern, mtron, gremlin, expected, 10, 30, true);
     }
 
     @ParameterizedTest
@@ -137,30 +137,47 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
             "*gd:V/+.out(sungBy).count()                        % g.V().out('sungBy').count()                            % 501",
             "*gd:V/+.out(writtenBy).count()                     % g.V().out('writtenBy').count()                         % 501",
             "*gd:song/+.isa([name=>'DARK STAR'])>>performances  % g.V().hasLabel('song').has('name','DARK STAR').values('performances') % 219",
-            "*gd:V/+.out(followedBy).out(followedBy).count()    % g.V().out('followedBy').out('followedBy').count()      % 314932",
     }, delimiter = '%', quoteCharacter = '"')
     public void testGratefulDead(final String mtron, final String gremlin, final String expected) {
-        // one run a side: the unfused two-step row takes half a minute and more (2026-12-23)
-        this.check(grateful, mtron, gremlin, expected, 0, 1);
+        // one run a side, as the Grateful Dead graph's traversals are long
+        this.check(grateful, mtron, gremlin, expected, 0, 1, true);
+    }
+
+    /**
+     * THE TWO-STEP'S UNFUSED SIDE RUNS ON DEMAND (Marko, 2026-12-23): step by step, through 7047 followedBy edges to
+     * 314932 paths, it takes half a minute and more, so each run checks its raw, space and fused sides, and
+     * {@code -Dmetatron.grph.benchmark.unfused=true} runs its unfused side too.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "*gd:V/+.out(followedBy).out(followedBy).count()    % g.V().out('followedBy').out('followedBy').count()      % 314932",
+    }, delimiter = '%', quoteCharacter = '"')
+    public void testGratefulDeadTwoStep(final String mtron, final String gremlin, final String expected) {
+        this.check(grateful, mtron, gremlin, expected, 0, 1, Boolean.getBoolean("metatron.grph.benchmark.unfused"));
     }
 
     /**
      * The table reports each side's median and 95th percentile run in microseconds, and each other side's median over
-     * raw's: of two runs, the median is the faster and the 95th percentile the slower.
+     * raw's: of two runs, the median is the faster and the 95th percentile the slower. A side not run is a dash.
      */
     @Test
     public void testTheTableReportsMediansAndRatios() {
-        final String table = GrphBenchmarkTool.table(List.of(new GrphBenchmarkTool.Measurement("*g:V/1", "g.V(1)",
-                noobj(), noobj(), noobj(), noobj(), new long[]{4_000L, 2_000L}, new long[]{8_000L, 6_000L},
-                new long[]{1_000L, 3_000L}, new long[]{1_000L, 1_000L})));
-        assertEquals(List.of("*g:V/1", "2.0", "4.0", "6.0", "8.0", "1.0", "3.0", "1.0", "1.0", "2.0x", "6.0x", "1.0x"),
-                List.of(table.lines().skip(1).findFirst().orElseThrow().trim().split("\\s+")));
+        final String table = GrphBenchmarkTool.table(List.of(
+                new GrphBenchmarkTool.Measurement("*g:V/1", "g.V(1)",
+                        noobj(), noobj(), noobj(), noobj(), new long[]{4_000L, 2_000L}, new long[]{8_000L, 6_000L},
+                        new long[]{1_000L, 3_000L}, new long[]{1_000L, 1_000L}),
+                new GrphBenchmarkTool.Measurement("*g:V/2", "g.V(2)",
+                        noobj(), noobj(), noobj(), noobj(), new long[]{4_000L, 2_000L}, new long[0],
+                        new long[]{1_000L, 3_000L}, new long[]{1_000L, 1_000L})));
+        final List<List<String>> rows = table.lines().skip(1).map(line -> List.of(line.trim().split("\\s+"))).toList();
+        assertEquals(List.of("*g:V/1", "2.0", "4.0", "6.0", "8.0", "1.0", "3.0", "1.0", "1.0", "2.0x", "6.0x", "1.0x"), rows.get(0));
+        assertEquals(List.of("*g:V/2", "2.0", "4.0", "-", "-", "1.0", "3.0", "1.0", "1.0", "2.0x", "-", "1.0x"), rows.get(1));
     }
 
     private void check(final grphSpace space, final String mtron, final String gremlin, final String expected,
-                       final int warmups, final int runs) {
+                       final int warmups, final int runs, final boolean withUnfused) {
         final Set<fURI> checks = Typer.Helper.enabled();
-        final GrphBenchmarkTool.Measurement measurement = GrphBenchmarkTool.measure(space, mtron, gremlin, warmups, runs);
+        final GrphBenchmarkTool.Measurement measurement = GrphBenchmarkTool.measure(space, mtron, gremlin, warmups, runs, withUnfused);
         MEASUREMENTS.add(measurement);
         assertEquals(checks, Typer.Helper.enabled(), "the type checks are back as they were");
         final Obj result = objs(idem(expected).stream());
@@ -168,6 +185,9 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
         assertEquals(result, measurement.raw(), () -> "raw gremlin: " + gremlin);
         assertEquals(result, measurement.space(), () -> "gremlin through the space: " + gremlin);
         assertEquals(result, measurement.fused(), () -> "pushed down: " + mtron);
-        assertEquals(result, measurement.unfused(), () -> "unfused: " + mtron);
+        if (withUnfused)
+            assertEquals(result, measurement.unfused(), () -> "unfused: " + mtron);
+        else
+            assertEquals(0, measurement.unfusedNanos().length, () -> "unfused, not run: " + mtron);
     }
 }
