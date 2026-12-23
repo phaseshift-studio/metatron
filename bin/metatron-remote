@@ -226,7 +226,7 @@ while [ $# -gt 0 ]; do
         --host)        [ $# -ge 2 ] || { echo "--host needs a host name" >&2; exit 2; }
                        PIN_HOST="$2"; shift 2 ;;
         --host=*)      PIN_HOST="${1#--host=}"; shift ;;
-        --harness)     [ $# -ge 2 ] || { echo "--harness needs dsh|claude|codex" >&2; exit 2; }
+        --harness)     [ $# -ge 2 ] || { echo "--harness needs dsh|claude|codex|opencode" >&2; exit 2; }
                        HARNESS="$2"; shift 2 ;;
         --harness=*)   HARNESS="${1#--harness=}"; shift ;;
         --desc)        [ $# -ge 2 ] || { echo "--desc needs a short description" >&2; exit 2; }
@@ -451,10 +451,10 @@ esac
 # ---------- who is asking, and what they are asking for ----------
 # OPTIONAL here: bin/metatron-docker is the entry point agents use, and it requires both
 # and forwards them. A direct call may omit them (harness/desc are then recorded empty and
-# show as "-" in status). A harness that IS given must be one of the three.
+# show as "-" in status). A harness that IS given must be one of the four.
 case "$HARNESS" in
-    dsh|claude|codex|"") ;;
-    *)  die "--harness must be dsh, claude or codex (got '${HARNESS}')" ;;
+    dsh|claude|codex|opencode|"") ;;
+    *)  die "--harness must be dsh, claude, codex or opencode (got '${HARNESS}')" ;;
 esac
 
 # `mvn clean` cannot work remotely: the loop bind-mounts .docker-target over /work/target,

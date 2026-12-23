@@ -33,7 +33,7 @@ bin/metatron-docker build
 **Verify code changes** from the root of your own worktree with one command:
 
 ```bash
-./bin/verify --harness <claude|codex|dsh> --desc "<what the change does>"
+./bin/verify --harness <claude|codex|dsh|opencode> --desc "<what the change does>"
 ```
 
 It runs `./bin/lint` (spotless:check, checkstyle:check and the portal JavaScript's ESLint), the landing scripts' own

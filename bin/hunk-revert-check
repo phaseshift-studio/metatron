@@ -24,7 +24,7 @@ Options:
   --hunk <i,j>    check only these hunks
   --timeout <s>   surefire's fork timeout in every run (default: the pom's in the baseline; in a revert run, 5x the
                   time the baseline's classes took, summed over its forks, within 300..2700)
-  --harness <h>   who submits the builds: dsh, claude or codex (default: $METATRON_HARNESS)
+  --harness <h>   who submits the builds: dsh, claude, codex or opencode (default: $METATRON_HARNESS)
   --desc <text>   what the agent is doing, in a few words (default: $METATRON_TASK_DESC)
   --runner <cmd>  the build command line (default: bin/metatron-docker --harness <h> --desc <text>), run as
                   `<cmd> build test -Dtest=...`. A runner of your own carries its own flags: --harness and --desc
@@ -459,7 +459,7 @@ def main(argv: list[str]) -> int:
         missing = [flag for flag, value in (('--harness', args.harness), ('--desc', args.desc)) if not value]
         if missing and not args.runner:
             raise Stop(f'each run is a build submission, which bin/metatron-docker takes only with --harness '
-                       f'dsh|claude|codex and --desc "short description of the agent task": pass both, or set '
+                       f'dsh|claude|codex|opencode and --desc "short description of the agent task": pass both, or set '
                        f'METATRON_HARNESS and METATRON_TASK_DESC (missing {", ".join(missing)})')
         branch, tip, lock = preflight(args.base)
     else:

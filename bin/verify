@@ -13,7 +13,7 @@
 # host, as bin/test/test-select itself does.
 #
 # The test build is a job submission, which bin/metatron-docker takes only with --harness
-# (dsh, claude or codex) and --desc (what the agent is doing). verify takes both, or reads
+# (dsh, claude, codex or opencode) and --desc (what the agent is doing). verify takes both, or reads
 # METATRON_HARNESS and METATRON_TASK_DESC as bin/metatron-docker does, and refuses before lint
 # when one is missing: the build that needs them comes last.
 set -euo pipefail
@@ -39,7 +39,7 @@ missing=""
 [ -n "$desc" ] || missing="${missing:+$missing, }--desc"
 if [ -n "$missing" ]; then
     echo "bin/verify: the test build is a submission, which bin/metatron-docker takes only with --harness" \
-         "dsh|claude|codex and --desc \"short description of the agent task\": pass both, or set" \
+         "dsh|claude|codex|opencode and --desc \"short description of the agent task\": pass both, or set" \
          "METATRON_HARNESS and METATRON_TASK_DESC (missing $missing)" >&2
     exit 2
 fi

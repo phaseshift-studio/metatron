@@ -15,7 +15,7 @@
 #                       + patchelf + python3)   ->  `metatron-docker build image`
 #
 # Options (apply to any verb):
-#   --harness <dsh|claude|codex>
+#   --harness <dsh|claude|codex|opencode>
 #                   who submitted the build (required when it is delegated to the remote
 #                   balancer; recorded in the builds log and shown by `metatron-remote status`)
 #   --desc "<text>" what the agent is doing (same requirement and purpose as --harness)
@@ -568,7 +568,7 @@ HARNESS="${METATRON_HARNESS:-}"
 DESC="${METATRON_TASK_DESC:-}"
 while :; do
     case "${1-}" in
-        --harness)   [ $# -ge 2 ] || { echo "--harness needs dsh|claude|codex" >&2; exit 2; }
+        --harness)   [ $# -ge 2 ] || { echo "--harness needs dsh|claude|codex|opencode" >&2; exit 2; }
                      HARNESS="$2"; shift 2 ;;
         --harness=*) HARNESS="${1#--harness=}"; shift ;;
         --desc)      [ $# -ge 2 ] || { echo "--desc needs a short description" >&2; exit 2; }
@@ -616,7 +616,7 @@ if [ "${METATRON_REMOTE_ACTIVE:-0}" != 1 ] && [ "${METATRON_BUILD_REMOTE:-0}" = 
    && [ "${1-}" = build ] && [ -x "$(dirname "$0")/metatron-remote" ] \
    && [ "${2-}" != docs ] && [ "${2-}" != console ] && [ "${2-}" != lint ] && [ "${2-}" != fmt ]; then
     if [ -z "$HARNESS" ] || [ -z "$DESC" ]; then
-        echo 'metatron-docker: a delegated build needs --harness dsh|claude|codex and --desc "short description of the agent task"' >&2
+        echo 'metatron-docker: a delegated build needs --harness dsh|claude|codex|opencode and --desc "short description of the agent task"' >&2
         exit 2
     fi
     exec "$(dirname "$0")/metatron-remote" --harness "$HARNESS" --desc "$DESC" "$@"
@@ -645,9 +645,9 @@ case "${1-}" in
         # and fmt stay exempt: they never leave this machine and are not fleet jobs.
         if [ "${1-}" != docs ] && [ "${1-}" != console ] && [ "${1-}" != lint ] && [ "${1-}" != fmt ]; then
             case "$HARNESS" in
-                dsh|claude|codex) ;;
-                "")  echo 'metatron-docker: a build submission needs --harness dsh|claude|codex and --desc "short description of the agent task"' >&2; exit 2 ;;
-                *)   echo "metatron-docker: --harness must be dsh, claude or codex (got '$HARNESS')" >&2; exit 2 ;;
+                dsh|claude|codex|opencode) ;;
+                "")  echo 'metatron-docker: a build submission needs --harness dsh|claude|codex|opencode and --desc "short description of the agent task"' >&2; exit 2 ;;
+                *)   echo "metatron-docker: --harness must be dsh, claude, codex or opencode (got '$HARNESS')" >&2; exit 2 ;;
             esac
             [ -n "$DESC" ] || { echo 'metatron-docker: a build submission needs --desc "short description of the agent task"' >&2; exit 2; }
         fi

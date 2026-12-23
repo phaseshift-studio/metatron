@@ -403,7 +403,7 @@ while args[:1] in (['--harness'], ['--desc']) and len(args) > 1:
     harness, desc = (args[1], desc) if args[0] == '--harness' else (harness, args[1])
     args = args[2:]
 if args[:2] == ['build', 'test'] and not (harness and desc):
-    print('metatron-docker: a build submission needs --harness dsh|claude|codex and --desc "short description of the '
+    print('metatron-docker: a build submission needs --harness dsh|claude|codex|opencode and --desc "short description of the '
           'agent task"', file=sys.stderr)
     sys.exit(2)
 os.execv(sys.executable, [sys.executable, os.environ['FAKE_RUNNER'], *sys.argv[1:]])
@@ -663,7 +663,7 @@ class HunkRevertCheckTest(unittest.TestCase):
             r = self.harbor.check(TESTS, *args, runner='', env=env)
             self.assertEqual(r.returncode, 2, (args, env, r.stdout, r.stderr))
             self.assertIn(f'(missing {missing})', r.stderr)
-            self.assertIn('--harness dsh|claude|codex and --desc', r.stderr)
+            self.assertIn('--harness dsh|claude|codex|opencode and --desc', r.stderr)
             self.assertIn('METATRON_HARNESS and METATRON_TASK_DESC', r.stderr)
         self.assertEqual(self.harbor.runs(), [])  # refused before the baseline
         self.harbor.assert_restored(self)
@@ -686,7 +686,7 @@ class HunkRevertCheckTest(unittest.TestCase):
         r = self.harbor.check(TESTS, runner=docker)  # no flags in it: the check starts, and the runner refuses
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
         self.assertIn('no `Tests run:` summary; the runner ended with: metatron-docker: a build submission needs '
-                      '--harness dsh|claude|codex and --desc', r.stderr)
+                      '--harness dsh|claude|codex|opencode and --desc', r.stderr)
         r = self.harbor.check(TESTS, runner='true')
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
         self.assertIn('no `Tests run:` summary; the runner printed nothing', r.stderr)

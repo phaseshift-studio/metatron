@@ -92,7 +92,7 @@ class VerifyTest(unittest.TestCase):
             r = self.gate.verify(*args, env=env)
             self.assertEqual(r.returncode, 2, (args, env, r.stdout, r.stderr))
             self.assertIn(f'(missing {missing})', r.stderr)
-            self.assertIn('--harness dsh|claude|codex and --desc', r.stderr)
+            self.assertIn('--harness dsh|claude|codex|opencode and --desc', r.stderr)
             self.assertIn('METATRON_HARNESS and METATRON_TASK_DESC', r.stderr)
         self.assertEqual(self.gate.runs(), [])  # not even lint
 
