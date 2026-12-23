@@ -119,6 +119,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     fURI CURRENT_PEER = f("~::net/peer");
 
     fURI ROOT_PEER = f("::net/peer");
+    fURI LOCAL_AUTHORITY = f("//local");
     /**
      * known endpoints: knowledge is the root's, reach is this machine's.
      */
@@ -336,6 +337,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         final Obj origin = Component.Prefix.Helper.effectivePrefix(this, f(vid.host()));
         if (!origin.isUri()) return vid;
         final fURI full = origin.uriValue();
+        if (LOCAL_AUTHORITY.equals(full)) return this.alignPrefix(vid.host(LOCAL));
         // THE VALUE MUST BE A FULL ORIGIN, or the wire dispatch will never claim what this expands to. A half-binding
         // is ignored rather than half-applied, so the spelling keeps its fail-closed meaning. A PORT IS NOT REQUIRED:
         // the wire's own gate is the HOST (Network.read), and `loop:` has none besides.
@@ -365,9 +367,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * the root is inherited by every frame below it.
      */
     default Obj registerPrefix(final fURI name, final fURI origin) {
-        if (!origin.hasScheme() || !origin.hasHost())
+        if ((!origin.hasScheme() || !origin.hasHost()) && !LOCAL_AUTHORITY.equals(origin))
             throw MTronException.of(
-                    "a network prefix names a full origin (scheme://host[:port]): %s => %s", name, origin);
+                    "a network prefix names //local or a full origin (scheme://host[:port]): %s => %s", name, origin);
         // EITHER SPELLING, ONE ROW: the accessor takes the name a caller calls a peer by (`//ginger`) or the label the
         // table is stored under (`ginger`), and binds exactly one row -- under the LABEL, which is the key resolution
         // asks for. A spelling that is not a name at all is refused here rather than filed somewhere no read reaches.

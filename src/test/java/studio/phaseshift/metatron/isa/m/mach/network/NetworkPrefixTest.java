@@ -335,6 +335,21 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         assertFalse(moved.toString().contains("Index"), "it must fail by address, not by list arithmetic: " + moved);
     }
 
+    @Test
+    void testLocalAliasThroughThePrefixTable() {
+        Machine.write(f("::net/prefix"), rec(uri("//1"), uri("//local")));
+        final Obj anchored = jnt(7).selfVID(f("//1/tmp/local/alias"));
+        try {
+            Machine.write(anchored.vid(), anchored);
+            checkCodeParseApply(LOG, "*//local/tmp/local/alias", "7");
+            checkEquality(LOG, uri(Machine.Helper.locate(Machine.current().vid(), f("~/tmp/local/alias"))),
+                    uri(anchored.vid()), true);
+            checkCodeParseApply(LOG, "3.move(//1).plus(1)", "4");
+        } finally {
+            Machine.write(f("~/tmp/local/alias"), noobj());
+        }
+    }
+
     /**
      * //LOCAL IS THE CURRENT AUTHORITY (ruling 22, Marko 2026-12-10: "treat it like ~"): written and read here, a vid
      * spelled from it is located as a ~ vid is, here's or a machine's, a sum holds it beside a name, push takes it as

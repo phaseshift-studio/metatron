@@ -680,7 +680,9 @@ name and dialing a peer are separate acts:
 ws_client::[pattern=><ws://ginger.local:8555/mtron>];
 ```
 
-No table holds `local`, and none may: `//local` is the current authority, read where it is used as `~` is. Bare, it
+A node can bind its own cluster name to the current authority. With `[//1 => //local]` in its prefix table,
+a space route that places a vertex at `//1` on that node writes it locally. A sibling can bind the same name
+to the node's listener. The `local` key itself is reserved: `//local` is the current authority, read where it is used as `~` is. Bare, it
 is this host and the machine the code stands in (`~`, so `::a::` after `push(::a::)`); `//local/x` is `~/x`, and
 `//local::b::` is this host's `::b::`. A sum may hold it beside peers: `move(<//{local,0,1}>)` runs a lane here and
 one at each peer. It is neither `localhost`, this physical box, nor `loop:`, the scheme of the identity client. An obj

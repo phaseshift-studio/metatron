@@ -83,6 +83,18 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
         this.self.close();
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "7.to(/r/g/vertex).map(*</r/g/vertex?hop=0>) % 7",
+            "7.to(//me/r/g/vertex).map(*/r/g/vertex) % 7",
+            "7.to(/r/g/vertex).map(*<//me/r/g/+>).count() % 1",
+            "7.to(/r/b/vertex).map(*//me/r/b/vertex) % 7"
+    })
+    void testLocalAuthorityAlias(final String code, final String expected) {
+        Machine.current().network().registerPrefix(f("me"), f("//local"));
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     @Test
     void testBindingsAcrossSeparateMounts() {
         Machine.evaluate("memspace::[pattern=>/catalog/left/#,route=>[/catalog/left/stations/x/temp=>hash(<//me/catalog/right/value>)]]@::mem/space/left");

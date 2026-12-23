@@ -317,7 +317,7 @@ public interface Machine extends Rec, AutoCloseable {
         // ... //local, the current authority, aligns to here (Network.alignPrefix), ~/x or ::b::/x, and is written as ~
         // is, the obj's own //local vid located with it ("treat it like ~", Marko 2026-12-10), without the placed mark a
         // routed address aligns with: the mark is the write's, never the obj's name
-        if (Network.Helper.fromLocal(vid) && !name.hasHost()) {
+        if (vid.isHosted() && !name.hasHost()) {
             if (vid.equals(obj.vid()))
                 obj.selfVID(Helper.locate(machine.vid(), name.hasQ(HOP) ? name.removeQ(HOP) : name));
             return Machine.write(name, obj);

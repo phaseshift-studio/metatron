@@ -581,11 +581,18 @@ public interface Space extends Addressable, Rec, Closeable {
                         final fURI key = route.getKey().uriValue();
                         final boolean copied = copies(route.getValue());
                         final List<fURI> targets = routed(route, vid).map(prefix -> mapped(key, prefix, vid).q(Tokens.HOP, 0))
-                                .map(target -> copied && Network.Helper.reachesSelf(Machine.Helper.align(Machine.current(), target).origin()) ? target.localize() : target)
+                                .map(target -> localPlace(target, copied))
                                 .toList();
                         return !copied || write ? targets : List.of(targets.stream().filter(target -> !target.hasHost()).findFirst().orElse(targets.getFirst()));
                     })
                     .orElse(List.of());
+        }
+
+        /** Resolve a local authority at the space. Copied reads also prefer a local listener. */
+        private static fURI localPlace(final fURI target, final boolean includeListener) {
+            final fURI aligned = Machine.Helper.align(Machine.current(), target);
+            if (!aligned.hasHost()) return aligned;
+            return includeListener && Network.Helper.reachesSelf(aligned.origin()) ? target.localize() : target;
         }
 
         /**
@@ -710,7 +717,7 @@ public interface Space extends Addressable, Rec, Closeable {
                                     : entry.isRel() && entry.asRel().first().isUri() ? head.extend(entry.asRel().first().uriValue()) : null;
                             return null == key || key.segmentLength() <= depth
                                     || here.computeIfAbsent(route.getValue().apply(uri(fURI.Helper.literalTagPath(key.qLess().head(depth + 1), false))).uriValue(),
-                                    place -> Network.Helper.reachesSelf(Machine.Helper.align(Machine.current(), place).origin()));
+                                    place -> !localPlace(place.q(Tokens.HOP, 0), true).hasHost());
                         }).toList());
                     })
                     .orElse(read);
