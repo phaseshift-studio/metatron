@@ -205,14 +205,17 @@ public class LstTest extends AbstractObjTest {
 
     /**
      * WHAT THE HADAMARD PRODUCT DOES NOT TAKE YET IS REFUSED BY NAME (Marko, 2026-12-23): two instructions or types that
-     * meet at one position, and two runs of keeps neither of which is the one, [{*}_]. Each row names the refusal, so a
-     * parse that fails, or any other error, fails the row.
+     * meet at one position, and two runs of keeps neither of which is the one, [{*}_]. A fail that code at a position
+     * returns comes back with its own message (Marko, 2026-12-23). Each row names the message, so a parse that fails,
+     * or any other error, fails the row.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "[_,?(2),_] =o= [_,?(3),_]     % the Hadamard product of two instructions or types at one position",
             "[int::T] =o= [str::T]         % the Hadamard product of two instructions or types at one position",
             "[_,{*}_] =o= [{*}_,_]         % the Hadamard product of two runs of keeps",
+            // a fail that code at a position returns comes back
+            "[1,5] =o= [_,throw('bad')]    % bad",
     }, delimiter = '%')
     public void testHmultRefusesWhatItDoesNotTakeYet(final String code, final String refusal) {
         AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);

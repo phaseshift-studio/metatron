@@ -478,8 +478,9 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         /**
          * Two letters met at one position ({@link #hmult(Lst, Lst)}, and the ends of two arrows,
          * {@link Rel.Helper#hmult(Rel, Obj)}): the keep hands the other on, a value meets a value it equals, and code or
-         * a type meets a value for which it returns something, keeping the value. Two instructions or types meet only
-         * where they are one; any other two are a product not taken yet. noobj where they do not meet.
+         * a type meets a value for which it returns something, keeping the value, where a fail it returns comes back
+         * (Marko, 2026-12-23). Two instructions or types meet only where they are one; any other two are a product not
+         * taken yet. noobj where they do not meet.
          */
         static Obj letter(final Obj left, final Obj right) {
             if (isKeep(left) && isKeep(right))
@@ -498,10 +499,19 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                         left, right);
             }
             if (leftActs)
-                return left.apply(right).isNothing() ? noobj() : right;
+                return kept(left, right);
             if (rightActs)
-                return right.apply(left).isNothing() ? noobj() : left;
+                return kept(right, left);
             return left.equals(right) ? left : noobj();
+        }
+
+        /** The value code or a type keeps: itself where the code returns something for it; a fail it returns is thrown. */
+        private static Obj kept(final Obj acting, final Obj value) {
+            final List<Obj> answers = acting.apply(value).stream().toList();
+            answers.stream().filter(Obj::isFail).findFirst().ifPresent(fail -> {
+                throw fail.<Fail>as().asException();
+            });
+            return answers.stream().allMatch(Obj::isNothing) ? noobj() : value;
         }
 
         /**

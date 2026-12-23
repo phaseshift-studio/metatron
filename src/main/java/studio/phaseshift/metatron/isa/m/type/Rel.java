@@ -431,30 +431,47 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         /**
          * THE HADAMARD PRODUCT (Marko, 2026-12-23), {@code hmult}, sugar {@code =o=}: a second product over the sum of
          * arrows, linear in both rels, their arrows multiplied as the cells of two matrices are. A rel's jvm is the pair of
-         * its ends, so the lhs meets each rel of the argument end by end, first with first and second with second, and
-         * the product is written into the lhs, which keeps its type and its vid (Marko, 2026-12-23: the lhs type is what
-         * passes through), at the lhs's point times the argument's. A nested rel meets a nested rel the same way, written
-         * into itself, and a stream end meets the other end member by member, as => is bilinear:
-         * {@code (a=>{b,c}) =o= (_=>c)} is {@code a=>c}. Ends that are no rels meet as lst's letters do
-         * ({@link Lst.Helper#letter}), their points multiplied. A rel with an end that meets nothing is no arrow, and
-         * {@code (_=>_)}, every arrow, is the one.
+         * its ends, so the lhs meets each rel of the argument end by end, first with first and second with second, at the
+         * lhs's point times the argument's. A nested rel meets a nested rel the same way, written into itself, a lst end
+         * meets a lst end by lst's own product ({@link Lst.Helper#hmult(Lst, Lst)}), and a stream end meets the other end
+         * member by member, as => is bilinear: {@code (a=>{b,c}) =o= (_=>c)} is {@code a=>c}. Other ends meet as lst's
+         * letters do ({@link Lst.Helper#letter}), their points multiplied. A rel with an end that meets nothing is no
+         * arrow, and {@code (_=>_)}, every arrow, is the one.
+         * <p>
+         * THE LHS REL'S MUTATED FORM (Marko, 2026-12-23): its products with the argument's rels are summed as plus sums
+         * rels. One rel is written into the lhs, which keeps its type and its vid (the lhs type is what passes through);
+         * several rels are no one form of it, so they keep its type and drop its vid, as objs reduced to new objs do.
          */
         public static Obj hmult(final Rel lhs, final Obj rhs) {
-            return objs(rhs.stream().map(member -> hmult(lhs, member.asRel())).filter(product -> !product.isNoObj()));
+            final List<Obj> cells = rhs.stream().map(member -> cell(lhs, member.asRel())).filter(cell -> !cell.isNoObj()).toList();
+            final List<Obj> product = 1 >= cells.size() ? cells : sum(objs(cells)).stream().toList();
+            return 1 == product.size()
+                    ? lhs.<Obj>jvm(product.getFirst().asRel().jvm()).p(product.getFirst().tid().p())
+                    : objs(product.stream().map(rel -> rel.tid(lhs.tid().p(rel.tid().p()))));
         }
 
-        private static Obj hmult(final Rel lhs, final Rel rhs) {
+        /** One rel by one rel, end by end: the rel of their met ends at the product of their points, or noobj. */
+        private static Obj cell(final Rel lhs, final Rel rhs) {
             final Obj first = ends(lhs.jvm().get0(), rhs.jvm().get0());
             final Obj second = ends(lhs.jvm().get1(), rhs.jvm().get1());
-            return first.isNoObj() || second.isNoObj() ? noobj()
-                    : lhs.<Obj>jvm(Pair.with(first, second)).p(lhs.tid().p().mult(rhs.tid().p()));
+            return first.isNoObj() || second.isNoObj() ? noobj() : rel(first, second).p(lhs.tid().p().mult(rhs.tid().p()));
         }
 
-        /** Two ends met member by member, their points multiplied: two rels as {@link #hmult(Rel, Rel)}, else as letters. */
+        /**
+         * Two ends met member by member: two rels by {@link #cell}, written into the left one, two lsts by lst's product,
+         * written into the left one, where its zero, [noobj], meets nothing, and any other two as letters, their points
+         * multiplied.
+         */
         private static Obj ends(final Obj left, final Obj right) {
             return objs(left.stream().flatMap(u -> right.stream().map(v -> {
-                if (u.isRel() && v.isRel())
-                    return hmult(u.asRel(), v.asRel());
+                if (u.isRel() && v.isRel()) {
+                    final Obj cell = cell(u.asRel(), v.asRel());
+                    return cell.isNoObj() ? cell : u.<Obj>jvm(cell.asRel().jvm()).p(cell.tid().p());
+                }
+                if (u.isLst() && v.isLst()) {
+                    final Lst product = Lst.Helper.hmult(u.asLst(), v.asLst());
+                    return lst(noobj()).equals(product) ? noobj() : u.<Obj>jvm(product.lstValue());
+                }
                 final Obj letter = Lst.Helper.letter(u.p(cInt.ONE()), v.p(cInt.ONE()));
                 return letter.isNoObj() ? letter : letter.p(u.tid().p().mult(v.tid().p()));
             })).filter(end -> !end.isNoObj()));

@@ -907,7 +907,7 @@ public class RelTest extends AbstractObjTest {
             // each rel of the argument is met, and each rel of the lhs
             "(a=>{b,c}) =o= {b=>c,a=>c}                         % (a=>c)",
             "({a,x}=>{b,y}) =o= {a=>b,x=>y}                     % {a=>b,x=>y}",
-            "(a=>_) =o= {a=>b,a=>c,x=>y}                        % {a=>b,a=>c}",
+            "(a=>_) =o= {a=>b,a=>c,x=>y}                        % (a=>{b,c})",
             "{a=>b,a=>c,x=>y} =o= (a=>_)                        % {a=>b,a=>c}",
             // code or a type keeps a value for which it returns something, and never maps it
             "(1=>5) =o= (_=>is(gt(3)))                          % (1=>5)",
@@ -926,6 +926,17 @@ public class RelTest extends AbstractObjTest {
             "(a=>{2}(b=>c)) =o= (a=>(_=>c))                     % (a=>{2}(b=>c))",
             "(a=>(b=>c)) =o= ((a=>b)=>c)                        % noobj",
             "(a=>b) =o= (_=>(_=>_))                             % noobj",
+            // a lst end meets a lst end by lst's own product, and a rec end is a vertex, met by equality
+            "([1,2]=>a) =o= ([_,2]=>a)                          % ([1,2]=>a)",
+            "(a=>[1,{2,5}]) =o= (a=>[_,2])                      % (a=>[1,2])",
+            "([1,2]=>a) =o= ([1,3]=>a)                          % noobj",
+            "(a=>[b=>c]) =o= (a=>[b=>c])                        % (a=>[b=>c])",
+            "(a=>[b=>c]) =o= (a=>(b=>c))                        % noobj",
+            // the lhs rel's products are its one mutated form, written where it lives; several heads are no one form
+            "/hmult/a -> (a=>{b,c,d}); @/hmult/a.hmult({a=>b,a=>c}); */hmult/a        % (a=>{b,c})",
+            "/hmult/b -> (a=>{b,c,d}); */hmult/b.hmult({a=>b,a=>c}); */hmult/b        % (a=>{b,c,d})",
+            "/hmult/c -> ({a,x}=>{b,y}); @/hmult/c.hmult({a=>b,x=>y}); */hmult/c      % ({a,x}=>{b,y})",
+            "/hmult/d -> ({a,x}=>{b,y}); @/hmult/d.hmult({a=>b,x=>y})                 % {a=>b,x=>y}",
             // the lhs's type passes through, a nested rel's too, and the argument's is not compared
             "created::(a=>b) =o= (_=>_)                         % created::(a=>b)",
             "{created::(a=>b)}.hmult({knows::(a=>b)})           % created::(a=>b)",
@@ -940,13 +951,15 @@ public class RelTest extends AbstractObjTest {
 
     /**
      * WHAT THE HADAMARD PRODUCT DOES NOT TAKE YET IS REFUSED BY NAME, at an end as at a lst's position: two instructions
-     * or types that meet at one end. Each row names the refusal, so a parse that fails, or any other error, fails the
-     * row.
+     * or types that meet at one end. A fail that code at an end returns comes back with its own message (Marko,
+     * 2026-12-23). Each row names the message, so a parse that fails, or any other error, fails the row.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "(_=>is(gt(0))) =o= (_=>is(lt(9)))    % the Hadamard product of two instructions or types at one position",
             "(_=>int::T) =o= (_=>str::T)          % the Hadamard product of two instructions or types at one position",
+            // a fail that code at an end returns comes back
+            "(1=>5) =o= (_=>throw('bad'))         % bad",
     }, delimiter = '%')
     public void testRelHmultRefusesWhatItDoesNotTakeYet(final String code, final String refusal) {
         AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
