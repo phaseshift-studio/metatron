@@ -40,6 +40,7 @@ import static studio.phaseshift.metatron.isa.m.struct.structInstSet.STRUCT_ISA_T
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
  * {@code push_pop(code)}: {@code push()}, the code, {@code pop()}, as one instruction that owns the frame it mints. The
@@ -49,8 +50,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class PushPopInstTest extends AbstractMetatronTest {
 
     @BeforeAll
-    public static void importStruct() {
+    public static void importStructAndClstr() {
         InstSet.importInstSet(STRUCT_ISA_TID);
+        InstSet.importInstSet(WEB_ISA_TID);
+        Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@::mem/space/modules");
+        Machine.evaluate("import(<modules:clstr.instset.mtron>,clstr)");
     }
 
     /**
@@ -81,13 +85,14 @@ public class PushPopInstTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE RING OF A PEER LIST, generated in a machine of its own by clstr:topo/ring's body, written out here because
-     * clstr:topo/ring is not on main yet: the adjacency record keeps its /m/struct type across the pop.
+     * THE RING OF A PEER LIST, built by clstr:topo/ring in a machine of its own: the adjacency record keeps its /m/struct
+     * type across the pop, and it is the record push() and pop() written out give.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "[//1,//2,//3,//67].push_pop(inst(peers=>lst::T){*peers.as(rec::T).split().(edge=>rec::T){-<[*edge.rng()=>*peers.rshift(*edge.dom().plus(1)).else(*peers.rshift(0))]}.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)}) % /m/struct/adj_rec::[//1=>//2,//2=>//3,//3=>//67,//67=>//1]",
-            "[//1,//2,//3,//67].push_pop(inst(peers=>lst::T){*peers.as(rec::T).split().(edge=>rec::T){-<[*edge.rng()=>*peers.rshift(*edge.dom().plus(1)).else(*peers.rshift(0))]}.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)}).type() % /m/struct/adj_rec::T",
+            "[//1,//2,//3,//67].push_pop(clstr:topo/ring())                       % /m/struct/adj_rec::[//1=>//2,//2=>//3,//3=>//67,//67=>//1]",
+            "[//1,//2,//3,//67].push_pop(clstr:topo/ring()).type()                % /m/struct/adj_rec::T",
+            "[//1,//2,//3,//67].push(::pp_temp::).clstr:topo/ring().pop()         % /m/struct/adj_rec::[//1=>//2,//2=>//3,//3=>//67,//67=>//1]",
     }, delimiter = '%')
     void testTheRingKeepsItsTypeAcrossThePop(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
