@@ -64,15 +64,16 @@
   run => [start(//a)./phaseshift/clstr/inst/spread(id())],
   expect => //a
 ],
- generate_spread => [
-  run => [start([a=>{b,c,d},b=>d,c=>{e,f}]).generate_spread(plus(1))],
-  expect => [a=>{[plus(1)=>b],[plus(1)=>c],[plus(1)=>d]},b=>[plus(1)=>d],c=>{[plus(1)=>e],[plus(1)=>f]}]
+ spread_bound_job => [
+  run => [start([coordinator=>//local]).mult([//local=>2,unused=>99]).rshift().
+    /phaseshift/clstr/inst/spread(plus(1))./phaseshift/clstr/inst/spread()],
+  expect => [//local=>[2=>3]]
 ],
- execute_spread => [
+ spread_source_frames => [
   run => [start(1).inst(){
     1.side(push(::clstr_spread_left::)).side(push(::clstr_spread_right::));
     [<::clstr_spread_left::>=>17,<::clstr_spread_right::>=>17].
-      generate_spread(inst(){ *~.vid() }).execute_spread().side(move(<::clstr_spread_left::>).pop()).side(move(<::clstr_spread_right::>).pop())
+      /phaseshift/clstr/inst/spread(inst(){ *~.vid() })./phaseshift/clstr/inst/spread().side(move(<::clstr_spread_left::>).pop()).side(move(<::clstr_spread_right::>).pop())
   }],
   expect => [<::clstr_spread_left::>=>[17=><::clstr_spread_left::>],<::clstr_spread_right::>=>[17=><::clstr_spread_right::>]]
 ],

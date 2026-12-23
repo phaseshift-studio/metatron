@@ -107,15 +107,6 @@
         ]) >>
       ]) >>
     },
-    [== Preserve the plain-record result of the original graph constructor. ==]
-    clstr:inst/generate_spread?rec<=rec&block(c=>inst::T){
-      split().-<[<< => -<[*c => >>]].group([<< => >>])
-    },
-    clstr:inst/execute_spread?rec<=rec(){
-      -<|[is(eq([=>]))=>as(rec::T),
-          _=>split().cut(dom(),-<[source=>dom(),answer=>rng().-<[rng()=>as(rel::T).conv().cascade()]]).
-              group([>>source=> >>answer])] >>
-    },
     [== Offer the parent's remote bindings; a //local value belongs to the frame that declared it. ==]
     clstr:inst/prefix?rec<=uri(){
       (child=>uri::T){

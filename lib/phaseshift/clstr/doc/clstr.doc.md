@@ -175,8 +175,6 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 | `cluster(prefixes,shared_machine_name)` | Prefixes and machine stack → prefix record | Sets up the named machine stack across the selected peers. |
 | `reach()` | Current machine → sum of peer prefix tables | Visits known peers and reads the names visible from them. |
 
-Existing callers can use `generate_spread(c)` to produce a plain code-first record and `execute_spread()` to evaluate it.
-
 The `clstr:cluster` type is a record with a required `prefix` table and optional `name` and `machine` fields. The module tests exercise the spawn, prefix, and connect phases on live peer JVMs. [Module tests](../test/clstr.test.mtron)
 
 ## Maintaining this guide

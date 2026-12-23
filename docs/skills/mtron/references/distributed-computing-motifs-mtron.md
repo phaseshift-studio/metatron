@@ -420,6 +420,29 @@ boundaries. Each part is an address, so the node that dereferences it reads only
 *<fs:src/test/resources/output.mtron?partq=3>
 ```
 
+<aside class="deep-dive" id="job-construction">
+
+**Construct a distributed job by record multiplication**
+
+Take the route `//local => //2` and assign a file partition to `//2`. The route's target matches the
+key in the assignment record. Multiplying the records binds that partition to the selected peer.
+
+```mtron_pre
+[//local=>//2].to(motifs/bind_route)
+[//2=><fs:src/test/resources/output.mtron?partq=1-430475>].to(motifs/bind_data)
+*motifs/bind_route.mult(*motifs/bind_data).rshift().spread(inst(){ from(_).count() }).to(motifs/bound_read)
+```
+
+The shift removes the outer coordinator row. In the resulting program, the source is `//2`,
+the input is the partition URI, and the instruction reads that URI and counts the relations.
+Run the program to get the count keyed by peer and partition.
+
+```mtron_pre
+*motifs/bound_read.spread()
+```
+
+</aside>
+
 Allow up to 120 seconds for a remote batch write on each participating node. Each part goes to a node that sums the
 edges into an adjacency list and writes the list to `/data/g/`. The
 memspace route redirects (or not) each vertex parsed at a node to the node `hash()` returns. Finally, `;` is sugar for
