@@ -4136,9 +4136,9 @@ dialog.popup .actions {
 }
 
 /* ── mtron syntax (the docs' own highlight.js grammar) ──────────────
-   NanorcToHljs writes one class per nano colour; the nanorc palette is
-   tuned for a LIGHT page, so these are the same semantic slots as
-   docs/website/css/metatron.css, brightened for this dark ground. */
+   NanorcToHljs writes one class per nano color. The docs' stylesheet
+   (docs/website/css/metatron.css, its --nanorc-* slots) paints the same
+   classes with these same values; keep the two in step. */
 .hljs {
     color: var(--fg);
     background: none;

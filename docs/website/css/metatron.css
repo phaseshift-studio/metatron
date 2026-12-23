@@ -24,6 +24,18 @@
     --maqua: #0082ae;
     --mbrown: #b1abc2;
     --mheading: #f5f5f5; /* headings */
+    /*------------------------*/
+    /* code: the nano color slots of conf/nanorc/mtron.nanorc, painted for the site's black
+       ground. The chrome colors above are too dark for small code text (#7a2518 on black is
+       2.1:1, #3864ac is 3.6:1); these sit between 6.8:1 and 13.7:1, and the portal
+       (portal.css) paints the same slots with the same values. Keep the two in step. */
+    --nanorc-blue: #7aa2f7;
+    --nanorc-yellow: #e3b341;
+    --nanorc-red: #ff7b72;
+    --nanorc-green: #7ee787;
+    --nanorc-cyan: #56d4dd;
+    --nanorc-magenta: #c792ea;
+    --nanorc-bright-black: #8b949e;
 }
 
 .badge {
@@ -1384,16 +1396,14 @@ pre.highlight > code[data-lang] {
     padding-right: 44px;
 }
 
-/* ── Result-line dimming / input brightness ──────────────────── */
+/* ── Result lines ──────────────────────────────────────────────
+   The grammar wraps a result (its ==> marker through the next mtron> prompt) in one span, so
+   a color or opacity set here covers the whole result body. The body keeps its token colors;
+   only the marker and any text no rule colors are gray. (Fading the span to 62% put every
+   result below 2.3:1 on black.) */
 
 .hljs-mtron-result-line {
-    color: var(--mred);
-    opacity: 0.62;
-}
-
-.hljs-mtron-prompt-begin,
-.hljs-mtron-prompt-end {
-    filter: brightness(1.4);
+    color: var(--nanorc-bright-black);
 }
 
 /* Linearize Tabs for PDF Export */
@@ -1614,7 +1624,7 @@ pre.highlight > code[data-lang] {
 
 pre {
     margin-bottom: 1rem;
-    color: #fff !important;
+    color: var(--white) !important;
 }
 
 
@@ -1832,7 +1842,7 @@ th {
 
 .hljs {
     background: transparent !important;
-    color: #FFF !important;
+    color: var(--white) !important;
     font-size: 0.85rem;
     display: block;
     padding: 0;
@@ -1860,7 +1870,7 @@ th {
 .hljs-mtron-sys-furi,
 .hljs-mtron-coefficient,
 .hljs-mtron-log-warn {
-    color: var(--myellow);
+    color: var(--nanorc-yellow);
 }
 
 .hljs-mtron-auto-from,
@@ -1882,13 +1892,13 @@ th {
     color: var(--white);
 }
 
-/* the prompt: mtron in the theme red, > in the palette green */
+/* the prompt: mtron in the code red, > in the code green */
 .hljs-mtron-prompt-begin {
-    color: var(--mred);
+    color: var(--nanorc-red);
 }
 
 .hljs-mtron-prompt-end {
-    color: var(--mgreen);
+    color: var(--nanorc-green);
 }
 
 .hljs-mtron-noobj,
@@ -1899,25 +1909,29 @@ th {
 .hljs-mtron-rec,
 .hljs-mtron-dom-rng-query,
 .hljs-mtron-sugar-inst,
-.hljs-mtron-pipe,
 .hljs-mtron-log-error,
 .hljs-mtron-match-fail,
 .hljs-mtron-fail,
 .hljs-mtron-fail-bar,
 .hljs-mtron-thrown {
-    color: var(--mred);
+    color: var(--nanorc-red);
+}
+
+/* box-drawing glyphs of a printed tree or topology: lines, not content */
+.hljs-mtron-pipe {
+    color: var(--nanorc-bright-black);
 }
 
 .hljs-mtron-log-info {
-    color: var(--mgreen);
+    color: var(--nanorc-green);
 }
 
 .hljs-mtron-log-debug {
-    color: var(--tertiarycolor);
+    color: var(--nanorc-blue);
 }
 
 .hljs-mtron-log-trace {
-    color: var(--maqua);
+    color: var(--nanorc-cyan);
 }
 
 .hljs-mtron-inst-f-jvm,
@@ -1937,38 +1951,39 @@ th {
     color: #3864ac;
 }
 
-/* ── nanorc-generated rules (conf/nanorc/mtron.nanorc → NanorcToHljs) — one class per nano color ── */
+/* ── nanorc-generated rules (conf/nanorc/mtron.nanorc → NanorcToHljs) — one class per nano color,
+   each painted with its --nanorc-* slot from :root ── */
 
 .hljs-mtron-nanorc-blue {
-    color: #3864ac;
+    color: var(--nanorc-blue);
 }
 
 .hljs-mtron-nanorc-yellow {
-    color: var(--myellow);
+    color: var(--nanorc-yellow);
 }
 
 .hljs-mtron-nanorc-red {
-    color: var(--mred);
+    color: var(--nanorc-red);
 }
 
 .hljs-mtron-nanorc-green {
-    color: var(--mgreen);
+    color: var(--nanorc-green);
 }
 
 .hljs-mtron-nanorc-cyan {
-    color: var(--maqua);
+    color: var(--nanorc-cyan);
 }
 
 .hljs-mtron-nanorc-magenta {
-    color: var(--mmagenta);
+    color: var(--nanorc-magenta);
 }
 
 .hljs-mtron-nanorc-bright-black {
-    color: #666;
+    color: var(--nanorc-bright-black);
 }
 
 .hljs-mtron-nanorc-yellow-underline {
-    color: var(--myellow);
+    color: var(--nanorc-yellow);
     text-decoration: underline;
 }
 
@@ -2330,7 +2345,8 @@ h6:hover .heading-anchor {
     /* never ligate multi-character operators (=> -< >= <= >>= etc.) into single
        look-alike glyphs — mtron source must read back as the exact characters */
     font-variant-ligatures: none;
-    color: var(--mblue);
+    /* metatron.js highlights inline code with the mtron grammar, so the tokens carry their own
+       colors; what no rule colors keeps the site's code color, as on the AsciiDoc pages */
     /*background: rgba(70, 105, 221, 0.10);*/
     padding: 0.15em 0.4em;
     border-radius: 3px;
