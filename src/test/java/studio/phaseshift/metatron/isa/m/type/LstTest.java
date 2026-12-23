@@ -371,6 +371,75 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
+     * THE MIDDLE TRUE (Marko, 2026-12-18; for lst::T 2026-12-23): eq reads a lst's words with their coefficients, so a
+     * lst equals every rendering of its polynomial, factored, expanded or mixed. [1,{2,5},3] is a lst of three whose
+     * middle element is a brace, [{[1,2,3],[1,5,3]}] a lst of one, and both are the words 123 + 153. A point counts once
+     * wherever it sits, as a lst is multilinear in its letters, and a lst with no word, a hole's or one whose words
+     * cancel, is the zero, [noobj]. Equality stays within one carrier, and a bag of lsts is no sum.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    // a brace in a slot and the words it is
+                    "[1,{2,5},3].eq([{[1,2,3],[1,5,3]}])                                          % true",
+                    "[1,{2,5},3].neq([{[1,2,3],[1,5,3]}])                                         % false",
+                    "[1,{2,5},3].eq([{[1,2,3],[1,7,3]}])                                          % false",
+                    "[1,{2,5},3].eq([1,2,3] + [1,5,3])                                            % true",
+                    "[x,{[a,b],c}].eq([{[x,a,b],[x,c]}])                                          % true",
+                    // a point counts once wherever it sits, the argument's on its words
+                    "[{2}1,2,3].eq([1,{2}2,3])                                                    % true",
+                    "[{2}1,2,3].eq([1,2,{2}3])                                                    % true",
+                    "[{6}1,2].eq([{2}1,{3}2])                                                     % true",
+                    "[{2}1,2,3].eq([1,{4}2,3])                                                    % false",
+                    "[{2}1,2,3].eq({2}[1,2,3])                                                    % true",
+                    // a sub-word splices where a lst letter at point one stays a letter
+                    "[{2}[a,b],c].eq([{2}a,b,c])                                                  % true",
+                    "[{2}[a,b],c].eq([[{2}a,b],c])                                                % false",
+                    // the ring's laws on renderings: a product keeps its braces where they are written, the sum writes its own
+                    "[1,{2,5},3,1,{{3}2,7},3].eq([1,{{3}[2,3,1,2],[2,3,1,7],{3}[5,3,1,2],[5,3,1,7]},3]) % true",
+                    "[1,{{2}2,5,7},3,{2}1,2,3].eq([1,{{4}2,{2}5,{2}7},3,1,2,3])                   % true",
+                    "[{-1}1,{2,5},3].eq([1,{{-1}2,{-1}5},3])                                      % true",
+                    "[1,{2,5},3].mult([1,{2,7},3].plus([{2}1,2,3])).eq([1,{2,5},3].mult([1,{2,7},3]).plus([1,{2,5},3].mult([{2}1,2,3]))) % true",
+                    "[1,{2,7},3].plus([{2}1,2,3]).mult([1,{2,5},3]).eq([1,{2,7},3].mult([1,{2,5},3]).plus([{2}1,2,3].mult([1,{2,5},3]))) % true",
+                    // the zero: no word runs through a hole, and words may cancel
+                    "[1,noobj].eq([noobj])                                                        % true",
+                    "[1,noobj].eq([2,noobj])                                                      % true",
+                    "[1,noobj].neq([noobj])                                                       % false",
+                    "[{[a,b],[{-1}a,b]}].eq([noobj])                                              % true",
+                    "[1,2].eq([noobj])                                                            % false",
+                    // ... and only within one carrier: a lst spells a uri but is none, and a bag of lsts is no sum
+                    "[a,b].eq(<a/b>)                                                              % false",
+                    "[1,{2,5},3].eq({[1,2,3],[1,5,3]})                                            % false",
+                    // so a lst against anything else builds no word, and against a lst it builds them within the typer's
+                    // unfold for lsts, past which eq refuses as the sum does
+                    "[{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n},{o,p},{q,r},{s,t},{u,v},{w,x}].eq(5)   % false",
+                    "[{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n},{o,p},{q,r},{s,t},{u,v},{w,x}].eq([y]) % <ERROR>",
+            },
+            delimiter = '%')
+    public void testALstComparesByItsWords(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * ... AND ONLY eq READS THE WORDS (Marko, 2026-12-23): a lst's slots are also read one by one, by >-, at(), select
+     * and the counts order() writes, which its words do not decide, so Java's equality keeps a lst as written and a bag
+     * holds both spellings, each read slot by slot. Two of order()'s multisets of one word twice are equal under eq, as
+     * their sum already merges them.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "{[{2}0,1],[0,{2}1]}>-                                                        % {{3}0,{3}1}",
+                    "{[noobj,1],[noobj,2]}>-                                                      % {1,2}",
+                    "{0,0,1}.order().eq({0,1,1}.order())                                          % true",
+                    "{0,0,1}.order().plus({0,1,1}.order())                                        % [{4}0,1]",
+            },
+            delimiter = '%')
+    public void testOnlyEqReadsTheWords(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * A LST'S SPAN IS ITS POWER (Marko, 2026-11-25; Definition 11): a span after the closing bracket is the lst
      * concatenated n times, the unity at zero, and a negative span the converse's power; a range is the sum of its
      * powers. pow(n) is the same span at run time. A span on a letter inside the brackets still repeats that letter
@@ -2185,15 +2254,16 @@ public class LstTest extends AbstractObjTest {
      * lst's declared algebra, over three of its words: disjoint words exercise distribution without combining a word
      * with another copy of itself. Registered again over one word written once and twice beside a disjoint one, as
      * the Hadamard product (hadamard_ring, Marko, 2026-12-23) of disjoint words is the zero, which satisfies any law of it:
-     * [1,2,3] and [{2}1,2,3] multiply to a word, their points multiplied, and [4,5,6] meets neither. Each sample is one
-     * word, as a lst is compared as written: the product of a lst with a brace keeps its braces where they are written,
-     * while the sum of its words is written in the sum's form, so a(b + c) = ab + ac would compare two writings of one
-     * lst
+     * [1,2,3] and [{2}1,2,3] multiply to a word, their points multiplied, and [4,5,6] meets neither. And again over
+     * braced lsts whose words overlap, as eq and the law checker compare a lst by its words (the middle true,
+     * 2026-12-23): the product keeps its braces where they are written while the sum writes its own form, so a(b + c)
+     * and ab + ac are two renderings of one lst, and every declared law is judged on them
      */
     @Override
     protected AlgebraTester algebra() {
         return new AlgebraTester()
                 .register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)), lst(jnt(7), jnt(8), jnt(9)))
-                .register(LST_TYPE, idem("[1,2,3]"), idem("[{2}1,2,3]"), idem("[4,5,6]"));
+                .register(LST_TYPE, idem("[1,2,3]"), idem("[{2}1,2,3]"), idem("[4,5,6]"))
+                .register(LST_TYPE, idem("[1,{2,5},3]"), idem("[1,{2,7},3]"), idem("[{2}1,2,3]"));
     }
 }

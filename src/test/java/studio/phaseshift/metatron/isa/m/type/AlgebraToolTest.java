@@ -1648,8 +1648,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * hadamard_commutative_monoid declare hmult beside the word ring, and each of its laws is judged in its own block.
      * It associates, has its one, [{*}_], distributes over the sum on both sides and commutes, on two lsts that write one
      * word once and twice, [1,2,3] and [{2}1,2,3], so each product is that word, its points multiplied. No side of its
-     * laws is a fail or the zero, [noobj], either of which would hold of itself. It is asked of hmult alone, as lst
-     * compares its other products' answers as written.
+     * laws is a fail or the zero, [noobj], either of which would hold of itself. It is asked of hmult alone, so the
+     * equations listed are its own; LstTest's algebra() judges every law lst declares, braced samples included.
      */
     @Test
     public void lstHmultIsASecondRingOverTheSum() {

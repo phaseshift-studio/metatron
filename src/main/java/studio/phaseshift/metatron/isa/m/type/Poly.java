@@ -177,12 +177,19 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * ({@link Rel.Helper#sum}); a rec's arrows, or a bag of recs' of one type, are merged into one rec of that type
          * ({@link Rel.Helper#merge}), each member's count on its arrows once, as {@link Rec#elements()} reads them.
          * Every rendering of one polynomial, factored, expanded or mixed, has this one: {@code (1=>{1,2,3})} and
-         * {@code {(1=>1),(1=>2),(1=>3)}}, {@code [{b,c}=>d]} and {@code [b=>d,c=>d]}. Nothing (noobj) for anything else:
-         * a scalar, which pays nothing, a bag of mixed carriers or of recs of other types, and a live rec, an atom read
-         * where it lives. Whatever must stay associated shares a reference, so co-occurrence in a value is no fact: two
-         * records with no key are the sum of their arrows.
+         * {@code {(1=>1),(1=>2),(1=>3)}}, {@code [{b,c}=>d]} and {@code [b=>d,c=>d]}. A lst's words are summed in the
+         * sum's own form ({@link Lst.Helper#sum}, Marko, 2026-12-23), its own point among them, so {@code [1,{2,5},3]}
+         * and {@code [{[1,2,3],[1,5,3]}]} have one, and a lst with no word, a hole's or one whose words cancel, has the
+         * zero, {@code [noobj]}. Nothing (noobj) for anything else: a scalar, which pays nothing, a bag of mixed
+         * carriers, of lsts or of recs of other types, and a live rec, an atom read where it lives. Whatever must stay
+         * associated shares a reference, so co-occurrence in a value is no fact: two records with no key are the sum of
+         * their arrows.
          */
         public static Obj normalForm(final Obj obj) {
+            if (obj.isLst() && !obj.isNoObj()) {
+                final Lst sum = Lst.Helper.sum(Stream.of(obj.asLst()));
+                return sum.self(sum.jvm(), obj.tid().one(), null);
+            }
             if (!obj.isRec() && !obj.isRel() && !obj.isObjs())
                 return noobj();
             final List<Obj> members = obj.stream().toList();

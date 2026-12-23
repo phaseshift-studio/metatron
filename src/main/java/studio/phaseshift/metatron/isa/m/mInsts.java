@@ -114,11 +114,14 @@ public final class mInsts {
      * eq's equality: the lhs aligned to the rhs's type and compared, and the middle true (Marko, 2026-12-18): two
      * renderings of one polynomial, factored, expanded or mixed, are equal, as values compare by their facts
      * ({@link Poly.Helper#normalForm}). nothing equal as written is unequal, and only a rec or a rel, or a bag of one
-     * of them, is read for its facts.
+     * of them, and a lst (Marko, 2026-12-23) are read for their facts. a lst's words are read only against a lst, as
+     * equality stays within one carrier, so a lst against anything else builds no word.
      */
     private static boolean equal(final Obj lhs, final Obj rhs) {
         if (Inst.Helper.alignLHSType(lhs, rhs).map(l -> Objects.equals(l, rhs)).orElse(false))
             return true;
+        if (lhs.isLst() != rhs.isLst())
+            return false;
         final Obj left = Poly.Helper.normalForm(lhs);
         return !left.isNoObj() && left.equals(Poly.Helper.normalForm(rhs));
     }
