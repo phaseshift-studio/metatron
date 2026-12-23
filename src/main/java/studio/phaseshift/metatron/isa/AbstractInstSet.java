@@ -667,22 +667,34 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                                     // noobj at that vid clears it too — without this, deleting a type an
                                     // instruction set declared left its table entry behind and every read
                                     // answered it again
-                                    TYPE_TABLE.entrySet().removeIf(entry ->
+                                    final boolean cleared = TYPE_TABLE.entrySet().removeIf(entry ->
                                             entry.getKey().test(vid)
-                                                    || (null != entry.getValue().vid() && entry.getValue().vid().test(vid)));
-                                    CONST_TABLE.entrySet().removeIf(entry ->
-                                            entry.getKey().test(vid)
-                                                    || (null != entry.getValue().vid() && entry.getValue().vid().test(vid)));
-                                    // A COPY IN A DATA SPACE BELOW RESURFACES: a type's auto-register writes it
-                                    // through memory before its instruction set mounts, so it sits in a data space
-                                    // too, and the union's read falls through to that copy when this set answers
-                                    // noobj. The delete reaches every other covering space in scope, or the address
-                                    // is only hidden, not cleared
-                                    for (Memory memory = Machine.current().memory(); null != memory;
-                                            memory = memory.previous())
-                                        for (final Space space : Memory.spaces(memory.spaces()))
-                                            if (!(space instanceof InstSet) && vid.test(space.pattern()))
-                                                space.write(vid, obj);
+                                                    || (null != entry.getValue().vid() && entry.getValue().vid().test(vid)))
+                                            || CONST_TABLE.entrySet().removeIf(entry ->
+                                                    entry.getKey().test(vid)
+                                                            || (null != entry.getValue().vid()
+                                                                    && entry.getValue().vid().test(vid)));
+                                    // A COPY IN A DATA SPACE BELOW RESURFACES — only when a type or const was
+                                    // actually cleared: a type's auto-register writes it through memory before its
+                                    // instruction set mounts, so it sits in a data space too, and the union's read
+                                    // falls through to that copy when this set answers noobj. An instruction-only
+                                    // delete clears no such entry and reaches no data space. The delete goes through
+                                    // each memory level's through() (its q-procs), never a bare space write, and a
+                                    // refused delete answers as a fail instead of silently leaving the copy
+                                    if (cleared) {
+                                        final List<Obj> failed = new ArrayList<>();
+                                        for (Memory memory = Machine.current().memory(); null != memory;
+                                                memory = memory.previous())
+                                            for (final Space space : Memory.spaces(memory.spaces()))
+                                                if (!(space instanceof InstSet) && vid.test(space.pattern())) {
+                                                    final Obj propagated = memory.through(space, vid, obj);
+                                                    if (propagated.isFail()) failed.add(propagated);
+                                                }
+                                        if (!failed.isEmpty()) {
+                                            this.isaChanged();
+                                            return objs(failed.toArray(new Obj[0]));
+                                        }
+                                    }
                                 }
                             } else if (!Objects.isNull(vid)) {
                                 CONST_TABLE.put(vid, obj);
