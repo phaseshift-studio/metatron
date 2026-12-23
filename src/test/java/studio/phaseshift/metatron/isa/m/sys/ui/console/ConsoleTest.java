@@ -268,15 +268,16 @@ public class ConsoleTest extends AbstractMetatronTest {
         assertEquals(
                 List.of(
                         "/usr/claude> 7",
-                        "==> 7",
+                        "==>7",
                         "\uD83D\uDCAC /usr/claude {{r}}are you there?{{X}}"),
                 executor.entries().stream()
                         .map(entry -> shown(Console.entryMarkup(entry)))
                         .toList());
-        // the prompt and the result are cyan, the > green (the formatted value after them is highlight's, not ours)
+        // the submitter, prompt and result use the shared stream's key style (the formatted value after the result
+        // prompt is highlight's, not ours)
         final List<String> raw = executor.entries().stream().limit(2).map(Console::entryMarkup).toList();
-        assertTrue(raw.getFirst().startsWith("{{c}}/usr/claude{{g}}> "), "the prompt is cyan, the > green: " + raw);
-        assertTrue(raw.get(1).startsWith("{{c}}=={{g}}>{{X}} "), "the result is cyan, the > green: " + raw);
+        assertTrue(raw.getFirst().startsWith("{{k}}/usr/claude> "), "the prompt is styled: " + raw);
+        assertTrue(raw.get(1).startsWith("{{k}}==>{{X}}"), "the result is styled: " + raw);
     }
 
     /**
@@ -311,9 +312,9 @@ public class ConsoleTest extends AbstractMetatronTest {
             console.executor().submit(ObjmtronSerializer.parse("5.mult(5)"), uri_noobj());
             console.executor().submit(ObjmtronSerializer.parse("6.mult(7)"), uri("/usr/claude"));
             assertTrue(
-                    awaits(() -> shown.contains("==> 42"), 2000), "the agent's answer is shown: " + shown);
+                    awaits(() -> shown.contains("==>42"), 2000), "the agent's answer is shown: " + shown);
             assertEquals(
-                    List.of("/usr/claude> start(6).mult(7)", "==> 42"),
+                    List.of("/usr/claude> start(6).mult(7)", "==>42"),
                     List.copyOf(shown),
                     "the agent's submit then its answer, and nothing of the console's own");
         } finally {

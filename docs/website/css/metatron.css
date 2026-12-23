@@ -1281,8 +1281,12 @@ body {
    instead — the same policy @media print and .pdf-export-mode already
    apply. `overflow-wrap: break-word` keeps an unbroken token (a long uri
    or quoted string) from re-introducing the scrollbar. */
-pre,
+pre {
+    margin-top: 1em;
+}
+
 pre > code {
+    padding: 0.1em !important;
     white-space: pre-wrap !important;
     overflow-wrap: break-word;
     word-wrap: break-word; /* legacy alias */

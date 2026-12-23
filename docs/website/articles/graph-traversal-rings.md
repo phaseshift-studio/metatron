@@ -800,8 +800,8 @@ it. Home starts each step, and no walk comes home:
 
 ```mtron
 mtron> */data/c * */data/c.to(/data/c2);
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/20
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/18
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/19
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/20
 mtron> *//0/data/c2
 mtron> *//1/data/c2
 mtron> */data/c2 * */data/c.to(/data/c3);
@@ -864,7 +864,7 @@ mtron> */data/g * */data/a.explain()>>format
     g·a = Σₚ (Δₚg)·a
    """
 mtron> */data/g * */data/a.to(/data/g2);
-==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/24
+==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/23
 mtron> *//1/data/g2
 mtron> */data/g2
 mtron> *modern * *modern
@@ -1122,7 +1122,7 @@ mtron> *//1/data/k
 ==>marko=>vadas
 mtron> */data/k.mult(*/data/k).mult(*/data/k.conv())
 ==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/28
-==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/27
+==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/26
 mtron> */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()>>format
 ==>"""
     op      dom      rng        args                                                                                                                                                                                                                                                    f    desc      c_dom  c_rng  c_out 

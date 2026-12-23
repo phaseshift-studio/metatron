@@ -38,34 +38,34 @@ node in section 9. The plan below checks the mesh: a sum over a hundred unrolls 
 mtron> push(::cluster::)
 mtron> import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 mtron> {1,2,3,4}.harvest(*<lib:phaseshift/clstr/clstr.instset.mtron>)
-==>[//1=>ws://localhost:45457/mtron,
-    //2=>ws://localhost:36191/mtron,
-    //3=>ws://localhost:42637/mtron,
-    //4=>ws://localhost:42071/mtron]
+==>[//1=>ws://localhost:36653/mtron,
+    //2=>ws://localhost:41565/mtron,
+    //3=>ws://localhost:42099/mtron,
+    //4=>ws://localhost:42445/mtron]
 mtron> {1,2,3,4}.move(//{1,2,3,4}).harvest()
-==>[//1=>ws://localhost:40957/mtron,
-    //2=>ws://localhost:39121/mtron,
-    //3=>ws://localhost:34003/mtron,
-    //4=>ws://localhost:38253/mtron]
-==>[//1=>ws://localhost:45747/mtron,
-    //2=>ws://localhost:38473/mtron,
-    //3=>ws://localhost:46599/mtron,
-    //4=>ws://localhost:46037/mtron]
-==>[//1=>ws://localhost:35961/mtron,
-    //2=>ws://localhost:35687/mtron,
-    //3=>ws://localhost:44049/mtron,
-    //4=>ws://localhost:40581/mtron]
-==>[//1=>ws://localhost:36787/mtron,
-    //2=>ws://localhost:35339/mtron,
-    //3=>ws://localhost:42343/mtron,
-    //4=>ws://localhost:44913/mtron]
+==>[//1=>ws://localhost:45017/mtron,
+    //2=>ws://localhost:45543/mtron,
+    //3=>ws://localhost:36543/mtron,
+    //4=>ws://localhost:43341/mtron]
+==>[//1=>ws://localhost:45767/mtron,
+    //2=>ws://localhost:40749/mtron,
+    //3=>ws://localhost:35783/mtron,
+    //4=>ws://localhost:40727/mtron]
+==>[//1=>ws://localhost:46185/mtron,
+    //2=>ws://localhost:41197/mtron,
+    //3=>ws://localhost:36185/mtron,
+    //4=>ws://localhost:36535/mtron]
+==>[//1=>ws://localhost:43323/mtron,
+    //2=>ws://localhost:44723/mtron,
+    //3=>ws://localhost:44333/mtron,
+    //4=>ws://localhost:46799/mtron]
 mtron> 0.{0,100}plus(1).sum().explain()>>ext/topology/format
 ==>"""
-        ┌─►//2─{1}─{54}─{1}─┐
-        ├─►//4─{1}─{27}─{1}─┤
+        ┌─►//1─{1}─{54}─{1}─┐
+        ├─►//2─{1}─{27}─{1}─┤
    {1}──┤                   ├─►//local─{4}─{1}
         ├─►//3─{1}─{13}─{1}─┤
-        └─►//1─{1}─{7}──{1}─┘
+        └─►//4─{1}─{7}──{1}─┘
    """
 ```
 **NOTE**: a module is read from wherever its address points, not only from the file system:
@@ -288,9 +288,9 @@ mtron> {1,2,3,4,5,6}.partition(<//${mod(2) + 1}> => _ => plus(10))
 ==>11
 ==>13
 ==>15
+==>16
 ==>14
 ==>12
-==>16
 mtron> {1,2,3,4,5,6}.partition(<//${mod(2) + 1}> => _ => plus(10)).explain()>>format
 ==>"""
     op         dom          rng        args                                   f    desc     c_dom  c_rng  c_out 
@@ -334,13 +334,13 @@ branch is still dealt to the nodes that hold the data, and the branch then sends
 mtron> */data/g/+.count().branch(//1 => _, //2 => _).sum().explain()>>format
 ==>"""
     op      dom        rng        args                                                                  f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    int{*}::T  [cut(<ws://localhost:45457?hop=0>,*</data/g/+?hop=0>.count?int<=()),  <j>  standard  {?}    {*}    {*}   
-                                   cut(<ws://localhost:36191?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
-                                   cut(<ws://localhost:42637?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
-                                   cut(<ws://localhost:42071?hop=0>,*</data/g/+?hop=0>.count?int<=())]                                     
+    branch  A{?}::T    int{*}::T  [cut(<ws://localhost:36653?hop=0>,*</data/g/+?hop=0>.count?int<=()),  <j>  standard  {?}    {*}    {*}   
+                                   cut(<ws://localhost:41565?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
+                                   cut(<ws://localhost:42099?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
+                                   cut(<ws://localhost:42445?hop=0>,*</data/g/+?hop=0>.count?int<=())]                                     
     sum     int{*}::T  int::T                                                                           <j>  reducer   {*}    {1}    {1}   
-    branch  int{?}::T  #{*}::T    [cut(ws://localhost:45457,id()),                                      <j>  standard  {?}    {*}    {*}   
-                                   cut(ws://localhost:36191,id())]                                                                         
+    branch  int{?}::T  #{*}::T    [cut(ws://localhost:36653,id()),                                      <j>  standard  {?}    {*}    {*}   
+                                   cut(ws://localhost:41565,id())]                                                                         
     sum     #{*}::T    #::T                                                                             <?>  reducer   {*}    {1}    {1}   
    
         ┌─►//1─{*}─{*}─{1}─┐
@@ -401,10 +401,10 @@ mtron> */data/g/+.count()
 mtron> */data/g/+.count().explain()>>format
 ==>"""
     op      dom        rng        args                                                                  f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    int{*}::T  [cut(<ws://localhost:45457?hop=0>,*</data/g/+?hop=0>.count?int<=()),  <j>  standard  {?}    {*}    {*}   
-                                   cut(<ws://localhost:36191?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
-                                   cut(<ws://localhost:42637?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
-                                   cut(<ws://localhost:42071?hop=0>,*</data/g/+?hop=0>.count?int<=())]                                     
+    branch  A{?}::T    int{*}::T  [cut(<ws://localhost:36653?hop=0>,*</data/g/+?hop=0>.count?int<=()),  <j>  standard  {?}    {*}    {*}   
+                                   cut(<ws://localhost:41565?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
+                                   cut(<ws://localhost:42099?hop=0>,*</data/g/+?hop=0>.count?int<=()),                                     
+                                   cut(<ws://localhost:42445?hop=0>,*</data/g/+?hop=0>.count?int<=())]                                     
     sum     int{*}::T  int::T                                                                           <j>  reducer   {*}    {1}    {1}   
    
         ┌─►//1─{*}─{*}─{1}─┐
@@ -472,17 +472,17 @@ mtron> *~::proc/tracer/timeout/future
 ==>second::60.0
 mtron> */data/g/+.count().profile()>>format
 ==>"""
-     master //local   apply 370.841 ms, 4 places
-       places      4, gathered in 370.841 ms (the master's apply, its gather wait included)
+     master //local   apply 359.532 ms, 4 places
+       places      4, gathered in 359.532 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //1           1       3.809   26.9%  straggler
-       //2           1       3.436   24.3%
-       //3           1       3.778   26.7%
-       //4           1       3.132   22.1%
-       apply       min 3.132   max 3.809   mean 3.539 (ms)
-       imbalance   1.08 (max ÷ mean apply)
+       //1           1       3.692   26.6%  straggler
+       //2           1       3.585   25.8%
+       //3           1       3.284   23.7%
+       //4           1       3.314   23.9%
+       apply       min 3.284   max 3.692   mean 3.469 (ms)
+       imbalance   1.06 (max ÷ mean apply)
        efficiency  0.010 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 4   objs 4   lane time 14.156 ms
+       tree        depth 1   leaves 4   objs 4   lane time 13.876 ms
    ...
 ```
 <aside class="deep-dive" id="analysis">
@@ -539,10 +539,10 @@ mtron> *<res:output.mtron?partq=5>.-<.partition(<//${dom()-1}> => _ => timeout(s
 ==>760
 ==>1562
 mtron> move(//{1,2,3,4})..*//local/data/g/+.count()
-==>4541
-==>5426
-==>4466
 ==>3414
+==>4541
+==>4466
+==>5426
 mtron> *//0/data/g/+.count()
 ==>21974
 mtron> */data/g/+.count()

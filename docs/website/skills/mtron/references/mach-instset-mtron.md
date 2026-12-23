@@ -364,8 +364,8 @@ mtron> [a=>b,b=>c]{+}
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>processor::T,
           args=>[
-           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
+           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            comp=>'the computers this processor minted, one per evaluation, by...',
            fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
@@ -487,10 +487,10 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::ne
 mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
-           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
-           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
+           code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread was started',
-           code=>"the thread's executing code"],
+           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
+           {?}rhs=>'the right-hand side: the last result the thread produced, p...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -545,14 +545,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.
 mtron> */m/mach/component/network?docq
 ==>docs::[obj=>network::T,
           args=>[
-           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
            {?}pattern=>'the branch this network answers as a space: <location>net/#...',
-           {?}status=>'the health method — an auto inst closing over this network,...',
-           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
-           {?}listener=>'the sockets this machine serves through, one per authority:...',
-           {?}session=>"the sessions this machine's routes serve, one per live conn...",
+           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
+           {?}roster=>'what the system knows, connectionless, one listing at the r...',
            {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
-           {?}roster=>'what the system knows, connectionless, one listing at the r...'],
+           {?}session=>"the sessions this machine's routes serve, one per live conn...",
+           {?}listener=>'the sockets this machine serves through, one per authority:...',
+           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
+           {?}status=>'the health method — an auto inst closing over this network,...'],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
@@ -708,9 +708,9 @@ mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
            retry=>'maximum consecutive failed redials per peer (default 5, zer...',
-           retrying=>'active redials by peer key: failures completed, status wait...',
+           last=>'check: time the latest check began; failure: peer and time ...',
            status=>"the supervisor thread's state: run, pause, or stop",
-           last=>'check: time the latest check began; failure: peer and time ...'],
+           retrying=>'active redials by peer key: failures completed, status wait...'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```
