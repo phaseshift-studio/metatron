@@ -24,6 +24,9 @@
     --maqua: #0082ae;
     --mbrown: #b1abc2;
     --mheading: #f5f5f5; /* headings */
+    /* the brand crimson as text on black (5.0:1, where --mred is 2.1:1): a document's headings, title, bold
+       terms and hovered links. --primary and --mred keep drawing rules, borders and the glow. */
+    --crimsonink: #e0433f;
     /*------------------------*/
     /* code: the nano color slots of conf/nanorc/mtron.nanorc, painted for the site's black
        ground. The chrome colors above are too dark for small code text (#7a2518 on black is
@@ -1308,6 +1311,12 @@ pre.nowrap > code {
     overflow-y: hidden;
     scrollbar-width: thin;
     scrollbar-color: transparent transparent; /* red only on :hover */
+    /* a transcript is the machine's screen: the site's panel black behind it and a hairline of the brand
+       crimson around it, the surface the landing cards and the instset cards already use */
+    background: var(--secondarycolor);
+    border: 1px solid rgba(151, 2, 7, 0.35);
+    border-radius: 2px;
+    padding: 0.75rem 1rem;
 }
 
 .markdown-body pre > code,
@@ -2271,7 +2280,7 @@ h6:hover .heading-anchor {
 }
 
 .heading-anchor:hover {
-    color: var(--mred);
+    color: var(--crimsonink);
 }
 
 .heading-anchor.copied {
@@ -2320,14 +2329,27 @@ h6:hover .heading-anchor {
     line-height: 1.7;
 }
 
-.markdown-body a {
-    color: var(--linkcolor);
-    text-decoration: none;
-}
+/* ── The two document bodies: a skill page's .markdown-body and an article's .article-body ──────────
+   One crimson, two jobs. --primary and --mred draw rules, borders and the glow; --crimsonink is the crimson
+   that reads as text on black. Titles, headings and bold terms take the ink. A link is body text with a
+   crimson underline and turns to ink on hover; a heading's anchor is a control, not a link in the text,
+   and keeps its own style. */
 
-.markdown-body a:hover {
-    color: #7ab8ff;
-    text-decoration: underline;
+.skill-title,
+.article-title,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6,
+.article-body h2,
+.article-body h3,
+.article-body h4,
+.article-body h5,
+.article-body h6,
+.markdown-body strong,
+.article-body strong {
+    color: var(--crimsonink);
 }
 
 .markdown-body h2,
@@ -2335,9 +2357,39 @@ h6:hover .heading-anchor {
 .markdown-body h4,
 .markdown-body h5,
 .markdown-body h6 {
-    color: var(--mred);
     margin-top: 2rem;
     margin-bottom: 1rem;
+}
+
+/* the articles' ruled headings (theory-article.css), so a skill page sections the same way */
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4 {
+    letter-spacing: -0.01em;
+    border-bottom: 1px solid rgba(108, 114, 147, 0.28);
+    padding-bottom: 0.35rem;
+}
+
+/* the contents rail renders inside the body and keeps its own link style (nav.legend-index, above) */
+.markdown-body a:not(.heading-anchor, nav.legend-index a),
+.article-body a:not(.heading-anchor, nav.legend-index a) {
+    color: var(--white);
+    text-decoration: underline;
+    text-decoration-color: var(--primary);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+}
+
+.markdown-body a:not(.heading-anchor, nav.legend-index a):hover,
+.article-body a:not(.heading-anchor, nav.legend-index a):hover {
+    color: var(--crimsonink);
+    text-decoration-color: var(--crimsonink);
+}
+
+.markdown-body a:focus-visible,
+.article-body a:focus-visible {
+    outline: 2px solid var(--crimsonink);
+    outline-offset: 2px;
 }
 
 .markdown-body code {
@@ -2346,10 +2398,8 @@ h6:hover .heading-anchor {
        look-alike glyphs — mtron source must read back as the exact characters */
     font-variant-ligatures: none;
     /* metatron.js highlights inline code with the mtron grammar, so the tokens carry their own
-       colors; what no rule colors keeps the site's code color, as on the AsciiDoc pages */
-    /*background: rgba(70, 105, 221, 0.10);*/
-    padding: 0.15em 0.4em;
-    border-radius: 3px;
+       colors; what no rule colors keeps the site's code color, as on the AsciiDoc pages. No chip
+       behind it, so no padding either: the color alone marks it, as on the landing page. */
     font-size: 0.9em;
 }
 
@@ -2409,6 +2459,12 @@ h6:hover .heading-anchor {
 .tikz-figure svg {
     max-width: 100%;
     height: auto;
+}
+
+/* a skill page reads at the articles' measure (theory-article.css, 100ch). It is set on the container so the
+   title block and the body share one left edge; a narrow viewport still fills edge to edge. */
+main.container:has(> .markdown-body) {
+    max-width: 100ch;
 }
 
 /* skill page title chrome — a red rule under the title */
