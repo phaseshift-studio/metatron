@@ -43,6 +43,9 @@ color green "<" ">"
 icolor cyan "&?(#|\+|[a-z]|-|_|\{.\})+(?=(?:&|=|<=)(?!>))"
 icolor blue "(?<==)([a-z]|[0-9]|\.|_|-|/|#|\+)+"
 icolor cyan "(<=|&)([a-z]|[0-9]|_|-|/|#|\+)+"
+# the dom and rng of name?rng<=dom are cyan beside the yellow <= in the browser too, which consumes the
+# arrow before the rule above can match; a coefficient ({*}, {?}) keeps its own colors
+color cyan "(?<=[[:alnum:]_]\?\S{0,40}<=)[[:alnum:]_/#+-]+" "(?<=[[:alnum:]_]\?)[[:alnum:]_#+-]+(?=(\[[[:alnum:]_,]{0,32}\])?(\{[^{}<>\s]{0,8}\})?<=)"
 icolor blue "([a-z]|[0-9]|/|#|\+)+::(?!T)"
 color green "=" "::"
 # c coefficients
@@ -66,6 +69,9 @@ icolor blue "[,a-z0-9_/-]+::(?!T)"
 color green "::"
 ### bool
 color yellow "(^|[^/])(true|false)([^/]|$)"
+### uri branch — the members of a {…,…} after a / or : are uri segments; braces and commas stay green,
+# a member's {n} coefficient stays yellow, and a one-member brace ({0}a, ::a::{2}) is a point, not a branch
+color blue "(?<=[/:]\{[^{}<>\s]{0,64},(?:\{[^{}<>\s]{0,8}\})?)[[:alnum:]_.~/:#+-]+" "(?<=[/:]\{(?:\{[^{}<>\s]{0,8}\})?)[[:alnum:]_.~/:#+-]+(?=,)"
 ### uri key — overrides generic <> cyan before =>
 icolor cyan "</?(<|>|[a-z]|[0-9]|/|_|-|:|\+|#|\.|\s)*>(?=\s*=>)"
 icolor cyan "/?(<|>|\+|#|[a-z]|[0-9]|/|_|-|:|\.)*(?=\s*=>)"
@@ -82,8 +88,9 @@ color green "\(" "\)" "\[" "\]" "," "~\*"
 color magenta "noobj"
 ### type
 color magenta "::T"
-### @vid
-color yellow "@<(/|[a-zA-Z0-9]|\.|#|\+| |:|-|_|~|\?|\^)+>" "@(/|[a-zA-Z0-9]|:|#|\+|-|_|~|\?|\^)+" "λ"
+### @vid — mtron never writes a space after @ (mParser.m_vid_postfix); the spaces read here are the
+# console's masked markup ({{y}}@{{/y}}{{y}}{{link}}vid…), which would otherwise split the vid from its @
+color yellow "@ *<(/|[a-zA-Z0-9]|\.|#|\+| |:|-|_|~|\?|\^)+>" "@ *(/|[a-zA-Z0-9]|:|#|\+|-|_|~|\?|\^)+" "λ"
 ### str
 color yellow "[\"][^\"]*[\"]"
 color yellow "['][^']*[']"

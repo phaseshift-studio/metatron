@@ -313,4 +313,34 @@ public class HighlighterTest extends AbstractMetatronTest {
         assertFalse(rendered.contains("\u001B[34m{"),
                 "the branch's opening brace is green, not blue: " + rendered.replace("\u001B", "\\e"));
     }
+
+    /**
+     * A vid is one yellow token from its {@code @}.  The serializer writes it as
+     * {@code {{y}}@{{/y}}{{y}}{{link}}vid{{/link}}{{/y}}} and the mask turns those tags into spaces,
+     * so the nanorc's vid rule reads across them: without that the {@code @} came out green and the
+     * vid in uri colors, the {@code V} of {@code g:V/6} cyan and its {@code /6} blue.
+     */
+    @Test
+    void testAVidIsOneYellowToken() {
+        final String rendered = Highlighter.format(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse("5@g:V/6"))
+                .replaceAll("\u001B]8;[^\u001B\u0007]*(\u001B\\\\|\u0007)", "");   // a link's OSC 8 takes no column
+        final StringBuilder visible = new StringBuilder();
+        final StringBuilder yellow = new StringBuilder();
+        String fg = "";
+        for (int i = 0; i < rendered.length(); i++) {
+            if ('\u001B' == rendered.charAt(i)) {
+                final int end = rendered.indexOf('m', i);
+                for (final String p : rendered.substring(i + 2, end).split(";"))
+                    if (p.isEmpty() || "0".equals(p) || "39".equals(p) || p.matches("3[0-7]|9[0-7]")) fg = p;
+                i = end;
+            } else {
+                visible.append(rendered.charAt(i));
+                yellow.append("33".equals(fg) ? 'y' : '.');
+            }
+        }
+        final int at = visible.indexOf("@g:V/6");
+        assertTrue(at >= 0, "the vid is drawn: " + visible);
+        assertEquals("yyyyyy", yellow.substring(at, at + 6),
+                "every character of the vid is yellow: " + rendered.replace("\u001B", "\\e"));
+    }
 }

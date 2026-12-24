@@ -113,7 +113,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
     @Test
     public void theRealNanorcParsesIntoItsFullRuleList() throws IOException {
         final List<NanorcToHljs.Rule> rules = NanorcToHljs.parse(Files.readAllLines(NANORC));
-        assertEquals(92, rules.size());
+        assertEquals(96, rules.size());
         assertEquals(3, rules.stream().filter(r -> null != r.start()).count());
         // the design principle comment says so: assume everything is a uri — the first rule paints
         // the whole line blue, and the comment regions sit last so they repaint every token inside
@@ -181,8 +181,8 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             // uri default (prompt-matchers in their guarded form)
             final String full = js.split("const MTRON_RULES = \\[")[1].split("];")[0];
             final String subset = js.split("const MTRON_RESULT_RULES = \\[")[1].split("];")[0];
-            assertEquals(91, full.split("className: 'mtron-nanorc-").length - 1);
-            assertEquals(91, subset.split("className: 'mtron-nanorc-").length - 1);
+            assertEquals(95, full.split("className: 'mtron-nanorc-").length - 1);
+            assertEquals(95, subset.split("className: 'mtron-nanorc-").length - 1);
             assertTrue(subset.contains("(?!^mtron>)"));
             // BOTH arrays resolve in the reversed (later-wins) order — the subset lost its reversal
             // once and the int rule beat the green 0x inside every result body
@@ -267,7 +267,17 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'x = y,z'",
             "'<http://a.com>'",
             "'x{3}::T'",
-            "'a => b'"
+            "'a => b'",
+            "'<//{1,2,3}/a/b/c>'",
+            "'a/{1,2}/c'",
+            "'//{0,{2}1}/x'",
+            "'x@g:V/6'",
+            "'x     @                   g:V/6'",
+            "'example?int<=str(cmplx::T),'",
+            "'example?<=int()'",
+            "'x.isa?int{*}<=int{*}()'",
+            "'pred?A{?}<=A()'",
+            "'as?Widget<=vec3()'"
     })
     public void theBrowserRulesPaintWhatTheTerminalPaints(final String probe) throws IOException {
         final String ansi = TERMINAL.reset().highlight(probe).toAnsi();
@@ -342,7 +352,11 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
      * match; regions consume to their end. The paint-model parity probes cannot see this side.
      * These probes pin the nanorc's own documented repaint contracts (mtron.nanorc:94): the cyan
      * X=> repaint beats the earlier red rule, a bare X=> stays red, and a comment is one gray
-     * region (gray works in the browser even though jline's compiler refuses the name).
+     * region (gray works in the browser even though jline's compiler refuses the name). A uri
+     * branch's members are blue between its green braces and commas, while a poly's, a point's
+     * and a member coefficient's numbers stay yellow; a vid is one yellow span from its @. The dom
+     * and rng of name?rng<=dom are cyan beside the yellow <=, each coefficient in its own colors,
+     * while the value of a comparison filter ([?<=5]) is no dom.
      */
     @ParameterizedTest(name = "consumption [{0}] -> [{1}]")
     @CsvSource(delimiter = '%', value = {
@@ -356,7 +370,17 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'0x616263' % 'green 0 2;yellow 2 8'",
             "'*/path/#' % 'yellow 0 1;blue 1 7;green 7 8'",
             "'<//2024.12:25/09/00/00/000?tz=-0500>' % 'green 0 1;blue 1 26;yellow 26 27;cyan 27 29;magenta 29 30;blue 30 35;green 35 36'",
-            "'[_=>_]' % 'green 0 1;cyan 1 2;magenta 2 4;blue 4 5;green 5 6'"
+            "'[_=>_]' % 'green 0 1;cyan 1 2;magenta 2 4;blue 4 5;green 5 6'",
+            "'<//{1,2,3}/a/b/c>' % 'green 0 1;blue 1 3;green 3 4;blue 4 5;green 5 6;blue 6 7;green 7 8;blue 8 9;green 9 10;blue 10 16;green 16 17'",
+            "'a/{1,2}/c' % 'blue 0 2;green 2 3;blue 3 4;green 4 5;blue 5 6;green 6 7;blue 7 9'",
+            "'//{0,{2}1}/x' % 'blue 0 2;green 2 3;blue 3 4;green 4 5;green 5 6;yellow 6 7;green 7 8;blue 8 9;green 9 10;blue 10 12'",
+            "'{1,2,3}' % 'green 0 1;yellow 1 2;green 2 3;yellow 3 4;green 4 5;yellow 5 6;green 6 7'",
+            "'/{0}b' % 'blue 0 1;green 1 2;yellow 2 3;green 3 4;blue 4 5'",
+            "'@g:V/6' % 'yellow 0 6'",
+            "'example?int<=str(cmplx::T),' % 'blue 0 7;yellow 7 8;cyan 8 11;yellow 11 13;cyan 13 16;green 16 17;blue 17 22;magenta 22 25;green 25 26;green 26 27'",
+            "'example?<=int()' % 'blue 0 7;yellow 7 8;yellow 8 10;cyan 10 13;green 13 14;green 14 15'",
+            "'x.isa?int{*}<=int{*}()' % 'blue 0 5;yellow 5 6;cyan 6 9;green 9 10;yellow 10 11;green 11 12;yellow 12 14;cyan 14 17;green 17 18;yellow 18 19;green 19 20;green 20 21;green 21 22'",
+            "'int::T[?<=5]' % 'blue 0 3;magenta 3 6;green 6 7;yellow 7 8;yellow 8 10;blue 10 11;green 11 12'"
     })
     public void theBrowserEngineHonoursTheLaterWinsContracts(final String probe, final String expected) throws IOException {
         final List<Span> spans = consume(NanorcToHljs.parse(Files.readAllLines(NANORC)), probe);
