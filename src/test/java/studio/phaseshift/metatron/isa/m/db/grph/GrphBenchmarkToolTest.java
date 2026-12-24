@@ -97,6 +97,9 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
             "*g:V/+.count()                            % g.V().count()                                              % 6",
             "*g:E/+.count()                            % g.E().count()                                              % 6",
             "*g:person/+>>name                         % g.V().hasLabel('person').values('name')                    % {'marko','vadas','josh','peter'}",
+            // a label's address is the stream of its elements (Marko, 2026-12-23)
+            "*g:person.count()                         % g.V().hasLabel('person').count()                           % 4",
+            "*g:knows.count()                          % g.E().hasLabel('knows').count()                            % 2",
             // path traversals
             "*g:V/1/OUT/knows/IN/name                  % g.V(1).outE('knows').inV().values('name')                  % {'vadas','josh'}",
             "*g:V/1/OUT/knows/IN/+.count()             % g.V(1).outE('knows').inV().count()                         % 2",

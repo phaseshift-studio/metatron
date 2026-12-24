@@ -20,7 +20,6 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.IntStream;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
@@ -335,33 +334,39 @@ public interface Rewriter extends Component, Compiler.Stage<Code> {
         }
 
         /**
-         * The carrier flowing into each instruction and the contract it resolves to, from one probe of the chain, with the
-         * instructions that probe typed.
+         * The carrier flowing into each instruction and the contract it resolves to, typed by one machine from one
+         * resolution of the chain, with the instructions that were typed.
          */
-        private record Typing(List<Inst> typed, List<Type> carriers, List<Inst> contracts) {
+        private record Typing(Machine machine, List<Inst> typed, List<Type> carriers, List<Inst> contracts) {
         }
 
         private static Typing typing(final Code code) {
+            final Machine machine = Machine.current();
             final List<Inst> insts = code.codeValue();
             final Typing last = LAST_TYPING.get();
-            if (null != last && last.typed().size() == insts.size()
-                    && IntStream.range(0, insts.size()).allMatch(i -> last.typed().get(i) == insts.get(i)))
-                return last;
-            final Typing typing = resolveTyping(code);
+            if (null != last && last.machine() == machine && last.typed().size() == insts.size()) {
+                boolean same = true;
+                for (int i = 0; same && i < insts.size(); i++)
+                    same = last.typed().get(i) == insts.get(i);
+                if (same)
+                    return last;
+            }
+            final Typing typing = resolveTyping(machine, code);
             LAST_TYPING.set(typing);
             return typing;
         }
 
         /**
-         * The last chain {@link #typing} typed on this thread, with the instructions it typed. The rules of one rewrite
-         * pass are handed the same code until one of them changes it, and each would otherwise probe the resolver again.
-         * A rule changes a code in place too ({@code selfJVM} swaps in its new instructions, the code object the same),
-         * so a hit is the same instructions, by identity, in order: the code object that held them proves nothing (a
-         * where rewrite that made 5 instructions 4 was answered the 5's contracts, shifted by one).
+         * The last chain {@link #typing} typed on this thread, with the machine that typed it and the instructions it
+         * typed. The rules of one rewrite pass are given the same code until one of them changes it, and each would
+         * otherwise resolve it again. A rule changes a code in place too ({@code selfJVM} swaps in its new instructions,
+         * the code object the same), so a hit is the same machine and the same instructions, by identity, in order: the
+         * code object proves nothing (a where rewrite that made 5 instructions 4 was given the 5's contracts, shifted by
+         * one).
          */
         private static final ThreadLocal<Typing> LAST_TYPING = new ThreadLocal<>();
 
-        private static Typing resolveTyping(final Code code) {
+        private static Typing resolveTyping(final Machine machine, final Code code) {
             final List<Inst> insts = code.insts();
             final List<Type> carriers = new ArrayList<>(insts.size());
             final List<Inst> contracts = new ArrayList<>(insts.size());
@@ -399,7 +404,7 @@ public interface Rewriter extends Component, Compiler.Stage<Code> {
                 offset = i + 1;
                 probe = offset < insts.size() ? probe(carrier, code(insts.subList(offset, insts.size()))) : null;
             }
-            return new Typing(Collections.unmodifiableList(insts), Collections.unmodifiableList(carriers), Collections.unmodifiableList(contracts));
+            return new Typing(machine, Collections.unmodifiableList(insts), Collections.unmodifiableList(carriers), Collections.unmodifiableList(contracts));
         }
 
         /**
@@ -422,8 +427,12 @@ public interface Rewriter extends Component, Compiler.Stage<Code> {
         private static List<Inst> probe(final Obj lhs, final Code code) {
             try {
                 final Resolver resolver = Machine.current().compiler().process().resolver();
+                // a code of the chain's instructions as they are now, never the code itself: the resolver keeps what it
+                // resolved by the code object (Resolver.Helper.RESOLVE_CACHE), which a rewrite in place keeps, so the code
+                // itself was given the resolution of the instructions it had before (and a resolution cached here stood in
+                // for the rewritten chain when the compiler resolved it)
                 final Code resolved = lhs.isNoObj()
-                        ? resolver.apply(lhs, code)
+                        ? resolver.apply(lhs, code(code.insts()))
                         : Resolver.Helper.resolveCode(lhs, code, resolver);
                 return resolved.insts().size() == code.insts().size() ? resolved.insts() : null;
             } catch (final Exception e) {

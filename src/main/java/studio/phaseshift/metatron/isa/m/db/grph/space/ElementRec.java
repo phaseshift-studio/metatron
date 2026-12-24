@@ -31,11 +31,9 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.Objects;
 import java.util.function.BiFunction;
 
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A Rec backed by a live TinkerPop {@link Element} (Vertex or Edge): its map is an {@link ElementMap}, a view of the
@@ -82,15 +80,6 @@ public class ElementRec<T extends Element> extends MRec {
         return this;
     }
 
-    @Override
-    public <OBJ extends Obj> OBJ at(final Obj key) {
-        final Obj temp = super.at(key);
-        if (temp.isNoObj()) {
-            return (OBJ) this.jvm().get(uri(key.uriValue().scheme("mtron")));
-        }
-        return (OBJ) temp;
-    }
-
     public T element() {
         return ((ElementMap<T>) this.jvm()).element;
     }
@@ -107,16 +96,16 @@ public class ElementRec<T extends Element> extends MRec {
      * AN ELEMENT REC IS ITS ELEMENT (Marko, 2026-12-23: "The * from() will always strip the vid from the obj. And while it
      * then may appear the element has become fully detached, it has not, the ElementRec holds a point to the Element and
      * thus, the rec remains bound to the graph"): two element recs are equal when they are bound to the same element of
-     * the same space (TinkerPop's element equality: the same id, both vertices or both edges) and their vids and tids are
-     * equal, whatever their properties. Two edges with equal properties are two edges in a bag, and the same element read
-     * twice is one. Against any other obj an element rec compares as the rec it reads as, so a rec written as a value
-     * (an expectation) equals the element with its properties from either side, and the hash stays the rec's.
+     * the same space (TinkerPop's element equality: the same id, both vertices or both edges) and are equal as recs, so
+     * two edges with equal properties are two edges in a bag, and the same element read twice is one, as long as its
+     * properties have not changed between the reads (a remote graph's elements are copies). Against any other obj an
+     * element rec compares as the rec it reads as, so a rec written as a value (an expectation) equals the element with
+     * its properties from either side. The hash is the rec's, which equal element recs share.
      */
     @Override
     public boolean equals(final Object other) {
         return other instanceof ElementRec<?> rec
-                ? this == rec || (this.space == rec.space && this.element().equals(rec.element())
-                                  && Objects.equals(this.vid(), rec.vid()) && Objects.equals(this.tid(), rec.tid()))
+                ? this == rec || (this.space == rec.space && this.element().equals(rec.element()) && super.equals(rec))
                 : super.equals(other);
     }
 

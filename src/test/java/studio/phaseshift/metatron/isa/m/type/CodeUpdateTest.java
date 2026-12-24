@@ -141,6 +141,8 @@ public class CodeUpdateTest extends AbstractMetatronTest {
             // an inst updates its args: any other component is refused, a dom or rng (a type) included
             "[plus(5)]==[update([nope=>[+1]])]>-                                             % <ERROR>",
             "[plus(5)]==[update([rng=>real::T])]>-                                           % <ERROR>",
+            // an args rule that computes to a fail fails the update (Marko, 2026-12-23: "on a failed write, back out")
+            "[plus(x)]==[update([args=>[+34]])]>-                                            % <ERROR>",
     }, delimiter = '%')
     public void testComponents(final String code, final String expected) throws Exception {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

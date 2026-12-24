@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.db.grph.space;
 
 import org.apache.tinkerpop.gremlin.structure.Element;
+import org.apache.tinkerpop.gremlin.structure.Property;
 import org.jspecify.annotations.NonNull;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
@@ -59,14 +60,16 @@ public class ElementMap<T extends Element> extends AbstractMap<Obj, Obj> {
     }
 
     /**
-     * The value at a key as the element holds it: an {@code mtron:} key's serialized poly, else the native value (an
-     * absent one is noobj). A poly asked for by its bare key is {@link ElementRec#at(Obj)}'s to find.
+     * The value at a key as the element has it: an {@code mtron:} key's serialized poly, else the native value, else the
+     * poly kept under the key's {@code mtron:} form, as {@link #entrySet()} lists a poly by its bare key (an absent one is
+     * noobj). So the map is the one its entries say it is, and a rec with the same entries equals it from either side.
      */
     @Override
     public Obj get(final Object key) {
         final fURI keyf = ((Uri) key).uriValue();
-        return Objects.equals("mtron", keyf.scheme())
-                ? ObjmtronSerializer.single().read(this.element.property(keyf.toString()).orElse((Object) "noobj").toString())
-                : ObjTP3Serializer.tp3FromValue(this.element.property(keyf.toString()).orElse(null));
+        if (Objects.equals("mtron", keyf.scheme()))
+            return ObjmtronSerializer.single().read(this.element.property(keyf.toString()).orElse((Object) "noobj").toString());
+        final Property<Object> property = this.element.property(keyf.toString());
+        return property.isPresent() ? ObjTP3Serializer.tp3FromValue(property.value()) : this.get(uri(keyf.scheme("mtron")));
     }
 }

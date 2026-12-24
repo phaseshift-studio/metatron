@@ -282,8 +282,14 @@ public interface Call extends Obj {
             if (pattern.isUri()) {
                 if (!Tokens.ARGS.equals(pattern.uriValue().toString()))
                     throw MTronException.of("an instruction updates its %s, not %s", Tokens.ARGS, pattern);
+                // a rule that computes to a fail fails the update, its own fail (Poly.Helper.updateRecursion)
                 return insts.stream()
-                        .map(inst -> inst.args((Poly<?, ?>) Poly.Helper.updateRecursion(inst.args(), change, Poly.IMMUTABLE)))
+                        .map(inst -> {
+                            final Obj args = Poly.Helper.updateRecursion(inst.args(), change, Poly.IMMUTABLE);
+                            if (args.isFail())
+                                throw args.asFail().asException();
+                            return inst.args((Poly<?, ?>) args);
+                        })
                         .toList();
             }
             if (!pattern.isCall())

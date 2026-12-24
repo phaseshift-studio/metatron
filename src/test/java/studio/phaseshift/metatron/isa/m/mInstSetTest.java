@@ -1105,7 +1105,10 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[a=>x,b=>2] >>= [b=>+34,a=>+34]                                      % <ERROR>",
             "[a=>1,b=>[c=>x]] >>= [b=>[c=>+34]]                                   % <ERROR>",
             "[1,x] >>= [_,+34]                                                    % <ERROR>",
-            "(x=>2) >>= (plus(34)=>_)                                             % <ERROR>"
+            "(x=>2) >>= (plus(34)=>_)                                             % <ERROR>",
+            "[1,x] >>= [1=>+34]                                                   % <ERROR>",
+            "[a=>x] >>= [a=>+34,_=>17]                                            % <ERROR>",
+            "[a=>{1,x}] >>= [a=>+34]                                              % <ERROR>"
 
     }, delimiter = '%')
     public void testUpdate(final String code, final String expected) {

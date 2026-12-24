@@ -76,10 +76,10 @@ public interface SchemaSpace extends Space {
     Rec fields(final String collection);
 
     /**
-     * The type of a collection — declared, or inferred — for a collection-level read that answers types (a graph's
-     * label, {@code /g/person}), each at its collection's address; a wildcard collection answers the type of every
-     * collection. A table, a document collection or a vector collection is read as data, its type at its
-     * {@code ?typeq}.
+     * The type of a collection — declared, or inferred — for a collection-level read of types, each at its collection's
+     * address; a wildcard collection is read as the type of every collection. A collection's own address is read as its
+     * data, its type at its {@code ?typeq}: a table's rows, a document collection's documents, a vector collection's
+     * vectors, and a graph label's elements (Marko, 2026-12-23).
      */
     default Iterator<IdObj> resolveCollectionSchema(final String collectionName) {
         final boolean wildcard =

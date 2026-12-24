@@ -526,7 +526,13 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                     if (FiberedRec.Helper.holds(member, key))
                         rules.put(key, rule);
                 });
-                return rules.isEmpty() ? member : updateRecRecursion(member, rec(rules), operation).asRec();
+                if (rules.isEmpty())
+                    return member;
+                // a member's failed rule fails the bundle's update, its own fail, as a rec's does
+                final Obj updated = updateRecRecursion(member, rec(rules), operation);
+                if (updated.isFail())
+                    throw updated.asFail().asException();
+                return updated.asRec();
             });
             return updateRecRecursion(moved.<Rec>self(moved.jvm(), bundle.tid(), bundle.vid()), taking.isEmpty() ? rhs : rec(own), operation);
         }
@@ -583,9 +589,12 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             // A FAILED RULE FAILS THE UPDATE (Marko, 2026-12-23: "on a failed write, back out"): a rule that computes to a
             // fail is the update's result, never a value in the rec, so the update writes nothing, as a write whose value
             // computes to a fail writes nothing (6248aa692)
-            for (final Obj applied : rhsApplied.values())
-                if (applied.isFail())
-                    return applied;
+            for (final Obj applied : rhsApplied.values()) {
+                // two rules that meet one key append their values, so a fail can be one member of a key's value
+                final Obj failed = applied.stream().filter(Obj::isFail).findFirst().orElse(noobj());
+                if (!failed.isNoObj())
+                    return failed;
+            }
             lhsClone.jvm().forEach((lhsKey, lhsValue) -> rhsApplied.compute(lhsKey.c(cInt::one), (rhsKey, rhsValue) -> {
                 if (null == rhsValue)
                     return lhsValue;

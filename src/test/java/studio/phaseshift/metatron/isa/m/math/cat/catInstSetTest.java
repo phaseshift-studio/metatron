@@ -1806,6 +1806,8 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "5.plus(1).neg()            % 5.neg()          % # /m/int",
                     "5.as(real::T).inv().inv()  % 5.as(real::T)    % # /m/int",
                     "5.plus(1)                  % 5.plus(1).neg()  % # /m/int /m/int",
+                    // a rewrite that keeps the count: the resolver's own cache is keyed by the code object as well
+                    "5.plus(1).neg()            % 5.as(real::T).neg() % # /m/int /m/real",
             },
             delimiter = '%')
     void testACodeRewrittenInPlaceIsTypedAgain(final String code, final String rewritten, final String expected) {

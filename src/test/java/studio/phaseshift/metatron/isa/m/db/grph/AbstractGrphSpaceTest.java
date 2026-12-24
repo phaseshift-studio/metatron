@@ -1430,7 +1430,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "/g/E/{marko-knows->josh}/a -> b % @/g/E/{marko-knows->josh} >>= [weight=>+1.0,a=>+34] % */g/E/{marko-knows->josh}/weight % 1.0",
     })
     void testAFailedUpdateWritesNothing(final String write, final String update, final String read, final String answer) {
-        assertFalse(ObjmtronSerializer.eval(ids(write)).isFail(), write);
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids(write), "b");
         AbstractMetatronTest.checkCodeParseApply(LOG, ids(update), "<ERROR>");
         AbstractMetatronTest.checkCodeParseApply(LOG, ids(read), answer);
     }
@@ -1451,9 +1451,24 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g/software>>name                          % {'lop','ripple'}",
             "*/g/created.-<(outV()>>name => inV()>>name) % {'marko'=>'lop','josh'=>'lop','josh'=>'ripple','peter'=>'lop'}",
             "*/g/E.-<(outV()>>name => inV()>>name)       % {'marko'=>'vadas','marko'=>'josh','marko'=>'lop','josh'=>'lop','josh'=>'ripple','peter'=>'lop'}",
+            "*/g/nolabel.count()                         % 0",
     })
     void testACollectionIsTheStreamOfItsElements(final String read, final String answer) {
         AbstractMetatronTest.checkCodeParseApply(LOG, read, answer);
+    }
+
+    /**
+     * A DECLARED LABEL WITH NO ELEMENTS IS AN EMPTY STREAM (Marko, 2026-12-23: a label is the stream of its elements):
+     * with lop and ripple deleted, software names no element, so its address reads nothing, never the type the modern
+     * schema declares for it, which is at its ?typeq. A row is {@code write % read % answer}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/g/V/{lop} -> noobj; /g/V/{ripple} -> noobj % */g/software.count() % 0",
+            "/g/V/{lop} -> noobj; /g/V/{ripple} -> noobj % */g/person.count()   % 4",
+    })
+    void testADeclaredLabelWithNoElementsIsAnEmptyStream(final String write, final String read, final String answer) {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, ids(write), ids(read), answer);
     }
 
     /**
@@ -1473,6 +1488,12 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final Obj value = rec(new LinkedHashMap<>(markos.asRec().recValue()), markos.tid(), null);
         checkEquality(LOG, value, markos, true);
         checkEquality(LOG, markos, value, true);
+        // a poly property too, which the graph keeps under its mtron: key
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids("/g/V/{marko}/address -> [city=>'santa fe']"), "[city=>'santa fe']");
+        final Obj marko = ObjmtronSerializer.eval(ids("*/g/V/{marko}"));
+        final Obj markoValue = rec(new LinkedHashMap<>(marko.asRec().recValue()), marko.tid(), null);
+        checkEquality(LOG, markoValue, marko, true);
+        checkEquality(LOG, marko, markoValue, true);
     }
 
     /**
