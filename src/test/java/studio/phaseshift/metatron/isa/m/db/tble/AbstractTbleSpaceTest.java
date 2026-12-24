@@ -3089,7 +3089,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * answers {@code 1}. The rows are {@code code % what the walk answers}: a point ({@code count{2}()}) keeps its
      * copies, taken once by the run ({@code {2}count{2}()} is two lanes of {@code count().count()}, Marko, 2026-11-17),
      * and a span after a fused op walks over the native answer. The plan answers it too, applied as a fresh
-     * code: the evaluation runs the memoized walk (see {@code CommonRewritesTestContract.runRewriteTest}).
+     * code (see {@code CommonRewritesTestContract.runRewriteTest}).
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -3138,9 +3138,8 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * {@code >>value.sum{2}()} summed the rows into one rec. The columns are the keys the shift looks up: siblings
      * ({@code >>{value,name}}) narrow to both. A shift that names no column is not narrowed, and the walk answers it:
      * the str {@code >>'value'}, the lst key {@code >>[value,name]} (Marko, 2026-11-16), the path {@code >>value/name}.
-     * The plan is also applied on its own, as a fresh code: the evaluation runs the memoized walk rather than the plan,
-     * and so does the plan applied as itself (see {@code CommonRewritesTestContract.runRewriteTest}). The rows are
-     * {@code code % what the walk answers % the op the plan reads with}.
+     * The plan is also applied on its own, as a fresh code (see {@code CommonRewritesTestContract.runRewriteTest}). The
+     * rows are {@code code % what the walk answers % the op the plan reads with}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -3175,7 +3174,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * naming one row, the table itself (its type) or every level below it ({@code table/#}) was pushed down as every
      * row: {@code *db:rewrite_test/1.count()}'s plan answered 10, {@code >>value.sum()} on that row 55, and
      * {@code .take(5)} read rows 1 to 5. The rows are {@code code % what the walk answers}, and the plan is applied on
-     * its own as well: the evaluation can run the memoized walk (see {@code CommonRewritesTestContract.runRewriteTest}).
+     * its own as well (see {@code CommonRewritesTestContract.runRewriteTest}).
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {

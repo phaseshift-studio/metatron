@@ -427,12 +427,13 @@ public interface Rewriter extends Component, Compiler.Stage<Code> {
         private static List<Inst> probe(final Obj lhs, final Code code) {
             try {
                 final Resolver resolver = Machine.current().compiler().process().resolver();
-                // a code of the chain's instructions as they are now, never the code itself: the resolver keeps what it
-                // resolved by the code object (Resolver.Helper.RESOLVE_CACHE), which a rewrite in place keeps, so the code
-                // itself was given the resolution of the instructions it had before (and a resolution cached here stood in
-                // for the rewritten chain when the compiler resolved it)
+                // THE CODE ITSELF, AS ITS INSTRUCTIONS ARE NOW: the resolver keeps what it resolved by the instructions a
+                // code holds (Resolver.Helper.ResolveKey), so a code a rule rewrote in place is resolved again, and the
+                // compile's resolve stage is answered this resolution when no rule changes the chain after it. While the
+                // resolver kept the code object, the code was given the resolution of the instructions it had before, and
+                // a copy of the code (5d4bde43e) left the chain resolved twice
                 final Code resolved = lhs.isNoObj()
-                        ? resolver.apply(lhs, code(code.insts()))
+                        ? resolver.apply(lhs, code)
                         : Resolver.Helper.resolveCode(lhs, code, resolver);
                 return resolved.insts().size() == code.insts().size() ? resolved.insts() : null;
             } catch (final Exception e) {

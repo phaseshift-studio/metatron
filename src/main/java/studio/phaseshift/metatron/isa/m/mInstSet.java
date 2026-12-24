@@ -1728,17 +1728,17 @@ public class mInstSet extends AbstractInstSet {
                                     // head's form and purity are read for the
                                     // carrier flowing into its branch.
                                     // EVERY CHAIN IS PROBED, ONE WITHOUT THE OP
-                                    // TOO (2026-11-25): the probe memoizes a
-                                    // chain that resolves whole by its identity
-                                    // (Resolver.Helper.RESOLVE_CACHE), and the
-                                    // compile runs that walk after a later rule
-                                    // rewrites the code in place
-                                    // (DBRewriteBuilder's selfJVM,
-                                    // split_merge_*, pred_extract). Skipping
-                                    // the probe runs those rules' outputs
-                                    // instead: whether they may run is the
-                                    // question e70959af9 left open, and not
-                                    // every DB plan is checked yet
+                                    // TOO: the probe memoizes a chain that
+                                    // resolves whole (Resolver.Helper
+                                    // .RESOLVE_CACHE), and the compile's resolve
+                                    // stage is answered that entry when no later
+                                    // rule changes the chain, so skipping the
+                                    // probe moves its cost there. The memo keys
+                                    // the instructions (2026-12-24), not the
+                                    // code, so a chain a later rule rewrites in
+                                    // place (DBRewriteBuilder's selfJVM,
+                                    // split_merge_*, pred_extract) is resolved
+                                    // again, and its plan runs
                                     final List<Type> carriers = Rewriter.Helper.carriers(code);
                                     boolean changed = false;
                                     final List<Inst> out = new ArrayList<>(insts.size() + 1);

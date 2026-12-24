@@ -1180,6 +1180,24 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     /**
+     * THE RESOLVER KEEPS A RESOLUTION BY THE INSTRUCTIONS IT RESOLVED (Marko, 2026-12-24): a code of the same instructions,
+     * as the rewriter's typing probe resolves a chain the compile resolves after it, is answered the same resolution, and
+     * a code a rewrite changed in place ({@code selfJVM}: the same object, new instructions) is resolved again, so a
+     * native plan written over a probed chain runs.
+     */
+    @Test
+    public void testTheResolverKeepsAResolutionByTheInstructionsItResolved() {
+        final Code code = ObjmtronSerializer.parse("start(1).plus(2)");
+        final Resolver resolver = Machine.current().compiler().process().resolver();
+        final Code resolved = resolver.apply(code);
+        assertSame(resolved, resolver.apply(MCode.of(code.insts(), code.tid(), code.vid())), "a code of the same instructions");
+        code.selfJVM(ObjmtronSerializer.parse("start(1).plus(3)").asCode().codeValue());
+        final Code again = resolver.apply(code);
+        assertNotSame(resolved, again, "the code changed in place is resolved again");
+        assertEquals(jnt(3), again.insts().getLast().arg(0), "as the instructions it holds now");
+    }
+
+    /**
      * A BRANCH'S OWN MEMBERS COMPILE WITH IT (Marko, 2026-11-25): the resolver holds a positional member of a branch
      * that is no layout resolved and numbered in the branch's args, and route runs it as compiled.
      */

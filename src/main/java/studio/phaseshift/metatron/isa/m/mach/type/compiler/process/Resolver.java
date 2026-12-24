@@ -38,6 +38,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 
@@ -134,9 +135,9 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             // do nothing
         }
 
-        // compile-once memo of nested-code resolution, keyed by (code identity, runtime lhs type id, and the selector
-        // and
-        // binder that resolve it): every machine owns its compiler, so one code resolved by two machines is two entries
+        // compile-once memo of nested-code resolution, keyed by (the instructions a code holds with its tid and vid, the
+        // runtime lhs type id, and the selector and binder that resolve it): every machine owns its compiler, so one code
+        // resolved by two machines is two entries
         public static final ConcurrentHashMap<ResolveKey, Code> RESOLVE_CACHE = new ConcurrentHashMap<>();
         public static final int RESOLVE_CACHE_MAX = 4096;
 
@@ -161,20 +162,35 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             return true;
         }
 
+        /**
+         * A CODE IS MEMOIZED BY THE INSTRUCTIONS IT HOLDS (Marko, 2026-12-24: the native plans run): a rewrite changes a
+         * code in place ({@code selfJVM} swaps in its new instructions, the code object the same: DBRewriteBuilder's plans,
+         * split_merge_*, pred_extract), so a key by the code object answered the chain branch_factor's typing probe had
+         * resolved before the rewrite, and the plan never ran (e70959af9, 983f8083e). A hit is the same instructions, by
+         * identity, in order, as the rewriter's typing memo keys its own, under the same tid and vid, which a resolution
+         * keeps: a code a rule changed is resolved again, and a code of the same instructions is answered the same
+         * resolution, so the compile's resolve stage is answered the probe's.
+         */
         public static final class ResolveKey {
-            final Code code;
+            final List<Inst> insts;
+            final fURI tid;
+            final fURI vid;
             final fURI typeId;
             final Selector selector;
             final Binder binder;
             final int identity;
 
             ResolveKey(final Code code, final fURI typeId, final Selector selector, final Binder binder) {
-                this.code = code;
+                this.insts = List.copyOf(code.codeValue());
+                this.tid = code.tid();
+                this.vid = code.vid();
                 this.typeId = typeId;
                 this.selector = selector;
                 this.binder = binder;
-                this.identity = 31 * (31 * System.identityHashCode(code) + System.identityHashCode(selector))
-                        + System.identityHashCode(binder);
+                int identity = 31 * System.identityHashCode(selector) + System.identityHashCode(binder);
+                for (final Inst inst : this.insts)
+                    identity = 31 * identity + System.identityHashCode(inst);
+                this.identity = identity;
             }
 
             @Override
@@ -185,9 +201,12 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             @Override
             public boolean equals(final Object other) {
                 return other instanceof ResolveKey k
-                        && k.code == this.code
                         && k.selector == this.selector
                         && k.binder == this.binder
+                        && k.insts.size() == this.insts.size()
+                        && IntStream.range(0, this.insts.size()).allMatch(i -> k.insts.get(i) == this.insts.get(i))
+                        && Objects.equals(k.tid, this.tid)
+                        && Objects.equals(k.vid, this.vid)
                         && k.typeId.equals(this.typeId);
             }
         }

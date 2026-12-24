@@ -309,8 +309,10 @@ lifts all three: a code passes through, an inst becomes a one-inst code, anythin
 with it. `Compiler.parse` is that delegation; the `code::T` assertion the schedule used to open with is now the
 parser's contract.
 
-`Compiler.Helper.resolve` memoizes nested-code resolution keyed by `(code identity, runtime lhs type id)`
-(`RESOLVE_CACHE`), delegating to `ScoringResolver.resolveCode` + `FixPointRewriter`.
+`Resolver.apply` memoizes nested-code resolution keyed by the instructions a code holds (by identity, in order) with
+its tid and vid, the runtime lhs type id, and the selector and binder (`RESOLVE_CACHE`), delegating to
+`Resolver.Helper.resolveCode`. A rewrite that changes a code in place changes its instructions, so the memo resolves it
+again, and a code of the same instructions is answered the same resolution.
 
 ## The processor (monadic execution)
 

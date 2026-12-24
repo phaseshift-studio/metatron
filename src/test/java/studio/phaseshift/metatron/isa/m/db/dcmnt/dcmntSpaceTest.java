@@ -1946,8 +1946,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      * {@code $group} now counts the field's values at or past {@code ""} in BSON's order and before a timestamp
      * (dcmntInstSet.fieldAggregate), {@code ""} itself included, and a count above 0 fails the plan, one non-number among
      * numbers too. A date is refused as well, which the walk reads as its milliseconds and adds. The rows are
-     * {@code code % the op the plan reads with}, and the plan applied on its own must fail so; an evaluation may answer
-     * the memoized walk instead (CommonRewritesTestContract.runRewriteTest), so it is not asserted here.
+     * {@code code % the op the plan reads with}, and the plan applied on its own must fail so.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {

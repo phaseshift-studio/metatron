@@ -136,14 +136,14 @@ public interface CommonRewritesTestContract {
     /**
      * Executes a single rewrite test case. Call this from your parameterized test method.
      * <p>
-     * THE PLAN AS WELL AS THE ANSWER. An evaluation can answer the walk while its plan is broken, because it does not
-     * always run the plan: a rule's typing probe ({@code Rewriter.Helper.carriers}, which {@code branch_factor} reads)
-     * resolves the chain through the resolver's memo, which keys a chain by its IDENTITY, and the native rewrite then
-     * turns that same code object into the plan ({@code selfJVM}). The resolve stage hands back the memoized walk, so
-     * the plan is never run. A plan that failed its range check ({@code {2}count()} folded into {@code sql_count}) and
-     * one that answered rows for values ({@code >>value} folded into {@code sql_select}) reached the caller as the walk's
-     * answer. So the plan is also applied on its own, as a FRESH code over its instructions: applied as itself, a plan of
-     * more than one instruction compiles again and hits the same memo.
+     * THE PLAN AS WELL AS THE ANSWER. Until 2026-12-24 an evaluation answered the walk while its plan was broken: a
+     * rule's typing probe ({@code Rewriter.Helper.carriers}, which {@code branch_factor} reads) resolved the chain
+     * through the resolver's memo, keyed by the code's identity alone, the native rewrite then turned that same code
+     * object into the plan ({@code selfJVM}), and the resolve stage handed back the memoized walk. A plan that failed its
+     * range check ({@code {2}count()} folded into {@code sql_count}) and one that answered rows for values
+     * ({@code >>value} folded into {@code sql_select}) reached the caller as the walk's answer. The memo keys the
+     * instructions now, not the code, so the evaluation runs the plan; the plan is still applied on its own, as a fresh code over
+     * its instructions, so a plan is checked whatever path the evaluation takes.
      *
      * @param description Human-readable test description
      * @param code        The mtron code to evaluate
@@ -153,11 +153,15 @@ public interface CommonRewritesTestContract {
         assertEquals(expected, ObjmtronSerializer.parse(code).apply(), description);
         final Code plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code)).asCode();
         assertEquals(expected, MCode.of(plan.insts()).apply(), description + ": the plan on its own: " + plan);
-        // Also verify the expression was actually rewritten to the native instruction set
+        // Also verify the expression was actually rewritten to the native instruction set, and that the compile runs it
         final String prefix = getNativeInstructionPrefix();
-        if (prefix != null && !prefix.isEmpty())
+        if (prefix != null && !prefix.isEmpty()) {
             assertTrue(plan.insts().stream().anyMatch(inst -> inst.tid().name().startsWith(prefix)),
                        description + ": expected native rewrite (" + prefix + "*): " + plan);
+            final Code compiled = Machine.current().compiler().process().apply(ObjmtronSerializer.parse(code)).asCode();
+            assertTrue(compiled.insts().stream().anyMatch(inst -> inst.tid().name().startsWith(prefix)),
+                       description + ": the compile runs the plan (" + prefix + "*): " + compiled);
+        }
     }
 
     // ========================================================================
