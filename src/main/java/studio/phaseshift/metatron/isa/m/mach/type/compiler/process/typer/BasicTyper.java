@@ -21,6 +21,8 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -30,7 +32,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.AUDIT;
+import static studio.phaseshift.metatron.Tokens.TYPER;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ANALYZER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -102,6 +106,10 @@ public class BasicTyper extends Component.Base implements Typer {
                     .toRec();
         }))*/
         ;
+        // ITS STATISTICS (Analyzer), as a processor keeps its own: new meters under the settings of the analyzer it is
+        // handed, what each type() was asked and how it answered (Typer.TYPE_COUNT_PROBE)
+        this.jvm().put(Analyzer.KEY, new BasicAnalyzer(this.jvm().get(Analyzer.KEY) instanceof final Analyzer settings
+                ? new LinkedHashMap<>(settings.jvm()) : mutableMap(), MACH_ANALYZER_TID, null, TYPER));
         // where a type's algebra comes from: its own declaration, an ancestor's, or none, and whether a predicate
         // stands
         // between (AlgebraTool.audit), called as ~::compiler/process/typer/audit(age::T)

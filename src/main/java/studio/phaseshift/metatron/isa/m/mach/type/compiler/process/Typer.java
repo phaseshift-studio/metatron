@@ -21,9 +21,12 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 import com.google.common.math.LongMath;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
@@ -35,6 +38,7 @@ import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
@@ -59,7 +63,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *                 type_pred=>bool::T, obj_write=>bool::T],
  *         unfold=>[uri=>int::T, lst=>int::T]]
  * </pre>
- * Beside {@code check}, {@code unfold} bounds how many copies a span may unfold into ({@link #UNFOLD}).
+ * Beside {@code check}, {@code unfold} bounds how many copies a span may unfold into ({@link #UNFOLD}), and the typer's
+ * {@code analyzer} keeps what it is asked: the type at an address ({@link #type}).
  * <p>
  * {@link Helper} is the funnel. It also holds the stage's <b>deduction rule</b> — which instruction <em>implementation</em>
  * a type lands on (the contract between a family read and the resolver).
@@ -192,6 +197,34 @@ public interface Typer extends Component, Compiler.Stage<Code> {
             this.at(uri(CHECK), rec(new LinkedHashMap<>(defaults().jvm())), MUTABLE);
         this.check().at(uri(flag), bool(value), MUTABLE);
         return this;
+    }
+
+    // ======================== the type at an address ========================
+
+    /**
+     * THE TYPER'S STATISTICS ARE ITS ANALYZER'S, as the processor's are its own: each {@link #type} asked
+     * ({@code type/count}), those a declaration answered ({@code type/known}), and those nothing is declared for
+     * ({@code type/unknown}).
+     */
+    fURI TYPE_COUNT_PROBE = f(TYPE).extend(COUNT);
+    fURI TYPE_KNOWN_PROBE = f(TYPE).extend("known");
+    fURI TYPE_UNKNOWN_PROBE = f(TYPE).extend("unknown");
+
+    /**
+     * THE TYPE AT AN ADDRESS (Marko, 2026-12-24): what the {@code ?typeq} of the space that holds the address declares
+     * there, its form in its span and its mass in its point, read as {@code ?typeq} reads it: up the address's path to
+     * the nearest declaration, and a union as its members, a stream of types being their coproduct. {@code g:V} declares
+     * {@code {2}} the union of its labels' types, so the type at {@code g:V/1} is person's and software's, a level below.
+     * It is the declaration as the space's {@code ?typeq} holds it ({@link QCollection#held}): no data is read, and no
+     * type is inferred, which a schema space does when its {@code ?typeq} is first read through it. Anything
+     * ({@code #{*}}) where nothing is declared, as {@code ?typeq} answers, and in a space that keeps no {@code ?typeq}.
+     */
+    default Obj type(final fURI address) {
+        final Analyzer analyzer = this.analyzer();
+        Analyzer.Helper.incr(analyzer, TYPE_COUNT_PROBE, 1L);
+        final Obj declared = TypeHelper.expanded(QCollection.held(Machine.current().memory().getSpaceFor(address), address));
+        Analyzer.Helper.incr(analyzer, declared.isNoObj() ? TYPE_UNKNOWN_PROBE : TYPE_KNOWN_PROBE, 1L);
+        return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
     }
 
     /**

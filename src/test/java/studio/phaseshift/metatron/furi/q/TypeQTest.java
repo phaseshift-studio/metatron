@@ -281,6 +281,7 @@ public interface TypeQTest extends QProcTest {
      * answers 10. Below its address the runs that reach go on one level shorter per level down, and where none reaches
      * the address may hold anything. A value's span reads alike, and a named type's (its vid is its name, never
      * spanned). A pattern declares at its head, a run of no steps below each address it names being no level of the head.
+     * The typer's type at the address (Typer.type) is that answer too, read from the declarations alone.
      * Each row: the declaration % the address declared % the address read % what ?typeq answers there.
      */
     @Training.SkipTraining(
@@ -341,6 +342,7 @@ public interface TypeQTest extends QProcTest {
                             .isFail());
         assertEquals(
                 ObjmtronSerializer.parse(answer), Machine.read(f(make(readAt)).addQ(TYPEQ_PATTERN.toString())));
+        assertEquals(ObjmtronSerializer.parse(answer), Machine.current().compiler().process().typer().type(f(make(readAt))));
     }
 
     /**
