@@ -97,6 +97,8 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
             "*g:V/+.count()                            % g.V().count()                                              % 6",
             "*g:E/+.count()                            % g.E().count()                                              % 6",
             "*g:person/+>>name                         % g.V().hasLabel('person').values('name')                    % {'marko','vadas','josh','peter'}",
+            // the graph's root is the graph, a pgrph of its vertices and its edges (Marko, 2026-12-24)
+            "*g:>>V.count()                            % g.V().count()                                              % 6",
             // a label's address is the stream of its elements (Marko, 2026-12-23)
             "*g:person.count()                         % g.V().hasLabel('person').count()                           % 4",
             "*g:knows.count()                          % g.E().hasLabel('knows').count()                            % 2",

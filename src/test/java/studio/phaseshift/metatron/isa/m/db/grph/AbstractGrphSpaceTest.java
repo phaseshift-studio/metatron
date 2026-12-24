@@ -33,8 +33,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.AbstractDataPathSpaceTest;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
-import studio.phaseshift.metatron.algebra.AlgebraTool;
-import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -65,7 +63,6 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,8 +79,6 @@ import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader.MODERN;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
-import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
-import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -805,113 +800,60 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         AbstractMetatronTest.checkCodeEvaluate(LOG, ids(write), ids(read), answer);
     }
 
-    @Test
-    void testGraphRolesOnAddressedRelations() {
-        final Rec graph = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
-        final Inst outI = graph.at(uri(OUT_I)).asInst(), inI = graph.at(uri(IN_I)).asInst();
-        final grphSpace space = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
-        final Obj knows = rel(jnt(10), jnt(20)).selfVID(edgeVid(space, "marko", "knows", "josh"));
-        final Obj created = rel(jnt(30), jnt(40)).selfVID(edgeVid(space, "josh", "created", "ripple"));
-        assertEquals(BOOL_TRUE, graph.at(uri(ISA_EDGE)).apply(knows));
-        final Rel markoJosh = rel(uri(outI.apply(knows).vid()), uri(inI.apply(knows).vid()));
-        final Rel joshRipple = rel(uri(outI.apply(created).vid()), uri(inI.apply(created).vid()));
-        final Obj marko = uri(vertexVid("marko")), josh = uri(vertexVid("josh")), ripple = uri(vertexVid("ripple"));
-        assertEquals(rel(marko, josh), markoJosh);
-        assertEquals(rel(josh, ripple), joshRipple);
-        assertEquals(rel(marko, ripple), markoJosh.mult(joshRipple));
-    }
-
+    /**
+     * A TRAVERSAL RETURNS GRAPH ELEMENTS: an edge's tail is the vertex at its address, with its type and its properties
+     * and no id among them; a vertex's out-edges are edge elements at their addresses; and an edge read with * still
+     * traverses to its head (Marko, 2026-12-23: the rec remains bound to the graph).
+     */
     @Test
     void testTraversalReturnsGraphElements() {
         final grphSpace space = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         final fURI edgeId = edgeVid(space, "marko", "knows", "josh");
-        final Rec graph = Machine.read(f("/g?decq")).asRec().at(uri("theory/graph")).asRec();
-        final Inst outI = graph.at(uri(OUT_I)).asInst();
-        final Obj marko = outI.apply(rec().selfVID(edgeId));
+        final Obj marko = ObjmtronSerializer.eval("*<" + edgeId + ">.outV()");
         assertInstanceOf(VertexRec.class, marko);
         assertEquals(vertexVid("marko"), marko.vid());
         assertEquals(Machine.read(marko.vid()).tid(), marko.tid());
-        assertEquals(str("marko"), marko.asRec().at(uri("name")));
+        checkEquality(LOG, str("marko"), marko.asRec().at(uri("name")), true);
         assertFalse(marko.asRec().has("_id"));
-        assertEquals(3, outI.apply(marko).stream().count());
-        final Obj knows = outI.apply(marko).stream().filter(e -> edgeId.equals(e.vid())).findFirst().orElseThrow();
+        final List<Obj> edges = ObjmtronSerializer.eval("*<" + marko.vid() + ">.outE()").stream().toList();
+        assertEquals(3, edges.size());
+        final Obj knows = edges.stream().filter(edge -> edgeId.equals(edge.vid())).findFirst().orElseThrow();
         assertInstanceOf(EdgeRec.class, knows);
         assertEquals(Machine.read(edgeId).tid(), knows.tid());
         assertFalse(knows.asRec().has("_id"));
-        assertEquals(vertexVid("josh"), graph.at(uri(IN_I)).apply(knows.clone().selfVID(null)).vid());
-        assertEquals(vertexVid("josh"), graph.at(uri(IN_I)).apply(knows).vid());
+        assertEquals(vertexVid("josh"), ObjmtronSerializer.eval("*<" + edgeId + ">.inV()").vid());
     }
 
+    /**
+     * PARALLEL EDGES ARE TWO: a second knows edge from marko to josh is its own element at its own address, so marko's
+     * out-edges are four, each edge's ends are marko and josh, josh's in-edges hold both, and the pushed-down
+     * outE().inV() counts josh twice, as the step-by-step traversal does.
+     */
     @Test
-    void testMountedLabeledGraphRoles() {
-        final Rec graph = ObjmtronSerializer.eval("*/g?decq.>>theory/graph").asRec();
-        assertEquals(LABELED_BINARY_GRAPH_THEORY_TID, graph.tid());
-        final grphSpace space = Machine.current().memory().getSpaceFor(f("/g"));
+    public void testParallelEdgesAreTwo() {
         final fURI marko = vertexVid("marko"), josh = vertexVid("josh");
-        final fURI knows = edgeVid(space, "marko", "knows", "josh");
-        final var frame = Machine.current().push();
-        try {
-            for (final String role : List.of(OUT_IL, IN_IL, OUT_AL, IN_AL))
-                Machine.current().memory().write("$" + role, graph.at(uri(role)));
-            assertEquals(jnt(2), ObjmtronSerializer.eval("@<" + marko + ">.$outIL(knows).count()"));
-            assertEquals(jnt(1), ObjmtronSerializer.eval("@<" + marko + ">.$outAL(created).count()"));
-            assertEquals(jnt(0), ObjmtronSerializer.eval("@<" + marko + ">.$outAL(absent).count()"));
-            assertEquals(marko, ObjmtronSerializer.eval("@<" + josh + ">.$inAL(knows)").vid());
-            assertEquals(josh, ObjmtronSerializer.eval("@<" + knows + ">.$inIL(knows)").vid());
-            assertEquals(jnt(0), ObjmtronSerializer.eval("@<" + knows + ">.$inIL(created).count()"));
-            assertEquals(jnt(2), ObjmtronSerializer.eval("@<" + knows + ">.$outAL(created).count()"));
-            // Labeled incidence has the same count as vertex adjacency but returns edges.
-            final Map<Obj, Obj> wrongTargets = new LinkedHashMap<>(graph.jvm());
-            wrongTargets.put(uri(OUT_AL), graph.at(uri(OUT_IL)));
-            assertFalse(AlgebraTool.verify(rec(wrongTargets, graph.tid(), null), List.of(REC_TYPE, URI_TYPE),
-                    List.of(List.of(Machine.read(marko), Machine.read(josh), Machine.read(knows)), List.of(uri("knows")))));
-        } finally {
-            frame.pop();
-        }
-    }
-
-    @Test
-    public void testIncidenceByVidPreservesParallelEdges() {
-        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
-        final Rec theory = Machine.read(f("/g?decq")).asRec().at(uri("theory/graph")).asRec();
-        assertEquals(LABELED_BINARY_GRAPH_THEORY_TID, theory.tid());
-        final Inst outI = theory.at(uri(OUT_I)).asInst(), inI = theory.at(uri(IN_I)).asInst();
-        final Inst isaEdge = theory.at(uri(ISA_EDGE)).asInst();
-        final Rec marko = rec().selfVID(vertexVid("marko")), josh = rec().selfVID(vertexVid("josh"));
-        final fURI original = edgeVid(graph, "marko", "knows", "josh");
-        assertEquals(3, outI.apply(marko).stream().count());
-        final Obj parallel = ObjmtronSerializer.eval("<" + marko.vid() + ">.addE(knows,<" + josh.vid() + ">,[weight=>1.0])");
+        final fURI original = edgeVid((grphSpace) Machine.current().memory().getSpaceFor(f("/g")), "marko", "knows", "josh");
+        final Obj parallel = ObjmtronSerializer.eval("<" + marko + ">.addE(knows,<" + josh + ">,[weight=>1.0])");
         assertNotNull(parallel.vid(), parallel::toString);
         try {
-            final fURI second = parallel.vid();
-            assertNotEquals(original, second);
-            final List<fURI> emitted = outI.apply(marko).stream().map(Obj::vid).toList();
-            assertEquals(4, emitted.size());
-            assertTrue(emitted.containsAll(List.of(original, second)));
-            assertEquals(BOOL_FALSE, isaEdge.apply(marko));
-            for (final fURI vid : List.of(original, second)) {
-                final Rec edge = rec().selfVID(vid);
-                assertEquals(BOOL_TRUE, isaEdge.apply(edge));
-                assertEquals(marko.vid(), outI.apply(edge).vid());
-                assertEquals(josh.vid(), inI.apply(edge).vid());
-                assertEquals(2, theory.at(uri(OUT_A)).apply(edge).stream().count());
+            assertNotEquals(original, parallel.vid());
+            final List<fURI> out = ObjmtronSerializer.eval("*<" + marko + ">.outE()").stream().map(Obj::vid).toList();
+            assertEquals(4, out.size());
+            assertTrue(out.containsAll(List.of(original, parallel.vid())));
+            for (final fURI edge : List.of(original, parallel.vid())) {
+                assertEquals(marko, ObjmtronSerializer.eval("*<" + edge + ">.outV()").vid());
+                assertEquals(josh, ObjmtronSerializer.eval("*<" + edge + ">.inV()").vid());
             }
-            final Code walk = ObjmtronSerializer.parse("*" + marko.vid() + ".outE().inV()").asCode().rewrite();
-            assertEquals(1, walk.insts().size());
-            final List<fURI> targets = outI.apply(marko).stream().map(edge -> inI.apply(edge).vid()).toList();
-            assertEquals(2, Collections.frequency(targets, josh.vid()));
+            assertTrue(ObjmtronSerializer.eval("*<" + josh + ">.inE()").stream().map(Obj::vid).toList()
+                    .containsAll(List.of(original, parallel.vid())));
+            final Code walk = ObjmtronSerializer.parse("*<" + marko + ">.outE().inV()").asCode().rewrite();
+            assertEquals(1, walk.insts().size(), walk::toString);
             final Obj pushed = walk.apply();
-            for (final Obj target : pushed.stream().toList())
-                assertEquals(Collections.frequency(targets, target.vid()), target.c().min().longValue());
-            assertEquals(targets.size(), pushed.stream().mapToLong(o -> o.c().min()).sum());
-            assertTrue(AlgebraTool.verify(theory, List.of(REC_TYPE, URI_TYPE),
-                    List.of(List.of(Machine.read(marko.vid()), Machine.read(original), Machine.read(second)), List.of(uri("knows"), uri("created")))));
-            assertTrue(inI.apply(josh).stream().map(Obj::vid).toList().containsAll(List.of(original, second)));
-            assertEquals(2, theory.at(uri(OUT_A)).apply(marko).stream().filter(v -> josh.vid().equals(v.vid())).mapToLong(v -> v.c().min()).sum());
+            assertEquals(2, pushed.stream().filter(vertex -> josh.equals(vertex.vid())).mapToLong(vertex -> vertex.c().min()).sum());
+            assertEquals(4, pushed.stream().mapToLong(vertex -> vertex.c().min()).sum());
         } finally {
             Machine.write(parallel.vid(), noobj());
         }
-        assertTrue(outI.apply(rel(jnt(10), jnt(20)).selfVID(parallel.vid())).isFail());
     }
 
     /**
@@ -1452,6 +1394,10 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g/created.-<(outV()>>name => inV()>>name) % {'marko'=>'lop','josh'=>'lop','josh'=>'ripple','peter'=>'lop'}",
             "*/g/E.-<(outV()>>name => inV()>>name)       % {'marko'=>'vadas','marko'=>'josh','marko'=>'lop','josh'=>'lop','josh'=>'ripple','peter'=>'lop'}",
             "*/g/nolabel.count()                         % 0",
+            // the graph's root is the graph, a pgrph of its vertices and its edges (Marko, 2026-12-24)
+            "*/g>>V.count()                              % 6",
+            "*/g>>E.count()                              % 6",
+            "*/g>>V>>name                                % {'marko','vadas','lop','josh','ripple','peter'}",
     })
     void testACollectionIsTheStreamOfItsElements(final String read, final String answer) {
         AbstractMetatronTest.checkCodeParseApply(LOG, read, answer);

@@ -460,14 +460,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      @Override
      public Obj labelDeclaration(final fURI address) {
          final fURI label = this.relative(Space.Helper.routeFromSpace(address, this.routes()));
-         if (label.segmentLength() == 0 || (label.segmentLength() == 1 && ("V".equals(label.name()) || "E".equals(label.name())))) {
-             final Rec declaration = QCollection.declaration(GRPH_SPACE_TYPE).asRec();
-             final Map<Obj, Obj> fields = new LinkedHashMap<>(declaration.jvm());
-             final Map<Obj, Obj> theories = new LinkedHashMap<>(declaration.at(uri(THEORY)).recValue());
-             theories.put(uri("graph"), grphInstSet.graphTheory(address));
-             fields.put(uri(THEORY), rec(theories));
-             return rec(fields, declaration.tid(), null);
-         }
+         // NO ALGEBRA HANGS OFF A GRAPH SPACE (Marko, 2026-12-24: "NOT dangle algebras off grphSpace"): the root, V and E
+         // declare what the space's type does, and a graph's algebra is for the types of its elements to declare
+         if (label.segmentLength() == 0 || (label.segmentLength() == 1 && ("V".equals(label.name()) || "E".equals(label.name()))))
+             return QCollection.declaration(GRPH_SPACE_TYPE);
          if (label.segmentLength() != 1 || label.hasPattern() || label.isBranch()) return noobj();
          final Type type = SchemaSpace.Helper.type(this, label.name());
          if (null == type) return noobj();
@@ -662,13 +658,17 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              else if (1 == rel.segmentLength())
                  SchemaSpace.Helper.type(this, rel.name());
          } else if (!vid.hasQ() && !vid.isBranch()
-                 && 0 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength())
-             // the graph's root holds nothing of its own (Marko, 2026-12-06: "there is no harm in returning noobj. I'd
-             // prefer that than an error"): its walk into V and E failed on a scheme-rooted graph. The root is the
-             // address the store's empty path is read at (2026-12-12): under /fen/# routed [/ => <>], /fen is the
-             // collection fen, which the pattern's head took for the root
-             return noobj();
-         else if (!vid.hasQ() && !vid.isBranch() && !vid.hasPattern()) {
+                 && 0 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength()) {
+             // THE GRAPH'S ROOT IS THE GRAPH (Marko, 2026-12-24: "make *g yield [V=>rec::T, E=>rec::T]"), a pgrph: its
+             // vertices at V and its edges at E, as V and E read. It read as nothing before (2026-12-06), and the store
+             // still keeps nothing there: a write's walk up reads the store, never this. The root is the address the
+             // store's empty path is read at (2026-12-12): under /fen/# routed [/ => <>], /fen is the collection fen,
+             // which the pattern's head took for the root
+             final Map<Obj, Obj> graph = new LinkedHashMap<>();
+             graph.put(uri("V"), this.read(vid.extend("V")));
+             graph.put(uri("E"), this.read(vid.extend("E")));
+             return rec(graph, grphInstSet.PGRPH_TID, null);
+         } else if (!vid.hasQ() && !vid.isBranch() && !vid.hasPattern()) {
              // A COLLECTION IS THE STREAM OF ITS ELEMENTS: V and E read every vertex and every edge, as V/+ and E/+ do
              // (Marko, 2026-12-06: "have it return all vertices or edges"), and a label reads its own, the subset of V or E
              // it names, as <label>/+ does (Marko, 2026-12-23: "g:V g:person g:software g:E g:knows g:created, all streams

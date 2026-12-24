@@ -28,7 +28,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
-import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -61,11 +60,9 @@ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -151,9 +148,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
             final Obj second = ObjTP3Serializer.single().read(vertex);
             assertEquals(f("/g/V/1"), first.vid());
             assertEquals(f("t:V/1"), second.vid());
-            final Inst outI = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM).at(uri(OUT_I)).asInst();
-            assertEquals(3, outI.apply(first).stream().count());
-            assertEquals(noobj(), outI.apply(second));
+            checkEquality(LOG, jnt(3), ObjmtronSerializer.eval("*/g/V/1.outE().count()"), true);
+            checkEquality(LOG, jnt(0), ObjmtronSerializer.eval("*t:V/1.outE().count()"), true);
         } finally {
             Machine.current().memory().removeSpace(other.vid());
         }
@@ -276,8 +272,10 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                     "*/g/E.?[weight=>0.2]>>weight                                           % 0.2000",
                     // the root's children read without failing
                     "*/g/+.count().gt(0)                                                    % true",
-                    // the graph's root holds nothing of its own
-                    "*/g                                                                    % noobj",
+                    // the graph's root is the graph, a pgrph of its vertices and its edges (Marko, 2026-12-24)
+                    "*/g>>V.count()                                                         % 6",
+                    "*/g>>E.count()                                                         % 6",
+                    "*/g.tid()                                                              % /m/db/grph/pgrph",
             },
             delimiter = '%')
     public void testBasicTraversals(final String code, final String expected) {
@@ -331,7 +329,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                     "*/g/V/4.dedup(select(name)).count()     % 1",
                     "*/g/person/1.count()                    % 1",
                     "*/g/E/7.count()                         % 1",
-                    "*/g.count()                             % 0",
+                    // the root is one obj, the graph (Marko, 2026-12-24)
+                    "*/g.count()                             % 1",
             },
             delimiter = '%')
     public void testAnEntrySourceAnswersAsTheWalk(final String code, final String expected) {
@@ -586,62 +585,6 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                                .asCode()
                                .rewrite()),
                 "the table is what the rewrite compiles from");
-    }
-
-    @Test
-    void testGraphRolesUseTheSuppliedCarrier() {
-        assertTrue(Machine.read(grphInstSet.GRPH_ISA_TID.extend("element")).isNoObj());
-        final Rec graph = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
-        assertEquals(LABELED_BINARY_GRAPH_THEORY_TID, graph.tid());
-        final Inst edge = graph.at(uri(ISA_EDGE)).asInst();
-        assertEquals(BOOL_FALSE, edge.apply(jnt(1).selfVID(f("/g/V/1"))));
-        assertEquals(BOOL_TRUE, edge.apply(rel(uri("marko"), uri("vadas")).selfVID(f("/g/E/7"))));
-    }
-
-    @Test
-    void testRepeatedGremlinBodyKeepsBothHops() {
-        final Inst twice = instC(LAMBDA_TID.dom(REC_TID).rng(REC_TID.maybeSome()), lst(),
-                "{2}" + grphInstSet.GREMLIN_INST_TID + "([V=>'out()',E=>'inV().outE()'])");
-        final Obj direct = twice.apply(Machine.read(f("/g/V/1")));
-        final Code plan = MCode.of(List.of(step("*/g/V/1"), twice)).rewrite();
-        assertEquals(2, plan.insts().size(), plan::toString);
-        assertEquals(direct, plan.apply());
-        assertEquals(Set.of("lop", "ripple"), direct.stream()
-                .map(vertex -> vertex.asRec().at(uri("name")).strValue()).collect(Collectors.toSet()));
-    }
-
-    @Test
-    void testGraphRoleAfterRoutedEndpoint() {
-        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
-        final var pointer = graph.sjvm().V(2).next().property(grphInstSet.AUTO_ROUTE_STRING, "*/g/V/1");
-        try {
-            final Inst out = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM).at(uri(OUT_I)).asInst();
-            final Code plan = MCode.of(List.of(step("*/g/E/7"), step("inV()"), out)).rewrite();
-            assertEquals("g.E(7).inV()", script(plan));
-            assertEquals(3, plan.apply().stream().count());
-        } finally {
-            pointer.remove();
-        }
-    }
-
-    @ParameterizedTest
-    @CsvSource(value = {
-            "outI % /g/V/1 % g.V(1).outE()",
-            "inI % /g/V/1 % g.V(1).inE()",
-            "outI % /g/E/7 % g.E(7).outV()",
-            "inI % /g/E/7 % g.E(7).inV()",
-            "outA % /g/E/7 % g.E(7).inV().outE()",
-            "inA % /g/E/7 % g.E(7).outV().inE()",
-            "isa_edge % /g/E/7 % g.E(7).constant(true)"
-    }, delimiter = '%')
-    void testDeclaredGraphRole(final String role, final String address, final String expected) {
-        assertTrue(Machine.read(grphInstSet.GRPH_INST_TID.extend(role)).isNoObj());
-        final Inst bound = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM).at(uri(role)).asInst();
-        final Code plan = MCode.of(List.of(step("*" + address), bound)).rewrite();
-        assertEquals(1, plan.insts().size(), plan::toString);
-        assertEquals(expected, script(plan));
-        final Inst local = instC(f(role), lst(), input -> jnt(42));
-        assertEquals(jnt(42), MCode.of(List.of(step("*" + address), local)).rewrite().apply());
     }
 
     /**

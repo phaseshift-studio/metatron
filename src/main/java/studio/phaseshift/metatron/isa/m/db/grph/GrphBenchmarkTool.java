@@ -83,7 +83,7 @@ public final class GrphBenchmarkTool {
             Typer.CHECKS.forEach(flag -> typer.asserts(flag, false));
             final Timed fused = time(() -> Machine.evaluate(mtron).stream().toList(), warmups, runs);
             final Timed unfused = withUnfused ? unfused(mtron, warmups, runs) : new Timed(List.of(), new long[0]);
-            final Timed spaced = time(() -> grphInstSet.runGremlin(space, gremlin, false).stream().toList(), warmups, runs);
+            final Timed spaced = time(() -> grphInstSet.runGremlin(space, gremlin).stream().toList(), warmups, runs);
             final Timed raw = time(() -> traverse(space, gremlin), warmups, runs);
             return new Measurement(mtron, gremlin, result(space, fused.result()), result(space, unfused.result()),
                     result(space, spaced.result()), result(space, raw.result()),
