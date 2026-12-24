@@ -34,7 +34,7 @@ sys.exit(code)
 
 STAND_INS = ('bin/lint', 'bin/test/test-select', 'bin/metatron-docker', 'bin/test/test-select.py',
              'bin/test/hunk-revert-check.py', 'bin/test/verify.py', 'bin/test/metatron-remote.py',
-             'bin/test/portal-browser')
+             'bin/test/portal-browser', 'bin/test/build-wsplus.sh')
 SUBMISSION = ['--harness', 'claude', '--desc', 'verify: the tide fix']
 
 
@@ -175,6 +175,24 @@ class VerifyTest(unittest.TestCase):
             self.assertEqual('bin/test/portal-browser' in self.gate.ran(), runs, changed)
             subprocess.run(['git', 'checkout', '-q', '--', '.'], cwd=self.gate.repo, check=True)
             subprocess.run(['git', 'clean', '-qfd'], cwd=self.gate.repo, check=True)
+
+    def test_the_wsplus_smoke_test_runs_when_the_bundle_can_break(self):
+        # bin/wsplus is bundled with bin/lib and conf/nanorc/mtron.nanorc, whose rules python's re must compile: a
+        # lookbehind that is not fixed-width left bin/wsplus unable to load its highlighter while the gate passed
+        for changed, runs in ((('conf/nanorc/mtron.nanorc',), True), (('bin/lib/nanorc_highlight.py',), True),
+                              (('bin/wsplus',), True), (('bin/build-wsplus.py',), True),
+                              (('bin/test/build-wsplus.sh',), True), (('conf/nanorc/java.nanorc',), False),
+                              (('docs/website/skills/mtron/scripts/wsplus',), False), (('src/main/Tide.java',), False)):
+            self.gate.log.unlink(missing_ok=True)
+            self.gate.verify(*SUBMISSION, changed=changed)
+            self.assertEqual('bin/test/build-wsplus.sh' in self.gate.ran(), runs, changed)
+            subprocess.run(['git', 'checkout', '-q', '--', '.'], cwd=self.gate.repo, check=True)
+            subprocess.run(['git', 'clean', '-qfd'], cwd=self.gate.repo, check=True)
+        # a smoke test that failed fails the gate before the build
+        self.gate.log.unlink(missing_ok=True)
+        r = self.gate.verify(*SUBMISSION, changed=('conf/nanorc/mtron.nanorc',), exits={'bin/test/build-wsplus.sh': 1})
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn('bin/metatron-docker', self.gate.ran())
 
     def test_a_host_without_the_browser_says_the_checks_were_skipped(self):
         # bin/test/portal-browser exits 3 when it finds no engine: the gate goes on, and says last that they never ran
