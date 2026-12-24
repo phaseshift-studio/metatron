@@ -33,6 +33,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.AbstractDataPathSpaceTest;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
+import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -608,12 +609,21 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * want the id generated for you you do that"; "for JanusGraph, you have to use ?incrq"), where -> writes it as well.
      * ada, a person created so, is one vertex, read and written at V/her id and at her label's, and a walk pushed down
      * from her names her id in its script: an id is a long (Marko, 2026-12-23), so a TinkerGraph's generated Long reads
-     * back, where an address once read a small number as an Integer. An entry that is no number names no element: her
-     * name is no address of hers, and a read or a walk there answers nothing. Each row is
-     * {@code how ada is created % a code, $id her id % its answer}.
+     * back, where an address once read a small number as an Integer. ?incrq attaches the id it secured by selfVID
+     * (QCollection.stamped; Marko, 2026-12-23): the rec given her address is hers once its write returns, and a value
+     * written there by -> is answered by a copy at her address ($vid), so a literal a code writes once per run is
+     * answered each run at its own vertex. An entry that is no number names no element: her name is no address of hers,
+     * and a read or a walk there answers nothing. Each row is
+     * {@code how ada is created % a code, $id her id, $vid the created obj's vid % its answer}.
      */
+    @Training.SkipTraining(
+            reason =
+                    "the first column creates a vertex and the second is a code checked after it, so neither column evaluates to the other")
     @ParameterizedTest
     @CsvSource(value = {
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % <$vid>                                  % </g/V/$id>",
+            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % <$vid>                                  % </g/V/$id>",
+            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % {1,2}.map(/g/V/_?incrq -> person::[name=>'bo',age=>2]).vid().dedup().count() % 2",
             "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/+.?[name=>'ada'].count()          % 1",
             "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/$id/name                          % \"ada\"",
             "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/person/$id>>age                     % 36",
@@ -633,10 +643,32 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/ada.out()                         % noobj",
     }, delimiter = '%')
     public void testACreatedVertexIsAtItsAddress(final String created, final String code, final String expected) {
-        ObjmtronSerializer.parse(created).apply();
+        final Obj ada = ObjmtronSerializer.parse(created).apply();
         final grphSpace graph = Machine.current().memory().getSpaceFor(f("/g"));
         final Object id = graph.sjvm().V().has("name", "ada").id().next();
-        AbstractMetatronTest.checkCodeParseApply(LOG, code.replace("$id", id.toString()), expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG,
+                code.replace("$vid", String.valueOf(ada.vid())).replace("$id", id.toString()),
+                expected.replace("$id", id.toString()));
+    }
+
+    /**
+     * AN ELEMENT WRITTEN AT ANOTHER SPACE'S ?incrq IS STILL ITS ELEMENT: the copy QCollection.stamped makes of a value
+     * written there by -> is a clone, as a read's stamp is, and an element rec's clone keeps its live view of the
+     * element. So marko, read from the graph and written at a memspace's ?incrq, answers at the entry's address, the
+     * memspace's first, and walks his three out-edges from the entry read back there, where a copy of his properties
+     * alone was no element to walk.
+     */
+    @Test
+    public void testAnElementWrittenAtAnIncrQIsStillItsElement() {
+        final Space space = memSpace.of(f("/t/elements/#"), f("::mem/space/elements"));
+        space.addQ(QCollection.incrQ());
+        try {
+            final Obj marko = ObjmtronSerializer.parse("/t/elements/_?incrq -> *" + vertexVid("marko")).apply();
+            assertEquals(f("/t/elements/1"), marko.vid());
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*/t/elements/1.out().count?int<=#{*}()", "3");
+        } finally {
+            Machine.current().memory().removeSpace(space.vid());
+        }
     }
 
     @Test

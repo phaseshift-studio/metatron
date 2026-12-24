@@ -23,6 +23,7 @@ import org.apache.tinkerpop.gremlin.structure.Element;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.BaseQ;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.db.grph.grphInstSet;
@@ -58,8 +59,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * Extends {@link BaseQ} with a reference to the space so the preWrite
  * interceptor can create a vertex or edge without an explicit element ID,
  * letting JanusGraph (or the underlying TinkerPop graph) auto-assign it.
- * Follows the same pattern as {@code tbleIncrQ} and {@code dcmntIncrQ}, and answers as {@code tbleIncrQ} does for a
- * new row: with the obj it wrote, at the address of the element it created.
+ * Follows the same pattern as {@code tbleIncrQ} and {@code dcmntIncrQ}, and answers with the obj it wrote, the address
+ * of the element it created attached by {@link QCollection#stamped}.
  */
 public class grphIncrQ extends BaseQ {
 
@@ -137,9 +138,10 @@ public class grphIncrQ extends BaseQ {
                                     if (x.boolValue())
                                         space.sjvm().tx().commit();
                                 });
-                                // the write answers what it wrote at the element's address, as tbleIncrQ answers a new row: a
-                                // copy stamped with selfVID, since vid() would write it there a second time
-                                return obj.clone().selfVID(space.elementVID(element));
+                                // the element's id is attached by selfVID once the element holds it (QCollection.stamped): to a
+                                // rec given this address (person::[...]@<g:V/_?incrq>), which is then the element's, else to a
+                                // copy of the value written
+                                return QCollection.stamped(vid, obj, space.elementVID(element));
                             } catch (final Exception e) {
                                 throw MTronException.of(e);
                             }
