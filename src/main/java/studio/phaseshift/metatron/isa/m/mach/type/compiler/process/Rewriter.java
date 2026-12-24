@@ -422,7 +422,8 @@ public interface Rewriter extends Component, Compiler.Stage<Code> {
         /**
          * The chain resolved by the machine's resolver from {@code lhs}, index-aligned with the chain, or null when it
          * cannot be: a probe only, so it never fails the rewrite that asked. The whole chain goes through the resolver's
-         * memo (keyed by code identity); a restarted rest is a fresh code each time, so it bypasses the memo.
+         * memo, keyed by the instructions it holds; a rest restarted from its carrier is resolved past the memo
+         * ({@link Resolver.Helper#resolveCode}), as its lhs is no noobj.
          */
         private static List<Inst> probe(final Obj lhs, final Code code) {
             try {

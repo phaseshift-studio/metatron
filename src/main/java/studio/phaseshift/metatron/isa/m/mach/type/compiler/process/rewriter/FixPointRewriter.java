@@ -34,8 +34,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.IntStream;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
@@ -82,24 +82,19 @@ public class FixPointRewriter extends AbstractRewriter {
     }
 
     /**
-     * A RULE'S METER KEYS, MINTED ONCE A RULE (2026-12-24): the profile's {@code rewrite/<rule>} and the analyzer's
-     * {@code process/rewrite/rules/<rule>}, each with its time, in and out, and the passes it changed the code in.
-     * Minted on every pass, they were a tenth of a one-step graph read's compile (2026-12-23 profile).
+     * The meters' roots, parsed once: a rule's keys extend the profile's {@code rewrite} and the analyzer's
+     * {@code process/rewrite/rules} by its name, each with its time, in and out ({@link #recordRule}), where every pass
+     * parsed both roots again.
      */
-    private record Meter(fURI time, fURI in, fURI out, fURI count) {
-        private Meter(final fURI rule) {
-            this(rule.extend(TIME), rule.extend(IN), rule.extend(OUT), rule.extend(COUNT));
-        }
+    private static final fURI PROFILED = f(REWRITE);
+    private static final fURI ANALYZED = f(PROCESS).extend(REWRITE).extend("rules");
+    private static final fURI PASSES = f(PROCESS).extend(REWRITE).extend("passes");
 
-        private void record(final Analyzer analyzer, final int in, final int out, final long elapsed) {
-            analyzer.record(this.time, elapsed);
-            analyzer.incr(this.in, in);
-            analyzer.incr(this.out, out);
-        }
+    private static void recordRule(final Analyzer analyzer, final fURI rule, final int in, final int out, final long elapsed) {
+        analyzer.record(rule.extend(TIME), elapsed);
+        analyzer.incr(rule.extend(IN), in);
+        analyzer.incr(rule.extend(OUT), out);
     }
-
-    private static final Map<String, Meter> PROFILED = new ConcurrentHashMap<>();
-    private static final Map<String, Meter> ANALYZED = new ConcurrentHashMap<>();
 
     @Override
     public Code apply(final Obj code) {
@@ -125,7 +120,7 @@ public class FixPointRewriter extends AbstractRewriter {
             // gave back (rewrite/<rule>/time, in, out) -- the reduction profile() reports
             final Analyzer profile = Analyzer.PROFILE.get();
             final Analyzer analyzer = Rewriter.Helper.ANALYZER.isBound() ? Rewriter.Helper.ANALYZER.get() : null;
-            if (null != analyzer) analyzer.incr(f("process/rewrite/passes"), 1);
+            if (null != analyzer) analyzer.incr(PASSES, 1);
             final List<Obj> observations = recording ? new ArrayList<>(rules.size()) : List.of();
             rules.forEach(r -> {
                 // this.logger().warn("rewrite: %s", r);
@@ -147,14 +142,11 @@ public class FixPointRewriter extends AbstractRewriter {
                                          "changed", bool(!input.equals(rewritten.get().codeValue())), "time_ns", jnt(elapsed)));
                 if (null != profile || null != analyzer) {
                     final int size = rewritten.get().codeValue().size();
-                    if (null != profile)
-                        PROFILED.computeIfAbsent(r.tid().name(), name -> new Meter(f(REWRITE).extend(name)))
-                                .record(profile, in, size, elapsed);
+                    if (null != profile) recordRule(profile, PROFILED.extend(r.tid().name()), in, size, elapsed);
                     if (null != analyzer) {
-                        final Meter meter = ANALYZED.computeIfAbsent(r.tid().name(),
-                                name -> new Meter(f(PROCESS).extend(REWRITE).extend("rules").extend(name)));
-                        meter.record(analyzer, in, size, elapsed);
-                        if (!input.equals(rewritten.get().codeValue())) analyzer.incr(meter.count(), 1);
+                        final fURI path = ANALYZED.extend(r.tid().name());
+                        recordRule(analyzer, path, in, size, elapsed);
+                        if (!input.equals(rewritten.get().codeValue())) analyzer.incr(path.extend(COUNT), 1);
                     }
                 }
             });
@@ -164,9 +156,13 @@ public class FixPointRewriter extends AbstractRewriter {
             // strictly descending (an argument is a proper sub-code), so it terminates.
             if (recording)
                 report.record(PROCESS, PASS, uri(this.tid()), lst(observations), rec(RULES, jnt(observations.size())));
-            rewritten.set(descend(rewritten.get()));
-            final List<Inst> now = List.copyOf(rewritten.get().codeValue());
-            if (last.equals(now)) done--;
+            // A PASS THAT REWROTE A MEMBER IS NO UNCHANGED PASS: a member a rule rewrote in place leaves its branch equal to
+            // the one it was (the same member object, its instructions swapped), so the rules run again over the members
+            final Code descended = descend(rewritten.get());
+            final boolean members = descended != rewritten.get();
+            rewritten.set(descended);
+            final List<Inst> now = List.copyOf(descended.codeValue());
+            if (!members && last.equals(now)) done--;
             last = now;
         }
         return rewritten.get();
@@ -179,7 +175,10 @@ public class FixPointRewriter extends AbstractRewriter {
      * reduces itself first). Only the members of branch insts are descended into — the arguments of every other
      * inst stay exactly as written, because the chain rules are not compositional over a derivation's slots.
      * A branch whose members all come back unchanged keeps its object identity, and a member that came in as an
-     * inst stays an inst (a single-instruction rewrite unwraps back to its inst). A LAYOUT'S HOME LANE IS COMPILED
+     * inst stays an inst (a single-instruction rewrite unwraps back to its inst). A MEMBER A RULE REWROTE IN PLACE IS A
+     * CHANGED MEMBER (2026-12-24): {@code selfJVM} swaps a code's instructions and keeps the code, so the member comes
+     * back as itself, and its branch is built again, so the pass counts as changed. The compile still holds the walk
+     * such a member was before (open: AbstractTbleSpaceTest.testABranchMembersPlanRuns). A LAYOUT'S HOME LANE IS COMPILED
      * WHERE IT RUNS, as every lane is: its lane's thread evaluates it ({@code BranchInst#lane}), so the master leaves it
      * as written. A rewrite here would hide what the layout's readers read off it, a seeded lane's own
      * {@code start(part)} (profile() wrapped it, and law_shard planned it into a layout of its own).
@@ -213,9 +212,12 @@ public class FixPointRewriter extends AbstractRewriter {
                 // kills it (1.branch(id(),neg(),neg().neg()) answered {1,-1}). As id() it is a like term of an id()
                 // beside it, so the two collapse and bulk: id{2}() (Marko, 2026-11-10: a rewrite also aligns a member
                 // with its parallel branches)
+                final List<Inst> was = arg.isCode() ? List.copyOf(arg.asCode().codeValue()) : List.of();
                 final Code rewritten = arg.isCall() && 0 < arg.asCall().insts().size() ? apply(arg) : null;
                 final Obj next = null == rewritten ? arg : rewritten.tryToInst();
-                if (arg != next) argChanged = true;
+                final List<Inst> now = arg.isCode() ? arg.asCode().codeValue() : List.of();
+                if (arg != next || was.size() != now.size() || IntStream.range(0, now.size()).anyMatch(k -> was.get(k) != now.get(k)))
+                    argChanged = true;
                 built.add(next);
             }
             if (argChanged) {

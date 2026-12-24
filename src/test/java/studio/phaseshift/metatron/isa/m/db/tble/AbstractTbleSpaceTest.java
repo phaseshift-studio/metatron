@@ -41,6 +41,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -67,6 +68,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.ai.llm.llmInstSet.AI_MESSAGE_TID;
 import static studio.phaseshift.metatron.isa.m.db.tble.tbleInstSet.TBLE_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.STR_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
@@ -3113,8 +3115,8 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * The plan as well as the answer: the plain count folded {@code {2}count()} too, into a native op that answered
      * {@code {2}10} against its declared {@code int}. Applied alone, that plan fails its range check, and the right
-     * answer above reached the caller only because the evaluation ran the memoized walk, never the plan (see
-     * {@code CommonRewritesTestContract.runRewriteTest}). The rows are
+     * answer above reached the caller only because the evaluation ran the walk, while the resolver's memo masked the
+     * plans (see {@code CommonRewritesTestContract.runRewriteTest}). The rows are
      * {@code code % the spanned op the rewrite must leave in the plan}.
      */
     @ParameterizedTest
@@ -3197,6 +3199,30 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
+    }
+
+    /**
+     * A BRANCH MEMBER'S PLAN RUNS — NOT YET (metatron-reviewer, 2026-12-24): the rewriter rewrites a branch's member in
+     * place (a native rule's {@code selfJVM}) and answers the plan for it, sql_count(rewrite_test/+).plus(1), but the
+     * compiled branch still holds the walk its member was before, compiled (*db:rewrite_test/+.count().plus(1)). A
+     * branch rebuilt around the member (FixPointRewriter.descend) does not reach it: the cause is in resolution and open.
+     * The rows are {@code code % what the walk answers % the op the first member's plan reads with}.
+     */
+    @Disabled("open: a branch member rewritten in place compiles to the walk it was; the rewriter answers its plan")
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "1.branch(*db:rewrite_test/+.count().plus(1),*db:rewrite_test/1.count())  % {11,1}  % sql_count",
+    })
+    public void testABranchMembersPlanRuns(final String code, final String expected, final String reads) {
+        checkCodeParseApply(LOG, code, expected);
+        final Inst branch = Machine.current().compiler().process().apply(ObjmtronSerializer.parse(code)).asCall().insts()
+                .stream()
+                .filter(inst -> BRANCH_INST_TID.equals(inst.tid().basePath()))
+                .findFirst()
+                .orElseThrow();
+        final Obj rewritten = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
+        assertEquals(reads, branch.args().lstValue().getFirst().asCall().insts().getFirst().tid().name(),
+                     "the first member compiles to its plan: " + branch + ", rewritten to " + rewritten);
     }
 
     /**

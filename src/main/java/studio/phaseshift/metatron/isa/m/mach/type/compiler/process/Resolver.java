@@ -168,8 +168,9 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
          * split_merge_*, pred_extract), so a key by the code object answered the chain branch_factor's typing probe had
          * resolved before the rewrite, and the plan never ran (e70959af9, 983f8083e). A hit is the same instructions, by
          * identity, in order, as the rewriter's typing memo keys its own, under the same tid and vid, which a resolution
-         * keeps: a code a rule changed is resolved again, and a code of the same instructions is answered the same
-         * resolution, so the compile's resolve stage is answered the probe's.
+         * keeps: a chain a rule changed is resolved again, and a code of the same instructions is answered the same
+         * resolution, so the compile's resolve stage is answered the probe's. A branch member a rule rewrote in place is
+         * not seen yet: the compile still holds the walk it was (open: AbstractTbleSpaceTest.testABranchMembersPlanRuns).
          */
         public static final class ResolveKey {
             final List<Inst> insts;

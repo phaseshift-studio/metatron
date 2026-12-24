@@ -1736,7 +1736,8 @@ public class mInstSet extends AbstractInstSet {
                                     // code, so a chain a later rule rewrites in
                                     // place (DBRewriteBuilder's selfJVM,
                                     // split_merge_*, pred_extract) is resolved
-                                    // again, and its plan runs
+                                    // again, and its plan runs (a branch
+                                    // member's does not yet: open)
                                     final List<Type> carriers = Rewriter.Helper.carriers(code);
                                     boolean changed = false;
                                     final List<Inst> out = new ArrayList<>(insts.size() + 1);
