@@ -248,9 +248,9 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
      * Sets up table-mapping support without running the expensive catalog walk.
      *
      * <p>The existing-table discovery ({@link #ensureTables()}) is deferred
-     * until a collection that could map to a SQL table is first accessed.  Pure
-     * key-value usage (collection {@code kv}/{@code msg}) never needs it, so this
-     * keeps per-space construction cheap for the common KV path.
+     * until a collection that could map to a SQL table is first accessed, or a
+     * kv plan is first compiled, as its guard must know a table from a kv path
+     * ({@code tbleInstSet}'s kvGuard), so per-space construction stays cheap.
      */
     private void initializeTableMapping(final Connection conn) {
         this.existingTableSchema = new ExistingTableSchema(this, "kv_store");
