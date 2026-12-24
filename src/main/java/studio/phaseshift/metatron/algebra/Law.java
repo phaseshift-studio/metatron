@@ -503,8 +503,8 @@ public enum Law {
          * a builder stages anything (the revision moves), when a {@code ?decq} write lands ({@link #evict}), or while
          * the machine was not yet up; a retake re-reads only the claims a change can have reached ({@link #claims}).
          */
-        private record Claims(Map<fURI, Rec> derivations, Map<Law, List<Inst>> claimants, Map<fURI, List<Rec>> rules,
-                              Map<fURI, Claim> read, Map<Law, Map.Entry<Rec, List<Rec>>> claimed) {
+        private record Claims(Map<fURI, Rec> derivations, Map<fURI, List<Rec>> contractions, Map<Law, List<Inst>> claimants,
+                              Map<fURI, List<Rec>> rules, Map<fURI, Claim> read, Map<Law, Map.Entry<Rec, List<Rec>>> claimed) {
         }
 
         /**
@@ -515,7 +515,7 @@ public enum Law {
         private record Claim(Inst inst, boolean own, Rec derivation, Map<Law, Inst> claimed) {
         }
 
-        private static volatile Claims CLAIMS = new Claims(Map.of(), Map.of(), Map.of(), Map.of(), new ConcurrentHashMap<>());
+        private static volatile Claims CLAIMS = new Claims(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), new ConcurrentHashMap<>());
         private static volatile List<PendingWrites.Write> CLAIMS_AT = null;
         private static volatile long CLAIMS_SEEN = -1;
         private static volatile boolean CLAIMS_LOADED = false;
@@ -536,7 +536,7 @@ public enum Law {
          */
         public static void reset() {
             synchronized (CLAIMED) {
-                CLAIMS = new Claims(Map.of(), Map.of(), Map.of(), Map.of(), new ConcurrentHashMap<>());
+                CLAIMS = new Claims(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), new ConcurrentHashMap<>());
                 CLAIMS_AT = null;
                 CLAIMS_SEEN = -1;
                 CLAIMS_LOADED = false;
@@ -681,7 +681,12 @@ public enum Law {
                     }
                 final Map<fURI, List<Rec>> theories = new LinkedHashMap<>();
                 bound.forEach((theory, rule) -> theories.put(theory, List.copyOf(rule)));
-                final Claims snapshot = new Claims(derivations, terms, theories, read, new ConcurrentHashMap<>());
+                // EACH DERIVATION'S CONTRACTION IS BUILT WITH THE SNAPSHOT (2026-12-24), its rhs to its lhs ({@link #contractions})
+                final Map<fURI, List<Rec>> contractions = new LinkedHashMap<>();
+                derivations.forEach((operation, derivation) -> contractions.put(operation,
+                        List.of(rec(derivation.atDirect(uri(RHS)).asCode(), derivation.atDirect(uri(LHS)).asCode()))));
+                final Claims snapshot = new Claims(derivations, Collections.unmodifiableMap(contractions), terms, theories, read,
+                                                   new ConcurrentHashMap<>());
                 CLAIMS = snapshot;
                 CLAIMS_AT = revision;
                 CLAIMS_SEEN = written;
@@ -1392,6 +1397,16 @@ public enum Law {
          */
         public static Map<fURI, Rec> derivations() {
             return Collections.unmodifiableMap(claims().derivations());
+        }
+
+        /**
+         * EACH DERIVATION AS THE CONTRACTION A REWRITE APPLIES — its rhs, the primitive composition, to its lhs, the
+         * derived instruction ({@code [rhs => lhs]}), keyed and ordered as {@link #derivations} keys them, and built once a
+         * snapshot ({@link #claims}): built on every pass of every compile, they were a tenth of a one-step graph read's
+         * compile (2026-12-23 profile).
+         */
+        public static Map<fURI, List<Rec>> contractions() {
+            return claims().contractions();
         }
 
         /**

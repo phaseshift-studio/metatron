@@ -1681,12 +1681,10 @@ public class mInstSet extends AbstractInstSet {
                         // ≡ plus·neg a lst's plus into the lst minus.
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("derivation_contraction"), code -> {
                                     Code out = code;
-                                    for (final Map.Entry<fURI, Rec> derivation : Law.Helper.derivations().entrySet())
-                                        out = Law.Helper.rewrite(out,
-                                                                 List.of(rec(derivation.getValue().atDirect(uri(RHS)).asCode(),
-                                                                             derivation.getValue().atDirect(uri(LHS)).asCode())),
+                                    for (final Map.Entry<fURI, List<Rec>> contraction : Law.Helper.contractions().entrySet())
+                                        out = Law.Helper.rewrite(out, contraction.getValue(),
                                                                  (scanned, start, length) -> Law.Helper.selects(
-                                                                         Rewriter.Helper.carriers(scanned).get(start), derivation.getKey()));
+                                                                         Rewriter.Helper.carriers(scanned).get(start), contraction.getKey()));
                                     return out;
                                 }),
                                 "folds a derived instruction's primitive composition back to the derived operation, from the type's declared \\(\\mathrm{derivation}\\): \\(\\mathrm{plus} \\cdot \\mathrm{neg} \\leadsto \\mathrm{minus}\\), \\(\\mathrm{mult} \\cdot \\mathrm{inv} \\leadsto \\mathrm{div}\\)"),
