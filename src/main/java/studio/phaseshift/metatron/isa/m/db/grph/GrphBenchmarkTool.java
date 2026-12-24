@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MObjFactory;
 import studio.phaseshift.metatron.util.MTronException;
@@ -39,6 +40,7 @@ import java.util.stream.Collectors;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_INST_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_PUSHDOWN_TID;
+import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_REWRITE_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -60,9 +62,10 @@ public final class GrphBenchmarkTool {
     }
 
     /**
-     * One traversal's results, fused, unfused, through the space and raw, with each run's time in nanoseconds.
+     * One traversal's results, fused, unfused, through the space and raw, with each run's time in nanoseconds, and what
+     * the fused side pushed down: the {@code gremlin} calls and native plans its compile holds, by name, else a dash.
      */
-    public record Measurement(String mtron, String gremlin, Obj fused, Obj unfused, Obj space, Obj raw,
+    public record Measurement(String mtron, String gremlin, String pushdown, Obj fused, Obj unfused, Obj space, Obj raw,
                               long[] fusedNanos, long[] unfusedNanos, long[] spaceNanos, long[] rawNanos) {
     }
 
@@ -81,11 +84,19 @@ public final class GrphBenchmarkTool {
         try {
             // a pushed frame shares the machine's compiler, so the frame's typer is this one
             Typer.CHECKS.forEach(flag -> typer.asserts(flag, false));
+            // A LOST PUSHDOWN IS A FLAG, NOT A TIMING (2026-12-24): for every count row the fused side timed the walk, as
+            // the resolver's memo masked the native plans, and nothing said so
+            final Obj compiled = Machine.current().compiler().process().apply(str(mtron));
+            final String pushdown = (compiled.isCall() ? compiled.asCall().insts() : List.<Inst>of()).stream()
+                    .filter(inst -> GREMLIN_INST_TID.equals(inst.tid().basePath()) || inst.tid().basePath().hasPrefix(GRPH_REWRITE_TID))
+                    .map(inst -> inst.tid().name())
+                    .reduce((a, b) -> a + "," + b)
+                    .orElse("-");
             final Timed fused = time(() -> Machine.evaluate(mtron).stream().toList(), warmups, runs);
             final Timed unfused = withUnfused ? unfused(mtron, warmups, runs) : new Timed(List.of(), new long[0]);
             final Timed spaced = time(() -> grphInstSet.runGremlin(space, gremlin).stream().toList(), warmups, runs);
             final Timed raw = time(() -> traverse(space, gremlin), warmups, runs);
-            return new Measurement(mtron, gremlin, result(space, fused.result()), result(space, unfused.result()),
+            return new Measurement(mtron, gremlin, pushdown, result(space, fused.result()), result(space, unfused.result()),
                     result(space, spaced.result()), result(space, raw.result()),
                     fused.nanos(), unfused.nanos(), spaced.nanos(), raw.nanos());
         } finally {
@@ -94,18 +105,19 @@ public final class GrphBenchmarkTool {
     }
 
     /**
-     * The measurements as a table: the median and 95th percentile run of each side in microseconds, and each other
-     * side's median over raw Gremlin's. A side that was not run is a dash.
+     * The measurements as a table: what the fused side pushed down, the median and 95th percentile run of each side in
+     * microseconds, and each other side's median over raw Gremlin's. A side that was not run is a dash.
      */
     public static String table(final List<Measurement> measurements) {
         final int width = measurements.stream().mapToInt(m -> m.mtron().length()).max().orElse(5);
-        final String row = "%-" + width + "s %10s %10s %11s %11s %10s %10s %10s %10s %9s %11s %9s%n";
-        final StringBuilder table = new StringBuilder(row.formatted("mtron", "fused p50", "fused p95",
+        final int pushed = measurements.stream().mapToInt(m -> m.pushdown().length()).max().orElse(8);
+        final String row = "%-" + width + "s %-" + Math.max(8, pushed) + "s %10s %10s %11s %11s %10s %10s %10s %10s %9s %11s %9s%n";
+        final StringBuilder table = new StringBuilder(row.formatted("mtron", "pushdown", "fused p50", "fused p95",
                 "unfused p50", "unfused p95", "space p50", "space p95", "raw p50", "raw p95",
                 "fused/raw", "unfused/raw", "space/raw"));
         for (final Measurement m : measurements) {
             final double raw = micros(m.rawNanos(), 0.5);
-            table.append(row.formatted(m.mtron(),
+            table.append(row.formatted(m.mtron(), m.pushdown(),
                     cell(m.fusedNanos(), 0.5), cell(m.fusedNanos(), 0.95),
                     cell(m.unfusedNanos(), 0.5), cell(m.unfusedNanos(), 0.95),
                     cell(m.spaceNanos(), 0.5), cell(m.spaceNanos(), 0.95),

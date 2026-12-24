@@ -168,21 +168,22 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * The table reports each side's median and 95th percentile run in microseconds, and each other side's median over
-     * raw's: of two runs, the median is the faster and the 95th percentile the slower. A side not run is a dash.
+     * The table reports what the fused side pushed down, each side's median and 95th percentile run in microseconds, and
+     * each other side's median over raw's: of two runs, the median is the faster and the 95th percentile the slower. A
+     * side not run is a dash, and so is a fused side that pushed nothing down.
      */
     @Test
     public void testTheTableReportsMediansAndRatios() {
         final String table = GrphBenchmarkTool.table(List.of(
-                new GrphBenchmarkTool.Measurement("*g:V/1", "g.V(1)",
+                new GrphBenchmarkTool.Measurement("*g:V/1", "g.V(1)", "gremlin_count",
                         noobj(), noobj(), noobj(), noobj(), new long[]{4_000L, 2_000L}, new long[]{8_000L, 6_000L},
                         new long[]{1_000L, 3_000L}, new long[]{1_000L, 1_000L}),
-                new GrphBenchmarkTool.Measurement("*g:V/2", "g.V(2)",
+                new GrphBenchmarkTool.Measurement("*g:V/2", "g.V(2)", "-",
                         noobj(), noobj(), noobj(), noobj(), new long[]{4_000L, 2_000L}, new long[0],
                         new long[]{1_000L, 3_000L}, new long[]{1_000L, 1_000L})));
         final List<List<String>> rows = table.lines().skip(1).map(line -> List.of(line.trim().split("\\s+"))).toList();
-        assertEquals(List.of("*g:V/1", "2.0", "4.0", "6.0", "8.0", "1.0", "3.0", "1.0", "1.0", "2.0x", "6.0x", "1.0x"), rows.get(0));
-        assertEquals(List.of("*g:V/2", "2.0", "4.0", "-", "-", "1.0", "3.0", "1.0", "1.0", "2.0x", "-", "1.0x"), rows.get(1));
+        assertEquals(List.of("*g:V/1", "gremlin_count", "2.0", "4.0", "6.0", "8.0", "1.0", "3.0", "1.0", "1.0", "2.0x", "6.0x", "1.0x"), rows.get(0));
+        assertEquals(List.of("*g:V/2", "-", "2.0", "4.0", "-", "-", "1.0", "3.0", "1.0", "1.0", "2.0x", "-", "1.0x"), rows.get(1));
     }
 
     private void check(final grphSpace space, final String mtron, final String gremlin, final String expected,
