@@ -66,7 +66,7 @@ public class VertexRec extends ElementRec<Vertex> {
      * first segment as a structural direction, then cascading the remainder.
      * The segment after the direction names the edge LABEL, as the space's own
      * address walk reads it ({@code v/OUT/knows/IN}): a wildcard, a direction or
-     * an external {@code scheme:label} names none, and cascades as before.
+     * a label with a namespace prefix ({@code te:hot}) names none, and cascades as before.
      */
     @Override
     public Obj at(final Obj key) {

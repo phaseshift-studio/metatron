@@ -37,8 +37,10 @@ import studio.phaseshift.metatron.isa.SpaceSweeper;
 import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
+import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -154,6 +156,36 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
             assertEquals(noobj(), outI.apply(second));
         } finally {
             Machine.current().memory().removeSpace(other.vid());
+        }
+    }
+
+    /**
+     * AN EXTERNAL LABEL BELOW A ROOT ROUTE, as grph.adoc reads its distributed edges. Its graph is mounted at
+     * {@code g:#} with {@code g: => <>}, so {@code *g:V/1.outE(te:hot)} reads {@code g:V/1/OUT/te:hot}, whose route
+     * leaves {@code V/1/OUT/te:hot} for the space's own traversal, where the label's namespace prefix reads the hot
+     * edges. The writes and the rows are the page's.
+     */
+    @Test
+    public void testAnExternalLabelBelowARootRoute() {
+        final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("g:#"), uri(ROUTE), rec(uri("g:"), uri(""))),
+                f("/sys/space/grph/rooted"));
+        final memSpace hot = memSpace.of(f("/te/hot/#"), f("/sys/space/dist/rooted_hot_" + System.nanoTime()));
+        try {
+            GraphLoader.get(GraphLoader.MODERN).accept(graph);
+            ObjmtronSerializer.parse("/te/hot/1/a -> [item=>'laptop',total=>1200.0,owner=>!*g:V/2]").apply();
+            ObjmtronSerializer.parse("/te/hot/1/b -> [item=>'mouse',total=>25.0]").apply();
+            for (final String row : new String[]{
+                    "*g:V/1/OUT/te:hot/+.count()          % 2",
+                    "*g:V/1.outE(te:hot).count()          % 2",
+                    "*g:V/1.outE(te:hot/a)>>item          % 'laptop'",
+                    "*g:V/1.outE(te:hot/a)>>owner>>name   % 'vadas'",
+            }) {
+                final String[] parts = row.split("%");
+                AbstractMetatronTest.checkCodeParseApply(LOG, parts[0].trim(), parts[1].trim());
+            }
+        } finally {
+            Machine.current().memory().removeSpace(graph.vid());
+            Machine.current().memory().removeSpace(f(hot.vid().toString()));
         }
     }
 
