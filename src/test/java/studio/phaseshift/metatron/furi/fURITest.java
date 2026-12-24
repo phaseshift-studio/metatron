@@ -839,27 +839,114 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(fb, fa.toPath());
     }
 
+    /**
+     * THE ORDER OF SPECIFICITY (2026-12-24): the left uri sorts before the right, and the right after the left. Two
+     * literals sort by their text and a word that ends before one that goes on; a literal sorts before +, + before # or
+     * a template, and the leftmost difference decides. The path is one word, as test reads it, so //1//# sorts before
+     * //1/#, whose data # holds a later hop.
+     */
     @ParameterizedTest
     @CsvSource(value = {
-            "a       | b     | true",
-            "aa      | b     | true",
-            "aaa     | aa    | true",
-            "aaa     | bb    | true",
-            "aa      | bbb   | true",
-            "a/b     | b/c/d | true",
-            "a       | a/a   | true",
-            "a/b/c   | b/c/d | true",
-            "a/b/c/d | a/b/c | true",
-            "a/b/c   | a/b   | true"
-    }, delimiter = '|', nullValues = "null")
-    public void testComparable(final String furiA, final String furiB, final boolean lessThan) {
-        final fURI fa = f(furiA);
-        final fURI fb = f(furiB);
-        LOG.debug("testing %s compared to %s is %s", fa, fb, lessThan);
-        assertEquals(fa.compareTo(fb) < 0, lessThan);
-        assertEquals(fb.compareTo(fa) > 0, !lessThan);
-
+            "a        % b",
+            "aa       % b",
+            "aa       % aaa",
+            "aaa      % bb",
+            "aa       % bbb",
+            "a/b      % b/c/d",
+            "a        % a/a",
+            "a/b/c    % b/c/d",
+            "a/b/c    % a/b/c/d",
+            "a/b      % a/b/c",
+            // a pattern before the patterns that hold it
+            "/a/b     % /a/+",
+            "/a/+     % /a/+/#",
+            "/a/+/#   % /a/#",
+            "/a/#     % /#",
+            "//1/+    % //1/#",
+            "//1//#   % //1/#",
+            "//1//2/a % //1//#",
+            "/#       % //#",
+            "/#       % #",
+            "http://# % #",
+            // neither holds the other: the leftmost difference decides
+            "/a/b/+   % /a/+/c",
+            "/a/+     % /+/b",
+            "//1/#    % //+/a",
+            "//1      % //1//#",
+            "::a::+/# % ::+/#",
+            // a template may splice any word, so it ranks with #: a templated path, kept whole until it is resolved, is
+            // one such letter
+            "+/b      % a/${x}",
+            "/a/b     % /a/${x}",
+            "/a/#     % /a/${x}",
+            // a zero point (a suffix {0}), which holds no uri, sorts first
+            "a{0}     % a",
+            "a{0}     % #",
+            // after the path, the port, port-less first and port 0, any port, last
+            "//h/a    % //h:8080/a",
+            "//h:8080/a % //h:0/a",
+            // then the text, its wildcards (#, + and *) after every other character
+            "a?x=1    % a?x=+",
+            "person   % person[ninja]",
+            "a{2}     % a{*}",
+    }, delimiter = '%')
+    public void testComparable(final String furiA, final String furiB) {
+        final fURI fa = f(furiA.strip());
+        final fURI fb = f(furiB.strip());
+        assertEquals(-1, fa.compareTo(fb), () -> fa + " sorts before " + fb);
+        assertEquals(1, fb.compareTo(fa), () -> fb + " sorts after " + fa);
     }
+
+    /**
+     * AN OPEN SPAN IS A WILDCARD LETTER (2026-12-24): {@code +{*}} ranks with +, after the literals, and a literal open
+     * span ({@code b{*}}, zero or more b) does too. Built as stored uris, where a span is a segment's and not the point's.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "a/+      % a/+{*}",
+            "a/c      % a/b{*}",
+    }, delimiter = '%')
+    public void testComparableOpenSpans(final String furiA, final String furiB) {
+        final fURI fa = idemf("<" + furiA.strip() + ">", true);
+        final fURI fb = idemf("<" + furiB.strip() + ">", true);
+        assertEquals(-1, fa.compareTo(fb), () -> fa + " sorts before " + fb);
+        assertEquals(1, fb.compareTo(fa), () -> fb + " sorts after " + fa);
+    }
+
+    /**
+     * COMPARETO IS A TOTAL ORDER (2026-12-24): antisymmetric, zero exactly where equals holds (two spellings of one uri
+     * included), and transitive over a pool of literals and patterns, located and not, so no sort meets a contradiction.
+     * Over the letters, it keeps test's reading: a uri that a pattern holds, and that does not hold it back, sorts first.
+     * The text reads the rest, where test reads otherwise, so a uri with a query, a bracket, a point, a span, an open span
+     * or a template is no case of that law.
+     */
+    @Test
+    public void testCompareToIsATotalOrder() {
+        final List<fURI> pool = Stream.of("a", "b", "aa", "a/b", "a/b/c", "a/a", "a/+", "a/#", "+/b", "a/b/+", "a/+/c",
+                                          "/a/b", "/a/+", "/a/#", "/#", "#", "+", "//1", "//1/a", "//+/a", "//1/#", "//1//#",
+                                          "//1//2/a", "//#", "http://h/a", "+://h/a", "#://h/a", "::a::", "::a::+",
+                                          "::a::+/#", "::+/#", "a/b/", "a/{b,c}", "a/{c,b}", "{a/b,a/c}", "{2}a/b", "a/b?x=1",
+                                          "a/b?x=+", "{0}a", "{0}c", "a{0}", "c{0}", "a{2}", "a{*}", "//h:8080/a", "//h:0/a",
+                                          "//h/a", "person[ninja]", "person[+]", "a/${x}", "a/x/../b", "file:///a", "file:/a")
+                .map(fURI.Singleton::f).toList();
+        for (final fURI x : pool)
+            for (final fURI y : pool) {
+                assertEquals(Integer.signum(x.compareTo(y)), -Integer.signum(y.compareTo(x)), () -> x + " and " + y);
+                assertEquals(x.equals(y), 0 == x.compareTo(y), () -> x + " and " + y);
+                if (byLetters(x) && byLetters(y) && x.test(y) && !y.test(x))
+                    assertEquals(-1, x.compareTo(y), () -> y + " holds " + x);
+                for (final fURI z : pool)
+                    if (x.compareTo(y) <= 0 && y.compareTo(z) <= 0)
+                        assertNotEquals(1, x.compareTo(z), () -> x + " <= " + y + " <= " + z);
+            }
+    }
+
+    /** Whether the order reads the uri by its letters alone: no query, bracket, point, span, open span or template. */
+    private static boolean byLetters(final fURI uri) {
+        return uri.qMap().isEmpty() && uri.poly().isEmpty() && uri.p().isOne() && uri.s().isOne() && !uri.hasTemplates()
+                && uri.path().stream().noneMatch(fURI.Singleton::openSpan);
+    }
+
 
     @ParameterizedTest
     @CsvSource(value = {

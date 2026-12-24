@@ -27,6 +27,8 @@ import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -81,5 +83,42 @@ public class MemoryTest extends AbstractMetatronTest {
         final Space space = Memory.mostSpecific(spaces, f(vidStr));
         assertNotNull(space, "mostSpecific(" + vidStr + ") should resolve a space");
         assertEquals(expectedPattern, space.pattern().toString(), "mostSpecific(" + vidStr + ")");
+    }
+
+    /**
+     * THE MOST SPECIFIC OF TWO PATTERNS THAT HOLD THE ADDRESS IS ONE PATTERN, whichever space was mounted first: each row
+     * mounts its two spaces in both orders. A literal is more specific than +, and + than #, position by position
+     * from the left, and a pattern that ends is more specific than one that goes on with a #.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            // one pattern below the other
+            "/a/b   % /a/b    % /a/+     % /a/b",
+            "/a/b   % /a/b    % /a/#     % /a/b",
+            "/a/b   % /a/#    % /#       % /a/#",
+            "/a/b   % /#      % #        % /#",
+            "/a/b   % /a/+    % /a/+/#   % /a/+",
+            "/a/b   % /a/#    % /a/b/#   % /a/b/#",
+            "/a/b   % /a/+    % /a/#     % /a/+",
+            "//1/a  % //+/a   % //1/a    % //1/a",
+            "//1/a  % //1/+   % //1/#    % //1/+",
+            // neither below the other: the leftmost literal decides
+            "/a/b/c % /a/+/c  % /a/b/+   % /a/b/+",
+            "/a/b   % /a/+    % /+/b     % /a/+",
+            "//1/a  % //+/a   % //1/#    % //1/#",
+            // a branched pattern weighs as its most specific term that holds the address, not its first
+            "/a/x   % {/#,/a/x} % /a/+   % /{#,a/x}",
+            // two spaces that hold the address by one term are told apart by their whole patterns
+            "/x     % /#      % {/#,::#,::#/#} % /#",
+            // the path is weighed before the port: both hold the port-less address, and a/b is more specific than #
+            "//h/a/b % //h:8080/a/b % //h/# % //h:8080/a/b",
+    }, delimiter = '%')
+    void testMostSpecificOfTwo(final String vid, final String first, final String second, final String expected) {
+        for (final List<String> order : List.of(List.of(first.strip(), second.strip()), List.of(second.strip(), first.strip()))) {
+            final Rec mounted = rec(uri("x"), memSpace.of(f(order.get(0)), null), uri("y"), memSpace.of(f(order.get(1)), null));
+            final Space space = Memory.mostSpecific(mounted, f(vid.strip()));
+            assertNotNull(space, "mostSpecific(" + vid + ") should resolve a space");
+            assertEquals(expected.strip(), space.pattern().toString(), "mostSpecific(" + vid + ") mounted as " + order);
+        }
     }
 }

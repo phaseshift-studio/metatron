@@ -720,9 +720,10 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * that declares the reversal {@code neg()} is still compared by int's own {@code lt}, so the faithful equation
      * fails, and only it: registered with two values of itself (its address set in their tid, which {@code neg()}
      * keeps, so the order must be read once), and registered with none, probed with int's own elements, which its
-     * nominal test admits (the path the typer's verify takes). A uri refinement that declares {@code id()} hands the
-     * comparator a fURI, whose compareTo answers less in both directions, so antisymmetry and the two converses fail,
-     * while every element is still at most itself. The algebra tester refuses such a declaration, naming it.
+     * nominal test admits (the path the typer's verify takes). The algebra tester refuses such a declaration, naming it.
+     * A uri refinement that declares {@code id()} hands the comparator a fURI, whose compareTo is a total order (Marko,
+     * 2026-12-24: "make fURI.compareTo legit"; it answered less in both directions before), so its poset holds whole:
+     * antisymmetry, both converses and every element at most itself.
      */
     @Test
     public void anUnfaithfulOrderFails() {
@@ -760,17 +761,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                     unfaithful.holds().lstValue().size(),
                     "the rest of the poset holds on int's own comparisons, got " + unfaithful.toRec());
         }
-        final AlgebraTool.Report incomparable = AlgebraTool.analyzeType(looseType, List.of(Law.poset));
+        final AlgebraTool.Report ordered = AlgebraTool.analyzeType(looseType, List.of(Law.poset));
+        assertEquals(List.of(), equations(ordered.failed()), () -> "fURI.compareTo is a total order, got " + ordered.toRec());
         assertEquals(
-                List.of("*a.lte(*b).mult(*b.lte(*a)) = false", "*a.lt(*b) = *b.gt(*a)", "*a.lte(*b) = *b.gte(*a)"),
-                equations(incomparable.failed()),
-                "antisymmetry and both converses fail on a compareTo that answers less both ways, got "
-                        + incomparable.toRec());
-        assertEquals(
-                5,
-                incomparable.holds().lstValue().size(),
-                "each element is at most itself, and the comparisons are the declared order's, got "
-                        + incomparable.toRec());
+                8,
+                ordered.holds().lstValue().size(),
+                "antisymmetry, both converses and every element at most itself hold, got " + ordered.toRec());
         final AssertionError refused = assertThrows(
                 AssertionError.class,
                 () -> new AlgebraTester()

@@ -549,26 +549,86 @@ public abstract class AbstractfURI implements fURI {
     }
 
 
+    /**
+     * THE ORDER OF SPECIFICITY (Marko, 2026-12-24: "make fURI.compareTo legit"): a total order, consistent with equals,
+     * over the forms equals compares. The scheme, the host, the first stop's machine labels and the path are weighed in
+     * turn, each letter by letter from the left: a literal before +, + before # or a template (which may splice any word,
+     * wildcards included: {@code <a/${b/c/#}>} is {@code a/b/c/#}; Marko, 2026-12-24), and a word that ends before one
+     * that goes on, so /a/b, /a/+, /a/+/# and /a/# sort in that order, and /a/b/+ before /a/+/c. Over those letters a
+     * pattern sorts before the patterns that hold it, as {@link #test} reads them, so the least of the patterns that hold
+     * an address is the most specific ({@code Memory.mostSpecific}). The path is one word, its hops and its data alike, as
+     * test reads it, where a data # holds a later hop ({@code //1//2/a} passes {@code //1/#}, so {@code //1//#} sorts
+     * first); the meet keeps the two apart, and this order follows test when test follows the meet. The port comes after
+     * the path, a port-less pattern first, as it holds port-less addresses alone where a port's pattern holds them too,
+     * and a port 0, any port, last. Then the text, its wildcards (#, + and *) after every other character, which reads the
+     * bracket, the query, the point and the span as text where test reads them otherwise, and last the point and the span
+     * themselves, which two texts may share. A zero point, which holds no uri, sorts first, and the bare #, which holds
+     * every one, last.
+     */
     @Override
     public int compareTo(final fURI furi) {
         if (null == furi) return -1;
         if (furi == this || this.equals(furi)) return 0;
-        if (Objects.equals(this.host(), "#"))
-            return 1;
-        if (!Objects.equals(this.host(), furi.host()) && !Objects.equals(this.host(), "+"))
-            return -1;
-        if (!Objects.equals(this.poly(), furi.poly()))
-            return -1;
-        for (int i = 0; i < this.path().size(); i++) {
-            final String segment = this.path().get(i);
-            if (segment.equals("#"))
-                return 1;
-            if (furi.pathLength() <= i)
-                return -1;
-            if (!segment.equals("+") && !segment.equals(furi.path().get(i)))
-                return -1;
+        return Integer.signum(SPECIFICITY.compare(this.equalForm(), ((AbstractfURI) furi).equalForm()));
+    }
+
+    private static final Comparator<fURI> SPECIFICITY = Comparator
+            .comparing((fURI uri) -> !uri.p().isZero())
+            .thenComparing(AbstractfURI::isAll)
+            .thenComparing(fURI::scheme, AbstractfURI::compareLetters)
+            .thenComparing(fURI::host, AbstractfURI::compareLetters)
+            .thenComparing(fURI::machine, AbstractfURI::compareWords)
+            .thenComparing(fURI::path, AbstractfURI::compareWords)
+            .thenComparingInt(uri -> 0 == uri.port() ? Integer.MAX_VALUE : uri.port())
+            .thenComparing(fURI::toString, AbstractfURI::compareText)
+            .thenComparing(uri -> uri.p().toString(), AbstractfURI::compareText)
+            .thenComparing(uri -> uri.s().toString(), AbstractfURI::compareText);
+
+    /**
+     * Whether the uri is the bare #, which holds every uri: test's first match and the order's last uri. A machine's
+     * relative # ({@code ::m:::#}) passes too, as test has read it; the meet refuses it as a wildcard machine.
+     */
+    private static boolean isAll(final fURI uri) {
+        return 1 == uri.path().size() && fURI.isAllPattern(uri.path().getFirst()) && null == uri.scheme() && null == uri.host()
+                && uri.poly().isEmpty() && uri.qMap().isEmpty() && (null == uri.templates() || uri.templates().isEmpty());
+    }
+
+    /** Two words letter by letter from the left, an ended word first. */
+    private static int compareWords(final List<String> x, final List<String> y) {
+        for (int i = 0; i < x.size() || i < y.size(); i++) {
+            final int order = compareLetters(i < x.size() ? x.get(i) : null, i < y.size() ? y.get(i) : null);
+            if (0 != order)
+                return order;
         }
-        return (this.path().size() > furi.pathLength() || furi.pathLength() == this.path().size() && this.hasPattern()) ? 1 : -1;
+        return 0;
+    }
+
+    /** Two letters, none (null) before a literal, a literal before +, + before # or a template, and two of a rank by text. */
+    private static int compareLetters(final String x, final String y) {
+        final int order = Integer.compare(rank(x), rank(y));
+        return 0 != order || null == x || null == y ? order : compareText(x, y);
+    }
+
+    private static int rank(final String letter) {
+        if (null == letter)
+            return -1;
+        if (fURI.isAllPattern(letter) || letter.contains("${"))
+            return 2;
+        return fURI.isOnePattern(letter) || fURI.Singleton.openSpan(letter) ? 1 : 0;
+    }
+
+    /** Two texts character by character, the wildcards #, + and * after every other character, a shorter text first. */
+    private static int compareText(final String x, final String y) {
+        for (int i = 0; i < x.length() && i < y.length(); i++) {
+            final int order = Integer.compare(character(x.charAt(i)), character(y.charAt(i)));
+            if (0 != order)
+                return order;
+        }
+        return Integer.compare(x.length(), y.length());
+    }
+
+    private static int character(final char c) {
+        return '#' == c ? Character.MAX_VALUE + 3 : '+' == c ? Character.MAX_VALUE + 2 : '*' == c ? Character.MAX_VALUE + 1 : c;
     }
 
 
@@ -616,15 +676,9 @@ public abstract class AbstractfURI implements fURI {
                 return true;
         } else
             return false;
-        // rhs.one() would allocate a fresh fURI per call; the comparison against ALL
-        // (path ["#"], no scheme/host/poly/query, coefficient normalized away by one()) can be inlined
-        if (rhs.path().size() == 1
-                && Objects.equals("#", rhs.path().getFirst())
-                && null == rhs.scheme()
-                && null == rhs.host()
-                && rhs.poly().isEmpty()
-                && rhs.qMap().isEmpty()
-                && (null == rhs.templates() || rhs.templates().isEmpty()))
+        // the bare # holds every uri (isAll, the predicate compareTo sorts it last by), asked of the rhs as it is: rhs.one()
+        // would allocate a fresh fURI per call
+        if (isAll(rhs))
             return true;
         if (!rhs.hasPattern() && !this.hasPattern()) {
             if (!this.name().equals(rhs.name()))

@@ -501,9 +501,11 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     /**
      * The space among {@code spaces} whose pattern holds {@code vid} most specifically — the one rule memory picks a
      * space by, and the machine picks an instruction set by ("the most specific gains the write", Marko 2026-10-25). A
-     * BRANCHED pattern is as specific as the term that holds the address: the root's space answers every location and its
-     * data, and the unlocated data ({@code {/#,::#,::#/#}}), and the order compares one term with one term, as a branch
-     * weighed whole compares by its text.
+     * BRANCHED pattern is as specific as its most specific term that holds the address: the root's space answers every
+     * location and its data, and the unlocated data ({@code {/#,::#,::#/#}}), and the order compares one term with one
+     * term, as a branch weighed whole compares by its text. The order is {@link fURI#compareTo}'s, a total one (Marko,
+     * 2026-12-24), and two spaces that hold the address by one term are told apart by their whole patterns, so the pick
+     * hangs on the order the spaces were mounted in only where two spaces share one pattern.
      */
     @SuppressWarnings("unchecked")
     static <SPACE extends Space> SPACE mostSpecific(final java.util.Collection<? extends Space> spaces, final fURI vid) {
@@ -511,9 +513,10 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
         // each candidate's term is found once, not on every comparison: every routed read weighs the index
         return (SPACE) spaces.stream()
                 .filter(s -> at.test(s.pattern()))
-                .map(s -> Map.entry(s, s.pattern().hasBranches() ? s.pattern().branches().filter(at::test).findFirst().orElse(s.pattern()) : s.pattern()))
+                .map(s -> Map.entry(s, s.pattern().hasBranches() ? s.pattern().branches().filter(at::test).min(fURI::compareTo).orElse(s.pattern()) : s.pattern()))
                 .min(Comparator.comparing((Map.Entry<? extends Space, fURI> held) -> !held.getKey().pattern().hasScheme())
-                        .thenComparing(Map.Entry::getValue))
+                        .thenComparing(Map.Entry::getValue)
+                        .thenComparing(held -> held.getKey().pattern()))
                 .map(Map.Entry::getKey)
                 .orElse(null);
     }
