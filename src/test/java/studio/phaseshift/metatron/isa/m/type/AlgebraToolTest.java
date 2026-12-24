@@ -1570,12 +1570,13 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE RING'S VERDICTS ARE AS THEY WERE (2026-12-10, 2026-12-11): with the action, the shuffle ring, the rotation
-     * and the lattice declared beside uri's ring, its group and its monoids, every claim of theirs reads the sum, the
-     * product and the negation as before,
+     * THE RING'S VERDICTS ARE AS THEY WERE (2026-12-10, 2026-12-11, 2026-12-24): with the action, the shuffle ring, the
+     * rotation, the lattice and the Hadamard ring declared beside uri's ring, its group and its monoids, every claim of
+     * theirs reads the sum, the product and the negation as before,
      * and the select answers only the laws an action shares with them (its unit, its distributivity on both sides). The
      * rest are no laws of it. The shuffle answers its own ({@link #uriShuffleIsASecondRingOverTheSum}), and so do the
-     * meet and the join ({@link #uriMeetAndJoinAreALatticeOfWalks}).
+     * meet and the join ({@link #uriMeetAndJoinAreALatticeOfWalks}), and the Hadamard product
+     * ({@link #uriHmultIsASecondRingOverTheSum}).
      */
     @Test
     public void uriRingVerdictsAreUnchangedBesideItsOtherAlgebras() {
@@ -1585,7 +1586,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertTrue(report.ok(), "uri's ring holds, got " + report.toRec());
         final List<String> ring = equations(report.holds()).stream()
                 .filter(e -> !e.contains(".select(") && !e.contains(".shuffle(") && !e.contains(".rot(")
-                        && !e.contains(".meet(") && !e.contains(".join(") && !e.contains(".deriv(") && !e.contains(".link("))
+                        && !e.contains(".meet(") && !e.contains(".join(") && !e.contains(".deriv(") && !e.contains(".link(")
+                        && !e.contains(".hmult("))
                 .toList();
         assertEquals(
                 List.of(
@@ -1672,6 +1674,40 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                         .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
                         .noneMatch(side -> side.stream().anyMatch(Obj::isFail) || lst(noobj()).equals(side)),
                 "no side of the Hadamard product's laws is a fail or the zero, got " + report.toRec());
+    }
+
+    /**
+     * URI'S HADAMARD PRODUCT IS A SECOND RING OVER ITS SUM (Marko, 2026-12-24), as lst's and rel's are: hadamard_ring and
+     * hadamard_commutative_monoid declare hmult beside the path ring. It associates, has its one, the bare #, distributes
+     * over the sum on both sides and commutes, on two located patterns that match one walk, //+/a and //1/+, so every
+     * product is that walk or a pattern and none is the hole. No side of its laws is a fail or the hole.
+     */
+    @Test
+    public void uriHmultIsASecondRingOverTheSum() {
+        AlgebraTool.registerSample(URI_TID, uri(f("//+/a")), uri(f("//1/+")));
+        try {
+            final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(URI_TYPE, instB(HMULT_INST_TID, lst()),
+                    List.of(Law.monoidic, Law.unit, Law.left_distributive, Law.right_distributive, Law.commutative));
+            assertTrue(report.ok(), "uri's Hadamard ring holds, got " + report.toRec());
+            final Lst hmult = lst(report.holds().lstValue());
+            assertEquals(
+                    List.of(
+                            "*a.hmult(*b).hmult(*a) = *a.hmult(*b.hmult(*a))",
+                            "*a.hmult(*d) = *a",
+                            "*a.hmult(*b.plus(*a)) = *a.hmult(*b).plus(*a.hmult(*a))",
+                            "*a.plus(*b).hmult(*a) = *a.hmult(*a).plus(*b.hmult(*a))",
+                            "*a.hmult(*b) = *b.hmult(*a)"),
+                    equations(hmult),
+                    "the Hadamard product's five laws hold, got " + report.toRec());
+            assertTrue(
+                    hmult.lstValue().stream()
+                            .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
+                            .noneMatch(side -> side.stream().anyMatch(Obj::isFail) || Uri.Helper.isHole(side.uriValue())),
+                    "no side of the Hadamard product's laws is a fail or the hole, got " + report.toRec());
+        } finally {
+            // the fork's other uri tests read uri's registered pair: give back the default
+            AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/c/d")));
+        }
     }
 
     /**

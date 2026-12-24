@@ -981,7 +981,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                 REAL_TYPE, FIELD_FORM, RING_FORM, ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM);
         assertCarrierDeclares(BOOL_TYPE, BOOLEAN_FORM, RIG_FORM, LATTICE_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM);
         assertCarrierDeclares(STR_TYPE, ADD_MONOID_FORM);
-        assertCarrierDeclares(URI_TYPE, MUL_MONOID_FORM);
+        assertCarrierDeclares(URI_TYPE, MUL_MONOID_FORM, HADAMARD_RING_FORM, HADAMARD_COMMUTATIVE_MONOID_FORM);
         assertCarrierDeclares(
                 REL_TYPE, SHUFFLE_RING_FORM, SHUFFLE_MONOID_FORM, HADAMARD_RING_FORM, HADAMARD_COMMUTATIVE_MONOID_FORM);
         assertCarrierDeclares(BYTES_TYPE, ADD_MONOID_FORM);

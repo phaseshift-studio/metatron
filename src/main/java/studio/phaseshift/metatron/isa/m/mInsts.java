@@ -1461,7 +1461,7 @@ public final class mInsts {
                             return lhs.asUri().jvm(Uri.Helper.bound(lhs.uriValue(),
                                                                     arg.uriValue().p(arg.uriValue().p().mult(arg.c())), true));
                         })
-                        .desc("the meet \\(x \\sqcap y\\) of two uris, walk by walk: a uri is a sum of patterns over walks (\\(+\\) one segment, \\(\\#\\) a tail), the point it gives a walk is the sum of the points of the terms that match it, and the meet keeps each walk at the lesser of its two points. a walk is at one place: a location, a query, a bracket and a span are compared exactly. it is commutative, associative and idempotent on the uris' points (the lhs's point coefficient is the stream's, and rides along), and has no top, as no point is greatest: \\(x \\sqcap 0\\) is x's negative part")
+                        .desc("the meet \\(x \\sqcap y\\) of two uris, walk by walk: a uri is a sum of patterns over walks (\\(+\\) one segment, \\(\\#\\) a tail), the point it gives a walk is the sum of the points of the terms that match it, and the meet keeps each walk at the lesser of its two points. a walk is matched as test matches one: the bare \\(\\#\\) matches every walk, a location meets letter by letter as the data does, its \\(+\\) one hop and its \\(\\#\\) every hop after, hops and data never meet each other, and a root, a branch marker, a query, a bracket and a span are compared exactly. it is commutative, associative and idempotent on the uris' points (the lhs's point coefficient is the stream's, and rides along), and has no top, as no point is greatest: \\(x \\sqcap 0\\) is x's negative part")
                         .example("<bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)", "<bodies/jupiter/moons/io>", null).example("<a/+>.plus(<a/b>).meet(<a/b>)", "<a/b>", "walk by walk, not term by term").example("<a/b>.meet(<a/c>)", "<noobj>", null)
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
@@ -1478,6 +1478,28 @@ public final class mInsts {
                         .desc("the join \\(x \\sqcup y\\) of two uris, walk by walk: each walk at the greater of the points the two uris give it, so \\(x + y = (x \\sqcap y) + (x \\sqcup y)\\) and a walk both match is read once. it is commutative, associative and idempotent on the uris' points (the lhs's point coefficient is the stream's, and rides along), and has no bottom, as a point may be negative: \\(x \\sqcup 0\\) is x's positive part, and \\(x = (x \\sqcup 0) + (x \\sqcap 0)\\)")
                         .example("<a/{b,{-1}c}>.join(<noobj>)", "<a/b>", "the positive part").example("<a/+>.meet(<+/b>).plus(<a/+>.join(<+/b>)).eq(<a/+>.plus(<+/b>))", "true", null)
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
+                        .create(),
+                // the Hadamard product (Marko, 2026-12-24), sugar =o=, lst's and rel's over uris: each term of the lhs meets
+                // each term of the argument as a match (Uri.Helper.hmult, fURI.Helper.meet), the walks both match at the
+                // product of their points. uri declares it beside its rings, as hadamard_ring and
+                // hadamard_commutative_monoid (mTypes). Its argument is no eager arg, as lst's is not
+                InstBuilder.build()
+                        .tid(HMULT_INST_TID, "multiply the lhs uri by the argument uri walk by walk: the Hadamard product of their terms")
+                        .dom(URI_TID, "the lhs uri")
+                        .rng(URI_TID, "the product, the hole <noobj> when no walk survives")
+                        .argLst(T(URI_TID.any()), "the uri to multiply by, counted by its point")
+                        .blocking()
+                        .body((lhs, inst) -> {
+                            final Obj arg = inst.arg(0).isCall() ? inst.arg(0).apply(lhs) : inst.arg(0);
+                            return arg.isNoObj() ? Uri.ZERO : lhs.asUri().<Obj>jvm(Uri.Helper.hmult(lhs.uriValue(),
+                                    arg.uriValue().p(arg.uriValue().p().mult(arg.c()))));
+                        })
+                        .desc("the Hadamard product \\(f(x, y) \\mapsto x \\odot y\\): each term of the lhs uri meets each term of the argument as a match, at the walks both match, and their points multiply. A uri's location is a word of letters, its host and each later hop, met as its data is: + meets one at that one and # every one after it, so //+/a meets //1/a at //1/a. The location and the data are two components, whose letters never meet each other, and the rest of a term, its machine, root, branch marker, query and bracket, must agree. Two walks at two places or of two lengths multiply to the hole <noobj>, the zero, and the bare # matches every walk, so it is the one. A template, an open span or a wildcard machine is refused, as a product not taken yet")
+                        .example("<//+/a> =o= <//1/a>", "<//1/a>", "a hop's + is a match")
+                        .example("<//1> =o= <//+/+>", "<noobj>", "two walks of two lengths are none")
+                        .example("<a/b/c> =o= <#>", "<a/b/c>", "the bare # is the one")
+                        .example("<a/{2}b> =o= <a/{3}+>", "<a/{6}b>", "the points multiply")
+                        .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(CONV_INST_TID, "the converse of the lhs uri, its span {-1}: the data reversed and a location kept")

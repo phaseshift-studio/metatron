@@ -1869,6 +1869,19 @@ public class UriTest extends AbstractObjTest {
             "<//0//1/a/+>.meet(<//0//1/+/b>)             % <//0//1/a/b>",
             "<//0//1/a/b>.meet(<//0/a/b>)                % <noobj>",
             "<::m:::a/+>.meet(<::m:::+/b>)               % <::m:::a/b>",
+            // A MATCH (Marko, 2026-12-24): a bare # is every walk, the top, and a location meets letter by letter, its
+            // + one letter and its # every one after, the data with them; hops and data never meet each other
+            "<#>.meet(<//1/a>)                           % <//1/a>",
+            "<//1>.meet(<#>)                             % <//1>",
+            "<#>.meet(<a>)                               % <a>",
+            "<#>.join(<a>)                               % <#>",
+            "<//+/a>.meet(<//1/a>)                       % <//1/a>",
+            "<//#>.meet(<//1//2/a>)                      % <//1//2/a>",
+            "<//1//#>.meet(<//1>)                        % <//1>",
+            "<//1/a>.meet(<+/+>)                         % <noobj>",
+            "<+://h/a>.meet(<http://h/a>)                % <http://h/a>",
+            "<http://h/a>.meet(<//h/a>)                  % <noobj>",
+            "<//+/a>.plus(<//1/a>).meet(<//1/a>)         % <//1/a>",
             // the hole is the zero point
             "<noobj>.meet(<a>)                           % <noobj>",
             "<noobj>.join(<a>)                           % <a>",
@@ -1907,6 +1920,69 @@ public class UriTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testTheMeetAndTheJoinGoWalkByWalk(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE HADAMARD PRODUCT (Marko, 2026-12-24), {@code hmult}, sugar {@code =o=}: each term of the lhs uri meets each
+     * term of the argument as a match, at the walks both match, their points multiplied. A location meets letter by
+     * letter as the data does, {@code //+/a} matching {@code //1/a}; the root, the branch marker and the query must
+     * agree; hops and data never meet each other; a span is its extension. The bare {@code #} is the one and the hole
+     * the zero.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            // Marko's matches, as products
+            "<//1> =o= <#>                     % <//1>",
+            "<//1> =o= <//+>                   % <//1>",
+            "<//1> =o= <//+/+>                 % <noobj>",
+            "<//1> =o= <//#>                   % <//1>",
+            "<//1> =o= <//a/#>                 % <noobj>",
+            "<//+/a> =o= <//1/a>               % <//1/a>",
+            "<//1/a> =o= <//+/a>               % <//1/a>",
+            // the one, on either side, and the zero
+            "<a/b/c> =o= <#>                   % <a/b/c>",
+            "<#> =o= </a/b/>                   % </a/b/>",
+            "<#> =o= <#>                       % <#>",
+            "<a/b> =o= <noobj>                 % <noobj>",
+            // a walk meets itself, two walks are none, and the points multiply
+            "<a/b> =o= <a/b>                   % <a/b>",
+            "<a/b> =o= <a/c>                   % <noobj>",
+            "<a/b> =o= <a/b/c>                 % <noobj>",
+            "<a/{2}b> =o= <a/{3}+>             % <a/{6}b>",
+            "<a/{b,c}> =o= <a/+>               % <a/{b,c}>",
+            "<a/{b,c}> =o= <a/{c,d}>           % <a/c>",
+            // the data's wildcards, as the meet's
+            "<a/+> =o= <+/b>                   % <a/b>",
+            "<a/#> =o= <a/b/c>                 % <a/b/c>",
+            // the root and the branch marker must agree
+            "</a> =o= <a>                      % <noobj>",
+            "<a/b/> =o= <a/b>                  % <noobj>",
+            "<a/b/> =o= <a/+/>                 % <a/b/>",
+            // a location's letters: hops meet hops, a # every hop after it, and never the data
+            "<//1/a> =o= <+/+>                 % <noobj>",
+            "<//1//2/a> =o= <//1//#>           % <//1//2/a>",
+            "<//1//2/a> =o= <//+//+/a>         % <//1//2/a>",
+            "<//0/a> =o= <//1/a>               % <noobj>",
+            "<http://h/a> =o= <+://h/a>        % <http://h/a>",
+            "<http://h/a> =o= <//h/a>          % <noobj>",
+            // a span is its extension
+            "<a/b>{2} =o= <a/+/a/+>            % <a/b/a/b>",
+    }, delimiter = '%')
+    public void testHmult(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * WHAT THE HADAMARD PRODUCT DOES NOT TAKE YET IS REFUSED BY NAME, as the meet refuses it: an open span and a
+     * wildcard machine (Marko, 2026-12-24: templates and dot segments are skipped for now).
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a/b{*}> =o= <a/b>                % a meet does not take a template, an open span or a wildcard machine yet",
+            "<::+:::a> =o= <::m:::a>           % a meet does not take a template, an open span or a wildcard machine yet",
+    }, delimiter = '%')
+    public void testHmultRefusesWhatItDoesNotTakeYet(final String code, final String refusal) {
+        AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
     }
 
     // a/b/c.~rec~>

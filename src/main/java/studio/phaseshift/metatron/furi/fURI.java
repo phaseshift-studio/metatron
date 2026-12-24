@@ -1773,17 +1773,22 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * TWO TERMS MET (2026-12-11; the article session, at Marko's delegation): the pattern of the walks both match, at
-         * point one, or the first term at a zero point where they share none, as {@link #quotient} answers nothing.
-         * Their places, all but their data (the location, the root, the query, the bracket, the span and the branch
-         * marker), are compared exactly, a wildcard there as a letter, and their data position by position: {@code +}
-         * meets a segment at that segment, and always one (Marko, 2026-12-11: it has to match something),
-         * {@code #} meets any tail, the empty one too ({@code a/#} meets {@code a} at {@code a}), and two other
-         * segments meet nowhere, so {@code a/+} and {@code +/b} meet at {@code a/b}. The pattern is spelled from each
-         * term's location, as a shuffle spells its words, its branch marker kept even past no data, and the two
-         * spellings must be one uri. A dot left after folding is no segment of a walk, and neither is a segment after a
-         * {@code #} (Marko, 2026-12-11: only a trailing slash and a query follow one, so {@code /#/} and
-         * {@code /#?x=1} are patterns), so a term that holds either is refused. The bound of two uris, their
+         * TWO TERMS MET (2026-12-11; the article session, at Marko's delegation), AS A MATCH (Marko, 2026-12-24): the
+         * pattern of the walks both match, as {@code test} reads a match, at point one, or the first term at a zero point
+         * where they share none, as {@link #quotient} answers nothing. A bare {@code #} matches every uri, so it meets
+         * any term as that term: the top, and the Hadamard product's one ({@code Uri.Helper.hmult}). A term's location is
+         * a word of letters, its host and each later hop, met as its data is: {@code +} meets one at that one, and a
+         * {@code #} host or hop meets every letter after it and the data with them, so {@code //+/a} and {@code //1/a}
+         * meet at {@code //1/a}, and {@code //1//#} and {@code //1//2/a} at {@code //1//2/a}; a {@code +} or {@code #}
+         * scheme meets any scheme at it. The data is met position by position: {@code +} meets a segment at that segment,
+         * and always one (Marko, 2026-12-11: it has to match something), {@code #} meets any tail, the empty one too
+         * ({@code a/#} meets {@code a} at {@code a}), and two other segments meet nowhere, so {@code a/+} and {@code +/b}
+         * meet at {@code a/b}. The location and the data are two components, and a letter of one never meets a letter of
+         * the other (Marko, 2026-12-24). The rest of a term, the machine part it leads from, its root, its branch marker,
+         * its query, its bracket and its span, is compared exactly. A dot left after folding is no segment of a walk, and
+         * neither is a segment after a {@code #} (Marko, 2026-12-11: only a trailing slash and a query follow one, so
+         * {@code /#/} and {@code /#?x=1} are patterns), so a term that holds either is refused, as is one that holds a
+         * template, an open span or a wildcard machine, which the meet does not take yet. The bound of two uris, their
          * meet or their join, is {@code Uri.Helper.bound}'s.
          */
         public static fURI meet(final fURI first, final fURI second) {
@@ -1793,9 +1798,46 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     .anyMatch(data -> data.contains("#") && data.indexOf("#") != data.size() - 1))
                 throw MTronException.of("a meet compares walks, and %s or %s holds a dot or a segment after a #", first,
                                         second);
+            if (Stream.of(first, second).anyMatch(term -> term.hasTemplates() || term.path().stream().anyMatch(Singleton::openSpan)
+                    || term.splitByAuthority().stream().anyMatch(stop -> stop.machine().stream().anyMatch(fURI::isPattern))))
+                throw MTronException.of("a meet does not take a template, an open span or a wildcard machine yet: %s, %s",
+                                        first, second);
+            if (isTop(first))
+                return second.p(cInt.ONE());
+            if (isTop(second))
+                return first.p(cInt.ONE());
             final fURI none = first.p(cInt.ZERO());
+            final boolean anyScheme = isPattern(String.valueOf(first.scheme())) || isPattern(String.valueOf(second.scheme()));
+            if (!Objects.equals(first.qMap(), second.qMap()) || !Objects.equals(first.poly(), second.poly())
+                    || !Objects.equals(first.s(), second.s()) || (!anyScheme && !Objects.equals(first.scheme(), second.scheme())))
+                return none;
+            final String scheme = isPattern(String.valueOf(first.scheme())) ? second.scheme() : first.scheme();
+            final List<String> a = letters(first);
+            final List<String> b = letters(second);
+            final List<String> location = new ArrayList<>();
+            for (int i = 0; i < Math.max(a.size(), b.size()); i++) {
+                // a # host or hop meets the rest of the other term, its later hops and its data
+                if (i < a.size() && "#".equals(a.get(i)) || i < b.size() && "#".equals(b.get(i))) {
+                    final fURI rest = i < a.size() && "#".equals(a.get(i)) ? second : first;
+                    if (0 < i && !first.machine().equals(second.machine()))
+                        return none;
+                    location.addAll(letters(rest).subList(Math.min(i, letters(rest).size()), letters(rest).size()));
+                    return located(rest, scheme, location, positions(rest), isMarked(rest.path()));
+                }
+                if (i == a.size() || i == b.size() || null == a.get(i) || null == b.get(i)) {
+                    if (!Objects.equals(i < a.size() ? a.get(i) : "", i < b.size() ? b.get(i) : ""))
+                        return none;
+                    location.add(i < a.size() ? a.get(i) : null);
+                } else if ("+".equals(a.get(i)))
+                    location.add(b.get(i));
+                else if ("+".equals(b.get(i)) || a.get(i).equals(b.get(i)))
+                    location.add(a.get(i));
+                else
+                    return none;
+            }
             final boolean marked = isMarked(first.path());
-            if (marked != isMarked(second.path()))
+            if (marked != isMarked(second.path()) || hopsEnd(first.path()) != hopsEnd(second.path())
+                    || !first.machine().equals(second.machine()))
                 return none;
             final List<String> data = new ArrayList<>();
             for (int i = 0; ; i++) {
@@ -1819,14 +1861,52 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 else
                     return none;
             }
-            final List<fURI> spelled = Stream.of(first, second).map(term -> {
-                final List<String> path = new ArrayList<>(term.path().subList(0, hopsEnd(term.path())));
-                path.addAll(data);
-                if (marked)
-                    path.add("");
-                return term.path(path).p(cInt.ONE());
-            }).toList();
-            return spelled.getFirst().equals(spelled.getLast()) ? spelled.getFirst() : none;
+            return located(first, scheme, location, data, marked);
+        }
+
+        /**
+         * The top of the meet, the bare {@code #}: every walk, as {@code test} reads it, with no location, root, query,
+         * bracket, template or span of its own.
+         */
+        private static boolean isTop(final fURI term) {
+            return List.of("#").equals(term.path()) && null == term.scheme() && null == term.host()
+                    && term.machine().isEmpty() && term.qMap().isEmpty() && term.poly().isEmpty() && !term.hasTemplates()
+                    && term.s().isOne();
+        }
+
+        /**
+         * A TERM'S LOCATION AS LETTERS ({@link #meet}): its authority, none where it has no host, and then each later hop,
+         * its machine part with it ({@code //0//1::b::/x} is {@code 0} and {@code 1::b::}).
+         */
+        private static List<String> letters(final fURI term) {
+            final List<String> path = term.path();
+            final List<String> letters = new ArrayList<>();
+            letters.add(term.authority());
+            for (int at = 2; at < hopsEnd(path); at += 2)
+                letters.add(path.get(at));
+            return letters;
+        }
+
+        /**
+         * A term at the location and with the data given ({@link #meet}), at point one: the root, the machine part it
+         * leads from, the query, the bracket and the span of the term given, and the branch marker as asked.
+         */
+        private static fURI located(final fURI term, final String scheme, final List<String> location,
+                                    final List<String> data, final boolean marked) {
+            final List<String> path = new ArrayList<>();
+            if (0 < hopsEnd(term.path()))
+                path.add("");
+            for (final String hop : location.subList(1, location.size())) {
+                path.add("");
+                path.add(hop);
+            }
+            path.addAll(data);
+            if (marked)
+                path.add("");
+            final String authority = location.getFirst();
+            final fURI host = null == authority || authority.equals(term.authority()) ? term : f("//" + authority);
+            return fURI.of(term.s(), scheme, host.host(), host.port(), term.machine(), path, cInt.ONE(), term.poly(),
+                           term.qMap(), term.templates());
         }
 
         /**

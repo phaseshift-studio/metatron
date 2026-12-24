@@ -983,8 +983,10 @@ refused, since the turn would end the route at that machine:
 meet and join do. A uri is a sum of patterns, `+` matching one segment and `#` a tail, and the point it gives a walk is
 the sum of the points of the terms that match it, so the bound is taken walk by walk, never term by term:
 `(a/+ + a/b) ∧ a/b` is `a/b`, not `{2}a/b`. A join of overlapping patterns reads their common walk once, so
-`u + v = (u ∧ v) + (u ∨ v)`, and it prints as `u + v - (u ∧ v)`. A walk is at one place: two locations, a root and
-none, or two queries meet at the zero. uri declares the pair as its `lattice`, with no bottom, as a point may be
+`u + v = (u ∧ v) + (u ∨ v)`, and it prints as `u + v - (u ∧ v)`. A walk is matched as `test` matches one: the bare
+`#` matches every walk, so it is the top, and a location meets letter by letter as the data does, its `+` one hop and
+its `#` every hop after, while hops and data never meet each other. A root and none, a branch marker and none, or two
+queries meet at the zero. uri declares the pair as its `lattice`, with no bottom, as a point may be
 negative, and no top, as no point is greatest. The zero, `<noobj>`, is the zero point, so `u ∨ <noobj>` and
 `u ∧ <noobj>` are u's positive and negative parts. A ranged point, a dot left after folding and a segment after a
 `#` are refused: only a trailing slash and a query may follow a `#`.
@@ -996,6 +998,18 @@ negative, and no top, as no point is greatest. The zero, `<noobj>`, is the zero 
 <a/b>.meet(<a/c>)                                   [-- two names meet at the zero --]
 <a/{b,{-1}c}>.join(<noobj>)                         [-- the positive part --]
 <a/{b,{-1}c}>.meet(<noobj>)                         [-- the negative part --]
+<//+/a>.meet(<//1/a>)                               [-- a hop's + matches the hop --]
+<#>.meet(<//1/a>)                                   [-- the bare # is every walk --]
+```
+
+The Hadamard product, `hmult` (`=o=`), is the same match with the points multiplied: a second ring over the sum, whose
+one is the bare `#` and whose zero is the hole. Two walks at two places, or of two lengths, multiply to the zero.
+
+```mtron_pre
+<//+/a> =o= <//1/a>        [-- the walk both match --]
+<//1> =o= <//+/+>          [-- two lengths: the zero --]
+<a/{2}b> =o= <a/{3}+>      [-- the points multiply --]
+<a/b/c> =o= <#>            [-- the bare # is the one --]
 ```
 
 For rels, meet and join take two signed streams (`rel{**}`) and compare them arrow by arrow. An absent arrow has point zero.

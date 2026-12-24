@@ -985,8 +985,9 @@ public class mInstSet extends AbstractInstSet {
      * it is stated in the theory's vocabulary, never in what an instruction does on a carrier. A second structure over
      * the same sum is keyed by its operation's family and its theory's name (Marko, 2026-12-11): uri's shuffle product
      * is a second ring beside mult's, {@code shuffle_ring}, and a commutative monoid, {@code shuffle_commutative_monoid}.
-     * rel's shuffle, over its group sum, is a {@code shuffle_ring} too, and the Hadamard product of lsts and of rels
-     * (Marko, 2026-12-23) is {@code hadamard_ring} and {@code hadamard_commutative_monoid}, keyed by the product's name.
+     * rel's shuffle, over its group sum, is a {@code shuffle_ring} too, and the Hadamard product of lsts, rels and uris
+     * (Marko, 2026-12-23, 2026-12-24) is {@code hadamard_ring} and {@code hadamard_commutative_monoid}, keyed by the
+     * product's name.
      * Each is judged in its own block ({@code AlgebraTool}), so the first structure's verdicts do not move.
      * {@code free_groupoid} is the machine's frame groupoid, until the category instruction set has a groupoid
      * theory. The union IS the predicate, as it is {@code law::T}'s, and a {@code ?decq} write keyed by anything else

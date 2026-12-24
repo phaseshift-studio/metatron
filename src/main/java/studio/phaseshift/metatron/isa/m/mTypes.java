@@ -369,7 +369,21 @@ public final class mTypes {
                                                   uri(Tokens.ONE), uri(),
                                                   uri(EXPAND), auto_from_(SPLIT_INST_TID.dom(URI_TID).rng(URI_TID.maybeSome())).tryToInst(),
                                                   uri(FACTOR), auto_from_(MERGE_INST_TID.dom(URI_TID.maybeSome()).rng(URI_TID)).tryToInst()),
-                                          POLYNOMIAL_THEORY_TID, null)/*,
+                                          POLYNOMIAL_THEORY_TID, null),
+                // THE HADAMARD RING (Marko, 2026-12-24): a second product over the same sum, hmult (=o=), lst's and rel's
+                // over uris: two terms multiply as a match, at the walks both match (fURI.Helper.meet), their points
+                // multiplied. The bare # matches every walk, so it is the one, and the hole is the zero. Keyed by the
+                // product's name, as lst's is
+                uri(HADAMARD_RING_FORM), rec(mutableMap(
+                                                  uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                                  uri(MUL), auto_from_(HMULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                                  uri(Tokens.ZERO), Uri.ZERO,
+                                                  uri(Tokens.ONE), uri(ALL)),
+                                          RING_THEORY_TID, null),
+                uri(HADAMARD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
+                                                                uri(OP), auto_from_(HMULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                                                uri(ID), uri(ALL)),
+                                                        COMMUTATIVE_MONOID_THEORY_TID, null)/*,
                 uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
                         POSET_THEORY_TID, null)*/)));

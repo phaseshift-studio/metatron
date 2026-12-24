@@ -577,6 +577,24 @@ public interface Uri extends Mono, Comparable<Uri> {
         }
 
         /**
+         * THE HADAMARD PRODUCT (Marko, 2026-12-24), {@code hmult}, sugar {@code =o=}: lst's and rel's over uris, a second
+         * product over the same sum, linear in both uris. Each term of the lhs meets each term of the argument as a match
+         * ({@link fURI.Helper#meet}), at the walks both match, and their points multiply: {@code //+/a} and {@code //1/a}
+         * multiply to {@code //1/a}, and two walks at two places, or at two lengths, to the zero. The hole absorbs, and
+         * the bare {@code #}, every walk, is the one.
+         */
+        public static fURI hmult(final fURI left, final fURI right) {
+            final fURI rhs = withoutHoles(right);
+            if (isHole(rhs))
+                return ZERO.uriValue();
+            final List<fURI> rights = rhs.resolve().branches().map(fURI::resolve).toList();
+            return termwise(left, first -> rights.stream().map(second -> {
+                final fURI met = fURI.Helper.meet(first.p(cInt.ONE()), second.p(cInt.ONE()));
+                return met.p().isZero() ? met : met.p(first.p().mult(second.p()));
+            }).filter(met -> !met.p().isZero()));
+        }
+
+        /**
          * Compose pairs of walks at a common endpoint and sum their points. A walk is the word of the last component its
          * term defines ({@link fURI.Helper.Word}; Marko, 2026-12-23), its data, else its last hop's machines, else its
          * hops: {@code a/b} meets {@code b/c} at the segment b, {@code ::a::b::} meets {@code ::b::c::} at the machine
@@ -771,8 +789,9 @@ public interface Uri extends Mono, Comparable<Uri> {
             final Map<fURI, Long> rhs = points(right);
             final List<fURI> patterns = new ArrayList<>(lhs.keySet());
             rhs.keySet().stream().filter(pattern -> !lhs.containsKey(pattern)).forEach(patterns::add);
-            // walks alone: no two meet, so each is a cell of its own, at the lesser (the greater) of its two points
-            if (patterns.stream().noneMatch(pattern -> fURI.Helper.positions(pattern).stream().anyMatch(fURI::isPattern)))
+            // walks alone: no two meet, so each is a cell of its own, at the lesser (the greater) of its two points. A
+            // wildcard in a location meets as one in the data does (fURI.Helper.meet)
+            if (patterns.stream().noneMatch(fURI::hasPattern))
                 return sum(patterns.stream().map(pattern -> {
                     final long x = lhs.getOrDefault(pattern, 0L);
                     final long y = rhs.getOrDefault(pattern, 0L);
