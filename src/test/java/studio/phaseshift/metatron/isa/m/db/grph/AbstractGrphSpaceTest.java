@@ -41,6 +41,7 @@ import studio.phaseshift.metatron.isa.AbstractSpaceTest;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
@@ -942,6 +943,36 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             assertFalse(gs.sjvm().V(id).drop().hasNext());
             Machine.write(f("/g/ferret?typeq"), noobj());
         }
+    }
+
+    /**
+     * AN ELEMENT'S ?TYPEQ IS TYPEQ'S WALK UP FROM IT (Marko, 2026-12-24: "?typeq needs to walk up the uri tree and return
+     * what it finds at g:V?typeq"): V's type is the union of its labels' types, declared at V?typeq under its own name,
+     * so the walk reads it at each vertex a level down, a union reading as its members; E's likewise; an inferred
+     * label's own type is read at each of its elements.
+     */
+    @Test
+    public void testAnElementsTypeqIsTheTypeAboveIt() {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Object ferret = gs.sjvm().addV("ferret").property("name", "fizz").next().id();
+        try {
+            final Set<Obj> vertices = typesBelow(gs, "person", "software", "ferret");
+            assertEquals(vertices, Machine.read(f(ids("/g/V/{marko}") + "?typeq")).stream().collect(Collectors.toSet()));
+            assertEquals(vertices, Machine.read(f("/g/V/+?typeq")).stream().collect(Collectors.toSet()));
+            assertEquals(typesBelow(gs, "knows", "created"),
+                    Machine.read(f(ids("/g/E/{marko-knows->josh}") + "?typeq")).stream().collect(Collectors.toSet()));
+            assertEquals(typesBelow(gs, "ferret"),
+                    Machine.read(f("/g/ferret").extend(String.valueOf(ferret)).addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
+        } finally {
+            gs.sjvm().V(ferret).drop().toList();
+            Machine.write(f("/g/ferret?typeq"), noobj());
+        }
+    }
+
+    /** each label's type one level below it, as an element's address reads it */
+    private static Set<Obj> typesBelow(final grphSpace gs, final String... labels) {
+        return Stream.of(labels).map(label -> TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label)), 1))
+                .collect(Collectors.toSet());
     }
 
     /**

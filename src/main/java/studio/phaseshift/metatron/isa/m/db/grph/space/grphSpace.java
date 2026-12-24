@@ -63,6 +63,7 @@
  import static studio.phaseshift.metatron.isa.m.mInstSet.INSTSET_TYPE;
  import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
  import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.union_;
  import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
  import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
  import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
@@ -220,6 +221,24 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return element instanceof Vertex ?
                  this.vertexVID(element.id()) :
                  Space.Helper.routeToSpace(f("E/" + element.id().toString()), this.routes());
+     }
+
+     /**
+      * V AND E ARE EVERY VERTEX AND EVERY EDGE (Marko, 2026-12-06), so the type of each is the union of the types of
+      * the labels of its kind (Marko, 2026-12-24), declared at its {@code ?typeq} under its own name, so it describes and
+      * judges nothing. typeq answers it at V and at each element and field below it, as those labels' types
+      * (TypeHelper.expanded): {@code *g:V/1?typeq} is person's and software's, a level down.
+      */
+     private void declareElements(final String kind) {
+         final List<Obj> types = this.collections()
+                 .filter(label -> "V".equals(kind) ? this.isVertexLabel(label) : this.isEdgeLabel(label))
+                 .map(label -> SchemaSpace.Helper.type(this, label))
+                 .filter(Objects::nonNull)
+                 .<Obj>map(type -> type)
+                 .toList();
+         if (!types.isEmpty())
+             SchemaSpace.Helper.declare(this, kind, T(ALL, SchemaSpace.Helper.address(this, kind).addQ(QCollection.TYPEQ),
+                     union_(types).tryToInst(), null));
      }
 
      /** The address of the vertex with this id, as the space's routes spell it ({@code /g/V/1}, {@code g:V/1}). */
@@ -689,19 +708,22 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      public Obj read(final fURI vid) {
          return ScopedValue.where(TIDS, new Tids(this, new HashMap<>())).call(() -> {
              if (vid.hasQ(QCollection.TYPEQ)) {
+                 // TYPEQ ANSWERS, THE SPACE DECLARES (Marko, 2026-12-24: "Don't roll your own typeQ implementation"): a
+                 // read is answered by typeq's walk up from its address, so before it the space declares the types the
+                 // walk reads, a collection's below it at any depth (discovery is lazy, SchemaSpace.Helper), V's and E's
+                 // as the union of their labels' types, and on a branch read of the graph's or a wildcard collection's,
+                 // every one
                  final fURI rel = this.relative(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
-                 if (1 == rel.segmentLength() && !rel.isBranch() && ("V".equals(rel.name()) || "E".equals(rel.name())))
-                     return objs(this.collections()
-                             .filter(label -> "V".equals(rel.name()) ? this.isVertexLabel(label) : this.isEdgeLabel(label))
-                             .map(label -> SchemaSpace.Helper.type(this, label))
-                             .filter(Objects::nonNull)
-                             .map(SchemaSpace.Helper::records)
-                             .toList());
-                 if (0 == rel.segmentLength() ? vid.qLess().isBranch() : rel.head(1).hasPattern())
+                 final String collection = 0 == rel.segmentLength() ? "" : rel.head(1).name();
+                 if (0 == rel.segmentLength() ? vid.qLess().isBranch() : rel.head(1).hasPattern()) {
                      SchemaSpace.Helper.types(this).forEach(type -> {
                      });
-                 else if (1 == rel.segmentLength())
-                     SchemaSpace.Helper.type(this, rel.name());
+                     this.declareElements("V");
+                     this.declareElements("E");
+                 } else if ("V".equals(collection) || "E".equals(collection))
+                     this.declareElements(collection);
+                 else if (0 < rel.segmentLength())
+                     SchemaSpace.Helper.type(this, collection);
              } else if (!vid.hasQ() && !vid.isBranch()
                      && 0 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength()) {
                  // THE GRAPH'S ROOT IS THE GRAPH (Marko, 2026-12-24: "make *g yield [V=>rec::T, E=>rec::T]"), a pgrph: its
