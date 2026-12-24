@@ -42,6 +42,7 @@ import studio.phaseshift.metatron.AbstractDataPathSpaceTest;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestReport;
 import studio.phaseshift.metatron.SkipRegexTest;
+import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.QProc;
@@ -226,6 +227,33 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     public void dropDeducedCollection(final String collectionName) {
         try (final MongoClient client = MongoClients.create(connectionString)) {
             client.getDatabase(DB_NAME).getCollection(collectionName).drop();
+        }
+    }
+
+    /**
+     * ?INCRQ ATTACHES THE ID IT SECURED BY selfVID (QCollection.stamped; Marko, 2026-12-23): MongoDB generates the
+     * document's ObjectId, a rec given {@code <mongo:incrq_people/_?incrq>} is then the document's, read back at its own vid
+     * ($vid), and a value written there by {@code ->} is answered by a copy at the document's address, so a literal a code
+     * writes once per run is answered each run at its own document. A collection-level ?incrq lands in its collection.
+     * Each row is {@code how the document is created % a code, $vid the created obj's vid % its answer}.
+     */
+    @Training.SkipTraining(
+            reason =
+                    "the first column creates a document and the second is a code checked after it, so neither column evaluates to the other")
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[n=>7]@<mongo:incrq_people/_?incrq>   % *$vid>>n                                                                  % 7",
+            "mongo:incrq_people/_?incrq -> [n=>7]  % *$vid>>n                                                                  % 7",
+            "[n=>9]@<mongo:incrq_people?incrq>     % *$vid>>n                                                                  % 9",
+            "mongo:incrq_people/_?incrq -> [n=>7]  % {1,2}.map(mongo:incrq_people/_?incrq -> [n=>8]).vid().dedup().count() % 2",
+    }, delimiter = '%')
+    public void testIncrQAttachesItsIdToTheObjGivenIt(final String created, final String code, final String expected) {
+        this.space.addQ(QCollection.incrQ());
+        try {
+            final Obj document = ObjmtronSerializer.parse(created).apply();
+            checkCodeParseApply(LOG, code.replace("$vid", String.valueOf(document.vid())), expected);
+        } finally {
+            this.dropDeducedCollection("incrq_people");
         }
     }
 

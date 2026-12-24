@@ -23,6 +23,7 @@ import org.bson.Document;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.BaseQ;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mInstSet;
@@ -107,11 +108,12 @@ public class dcmntIncrQ extends BaseQ {
                                         doc.getObjectId("_id");
                                 space.logger().debug("inserted document with auto-id {{b}}%s{{X}} in collection {{b}}%s{{X}}",
                                         generatedId.toHexString(), dp.collection());
-
+                                // the ObjectId's hex fills the address's slot, where a read finds the document, and is
+                                // attached by selfVID (QCollection.stamped)
+                                return QCollection.stamped(vid, obj, QCollection.slot(cleaned, generatedId.toHexString()));
                             } catch (final Exception e) {
                                 throw MTronException.of(e);
                             }
-                            return obj;
                         }),
                 uri(POST_WRITE), noobj(),
                 uri(PRE_READ), noobj(),
