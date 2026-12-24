@@ -1090,10 +1090,10 @@ public final class CommonUtil {
      * THE ORDER A TYPE DECLARES (Marko, 2026-12-02): each obj is read through the projection its type's {@code poset}
      * states in its {@code ?decq} (the {@code order} role), and the two readings are compared as the jvm values they
      * are: {@code id()} for a carrier ordered as itself (int, real, str, bool), {@code as(int::T)} for a datetime, which
-     * orders by its instant whatever its zone. A type that declares no order cannot be compared, so a comparison or a
-     * sort of one fails rather than answer an order its values do not have (a uri's jvm is Comparable, and that
-     * compareTo is a routing test, not an order). Two types of one carrier meet in one first (Marko, 2026-12-13): an
-     * hour and a minute compare as hours.
+     * orders by its instant whatever its zone, and {@code id()} for a uri, whose fURI compareTo is its order of
+     * specificity (Marko, 2026-12-24). A type that declares no order cannot be compared, so a comparison or a sort of one
+     * fails rather than answer an order its values do not have. Two types of one carrier meet in one first (Marko,
+     * 2026-12-13): an hour and a minute compare as hours.
      */
     public static class ObjComparator implements Comparator<Obj> {
 

@@ -721,16 +721,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * fails, and only it: registered with two values of itself (its address set in their tid, which {@code neg()}
      * keeps, so the order must be read once), and registered with none, probed with int's own elements, which its
      * nominal test admits (the path the typer's verify takes). The algebra tester refuses such a declaration, naming it.
-     * A uri refinement that declares {@code id()} hands the comparator a fURI, whose compareTo is a total order (Marko,
-     * 2026-12-24: "make fURI.compareTo legit"; it answered less in both directions before), so its poset holds whole:
-     * antisymmetry, both converses and every element at most itself.
      */
     @Test
     public void anUnfaithfulOrderFails() {
         final fURI namespace = f("/m/algebratool");
         final fURI reversed = namespace.extend("reversed");
         final fURI unregistered = namespace.extend("unregistered");
-        final fURI loose = namespace.extend("loose");
         final Type reversedType = TypeBuilder.build()
                 .tid(INT_TID)
                 .vid(reversed)
@@ -741,15 +737,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 .vid(unregistered)
                 .poset(instB(NEG_INST_TID, lst()))
                 .create();
-        final Type looseType = TypeBuilder.build()
-                .tid(URI_TID)
-                .vid(loose)
-                .poset(instB(ID_INST_TID, lst()))
-                .create();
         PendingWrites.drainUnder(namespace);
         AlgebraTool.registerSample(reversed, jnt(23).tid(reversed), jnt(12).tid(reversed));
-        AlgebraTool.registerSample(
-                loose, uri(f("/a/b")).tid(loose), uri(f("/c/d")).tid(loose));
         for (final Type type : List.of(reversedType, unregisteredType)) {
             final AlgebraTool.Report unfaithful = AlgebraTool.analyzeType(type, List.of(Law.poset));
             assertEquals(
@@ -761,12 +750,6 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                     unfaithful.holds().lstValue().size(),
                     "the rest of the poset holds on int's own comparisons, got " + unfaithful.toRec());
         }
-        final AlgebraTool.Report ordered = AlgebraTool.analyzeType(looseType, List.of(Law.poset));
-        assertEquals(List.of(), equations(ordered.failed()), () -> "fURI.compareTo is a total order, got " + ordered.toRec());
-        assertEquals(
-                8,
-                ordered.holds().lstValue().size(),
-                "antisymmetry, both converses and every element at most itself hold, got " + ordered.toRec());
         final AssertionError refused = assertThrows(
                 AssertionError.class,
                 () -> new AlgebraTester()
@@ -776,6 +759,22 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 refused.getMessage().contains(reversedType.namedType())
                         && refused.getMessage().contains("*a.lt(*b)"),
                 "the tester names the type and the equation it fails, got " + refused.getMessage());
+    }
+
+    /**
+     * URI IS A POSET UNDER ITS ORDER OF SPECIFICITY (Marko, 2026-12-24: "now that we have a sound compareTo for fURI, can
+     * you add an order to uri's ?decq"): uri::T declares its order as itself, so the comparator hands it a fURI, whose
+     * compareTo is a total order (it answered less in both directions before), and the poset holds whole: antisymmetry,
+     * both converses and every element at most itself.
+     */
+    @Test
+    public void uriIsAPosetUnderItsOrderOfSpecificity() {
+        final AlgebraTool.Report ordered = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.poset));
+        assertEquals(List.of(), equations(ordered.failed()), () -> "fURI.compareTo is a total order, got " + ordered.toRec());
+        assertEquals(
+                8,
+                ordered.holds().lstValue().stream().filter(verdict -> ORDER.equals(verdict.asRec().atDirect(uri(ROLE)).toString())).count(),
+                "the declared order's eight equations hold beside the lattice's own, got " + ordered.toRec());
     }
 
     /**

@@ -383,10 +383,14 @@ public final class mTypes {
                 uri(HADAMARD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
                                                                 uri(OP), auto_from_(HMULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                                                 uri(ID), uri(ALL)),
-                                                        COMMUTATIVE_MONOID_THEORY_TID, null)/*,
+                                                        COMMUTATIVE_MONOID_THEORY_TID, null),
+                // THE ORDER OF SPECIFICITY (Marko, 2026-12-24: "now that we have a sound compareTo for fURI, can you add
+                // an order to uri's ?decq"): a uri is ordered as itself, as real is, and the comparator hands it a fURI,
+                // whose compareTo is a total order consistent with equals, a pattern before the patterns that hold it.
+                // It extends the lattice's order: the lattice keeps two walks apart that the order still ranks
                 uri(POSET_FORM), rec(mutableMap(
-                                uri(ORDER), id_().tryToInst()),
-                        POSET_THEORY_TID, null)*/)));
+                                             uri(ORDER), id_().tryToInst()),
+                                     POSET_THEORY_TID, null))));
         // bytes: a monoid under concatenation (PLUS), identity the empty buffer
         declare(BYTES_TYPE, rec(mutableMap(
                 uri(ADD_MONOID_FORM), rec(mutableMap(

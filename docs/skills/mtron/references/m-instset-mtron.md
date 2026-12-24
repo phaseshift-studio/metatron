@@ -1017,6 +1017,16 @@ one is the bare `#` and whose zero is the hole. Two walks at two places, or of t
 <a/b/c> =o= <#>            [-- the bare # is the one --]
 ```
 
+uri declares a `poset` too (`order=>id()`), its order of specificity: a pattern sorts before the patterns that hold it,
+a literal before `+` and `+` before `#`, the leftmost difference deciding, and two names sort by their text. The lattice
+keeps two names apart that the order still ranks, so `order()`, `gt` and the other comparisons answer on any two uris.
+
+```mtron_pre
+{</a/#>,</a/b>,</a/+>}.order()   [-- the most specific first --]
+{<b>,<c>,<a>}.order()            [-- two names by their text --]
+<a/+>.lt(<a/#>)                  [-- + before # --]
+```
+
 For rels, meet and join take two signed streams (`rel{**}`) and compare them arrow by arrow. An absent arrow has point zero.
 Meet takes the lesser point and join takes the greater. A stream end contributes each of its terms.
 A nested walk retains its brackets and the type of each arrow. The lattice has no bottom or top.

@@ -182,8 +182,10 @@ public class mInstSetTest extends AbstractInstSetTest {
     /**
      * A DECLARED ORDER COMPARES AND SORTS (Marko, 2026-12-02): int, real, str and bool declare a poset whose order
      * projection is {@code id()}, so they order as themselves, and bool, with no comparisons of its own, takes the ones
-     * every type with a declared order gets. A type that declares no order (uri, rec) cannot be compared, whether
-     * compared, sorted or bounded, directly or through a projection, and two carriers share no order.
+     * every type with a declared order gets. uri declares one too (Marko, 2026-12-24), its order of specificity: a
+     * pattern before the patterns that hold it, and two literals by their text. A type that declares no order (rec)
+     * cannot be compared, whether compared, sorted or bounded, directly or through a projection, and two carriers share
+     * no order.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -195,11 +197,12 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.5.lt(2.5)                                    % true",
             "'b'.gte('a')                                   % true",
             "{'b','c','a'}.order()                          % ['a','b','c']",
-            "<b>.gt(<a>)                                    % <ERROR>",
-            "{<b>,<a>}.order()                              % <ERROR>",
-            "{<b>,<a>}.sup()                                % <ERROR>",
+            "<b>.gt(<a>)                                    % true",
+            "{<b>,<a>}.order()                              % [a,b]",
+            "{<b>,<a>}.sup()                                % b",
+            "{</a/#>,</a/b>,</a/+>}.order()                 % [/a/b,/a/+,/a/#]",
+            "{[a=><b>],[a=><a>]}.order(>>a)                 % [[a=>a],[a=>b]]",
             "{[a=>2],[a=>1]}.order()                        % <ERROR>",
-            "{[a=><b>],[a=><a>]}.order(>>a)                 % <ERROR>",
             "{1,'a'}.order()                                % <ERROR>",
     }, delimiter = '%', quoteCharacter = '~')
     public void testADeclaredOrderComparesAndSorts(final String code, final String expected) {
