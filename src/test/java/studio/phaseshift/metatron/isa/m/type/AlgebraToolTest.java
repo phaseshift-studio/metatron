@@ -90,6 +90,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
@@ -769,12 +770,39 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      */
     @Test
     public void uriIsAPosetUnderItsOrderOfSpecificity() {
-        final AlgebraTool.Report ordered = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.poset));
-        assertEquals(List.of(), equations(ordered.failed()), () -> "fURI.compareTo is a total order, got " + ordered.toRec());
-        assertEquals(
-                8,
-                ordered.holds().lstValue().stream().filter(verdict -> ORDER.equals(verdict.asRec().atDirect(uri(ROLE)).toString())).count(),
-                "the declared order's eight equations hold beside the lattice's own, got " + ordered.toRec());
+        AlgebraTool.registerSample(URI_TID, uri(f("/a/+")), uri(f("/a/#")));
+        try {
+            final AlgebraTool.Report ordered = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.poset));
+            assertEquals(List.of(), equations(ordered.failed()), () -> "fURI.compareTo is a total order, got " + ordered.toRec());
+            assertEquals(
+                    8,
+                    ordered.holds().lstValue().stream().filter(verdict -> ORDER.equals(verdict.asRec().atDirect(uri(ROLE)).toString())).count(),
+                    "the declared order's eight equations hold beside the lattice's own, got " + ordered.toRec());
+        } finally {
+            // the fork's other uri tests read uri's registered pair: give back the default
+            AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/c/d")));
+        }
+    }
+
+    /**
+     * A DECLARED ORDER MUST BE JUDGED (2026-12-24): an uncheckable verdict leaves a report ok, so the tester names a type
+     * that declares an order and holds other laws, but none of whose order equations held, and passes one whose order
+     * held. int declares its order, id().
+     */
+    @Test
+    public void aDeclaredOrderThatWasNeverJudgedFailsTheTester() {
+        final Algebra instances = TheoryHelper.instances(INT_TYPE);
+        final Rec monoidic = rec(uri(LAW), uri(Law.monoidic.name()), uri(ROLE), uri(OP));
+        final Rec ordered = rec(uri(LAW), uri(Law.poset.name()), uri(ROLE), uri(ORDER));
+        final Rec unprobed = rec(uri(LAW), uri(Law.poset.name()), uri(ROLE), uri(ORDER), uri(REASON), str("no probe"));
+        final AlgebraTool.Report unjudged = new AlgebraTool.Report(INT_TID, noobj(), lst(), lst(monoidic), lst(), lst(), lst(unprobed), true);
+        assertTrue(AlgebraTester.judgesNoOrder(instances, List.of(Law.monoidic, Law.poset), unjudged),
+                   () -> "an order none of whose equations was judged is named, got " + unjudged.toRec());
+        final AlgebraTool.Report judged = new AlgebraTool.Report(INT_TID, noobj(), lst(), lst(monoidic, ordered), lst(), lst(), lst(), true);
+        assertFalse(AlgebraTester.judgesNoOrder(instances, List.of(Law.monoidic, Law.poset), judged),
+                    () -> "an order whose equations held passes, got " + judged.toRec());
+        assertFalse(AlgebraTester.judgesNoOrder(instances, List.of(Law.monoidic), unjudged),
+                    () -> "an order whose poset was not claimed is not asked of, got " + unjudged.toRec());
     }
 
     /**

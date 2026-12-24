@@ -990,6 +990,11 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     // a datetime and an int share no order, though a datetime's projection answers an int
                     "{datetime::<//2026.12:9/10/00/00/000?tz=+0000>,5}.order()                   % <ERROR>",
                     "{datetime::<//2026.12:9/10/00/00/000?tz=+0000>,5}.sup()                     % <ERROR>",
+                    // a datetime orders by its instant and a uri by its specificity (2026-12-24): a refinement's own order
+                    // stays its own, so a datetime and a uri share none, whichever end hands the pair in
+                    "datetime::<//2026.12:9/11/00/00/000?tz=+0000>.gt(<//2026.12:10/10/00/00/000?tz=+0000>)   % <ERROR>",
+                    "<//2026.12:10/10/00/00/000?tz=+0000>.lt(datetime::<//2026.12:9/11/00/00/000?tz=+0000>)   % <ERROR>",
+                    "{datetime::<//2026.12:9/10/00/00/000?tz=+0000>,</a/b>}.order()              % <ERROR>",
             },
             delimiter = '%',
             quoteCharacter = '~')

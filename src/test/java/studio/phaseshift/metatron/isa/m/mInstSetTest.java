@@ -182,10 +182,10 @@ public class mInstSetTest extends AbstractInstSetTest {
     /**
      * A DECLARED ORDER COMPARES AND SORTS (Marko, 2026-12-02): int, real, str and bool declare a poset whose order
      * projection is {@code id()}, so they order as themselves, and bool, with no comparisons of its own, takes the ones
-     * every type with a declared order gets. uri declares one too (Marko, 2026-12-24), its order of specificity: a
-     * pattern before the patterns that hold it, and two literals by their text. A type that declares no order (rec)
-     * cannot be compared, whether compared, sorted or bounded, directly or through a projection, and two carriers share
-     * no order.
+     * every type with a declared order gets. uri declares one too (Marko, 2026-12-24), its order of specificity: over the
+     * scheme, the host, the machine and the path, a pattern before the patterns that hold it and two names letter by
+     * letter; kmerge, inf and law_poset's bounds read it as the comparisons do. A type that declares no order (rec) cannot
+     * be compared, whether compared, sorted or bounded, directly or through a projection, and two carriers share no order.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -202,7 +202,16 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{<b>,<a>}.sup()                                % b",
             "{</a/#>,</a/b>,</a/+>}.order()                 % [/a/b,/a/+,/a/#]",
             "{[a=><b>],[a=><a>]}.order(>>a)                 % [[a=>a],[a=>b]]",
+            "</a/+>.lt(</a/#>)                              % true",
+            "</a/#>.lte(</a/#>)                             % true",
+            "</a/b>.gte(</a/+>)                             % false",
+            "{</a/#>,</a/b>,</a/+>}.inf()                   % /a/b",
+            "[[</a/b>,</a/#>],[</a/+>]].kmerge()            % [/a/b,/a/+,/a/#]",
+            "{</a/b>,</a/+>,</a/#>}.is(gt(</a/b>)).is(gt(</a/+>))   % /a/#",
             "{[a=>2],[a=>1]}.order()                        % <ERROR>",
+            "[a=>1].gt([a=>2])                              % <ERROR>",
+            "{[a=>2],[a=>1]}.sup()                          % <ERROR>",
+            "{[b=>[a=>2]],[b=>[a=>1]]}.order(>>b)           % <ERROR>",
             "{1,'a'}.order()                                % <ERROR>",
     }, delimiter = '%', quoteCharacter = '~')
     public void testADeclaredOrderComparesAndSorts(final String code, final String expected) {

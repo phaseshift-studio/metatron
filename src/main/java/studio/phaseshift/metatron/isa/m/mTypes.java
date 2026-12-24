@@ -386,8 +386,9 @@ public final class mTypes {
                                                         COMMUTATIVE_MONOID_THEORY_TID, null),
                 // THE ORDER OF SPECIFICITY (Marko, 2026-12-24: "now that we have a sound compareTo for fURI, can you add
                 // an order to uri's ?decq"): a uri is ordered as itself, as real is, and the comparator hands it a fURI,
-                // whose compareTo is a total order consistent with equals, a pattern before the patterns that hold it.
-                // It extends the lattice's order: the lattice keeps two walks apart that the order still ranks
+                // whose compareTo is a total order consistent with equals: over the scheme, the host, the machine and the
+                // path, a pattern before the patterns that hold it, and two names letter by letter. The lattice keeps two
+                // walks apart that the order still ranks, and its points are no part of the order's letters
                 uri(POSET_FORM), rec(mutableMap(
                                              uri(ORDER), id_().tryToInst()),
                                      POSET_THEORY_TID, null))));

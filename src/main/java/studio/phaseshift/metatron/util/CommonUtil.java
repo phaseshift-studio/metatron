@@ -1116,6 +1116,12 @@ public final class CommonUtil {
             final fURI t2 = o2.tid().basePath();
             if (t1.equals(t2))
                 return compare(declared(t1), o1, o2);
+            // A REFINEMENT'S OWN ORDER STAYS ITS OWN (2026-12-24): a value of a carrier and a value of a refinement that
+            // declares an order of its own share none, as a datetime orders by its instant and a uri by its specificity,
+            // so no comparison or sort reads the one order on one pair and the other on the next; they shared none before
+            // uri declared its order. Two refinements still meet in one, and so does a refinement ordered as its carrier is
+            if (ownOrder(o1, t1, o2, t2) || ownOrder(o2, t2, o1, t1))
+                throw MTronException.of("%s and %s share no order", T(t1), T(t2));
             // ...BUT TWO TYPES OF ONE CARRIER MEET IN ONE (Marko, 2026-12-13: an hour and a minute normalize to one time
             // and order): one side is cast into the other's type, as gt and its kin cast their lhs
             // (Inst.Helper.alignLHSType), so 90 minutes is an hour and a half, before 26 hours. A pair is cast the same
@@ -1129,6 +1135,14 @@ public final class CommonUtil {
                     .orElseThrow(() -> MTronException.of("%s and %s share no order", T(t1), T(t2)));
             final int order = compare(declared(met[1].tid().basePath()), met[0], met[1]);
             return flip ? -order : order;
+        }
+
+        /** Whether the carrier's value meets a refinement of that carrier which declares an order other than the carrier's. */
+        private static boolean ownOrder(final Obj carrier, final fURI carrierType, final Obj refined, final fURI refinedType) {
+            if (!carrierType.equals(carrier.baseTypeID().basePath()) || !carrierType.equals(refined.baseTypeID().basePath()))
+                return false;
+            final Inst own = TheoryHelper.inst(T(refinedType), POSET_FORM, ORDER);
+            return !own.isNoObj() && !own.equals(TheoryHelper.inst(T(carrierType), POSET_FORM, ORDER));
         }
 
         private static Inst declared(final fURI type) {

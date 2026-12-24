@@ -143,14 +143,15 @@ public final class AlgebraTester {
             "*a.conv().conv()                                         % *a                                         % role:converse",
             // THE ORDER (Marko, 2026-12-24: "make sure that AbstractObjTest is in fact verifying a declared order"): every
             // element is at most itself and never below itself, and the comparisons read one order both ways, over the
-            // sample and its partner. The tool judges the declared order's projection besides (AlgebraTool.poset)
-            "*a.lte(*a)                                               % true                                       % poset",
-            "*a.gte(*a)                                               % true                                       % poset",
-            "*a.lt(*a)                                                % false                                      % poset",
-            "*a.gt(*a)                                                % false                                      % poset",
-            "*a.lt(*b)                                                % *b.gt(*a)                                  % poset",
-            "*a.lte(*b)                                               % *b.gte(*a)                                 % poset",
-            "*a.lte(*b).mult(*b.lte(*a))                              % *a.eq(*b)                                  % poset",
+            // sample and its partner, wherever the type declares the order its comparisons read. Antisymmetry is the
+            // tool's (AlgebraTool.poset), judged through the order's projection, which may tie two values (two hens of one
+            // age), so it is no row here
+            "*a.lte(*a)                                               % true                                       % role:order",
+            "*a.gte(*a)                                               % true                                       % role:order",
+            "*a.lt(*a)                                                % false                                      % role:order",
+            "*a.gt(*a)                                                % false                                      % role:order",
+            "*a.lt(*b)                                                % *b.gt(*a)                                  % role:order",
+            "*a.lte(*b)                                               % *b.gte(*a)                                 % role:order",
             // THE POLYNOMIAL (Marko, 2026-12-17: "single_polynomial -< a 'sum' of monomials >- single_polynomial"): the
             // sum is free on its monomials. The sum of the monomials split gives is the polynomial, and split after it
             // the monomials, which split leaves as they are; a sum's monomials keep their counts. sum() collects in
@@ -237,6 +238,16 @@ public final class AlgebraTester {
      * apart from its operations: a converse is in no {@code AlgebraTool} operation list (its laws are read from the
      * graph or tensor instance beside the product), so {@code binds} never answers it (2026-12-09).
      */
+    /**
+     * A DECLARED ORDER IS JUDGED (Marko, 2026-12-24): an uncheckable verdict leaves a report ok, so an order whose
+     * projection could not be probed would pass unseen beside the laws that held. Whether the type declares an order,
+     * its poset was claimed, and no verdict that holds is the order's.
+     */
+    public static boolean judgesNoOrder(final Algebra instances, final List<Law> judged, final AlgebraTool.Report report) {
+        return judged.contains(Law.poset) && holdsRole(instances, ORDER) && report.holds().lstValue().stream()
+                .noneMatch(row -> uri(ORDER).equals(row.asRec().atDirect(uri(ROLE))));
+    }
+
     private static boolean holdsRole(final Algebra instances, final String role) {
         return instances.theories().stream().anyMatch(form -> !instances.theory(form).at(f(role)).isNoObj());
     }
@@ -351,10 +362,7 @@ public final class AlgebraTester {
                         failures.add(type.namedType() + " fails its declared algebra " + judged + ": " + report.toRec());
                     else if (report.holds().lstValue().isEmpty())
                         failures.add(type.namedType() + " declares " + judged + ", but nothing was judged (are its elements values of it?): " + report.toRec());
-                    // A DECLARED ORDER IS JUDGED (Marko, 2026-12-24): an uncheckable verdict leaves a report ok, so an order
-                    // whose projection could not be probed would pass unseen beside the laws that held
-                    else if (judged.contains(Law.poset) && holdsRole(instances, ORDER) && report.holds().lstValue().stream()
-                            .noneMatch(row -> uri(ORDER).equals(row.asRec().atDirect(uri(ROLE)))))
+                    else if (judgesNoOrder(instances, judged, report))
                         failures.add(type.namedType() + " declares an order, but none of its equations was judged: " + report.toRec());
                 }
                 final List<String> waited = new ArrayList<>();

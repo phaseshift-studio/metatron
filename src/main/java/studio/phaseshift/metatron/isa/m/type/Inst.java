@@ -1098,6 +1098,14 @@ public interface Inst extends Call {
             return true;
         }
 
+        /**
+         * Whether two objs may be compared by the order their types declare: one carrier, and the lhs's count within the
+         * rhs's. The comparator ({@code CommonUtil.ObjComparator}) meets two types of the carrier itself.
+         */
+        public static boolean comparable(final Obj lhs, final Obj rhs) {
+            return lhs.c().within(rhs.c()) && lhs.baseTypeID().equals(rhs.baseTypeID());
+        }
+
         public static <O extends Obj> Optional<O> alignLHSType(final Obj lhs, final O rhs) {
             if (!lhs.c().within(rhs.c())) return Optional.empty();
             if (lhs.type().equals(rhs.type())) return Optional.of((O) lhs);

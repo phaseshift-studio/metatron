@@ -308,6 +308,27 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         assertEquals(f(key), server.route(f(request)).orElseThrow().key(), "the route for " + request);
     }
 
+    /**
+     * TWO KEYS THAT HOLD ONE PATTERN ARE TOLD APART BY THE KEYS (2026-12-24): /mcp and /mcp/# both hold /mcp/#, so the
+     * plain key ranks first, and the root's /mcp keeps answering /mcp/sse after a child mounts /mcp/#, whatever order the
+     * sharers are met in.
+     */
+    @Test
+    public void testOneHeldPatternRanksThePlainKeyFirst() {
+        final Machine root = Machine.current();
+        final Recorder server = new Recorder(SOCKET, root.network());
+        Network.Helper.listen(root.network(), server, rec(uri("/mcp"), uri("mcp_mtron")));
+        final Machine child = root.push(f("~::listener_child::"));
+        try {
+            Network.Helper.listen(child.network(), Network.Helper.listenerFor(SOCKET), rec(uri("/mcp/#"), uri("child:")));
+            final Listener.Route route = server.route(f("/mcp/sse")).orElseThrow();
+            assertSame(root, route.machine(), "the root's /mcp answers /mcp/sse");
+            assertEquals(f("/mcp"), route.key(), "the plain key ranks first");
+        } finally {
+            child.pop();
+        }
+    }
+
     @Test
     public void testAKeyServedAboveIsRefused() {
         final Machine root = Machine.current();

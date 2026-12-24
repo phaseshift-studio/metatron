@@ -56,8 +56,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * The network never learns a protocol. A concrete server (ws, http) binds the socket, and per connection asks
  * {@link #route(fURI)}: the walk over every sharer's rows, answered by the MOST SPECIFIC route, by the one order of
- * specificity ({@link fURI#compareTo}). No two machines can claim one key on a socket — the second is refused when it mounts
- * ({@link #refuseClaimed}) — so the walk never has to choose between equals.
+ * specificity ({@link fURI#compareTo}), each key read as the prefix it is (/mcp holds /mcp/#). No two machines can claim
+ * one key on a socket — the second is refused when it mounts ({@link #refuseClaimed}) — and two keys that hold one pattern
+ * (/mcp and /mcp/#) are told apart by the keys, the plain one first, so the walk answers one route every time.
  * <p>
  * A LISTENER IS AN ADDRESSABLE SOURCE: its own address, {@code <origin>/#}, is its jurisdiction (the socket is the
  * server's, never a place data is stored). It carries a q-proc slot from birth and declares {@code ?analq} in it, so
@@ -296,13 +297,20 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
     public Optional<Route> route(final fURI request) {
         final fURI path = request.qLess();
         Route best = null;
+        fURI bestHeld = null;
         for (final Network level : this.sharers()) {
             for (final Rel route : this.routes(level).elements().toList()) {
                 if (!route.first().isUri() || !path.hasPrefix(route.first().uriValue()))
                     continue;
                 final Route candidate = new Route(level, route.first().uriValue(), route.second());
-                if (null == best || held(candidate.key()).compareTo(held(best.key())) < 0)
+                final fURI held = held(candidate.key());
+                // two keys that hold one pattern (/mcp and /mcp/#) are told apart by the keys themselves, the plain one
+                // first, so the walk answers one route whatever order the sharers are met in
+                final int order = null == best ? -1 : held.compareTo(bestHeld);
+                if (order < 0 || (0 == order && candidate.key().compareTo(best.key()) < 0)) {
                     best = candidate;
+                    bestHeld = held;
+                }
             }
         }
         return Optional.ofNullable(best);
@@ -357,6 +365,6 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
      * would rank before /mcp/sse as a word that ends. A key that already ends in # holds what it says.
      */
     private static fURI held(final fURI key) {
-        return !key.path().isEmpty() && fURI.isAllPattern(key.path().getLast()) ? key : key.extend("#");
+        return !key.path().isEmpty() && fURI.isAllPattern(key.path().getLast()) ? key : key.extend(ALL);
     }
 }

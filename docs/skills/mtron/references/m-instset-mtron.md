@@ -1017,9 +1017,11 @@ one is the bare `#` and whose zero is the hole. Two walks at two places, or of t
 <a/b/c> =o= <#>            [-- the bare # is the one --]
 ```
 
-uri declares a `poset` too (`order=>id()`), its order of specificity: a pattern sorts before the patterns that hold it,
-a literal before `+` and `+` before `#`, the leftmost difference deciding, and two names sort by their text. The lattice
-keeps two names apart that the order still ranks, so `order()`, `gt` and the other comparisons answer on any two uris.
+uri declares a `poset` too (`order=>id()`), its order of specificity: over the scheme, the host, the machine and the
+path, a pattern sorts before the patterns that hold it, a literal before `+` and `+` before `#`, the leftmost difference
+deciding, and two names sort letter by letter (`a/b` before `a-b`, as the word `a` ends first). The lattice keeps two
+names apart that the order still ranks, so `order()`, `gt` and the other comparisons answer on any two uris. A datetime
+orders by its instant instead, so a datetime and a uri share no order.
 
 ```mtron_pre
 {</a/#>,</a/b>,</a/+>}.order()   [-- the most specific first --]
