@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.time.Duration;
 import java.util.List;
@@ -1869,8 +1870,9 @@ public class UriTest extends AbstractObjTest {
             "<//0//1/a/+>.meet(<//0//1/+/b>)             % <//0//1/a/b>",
             "<//0//1/a/b>.meet(<//0/a/b>)                % <noobj>",
             "<::m:::a/+>.meet(<::m:::+/b>)               % <::m:::a/b>",
-            // A MATCH (Marko, 2026-12-24): a bare # is every walk, the top, and a location meets letter by letter, its
-            // + one letter and its # every one after, the data with them; hops and data never meet each other
+            // A MATCH (Marko, 2026-12-24): a bare # matches every walk, so it meets any pattern as that pattern, and a
+            // location meets letter by letter, its + one letter and its # every one after, the data with them; hops and
+            // data never meet each other
             "<#>.meet(<//1/a>)                           % <//1/a>",
             "<//1>.meet(<#>)                             % <//1>",
             "<#>.meet(<a>)                               % <a>",
@@ -1967,22 +1969,51 @@ public class UriTest extends AbstractObjTest {
             "<http://h/a> =o= <//h/a>          % <noobj>",
             // a span is its extension
             "<a/b>{2} =o= <a/+/a/+>            % <a/b/a/b>",
+            // a + host with no port takes the other's port, and two ports are two places
+            "<ws://+:1234/abc> =o= <ws://metatron.org:1234/abc>   % <ws://metatron.org:1234/abc>",
+            "<//+/a> =o= <//h:29/a>            % <//h:29/a>",
+            "<//h:28/a> =o= <//h:29/a>         % <noobj>",
+            // an empty authority is no authority's peer, in either order
+            "<file:/a/+> =o= <file:///a/b>     % <noobj>",
+            "<file:///a/b> =o= <file:/a/+>     % <noobj>",
+            "<file:///a/+> =o= <file:///a/b>   % <file:///a/b>",
+            // a # host or hop covers the root and the data after it, but not the branch marker or the machine it leads from
+            "<//#> =o= </a>                    % </a>",
+            "<//1//#/> =o= <//1//2/a>          % <noobj>",
+            "<//1//#/> =o= <//1//2/a/>         % <//1//2/a/>",
+            "<//1::m:://#> =o= <//1//2/a>      % <noobj>",
+            "<+://h/a> =o= <+://h/a>           % <+://h/a>",
     }, delimiter = '%')
     public void testHmult(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
-     * WHAT THE HADAMARD PRODUCT DOES NOT TAKE YET IS REFUSED BY NAME, as the meet refuses it: an open span and a
-     * wildcard machine (Marko, 2026-12-24: templates and dot segments are skipped for now).
+     * WHAT THE HADAMARD PRODUCT DOES NOT TAKE YET IS REFUSED BY NAME, as the meet refuses it, the lattice's too: an
+     * open span, a wildcard machine, a # scheme, and anything after a # host or hop (Marko, 2026-12-24: templates and
+     * dot segments are skipped for now).
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "<a/b{*}> =o= <a/b>                % a meet does not take a template, an open span or a wildcard machine yet",
-            "<::+:::a> =o= <::m:::a>           % a meet does not take a template, an open span or a wildcard machine yet",
+            "<a/b{*}> =o= <a/b>                % a meet does not take an open span yet",
+            "<::+:::a> =o= <::m:::a>           % a meet does not take a wildcard machine yet",
+            "<#://h/a> =o= <http://h/a>        % a meet does not take a # scheme yet",
+            "<//#/a> =o= <//#/b>               % holds a dot or a segment after a #",
+            "<//1//#//2> =o= <//1//2//2>       % holds a dot or a segment after a #",
+            "<a/b{*}>.meet(<a/b>)              % a meet does not take an open span yet",
     }, delimiter = '%')
     public void testHmultRefusesWhatItDoesNotTakeYet(final String code, final String refusal) {
         AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
+    }
+
+    /**
+     * A template is refused by the meet itself, as mtron may expand one before an instruction reads it.
+     */
+    @Test
+    void theMeetRefusesATemplate() {
+        final MTronException refused = assertThrows(MTronException.class,
+                () -> fURI.Helper.meet(f("a/${x}"), f("a/b")));
+        assertTrue(refused.getMessage().contains("a meet does not take a template yet"), refused::getMessage);
     }
 
     // a/b/c.~rec~>

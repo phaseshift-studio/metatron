@@ -983,13 +983,14 @@ refused, since the turn would end the route at that machine:
 meet and join do. A uri is a sum of patterns, `+` matching one segment and `#` a tail, and the point it gives a walk is
 the sum of the points of the terms that match it, so the bound is taken walk by walk, never term by term:
 `(a/+ + a/b) ∧ a/b` is `a/b`, not `{2}a/b`. A join of overlapping patterns reads their common walk once, so
-`u + v = (u ∧ v) + (u ∨ v)`, and it prints as `u + v - (u ∧ v)`. A walk is matched as `test` matches one: the bare
-`#` matches every walk, so it is the top, and a location meets letter by letter as the data does, its `+` one hop and
-its `#` every hop after, while hops and data never meet each other. A root and none, a branch marker and none, or two
+`u + v = (u ∧ v) + (u ∨ v)`, and it prints as `u + v - (u ∧ v)`. A walk is matched as a pattern: the bare `#` matches
+every walk, so it meets any pattern as that pattern, and a location meets letter by letter as the data does, its `+`
+one hop and its `#` every hop after, while hops and data never meet each other. A root and none, a branch marker and none, or two
 queries meet at the zero. uri declares the pair as its `lattice`, with no bottom, as a point may be
 negative, and no top, as no point is greatest. The zero, `<noobj>`, is the zero point, so `u ∨ <noobj>` and
-`u ∧ <noobj>` are u's positive and negative parts. A ranged point, a dot left after folding and a segment after a
-`#` are refused: only a trailing slash and a query may follow a `#`.
+`u ∧ <noobj>` are u's positive and negative parts. A ranged point, a dot left after folding and a segment or a hop
+after a `#` are refused: only a trailing slash and a query may follow a `#`. So are a template, an open span, a
+wildcard machine and a `#` scheme, which the meet does not take yet.
 
 ```mtron_pre
 <bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)  [-- the one walk both match --]
