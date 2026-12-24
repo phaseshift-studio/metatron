@@ -284,6 +284,30 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         }
     }
 
+    /**
+     * ONE ORDER OF SPECIFICITY (Marko, 2026-12-24: "I'd prefer one rule everywhere"): a socket ranks the keys that hold a
+     * request by fURI.compareTo, as memory ranks its spaces, each key read as the prefix it is (/a/+/+ holds
+     * /a/+/+/#), so where two wildcard keys hold a request and neither holds the other the leftmost literal decides:
+     * /a/+/+ answers /a/b/c, where a count of literals answered /+/b/c.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "/a/b/c   % /a/+/+",
+            "/a/b     % /a/#",
+            "/x/b/c   % /+/b/c",
+            "/x/b     % /+/b",
+    }, delimiter = '%')
+    public void testOneOrderRanksWildcardKeys(final String request, final String key) {
+        final Machine root = Machine.current();
+        final Recorder server = new Recorder(SOCKET, root.network());
+        Network.Helper.listen(root.network(), server, rec(
+                uri("/a/+/+"), uri("left:"),
+                uri("/+/b/c"), uri("right:"),
+                uri("/a/#"), uri("tail:"),
+                uri("/+/b"), uri("two:")));
+        assertEquals(f(key), server.route(f(request)).orElseThrow().key(), "the route for " + request);
+    }
+
     @Test
     public void testAKeyServedAboveIsRefused() {
         final Machine root = Machine.current();

@@ -55,8 +55,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * per-level tables ({@code <level> => <path> => target}) for the code that needs to attribute a route to a machine.
  * <p>
  * The network never learns a protocol. A concrete server (ws, http) binds the socket, and per connection asks
- * {@link #route(fURI)}: the walk over every sharer's rows, answered by the MOST SPECIFIC route
- * ({@link #SPECIFICITY}). No two machines can claim one key on a socket — the second is refused when it mounts
+ * {@link #route(fURI)}: the walk over every sharer's rows, answered by the MOST SPECIFIC route, by the one order of
+ * specificity ({@link fURI#compareTo}). No two machines can claim one key on a socket — the second is refused when it mounts
  * ({@link #refuseClaimed}) — so the walk never has to choose between equals.
  * <p>
  * A LISTENER IS AN ADDRESSABLE SOURCE: its own address, {@code <origin>/#}, is its jurisdiction (the socket is the
@@ -88,15 +88,6 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
      * the one gauge every server keeps beside its access meters: the sessions it holds now
      */
     protected static final fURI CONNECTIONS = f("connections");
-
-    /**
-     * Ascending specificity: more literal segments, then fewer wildcards, then — two different keys of the same shape,
-     * such as {@code /a/#} and {@code /+/b} — the smaller key, so the walk answers the same route every time.
-     */
-    public static final Comparator<fURI> SPECIFICITY = Comparator
-            .comparingLong((fURI key) -> key.segments().stream().filter(Listener::literal).count())
-            .thenComparingLong(key -> -key.segments().stream().filter(Listener::wildcard).count())
-            .thenComparing(Comparator.comparing(fURI::toString).reversed());
 
     private final fURI origin;
     private final Network owner;
@@ -308,7 +299,7 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
                 if (!route.first().isUri() || !path.hasPrefix(route.first().uriValue()))
                     continue;
                 final Route candidate = new Route(level, route.first().uriValue(), route.second());
-                if (null == best || SPECIFICITY.compare(candidate.key(), best.key()) > 0)
+                if (null == best || held(candidate.key()).compareTo(held(best.key())) < 0)
                     best = candidate;
             }
         }
@@ -358,11 +349,12 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
         }
     }
 
-    private static boolean literal(final String segment) {
-        return !segment.isEmpty() && !wildcard(segment) && !segment.contains("${");
-    }
-
-    private static boolean wildcard(final String segment) {
-        return "#".equals(segment) || "+".equals(segment);
+    /**
+     * A route key as the pattern it holds: a key is a prefix of the requests it answers, so /mcp holds /mcp/# and ranks
+     * as that pattern in the one order of specificity (Marko, 2026-12-24: "I'd prefer one rule everywhere"), where /mcp
+     * would rank before /mcp/sse as a word that ends. A key that already ends in # holds what it says.
+     */
+    private static fURI held(final fURI key) {
+        return !key.path().isEmpty() && fURI.isAllPattern(key.path().getLast()) ? key : key.extend("#");
     }
 }
