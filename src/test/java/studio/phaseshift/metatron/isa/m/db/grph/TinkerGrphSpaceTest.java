@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.AnalQTest;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SpaceSweeper;
@@ -81,9 +82,20 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 @SkipRegexTest({
         // a graph keeps values on its vertices and edges: /g/ints and /g/rec are neither, so the typed lst and the rec
         // written there are not kept, and each update answers [] with nothing typed to fail
-        @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail")
+        @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail"),
+        // the space is mounted at /sys/space/test_<n>, outside ::mem/space, so memory indexes it under its whole vid and
+        // no address reaches its analyzer: a row reading $space/analyzer has nothing to read (2026-12-24)
+        @SkipRegexTest.Skip(method = "testAnalQ(Analysis|Readings|Requests|Declaration)", params = {"\\$space"})
 })
-public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepTest {
+public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQTest, SweepTest {
+
+    /**
+     * a vertex of the modern graph: a path below it is a property
+     */
+    @Override
+    public fURI analQBaseURI() {
+        return f("/g/V/1");
+    }
 
     public TinkerGrphSpaceTest() {
         super(f("/g"));

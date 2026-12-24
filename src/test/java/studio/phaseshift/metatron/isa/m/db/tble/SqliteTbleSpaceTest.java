@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.TestReport;
 import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.AnalQTest;
 import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -57,7 +58,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 @SkipRegexTest(value = {@SkipRegexTest.Skip(method = "testUpdateWrite", params = {"M32"})})
 @TestReport
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SqliteTbleSpaceTest extends AbstractTbleSpaceTest implements SweepTest {
+public class SqliteTbleSpaceTest extends AbstractTbleSpaceTest implements AnalQTest, SweepTest {
+
+    /**
+     * the kv namespace beside db:kv/test, as the sweep's is: any path below it is a key
+     */
+    @Override
+    public fURI analQBaseURI() {
+        return f("db:kv/analq");
+    }
 
     private static final String DB_PATH = "target/test-tabledb-space.db";
 

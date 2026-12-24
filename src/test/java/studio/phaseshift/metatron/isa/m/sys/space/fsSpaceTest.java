@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.AnalQTest;
 import studio.phaseshift.metatron.furi.q.LineQTest;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
@@ -72,9 +73,20 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^V1/entry$"}),
         // nor can a range span's paths: <$$/cb/x{?}> writes cb and cb/x, <$$/cc/x{1,3}> x, x/x and x/x/x, and the write
         // below the file is refused (Not a directory). Marko explores fs's behavior in the console (2026-12-21)
-        @SkipRegexTest.Skip(method = "testAStoreKeepsBareAddresses", params = {"^<\\$\\$/c[bc]/x\\{"})
+        @SkipRegexTest.Skip(method = "testAStoreKeepsBareAddresses", params = {"^<\\$\\$/c[bc]/x\\{"}),
+        // a pattern is answered by reference, !*<file> (fsSpace.walk), and taking a reference reads the file at its own
+        // address, which its analq counts there: *$$/w/# reads w/a as well (2026-12-24)
+        @SkipRegexTest.Skip(method = "testAnalQReadings", params = {"\\*\\$\\$/w/#;"})
 })
-public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTest {
+public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, AnalQTest, SweepTest {
+
+    /**
+     * a directory of its own below the space's test: route, where a write is a file
+     */
+    @Override
+    public fURI analQBaseURI() {
+        return f("test:analq");
+    }
 
     private static final File SOURCE_DIR = new File("src/test/resources/isa/sys/space/");
     private static final File TARGET_DIR = new File("/tmp/fsspace_test");

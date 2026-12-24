@@ -47,6 +47,7 @@ import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.AnalQTest;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
@@ -131,7 +132,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         @SkipRegexTest.Skip(method = "testAWriteReplacesWhatItsAddressNames", params = {"\\|\\(?plus\\(1\\)"})
 })
 @TestReport
-public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, SchemaSpaceTestContract, SweepTest {
+public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, SchemaSpaceTestContract, AnalQTest, SweepTest {
+
+    /**
+     * the flat key namespace, as the sweep's is: any path below it is a key
+     */
+    @Override
+    public fURI analQBaseURI() {
+        return f("mongo:kv_store/analq");
+    }
 
     protected static MongoServer mongoServer;
     protected static String connectionString;

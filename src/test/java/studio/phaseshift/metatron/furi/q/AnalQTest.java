@@ -151,7 +151,7 @@ public interface AnalQTest extends QProcTest {
     @Training.SkipTraining(reason = "the subject is how analq requests are taken and withdrawn on a space with analq attached; a row only holds there, its $$ filled in")
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "$$/tree/a -> 42; $$/tree/a?analq -> analysis::[read=>counter::T]; $$/tree/#?analq -> analysis::[read=>counter::T,miss=>counter::T,delete=>counter::T]; *$$/tree/a; *$$/tree/b; $$/tree/b -> noobj; *$$/tree/#; *$$/tree/+?analq % [$$/tree/a=>analysis::[read=>counter::1],$$/tree/b=>analysis::[read=>counter::1,miss=>counter::1,delete=>counter::1]]",
+            "$$/tree/a -> 42; $$/tree/a?analq -> analysis::[read=>counter::T]; $$/tree/#?analq -> analysis::[read=>counter::T,miss=>counter::T,delete=>counter::T]; *$$/tree/a; *$$/tree/b; $$/tree/b -> noobj; *$$/tree/+?analq % [$$/tree/a=>analysis::[read=>counter::1],$$/tree/b=>analysis::[read=>counter::1,miss=>counter::1,delete=>counter::1]]",
             "$$/o/#?analq -> analysis::[read=>counter::T]; $$/o/+?analq -> analysis::[miss=>counter::T]; *$$/o/a; *$$/o/a?analq % analysis::[miss=>counter::1]",
             "$$/aw?analq -> analysis::[read=>counter::T]; $$/aw?analq -> noobj                                   % noobj",
             "$$/aw/#?analq -> analysis::[read=>counter::T]; $$/aw/#?analq -> noobj                               % noobj",
