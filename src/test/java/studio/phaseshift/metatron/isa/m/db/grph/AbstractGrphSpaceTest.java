@@ -493,6 +493,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g/V/+.isa([name=>'marko'])>>age                                     % 29",
             "*/g/V/+.isa([name=>'marko'])>>{age,name}                              % {'marko',29}",
             "*/g/V/+.?person::[name=>'marko',age=>_].count()                       % 1",
+            // one read, two labels: each element carries its own label's tid, which the read reads once a label
+            "*/g/V/+.tid().dedup().count()                                         % 2",
             "*/g/V/+.isa([name=>'marko'])>>name                                        % \"marko\"",
             "*/g/V/+.isa([name=>'marko'])>>age                                         % 29",
             "*/g/V/+.isa([age=>?<30]).count()                                    % 2",

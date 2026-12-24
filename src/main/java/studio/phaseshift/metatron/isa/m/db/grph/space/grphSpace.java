@@ -231,9 +231,24 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * widens it (see {@link SchemaSpace.Helper}).
       */
      protected fURI elementTypeVid(final String label) {
-         final Type declared = SchemaSpace.Helper.declared(this, label);
-         return null == declared ? f(label) : declared.vid();
+         final Function<String, fURI> tid = name -> {
+             final Type declared = SchemaSpace.Helper.declared(this, name);
+             return null == declared ? f(name) : declared.vid();
+         };
+         return TIDS.isBound() && this == TIDS.get().space() ? TIDS.get().tids().computeIfAbsent(label, tid) : tid.apply(label);
      }
+
+     /**
+      * A LABEL'S TID IS READ ONCE A READ (2026-12-24): a read of this space binds its labels' tids ({@link #read}), so the
+      * declared type of each is read once (a q-proc read of its {@code ?typeq}, a read of the schema route), not once an
+      * element: 8049 edges made 8062 {@code ?typeq} reads. A read declares no type, and a type it infers is none the
+      * element carries, so a label's tid holds for the read. The space is in the binding, as a read of another graph
+      * may run within this one's.
+      */
+     private record Tids(grphSpace space, Map<String, fURI> tids) {
+     }
+
+     private static final ScopedValue<Tids> TIDS = ScopedValue.newInstance();
 
      /**
       * Whether a label names vertices, asked of the graph itself.
@@ -648,49 +663,51 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       */
      @Override
      public Obj read(final fURI vid) {
-         if (vid.hasQ(QCollection.TYPEQ)) {
-             final fURI rel = this.relative(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
-             if (1 == rel.segmentLength() && !rel.isBranch() && ("V".equals(rel.name()) || "E".equals(rel.name())))
-                 return objs(this.collections()
-                         .filter(label -> "V".equals(rel.name()) ? this.isVertexLabel(label) : this.isEdgeLabel(label))
-                         .map(label -> SchemaSpace.Helper.type(this, label))
-                         .filter(Objects::nonNull)
-                         .map(SchemaSpace.Helper::records)
-                         .toList());
-             if (0 == rel.segmentLength() ? vid.qLess().isBranch() : rel.head(1).hasPattern())
-                 SchemaSpace.Helper.types(this).forEach(type -> {
-                 });
-             else if (1 == rel.segmentLength())
-                 SchemaSpace.Helper.type(this, rel.name());
-         } else if (!vid.hasQ() && !vid.isBranch()
-                 && 0 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength()) {
-             // THE GRAPH'S ROOT IS THE GRAPH (Marko, 2026-12-24: "make *g yield [V=>rec::T, E=>rec::T]"), a pgrph: its
-             // vertices at V and its edges at E, as V and E read. It read as nothing before (2026-12-06), and the store
-             // still keeps nothing there: a write reads the store on its path up, never this. The root is the address the
-             // store's empty path is read at (2026-12-12): under /fen/# routed [/ => <>], /fen is the collection fen,
-             // which the pattern's head took for the root
-             final Map<Obj, Obj> graph = new LinkedHashMap<>();
-             graph.put(uri("V"), this.read(vid.extend("V")));
-             graph.put(uri("E"), this.read(vid.extend("E")));
-             return rec(graph, grphInstSet.PGRPH_TID, null);
-         } else if (!vid.hasQ() && !vid.isBranch() && !vid.hasPattern()) {
-             // A COLLECTION IS THE STREAM OF ITS ELEMENTS: V and E read every vertex and every edge, as V/+ and E/+ do
-             // (Marko, 2026-12-06: "have it return all vertices or edges"), and a label reads its own, the subset of V or E
-             // it names, as <label>/+ does (Marko, 2026-12-23: "g:V g:person g:software g:E g:knows g:created, all streams
-             // of the respective elements"), a label the schema declares that has no elements yet an empty stream. The
-             // store keeps nothing at any of them, and their types are at their ?typeq. The collection is the store's
-             // name for it, past the space's routes
-             final fURI rel = this.relative(Space.Helper.routeFromSpace(vid, this.routes()));
-             if (1 == rel.segmentLength()) {
-                 final String collection = rel.name();
-                 if ("V".equals(collection) || "E".equals(collection)
-                         || (!KV_STORE.equals(collection) && (this.isVertexLabel(collection) || this.isEdgeLabel(collection))))
-                     return super.read(vid.extend("+"));
-                 if (!KV_STORE.equals(collection) && null != SchemaSpace.Helper.declared(this, collection))
-                     return noobj();
+         return ScopedValue.where(TIDS, new Tids(this, new HashMap<>())).call(() -> {
+             if (vid.hasQ(QCollection.TYPEQ)) {
+                 final fURI rel = this.relative(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
+                 if (1 == rel.segmentLength() && !rel.isBranch() && ("V".equals(rel.name()) || "E".equals(rel.name())))
+                     return objs(this.collections()
+                             .filter(label -> "V".equals(rel.name()) ? this.isVertexLabel(label) : this.isEdgeLabel(label))
+                             .map(label -> SchemaSpace.Helper.type(this, label))
+                             .filter(Objects::nonNull)
+                             .map(SchemaSpace.Helper::records)
+                             .toList());
+                 if (0 == rel.segmentLength() ? vid.qLess().isBranch() : rel.head(1).hasPattern())
+                     SchemaSpace.Helper.types(this).forEach(type -> {
+                     });
+                 else if (1 == rel.segmentLength())
+                     SchemaSpace.Helper.type(this, rel.name());
+             } else if (!vid.hasQ() && !vid.isBranch()
+                     && 0 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength()) {
+                 // THE GRAPH'S ROOT IS THE GRAPH (Marko, 2026-12-24: "make *g yield [V=>rec::T, E=>rec::T]"), a pgrph: its
+                 // vertices at V and its edges at E, as V and E read. It read as nothing before (2026-12-06), and the store
+                 // still keeps nothing there: a write reads the store on its path up, never this. The root is the address the
+                 // store's empty path is read at (2026-12-12): under /fen/# routed [/ => <>], /fen is the collection fen,
+                 // which the pattern's head took for the root
+                 final Map<Obj, Obj> graph = new LinkedHashMap<>();
+                 graph.put(uri("V"), this.read(vid.extend("V")));
+                 graph.put(uri("E"), this.read(vid.extend("E")));
+                 return rec(graph, grphInstSet.PGRPH_TID, null);
+             } else if (!vid.hasQ() && !vid.isBranch() && !vid.hasPattern()) {
+                 // A COLLECTION IS THE STREAM OF ITS ELEMENTS: V and E read every vertex and every edge, as V/+ and E/+ do
+                 // (Marko, 2026-12-06: "have it return all vertices or edges"), and a label reads its own, the subset of V or E
+                 // it names, as <label>/+ does (Marko, 2026-12-23: "g:V g:person g:software g:E g:knows g:created, all streams
+                 // of the respective elements"), a label the schema declares that has no elements yet an empty stream. The
+                 // store keeps nothing at any of them, and their types are at their ?typeq. The collection is the store's
+                 // name for it, past the space's routes
+                 final fURI rel = this.relative(Space.Helper.routeFromSpace(vid, this.routes()));
+                 if (1 == rel.segmentLength()) {
+                     final String collection = rel.name();
+                     if ("V".equals(collection) || "E".equals(collection)
+                             || (!KV_STORE.equals(collection) && (this.isVertexLabel(collection) || this.isEdgeLabel(collection))))
+                         return super.read(vid.extend("+"));
+                     if (!KV_STORE.equals(collection) && null != SchemaSpace.Helper.declared(this, collection))
+                         return noobj();
+                 }
              }
-         }
-         return super.read(vid);
+             return super.read(vid);
+         });
      }
 
      @Override
