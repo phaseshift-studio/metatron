@@ -628,7 +628,8 @@ theory with one <code>op</code> role by the instruction family that op binds, <c
 (<code>add_group</code>, <code>mul_monoid</code>). A second structure over the same sum is keyed by its operation's family and its
 theory's name: uri's shuffle product (the interleavings of two uris' data, not the planner's shuffle between
 places) is a second ring beside <code>mult</code>'s, <code>shuffle_ring</code>, and a commutative monoid, <code>shuffle_commutative_monoid</code>, and
-each is judged in its own block. A theory refines no other, so a carrier declares
+each is judged in its own block. The Hadamard product of lsts and of rels, <code>hmult</code> (<code>=o=</code>), is keyed by the product's
+name instead: <code>hadamard_ring</code> beside lst's word ring and rel's composition ring, and <code>hadamard_commutative_monoid</code>. A theory refines no other, so a carrier declares
 each structure it models, and a <code>?decq</code> declaration keyed by anything else is refused. Each role holds a <code>!*</code> (<code>auto_from</code>) pointer to the <em>live</em> operation rather than a copy:
 the graph holds the references, and a role dereferences transparently on <code>&gt;&gt;</code> (<code>...&gt;&gt;theory&gt;&gt;ring&gt;&gt;add</code> yields the
 inst). The first example above is the <code>int</code> case in full: its theory rec declares a <code>ring</code> and the three constituent
@@ -1257,7 +1258,7 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:41165/mtron
+==&gt;ws://localhost:36669/mtron
 mtron&gt; *::net
 ==&gt;network::[pattern=&gt;::net/#,
              analyzer=&gt;analyzer::[
@@ -1302,16 +1303,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:41165?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:36669?hop=0&gt;,
                           start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:41165=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:36669=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:41165?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:36669?hop=0&gt;,
                           start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:41165=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:36669=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1345,7 +1346,7 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
 ==&gt;place::[obj=&gt;//localhost,
-           authority=&gt;[ws://localhost:41165],
+           authority=&gt;[ws://localhost:36669],
            linked_to=&gt;!λ(){&lt;j&gt;},
            linked_from=&gt;!λ(){&lt;j&gt;},
            status=&gt;!λ(){&lt;j&gt;}]

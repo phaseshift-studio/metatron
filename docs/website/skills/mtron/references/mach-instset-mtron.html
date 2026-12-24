@@ -984,10 +984,10 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/thread?docq
 ==&gt;docs::[obj=&gt;/m/mach/thread::T,
           args=&gt;[
-           code=&gt;&quot;the thread's executing code&quot;,
            {?}time=&gt;'the datetime::T when the thread was started',
            {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
-           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...'],
+           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
+           code=&gt;&quot;the thread's executing code&quot;],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1037,14 +1037,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/network?docq
 ==&gt;docs::[obj=&gt;network::T,
           args=&gt;[
-           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...',
            {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
            {?}session=&gt;&quot;the sessions this machine's routes serve, one per live conn...&quot;,
            {?}listener=&gt;'the sockets this machine serves through, one per authority:...',
            {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
            {?}status=&gt;'the health method — an auto inst closing over this network,...',
            {?}pattern=&gt;'the branch this network answers as a space: &lt;location&gt;net/#...',
-           {?}topology=&gt;'the directed topology visible from this frame, read at ~::n...'],
+           {?}topology=&gt;'the directed topology visible from this frame, read at ~::n...',
+           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...'],
           desc=&gt;&quot;a machine's network: the endpoints the system knows about, ...&quot;,
           example=&gt;[
            'network::[roster=&gt;[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.16...',
@@ -1170,17 +1170,17 @@ nearer level serves is refused to a later level, and dropping a non-owner's key 
 <p>There is no connect instruction: constructing a protocol client is the dial, and the client indexes itself into the
 network as <code>memspace::[pattern=&gt;xyz/#]</code> indexes into memory.</p>
 <pre><code class="language-mtron">mtron&gt; ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]
-==&gt;ws_client::[pattern=&gt;ws://localhost:8555/mtron,
-               host=&gt;ws://localhost:8555/mtron,
-               send=&gt;λ(){&lt;j&gt;},
-               send_recv=&gt;λ(){&lt;j&gt;},
-               inst=&gt;[
-                /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-                /m/inst/from=&gt;*uri::T,
-                /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
-               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-               close=&gt;λ(){&lt;j&gt;},
-               on_message=&gt;print('received ${_}')]
+==&gt;[pattern=&gt;ws://localhost:8555/mtron,
+    host=&gt;ws://localhost:8555/mtron,
+    send=&gt;λ(){&lt;j&gt;},
+    send_recv=&gt;λ(){&lt;j&gt;},
+    inst=&gt;[
+     /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+     /m/inst/from=&gt;*uri::T,
+     /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
+    status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+    close=&gt;λ(){&lt;j&gt;},
+    on_message=&gt;print('received ${_}')]
 </code></pre>
 <p>A client's <code>inst</code> is a mini-instset of overrides with the native signatures: <code>from(&lt;uri&gt;)</code> reads, <code>obj.to(&lt;uri&gt;)</code> writes
 its lhs, and <code>eval(code)</code> ships a program for the far side to run. A <code>ws_client</code> declares all three, and so does an
@@ -1200,10 +1200,10 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 <pre><code class="language-mtron">mtron&gt; */m/mach/network_supervisor?docq
 ==&gt;docs::[obj=&gt;network_supervisor::T,
           args=&gt;[
-           last=&gt;'check: time the latest check began; failure: peer and time ...',
            status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
            retrying=&gt;'active redials by peer key: failures completed, status wait...',
-           retry=&gt;'maximum consecutive failed redials per peer (default 5, zer...'],
+           retry=&gt;'maximum consecutive failed redials per peer (default 5, zer...',
+           last=&gt;'check: time the latest check began; failure: peer and time ...'],
           desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
           example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]
 </code></pre>

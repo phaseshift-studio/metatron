@@ -138,6 +138,13 @@ public class tbleInstSet extends AbstractInstSet {
             final fURI resolved = space.redirect(ref.uriValue(), true);
             final DataPath dp = DataPath.withoutDB(resolved);
             if (!dp.hasCollection() || dp.collectionIsWildcard()) return false;
+            // The existing-table schema is discovered lazily, as tableGuard forces it before asking:
+            // a table that has not been discovered yet must not be read as a kv_store pattern.
+            try {
+                space.ensureTables();
+            } catch (final RuntimeException e) {
+                return false;
+            }
             if (space.existingTableSchema != null && space.existingTableSchema.getTableNames().contains(dp.collection().toLowerCase()))
                 return false;
             final fURI stored = Space.Helper.routeFromSpace(resolved, space.routes());

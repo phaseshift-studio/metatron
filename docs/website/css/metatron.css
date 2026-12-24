@@ -2358,7 +2358,7 @@ h6:hover .heading-anchor {
 .article-body h4,
 .article-body h5,
 .article-body h6 {
-    color: var(--crimsonheading);
+    color: var(--mred);
 }
 
 .markdown-body strong,

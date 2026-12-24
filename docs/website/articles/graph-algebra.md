@@ -416,7 +416,7 @@ mtron> *rel?decq
            shuffle_monoid=>monoid_theory::[
             op=>!*</m/inst/shuffle?rng=/m/rel{*}&dom=/m/rel{*}>,
             id=>(id?A<=A()=>id?A<=A())],
-           ...(1 more)]]
+           ...(3 more)]]
 ```
 ```mtron
 mtron> (a => b) * (b => c)

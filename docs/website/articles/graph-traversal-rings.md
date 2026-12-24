@@ -797,8 +797,8 @@ it. Home starts each step, and no walk comes home:
 
 ```mtron
 mtron> */data/c * */data/c.to(/data/c2);
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/15
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/16
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/16
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/15
 mtron> *//0/data/c2
 mtron> *//1/data/c2
 mtron> */data/c2 * */data/c.to(/data/c3);

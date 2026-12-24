@@ -344,7 +344,6 @@ mtron> [=>]?[n=>int{?}::T]                             [-- admitted: an absent f
 ==>[=>]
 mtron> [=>]?[n=>int{+}::T]                             [-- nothing: some is at least one --]
 mtron> {1,2}.isa(int{2}::T)                            [-- nothing: each int arrives alone --]
-==>fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/21
 ```
 Coefficients can be negative as well, and they compose under the stream ring's arithmetic; the
 [language reference](m-instset-mtron.md) (*coefficients*) covers that algebra.
@@ -446,7 +445,7 @@ An instruction you declare on your own type dispatches by that type's admission 
 mtron> elder -> |inst?bool<=/farm/hen(){ >>age.gt(5) }
 ==>inst?bool<=/farm/hen(){rshift(age).gt(5)}
 mtron> /farm/hen::[name=>'snowbutt',age=>7].elder()        [-- true --]
-==>fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/22
+==>true
 mtron> [name=>'punky',age=>3].elder()                      [-- false: an unnamed rec that fits a hen --]
 ==>false
 mtron> human::[name=>'lady mam',age=>30].elder()           [-- true: by structure, a human is a hen --]
@@ -513,7 +512,8 @@ several operations is keyed by its own name (`ring`), a theory with one by the f
 for `plus`, `mul_group` for `mult`), a graph theory by `graph`, the tensor theory by `tensor`, the polynomial theory by
 `polynomial`, the action theory by
 `action`, uri rotation and derivative by `monoid_action_a` and `monoid_action_b`, uri concatenation and link by `ring_theory_a` and `ring_theory_b`, and a second structure over one sum by its operation's family and
-its theory's name (`shuffle_ring`, `shuffle_commutative_monoid`). A declaration keyed by anything else is refused.
+its theory's name (`shuffle_ring`, `shuffle_commutative_monoid`), but the Hadamard product of lsts and of rels
+(`hmult`, `=o=`) by the product's name (`hadamard_ring`, `hadamard_commutative_monoid`). A declaration keyed by anything else is refused.
 
 Reading `*monoid_theory` shows its `rule` record. The `unit` entry holds two mtron code objects,
 `*$a.$op(*$id).eq(*$a)` and `*$id.$op(*$a).eq(*$a)`. Each returns a boolean for the sample bound to `$a`.
@@ -549,7 +549,7 @@ root, unchanged, so the declaration's `obj` names the type that made it. Grams a
 mtron> */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==>true
 mtron> {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==>fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/23
+==>[/farm/grams::57.25,/farm/grams::61.5]
 mtron> /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==>/farm/grams::118.75
 mtron> /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -613,12 +613,14 @@ age:
 
 ```mtron
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7]}.order()   [-- a hen declares no order --]
-==>fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/24
+==>fail::[inst apply failure: rec::T[?[name=>str::T,age=>int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
 mtron> /farm/hen?decq -> decs::[obj=>/farm/hen::T,theory=>[poset=>poset_theory::[order=>>>age]]]
 ==>decs::[obj=>/farm/hen::T,
           theory=>[poset=>poset_theory::[order=>rshift(age)]]]
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7],/farm/hen::[name=>'fuzzy feet',age=>2]}.order()
-==>fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/25
+==>[/farm/hen::[name=>'fuzzy feet',age=>2],
+    /farm/hen::[name=>'punky',age=>3],
+    /farm/hen::[name=>'snowbutt',age=>7]]
 mtron> /farm/hen::[name=>'punky',age=>3].lt(/farm/hen::[name=>'snowbutt',age=>7])      [-- true --]
 ==>true
 ```
@@ -634,7 +636,7 @@ under 120). Two carriers share no order:
 
 ```mtron
 mtron> {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hour::26.0]: 90 minutes is an hour and a half --]
-==>fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/26
+==>[minute::90.0,hour::26.0]
 mtron> hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==>true
 mtron> {datetime::<//2026.12:2/8/00/00/000?tz=+0000>,'punky'}.order()   [-- a datetime and a str share no order --]

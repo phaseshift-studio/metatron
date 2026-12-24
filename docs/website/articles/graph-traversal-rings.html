@@ -1268,8 +1268,8 @@ multiplies its rows of \(\mathbf{C}^{(t)}\) by \(\mathbf{C}\) and writes them be
 key's name, alike in every data set, so the route keeps each row of \(\mathbf{C}^{(t+1)}\) at the place that computed
 it. Home starts each step, and no walk comes home:</p>
 <pre><code class="language-mtron">mtron&gt; */data/c * */data/c.to(/data/c2);
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/15
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/16
+==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/16
+==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/15
 mtron&gt; *//0/data/c2
 mtron&gt; *//1/data/c2
 mtron&gt; */data/c2 * */data/c.to(/data/c3);

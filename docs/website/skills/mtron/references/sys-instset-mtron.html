@@ -599,19 +599,19 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
     'CONTRIBUTING.md',
     'dist',
     'docs',
-    ...(20 more)]
+    ...(18 more)]
 mtron&gt; bash(cmd=&gt;'whoami')
 ==&gt;['killswitch']
 mtron&gt; bash('df -h')
 ==&gt;['Filesystem             Size  Used Avail Use% Mounted on',
-    'tmpfs                  6.1G  7.3M  6.1G   1% /run',
+    'tmpfs                  6.1G  7.6M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme1n1p2         916G  667G  202G  77% /',
-    'tmpfs                   31G  253M   31G   1% /dev/shm',
+    '/dev/nvme1n1p2         916G  671G  199G  78% /',
+    'tmpfs                   31G  263M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
     '/dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  308K  6.1G   1% /run/user/1000',
+    'tmpfs                  6.1G  304K  6.1G   1% /run/user/1000',
     '/dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0',
     ...(1 more)]
 </code></pre>
@@ -619,10 +619,10 @@ mtron&gt; bash('df -h')
 <pre><code class="language-mtron">mtron&gt; bash(cmd=&gt;'sleep 5', timeout=&gt;millis::500.0)  [-- the timeout kills the process --]
 ==&gt;fail::[inst apply failure: Process 'bash -c 'sleep 5'' timed out after 500ms. (at /m/sys/inst/bash) [Proc&lt;155&gt;]][Process 'bash -c 'sleep 5'' timed out after 500ms. [Proc&lt;155&gt;]]
 mtron&gt; bash('ls /no/such/directory')                 [-- non-zero exit, stderr in the message --]
-==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 4ms:
+==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 5ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
-    (at /m/sys/inst/bash) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 2 after 4ms:
+    (at /m/sys/inst/bash) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 2 after 5ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
     [ProcBuilder&lt;228&gt;]]
@@ -641,7 +641,7 @@ the same <code>==</code> projection:</p>
            'CONTRIBUTING.md',
            'dist',
            'docs',
-           ...(20 more)]]
+           ...(18 more)]]
 ==&gt;['whoami'=&gt;['killswitch']]
 mtron&gt; [&quot;ls&quot;, &quot;whoami&quot;]==[_ =&gt; bash(_)]&gt;&gt;.sum()       [-- lst of cmds =&gt; one flat lst --]
 ==&gt;[{['AGENTS.md',
@@ -654,7 +654,7 @@ mtron&gt; [&quot;ls&quot;, &quot;whoami&quot;]==[_ =&gt; bash(_)]&gt;&gt;.sum() 
       'CONTRIBUTING.md',
       'dist',
       'docs',
-      ...(20 more)],'killswitch'}]
+      ...(18 more)],'killswitch'}]
 </code></pre>
 <p><code>==</code> is a <strong>select</strong> — one branch per slot of the poly, the rec's value the projection
 applied to each. The glyphs are the actions, and the sugar says so in plain sight:</p>
@@ -693,13 +693,13 @@ The projection can do the work: first stat line of each entry, nothing else:</p>
     '  File: CONTRIBUTING.md',
     '  File: dist',
     '  File: docs',
-    ...(20 more)]
+    ...(18 more)]
 mtron&gt; bash('ls').&gt;&gt;.bash(&quot;stat ${_}&quot;)    [-- drain: the full stat per entry --]
 ==&gt;['  File: AGENTS.md',
     '  Size: 8372      	Blocks: 24         IO Block: 4096   regu...',
     'Device: 259,5	Inode: 22851514    Links: 1',
     'Access: (0644/-rw-r--r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-22 17:18:36.561635235 -0700',
+    'Access: 2026-12-23 17:23:23.051632103 -0700',
    ...
 </code></pre>
 <h4>a shape of its own</h4>
@@ -717,7 +717,7 @@ converts against itself, so no <code>awk</code>, <code>grep</code>, or <code>du<
     bB::6984.0,
     bB::4096.0,
     bB::4096.0,
-    ...(20 more)]
+    ...(18 more)]
 </code></pre>
 <p>Unit values test against each other's units:</p>
 <pre><code class="language-mtron">mtron&gt; bB::34192.0.gt(kB::30.0)
@@ -772,17 +772,17 @@ no input to take, so it is shown rather than run:</p>
 <pre><code class="language-mtron">mtron&gt; */sys/env/HOME
 ==&gt;'/home/killswitch'
 mtron&gt; */sys/thread/+.count()
-==&gt;446
+==&gt;456
 mtron&gt; sys_stat()
-==&gt;[total_mem_jvm=&gt;mB::560.0,
-    free_mem_jvm=&gt;mB::336.4867,
+==&gt;[total_mem_jvm=&gt;mB::784.0,
+    free_mem_jvm=&gt;mB::510.0265,
     max_mem_mach=&gt;gB::15.1562,
-    used_mem_jvm=&gt;mB::223.5132,
+    used_mem_jvm=&gt;mB::273.9734,
     jvm=&gt;'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=&gt;'Linux 7.0.0-44-generic',
     arch=&gt;'amd64',
     processor=&gt;16,
-    free_jvm=&gt;percent::60,
+    free_jvm=&gt;percent::65,
     free_mach=&gt;percent::98,
     ...(9 more)]
 </code></pre>

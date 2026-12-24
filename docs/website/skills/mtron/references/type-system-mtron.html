@@ -846,7 +846,6 @@ mtron&gt; [=&gt;]?[n=&gt;int{?}::T]                             [-- admitted: an
 ==&gt;[=&gt;]
 mtron&gt; [=&gt;]?[n=&gt;int{+}::T]                             [-- nothing: some is at least one --]
 mtron&gt; {1,2}.isa(int{2}::T)                            [-- nothing: each int arrives alone --]
-==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/21
 </code></pre>
 <p>Coefficients can be negative as well, and they compose under the stream ring's arithmetic; the
 <a href="m-instset-mtron.html">language reference</a> (<em>coefficients</em>) covers that algebra.</p>
@@ -932,7 +931,7 @@ mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is
 <pre><code class="language-mtron">mtron&gt; elder -&gt; |inst?bool&lt;=/farm/hen(){ &gt;&gt;age.gt(5) }
 ==&gt;inst?bool&lt;=/farm/hen(){rshift(age).gt(5)}
 mtron&gt; /farm/hen::[name=&gt;'snowbutt',age=&gt;7].elder()        [-- true --]
-==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/22
+==&gt;true
 mtron&gt; [name=&gt;'punky',age=&gt;3].elder()                      [-- false: an unnamed rec that fits a hen --]
 ==&gt;false
 mtron&gt; human::[name=&gt;'lady mam',age=&gt;30].elder()           [-- true: by structure, a human is a hen --]
@@ -993,7 +992,8 @@ several operations is keyed by its own name (<code>ring</code>), a theory with o
 for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, the tensor theory by <code>tensor</code>, the polynomial theory by
 <code>polynomial</code>, the action theory by
 <code>action</code>, uri rotation and derivative by <code>monoid_action_a</code> and <code>monoid_action_b</code>, uri concatenation and link by <code>ring_theory_a</code> and <code>ring_theory_b</code>, and a second structure over one sum by its operation's family and
-its theory's name (<code>shuffle_ring</code>, <code>shuffle_commutative_monoid</code>). A declaration keyed by anything else is refused.</p>
+its theory's name (<code>shuffle_ring</code>, <code>shuffle_commutative_monoid</code>), but the Hadamard product of lsts and of rels
+(<code>hmult</code>, <code>=o=</code>) by the product's name (<code>hadamard_ring</code>, <code>hadamard_commutative_monoid</code>). A declaration keyed by anything else is refused.</p>
 <p>Reading <code>*monoid_theory</code> shows its <code>rule</code> record. The <code>unit</code> entry holds two mtron code objects,
 <code>*$a.$op(*$id).eq(*$a)</code> and <code>*$id.$op(*$a).eq(*$a)</code>. Each returns a boolean for the sample bound to <code>$a</code>.
 The selected monoid instance supplies the instruction bound to <code>$op</code> and the value bound to <code>$id</code>.</p>
@@ -1025,7 +1025,7 @@ root, unchanged, so the declaration's <code>obj</code> names the type that made 
 <pre><code class="language-mtron">mtron&gt; */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==&gt;true
 mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/23
+==&gt;[/farm/grams::57.25,/farm/grams::61.5]
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==&gt;/farm/grams::118.75
 mtron&gt; /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -1082,12 +1082,14 @@ inherited one stores nothing, and the type keeps following its path.</p>
 <p>A rec type has no order until it declares one, and the <code>poset</code>'s projection says what to compare. Hens compare by
 age:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
-==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/24
+==&gt;fail::[inst apply failure: rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
 mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
 ==&gt;decs::[obj=&gt;/farm/hen::T,
           theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
 mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
-==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/25
+==&gt;[/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2],
+    /farm/hen::[name=&gt;'punky',age=&gt;3],
+    /farm/hen::[name=&gt;'snowbutt',age=&gt;7]]
 mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowbutt',age=&gt;7])      [-- true --]
 ==&gt;true
 </code></pre>
@@ -1099,7 +1101,7 @@ type before it compares them, as <code>gt</code> and its kin cast their lhs, and
 cast into the type whose path sorts first, and into the other when that type refuses the value (<code>nat::130</code> is no age
 under 120). Two carriers share no order:</p>
 <pre><code class="language-mtron">mtron&gt; {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hour::26.0]: 90 minutes is an hour and a half --]
-==&gt;fail::[connection to ws://localhost:8555/mtron closed with code 1006 before its reply arrived]@::proc/fail/26
+==&gt;[minute::90.0,hour::26.0]
 mtron&gt; hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==&gt;true
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()   [-- a datetime and a str share no order --]
