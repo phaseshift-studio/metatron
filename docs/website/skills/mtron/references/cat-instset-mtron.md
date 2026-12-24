@@ -108,8 +108,10 @@ theory with one `op` role by the instruction family that op binds, `add_` for `p
 (`add_group`, `mul_monoid`). A second structure over the same sum is keyed by its operation's family and its
 theory's name: uri's shuffle product (the interleavings of two uris' data, not the planner's shuffle between
 places) is a second ring beside `mult`'s, `shuffle_ring`, and a commutative monoid, `shuffle_commutative_monoid`, and
-each is judged in its own block. The Hadamard product of lsts and of rels, `hmult` (`=o=`), is keyed by the product's
-name instead: `hadamard_ring` beside lst's word ring and rel's composition ring, and `hadamard_commutative_monoid`. A theory refines no other, so a carrier declares
+each is judged in its own block. The Hadamard product of lsts, rels, uris and recs, `hmult` (`=o=`), is keyed by the
+product's name instead: `hadamard_ring` beside lst's word ring, rel's composition ring, uri's path ring and rec's
+walk join ring, and
+`hadamard_commutative_monoid`. A theory refines no other, so a carrier declares
 each structure it models, and a `?decq` declaration keyed by anything else is refused. Each role holds a `!*` (`auto_from`) pointer to the *live* operation rather than a copy:
 the graph holds the references, and a role dereferences transparently on `>>` (`...>>theory>>ring>>add` yields the
 inst). The first example above is the `int` case in full: its theory rec declares a `ring` and the three constituent
@@ -758,7 +760,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:36669/mtron
+==>ws://localhost:38949/mtron
 mtron> *::net
 ==>network::[pattern=>::net/#,
              analyzer=>analyzer::[
@@ -808,18 +810,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:36669?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:38949?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:36669=>1]]]]
+           where=>[[span=>at]=>[//localhost:38949=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:36669?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:38949?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:36669=>1]]]]
+           where=>[[span=>at]=>[//localhost:38949=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -856,7 +858,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:36669],
+           authority=>[ws://localhost:38949],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

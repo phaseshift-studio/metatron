@@ -26,8 +26,8 @@ A `compiler::T` is a record. Each slot under `process` or `structure` holds the 
 schedule invokes. Write to the slot to replace a stage, or write to a field on the component to
 change one setting. A pushed machine starts with a copy of its parent's compiler.
 
-Here the child frame changes `process/rewriter/max` from its default of two to three. The fixpoint
-rewriter counts a stable pass when the code's hash is the same before and after the pass. A changed
+Here the child frame changes `process/rewriter/max` from its default of one to three. The fixpoint
+rewriter counts a stable pass when the pass leaves the code's instructions as they were. A changed
 pass leaves the remaining count alone.
 
 ```mtron

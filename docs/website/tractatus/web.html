@@ -614,7 +614,7 @@ mtron&gt; *&lt;http://phaseshift.studio/splash.html&gt;     ​2​
 ==&gt;
    html::"""&lt;html&gt;
    	&lt;head&gt;
-   		&lt;link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"&gt;
+   		&lt;script type="module" async fetchpriority="low" src="http://phaseshift.studio/.webmcp/bridge.js" data-packs="c2pa,mcp-server-client" data-mcp-url="/mcp"&gt;&lt;/script&gt;&lt;link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"&gt;
    		&lt;link href="css/metatron.css" rel="stylesheet"&gt;
    		&lt;title&gt;PhaseShift Studio&lt;/title&gt;
    	&lt;/head&gt;
@@ -634,6 +634,14 @@ mtron&gt; *&lt;http://phaseshift.studio/splash.html&gt;.as(rec::T)     ​3​
       title=&gt;'PhaseShift Studio',
       out=&gt;[
        [
+        tag=&gt;script,
+        type=&gt;'module',
+        async=&gt;'',
+        fetchpriority=&gt;'low',
+        src=&gt;&lt;http://phaseshift.studio/.webmcp/bridge.js&gt;,
+        data-packs=&gt;'c2pa,mcp-server-client',
+        data-mcp-url=&gt;'/mcp'],
+       [
         tag=&gt;link,
         href=&gt;&lt;https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css&gt;,
         rel=&gt;'stylesheet'],
@@ -644,6 +652,7 @@ mtron&gt; *&lt;http://phaseshift.studio/splash.html&gt;.as(rec::T)     ​3​
       order=&gt;[
        """
    		""",
+       out,
        out,
        """
    		""",
@@ -702,6 +711,14 @@ mtron&gt; *&lt;http://phaseshift.studio/splash.html?mimeq=application/x-mtron&gt
       title=&gt;'PhaseShift Studio',
       out=&gt;[
        [
+        tag=&gt;script,
+        type=&gt;'module',
+        async=&gt;'',
+        fetchpriority=&gt;'low',
+        src=&gt;&lt;http://phaseshift.studio/.webmcp/bridge.js&gt;,
+        data-packs=&gt;'c2pa,mcp-server-client',
+        data-mcp-url=&gt;'/mcp'],
+       [
         tag=&gt;link,
         href=&gt;&lt;https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css&gt;,
         rel=&gt;'stylesheet'],
@@ -712,6 +729,7 @@ mtron&gt; *&lt;http://phaseshift.studio/splash.html?mimeq=application/x-mtron&gt
       order=&gt;[
        """
    		""",
+       out,
        out,
        """
    		""",
@@ -768,6 +786,14 @@ mtron&gt; *&lt;http://phaseshift.studio/splash.html&gt;.as(rec::T)     ​6​
       title=&gt;'PhaseShift Studio',
       out=&gt;[
        [
+        tag=&gt;script,
+        type=&gt;'module',
+        async=&gt;'',
+        fetchpriority=&gt;'low',
+        src=&gt;&lt;http://phaseshift.studio/.webmcp/bridge.js&gt;,
+        data-packs=&gt;'c2pa,mcp-server-client',
+        data-mcp-url=&gt;'/mcp'],
+       [
         tag=&gt;link,
         href=&gt;&lt;https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css&gt;,
         rel=&gt;'stylesheet'],
@@ -778,6 +804,7 @@ mtron&gt; *&lt;http://phaseshift.studio/splash.html&gt;.as(rec::T)     ​6​
       order=&gt;[
        """
    		""",
+       out,
        out,
        """
    		""",

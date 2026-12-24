@@ -565,60 +565,23 @@ mtron&gt; http_server::[origin     =&gt; http://localhost:8777,
                      pattern  =&gt; &lt;http://#&gt;,
                      route    =&gt; [/mcp     =&gt; mcp_mtron_http,
                                    /       =&gt; &lt;&gt;]]
-==&gt;http_server::[origin=&gt;http://localhost:8777,
-                 status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-                 q=&gt;[
-                  analq::[
-                   pattern=&gt;analq,
-                   pre_read=&gt;inst(uri::T){&lt;j&gt;},
-                   pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                   qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                   qless_read=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                   obj=&gt;analyzer::[
-                    state=&gt;!λ(#{*}::T){&lt;j&gt;},
-                    format=&gt;!λ(#{*}::T){&lt;j&gt;},
-                    analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
-                    mute=&gt;!λ(#{*}::T){&lt;j&gt;},
-                    cap=&gt;[=&gt;]]],
-                  mimeq::[
-                   pattern=&gt;mimeq,
-                   post_read=&gt;inst(uri::T,#::T){&lt;j&gt;}]],
-                 machine=&gt;[::net=&gt;[/mcp=&gt;mcp_mtron_http,/=&gt;&lt;&gt;]],
-                 route=&gt;[/=&gt;&lt;&gt;,/mcp=&gt;mcp_mtron_http]]
+==&gt;fail::[error at line 1, col 1: unable to construct http_server::T: fail::['inst apply failure: unable to bind http://localhost:8777: Address already in use [Net&lt;-2&gt;] (at /m/inst/ctor) [Net&lt;-2&gt;]']
+   	while parsing: http_server::[origin     =&gt; http://localhost:8777,
+                        q        =&gt; [mimeq::[=&gt;]],
+                        pattern  =&gt; &lt;http://#&gt;,
+                        route    =&gt; [/mcp     =&gt; mcp_mtron_http,
+                                      /       =&gt; &lt;&gt;]]]
 mtron&gt; ws_server::[origin   =&gt; ws://localhost:8555,
                    pattern  =&gt; &lt;ws://#&gt;,
                    q        =&gt; [docq::[=&gt;],subq::[=&gt;]],
                    route    =&gt; [/mtron  =&gt; mtron_ws,
                               /mcp    =&gt; mcp_mtron_ws]]
-==&gt;ws_server::[origin=&gt;ws://localhost:8555,
-               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-               q=&gt;[
-                analq::[
-                 pattern=&gt;analq,
-                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
-                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                 qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                 qless_read=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                 obj=&gt;analyzer::[
-                  state=&gt;!λ(#{*}::T){&lt;j&gt;},
-                  format=&gt;!λ(#{*}::T){&lt;j&gt;},
-                  analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
-                  mute=&gt;!λ(#{*}::T){&lt;j&gt;},
-                  cap=&gt;[=&gt;]]],
-                docq::[
-                 pattern=&gt;docq,
-                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
-                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                 obj=&gt;memspace::[pattern=&gt;&lt;#&gt;,q=&gt;[,]],
-                 inst=&gt;/m/instset::[q=&gt;[,]]],
-                subq::[
-                 pattern=&gt;subq,
-                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
-                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                 qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                 obj=&gt;[,]]],
-               machine=&gt;[::net=&gt;[/mtron=&gt;mtron_ws,/mcp=&gt;mcp_mtron_ws]],
-               route=&gt;[/mcp=&gt;mcp_mtron_ws,/mtron=&gt;mtron_ws]]
+==&gt;fail::[error at line 1, col 1: unable to construct ws_server::T: fail::['inst apply failure: unable to bind localhost/127.0.0.1:8555: Address already in use [Net&lt;-2&gt;] (at /m/inst/ctor) [Net&lt;-2&gt;]']
+   	while parsing: ws_server::[origin   =&gt; ws://localhost:8555,
+                      pattern  =&gt; &lt;ws://#&gt;,
+                      q        =&gt; [docq::[=&gt;],subq::[=&gt;]],
+                      route    =&gt; [/mtron  =&gt; mtron_ws,
+                                 /mcp    =&gt; mcp_mtron_ws]]]
 mtron&gt; fsspace::[pattern  =&gt; fs:#,
                  route    =&gt; [fs:=&gt;&lt;.metatron&gt;]]@/sys/space/fs</code></pre>
 </div>
@@ -1121,7 +1084,7 @@ As such, an MCP client has an natural mapping to an LLM tool feature.
 [source,mtron]
 ----
 mtron> mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron
-==>fail::[error at line 1, col 1: unable to construct mcp_client::T: fail::['inst apply failure: java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: Operation cancelled due to transport failure: Status 1006, Reason: . The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). (at /m/inst/ctor) [McpOperationHandler<361>]']['java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: Operation cancelled due to transport failure: Status 1006, Reason: . The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). [McpOperationHandler<361>]']
+==>fail::[error at line 1, col 1: unable to construct mcp_client::T: fail::['inst apply failure: java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.io.IOException: HTTP/1.1 header parser received no bytes. The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). (at /m/inst/ctor) [Http1AsyncReceiver$Http1TubeSubscriber<603>]']['java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.io.IOException: HTTP/1.1 header parser received no bytes. The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). [Http1AsyncReceiver$Http1TubeSubscriber<603>]']['EOF reached while reading']
    	while parsing: mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron]
 mtron> doc_model(aix).>>=+
         [feature =>[

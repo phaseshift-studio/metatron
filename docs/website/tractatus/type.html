@@ -1245,13 +1245,13 @@ mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()  
 mtron&gt; */farm/grams?decq.eq(*/m/real?decq)     ​2​
 ==&gt;true
 mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()     ​3​
-==&gt;[/farm/grams::57.25,/farm/grams::61.5]
+==&gt;fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/10
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25     ​4​
 ==&gt;/farm/grams::118.75
 mtron&gt; */m/math/time/hour?decq.eq(*/m/real?decq)     ​5​
 ==&gt;true
 mtron&gt; {hour::27.0,hour::26.0}.order()     ​6​
-==&gt;fail::[inst apply failure: hour::T declares no order (at /m/inst/order@1)]@::proc/fail/10
+==&gt;fail::[lhs range does not match inst domain: fail::T =&gt; lst[{*}A{*}]{*}::T [/m/inst/kmerge?/m/lst[{*}/m/math/time{*}]&lt;=/m/lst[{*}A{*}]{*}(noobj)@&lt;1&gt;]]
 mtron&gt; {hour::26.0,minute::90.0}.order()     ​7​
 ==&gt;fail::[inst apply failure: fail::T declares no order (at /m/inst/kmerge@1)]
 mtron&gt; hour::26.0.gt(minute::90.0)     ​8​
@@ -1303,7 +1303,7 @@ mtron&gt; hour::26.0.gt(minute::90.0)     ​8​
 mtron&gt; */farm/age?decq.eq(*/m/math/nat?decq)     ​2​
 ==&gt;true
 mtron&gt; {/farm/age::29,/farm/age::7}.order()     ​3​
-==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/16
+==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/20
 mtron&gt; /farm/age::100 + 30     ​4​
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron&gt; */m/math/nat?decq     ​5​

@@ -723,6 +723,35 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *&lt;+/#/&gt;
+==&gt;created=&gt;[marko=&gt;lop,
+    josh=&gt;{ripple,lop},
+    peter=&gt;lop]
+==&gt;modern_in=&gt;[lop=&gt;{marko,josh,peter},
+    vadas=&gt;marko,
+    josh=&gt;marko,
+    ripple=&gt;josh]
+==&gt;modern=&gt;[marko=&gt;{lop,vadas,josh},
+    josh=&gt;{ripple,lop},
+    peter=&gt;lop]
+==&gt;&lt;1&gt;=&gt;1?int&lt;=(){1}
+==&gt;v2=&gt;[name=&gt;'vadas']
+==&gt;v1=&gt;[name=&gt;'marko',
+    age=&gt;29,
+    outE_=&gt;[
+     knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]},
+     created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]
+==&gt;v3=&gt;[name=&gt;'lop']
+==&gt;created_in=&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]
+==&gt;v4=&gt;[name=&gt;'josh']
+==&gt;chicken=&gt;animal::T@chicken
+==&gt;v6=&gt;[name=&gt;'peter',
+    age=&gt;35,
+    out_=&gt;[created=&gt;!*v3]]
+==&gt;v5=&gt;[name=&gt;'ripple',lang=&gt;java]
+==&gt;equipment=&gt;rec::T[?[model=&gt;uri::T,year=&gt;int::T]]@equipment
+==&gt;follow=&gt;follow?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(outE_).rshift(*label).rshift(inV_)}
+==&gt;animal=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@animal
+==&gt;knows=&gt;[marko=&gt;{vadas,josh}]
 ==&gt;boot=&gt;[args=&gt;[
      log=&gt;info,
      boot=&gt;&lt;boot/docs.mtron&gt;,
@@ -739,36 +768,7 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
      header=&gt;"""
                     _,.---._      _,.----.    ,-,--.         ...""",
      local=&gt;booger],
-    file=&gt;&lt;boot/docs.mtron&gt;]
-==&gt;created_in=&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]
-==&gt;v1=&gt;[name=&gt;'marko',
-    age=&gt;29,
-    outE_=&gt;[
-     knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]},
-     created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]
-==&gt;v2=&gt;[name=&gt;'vadas']
-==&gt;modern_in=&gt;[lop=&gt;{marko,josh,peter},
-    vadas=&gt;marko,
-    josh=&gt;marko,
-    ripple=&gt;josh]
-==&gt;v3=&gt;[name=&gt;'lop']
-==&gt;&lt;1&gt;=&gt;1?int&lt;=(){1}
-==&gt;v5=&gt;[name=&gt;'ripple',lang=&gt;java]
-==&gt;v6=&gt;[name=&gt;'peter',
-    age=&gt;35,
-    out_=&gt;[created=&gt;!*v3]]
-==&gt;chicken=&gt;animal::T@chicken
-==&gt;v4=&gt;[name=&gt;'josh']
-==&gt;created=&gt;[marko=&gt;lop,
-    josh=&gt;{ripple,lop},
-    peter=&gt;lop]
-==&gt;knows=&gt;[marko=&gt;{vadas,josh}]
-==&gt;animal=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@animal
-==&gt;equipment=&gt;rec::T[?[model=&gt;uri::T,year=&gt;int::T]]@equipment
-==&gt;follow=&gt;follow?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(outE_).rshift(*label).rshift(inV_)}
-==&gt;modern=&gt;[marko=&gt;{lop,vadas,josh},
-    josh=&gt;{ripple,lop},
-    peter=&gt;lop]</code></pre>
+    file=&gt;&lt;boot/docs.mtron&gt;]</code></pre>
 </div>
 </div>
 </div>

@@ -601,30 +601,30 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    """
 ==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
-==&gt;[executor=&gt;thread_executor::[
-     stop=&gt;[
-      !*/sys/thread/143c6e50,
-      !*/sys/thread/78f64f13,
-      !*/sys/thread/d0fb4088],
-     run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
-    d0fb4088=&gt;virtual::[
+==&gt;[da92eeec=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:23/22/58/38/720?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/d0fb4088,
+     time=&gt;datetime::&lt;//2026.12:24/05/13/05/838?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/da92eeec,
+    executor=&gt;thread_executor::[
+     run=&gt;[!*/sys/thread/main],
+     stop=&gt;[
+      !*/sys/thread/2b44cb77,
+      !*/sys/thread/da92eeec,
+      !*/sys/thread/a57fd25c]]@/sys/thread/executor,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
-     time=&gt;datetime::&lt;//2026.12:23/22/58/38/808?tz=-0700&gt;]@/sys/thread/main,
-    &lt;78f64f13&gt;=&gt;virtual::[
+     time=&gt;datetime::&lt;//2026.12:24/05/13/06/284?tz=-0700&gt;]@/sys/thread/main,
+    &lt;2b44cb77&gt;=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:23/22/58/38/405?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/78f64f13,
-    &lt;143c6e50&gt;=&gt;virtual::[
+     time=&gt;datetime::&lt;//2026.12:24/05/13/04/312?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/2b44cb77,
+    a57fd25c=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:23/22/58/36/994?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/143c6e50]
+     time=&gt;datetime::&lt;//2026.12:24/05/13/06/212?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/a57fd25c]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',
@@ -635,7 +635,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     GTK_IM_MODULE=&gt;'ibus',
     DBUS_SESSION_BUS_ADDRESS=&gt;'unix:path=/run/user/1000/bus',
     METATRON_HOME=&gt;'/home/killswitch/software/metatron',
-    ...(63 more)]</code></pre>
+    ...(62 more)]</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">

@@ -462,7 +462,7 @@ mtron> *mydb:people/+.?[role=>developer]==[name=>_].explain() [-- sql rewrite us
 mtron> *mydb:people/+.count()                                   [-- number of rows        --]
 ==>3
 mtron> *mydb:people/+.count().explain()                         [-- sql rewrite usage     --]
-==>explain_report::[format=>!λ?str<=(){<j>},
+==>explain_report::[format=>!inst(){<j>},
                     desc=>[
                      rng=>int,
                      insts=>1,
@@ -486,11 +486,11 @@ mtron> *mydb:people/+.count().explain()                         [-- sql rewrite 
                                 c_dom=>0,
                                 c_rng=>1,
                                 c_out=>1]],
-                    equation=>'(+).count()',
+                    equation=>'(+).count() = sql_count(people/+)',
                     ext=>[equation=>report::[
-                     format=>'(+).count()',
+                     format=>'(+).count() = sql_count(people/+)',
                      submitted=>'(+).count()',
-                     compiled=>'(+).count()']]]
+                     compiled=>'sql_count(people/+)']]]
 ```
 ### step 5: The container sees the same data
 

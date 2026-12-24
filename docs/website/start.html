@@ -565,18 +565,18 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 [== spawn four peers and form a clique ==]
 mtron&gt; [//0,//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==&gt;[//0=&gt;ws://localhost:38861/mtron,
-    //1=&gt;ws://localhost:38355/mtron,
-    //2=&gt;ws://localhost:36581/mtron,
-    //3=&gt;ws://localhost:43367/mtron]
+==&gt;[//0=&gt;ws://localhost:42423/mtron,
+    //1=&gt;ws://localhost:36349/mtron,
+    //2=&gt;ws://localhost:39607/mtron,
+    //3=&gt;ws://localhost:38133/mtron]
 [== an execution plan across all four ==]
 mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 ==&gt;"""
-        ┌─►//2─{1}─{54}─{1}─┐
-        ├─►//1─{1}─{27}─{1}─┤
+        ┌─►//1─{1}─{54}─{1}─┐
+        ├─►//3─{1}─{27}─{1}─┤
    {1}──┤                   ├─►//local─{4}─{1}
-        ├─►//0─{1}─{13}─{1}─┤
-        └─►//3─{1}─{7}──{1}─┘
+        ├─►//2─{1}─{13}─{1}─┤
+        └─►//0─{1}─{7}──{1}─┘
    """</code></pre>
 </div>
 </div>
@@ -755,9 +755,14 @@ marko=&gt;lop</code></pre>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">rec::T[?[name=&gt;str::T,
-         age=&gt;int::T,
-         uri{?}::T=&gt;#::T]]@&lt;g:person?typeq&gt;</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">person::[name=&gt;'marko',
+         age=&gt;29,
+         address=&gt;[
+          home=&gt;[city=&gt;'santa fe',state=&gt;NM],
+          work=&gt;!*&lt;../home&gt;]]
+person::[name=&gt;'vadas',age=&gt;27]
+person::[name=&gt;'josh',age=&gt;32]
+person::[name=&gt;'peter',age=&gt;35]</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;while a structural type system protects the data&#8217;s integrity</p></td>
@@ -1036,8 +1041,8 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].harvest(*clstr:topo/clique,*clstr:)     ​1​
-==&gt;[//0=&gt;ws://localhost:38861/mtron,
-    //1=&gt;ws://localhost:38355/mtron]
+==&gt;[//0=&gt;ws://localhost:42423/mtron,
+    //1=&gt;ws://localhost:36349/mtron]
 mtron&gt; move(//{local,0,1}).
         .memspace::[
           pattern=&gt; /data/#,
