@@ -850,8 +850,8 @@ public class grphInstSet extends AbstractInstSet {
     /// ── GREMLIN EXECUTION ──────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * One script engine per thread: a factory+manager per evaluation is pure setup cost. The benchmark's raw Gremlin
-     * runs on it too ({@link GrphBenchmarkTool}).
+     * One script engine per thread: a factory+manager per evaluation is pure setup cost. The benchmark's script and
+     * traversal sides evaluate their Gremlin on it too ({@link GrphBenchmarkTool}).
      */
     static final ThreadLocal<GremlinScriptEngine> GREMLIN_ENGINE =
             ThreadLocal.withInitial(() -> {
