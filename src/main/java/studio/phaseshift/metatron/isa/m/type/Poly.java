@@ -445,12 +445,13 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * Hadamard product meets them, written into the lhs: two recs entry by entry ({@link Rec.Helper#hmult}), two rels
          * end by end ({@link Rel.Helper#hmult}), and two lsts by lst's own product ({@link Lst.Helper#hmult(Lst, Lst)}).
          * A product of no entry, arrow or word is noobj, as are two polys of two kinds. A live rec (a space, a machine)
-         * is an atom, as the walks read it ({@code Rec.Helper.holdsWalks}), met where it is equal.
+         * is an atom, as the walks read it ({@code Rec.Helper.holdsWalks}), met as a letter is: where the two are equal
+         * at point one, their points multiplied.
          */
         public static Obj filterPolyRecursion(final Poly<?, ?> lhs, final Poly<?, ?> rhs) {
             if (lhs.isRec() && rhs.isRec()) {
                 if (!Rec.Helper.holdsWalks(lhs) || !Rec.Helper.holdsWalks(rhs))
-                    return lhs.equals(rhs) ? lhs : noobj();
+                    return lhs.p(cInt.ONE()).equals(rhs.p(cInt.ONE())) ? lhs.p(lhs.tid().p().mult(rhs.tid().p())) : noobj();
                 final Obj product = Rec.Helper.hmult(lhs.asRec(), rhs);
                 return product.asRec().isEmpty() ? noobj() : product;
             }

@@ -32,14 +32,18 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.q.QCollection.Docs;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.ACTION;
 import static studio.phaseshift.metatron.Tokens.ID;
 import static studio.phaseshift.metatron.Tokens.OP;
+import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.RHS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -59,6 +63,7 @@ import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instA;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
@@ -975,6 +980,20 @@ public class RelTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testRelHmultRefusesWhatItDoesNotTakeYet(final String code, final String refusal) {
         AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
+    }
+
+    /**
+     * A LIVE REC AT AN END IS AN ATOM (2026-12-24), as the walks read it ({@code Rec.Helper.holdsWalks}): a space or a
+     * machine, any rec but a plain one, a walk's step or a bundle, meets an equal one at point one, their points
+     * multiplied, and is never met entry by entry, as a plain rec is.
+     */
+    @Test
+    void aLiveRecAtAnEndIsAnAtom() {
+        final Obj live = new MRec(new LinkedHashMap<>(Map.of(uri("b"), jnt(1), uri("c"), jnt(2))), REC_TID, null) {
+        };
+        final Obj product = Rel.Helper.hmult(rel(uri("a"), live.p(cInt.of(2))), rel(uri("a"), live.p(cInt.of(3))));
+        assertEquals(cInt.of(6), product.asRel().jvm().get1().tid().p(), product::toString);
+        checkEquality(LOG, noobj(), Rel.Helper.hmult(rel(uri("a"), live), rel(uri("a"), rec(uri("b"), jnt(1)))), true);
     }
 
     @Test

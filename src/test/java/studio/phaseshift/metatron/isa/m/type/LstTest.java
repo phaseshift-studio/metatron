@@ -151,6 +151,10 @@ public class LstTest extends AbstractObjTest {
             "[<a/+>] =o= [<a/#>]                                    % [<a/+>]",
             "[<a/#>] =o= [<a/+>]                                    % [<a/+>]",
             "[a/b] =o= [<c/+>]                                      % [noobj]",
+            // two uris without a wildcard meet where they are equal: test reads no literal's query
+            "[<a?x=1>] =o= [<a?x=2>]                                % [noobj]",
+            "[<a?x=2>] =o= [<a?x=1>]                                % [noobj]",
+            "[<a?x=1>] =o= [<a?x=1>]                                % [<a?x=1>]",
             // the lengths agree or the pair adds nothing
             "[1,2,3] =o= [_,_]                                      % [noobj]",
             "[1,2] =o= [_,_,_]                                      % [noobj]",

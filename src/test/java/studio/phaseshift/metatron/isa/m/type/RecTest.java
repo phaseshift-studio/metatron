@@ -3133,7 +3133,7 @@ public class RecTest extends AbstractObjTest {
      * one key, [=>] is the zero and [_=>_] the one.
      */
     @ParameterizedTest
-    @TestData({"card -> rec::T@card"})
+    @TestData({"card -> rec::T@card", "aged -> rec::T[?[name=>str::T,age=>int::T]]@aged"})
     @CsvSource(value = {
             // an entry meets itself, and two different entries multiply to the zero
             "[a=>1] =o= [a=>1]                                  % [a=>1]",
@@ -3145,6 +3145,9 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}1] =o= [a=>{3}1]                            % [a=>{6}1]",
             "[a=>1].hmult({{3}[a=>1]})                          % [a=>{3}1]",
             "{{2}[a=>1]}.hmult({[a=>1]})                        % {2}[a=>1]",
+            // a counted nested rec keeps its point, the other's spread onto its values: either order is one polynomial
+            "[a=>{2}[b=>1]] =o= [a=>{3}[b=>1]]                  % [a=>[b=>{6}1]]",
+            "[a=>{3}[b=>1]] =o= [a=>{2}[b=>1]]                  % [a=>[b=>{6}1]]",
             // [_=>_] is the one, on either side
             "[a=>1,b=>{2,3}] =o= [_=>_]                         % [a=>1,b=>{2,3}]",
             "[_=>_] =o= [a=>1,b=>{2,3}]                         % [a=>1,b=>{2,3}]",
@@ -3183,8 +3186,12 @@ public class RecTest extends AbstractObjTest {
             // the lhs's type passes through, and the argument's is not compared
             "card::[name=>'ada'] =o= [_=>_]                     % card::[name=>'ada']",
             "[name=>'ada'] =o= card::[name=>'ada']              % [name=>'ada']",
-            // the product is the lhs rec's one mutated form, written where it lives
+            // the lhs's type checks the product, which it may no longer admit
+            "aged::[name=>'ada',age=>3] =o= [_=>_]              % aged::[name=>'ada',age=>3]",
+            "aged::[name=>'ada',age=>3] =o= [name=>_]           % <ERROR>",
+            // the product is the lhs rec's one mutated form, written where it lives, and a read is no place
             "/hmult/r -> [a=>1,b=>2]; @/hmult/r.hmult([a=>_]); */hmult/r       % [a=>1]",
+            "/hmult/s -> [a=>1,b=>2]; */hmult/s.hmult([a=>_]); */hmult/s       % [a=>1,b=>2]",
             // the zero annihilates
             "[a=>1] =o= [=>]                                    % [=>]",
             "[=>] =o= [a=>1]                                    % [=>]",

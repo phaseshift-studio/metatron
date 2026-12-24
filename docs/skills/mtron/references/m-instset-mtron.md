@@ -191,7 +191,8 @@ mounted, and a rewrite is *code*.
 [a=>{{2}b,c}].join([a=>{b,d}])  [-- join keeps the walks either holds, at the greater mass --]
 [a=>[b=>1,c=>2]] =o= [a=>[b=>_]]  [-- the Hadamard product: entry by entry, key with key and value with value --]
 [a=>1] =o= [#=>1]               [-- two uris meet where either tests the other, keeping the more specific --]
-[a=>{2}1] =o= [a=>{3}1]         [-- the points multiply, and [_=>_] is the one --]
+[a=>{2}1] =o= [a=>{3}1]         [-- the points multiply --]
+[a=>1,b=>2] =o= [_=>_]          [-- [_=>_] is the one --]
 [a=>b,b=>a].cycle()             [-- no walk comes back to its key --]
 [a=>b,b=>a]{2}.cycle()          [-- two hops: a=>b=>a and b=>a=>b each come back once --]
 ```

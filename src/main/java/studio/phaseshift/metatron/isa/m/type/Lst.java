@@ -402,8 +402,9 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * ring's sum, linear in both lsts. Each word of one meets each word of the other position by position, and a pair
          * makes a word only where their lengths agree, a run of keeps ({@code {*}_}, {@code {2,5}_}) stretched to the
          * other's length ({@link #lay}). At a position the keep {@code _} hands the other letter on, two values meet
-         * when they are equal, and code or a type meets a value for which it returns something, keeping the value, as
-         * the rec join's acting keys do. A letter that meets nothing is a hole, and no word runs through a hole, so a
+         * when they are equal, two uris with a wildcard between them where either tests the other, keeping the one the
+         * other generalizes ({@link #letter}), and code or a type meets a value for which it returns something, keeping
+         * the value, as the rec join's acting keys do. A letter that meets nothing is a hole, and no word runs through a hole, so a
          * pair that differs anywhere, in a letter or in its length, adds nothing, and a product of no word is the zero,
          * {@code [noobj]}. The words' coefficients multiply, and {@code [{*}_]}, every word at point one, is the one: it
          * meets every word as that word. Two instructions or types at one position, two runs of keeps neither of which
@@ -479,10 +480,12 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * Two letters met at one position ({@link #hmult(Lst, Lst)}, and the ends of two arrows,
          * {@link Rel.Helper#hmult(Rel, Obj)}): the keep hands the other on, a value meets a value it equals, and code or
          * a type meets a value for which it returns something, keeping the value, where a fail it returns comes back
-         * (Marko, 2026-12-23). Two uris meet where either tests the other ({@link fURI#bimatches}), keeping the more
-         * specific, the one the other generalizes ({@link fURI#generalizes}; Marko, 2026-12-24): {@code a} over {@code +},
-         * {@code +} over {@code #}, and the left where neither generalizes the other. Two instructions or types meet only
-         * where they are one; any other two are a product not taken yet. noobj where they do not meet.
+         * (Marko, 2026-12-23). Two uris with a wildcard between them meet where either tests the other
+         * ({@link fURI#bimatches}), keeping the more specific, the one the other generalizes ({@link fURI#generalizes};
+         * Marko, 2026-12-24): {@code a} over {@code +}, {@code +} over {@code #}, and the left where neither generalizes
+         * the other. Two without one meet where they are equal, as test reads no literal's query ({@code a?x=1} passes
+         * {@code a?x=2}). Two instructions or types meet only where they are one; any other two are a product not taken
+         * yet. noobj where they do not meet.
          */
         static Obj letter(final Obj left, final Obj right) {
             if (isKeep(left) && isKeep(right))
@@ -504,7 +507,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                 return kept(left, right);
             if (rightActs)
                 return kept(right, left);
-            if (left.isUri() && right.isUri())
+            if (left.isUri() && right.isUri() && (left.uriValue().hasPattern() || right.uriValue().hasPattern()))
                 return !left.uriValue().bimatches(right.uriValue()) ? noobj() : left.uriValue().generalizes(right.uriValue()) ? right : left;
             return left.equals(right) ? left : noobj();
         }
