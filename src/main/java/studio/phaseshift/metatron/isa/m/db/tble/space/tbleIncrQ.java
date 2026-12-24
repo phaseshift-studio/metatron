@@ -22,8 +22,10 @@ import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.BaseQ;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.db.tble.tbleSpace;
 import studio.phaseshift.metatron.util.MTronException;
@@ -85,9 +87,11 @@ public class tbleIncrQ extends BaseQ {
                                 SchemaSpace.Helper.admit(space, dp.collection().toLowerCase(), rec);
                                 final int generatedKey = space.existingTableSchema().ensureTableAndInsert(
                                         space.sjvm(), dp.collection(), rec);
-                                // Replace the _ placeholder entry with the actual auto-generated key
-                                final fURI actualVid = cleaned.retract(1).extend(String.valueOf(generatedKey));
-                                return obj.vid(actualVid);
+                                // the generated key fills the address's slot and is attached by selfVID (QCollection.stamped),
+                                // and the row is written once more at that address through the machine: that write broadcasts
+                                // it to the space's subscribers, which a pre-write answer skips
+                                final fURI actualVid = QCollection.slot(cleaned, String.valueOf(generatedKey));
+                                return Machine.write(actualVid, QCollection.stamped(vid, obj, actualVid));
                             } catch (final Exception e) {
                                 throw MTronException.of(e);
                             }

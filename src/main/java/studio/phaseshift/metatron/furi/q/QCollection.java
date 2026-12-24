@@ -1842,6 +1842,14 @@ public final class QCollection {
         return (written.equals(obj.vid()) ? obj : obj.clone()).selfVID(id);
     }
 
+    /**
+     * The address an id a store generated fills for an ?incrq written at {@code address} (its query removed): the
+     * {@code _} slot it ends in, else a new entry below a collection-level address ({@code x?incrq}).
+     */
+    public static fURI slot(final fURI address, final String id) {
+        return (INCRQ_INCR_PATTERN.equals(address.name()) ? address.retract(1) : address).extend(id);
+    }
+
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////

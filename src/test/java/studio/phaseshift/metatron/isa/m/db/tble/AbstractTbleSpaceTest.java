@@ -55,6 +55,7 @@ import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -125,6 +126,50 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         // A SIBLING TABLE, not a path beneath the first: incrQ here is AUTO INCREMENT per table, so `incrq/a` is
         // a row of the incrq table (which is why writing a rec at `incrq/a/_` fails on a column the row can't have)
         return f(getSpace().pattern().scheme() + ":incrqb");
+    }
+
+    /**
+     * ?INCRQ ATTACHES THE KEY IT SECURED BY selfVID (QCollection.stamped; Marko, 2026-12-23): a rec given
+     * {@code <$base/_?incrq>} is then the new row's, read back at its own vid ($vid), and a value written there by
+     * {@code ->} is answered by a copy at the row's address, so a literal a code writes once per run is answered each run
+     * at its own row. A collection-level ?incrq ({@code $base?incrq}) lands below its table. Each row is
+     * {@code how the row is created % a code, $base the incrq table, $vid the created obj's vid % its answer}.
+     */
+    @Training.SkipTraining(
+            reason =
+                    "the first column creates a row and the second is a code checked after it, so neither column evaluates to the other")
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[n=>7]@<$base/_?incrq>   % *$vid>>n                                                  % 7",
+            "$base/_?incrq -> [n=>7]  % *$vid>>n                                                  % 7",
+            "[n=>9]@<$base?incrq>     % *$vid>>n                                                  % 9",
+            "$base/_?incrq -> [n=>7]  % {1,2}.map($base/_?incrq -> [n=>8]).vid().dedup().count() % 2",
+    }, delimiter = '%')
+    public void testIncrQAttachesItsKeyToTheObjGivenIt(final String created, final String code, final String expected) {
+        this.incrQSpace();
+        final String base = this.incrQBaseURI().toString();
+        final Obj row = ObjmtronSerializer.parse(created.replace("$base", base)).apply();
+        checkCodeParseApply(LOG, code.replace("$vid", String.valueOf(row.vid())).replace("$base", base), expected);
+    }
+
+    /**
+     * A ?INCRQ ROW IS BROADCAST ONCE, AT ITS NUMBERED ADDRESS, as the default incrQ's entry is (QProcIntegrationTest):
+     * tbleIncrQ inserts the row for its key, then writes it once more at that address through the machine, which
+     * broadcasts it to the space's subscribers. A pre-write answer alone skips them.
+     */
+    @Test
+    public void testIncrQBroadcastsOnceAtTheNumberedAddress() {
+        final Space space = this.incrQSpace();
+        final List<fURI> broadcasts = new ArrayList<>();
+        space.addQ(QProc.Helper.build(f("/test/qproc/writes"), f("writes"))
+                .broadcast((vid, obj) -> {
+                    broadcasts.add(vid);
+                    return noobj();
+                })
+                .create());
+        final Obj stored = Machine.write(this.incrQBaseURI().extend(QCollection.INCRQ_INCR_PATTERN).addQ(QCollection.INCRQ),
+                rec(uri("n"), jnt(3)));
+        assertEquals(List.of(stored.vid()), broadcasts);
     }
 
     @Override
