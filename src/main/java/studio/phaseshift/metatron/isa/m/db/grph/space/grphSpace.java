@@ -216,8 +216,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      protected fURI elementVID(final Element element) {
          return element instanceof Vertex ?
-                 Space.Helper.routeToSpace(f("V/" + element.id().toString()), this.routes()) :
+                 this.vertexVID(element.id()) :
                  Space.Helper.routeToSpace(f("E/" + element.id().toString()), this.routes());
+     }
+
+     /** The address of the vertex with this id, as the space's routes spell it ({@code /g/V/1}, {@code g:V/1}). */
+     public fURI vertexVID(final Object id) {
+         return Space.Helper.routeToSpace(f("V/" + id), this.routes());
      }
 
      /**
@@ -248,7 +253,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * Whether a collection's entries are edges: E, or a label edges carry and no vertex does. A label both carry names
       * the vertices, as a read of it does.
       */
-     private boolean isEdgeCollection(final String collection) {
+     public boolean isEdgeCollection(final String collection) {
          return "E".equals(collection) || (!"V".equals(collection) && !this.isVertexLabel(collection) && this.isEdgeLabel(collection));
      }
 

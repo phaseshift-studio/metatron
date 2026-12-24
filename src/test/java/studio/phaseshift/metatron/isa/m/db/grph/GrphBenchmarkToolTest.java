@@ -99,6 +99,10 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
             "*g:person/+>>name                         % g.V().hasLabel('person').values('name')                    % {'marko','vadas','josh','peter'}",
             // the graph's root is the graph, a pgrph of its vertices and its edges (Marko, 2026-12-24)
             "*g:>>V.count()                            % g.V().count()                                              % 6",
+            // a label's slice is one projection, and a product of label reads the product of their slices (2026-12-24)
+            "*g:knows.-<(outV().vid() => inV().vid()).count() % g.E().hasLabel('knows').count()                   % 2",
+            "*g:knows.mult(*g:created).count()         % g.V().out('knows').out('created').count()                  % 2",
+            "*g:E.mult(*g:E).count()                   % g.V().out().out().count()                                  % 2",
             // a label's address is the stream of its elements (Marko, 2026-12-23)
             "*g:person.count()                         % g.V().hasLabel('person').count()                           % 4",
             "*g:knows.count()                          % g.E().hasLabel('knows').count()                            % 2",

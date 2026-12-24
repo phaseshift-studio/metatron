@@ -55,7 +55,6 @@ import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -1415,6 +1414,28 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     })
     void testADeclaredLabelWithNoElementsIsAnEmptyStream(final String write, final String read, final String answer) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, ids(write), ids(read), answer);
+    }
+
+    /**
+     * EDGES MULTIPLY AS THEIR ARROWS (Marko, 2026-12-24): a label's slice is its edges' arrows, each edge's tail address
+     * to its head's, and the product, the sum and the converse of label reads are those of their slices, so
+     * {@code *g:knows * *g:created} is the paths of a knows edge then a created edge, ends only, a coefficient counting
+     * the paths between two ends, and a sum is the adjacency of both, one rel per tail. A row is {@code read % answer},
+     * each address shown as its vertex's name.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/g/knows.-<(outV().vid() => inV().vid()) ==(*_>>name => *_>>name)  % {'marko'=>'vadas','marko'=>'josh'}",
+            "*/g/E.-<(outV().vid() => inV().vid()).count()                       % 6",
+            "*/g/knows * */g/created ==(*_>>name => *_>>name)                     % {'marko'=>'ripple','marko'=>'lop'}",
+            "*/g/E * */g/E ==(*_>>name => *_>>name)                               % {'marko'=>'ripple','marko'=>'lop'}",
+            "*/g/created.conv() ==(*_>>name => *_>>name)                          % {'lop'=>'marko','ripple'=>'josh','lop'=>'josh','lop'=>'peter'}",
+            "*/g/knows.plus(*/g/created).split() ==(*_>>name => *_>>name)         % {'marko'=>'vadas','marko'=>'josh','marko'=>'lop','josh'=>'ripple','josh'=>'lop','peter'=>'lop'}",
+            "*/g/knows * */g/knows                                                % noobj",
+            "*/g/created * */g/knows                                              % noobj",
+    })
+    void testEdgesMultiplyAsTheirArrows(final String read, final String answer) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, read, answer);
     }
 
     /**
