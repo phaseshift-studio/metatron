@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.db.vec.space;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.BaseQ;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import java.util.Map;
@@ -72,11 +73,12 @@ public class vecIncrQ extends BaseQ {
                             // pick it up on the actual write path.
                             final fURI cleaned = vid.removeQ(INCRQ_PATTERN);
                             if (cleaned.segmentLength() <= 1) {
-                                // Collection-level write: inject a UUID segment
+                                // Collection-level write: inject a UUID segment. The id is attached by selfVID
+                                // (QCollection.stamped) once the document holds it; a write the space refuses answers its fail
                                 final String newId = UUID.randomUUID().toString();
                                 final fURI newVid = cleaned.extend(newId);
-                                space.write(newVid, obj);
-                                return obj;
+                                final Obj answer = space.write(newVid, obj);
+                                return answer.isFail() ? answer : QCollection.stamped(vid, obj, newVid);
                             }
                             return obj;
                         }),
