@@ -33,9 +33,11 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.type.Call;
+import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -770,6 +772,14 @@ public abstract class AbstractMetatronTest {
             final Call firstStage = first.asCall();
             final Call secondStage = ObjmtronSerializer.parse(expected);
             final Call compilation = firstStage.isCode() ? firstStage.asCode().rewrite().tryToInst() : firstStage;
+            // THE FIXPOINT OF THE FIXPOINT IS THE FIXPOINT (Marko, 2026-12-24): rewriting the rewrite changes nothing, so the
+            // one unchanged pass that ends FixPointRewriter ended it at a fixpoint, and no second pass was needed. The code
+            // is compared as written, as a rule may rewrite a branch's members in place
+            if (firstStage.isCode()) {
+                final Code fixpoint = MCode.of(new ArrayList<>(compilation.insts()));
+                final String once = ObjmtronSerializer.single().write(fixpoint);
+                assertEquals(once, ObjmtronSerializer.single().write(fixpoint.rewrite()), "the rewrite of the rewrite: " + code);
+            }
             // AN <ERROR> ROW EXPECTS EACH EVALUATION TO FAIL, the rewrite checked as any row's
             final boolean refused = null != expectedResult && expectedResult.trim().equals("<ERROR>");
             final Obj result = null == expectedResult || refused ? null : idem(expectedResult);

@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
+import java.util.ArrayList;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -152,6 +153,10 @@ public interface CommonRewritesTestContract {
     default void runRewriteTest(final String description, final String code, final Obj expected) throws Exception {
         assertEquals(expected, ObjmtronSerializer.parse(code).apply(), description);
         final Code plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code)).asCode();
+        // the fixpoint of the fixpoint is the fixpoint: rewriting the plan changes nothing (AbstractMetatronTest.checkCodeRewrite)
+        final String once = ObjmtronSerializer.single().write(plan);
+        assertEquals(once, ObjmtronSerializer.single().write(Machine.current().compiler().process().rewriter()
+                .apply(MCode.of(new ArrayList<>(plan.insts())))), description + ": the rewrite of the rewrite");
         assertEquals(expected, MCode.of(plan.insts()).apply(), description + ": the plan on its own: " + plan);
         // Also verify the expression was actually rewritten to the native instruction set, and that the compile runs it
         final String prefix = getNativeInstructionPrefix();
