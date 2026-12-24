@@ -42,11 +42,12 @@ color green "<" ">"
 # qProc keys
 icolor cyan "&?(#|\+|[a-z]|-|_|\{.\})+(?=(?:&|=|<=)(?!>))"
 icolor blue "(?<==)([a-z]|[0-9]|\.|_|-|/|#|\+)+"
-icolor cyan "(<=|&)([a-z]|[0-9]|_|-|/|#|\+)+"
-# the dom and rng of name?rng<=dom are cyan beside the yellow <= in the browser too, which consumes the
-# arrow before the rule above can match; a coefficient ({*}, {?}) keeps its own colors
-color cyan "(?<=[[:alnum:]_]\?\S{0,40}<=)[[:alnum:]_/#+-]+" "(?<=[[:alnum:]_]\?)[[:alnum:]_#+-]+(?=(\[[[:alnum:]_,]{0,32}\])?(\{[^{}<>\s]{0,8}\})?<=)"
-icolor blue "([a-z]|[0-9]|/|#|\+)+::(?!T)"
+# the browser consumes what a rule matches and cannot repaint it, so a rule here reads past a token a
+# later rule colors (the yellow <= and &, the green ::) rather than matching it: the console is the same
+icolor cyan "(?<=<=|&)([a-z]|[0-9]|_|-|/|#|\+)+"
+# the rng of name?rng<=dom is cyan before the yellow <=; its coefficient ({*}, {?}) keeps its own colors
+color cyan "(?<=[[:alnum:]_]\?)[[:alnum:]_#+-]+(?=(\[[[:alnum:]_,]{0,32}\])?(\{[^{}<>\s]{0,8}\})?<=)"
+icolor blue "([a-z]|[0-9]|/|#|\+)+(?=::(?!T))"
 color green "=" "::"
 # c coefficients
 color yellow "\{.{1}\}" "\{[0-9]*,?[0-9]*\}"
@@ -65,7 +66,7 @@ color green "\{\}"
 color bright-black "<j>"
 ###  uri
 color blue "[^-][<][^=]([^>])*[>][^-]^(=>)]"
-icolor blue "[,a-z0-9_/-]+::(?!T)"
+icolor blue "[,a-z0-9_/-]+(?=::(?!T))"
 color green "::"
 ### bool
 color yellow "(^|[^/])(true|false)([^/]|$)"
@@ -74,7 +75,7 @@ color yellow "(^|[^/])(true|false)([^/]|$)"
 color blue "(?<=[/:]\{[^{}<>\s]{0,64},(?:\{[^{}<>\s]{0,8}\})?)[[:alnum:]_.~/:#+-]+" "(?<=[/:]\{(?:\{[^{}<>\s]{0,8}\})?)[[:alnum:]_.~/:#+-]+(?=,)"
 ### uri key — overrides generic <> cyan before =>
 icolor cyan "</?(<|>|[a-z]|[0-9]|/|_|-|:|\+|#|\.|\s)*>(?=\s*=>)"
-icolor cyan "/?(<|>|\+|#|[a-z]|[0-9]|/|_|-|:|\.)*(?=\s*=>)"
+icolor cyan "/?((?!::T\s*=>)(<|>|\+|#|[a-z]|[0-9]|/|_|-|:|\.))*(?=(::T)?\s*=>)"
 color yellow "\$\{[^}]*\}" "<="
 ### fail
 color red "([a-z]|[0-9]|/)*fail::"

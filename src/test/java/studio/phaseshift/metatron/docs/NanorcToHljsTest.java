@@ -113,7 +113,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
     @Test
     public void theRealNanorcParsesIntoItsFullRuleList() throws IOException {
         final List<NanorcToHljs.Rule> rules = NanorcToHljs.parse(Files.readAllLines(NANORC));
-        assertEquals(96, rules.size());
+        assertEquals(95, rules.size());
         assertEquals(3, rules.stream().filter(r -> null != r.start()).count());
         // the design principle comment says so: assume everything is a uri — the first rule paints
         // the whole line blue, and the comment regions sit last so they repaint every token inside
@@ -146,6 +146,43 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
     })
     public void theBrowserGetsClassesItHas(final String javaRegex, final String expected) {
         assertEquals(expected, NanorcToHljs.toJsRegex(javaRegex));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "'[a-z]+' % '[a-zA-Z]+'",
+            "'[^a-z]' % '[^a-zA-Z]'",
+            "'E[-+]?[0-9]+' % '[Ee][-+]?[0-9]+'",
+            "'(?<=0x)[A-F]+' % '(?<=0[xX])[A-Fa-f]+'",
+            "'::(?!T)' % '::(?![Tt])'",
+            "'\\sx\\/' % '\\s[xX]\\/'",
+            "'[\\x21-\\x7E]' % '[\\x21-\\x7E]'",
+            "'[A-z]' % '[A-z]'"
+    })
+    public void anIcolorRegexSpellsOutBothCases(final String js, final String expected) {
+        assertEquals(expected, NanorcToHljs.foldCase(js));
+    }
+
+    /**
+     * the fold's oracle: highlight.js drops a mode's own i flag, so an icolor rule's browser regex
+     * spells its case out, and compiled with no flag it finds what the rule finds under the
+     * CASE_INSENSITIVE flag jline compiles icolor with, rule by rule over the real nanorc
+     */
+    @Test
+    public void everyIcolorRuleFindsInTheBrowserWhatItFindsInTheTerminal() throws IOException {
+        final List<String> probes = List.of("[Name=>1,NAME=>2] f?Key=Val&Other=X ?<=Dom", "1.5E3 1.5e3 12.5e-3",
+                "0x2a 0X2A 0xFf", "kB::1024 Person::[a=>1] PERSON::T int::t", "<A/B>=>1 <a/b> =>2 [{*}Uri::T=>1]",
+                "/a/B/c http://X.com/Y mtron> X");
+        for (final NanorcToHljs.Rule rule : NanorcToHljs.parse(Files.readAllLines(NANORC))) {
+            if (!rule.ignoreCase()) continue;
+            final String regex = null == rule.start() ? rule.regex() : rule.start();
+            final Pattern terminal = Pattern.compile(NanorcToHljs.fixRegexes(regex), Pattern.CASE_INSENSITIVE);
+            final Pattern browser = Pattern.compile(NanorcToHljs.browserRegex(rule, regex));
+            for (final String probe : probes)
+                assertEquals(terminal.matcher(probe).results().map(r -> r.start() + ":" + r.group()).toList(),
+                             browser.matcher(probe).results().map(r -> r.start() + ":" + r.group()).toList(),
+                             regex + " on " + probe);
+        }
     }
 
     // ============================================================================================
@@ -181,8 +218,8 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             // uri default (prompt-matchers in their guarded form)
             final String full = js.split("const MTRON_RULES = \\[")[1].split("];")[0];
             final String subset = js.split("const MTRON_RESULT_RULES = \\[")[1].split("];")[0];
-            assertEquals(95, full.split("className: 'mtron-nanorc-").length - 1);
-            assertEquals(95, subset.split("className: 'mtron-nanorc-").length - 1);
+            assertEquals(94, full.split("className: 'mtron-nanorc-").length - 1);
+            assertEquals(94, subset.split("className: 'mtron-nanorc-").length - 1);
             assertTrue(subset.contains("(?!^mtron>)"));
             // BOTH arrays resolve in the reversed (later-wins) order — the subset lost its reversal
             // once and the int rule beat the green 0x inside every result body
@@ -198,6 +235,9 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             assertFalse(js.contains("\\p{"));
             // anchored rules get the m flag: jline highlights line by line, the browser buffer-wide
             assertTrue(js.contains("(true|false)([^\\/]|$)/m"));
+            // the browser drops a mode's own flags, so an icolor rule spells its case out instead of an i
+            assertFalse(js.contains("/i,") || js.contains("/im,") || js.contains("/i }") || js.contains("/im }"));
+            assertTrue(js.contains("[Ee][-+]?[0-9]+"));
             // the presentation overlay is spliced in and referenced
             assertTrue(js.contains("PhaseShift Studio Presents"));
             assertTrue(js.contains("\\u200B[0-9]+\\u200B"));
@@ -277,7 +317,12 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'example?<=int()'",
             "'x.isa?int{*}<=int{*}()'",
             "'pred?A{?}<=A()'",
-            "'as?Widget<=vec3()'"
+            "'as?Widget<=vec3()'",
+            "'kB::1024'",
+            "'[{*}uri::T=>int::T]'",
+            "'[Name=>1]'",
+            "'?<=T'",
+            "'*plus?str<=str&docq'"
     })
     public void theBrowserRulesPaintWhatTheTerminalPaints(final String probe) throws IOException {
         final String ansi = TERMINAL.reset().highlight(probe).toAnsi();
@@ -355,8 +400,10 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
      * region (gray works in the browser even though jline's compiler refuses the name). A uri
      * branch's members are blue between its green braces and commas, while a poly's, a point's
      * and a member coefficient's numbers stay yellow; a vid is one yellow span from its @. The dom
-     * and rng of name?rng<=dom are cyan beside the yellow <=, each coefficient in its own colors,
-     * while the value of a comparison filter ([?<=5]) is no dom.
+     * and rng of name?rng<=dom are cyan beside the yellow <=, each coefficient in its own colors, and
+     * so is any value after a <= or &, a comparison filter's ([?<=5]) included, as the console paints
+     * it. A rule reads past a token a later rule repaints in the console, so a type name's :: stays
+     * green (nat::29) and a key's ::T magenta; an icolor rule matches either case ([Name=>1]).
      */
     @ParameterizedTest(name = "consumption [{0}] -> [{1}]")
     @CsvSource(delimiter = '%', value = {
@@ -380,7 +427,11 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'example?int<=str(cmplx::T),' % 'blue 0 7;yellow 7 8;cyan 8 11;yellow 11 13;cyan 13 16;green 16 17;blue 17 22;magenta 22 25;green 25 26;green 26 27'",
             "'example?<=int()' % 'blue 0 7;yellow 7 8;yellow 8 10;cyan 10 13;green 13 14;green 14 15'",
             "'x.isa?int{*}<=int{*}()' % 'blue 0 5;yellow 5 6;cyan 6 9;green 9 10;yellow 10 11;green 11 12;yellow 12 14;cyan 14 17;green 17 18;yellow 18 19;green 19 20;green 20 21;green 21 22'",
-            "'int::T[?<=5]' % 'blue 0 3;magenta 3 6;green 6 7;yellow 7 8;yellow 8 10;blue 10 11;green 11 12'"
+            "'int::T[?<=5]' % 'blue 0 3;magenta 3 6;green 6 7;yellow 7 8;yellow 8 10;cyan 10 11;green 11 12'",
+            "'kB::1024' % 'blue 0 2;green 2 4;yellow 4 8'",
+            "'nat::29' % 'blue 0 3;green 3 5;yellow 5 7'",
+            "'[{*}uri::T=>int::T]' % 'green 0 1;green 1 2;yellow 2 3;green 3 4;cyan 4 7;magenta 7 10;magenta 10 12;blue 12 15;magenta 15 18;green 18 19'",
+            "'[Name=>1]' % 'green 0 1;cyan 1 5;magenta 5 7;yellow 7 8;green 8 9'"
     })
     public void theBrowserEngineHonoursTheLaterWinsContracts(final String probe, final String expected) throws IOException {
         final List<Span> spans = consume(NanorcToHljs.parse(Files.readAllLines(NANORC)), probe);
