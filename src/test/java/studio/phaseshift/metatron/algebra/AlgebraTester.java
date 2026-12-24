@@ -50,6 +50,7 @@ import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
 import static studio.phaseshift.metatron.Tokens.ID;
 import static studio.phaseshift.metatron.Tokens.OP;
 import static studio.phaseshift.metatron.Tokens.ONE;
+import static studio.phaseshift.metatron.Tokens.ORDER;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.Tokens.ZERO;
@@ -140,6 +141,16 @@ public final class AlgebraTester {
             // rules judge it when a tensor is verified, and this row on every type whose instance holds a converse.
             // The law at b = a was dropped: an arrow that does not meet itself makes both sides zero, whatever conv does
             "*a.conv().conv()                                         % *a                                         % role:converse",
+            // THE ORDER (Marko, 2026-12-24: "make sure that AbstractObjTest is in fact verifying a declared order"): every
+            // element is at most itself and never below itself, and the comparisons read one order both ways, over the
+            // sample and its partner. The tool judges the declared order's projection besides (AlgebraTool.poset)
+            "*a.lte(*a)                                               % true                                       % poset",
+            "*a.gte(*a)                                               % true                                       % poset",
+            "*a.lt(*a)                                                % false                                      % poset",
+            "*a.gt(*a)                                                % false                                      % poset",
+            "*a.lt(*b)                                                % *b.gt(*a)                                  % poset",
+            "*a.lte(*b)                                               % *b.gte(*a)                                 % poset",
+            "*a.lte(*b).mult(*b.lte(*a))                              % *a.eq(*b)                                  % poset",
             // THE POLYNOMIAL (Marko, 2026-12-17: "single_polynomial -< a 'sum' of monomials >- single_polynomial"): the
             // sum is free on its monomials. The sum of the monomials split gives is the polynomial, and split after it
             // the monomials, which split leaves as they are; a sum's monomials keep their counts. sum() collects in
@@ -340,6 +351,11 @@ public final class AlgebraTester {
                         failures.add(type.namedType() + " fails its declared algebra " + judged + ": " + report.toRec());
                     else if (report.holds().lstValue().isEmpty())
                         failures.add(type.namedType() + " declares " + judged + ", but nothing was judged (are its elements values of it?): " + report.toRec());
+                    // A DECLARED ORDER IS JUDGED (Marko, 2026-12-24): an uncheckable verdict leaves a report ok, so an order
+                    // whose projection could not be probed would pass unseen beside the laws that held
+                    else if (judged.contains(Law.poset) && holdsRole(instances, ORDER) && report.holds().lstValue().stream()
+                            .noneMatch(row -> uri(ORDER).equals(row.asRec().atDirect(uri(ROLE)))))
+                        failures.add(type.namedType() + " declares an order, but none of its equations was judged: " + report.toRec());
                 }
                 final List<String> waited = new ArrayList<>();
                 final List<String> unrelated = new ArrayList<>();
@@ -364,6 +380,7 @@ public final class AlgebraTester {
                         continue;
                     }
                     machine.memory().write(f("a"), registration.sample());
+                    machine.memory().write(f("b"), registration.partner());
                     try {
                         final Obj left = ObjmtronSerializer.parse(row[0].trim()).apply();
                         final Obj right = ObjmtronSerializer.parse(row[1].trim()).apply();
