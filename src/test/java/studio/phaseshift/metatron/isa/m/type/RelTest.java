@@ -814,7 +814,12 @@ public class RelTest extends AbstractObjTest {
             "({-2}(a=>b)).select([_,z])                      % {-2}(a=>z)",
             "(a=>b=>c).select([_,map({<>,x}),_])            % {a=>c,a=>x=>c}",
             "(a=>{b,c}).select([_,z])                        % {2}(a=>z)",
-            "(1=>2=>3).select([{*}_,plus(1)])                % 1=>2=>4"
+            "(1=>2=>3).select([{*}_,plus(1)])                % 1=>2=>4",
+            // A CLOSED MASK IS COMPUTED ONCE (2026-12-24), as a gather's closed argument is: on a rel a select bulked,
+            // the mask counts the rel's point once
+            "(a=>{1,2}).select([1,2,3]).select([4,5,6].id())             % {2}(4=>5)",
+            "(a=>{1,2}).select([1,2,3]).select([4,5,6].id()).count()     % 2",
+            "/sel/m -> [4,5,6]; (a=>{1,2}).select([1,2,3]).select(*/sel/m)   % {2}(4=>5)",
     }, delimiter = '%')
     void testRelSelectMask(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -1005,6 +1010,26 @@ public class RelTest extends AbstractObjTest {
         final Inst action = instA(TheoryHelper.roleAddress(instance, ACTION));
         final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(REL_TYPE, action, List.of(Law.valueOf(law)));
         assertEquals(1, report.holds().lstValue().size(), () -> report.toRec().toString());
+    }
+
+    /**
+     * SELECT'S ACTION LAWS HOLD OVER TWO WALKS (2026-12-24): with a closed mask computed once for the whole graph,
+     * (x·s)·t is x·(st) over a=>{1,2}, whose two walks the probed masks send to one word, as its unit, absorbing and
+     * distributive laws are. The rel registrations' samples are one walk each, so this test registers two and gives back the default.
+     */
+    @Test
+    void theSelectActionHoldsOverTwoWalks() {
+        AlgebraTool.registerSample(REL_TID, rel(uri("a"), objs(jnt(1), jnt(2))), rel(uri("a"), objs(jnt(2), jnt(3))));
+        try {
+            final Rec instance = TheoryHelper.instance(REL_TYPE, ACTION_FORM);
+            final Inst action = instA(TheoryHelper.roleAddress(instance, ACTION));
+            final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(REL_TYPE, action,
+                    List.of(Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive));
+            assertTrue(report.ok(), () -> report.toRec().toString());
+            assertEquals(5, report.holds().lstValue().size(), () -> report.toRec().toString());
+        } finally {
+            AlgebraTool.registerSample(REL_TID, rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")));
+        }
     }
 
     @Test
@@ -2154,10 +2179,8 @@ public class RelTest extends AbstractObjTest {
      * coefficients settle (Marko, 2026-12-18). And a branch's power expanded over plus waits (Marko, 2026-12-18): rel's
      * sum is a gather, so the branch's second step adds *a to the branch's whole stream once, never once per member.
      * The two arrows share no cell, so their Hadamard product (hmult) is the zero, and a registration before them holds
-     * it to its laws on two rels that share one, a=>1 and a=>{1,2}, under the same gap. Its first sample is one walk:
-     * over a=>{1,2}, select's action law, (x·s)·t = x·(st), answers {4}(4=>5) for {2}(4=>5): a computed mask, applied to
-     * the bag the first select gathers, counts that bag's points a second time. The registrations leave the last one's
-     * samples registered for the rel tests after them, the two arrows.
+     * it to its laws on two rels that share one, a=>1 and a=>{1,2}, under the same gap. The registrations leave the last
+     * one's samples registered for the rel tests after them, the two arrows.
      */
     @Override
     protected AlgebraTester algebra() {

@@ -935,6 +935,22 @@ public interface Inst extends Call {
             return vid.isEmpty() ? base : base + "@" + vid;
         }
 
+        /**
+         * A CLOSED ARGUMENT reads no lhs: a call that starts with a value (start, map) or reads a uri (from), with no
+         * template in its seed. A gather computes it once for its whole lhs ({@code Processor.Helper.applyArg}).
+         */
+        public static boolean isClosed(final Obj arg) {
+            if (!arg.isObjCall() || arg.asCall().insts().isEmpty())
+                return false;
+            final Inst first = arg.asCall().insts().getFirst();
+            final fURI op = first.tid().basePath();
+            if (!START_INST_TID.equals(op) && !MAP_INST_TID.equals(op) && !FROM_INST_TID.equals(op))
+                return false;
+            final Obj seed = first.arg(0);
+            return seed.isValue() && (!FROM_INST_TID.equals(op) || seed.isUri())
+                    && !(seed.isUri() && seed.asUri().hasTemplates()) && !(seed.isStr() && seed.asStr().hasTemplates());
+        }
+
         public static Optional<fURI> isFromOrAtInstToUri(final Inst inst) {
             return Optional.ofNullable(
                     (inst.tid().basePath().equals(FROM_INST_TID) || inst.tid().basePath().equals(AT_INST_TID)) &&

@@ -343,14 +343,11 @@ public interface Processor extends Component {
         /** A gather computes a closed argument once for the entire lhs. Templates still read their input. */
         private static Obj applyArg(final Obj lhs, final Inst inst, final Obj arg) {
             if (inst.isGather() && arg.isObjCall() && !arg.asCall().insts().isEmpty()) {
-                final Inst first = arg.asCall().insts().getFirst();
-                final fURI op = first.tid().basePath();
+                if (Inst.Helper.isClosed(arg))
+                    return arg.apply();
+                final fURI op = arg.asCall().insts().getFirst().tid().basePath();
                 if (!START_INST_TID.equals(op) && !MAP_INST_TID.equals(op) && !FROM_INST_TID.equals(op))
                     return arg.apply(lhs);
-                final Obj seed = first.arg(0);
-                if (seed.isValue() && (!FROM_INST_TID.equals(op) || seed.isUri())
-                        && !(seed.isUri() && seed.asUri().hasTemplates()) && !(seed.isStr() && seed.asStr().hasTemplates()))
-                    return arg.apply();
             }
             // A reference computes its assigned value on the address it writes.
             if (lhs.isUri() && arg.isCode() && REF_INST_TID.equals(inst.tid().basePath()))

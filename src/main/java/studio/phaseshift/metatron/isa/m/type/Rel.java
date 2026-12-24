@@ -552,7 +552,9 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
 
         /** Each word of the mask acts on the vertices of each walk, at the product of their points. */
         public static Obj select(final Obj graph, final Obj argument) {
-            final Obj rules = argument.isCall() ? argument.apply(graph) : argument;
+            // a closed mask is computed once for the whole graph, as a gather's argument is (Inst.Helper.isClosed): applied
+            // to the gathered graph, it ran once per member, at the member's point, which the walks already count
+            final Obj rules = !argument.isCall() ? argument : Inst.Helper.isClosed(argument) ? argument.apply() : argument.apply(graph);
             if (rules.isRel()) return Poly.Helper.selectRelRecursion(graph.asRel(), rules.asRel(), false);
             final Lst mask = rules.asLst();
             final var masks = Lst.Helper.words(mask.lstValue(), mask.tid().p());
