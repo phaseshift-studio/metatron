@@ -514,7 +514,7 @@ Edge data is written into each space keyed by the vertex identifier.
 ----
 
 Once seeded, the edges are accessible through the same `OUT` traversal used for native graph edges.
-The scheme prefix in the label (`te:hot`, `te:cold`) instructs the engine to route the read to the respective space.
+The namespace prefix in the label (`te:hot`, `te:cold`) instructs the engine to route the read to the respective space.
 
 [cols="6a,6a",separator=🧱,role="table-bordered small center"]
 |===
@@ -533,7 +533,7 @@ The scheme prefix in the label (`te:hot`, `te:cold`) instructs the engine to rou
 🧱
 
 .traversing a distributed edge set (instruction-call syntax)
-[source,mtron]
+[mtron]
 ----
 *g:V/1.outE(te:hot).count()            [-- <1> --]
 *g:V/1.outE(te:hot/a)>>item            [-- <2> --]
@@ -542,7 +542,6 @@ The scheme prefix in the label (`te:hot`, `te:cold`) instructs the engine to rou
 *g:V/1.outE(knows).count()             [-- <5> --]
 ----
 
-NOTE: shown for reference, not evaluated — the current VM surfaces the uri-path form above as the working equivalent; `outE()` does not yet traverse to edges stored in another space (`*g:V/1.outE(te:hot).count()` returns `0`).
 |===
 
 <1> Count of hot edges for vertex `1` — returns `2`.
@@ -558,7 +557,7 @@ The traversal path `graph → external edge → graph` is transparent to the use
 The two syntactic forms — `*/g/V/1/OUT/te:hot/a/item` and `*g:V/1.outE(te:hot/a)>>item` — are dual representations of the same underlying identifier resolution.
 The __path form__ decomposes into `g:V` (collection), `1` (entry), `OUT` (direction), `te:hot` (external-space label), `a` (edge key), and `item` (field).
 The __instruction form__ wraps the same decomposition: `outE(te:hot/a)` encodes direction + label + key, and `>>item` projects the field.
-Both route through the graph engine's `readVertexTraversal`, where the scheme prefix `te:` triggers a read from the external `memspace`.
+Both route through the graph engine's `readVertexTraversal`, where the namespace prefix `te:` triggers a read from the external `memspace`.
 Whether expressed as uri-path segments or instruction calls, the traversal graph `⎡vertex⎦ -> ⎡external edge⎦ -> ⎡property⎦` is identical — the instructions are simply an alternate notation for the same underlying path resolution.
 
 =====

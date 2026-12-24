@@ -1385,7 +1385,7 @@ mtron&gt; /te/cold/1/x -&gt; [item   =&gt; 'book',total=&gt;15.0,
 </div>
 <div class="paragraph">
 <p>Once seeded, the edges are accessible through the same <code>OUT</code> traversal used for native graph edges.
-The scheme prefix in the label (<code>te:hot</code>, <code>te:cold</code>) instructs the engine to route the read to the respective space.</p>
+The namespace prefix in the label (<code>te:hot</code>, <code>te:cold</code>) instructs the engine to route the read to the respective space.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch table-bordered small center">
 <colgroup>
@@ -1412,24 +1412,17 @@ mtron&gt; *g:V/1/OUT/knows.count()     ​5​
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="title">traversing a distributed edge set (instruction-call syntax)</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">*g:V/1.outE(te:hot).count()            [-- &lt;1&gt; --]
-*g:V/1.outE(te:hot/a)&gt;&gt;item            [-- &lt;2&gt; --]
-*g:V/1.outE(te:hot/a)&gt;&gt;owner&gt;&gt;name     [-- &lt;3&gt; --]
-*g:V/1.outE(te:cold/x)&gt;&gt;total          [-- &lt;4&gt; --]
-*g:V/1.outE(knows).count()             [-- &lt;5&gt; --]</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1.outE(te:hot).count()     ​1​
+==&gt;2
+mtron&gt; *g:V/1.outE(te:hot/a)&gt;&gt;item     ​2​
+==&gt;'laptop'
+mtron&gt; *g:V/1.outE(te:hot/a)&gt;&gt;owner&gt;&gt;name     ​3​
+==&gt;'vadas'
+mtron&gt; *g:V/1.outE(te:cold/x)&gt;&gt;total     ​4​
+==&gt;15.0
+mtron&gt; *g:V/1.outE(knows).count()     ​5​
+==&gt;2</code></pre>
 </div>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-shown for reference, not evaluated — the current VM surfaces the uri-path form above as the working equivalent; <code>outE()</code> does not yet traverse to edges stored in another space (<code>*g:V/1.outE(te:hot).count()</code> returns <code>0</code>).
-</td>
-</tr>
-</table>
 </div></div></td>
 </tr>
 </tbody>
@@ -1467,7 +1460,7 @@ The traversal path <code>graph → external edge → graph</code> is transparent
 <p>The two syntactic forms — <code>*/g/V/1/OUT/te:hot/a/item</code> and <code>*g:V/1.outE(te:hot/a)&gt;&gt;item</code> — are dual representations of the same underlying identifier resolution.
 The <em>path form</em> decomposes into <code>g:V</code> (collection), <code>1</code> (entry), <code>OUT</code> (direction), <code>te:hot</code> (external-space label), <code>a</code> (edge key), and <code>item</code> (field).
 The <em>instruction form</em> wraps the same decomposition: <code>outE(te:hot/a)</code> encodes direction + label + key, and <code>&gt;&gt;item</code> projects the field.
-Both route through the graph engine&#8217;s <code>readVertexTraversal</code>, where the scheme prefix <code>te:</code> triggers a read from the external <code>memspace</code>.
+Both route through the graph engine&#8217;s <code>readVertexTraversal</code>, where the namespace prefix <code>te:</code> triggers a read from the external <code>memspace</code>.
 Whether expressed as uri-path segments or instruction calls, the traversal graph <code>⎡vertex⎦ &#8594; ⎡external edge⎦ &#8594; ⎡property⎦</code> is identical — the instructions are simply an alternate notation for the same underlying path resolution.</p>
 </div>
 </div>
