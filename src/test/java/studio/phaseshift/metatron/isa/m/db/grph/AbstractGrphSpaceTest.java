@@ -1080,6 +1080,10 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                     "*/g/V/+.?[name=>'josh'].outE(te:hot).count()                                                % 1",
                     "*/g/V/+.?[name=>'josh'].outE(te:hot/c)>>item                                                     % \"monitor\"",
                     "*/g/V/+.?[name=>'josh'].outE(te:hot/c)>>total                                                    % 300.0",
+                    // ── a single address, the form grph.adoc evaluates: the step finds the vertex's address through its element ──
+                    "*" + marko + ".outE(te:hot).count()                                       % 2",
+                    "*" + marko + ".outE(te:hot/a)>>item                                       % \"laptop\"",
+                    "*" + marko + ".outE(te:hot/a)>>owner>>name                                % \"vadas\"",
                     // ── a step responds as its routed address does ──
                     "*/g/V/+.?[name=>'marko'].outE(te:hot)                                % *" + marko + "/OUT/te:hot",
                     "*/g/V/+.?[name=>'marko'].outE(te:hot/a)                              % *" + marko + "/OUT/te:hot/a",

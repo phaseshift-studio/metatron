@@ -370,7 +370,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          final boolean external = firstExt != null && isExternal(firstExt);
          final boolean hasLabel = firstExt != null && !firstExt.equals("+") && !firstExt.equals("#") && !firstExtIsDirection && !external;
 
-         // ── external space traversal: scheme-prefixed label → Router ──
+         // ── external space traversal: a label with a namespace prefix → Router ──
          if (external) {
              // AN EXTERNAL EDGE FROM A VERTEX IS AN OUT-EDGE (Marko, 2026-12-23: "an external edge from a vertex would be an
              // outedge. when a rdbms links to a vertex, its a inedge"): the space keys it by the vertex, so IN reads none of
