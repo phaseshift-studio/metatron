@@ -34,6 +34,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 import studio.phaseshift.metatron.furi.fURI;
@@ -80,11 +81,25 @@ public class FixPointRewriter extends AbstractRewriter {
         super(jvm, tid, vid);
     }
 
-    private static void recordRule(final Analyzer analyzer, final fURI rule, final int in, final int out, final long elapsed) {
-        analyzer.record(rule.extend(TIME), elapsed);
-        analyzer.incr(rule.extend(IN), in);
-        analyzer.incr(rule.extend(OUT), out);
+    /**
+     * A RULE'S METER KEYS, MINTED ONCE A RULE (2026-12-24): the profile's {@code rewrite/<rule>} and the analyzer's
+     * {@code process/rewrite/rules/<rule>}, each with its time, in and out, and the passes it changed the code in.
+     * Minted on every pass, they were a tenth of a one-step graph read's compile (2026-12-23 profile).
+     */
+    private record Meter(fURI time, fURI in, fURI out, fURI count) {
+        private Meter(final fURI rule) {
+            this(rule.extend(TIME), rule.extend(IN), rule.extend(OUT), rule.extend(COUNT));
+        }
+
+        private void record(final Analyzer analyzer, final int in, final int out, final long elapsed) {
+            analyzer.record(this.time, elapsed);
+            analyzer.incr(this.in, in);
+            analyzer.incr(this.out, out);
+        }
     }
+
+    private static final Map<String, Meter> PROFILED = new ConcurrentHashMap<>();
+    private static final Map<String, Meter> ANALYZED = new ConcurrentHashMap<>();
 
     @Override
     public Code apply(final Obj code) {
@@ -116,7 +131,7 @@ public class FixPointRewriter extends AbstractRewriter {
                 // capture the inst count BEFORE apply: rewriters mutate the code in place
                 // (selfJVM), so reading before.size() after the fact reports the post size.
                 final int in = before.codeValue().size();
-                final List<Inst> input = null == analyzer && !recording ? List.of() : List.copyOf(before.insts());
+                final List<Inst> input = null == analyzer && !recording ? List.of() : List.copyOf(before.codeValue());
                 final Obj out = r.apply(before);
                 final long elapsed = null == profile && null == analyzer && !recording ? 0 : System.nanoTime() - t0;
                 if (out.isCode()) rewritten.set(out.asCode());
@@ -124,16 +139,18 @@ public class FixPointRewriter extends AbstractRewriter {
                     // a mtron rule can collapse a chain to one instruction
                     rewritten.set(MCode.of(out.asInst().insts(), before.tid(), before.vid()));
                 if (recording)
-                    observations.add(rec("rule", uri(r.tid()), IN, jnt(in), OUT, jnt(rewritten.get().insts().size()),
-                                         "changed", bool(!input.equals(rewritten.get().insts())), "time_ns", jnt(elapsed)));
+                    observations.add(rec("rule", uri(r.tid()), IN, jnt(in), OUT, jnt(rewritten.get().codeValue().size()),
+                                         "changed", bool(!input.equals(rewritten.get().codeValue())), "time_ns", jnt(elapsed)));
                 if (null != profile || null != analyzer) {
-                    final fURI rule = f(REWRITE).extend(r.tid().name());
-                    final int size = rewritten.get().insts().size();
-                    if (null != profile) recordRule(profile, rule, in, size, elapsed);
+                    final int size = rewritten.get().codeValue().size();
+                    if (null != profile)
+                        PROFILED.computeIfAbsent(r.tid().name(), name -> new Meter(f(REWRITE).extend(name)))
+                                .record(profile, in, size, elapsed);
                     if (null != analyzer) {
-                        final fURI path = f(PROCESS).extend(REWRITE).extend("rules").extend(r.tid().name());
-                        recordRule(analyzer, path, in, size, elapsed);
-                        if (!input.equals(rewritten.get().insts())) analyzer.incr(path.extend(COUNT), 1);
+                        final Meter meter = ANALYZED.computeIfAbsent(r.tid().name(),
+                                name -> new Meter(f(PROCESS).extend(REWRITE).extend("rules").extend(name)));
+                        meter.record(analyzer, in, size, elapsed);
+                        if (!input.equals(rewritten.get().codeValue())) analyzer.incr(meter.count(), 1);
                     }
                 }
             });
