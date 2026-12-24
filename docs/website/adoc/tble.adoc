@@ -274,7 +274,7 @@ lite:venue/2 -> [name=>'side_hall',location=>!*g:V/1,parent=>!*lite:venue/1]    
 --
 [discrete,.center]
 ==== foreign key internals
-A `tblespace` has two storage layers for foreign key pointers. The cell value itself is a plain `INTEGER` column — no `REFERENCES` clause, no proprietary SQL type. Routing metadata, column types, and table-level type identity live in a single companion table.
+A `tblespace` has two storage layers for foreign key pointers. The cell value itself is a plain `BIGINT` column — no `REFERENCES` clause, no proprietary SQL type. Routing metadata, column types, and table-level type identity live in a single companion table.
 
 [discrete]
 ===== The _mtron_meta Table
@@ -334,7 +334,7 @@ On **read**, the `ref_table` value is checked for a colon:
 [discrete]
 ===== sql footprint
 
-The foreign key column is a bare `INTEGER` (or `TEXT` for string keys). There are no SQL `FOREIGN KEY`
+The foreign key column is a bare `BIGINT` (or `TEXT` for string keys). There are no SQL `FOREIGN KEY`
 constraints and the `_mtron_meta` table is the only metatron-specific schema artifact.
 If the database is queried by external SQL tooling, FK columns appear as ordinary integers,
 `_mtron_meta` is a readable lookup table, and column types are self-documenting via `base_vid`/`obj_tid` — nothing is opaque or encoded.

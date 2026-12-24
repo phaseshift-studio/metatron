@@ -85,7 +85,7 @@ public class tbleIncrQ extends BaseQ {
                                                 studio.phaseshift.metatron.util.CommonUtil.mutableMap(
                                                         studio.phaseshift.metatron.isa.m.type.impl.MUri.uri("val"), obj));
                                 SchemaSpace.Helper.admit(space, dp.collection().toLowerCase(), rec);
-                                final int generatedKey = space.existingTableSchema().ensureTableAndInsert(
+                                final long generatedKey = space.existingTableSchema().ensureTableAndInsert(
                                         space.sjvm(), dp.collection(), rec);
                                 // the generated key fills the address's slot and is attached by selfVID (QCollection.stamped),
                                 // and the row is written once more at that address through the machine: that write broadcasts

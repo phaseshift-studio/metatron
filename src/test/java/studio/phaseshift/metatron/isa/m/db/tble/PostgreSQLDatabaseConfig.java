@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -22,6 +22,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * PostgreSQL database configuration for testing using TestContainers.
@@ -90,6 +92,20 @@ public class PostgreSQLDatabaseConfig implements DatabaseConfig {
     @Override
     public String getDatabaseName() {
         return "PostgreSQL";
+    }
+
+    /**
+     * a BIGSERIAL key's sequence is moved: it does not follow a key written explicitly
+     */
+    @Override
+    public String nextKeySQL(final String table, final long key) {
+        return "SELECT setval(pg_get_serial_sequence('" + table + "', 'id'), " + (key - 1) + ")";
+    }
+
+    @Override
+    public String autoKeyTableDDL(final String table, final List<String> columns) {
+        return "CREATE TABLE " + table + " (id SERIAL PRIMARY KEY"
+                + columns.stream().map(column -> ", " + column).collect(Collectors.joining()) + ")";
     }
 
     @Override

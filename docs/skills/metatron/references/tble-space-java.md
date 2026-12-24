@@ -128,6 +128,14 @@ Manages table metadata discovered at construction time. Key capabilities:
 - **`coerceRow(tableName, rawRow)`** — apply column types to a raw JDBC row
 - **`addColumnOnTheFly(tableName, columnName, value)`** — `ALTER TABLE ADD COLUMN` when a write introduces a new field
   (race-safe: falls back to `DatabaseMetaData` re-read on concurrent column add)
+- **`widen(conn, metadata, column, value)`** — every write path, `?incrq`'s insert included, widens a column too narrow
+  for the value before writing it: to `TEXT` for a value of another shape (a uri or a poly in a numeric column), to
+  `BIGINT` for an int (or a numeric str, or an int reference's key) past a narrower integer column of an existing table.
+  An mtron int is a long, so `INTEGER`, `SMALLINT`, `TINYINT` and `MEDIUMINT` columns, signed or `UNSIGNED` (read from
+  the type name, as the MySQL driver reports them as `INTEGER`, `SMALLINT` or `TINYINT`), become `BIGINT` when an int
+  does not fit them. The column keeps its `NOT NULL`, and an integer column its default. A key column is never widened
+  to `BIGINT`: a key past it is refused. SQLite is dynamically typed and its `INTEGER` is 64-bit, so nothing is altered
+  there. Without the widening, MySQL and MariaDB would clip the value silently, as tble's session is not strict.
 
 Column types are stored in `_mtron_meta` (with a `$table` sentinel row for the first record's tid), and a read gives a
 value back its recorded type. **`fields(conn, table)`** is the table's side of `SchemaSpace.fields`: it folds every row
@@ -340,7 +348,8 @@ public Space addQ(final QProc qProc) {
 ```
 
 Uses `RETURN_GENERATED_KEYS` for auto-increment — the database assigns the VID, which propagates back through the
-`?incrq` instruction.
+`?incrq` instruction. A table an `?incrq` creates keys its rows with a 64-bit id (`BIGSERIAL` on PostgreSQL,
+`BIGINT AUTO_INCREMENT` on MySQL and MariaDB, SQLite's `INTEGER PRIMARY KEY` rowid), and the key is read as a long.
 
 ## Close lifecycle
 
@@ -446,8 +455,9 @@ Without these guards, three bugs occur:
 `registerFK()`, which records the key in the foreign keys `ExistingTableSchema` keeps. For a reference to a row of the
 space's own tables the `ref_table` column stores the bare table name (e.g. `"session"`); any other reference (another
 space's, an absolute path, one below a row) keeps the address before its key (`g:V`, `/other/x`, `/` for `/ollama`).
-`buildFKReferencePath()` reconstructs the path at read time. The cell holds the key, in a column typed as the referenced
-key column is (INTEGER for an int key, text otherwise), so SQL joins the two like with like.
+`buildFKReferencePath()` reconstructs the path at read time. The cell holds the key, in a column of the referenced key
+column's kind (BIGINT for any integer key, an int being a long; text otherwise), so SQL joins integers with integers and
+text with text.
 
 ### When to avoid FK columns
 

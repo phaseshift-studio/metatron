@@ -23,6 +23,8 @@ import org.testcontainers.utility.DockerImageName;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Database configuration for MariaDB using TestContainers.
@@ -119,6 +121,17 @@ public class MariaDBDatabaseConfig implements DatabaseConfig {
                    active BOOLEAN NOT NULL
                )
                """;
+    }
+
+    @Override
+    public String nextKeySQL(final String table, final long key) {
+        return "ALTER TABLE " + table + " AUTO_INCREMENT = " + key;
+    }
+
+    @Override
+    public String autoKeyTableDDL(final String table, final List<String> columns) {
+        return "CREATE TABLE " + table + " (id INT PRIMARY KEY AUTO_INCREMENT"
+                + columns.stream().map(column -> ", " + column).collect(Collectors.joining()) + ")";
     }
 
     @Override

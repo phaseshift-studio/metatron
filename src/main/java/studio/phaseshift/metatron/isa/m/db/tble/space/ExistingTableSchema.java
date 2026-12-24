@@ -39,6 +39,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.sql.*;
+import java.math.BigInteger;
 import java.util.*;
 
 import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
@@ -652,7 +653,9 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             final Map<Obj, Obj> recMap = new LinkedHashMap<>();
             for (int i = 0; i < Math.min(lst.jvm().size(), metadata.columns.size()); i++)
                 recMap.put(uri(metadata.columns.get(i).name), lst.jvm().get(i));
-            return insertRowAuto(conn, metadata, rec(recMap));
+            // a write answers the rows it affected (TableSchema.write), never the key the database assigned
+            insertRowAuto(conn, metadata, rec(recMap));
+            return 1;
         }
         final Map<Obj, Obj> recMap = new LinkedHashMap<>();
         final List<Obj> values = lst.jvm();
@@ -807,7 +810,9 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      */
     private static int sqlTypeForMono(final Obj value) {
         if (value.isBool()) return Types.BOOLEAN;
-        if (value.isInt()) return Types.INTEGER;
+        // an int is a long (Marko, 2026-12-24: "mtron int::T is backed by a java.lang.Long ... there are no 32-bit
+        // integers in mtron"), so its column is a BIGINT
+        if (value.isInt()) return Types.BIGINT;
         if (value.isReal()) return Types.DOUBLE;
         return Types.VARCHAR;
     }
@@ -815,7 +820,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     private static String sqlTypeName(final int jdbcType) {
         return switch (jdbcType) {
             case Types.BOOLEAN -> "BOOLEAN";
-            case Types.INTEGER -> "INTEGER";
+            case Types.BIGINT -> "BIGINT";
             case Types.DOUBLE -> "DOUBLE PRECISION";
             case Types.TIMESTAMP -> "TIMESTAMP";
             default -> "TEXT";
@@ -823,9 +828,10 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     }
 
     /**
-     * THE TYPE A REFERENCE CELL'S COLUMN TAKES (2026-12-12): the referenced key column's, as a foreign key's column is,
-     * so a JOIN of the two compares like with like (PostgreSQL refuses integer = character varying): INTEGER for an int
-     * key column, text for any other. A table not made yet is typed as its first row will key it
+     * THE TYPE A REFERENCE CELL'S COLUMN TAKES (2026-12-12): the kind of the referenced key column, so a JOIN of the two
+     * compares integers with integers and text with text (PostgreSQL refuses integer = character varying): BIGINT for
+     * any integer key column, an int being a long (Marko, 2026-12-24), so the cell may be wider than an INTEGER key it
+     * refers to, and text for any other. A table not made yet is typed as its first row will key it
      * ({@link #createTableFromRecord}): by the row being written when the reference is to its own table, else by the
      * key the reference spells. An INTEGER column for every key threw NumberFormatException on
      * {@code !*</laplace/t1>}
@@ -836,9 +842,9 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         if (null != metadata && !metadata.primaryKeys.isEmpty())
             return metadata.columns.stream()
                     .filter(column -> column.name.equalsIgnoreCase(metadata.primaryKeys.getFirst()))
-                    .anyMatch(ColumnMetadata::isIntegerType) ? Types.INTEGER : Types.VARCHAR;
+                    .anyMatch(ColumnMetadata::isIntegerType) ? Types.BIGINT : Types.VARCHAR;
         final String key = referenced.equalsIgnoreCase(table) ? rowId : reference.asInst().arg(0).uriValue().name();
-        return null == key || CommonUtil.isInt(key) ? Types.INTEGER : Types.VARCHAR;
+        return null == key || CommonUtil.isInt(key) ? Types.BIGINT : Types.VARCHAR;
     }
 
     /**
@@ -890,52 +896,87 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     }
 
     /**
-     * ALTER {@code column} to TEXT so it can hold {@code value}, then refresh the cached metadata and
-     * the persisted logical type.
-     * <p>
-     * The counterpart of {@link #addColumnOnTheFly} for a <em>type</em> change rather than a missing
-     * column: the first write decides a column's type (see {@link #createTableFromRecord}), and a
-     * later write of a different shape must widen the column instead of being coerced away.
+     * Whether {@code value}, an int, a numeric str or an int reference's key, does not fit {@code column}'s integer type,
+     * so the column has to be widened to BIGINT before the write. An int is a long (Marko, 2026-12-24: "there are no
+     * 32-bit integers in mtron"), and a narrower integer column of an existing table refuses it, or clips it on MySQL and
+     * MariaDB, where tble's session is never strict ({@link tbleSpace#of}). The width is the column type's: its type name
+     * tells MEDIUMINT and UNSIGNED columns apart, which the MySQL driver reports as INTEGER, SMALLINT or TINYINT. A BIGINT
+     * column is as wide as a long and is never widened, so a negative int in a BIGINT UNSIGNED column is still clipped
+     * to 0 there, as before.
+     */
+    private static boolean needsLongColumn(final ColumnMetadata column, final Obj value) {
+        final String type = column.typeName().toUpperCase();
+        final int bits = type.startsWith("MEDIUMINT") ? 24 : switch (column.sqlType()) {
+            case Types.TINYINT -> 8;
+            case Types.SMALLINT -> 16;
+            case Types.INTEGER -> 32;
+            default -> 64;
+        };
+        if (64 == bits)
+            return false;
+        final String digits = value.isInt() ? String.valueOf(value.asInt().jvm())
+                : value.isStr() ? value.asStr().jvm()
+                : value.isAutoFrom() ? value.asInst().arg(0).uriValue().name() : "";
+        if (!CommonUtil.isInt(digits))
+            return false;
+        final BigInteger number = new BigInteger(digits);
+        final BigInteger min = type.contains("UNSIGNED") ? BigInteger.ZERO : BigInteger.ONE.shiftLeft(bits - 1).negate();
+        final BigInteger max = type.contains("UNSIGNED")
+                ? BigInteger.ONE.shiftLeft(bits).subtract(BigInteger.ONE) : BigInteger.ONE.shiftLeft(bits - 1).subtract(BigInteger.ONE);
+        return number.compareTo(min) < 0 || number.compareTo(max) > 0;
+    }
+
+    /**
+     * WIDEN A COLUMN TOO NARROW FOR A VALUE before the write, then refresh the cached metadata: to TEXT for a value of a
+     * shape the column cannot hold ({@link #needsTextColumn}), to BIGINT for an int past its integer type
+     * ({@link #needsLongColumn}). The first write decides a column's type (see {@link #createTableFromRecord}), and a
+     * later write of another shape or width widens the column instead of being coerced away, on every write path,
+     * ?incrq's insert included. The column keeps its NOT NULL, and an integer column its default. SQLite is dynamically
+     * typed and its INTEGER is 64-bit, so nothing is altered there. A key column is never widened to BIGINT, as its
+     * AUTO_INCREMENT and the references to it would not follow: an int past it is refused. (Its widening to TEXT for a
+     * value of another shape is older than this, and stays.) The caller tracks the value's logical type.
      *
      * @return the column metadata to bind with — the original one when nothing had to change
      */
-    private ColumnMetadata widenColumnToText(final Connection conn, final TableMetadata metadata,
-                                             final ColumnMetadata column, final Obj value) throws SQLException {
-        final String backend = this.space instanceof tbleSpace tble && tble.backend() != null
-                ? tble.backend().toLowerCase() : "";
+    private ColumnMetadata widen(final Connection conn, final TableMetadata metadata, final ColumnMetadata column,
+                                 final Obj value) throws SQLException {
+        final boolean text = needsTextColumn(column, value);
+        if (!text && !needsLongColumn(column, value))
+            return column;
+        final String backend = null == this.space.backend() ? "" : this.space.backend().toLowerCase();
         if (backend.contains(tbleSpace.SQLITE)) {
-            // SQLite is dynamically typed: an INTEGER column has INTEGER *affinity*, and stores a
-            // text value unchanged. There is nothing to alter.
-            this.space.logger().debug("column %s.%s keeps %s affinity for a %s value (sqlite)",
-                    metadata.tableName, column.name, column.typeName(), value.tid());
+            this.space.logger().debug("column %s.%s keeps %s affinity for %s (sqlite)",
+                    metadata.tableName, column.name, column.typeName(), value);
             return column;
         }
-
+        if (!text && metadata.primaryKeys.stream().anyMatch(key -> key.equalsIgnoreCase(column.name)))
+            throw MTronException.of("%s does not fit the key column %s.%s (%s)", value, metadata.tableName, column.name,
+                    column.typeName());
+        final String type = text ? "TEXT" : "BIGINT";
         final String ddl = backend.contains(tbleSpace.POSTGRESQL)
-                ? String.format("ALTER TABLE %s ALTER COLUMN %s TYPE TEXT USING %s::text",
-                q(metadata.tableName), q(column.name), q(column.name))
-                : String.format("ALTER TABLE %s MODIFY COLUMN %s TEXT",
-                q(metadata.tableName), q(column.name));
-        this.space.logger().info("widening {{b}}%s.%s{{X}} from %s to TEXT for a {{y}}%s{{X}} value",
-                metadata.tableName, column.name, column.typeName(), value.tid());
+                ? String.format("ALTER TABLE %s ALTER COLUMN %s TYPE %s USING %s::%s",
+                q(metadata.tableName), q(column.name), type, q(column.name), type.toLowerCase())
+                : String.format("ALTER TABLE %s MODIFY COLUMN %s %s%s%s", q(metadata.tableName), q(column.name), type,
+                column.nullable() ? "" : " NOT NULL",
+                text || null == column.columnDefault() ? "" : " DEFAULT " + column.columnDefault());
+        this.space.logger().info("widening {{b}}%s.%s{{X}} from %s to %s for {{y}}%s{{X}}",
+                metadata.tableName, column.name, column.typeName(), type, value);
         try (final Statement stmt = conn.createStatement()) {
             stmt.executeUpdate(ddl);
         }
-
-        final ColumnMetadata widened = new ColumnMetadata(column.name, Types.VARCHAR, "TEXT");
+        final ColumnMetadata widened = new ColumnMetadata(column.name, text ? Types.VARCHAR : Types.BIGINT, type,
+                column.nullable(), text ? null : column.columnDefault());
         metadata.columns.replaceAll(c -> c.name.equalsIgnoreCase(column.name) ? widened : c);
-        trackLogicalType(conn, metadata, column.name, value, Types.VARCHAR);
         return widened;
     }
 
     private int writeField(final Connection conn, final TableMetadata metadata, final String rowId,
                            final String fieldName, final Obj value) throws SQLException {
-        ColumnMetadata column = metadata.columns.stream()
+        final ColumnMetadata found = metadata.columns.stream()
                 .filter(c -> c.name.equalsIgnoreCase(fieldName))
                 .findFirst()
                 .orElseThrow(() -> new SQLException("column not found: " + fieldName));
-        if (needsTextColumn(column, value))
-            column = widenColumnToText(conn, metadata, column, value);
+        final ColumnMetadata column = this.widen(conn, metadata, found, value);
 
         final String pkColumn = metadata.primaryKeys.getFirst();
         final String sql = String.format("UPDATE %s SET %s = ? WHERE %s = ?",
@@ -967,8 +1008,11 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     private int writeRow(final Connection conn, final TableMetadata metadata, final String rowId, final Rec rec) throws SQLException {
         // +?incrq and similar wildcard entry patterns tell the DB to
         // auto-generate the primary key (AUTO_INCREMENT / SERIAL).
-        if (rowId != null && rowId.startsWith("_"))
-            return insertRowAuto(conn, metadata, rec);
+        if (rowId != null && rowId.startsWith("_")) {
+            // a write answers the rows it affected (TableSchema.write), never the key the database assigned
+            insertRowAuto(conn, metadata, rec);
+            return 1;
+        }
 
         final String pkColumn = metadata.primaryKeys.getFirst();
 
@@ -1067,10 +1111,9 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         for (final Map.Entry<String, Obj> entry : changed.entrySet()) {
             final String colName = entry.getKey();
             final Obj value = entry.getValue();
-            ColumnMetadata column = metadata.columns.stream()
+            final ColumnMetadata found = metadata.columns.stream()
                     .filter(c -> c.name.equalsIgnoreCase(colName)).findFirst().orElseThrow();
-            if (needsTextColumn(column, value))
-                column = widenColumnToText(conn, metadata, column, value);
+            final ColumnMetadata column = this.widen(conn, metadata, found, value);
             trackLogicalType(conn, metadata, column.name, value, column.sqlType);
             setClauses.add(q(column.name) + " = ?");
             values.add(Tuple.Pair.with(value, column));
@@ -1148,7 +1191,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         if (value.isAutoFrom()) {
             final String refTable = this.referenceTable(value);
             persistColumnType(conn, metadata.tableName.toLowerCase(), columnName.toLowerCase(),
-                    (Types.INTEGER == jdbcType ? Tokens.INT_TID : Tokens.STR_TID).toString(), value.tid().toString(),
+                    (Types.BIGINT == jdbcType ? Tokens.INT_TID : Tokens.STR_TID).toString(), value.tid().toString(),
                     refTable);
             this.registerFK(metadata.tableName, columnName, refTable, "id");
         } else
@@ -1170,7 +1213,8 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         } else {
             pkValue = str(rowId);
         }
-        values.add(Tuple.Pair.with(pkValue, pkColMeta));
+        // a key too wide for its column is refused, never clipped (widen alters no key column)
+        values.add(Tuple.Pair.with(pkValue, this.widen(conn, metadata, pkColMeta, pkValue)));
 
         // Ensure _tid column exists and include rec type identity
         final ColumnMetadata tidColumn = metadata.columns.stream()
@@ -1199,8 +1243,8 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
 
             ColumnMetadata column = metadata.columns.stream()
                     .filter(c -> c.name.equalsIgnoreCase(fieldName)).findFirst().orElse(null);
-            if (column != null && needsTextColumn(column, entry.getValue()))
-                column = widenColumnToText(conn, metadata, column, entry.getValue());
+            if (column != null)
+                column = this.widen(conn, metadata, column, entry.getValue());
 
             if (column != null) {
                 trackLogicalType(conn, metadata, column.name, entry.getValue(), column.sqlType);
@@ -1240,8 +1284,8 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * (AUTO_INCREMENT, SERIAL, etc.).  The PK column is omitted from the
      * INSERT statement entirely — the DB fills it in.
      */
-    private int insertRowAuto(final Connection conn, final TableMetadata metadata,
-                              final Rec rec) throws SQLException {
+    private long insertRowAuto(final Connection conn, final TableMetadata metadata,
+                               final Rec rec) throws SQLException {
         final List<String> columnNames = new ArrayList<>();
         final List<Tuple.Pair<Obj, ColumnMetadata>> values = new ArrayList<>();
 
@@ -1272,9 +1316,10 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                     || TID_COLUMN.equalsIgnoreCase(fieldName))
                 continue;
 
-            final ColumnMetadata column = metadata.columns.stream()
+            final ColumnMetadata found = metadata.columns.stream()
                     .filter(c -> c.name.equalsIgnoreCase(fieldName)).findFirst().orElse(null);
-            if (column != null) {
+            if (found != null) {
+                final ColumnMetadata column = this.widen(conn, metadata, found, entry.getValue());
                 trackLogicalType(conn, metadata, column.name, entry.getValue(), column.sqlType);
                 columnNames.add(column.name);
                 values.add(Tuple.Pair.with(entry.getValue(), column));
@@ -1308,7 +1353,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             stmt.executeUpdate();
             try (final ResultSet generatedKeys = stmt.getGeneratedKeys()) {
                 if (generatedKeys.next()) {
-                    final int key = generatedKeys.getInt(1);
+                    final long key = generatedKeys.getLong(1);
                     this.space.logger().debug("auto-inserted row into %s: generated key %s",
                             metadata.tableName, key);
                     return key;
@@ -1326,16 +1371,15 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * Called from {@link tbleIncrQ#onPreWrite} — the QProc handles the
      * write so the normal {@code directWriter} path is never reached.
      */
-    public int ensureTableAndInsert(final Connection conn, final String tableName,
-                                    final Rec rec) throws java.sql.SQLException {
+    public long ensureTableAndInsert(final Connection conn, final String tableName,
+                                     final Rec rec) throws java.sql.SQLException {
         final boolean isNew = !tableSchemas.containsKey(tableName.toLowerCase());
         if (isNew)
             createTableFromRecord(conn, tableName, rec, null);
         final TableMetadata metadata = tableSchemas.get(tableName.toLowerCase());
         if (metadata == null)
             throw new java.sql.SQLException("failed to create table: " + tableName);
-        final int generatedKey = insertRowAuto(conn, metadata, rec);
-        return generatedKey;
+        return insertRowAuto(conn, metadata, rec);
     }
 
     @Override
@@ -1563,19 +1607,22 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         final StringBuilder ddl = new StringBuilder("CREATE TABLE IF NOT EXISTS ")
                 .append(q(tableName)).append(" (");
 
-        // Infer PK type from the rowId: numeric → INTEGER (with dialect-specific
+        // Infer PK type from the rowId: numeric → a 64-bit integer (with dialect-specific
         // auto-increment), non-numeric text → VARCHAR(255).  A null rowId means
-        // the caller wants auto-increment (incrQ path), so default to INTEGER.
+        // the caller wants auto-increment (incrQ path), so default to the integer.
         // VARCHAR is used instead of TEXT to avoid TEXT-in-key errors on MariaDB.
+        // AN ID IS A LONG (Marko, 2026-12-23: "mtron's int::T is backed by a Java long. so we should use long as the
+        // canonical ID type"): BIGSERIAL and BIGINT, and sqlite's INTEGER PRIMARY KEY, its 64-bit rowid, which a BIGINT
+        // key would no longer alias, so it would stop assigning keys
         final boolean textPK = rowId != null && !studio.phaseshift.metatron.util.CommonUtil.isInt(rowId);
         if (textPK) {
             ddl.append(q("id")).append(" VARCHAR(255) PRIMARY KEY");
         } else if (this.space instanceof studio.phaseshift.metatron.isa.m.db.tble.tbleSpace tble) {
             final String b = tble.backend();
             if (b != null && b.contains("postgresql"))
-                ddl.append(q("id")).append(" SERIAL PRIMARY KEY");
+                ddl.append(q("id")).append(" BIGSERIAL PRIMARY KEY");
             else if (b != null && (b.contains("mariadb") || b.contains("mysql")))
-                ddl.append(q("id")).append(" INTEGER PRIMARY KEY AUTO_INCREMENT");
+                ddl.append(q("id")).append(" BIGINT PRIMARY KEY AUTO_INCREMENT");
             else
                 ddl.append(q("id")).append(" INTEGER PRIMARY KEY");
         } else {
@@ -1632,7 +1679,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             if (val.isAutoFrom()) {
                 // FK column: its key's base, ref_table populated
                 persistColumnType(conn, tbl, colName.toLowerCase(),
-                        (Types.INTEGER == this.referenceType(val, tableName, rowId)
+                        (Types.BIGINT == this.referenceType(val, tableName, rowId)
                                 ? Tokens.INT_TID : Tokens.STR_TID).toString(),
                         val.tid().toString(), this.referenceTable(val));
             } else {

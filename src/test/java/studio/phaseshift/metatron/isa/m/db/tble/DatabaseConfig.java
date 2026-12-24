@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -19,6 +19,8 @@
 package studio.phaseshift.metatron.isa.m.db.tble;
 
 import java.sql.Connection;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Configuration interface for database-specific test setup.
@@ -171,5 +173,29 @@ public interface DatabaseConfig {
      */
     default int getBooleanFalse() {
         return 0;
+    }
+
+    /**
+     * SQL after which the next key a table's id column assigns is {@code key}. SQLite's (the default) inserts the key
+     * before it, as a new rowid is one past the largest.
+     */
+    default String nextKeySQL(final String table, final long key) {
+        return "INSERT INTO " + table + " (id) VALUES (" + (key - 1) + ")";
+    }
+
+    /**
+     * SQL making a table outside tble, an existing table to it: an id the database assigns, then the columns as defined.
+     * SQLite's (the default) INTEGER PRIMARY KEY is its rowid, and its INTEGER holds 64 bits whatever it is declared.
+     */
+    default String autoKeyTableDDL(final String table, final List<String> columns) {
+        return "CREATE TABLE " + table + " (id INTEGER PRIMARY KEY"
+                + columns.stream().map(column -> ", " + column).collect(Collectors.joining()) + ")";
+    }
+
+    /**
+     * Whether the backend speaks MySQL's dialect: MySQL or MariaDB.
+     */
+    default boolean isMySQL() {
+        return getJdbcHost() != null && (getJdbcHost().startsWith("mysql") || getJdbcHost().startsWith("mariadb"));
     }
 }

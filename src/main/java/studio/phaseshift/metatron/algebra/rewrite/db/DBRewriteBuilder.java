@@ -70,7 +70,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *         String table = furi.segments().getFirst();
  *         try (Statement stmt = space.sjvm().createStatement();
  *              ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM " + table)) {
- *             return rs.next() ? jnt(rs.getInt(1)).c(c -> c.mult(coeff)) : jnt(0);
+ *             return rs.next() ? jnt(rs.getLong(1)).c(c -> c.mult(coeff)) : jnt(0);
  *         }
  *     })
  *     .build();

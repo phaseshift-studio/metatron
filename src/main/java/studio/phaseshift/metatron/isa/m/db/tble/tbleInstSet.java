@@ -196,7 +196,7 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String tableName = dp.collection();
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM " + tableName)) {
-                                        return rs.next() ? (long) rs.getInt(1) : 0L;
+                                        return rs.next() ? rs.getLong(1) : 0L;
                                     } catch (SQLException e) {
                                         if (e.getErrorCode() == 1054)
                                             return 0L;

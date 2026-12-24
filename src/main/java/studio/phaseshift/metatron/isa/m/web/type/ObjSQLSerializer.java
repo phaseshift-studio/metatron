@@ -506,20 +506,9 @@ public class ObjSQLSerializer extends AbstractObjSerializer<Object> {
                     stmt.setBoolean(paramIndex, Boolean.parseBoolean(value.toString()));
                 }
             }
-            case Types.TINYINT, Types.SMALLINT, Types.INTEGER -> {
-                if (value.isInt()) {
-                    stmt.setInt(paramIndex, Math.toIntExact(value.asInt().jvm()));
-                } else if (value.isReal()) {
-                    stmt.setInt(paramIndex, Double.valueOf(value.asReal().jvm()).intValue());
-                } else if (value.isBool()) {
-                    stmt.setInt(paramIndex, value.asBool().jvm() ? 1 : 0);
-                } else if (value.isStr()) {
-                    stmt.setInt(paramIndex, Integer.parseInt(value.asStr().jvm()));
-                } else {
-                    stmt.setInt(paramIndex, Integer.parseInt(value.toString()));
-                }
-            }
-            case Types.BIGINT -> {
+            // an int is a long, bound as one whatever the integer column's width and never narrowed here: a column too
+            // narrow for it is widened to BIGINT before the write, and a key column refuses it (ExistingTableSchema.widen)
+            case Types.TINYINT, Types.SMALLINT, Types.INTEGER, Types.BIGINT -> {
                 if (value.isInt()) {
                     stmt.setLong(paramIndex, value.asInt().jvm());
                 } else if (value.isReal()) {

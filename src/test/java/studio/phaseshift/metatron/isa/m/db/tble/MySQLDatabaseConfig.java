@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -24,6 +24,8 @@ import org.testcontainers.utility.DockerImageName;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * MySQL database configuration for testing using TestContainers.
@@ -108,6 +110,17 @@ public class MySQLDatabaseConfig implements DatabaseConfig {
     @Override
     public String getDatabaseName() {
         return "MySQL";
+    }
+
+    @Override
+    public String nextKeySQL(final String table, final long key) {
+        return "ALTER TABLE " + table + " AUTO_INCREMENT = " + key;
+    }
+
+    @Override
+    public String autoKeyTableDDL(final String table, final List<String> columns) {
+        return "CREATE TABLE " + table + " (id INT PRIMARY KEY AUTO_INCREMENT"
+                + columns.stream().map(column -> ", " + column).collect(Collectors.joining()) + ")";
     }
 
     @Override

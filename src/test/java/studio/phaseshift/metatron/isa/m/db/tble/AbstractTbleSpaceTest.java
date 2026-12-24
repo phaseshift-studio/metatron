@@ -156,10 +156,40 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * A ?INCRQ ROW IS BROADCAST ONCE, AT ITS NUMBERED ADDRESS, as the default incrQ's entry is (QProcIntegrationTest):
      * tbleIncrQ inserts the row for its key, then writes it once more at that address through the machine, which
      * broadcasts it to the space's subscribers. A pre-write answer alone skips them.
+     * <p>
+     * AND ITS INTS ARE LONGS (Marko, 2026-12-24: "mtron int::T is backed by a java.lang.Long ... there are no 32-bit
+     * integers in mtron"). The table's next key is moved past a 32-bit integer's 2147483647 with the backend's own SQL
+     * ({@link DatabaseConfig#nextKeySQL}), and the row broadcast is keyed there, read as a long; its int past it is held,
+     * and so is a reference to the row, in a table made with the reference and in one it is added to (whose column is
+     * recorded as an int's). A table made outside tble ({@link DatabaseConfig#autoKeyTableDDL}), an existing table to
+     * it, widens a narrower integer column to BIGINT when an int past it is written: by ?incrq, in a new row, in a row
+     * rewritten (with a reference's key), as a field, a SMALLINT, a negative int and a numeric str, and a NOT NULL column
+     * keeps its NOT NULL and default; on MySQL and MariaDB a MEDIUMINT is widened, and so are a TINYINT UNSIGNED given -1
+     * and a TINYINT given 200, while a
+     * TINYINT UNSIGNED keeps a value that fits it. Its key column is never altered: a key past it is refused (SQLite's
+     * rowid holds it). An ?incrq row widens an INTEGER NOT NULL column it gives a uri to TEXT, keeping NOT NULL, where the
+     * store alters (not SQLite). Each column ends as the integer type it should be (SQLite reports every one as INTEGER).
      */
     @Test
-    public void testIncrQBroadcastsOnceAtTheNumberedAddress() {
-        final Space space = this.incrQSpace();
+    public void testAnIncrQRowIsBroadcastOnceAndItsIntsAreLongs() throws Exception {
+        final tbleSpace space = (tbleSpace) this.incrQSpace();
+        final String scheme = space.pattern().scheme();
+        final fURI table = f(scheme + ":incrq_long");
+        final fURI existing = f(scheme + ":existing_ints");
+        final List<String> columns = new ArrayList<>(List.of(
+                "a INTEGER", "b INTEGER", "c INTEGER", "d INTEGER", "s SMALLINT", "g INTEGER", "r INTEGER", "t INTEGER",
+                "k INTEGER NOT NULL DEFAULT 7"));
+        if (staticDbConfig.isMySQL())
+            columns.addAll(List.of("u TINYINT UNSIGNED", "m MEDIUMINT", "v TINYINT UNSIGNED", "w TINYINT"));
+        ObjmtronSerializer.parse(table + "/_?incrq -> [n=>1]").apply();
+        try (final Connection conn = staticDbConfig.getConnection();
+             final Statement stmt = conn.createStatement()) {
+            stmt.execute(staticDbConfig.nextKeySQL("incrq_long", 3_000_000_000L));
+            stmt.execute("DROP TABLE IF EXISTS existing_ints");
+            stmt.execute(staticDbConfig.autoKeyTableDDL("existing_ints", columns));
+            stmt.execute("DROP TABLE IF EXISTS existing_text");
+            stmt.execute(staticDbConfig.autoKeyTableDDL("existing_text", List.of("x INTEGER NOT NULL")));
+        }
         final List<fURI> broadcasts = new ArrayList<>();
         space.addQ(QProc.Helper.build(f("/test/qproc/writes"), f("writes"))
                 .broadcast((vid, obj) -> {
@@ -167,9 +197,87 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     return noobj();
                 })
                 .create());
-        final Obj stored = Machine.write(this.incrQBaseURI().extend(QCollection.INCRQ_INCR_PATTERN).addQ(QCollection.INCRQ),
-                rec(uri("n"), jnt(3)));
+        final Obj stored = Machine.write(table.extend(QCollection.INCRQ_INCR_PATTERN).addQ(QCollection.INCRQ),
+                rec(uri("n"), jnt(4_000_000_000L)));
+        assertEquals(table.extend("3000000000"), stored.vid());
         assertEquals(List.of(stored.vid()), broadcasts);
+        checkCodeParseApply(LOG, "*" + table + "/3000000000>>n", "4000000000");
+        ObjmtronSerializer.parse(scheme + ":incrq_refs/1 -> [to=>!*<" + table + "/3000000000>]").apply();
+        ObjmtronSerializer.parse(scheme + ":incrq_later/1 -> [m=>1]").apply();
+        ObjmtronSerializer.parse(scheme + ":incrq_later/2 -> [to=>!*<" + table + "/3000000000>]").apply();
+        checkCodeParseApply(LOG, "*<" + scheme + ":incrq_refs/1/to/n>", "4000000000");
+        checkCodeParseApply(LOG, "*<" + scheme + ":incrq_later/2/to/n>", "4000000000");
+        assertEquals(List.of(str(INT_TID.toString())),
+                     space.sql("SELECT base_vid FROM _mtron_meta WHERE table_name = 'incrq_later' AND column_name = 'to'")
+                             .stream().map(meta -> meta.asRec().at(uri("base_vid"))).toList());
+        final Obj auto = ObjmtronSerializer.parse(existing + "/_?incrq -> [a=>4000000004]").apply();
+        ObjmtronSerializer.parse(existing + "/1000 -> [b=>4000000003]").apply();
+        ObjmtronSerializer.parse(existing + "/1000 -> [b=>4000000003,c=>4000000002,r=>!*<" + table + "/3000000000>]").apply();
+        for (final String field : List.of("d -> 4000000001", "s -> 40000", "g -> -3000000000", "t -> '5000000005'",
+                                          "k -> 4000000007"))
+            ObjmtronSerializer.parse(existing + "/1000/" + field).apply();
+        checkCodeParseApply(LOG, "*" + auto.vid() + ">>a", "4000000004");
+        checkCodeParseApply(LOG, "*" + existing + "/1000>>b", "4000000003");
+        checkCodeParseApply(LOG, "*" + existing + "/1000>>c", "4000000002");
+        checkCodeParseApply(LOG, "*" + existing + "/1000>>d", "4000000001");
+        checkCodeParseApply(LOG, "*" + existing + "/1000>>s", "40000");
+        checkCodeParseApply(LOG, "*" + existing + "/1000>>g", "-3000000000");
+        if (staticDbConfig.isMySQL()) {
+            ObjmtronSerializer.parse(existing + "/1000/u -> 200").apply();
+            ObjmtronSerializer.parse(existing + "/1000/m -> 10000000").apply();
+            ObjmtronSerializer.parse(existing + "/1000/v -> -1").apply();
+            ObjmtronSerializer.parse(existing + "/1000/w -> 200").apply();
+            checkCodeParseApply(LOG, "*" + existing + "/1000>>u", "200");
+            checkCodeParseApply(LOG, "*" + existing + "/1000>>m", "10000000");
+            checkCodeParseApply(LOG, "*" + existing + "/1000>>v", "-1");
+            checkCodeParseApply(LOG, "*" + existing + "/1000>>w", "200");
+        }
+        if (staticDbConfig.isSqlite()) {
+            ObjmtronSerializer.parse(existing + "/3000000000 -> [b=>1]").apply();
+            checkCodeParseApply(LOG, "*" + existing + "/3000000000>>b", "1");
+        } else
+            checkCodeParseApply(LOG, existing + "/3000000000 -> [b=>1]", "<ERROR>");
+        try (final Connection conn = staticDbConfig.getConnection();
+             final Statement stmt = conn.createStatement();
+             final ResultSet row = stmt.executeQuery("SELECT r, t, k FROM existing_ints WHERE id = 1000")) {
+            assertTrue(row.next(), "no row 1000");
+            assertEquals(3_000_000_000L, row.getLong("r"), "the reference's key");
+            assertEquals(5_000_000_005L, row.getLong("t"), "the numeric str");
+            assertEquals(4_000_000_007L, row.getLong("k"), "the int in a NOT NULL column");
+        }
+        try (final ResultSet cols = space.sjvm().getMetaData().getColumns(space.sjvm().getCatalog(), null, "existing_ints", "k")) {
+            assertTrue(cols.next(), "no column k");
+            assertEquals("NO", cols.getString("IS_NULLABLE"), "a widened column keeps its NOT NULL");
+            assertEquals("7", cols.getString("COLUMN_DEF").replaceAll("[^0-9]", ""), "and its default");
+        }
+        final int longs = staticDbConfig.isSqlite() ? java.sql.Types.INTEGER : java.sql.Types.BIGINT;
+        final Map<List<String>, Integer> types = new LinkedHashMap<>();
+        for (final List<String> column : List.of(List.of("incrq_long", "n"), List.of("incrq_refs", "to"), List.of("incrq_later", "to")))
+            types.put(column, longs);
+        for (final String column : List.of("a", "b", "c", "d", "s", "g", "r", "t", "k"))
+            types.put(List.of("existing_ints", column), longs);
+        if (staticDbConfig.isMySQL())
+            for (final String column : List.of("m", "v", "w"))
+                types.put(List.of("existing_ints", column), longs);
+        for (final Map.Entry<List<String>, Integer> column : types.entrySet())
+            try (final ResultSet cols = space.sjvm().getMetaData().getColumns(space.sjvm().getCatalog(), null,
+                    column.getKey().get(0), column.getKey().get(1))) {
+                assertTrue(cols.next(), "no column " + column.getKey());
+                assertEquals(column.getValue(), cols.getInt("DATA_TYPE"), column.getKey() + " is " + cols.getString("TYPE_NAME"));
+            }
+        if (!staticDbConfig.isSqlite()) {
+            final Obj text = ObjmtronSerializer.parse(scheme + ":existing_text/_?incrq -> [x=></u/1>]").apply();
+            checkCodeParseApply(LOG, "*" + text.vid() + ">>x", "</u/1>");
+            try (final ResultSet cols = space.sjvm().getMetaData().getColumns(space.sjvm().getCatalog(), null, "existing_text", "x")) {
+                assertTrue(cols.next(), "no column x");
+                assertEquals("NO", cols.getString("IS_NULLABLE"), "a column widened to TEXT keeps its NOT NULL");
+            }
+        }
+        if (staticDbConfig.isMySQL())
+            try (final ResultSet cols = space.sjvm().getMetaData().getColumns(space.sjvm().getCatalog(), null, "existing_ints", "u")) {
+                assertTrue(cols.next(), "no column u");
+                assertEquals("TINYINT UNSIGNED", cols.getString("TYPE_NAME").toUpperCase(), "a value that fits is no widening");
+            }
     }
 
     @Override

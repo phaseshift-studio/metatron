@@ -214,11 +214,11 @@ tbledoc:award/2 -> [trophy=>'silver',recipient=>!*tbledoc:person/2]
 *tbledoc:award/1/recipient      [-- traversal resolves it to the row --]
 ```
 
-The SQL footprint is deliberately plain: the column is a bare `INTEGER` (`TEXT` for string keys), there is no SQL
-`FOREIGN KEY` constraint, and the pointer metadata — including `ref_table` — lives in `_mtron_meta`. An intra-space
-pointer stores the bare table name; an inter-space pointer (`!*mem:venue/1` into a `memspace`, a `grphspace`, an
-fsSpace…) keeps its scheme and routes through the router, so a row can point anywhere in the metatron graph. Both
-kinds may sit in one row.
+The SQL footprint is deliberately plain: the column is a bare `BIGINT` (`TEXT` for string keys), as an int is a long;
+there is no SQL `FOREIGN KEY` constraint, and the pointer metadata — including `ref_table` — lives in `_mtron_meta`. An
+intra-space pointer stores the bare table name; an inter-space pointer (`!*mem:venue/1` into a `memspace`, a
+`grphspace`, an fsSpace…) keeps its scheme and routes through the router, so a row can point anywhere in the metatron
+graph. Both kinds may sit in one row.
 
 ## the schema of what you are querying
 
