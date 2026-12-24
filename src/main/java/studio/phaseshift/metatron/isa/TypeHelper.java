@@ -22,6 +22,8 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.util.CommonUtil;
 
@@ -39,6 +41,8 @@ import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A TYPE STORED IN SPACE HOLDS BELOW ITS ADDRESS AS ITS SPAN SAYS (Marko, 2026-12-04). Space.Helper reads what a poly
@@ -230,12 +234,12 @@ public final class TypeHelper {
     }
 
     /**
-     * WHAT A LST TYPE DECLARES BELOW IT (Marko, 2026-12-05: under lst[int,str]::T at x, "if they look at x/0, then an
-     * int::T ... x/1 a str::T"): the slot at each index of the path, read along the type's runs (Type.lstIndices,
-     * {span}T{mass}: a run of span indices, each holding mass), and that slot's own slots further down. An infinite run
-     * holds every index from where it starts, which closes the lst. It declares nothing (noobj) at an index past finite
-     * runs (the lst's open tail), at an index a ranged run may or may not reach (the data decides), and below anything
-     * but a lst type: a rec type's fields sit in its predicate, which is not read here.
+     * WHAT A POLY TYPE DECLARES BELOW IT (Marko, 2026-12-05: under lst[int,str]::T at x, "if they look at x/0, then an
+     * int::T ... x/1 a str::T"; 2026-12-24: "support all polys: lst, rec, rel"): each step of the path names a part, as a
+     * value's parts lay out below its address (parts): a lst's index, read along the type's runs (lstSlot), a rec's key,
+     * as its predicate declares it (recSlot), and a rel's domain, past which the rest of its path lies (relSlot). The part
+     * a step names is read on with the next step. It declares nothing (noobj) where the type does not say what the part
+     * is, and below anything but a lst, rec or rel type.
      *
      * @param type the declared type, its span stripped
      * @param rest the path below the address it is declared at
@@ -244,27 +248,71 @@ public final class TypeHelper {
     public static Obj slot(final Obj type, final fURI rest) {
         Obj at = type;
         for (final String step : rest.segments()) {
-            if (!at.isType() || !LST_TID.basePath().equals(at.tid().basePath()) || !CommonUtil.isInt(step))
+            if (!at.isType())
                 return noobj();
-            final long index = Long.parseLong(step);
-            long start = 0L;
-            Obj slot = noobj();
-            for (final Type entry : at.asType().lstIndices()) {
-                final cInt run = entry.tid().s();
-                final long least = null == run.min() ? 0L : run.min();
-                if (index >= start && (null == run.max() || index < start + least)) {
-                    slot = span(entry, null);
-                    break;
-                }
-                if (!run.isExact())
-                    break;
-                start += least;
-            }
-            if (slot.isNoObj())
+            final fURI kind = at.tid().basePath();
+            at = LST_TID.basePath().equals(kind) ? lstSlot(at.asType(), step)
+                    : REC_TID.basePath().equals(kind) ? recSlot(at.asType(), step)
+                    : REL_TID.basePath().equals(kind) ? relSlot(at.asType())
+                    : noobj();
+            if (at.isNoObj())
                 return noobj();
-            at = slot;
         }
         return at;
+    }
+
+    /**
+     * A lst type's slot at an index, read along its runs (Type.lstIndices, {span}T{mass}: a run of span indices, each
+     * holding mass). An infinite run holds every index from where it starts, which closes the lst; an index past finite
+     * runs (the lst's open tail), or one a ranged run may or may not reach (the data decides), has none.
+     */
+    private static Obj lstSlot(final Type lst, final String step) {
+        if (!CommonUtil.isInt(step))
+            return noobj();
+        final long index = Long.parseLong(step);
+        long start = 0L;
+        for (final Type entry : lst.lstIndices()) {
+            final cInt run = entry.tid().s();
+            final long least = null == run.min() ? 0L : run.min();
+            if (index >= start && (null == run.max() || index < start + least))
+                return span(entry, null);
+            if (!run.isExact())
+                return noobj();
+            start += least;
+        }
+        return noobj();
+    }
+
+    /**
+     * A rec type's slot at a key, as its predicate declares it: the entry the key names, else the first whose key is a
+     * type the key is ({@code uri{?}::T=>#::T}, the rec's open rest).
+     */
+    private static Obj recSlot(final Type rec, final String step) {
+        if (!rec.isIsaPredicate() || !rec.isPredicateObj().isRec())
+            return noobj();
+        final fURI key = f(step);
+        final Rec shape = rec.isPredicateObj().asRec();
+        return Stream.concat(
+                        shape.elements().filter(entry -> entry.first().isUri() && !entry.first().isType()
+                                && key.equals(entry.first().uriValue().cLess())),
+                        shape.elements().filter(entry -> entry.first().isType()
+                                && uri(key).test(Type.Helper.unit(entry.first()))))
+                .map(Rel::secondDirect)
+                .findFirst()
+                .orElse(noobj());
+    }
+
+    /**
+     * A rel type's slot one step down, past its first vertex, as a rel lays out below its address ((a=>b) at x puts b at
+     * x/a, and a=>b=>c puts b=>c there): its other vertex, or the rel of the vertices past the first. A vertex that is a
+     * run of vertices ({@code rel[int,person{2}]}) leaves the step to the data.
+     */
+    private static Obj relSlot(final Type rel) {
+        final List<Type> vertices = rel.relPaths();
+        if (vertices.size() < 2 || vertices.stream().anyMatch(vertex -> !vertex.tid().s().isOne()))
+            return noobj();
+        final List<String> path = rel.tid().poly();
+        return 2 == vertices.size() ? span(vertices.getLast(), null) : T(REL_TID.poly(path.subList(1, path.size())));
     }
 
     /**

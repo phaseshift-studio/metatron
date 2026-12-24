@@ -948,8 +948,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * AN ELEMENT'S ?TYPEQ IS TYPEQ'S WALK UP FROM IT (Marko, 2026-12-24: "?typeq needs to walk up the uri tree and return
      * what it finds at g:V?typeq"): V's type is the union of its labels' types, declared at V?typeq under its own name,
-     * so the walk reads it at each vertex a level down, a union reading as its members; E's likewise; an inferred
-     * label's own type is read at each of its elements.
+     * so the walk reads it at each vertex a level down, a union reading as its members, and a field below one as the
+     * labels' rec types declare it; E's likewise; an inferred label's own type is read at each of its elements.
      */
     @Test
     public void testAnElementsTypeqIsTheTypeAboveIt() {
@@ -963,6 +963,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                     Machine.read(f(ids("/g/E/{marko-knows->josh}") + "?typeq")).stream().collect(Collectors.toSet()));
             assertEquals(typesBelow(gs, "ferret"),
                     Machine.read(f("/g/ferret").extend(String.valueOf(ferret)).addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
+            checkEquality(LOG, ObjmtronSerializer.parse("str::T"), Machine.read(f(ids("/g/V/{marko}/name") + "?typeq")), true);
         } finally {
             gs.sjvm().V(ferret).drop().toList();
             Machine.write(f("/g/ferret?typeq"), noobj());

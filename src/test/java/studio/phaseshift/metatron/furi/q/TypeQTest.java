@@ -187,8 +187,8 @@ public interface TypeQTest extends QProcTest {
     /**
      * A UNION IS ONE TERM, AND READS AS ITS MEMBERS (Marko, 2026-12-24): a union of types judges its level as their sum,
      * a value admitted when it is any member, and a declaration the data already breaks is refused. typeq answers it
-     * expanded, each member with the union's span and point, at its address and below it. Named by its own ?typeq, it
-     * describes and judges nothing.
+     * expanded, each member with the union's span and point, at its address and below it, a member's parts included.
+     * Named by its own ?typeq, it describes and judges nothing.
      */
     @Test
     default void testAUnionReadsAsItsMembers() {
@@ -204,6 +204,7 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/ud?typeq -> {2}#{*}::T[union(rec::T[?[name=>str::T]],int::T)]@<$$/ud?typeq>").isFail());
         assertFalse(this.apply("$$/ud/a -> 'anything'").isFail());
         assertEquals(2L, this.apply("*$$/ud/a?typeq").stream().count());
+        assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/ud/a/name?typeq"));
     }
 
     /**
@@ -301,6 +302,14 @@ public interface TypeQTest extends QProcTest {
                     "lst[int,str]::T % $$/sm/+ % $$/sm/0     % lst[int,str]::T",
                     "lst[int,str]::T % $$/sm/+ % $$/sm/a/0   % int::T",
                     "lst[int,str]::T % $$/sm/+ % $$/sm/a/1   % str::T",
+                    // a rec type holds its keys, an open key its rest, and a rel type its path past each vertex
+                    "rec::T[?[name=>str::T,age=>int::T]]         % $$/sr/+ % $$/sr/a/name % str::T",
+                    "rec::T[?[name=>str::T,age=>int::T]]         % $$/sr/+ % $$/sr/a/age  % int::T",
+                    "rec::T[?[name=>str::T]]                     % $$/sr/+ % $$/sr/a/zz   % #{*}::T",
+                    "rec::T[?[name=>str::T,uri{?}::T=>int::T]]   % $$/so/+ % $$/so/a/zz   % int::T",
+                    "rel[int,str]::T                             % $$/sl/+ % $$/sl/a/5    % str::T",
+                    "rel[int,str,real]::T                        % $$/sp/+ % $$/sp/a/1    % rel[str,real]::T",
+                    "rel[int,str,real]::T                        % $$/sp/+ % $$/sp/a/1/x  % real::T",
             },
             delimiter = '%')
     default void testWhatASpanSaysBelowItsAddress(
@@ -609,13 +618,13 @@ public interface TypeQTest extends QProcTest {
         assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/pq/0?typeq"));
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/pq/1?typeq"));
         // a rec in a lst (a lst in a lst's brackets is no fURI): a write two steps down is judged by the whole, and
-        // ?typeq reads no slot past the rec, whose fields sit in its predicate
+        // ?typeq reads on past the rec, a field as its predicate declares it (Marko, 2026-12-24: "all polys")
         assertFalse(this.apply("$$/pn?typeq -> lst[int,tqwalker]::T").isFail());
         assertFalse(this.apply("$$/pn -> [1,tqwalker::[name=>'ada',age=>36]]").isFail());
         assertTrue(this.apply("$$/pn/1/age -> 'old'").isFail());
         assertFalse(this.apply("$$/pn/1/age -> 37").isFail());
         assertEquals(this.apply("37"), this.apply("*$$/pn/1/age"));
-        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/pn/1/age?typeq"));
+        assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/pn/1/age?typeq"));
         // a bag of declared lsts: each member holds the write
         assertFalse(this.apply("$$/pb?typeq -> lst[int,str]{*}::T").isFail());
         assertFalse(this.apply("$$/pb -> {[1,'a'],[2,'b']}").isFail());
@@ -647,6 +656,11 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/pp/ada -> tqwalker::[name=>'ada',age=>36]").isFail());
         assertTrue(this.apply("$$/pp/ada/age -> 'old'").isFail());
         assertFalse(this.apply("$$/pp/ada/age -> 37").isFail());
+        // a declared rec that holds nothing has each field judged by the type its predicate declares there, as a lst's
+        // index is
+        assertFalse(this.apply("$$/pr?typeq -> rec::T[?[name=>str::T,age=>int::T]]").isFail());
+        assertTrue(this.apply("$$/pr/age -> 'old'").isFail());
+        assertFalse(this.apply("$$/pr/age -> 37").isFail());
         // a declared lst that holds nothing has each part judged by the type it registers there (Marko, 2026-12-05)
         assertFalse(this.apply("$$/pe?typeq -> lst[int,str]::T").isFail());
         assertTrue(this.apply("$$/pe/0 -> 'b'").isFail());
