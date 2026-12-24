@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""bin/test/metatron-remote.py — the test of bin/metatron-remote's sync-back.
+"""bin/test/metatron-remote.py — the test of bin/metatron-remote's sync-back and of the build
+password gate (bin/lib/build_password.sh).
 
 Loads the script's sync_back function, and nothing else of the script (which would pick a builder and dial it), and
 runs it between two throwaway trees: the remote checkout a build has written, and the local checkout it syncs back
@@ -8,13 +9,28 @@ python3; touches nothing outside its temporary directory.
 
     python3 bin/test/metatron-remote.py
 """
+import hashlib
+import os
+import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SCRIPT = Path(__file__).resolve().parent.parent / 'metatron-remote'
+DOCKER = Path(__file__).resolve().parent.parent / 'metatron-docker'
+PASSWORD_LIB = Path(__file__).resolve().parent.parent / 'lib' / 'build_password.sh'
 LOAD = 'source <(sed -n "/^sync_back() {/,/^}/p" "$0") && sync_back "$1" "$2"'
+GATE_ENV = ('METATRON_BUILD_PASSWORD', 'METATRON_BUILD_PASSWORD_SHA256', 'METATRON_BUILD_PASSWORD_FILE',
+            'METATRON_REMOTE_ACTIVE')
+
+
+def clean_env(**overrides):
+    """The parent environment without the password/gate variables, plus overrides."""
+    env = {k: v for k, v in os.environ.items() if k not in GATE_ENV}
+    env.update(overrides)
+    return env
 
 
 class Trees:
@@ -111,5 +127,109 @@ class SyncBackTest(unittest.TestCase):
                           '.docker-target/surefire-reports/TEST-a.xml': 'remote'}, t.local_files())
 
 
+class BuildPasswordTest(unittest.TestCase):
+    """bin/lib/build_password.sh: the gate opens on the matching METATRON_BUILD_PASSWORD and only on it. Every test
+    hashes a password it picks itself, so no real password appears in the tree."""
+
+    TEST_PASSWORD = 'a test password'
+    TEST_SHA = hashlib.sha256(TEST_PASSWORD.encode()).hexdigest()
+
+    def check(self, password, env):
+        env = dict(env)
+        if password is not None:
+            env['METATRON_BUILD_PASSWORD'] = password
+        r = subprocess.run(['/bin/bash', '-c', '. "$1" && build_password_ok', '_', str(PASSWORD_LIB)],
+                           env=env, capture_output=True, text=True, timeout=30)
+        return r.returncode
+
+    def test_the_matching_password_unlocks_the_gate(self):
+        env = clean_env(METATRON_BUILD_PASSWORD_SHA256=self.TEST_SHA)
+        self.assertEqual(self.check(self.TEST_PASSWORD, env), 0)
+
+    def test_another_password_or_none_keeps_it_locked(self):
+        env = clean_env(METATRON_BUILD_PASSWORD_SHA256=self.TEST_SHA)
+        for password in (None, '', 'a test passwor', 'a test password ', 'wrong'):
+            self.assertEqual(self.check(password, env), 1, password)
+
+    def test_the_hash_is_read_from_the_machine_local_file(self):
+        with tempfile.TemporaryDirectory(prefix='metatron-password-test-') as d:
+            sha_file = Path(d) / 'build-password.sha256'
+            sha_file.write_text(self.TEST_SHA + '\n')
+            env = clean_env(METATRON_BUILD_PASSWORD_FILE=str(sha_file))
+            self.assertEqual(self.check(self.TEST_PASSWORD, env), 0)
+
+    def test_without_a_configured_hash_the_gate_stays_closed(self):
+        # HOME points at an empty directory: neither an env hash nor the machine-local file exists
+        with tempfile.TemporaryDirectory(prefix='metatron-home-') as home:
+            env = clean_env(HOME=home)
+            for password in (None, self.TEST_PASSWORD):
+                self.assertEqual(self.check(password, env), 1, password)
+
+    def test_every_hash_backend_matches(self):
+        # sha256sum, shasum and openssl each get a PATH with only that tool (and awk)
+        awk = shutil.which('awk')
+        self.assertIsNotNone(awk, 'awk is needed by build_password_ok')
+        for tool in ('sha256sum', 'shasum', 'openssl'):
+            src = shutil.which(tool)
+            self.assertIsNotNone(src, f'{tool} is needed to exercise its hash path')
+            with tempfile.TemporaryDirectory(prefix=f'metatron-{tool}-') as d:
+                (Path(d) / tool).symlink_to(src)
+                (Path(d) / 'awk').symlink_to(awk)
+                env = clean_env(METATRON_BUILD_PASSWORD_SHA256=self.TEST_SHA, PATH=d)
+                self.assertEqual(self.check(self.TEST_PASSWORD, env), 0, tool)
+
+    def test_the_library_carries_no_hash(self):
+        # the expected hash is machine-local: the tracked library holds no SHA-256 literal
+        text = PASSWORD_LIB.read_text()
+        self.assertNotRegex(text, r'\b[0-9a-f]{64}\b')
+        self.assertIn('METATRON_BUILD_PASSWORD_FILE', text)
+
+
+class BuildGateTest(unittest.TestCase):
+    """local_usable (bin/metatron-remote) and the build gate in bin/metatron-docker admit root, or a caller with the
+    build password. With a hash the test chooses, the password opens both gates and nothing opens them without it."""
+
+    TEST_PASSWORD = 'a gate password'
+    TEST_SHA = hashlib.sha256(TEST_PASSWORD.encode()).hexdigest()
+
+    def local_usable(self, password, root=False):
+        env = clean_env(METATRON_BUILD_PASSWORD_SHA256=self.TEST_SHA)
+        if password is not None:
+            env['METATRON_BUILD_PASSWORD'] = password
+        code = '. "$1" && IS_ROOT=$2 && source <(sed -n "/^local_usable() {/,/^}/p" "$3") && local_usable'
+        r = subprocess.run(['/bin/bash', '-c', code, '_', str(PASSWORD_LIB), '1' if root else '0', str(SCRIPT)],
+                           env=env, capture_output=True, text=True, timeout=30)
+        return r.returncode
+
+    def test_the_password_opens_local_usable(self):
+        self.assertEqual(self.local_usable(self.TEST_PASSWORD), 0)
+
+    def test_without_the_password_local_usable_stays_closed_for_a_non_root_caller(self):
+        for password in (None, 'wrong'):
+            self.assertEqual(self.local_usable(password), 1, password)
+
+    def test_root_keeps_local_usable_without_the_password(self):
+        self.assertEqual(self.local_usable(None, root=True), 0)
+
+    def docker_gate(self, password):
+        env = clean_env(METATRON_BUILD_PASSWORD_SHA256=self.TEST_SHA, METATRON_BUILD_REMOTE='0', DRY_RUN='1')
+        if password is not None:
+            env['METATRON_BUILD_PASSWORD'] = password
+        return subprocess.run([str(DOCKER), '--harness', 'dsh', '--desc', 'gate test', 'build', 'test',
+                               '-Dtest=GateTest'], cwd=str(REPO_ROOT), env=env, capture_output=True, text=True,
+                              timeout=120)
+
+    def test_the_password_passes_the_build_gate(self):
+        r = self.docker_gate(self.TEST_PASSWORD)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn('locked for builds', r.stderr)
+
+    def test_without_the_password_the_build_gate_refuses(self):
+        for password in (None, 'wrong'):
+            r = self.docker_gate(password)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn('locked for builds', r.stderr)
+
+
 if __name__ == '__main__':
-    unittest.main(verbosity=2)
+    unittest.main()

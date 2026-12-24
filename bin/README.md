@@ -9,7 +9,7 @@ the ways to connect to that endpoint, from the minimal REPL to the full console 
 | Path | Role |
 |------|------|
 | `bin/*` | commands you type — flat, on PATH, each with a usage header; `bin/metatron` is the launcher, `bin/metatron-docker` every docker job (`run` / `dev` / `build <verb>`) |
-| `bin/lib/` | host/OS setup helpers, not part of the command surface (`serial-permissions.sh` grants serial-device group access) |
+| `bin/lib/` | host/OS setup helpers, not part of the command surface (`serial-permissions.sh` grants serial-device group access; `build_password.sh` is the build password gate sourced by `bin/metatron-remote` and `bin/metatron-docker`) |
 | `bin/test/` | dev & test utilities — `serve-website` (docs-site preview through the Cloudflare Pages runtime, so `docs/website/_headers` is honored) and console harness scenarios |
 
 Rule of thumb: if you *type* it, it belongs in `bin/`; if a command consumes it, it belongs in
