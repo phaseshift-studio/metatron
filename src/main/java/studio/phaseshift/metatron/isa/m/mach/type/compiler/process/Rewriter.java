@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.IntStream;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
@@ -334,26 +335,31 @@ public interface Rewriter extends Component, Compiler.Stage<Code> {
         }
 
         /**
-         * The carrier flowing into each instruction and the contract it resolves to, from one probe of the chain.
+         * The carrier flowing into each instruction and the contract it resolves to, from one probe of the chain, with the
+         * instructions that probe typed.
          */
-        private record Typing(List<Type> carriers, List<Inst> contracts) {
+        private record Typing(List<Inst> typed, List<Type> carriers, List<Inst> contracts) {
         }
 
         private static Typing typing(final Code code) {
-            final Map.Entry<Code, Typing> last = LAST_TYPING.get();
-            if (null != last && last.getKey() == code)
-                return last.getValue();
+            final List<Inst> insts = code.codeValue();
+            final Typing last = LAST_TYPING.get();
+            if (null != last && last.typed().size() == insts.size()
+                    && IntStream.range(0, insts.size()).allMatch(i -> last.typed().get(i) == insts.get(i)))
+                return last;
             final Typing typing = resolveTyping(code);
-            LAST_TYPING.set(Map.entry(code, typing));
+            LAST_TYPING.set(typing);
             return typing;
         }
 
         /**
-         * The last chain {@link #typing} typed on this thread. The rules of one rewrite pass are handed the SAME code
-         * object until one of them changes it, and each would otherwise probe the resolver again. Identity, not equality:
-         * a hit is that very object, typed moments ago.
+         * The last chain {@link #typing} typed on this thread, with the instructions it typed. The rules of one rewrite
+         * pass are handed the same code until one of them changes it, and each would otherwise probe the resolver again.
+         * A rule changes a code in place too ({@code selfJVM} swaps in its new instructions, the code object the same),
+         * so a hit is the same instructions, by identity, in order: the code object that held them proves nothing (a
+         * where rewrite that made 5 instructions 4 was answered the 5's contracts, shifted by one).
          */
-        private static final ThreadLocal<Map.Entry<Code, Typing>> LAST_TYPING = new ThreadLocal<>();
+        private static final ThreadLocal<Typing> LAST_TYPING = new ThreadLocal<>();
 
         private static Typing resolveTyping(final Code code) {
             final List<Inst> insts = code.insts();
@@ -393,7 +399,7 @@ public interface Rewriter extends Component, Compiler.Stage<Code> {
                 offset = i + 1;
                 probe = offset < insts.size() ? probe(carrier, code(insts.subList(offset, insts.size()))) : null;
             }
-            return new Typing(Collections.unmodifiableList(carriers), Collections.unmodifiableList(contracts));
+            return new Typing(Collections.unmodifiableList(insts), Collections.unmodifiableList(carriers), Collections.unmodifiableList(contracts));
         }
 
         /**

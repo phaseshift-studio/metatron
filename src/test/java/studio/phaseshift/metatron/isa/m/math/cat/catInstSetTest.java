@@ -1795,6 +1795,31 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
+     * A CODE REWRITTEN IN PLACE IS TYPED AGAIN: a rule changes a code in place ({@code selfJVM} swaps in its new
+     * instructions, the code object the same), so the carriers asked of it after the change are its new instructions',
+     * never the ones typed before it, shifted. A row is {@code code % rewritten % expected}: the carriers of the code
+     * once it is rewritten in place to the instructions of the second.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "5.plus(1).neg()            % 5.neg()          % # /m/int",
+                    "5.as(real::T).inv().inv()  % 5.as(real::T)    % # /m/int",
+                    "5.plus(1)                  % 5.plus(1).neg()  % # /m/int /m/int",
+            },
+            delimiter = '%')
+    void testACodeRewrittenInPlaceIsTypedAgain(final String code, final String rewritten, final String expected) {
+        final Code chain = ObjmtronSerializer.parse(code).asCode();
+        Rewriter.Helper.carriers(chain);
+        chain.selfJVM(ObjmtronSerializer.parse(rewritten).asCode().codeValue());
+        checkEquality(
+                LOG,
+                str(expected),
+                str(Rewriter.Helper.carriers(chain).stream().map(t -> t.vid().toString()).collect(Collectors.joining(" "))),
+                true);
+    }
+
+    /**
      * An abstraction's morphisms carry each instruction's own form and class, read off the contract the resolver picks,
      * the one that ran; a {@code ?decq} claim keys the laws. So the seed reads initial ({@code start} is registered
      * {@code {0} => A}) instead of the bare instruction's {@code # => #} mapper and endomorphism, and the maybe-dom
