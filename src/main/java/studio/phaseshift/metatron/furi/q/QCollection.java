@@ -741,10 +741,15 @@ public final class QCollection {
                         final fURI head = Space.Helper.head(node);
                         final Obj below = objs(IteratorUtil.stream(stored.apply(node))
                                                        .filter(entry -> !entry.obj().isNoObj())
-                                                       .map(entry -> rel(uri(Space.Helper.rest(head, entry.furi())), entry.obj())));
+                                                       .map(entry -> rel(uri(Space.Helper.rest(head, entry.furi())),
+                                                                         TypeHelper.expanded(entry.obj()))));
                         return below.isNoObj() ? T(ALL.maybeSome()) : below;
                     }
-                    final Obj declared = TypeHelper.held(TypeHelper.nearest(at, stored), at);
+                    // A UNION READS AS ITS MEMBERS (TypeHelper.expanded), at its address and below it, as its members
+                    // read there
+                    final Space.IdObj nearest = TypeHelper.nearest(at, stored);
+                    final Obj declared = TypeHelper.held(
+                            Space.IdObj.of(nearest.furi(), TypeHelper.expanded(nearest.obj())), at);
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
                 // qless write: every write to the space is judged on each level it lands on, the level of an address

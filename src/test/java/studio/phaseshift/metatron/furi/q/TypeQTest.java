@@ -40,6 +40,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.INT_TID;
+import static studio.phaseshift.metatron.Tokens.REAL_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -180,6 +182,28 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/x/y?typeq -> noobj").isFail());
         assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/x/y?typeq"));
         assertTrue(this.apply("$$/x/y -> 'again'").isFail());
+    }
+
+    /**
+     * A UNION IS ONE TERM, AND READS AS ITS MEMBERS (Marko, 2026-12-24): a union of types judges its level as their sum,
+     * a value admitted when it is any member, and a declaration the data already breaks is refused. typeq answers it
+     * expanded, each member with the union's span and point, at its address and below it. Named by its own ?typeq, it
+     * describes and judges nothing.
+     */
+    @Test
+    default void testAUnionReadsAsItsMembers() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/un?typeq -> {2}#{*}::T[union(int::T,real::T)]@int_or_real").isFail());
+        assertFalse(this.apply("$$/un/a -> 1").isFail());
+        assertFalse(this.apply("$$/un/b -> 2.45").isFail());
+        assertTrue(this.apply("$$/un/c -> 'hello'").isFail());
+        for (final String read : List.of("*$$/un?typeq", "*$$/un/a?typeq"))
+            assertEquals(List.of(INT_TID, REAL_TID), this.apply(read).stream().map(type -> type.tid().basePath()).toList(), read);
+        assertFalse(this.apply("$$/ub/a -> 'x'").isFail());
+        assertTrue(this.apply("$$/ub?typeq -> {2}#{*}::T[union(int::T,real::T)]@int_or_real").isFail());
+        assertFalse(this.apply("$$/ud?typeq -> {2}#{*}::T[union(rec::T[?[name=>str::T]],int::T)]@<$$/ud?typeq>").isFail());
+        assertFalse(this.apply("$$/ud/a -> 'anything'").isFail());
+        assertEquals(2L, this.apply("*$$/ud/a?typeq").stream().count());
     }
 
     /**

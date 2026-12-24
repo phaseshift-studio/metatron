@@ -30,15 +30,20 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -78,6 +83,30 @@ public class TypeBuilderTest extends AbstractMetatronTest {
         assertEquals(REC_TID, disc.tid(), "the type refines the tid the builder stated");
         assertTrue(disc.isIsaPredicate(), "a structural refinement is an isa predicate, got " + disc.predicate());
         assertEquals(shape, disc.isPredicateObj(), "the isa predicate's argument is the rec the chain stated");
+    }
+
+    /**
+     * A UNION IS A COPRODUCT OF TYPES (Marko, 2026-12-24): unionPredicate states one predicate, {@code union(...)}, a value
+     * being the type when it is any member, and the type reads its members back in order. Any other type is the union of
+     * itself alone.
+     */
+    @Test
+    void testAUnionPredicateIsItsMembers() {
+        final Type number = TypeBuilder.build()
+                .tid(ALL)
+                .vid(TEST_NAMESPACE.extend("int_or_real"), "an int or a real")
+                .unionPredicate(INT_TYPE, REAL_TYPE)
+                .create();
+        assertTrue(number.isUnionPredicate(), () -> "a union refinement is a union predicate, got " + number.predicate());
+        assertEquals(List.of(INT_TYPE, REAL_TYPE), number.getUnionPredicate());
+        checkEquality(LOG, bool(true), bool(jnt(1).test(number)), true);
+        checkEquality(LOG, bool(true), bool(real(2.45).test(number)), true);
+        checkEquality(LOG, bool(false), bool(str("hello").test(number)), true);
+        assertFalse(INT_TYPE.isUnionPredicate());
+        assertEquals(List.of(INT_TYPE), INT_TYPE.getUnionPredicate());
+        final Type disc = TypeBuilder.build().tid(REC_TID).vid(TEST_NAMESPACE.extend("round"))
+                .isaPredicate(rec(uri("radius"), INT_TYPE)).create();
+        assertEquals(List.of(disc), disc.getUnionPredicate());
     }
 
     /**

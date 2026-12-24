@@ -69,6 +69,25 @@ public final class TypeHelper {
     }
 
     /**
+     * A UNION READS AS ITS MEMBERS (Marko, 2026-12-24): typeq answers a term whose type is a {@code union} of types as
+     * those types, each with the term's span and point, as an expanded sum renders better and says the same
+     * ({@code 1.union(int::T,real::T)} is {@code 1.branch(int::T,real::T)}): {@code {2}#{*}::T[union(a::T,b::T)]} reads
+     * as {@code {2}a{*}::T} and {@code {2}b{*}::T}. Any other term reads as itself. Only typeq's answers are expanded:
+     * a write is judged by the union, one term.
+     *
+     * @param terms a declaration's terms, a term or a stream of them
+     * @return the terms with each union expanded into its members
+     */
+    public static Obj expanded(final Obj terms) {
+        return objs(terms.stream().flatMap(term -> term.isType() && term.asType().isUnionPredicate()
+                ? term.asType().getUnionPredicate().stream().map(member -> {
+                    final Obj spanned = span(member, term.tid().s());
+                    return spanned.tid(spanned.tid().p(term.tid().p()));
+                })
+                : Stream.of(term)).toList());
+    }
+
+    /**
      * WHAT A DECLARATION SAYS {@code depth} LEVELS BELOW ITS ADDRESS. Its span is a run of levels from its address down,
      * the address the first, and it holds where a run ends: a ranged span at the end of every run it ranges over, an exact
      * span at the end of its one run, as {@code 0.{0,10}plus(1)} answers 0 through 10 and {@code 0.{10}plus(1)} answers

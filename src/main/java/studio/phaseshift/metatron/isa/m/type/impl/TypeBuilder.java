@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.type.impl;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.union_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -301,6 +302,42 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
                 if (null != arg.doc()) this.slotDocs.put(arg.key(), arg.doc());
             }
         return this.predicate(isa_(rec(predicate)).tryToInst());
+    }
+
+    /**
+     * State the type's predicate as a {@code union} of types, a coproduct: a value is the type when it is any member, as
+     * {@code 1.union(int::T,real::T)} is 1 and {@code 'str'.union(int::T,real::T)} is nothing (Marko, 2026-12-24). The
+     * members read back, in order, through {@link Type#getUnionPredicate()}.
+     */
+    public TypeBuilder unionPredicate(final Obj... members) {
+        this.slotDocs.clear();
+        return this.predicate(union_(members).tryToInst());
+    }
+
+    /**
+     * State the type's {@code union} and say WHAT EACH MEMBER IS: the docs travel with the declaration and are published
+     * with the type at {@code ?docq} (the {@code args} slot), keyed by the member each describes.
+     */
+    public TypeBuilder unionPredicate(final List<Obj> members, final Map<Obj, String> memberDocs) {
+        this.slotDocs.clear();
+        this.slots(memberDocs);
+        return this.predicate(union_(members).tryToInst());
+    }
+
+    /**
+     * State the type's {@code union} as a TABLE OF MEMBERS, each carrying its own description: a {@link DocArg}'s type is
+     * the member and its key names it in the docs.
+     */
+    public TypeBuilder unionPredicate(final DocArg... args) {
+        final List<Obj> members = new ArrayList<>();
+        this.slotDocs.clear();
+        if (null != args)
+            for (final DocArg arg : args) {
+                if (null == arg) continue;
+                members.add(arg.type());
+                if (null != arg.doc()) this.slotDocs.put(arg.key(), arg.doc());
+            }
+        return this.predicate(union_(members).tryToInst());
     }
 
     /**
