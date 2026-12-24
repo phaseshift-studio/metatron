@@ -328,7 +328,9 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'[{*}uri::T=>int::T]'",
             "'[Name=>1]'",
             "'?<=T'",
-            "'*plus?str<=str&docq'"
+            "'*plus?str<=str&docq'",
+            "'5@<{a,d}/b/c>'",
+            "'x@<a> => <b>'"
     })
     public void theBrowserRulesPaintWhatTheTerminalPaints(final String probe) throws IOException {
         final String ansi = TERMINAL.reset().highlight(probe).toAnsi();
@@ -340,8 +342,9 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
     /**
      * the console's own colors, jline as the engine: the parity rows above hold the simulation to
      * jline, and these hold jline to the colors the nanorc means — a uri branch's blue members, a
-     * contract's cyan dom and rng, a type name's green ::, a key's magenta ::T and a yellow vid, the
-     * last row a bracketed vid as the console's mask hands it to jline (its tags blanked to spaces)
+     * contract's cyan dom and rng, a type name's green ::, a key's magenta ::T and a yellow vid, a
+     * bracketed one yellow from its < to its > with a branch inside, also as the console's mask
+     * hands it to jline (its tags blanked to spaces)
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -355,7 +358,10 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'[{*}uri::T=>int::T]' % 'green 0 2;yellow 2 3;green 3 4;cyan 4 7;magenta 7 12;blue 12 15;magenta 15 18;green 18 19'",
             "'[a::t=>1]' % 'green 0 1;cyan 1 5;magenta 5 7;yellow 7 8;green 8 9'",
             "'x@g:V/6' % 'blue 0 1;yellow 1 7'",
-            "'5     @      <             a.b/c               >' % 'yellow 0 1;blue 1 6;yellow 6 48'"
+            "'5     @      <             a.b/c               >' % 'yellow 0 1;blue 1 6;yellow 6 48'",
+            "'5@<{a,d}/b/c>' % 'yellow 0 13'",
+            "'5     @      <             {a,d}/b/c               >' % 'yellow 0 1;blue 1 6;yellow 6 52'",
+            "'x@<a> => <b>' % 'blue 0 1;yellow 1 5;blue 5 6;magenta 6 8;blue 8 9;green 9 10;blue 10 11;green 11 12'"
     })
     public void theConsolePaintsWhatTheNanorcMeans(final String probe, final String expected) {
         final List<Span> spans = parseAnsi(TERMINAL.reset().highlight(probe).toAnsi());
@@ -467,7 +473,9 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'[Name=>1]' % 'green 0 1;cyan 1 5;magenta 5 7;yellow 7 8;green 8 9'",
             "'*plus?str<=str&docq' % 'yellow 0 1;blue 1 5;yellow 5 6;cyan 6 9;yellow 9 11;cyan 11 14;yellow 14 15;cyan 15 19'",
             "'/a/+::5' % 'blue 0 4;green 4 6;yellow 6 7'",
-            "'@<a.b/c>' % 'yellow 0 8'"
+            "'@<a.b/c>' % 'yellow 0 8'",
+            "'@<{a,d}/b/c>' % 'yellow 0 12'",
+            "'<a.b/c>' % 'green 0 1;blue 1 6;green 6 7'"
     })
     public void theBrowserEngineHonoursTheLaterWinsContracts(final String probe, final String expected) throws IOException {
         final List<Span> spans = consume(NanorcToHljs.parse(Files.readAllLines(NANORC)), probe);

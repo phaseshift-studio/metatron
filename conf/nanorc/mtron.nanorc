@@ -93,8 +93,9 @@ color magenta "noobj"
 ### type
 color magenta "::T"
 ### @vid — read across spaces after the @: the console masks its markup ({{y}}@{{/y}}{{y}}{{link}}vid…)
-# as spaces, which would otherwise split the vid from its @, and the @ sugar allows them (x.@ y)
-color yellow "@ *<(/|[a-zA-Z0-9]|\.|#|\+| |:|-|_|~|\?|\^)+>" "@ *(/|[a-zA-Z0-9]|:|#|\+|-|_|~|\?|\^)+" "λ"
+# as spaces, which would otherwise split the vid from its @, and the @ sugar allows them (x.@ y);
+# a bracketed vid is yellow from its < to its >, a branch ({a,d}) and its coefficients included
+color yellow "@ *<[^<>\n]+>" "@ *(/|[a-zA-Z0-9]|:|#|\+|-|_|~|\?|\^)+" "λ"
 ### str
 color yellow "[\"][^\"]*[\"]"
 color yellow "['][^']*[']"
