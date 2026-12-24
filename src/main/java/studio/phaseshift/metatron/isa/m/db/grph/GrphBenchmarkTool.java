@@ -76,14 +76,13 @@ public final class GrphBenchmarkTool {
      */
     public static Measurement measure(final grphSpace space, final String mtron, final String gremlin,
                                       final int warmups, final int runs, final boolean withUnfused) {
-        final Supplier<List<?>> evaluate = () -> Machine.evaluate(mtron).stream().toList();
         final Typer typer = Machine.current().compiler().process().typer();
         final Set<fURI> checks = Typer.CHECKS.stream().filter(typer::asserts).collect(Collectors.toSet());
         try {
             // a pushed frame shares the machine's compiler, so the frame's typer is this one
             Typer.CHECKS.forEach(flag -> typer.asserts(flag, false));
-            final Timed fused = time(evaluate, warmups, runs);
-            final Timed unfused = withUnfused ? unfused(mtron, evaluate, warmups, runs) : new Timed(List.of(), new long[0]);
+            final Timed fused = time(() -> Machine.evaluate(mtron).stream().toList(), warmups, runs);
+            final Timed unfused = withUnfused ? unfused(mtron, warmups, runs) : new Timed(List.of(), new long[0]);
             final Timed spaced = time(() -> grphInstSet.runGremlin(space, gremlin, false).stream().toList(), warmups, runs);
             final Timed raw = time(() -> traverse(space, gremlin), warmups, runs);
             return new Measurement(mtron, gremlin, result(space, fused.result()), result(space, unfused.result()),
@@ -134,7 +133,7 @@ public final class GrphBenchmarkTool {
      * The unfused side: the expression evaluated in a frame whose pushdown is off. A frame whose pushdown is still on
      * fails the measurement, as its side would be fused.
      */
-    private static Timed unfused(final String mtron, final Supplier<List<?>> evaluate, final int warmups, final int runs) {
+    private static Timed unfused(final String mtron, final int warmups, final int runs) {
         final Machine frame = Machine.current().push(f("~::grph_benchmark::"));
         try {
             final Obj off = Machine.evaluate("*~::instset/rewrite/%1$s.inactive().to(~::instset/rewrite/%1$s)"
@@ -143,7 +142,7 @@ public final class GrphBenchmarkTool {
             if (off.isFail() || (compiled.isCode() && compiled.asCode().insts().stream()
                     .anyMatch(inst -> GREMLIN_INST_TID.equals(inst.tid().basePath()))))
                 throw MTronException.of("the pushdown is on in the unfused frame: %s compiles to %s", mtron, compiled);
-            return time(evaluate, warmups, runs);
+            return time(() -> Machine.evaluate(mtron).stream().toList(), warmups, runs);
         } finally {
             frame.pop();
         }

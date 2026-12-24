@@ -62,6 +62,7 @@ import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.Collections;
@@ -69,6 +70,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -658,10 +660,14 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * A VERTEX NAMED IN BRACES IS ITS ID, as the graph minted it: {marko} is 1 on TinkerGraph and the id JanusGraph gave
-     * marko there, so one row reads alike on both backends.
+     * marko there, so one row reads alike on both backends. An edge is named by its ends and its label,
+     * {marko-knows->josh}.
      */
     private static String ids(final String code) {
-        return Pattern.compile("\\{([a-z]+)}").matcher(code).replaceAll(name -> vertexVid(name.group(1)).name());
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final String edges = Pattern.compile("\\{([a-z]+)-([a-z]+)->([a-z]+)}").matcher(code).replaceAll(edge ->
+                Matcher.quoteReplacement(edgeVid(graph, edge.group(1), edge.group(2), edge.group(3)).name()));
+        return Pattern.compile("\\{([a-z]+)}").matcher(edges).replaceAll(name -> vertexVid(name.group(1)).name());
     }
 
     @Test
@@ -1278,31 +1284,143 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * AN ELEMENT IS WRITTEN THROUGH ITS SPACE (Marko, 2026-12-23): at() on a vertex or an edge writes the property at
-     * its own address with Machine.write, whatever the operation, poly values and deletes included, and returns the
-     * element. A detached element (no vid) is a value: its at() changes a copy, and the graph keeps what it held.
+     * its own address with Machine.write, whatever the operation, a poly and a delete too, and returns the element as
+     * its graph now has it, so the value written is the value the returned element has, on a remote graph as on an
+     * embedded one. The element's other properties are kept. A row is {@code element % operation % key % values % read %
+     * answer}: the element's address, the values written at the key in turn ({@code ;} between them: a property set,
+     * then deleted), and a read below the element's address.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
+            "/g/V/{marko}             % IMMUTABLE % nick    % 'okram'            % nick         % 'okram'",
+            "/g/V/{marko}             % MUTABLE   % nick    % 'okram'            % nick         % 'okram'",
+            "/g/V/{marko}             % IMMUTABLE % nick    % 'okram'            % name         % 'marko'",
+            "/g/V/{marko}             % MUTABLE   % age     % 30                 % age          % 30",
+            "/g/V/{marko}             % MUTABLE   % address % [city=>'santa fe'] % address/city % 'santa fe'",
+            "/g/V/{marko}             % IMMUTABLE % nick    % 'okram';noobj      % nick         % noobj",
+            "/g/V/{marko}             % MUTABLE   % nick    % 'okram';noobj      % name         % 'marko'",
+            "/g/E/{marko-knows->josh} % IMMUTABLE % since   % 2010               % since        % 2010",
+            "/g/E/{marko-knows->josh} % MUTABLE   % since   % 2010               % weight       % 1.0",
+            "/g/E/{marko-knows->josh} % MUTABLE   % meta    % [by=>'marko']      % meta/by      % 'marko'",
+            "/g/E/{marko-knows->josh} % IMMUTABLE % weight  % noobj              % weight       % noobj",
+    })
+    public void testAnElementIsWrittenThroughItsSpace(final String address, final String operation, final String key,
+                                                      final String values, final String read, final String answer) {
+        final Rec element = readElement(address);
+        for (final String value : values.split(";")) {
+            final Obj written = ObjmtronSerializer.eval(value);
+            final Rec returned = element.at(uri(key), written, "MUTABLE".equals(operation) ? Poly.MUTABLE : Poly.IMMUTABLE);
+            checkEquality(LOG, written, returned.at(uri(key)), true);
+        }
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + element.vid() + "/" + read, answer);
+    }
+
+    /**
+     * AN ELEMENT WITHOUT A VID IS A VALUE: at() on a detached element (a value an instruction has) returns a changed copy,
+     * a poly too, and the graph is unchanged. A row is {@code element % key % value % answer}: the copy has the value
+     * written, and a read of the key at the element's address returns what the graph had.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
+            "/g/V/{marko}             % nick    % 'copy'             % noobj",
+            "/g/V/{marko}             % age     % 30                 % 29",
+            "/g/V/{marko}             % address % [city=>'santa fe'] % noobj",
+            "/g/E/{marko-knows->josh} % since   % 2010               % noobj",
+    })
+    public void testAnElementWithoutAVidIsAValue(final String address, final String key, final String value, final String answer) {
+        final Rec element = readElement(address);
+        final Obj written = ObjmtronSerializer.eval(value);
+        checkEquality(LOG, written, element.<Rec>vid(null).at(uri(key), written).at(uri(key)), true);
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + element.vid() + "/" + key, answer);
+    }
+
+    /**
+     * AN ELEMENT PROPERTY IS NAMED BY A URI: at() with any other key throws, and the graph is unchanged.
      */
     @Test
-    public void testAnElementIsWrittenThroughItsSpace() {
-        final Rec marko = Machine.read(f("/g/V/+")).stream()
-                .filter(vertex -> str("marko").equals(vertex.asRec().at(uri("name"))))
-                .findFirst().orElseThrow().asRec();
-        final String at = "*" + marko.vid();
-        checkEquality(LOG, marko, marko.at(uri("nick"), str("okram"), Poly.MUTABLE), true);
-        AbstractMetatronTest.checkCodeParseApply(LOG, at + "/nick", "'okram'");
-        marko.at(uri("age"), jnt(30));
-        AbstractMetatronTest.checkCodeParseApply(LOG, at + "/age", "30");
-        marko.at(uri("address"), rec(uri("city"), str("santa fe")), Poly.MUTABLE);
-        AbstractMetatronTest.checkCodeParseApply(LOG, at + "/address/city", "'santa fe'");
-        marko.at(uri("nick"), noobj(), Poly.MUTABLE);
-        AbstractMetatronTest.checkCodeParseApply(LOG, at + "/nick", "noobj");
-        final Rec knows = Machine.read(marko.vid().extend("OUT").extend("knows")).stream().findFirst().orElseThrow().asRec();
-        knows.at(uri("since"), jnt(2010), Poly.MUTABLE);
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + knows.vid() + "/since", "2010");
-        knows.at(uri("since"), noobj(), Poly.MUTABLE);
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + knows.vid() + "/since", "noobj");
-        final Rec copy = marko.<Rec>vid(null).at(uri("nick"), str("copy"));
-        checkEquality(LOG, str("copy"), copy.at(uri("nick")), true);
-        AbstractMetatronTest.checkCodeParseApply(LOG, at + "/nick", "noobj");
+    public void testAnElementPropertyIsNamedByAUri() {
+        final Rec marko = readElement("/g/V/{marko}");
+        assertThrows(MTronException.class, () -> marko.at(jnt(1), str("x")));
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + marko.vid() + "/age", "29");
+    }
+
+    /**
+     * A WRITE THE SPACE REFUSES THROWS: a q-proc refuses a write by returning a fail, never by throwing, and at() throws
+     * that fail rather than returning the element as if the property were written. Here the constant q-proc refuses a
+     * second write of a constant.
+     */
+    @Test
+    public void testAWriteTheSpaceRefusesThrows() {
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        graph.addQ(QCollection.constQ());
+        final Rec marko = readElement("/g/V/{marko}");
+        Machine.write(f(marko.vid().extend("nick") + "?" + CONSTQ), str("okram"));
+        assertThrows(MTronException.class, () -> marko.at(uri("nick"), str("x")));
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + marko.vid() + "/nick", "noobj");
+    }
+
+    /**
+     * A PROPERTY A ROUTE SENDS ELSEWHERE IS WRITTEN THERE (Marko, 2026-12-23: "we might have a route that specifies a
+     * certain property is being maintained by a relational db"): with a space mounted at every vertex's salary, the
+     * most specific space for it, an element's at() writes the salary into that space, the graph gets no salary, and
+     * the salary is read at its address.
+     */
+    @Test
+    public void testAPropertyARouteSendsElsewhereIsWrittenThere() {
+        final memSpace salaries = memSpace.of(f("/g/V/+/salary"), f("/sys/space/test_salaries"));
+        try {
+            final Rec marko = readElement("/g/V/{marko}");
+            marko.at(uri("salary"), jnt(100));
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*" + marko.vid() + "/salary", "100");
+            final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+            assertEquals(0L, graph.sjvm().V().has("name", "marko").properties("salary").count().next());
+        } finally {
+            Machine.current().memory().removeSpace(salaries.vid());
+        }
+    }
+
+    /**
+     * A WRITE AT AN EDGE'S ADDRESS IS ITS PROPERTIES, as a vertex's is (Marko, 2026-12-02 and 2026-12-23): a property
+     * written there is set and the edge's others kept, a rec written there is all of its properties, and an address that
+     * names no edge (an id no edge has, an entry that is no edge id) adds nothing, neither an edge nor a vertex. A row is
+     * {@code write % read % answer}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/g/E/{marko-knows->josh}/since -> 2010     % */g/E/{marko-knows->josh}/since  % 2010",
+            "/g/E/{marko-knows->josh}/since -> 2010     % */g/E/{marko-knows->josh}/weight % 1.0",
+            "/g/knows/{marko-knows->josh}/since -> 2010 % */g/E/{marko-knows->josh}/since  % 2010",
+            "/g/E/{marko-knows->josh} -> [since=>2010]  % */g/E/{marko-knows->josh}/since  % 2010",
+            "/g/E/{marko-knows->josh} -> [since=>2010]  % */g/E/{marko-knows->josh}/weight % noobj",
+            "/g/E/99 -> [since=>2010]                   % */g/V/+.count()                  % 6",
+            "/g/E/99 -> [since=>2010]                   % */g/E/+.count()                  % 6",
+            "/g/E/99/since -> 2010                      % */g/E/+.count()                  % 6",
+            "/g/knows/x/since -> 2010                   % */g/E/+.count()                  % 6",
+    })
+    void testAWriteAtAnEdgeAddressIsItsProperties(final String write, final String read, final String answer) {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, ids(write), ids(read), answer);
+    }
+
+    /**
+     * AN ADDRESS NAMES AN ELEMENT BY ITS LABEL TOO (2026-12-02): a write under a label the element does not carry is
+     * refused, never laid over it, an edge's as a vertex's. A row is {@code write % read}, the read finding nothing
+     * written.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/g/software/{marko}/nick -> 'x'              % */g/V/{marko}/nick",
+            "/g/created/{marko-knows->josh}/since -> 2010 % */g/E/{marko-knows->josh}/since",
+    })
+    void testAWriteUnderAnotherLabelIsRefused(final String write, final String read) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids(write), "<ERROR>");
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids(read), "noobj");
+    }
+
+    /**
+     * The element at an address, a vertex or an edge named in braces ({@link #ids}), as the graph's space returns it.
+     */
+    private static Rec readElement(final String address) {
+        return Machine.read(f(ids(address))).stream().findFirst().orElseThrow().asRec();
     }
 
     // ========================================================================

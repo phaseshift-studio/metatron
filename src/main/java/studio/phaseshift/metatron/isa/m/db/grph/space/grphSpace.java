@@ -244,6 +244,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return this.sjvm.E().hasLabel(label).hasNext();
      }
 
+     /**
+      * Whether a collection's entries are edges: E, or a label edges carry and no vertex does. A label both carry names
+      * the vertices, as a read of it does.
+      */
+     private boolean isEdgeCollection(final String collection) {
+         return "E".equals(collection) || (!"V".equals(collection) && !this.isVertexLabel(collection) && this.isEdgeLabel(collection));
+     }
+
      @Override
      public Stream<String> collections() {
          return Stream.concat(IteratorUtil.stream(this.sjvm.V().label().dedup()), IteratorUtil.stream(this.sjvm.E().label().dedup()))
@@ -692,7 +700,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  // entry is its id whatever its form, as writeStructured looks it up)
                  final DataPath property = DataPath.withoutDB(rel);
                  if (property.hasField() && null != property.entry()
-                         && (CommonUtil.isInt(property.entry()) || "E".equals(property.collection()) || this.isEdgeLabel(property.collection()))
+                         && (CommonUtil.isInt(property.entry()) || this.isEdgeCollection(property.collection()))
                          && !DIRECTIONS.contains(property.field().toUpperCase())) {
                      this.writeStructured(rel, obj);
                      return noobj();
@@ -891,19 +899,19 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          final DataPath dp = DataPath.withoutDB(relativePath);
          if (dp.collection() == null || dp.entry() == null)
              return;
-         final boolean edge = "E".equals(dp.collection()) || this.isEdgeLabel(dp.collection());
+         final boolean edge = this.isEdgeCollection(dp.collection());
          // A rec at a non-integer entry is no vertex id: park it in the flat namespace so the >> spine walk can still
-         // descend into it. An edge's id is whatever the graph minted (JanusGraph's is a relation id, no number), so
-         // an edge entry is looked up as it is written
+         // descend into it. An edge entry is looked up as the graph spells its edge ids (isId; JanusGraph's are relation
+         // ids, no numbers), and an entry that is no edge id names no edge
          if (!edge && !CommonUtil.isInt(dp.entry())) {
              this.writeFlat(relativePath, obj);
              return;
          }
          final Object id = coerceId(dp.entry());
-         final Iterator<? extends Element> found = edge ? this.sjvm.E(id) : this.sjvm.V(id);
+         final Iterator<? extends Element> found = edge ? this.edges(dp.entry()) : this.vertices(dp.entry());
          final Element existing = IteratorUtil.stream(found).findFirst().orElse(null);
          // AN EDGE IS ADDED WITH addE, AND WRITTEN WHERE IT IS (Marko, 2026-12-23: an element is written through its
-         // space): its properties are written as a vertex's are, and a write at an edge the graph does not hold adds none
+         // space): its properties are written as a vertex's are, and a write at an edge the graph does not have adds none
          if (edge && null == existing)
              return;
          // AN ADDRESS NAMES AN ELEMENT BY ITS LABEL TOO (2026-12-02): /g/software/1 is no address of marko, a person, so a
@@ -956,14 +964,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              final Element element = null != existing ? existing
                      : this.supportsUserSuppliedIds ? this.sjvm.addV(label).property(org.apache.tinkerpop.gremlin.structure.T.id, id).next()
                      : this.sjvm.addV(label).next();
-             final Supplier<GraphTraversal<?, ? extends Element>> at = () -> edge ? this.sjvm.E(element.id()) : this.sjvm.V(element.id());
+             final Supplier<GraphTraversal<?, ? extends Element>> traversal = () -> edge ? this.sjvm.E(element.id()) : this.sjvm.V(element.id());
              // the rec's properties are set before the ones it lacks are dropped, so a refusal on the way never empties it.
              // toList(), not iterate(): a 3.8 client's iterate() sends a discard() step, which a 3.7 server (JanusGraph
              // 1.1) cannot locate
-             stored.forEach((key, value) -> at.get().property(key, value).next());
+             stored.forEach((key, value) -> traversal.get().property(key, value).next());
              if (null != existing)
                  existing.keys().stream().filter(key -> !stored.containsKey(key)).toList()
-                         .forEach(key -> at.get().properties(key).drop().toList());
+                         .forEach(key -> traversal.get().properties(key).drop().toList());
              this.at(AUTO_TX).ifPresent(x -> {
                  if (x.boolValue())
                      this.sjvm.tx().commit();

@@ -19,14 +19,17 @@
 package studio.phaseshift.metatron.isa.m.db.grph.space;
 
 import org.apache.tinkerpop.gremlin.structure.Element;
+import org.apache.tinkerpop.gremlin.structure.Vertex;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.Fail;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.function.BiFunction;
 
@@ -54,18 +57,27 @@ public class ElementRec<T extends Element> extends MRec {
 
     /**
      * AN ELEMENT IS WRITTEN THROUGH ITS SPACE (Marko, 2026-12-23): a property is written at its own address with
-     * {@link Machine#write}, where a route may keep it elsewhere (a relational table, say), and the element, a live view
-     * of what the graph holds, is returned. A copy that kept the element's vid would be written back at that address
-     * anyway, so every operation writes. A detached element (no vid: a value an instruction holds) is a value, and
-     * changes as any rec does.
+     * {@link Machine#write}, whatever the operation, so a route that sends the property elsewhere (a relational table,
+     * say) is followed, and a write a q-proc refuses throws its fail. The element is then read again from its graph and
+     * returned, so it shows what the graph now has, a remote graph's copy of it too. A property a route sends elsewhere
+     * is not one of the element's own: it is read at its address. An element with no vid (detached: a value an
+     * instruction has) is a plain rec, so at() returns a changed copy of it whatever the operation, and the graph is
+     * unchanged.
      */
     @Override
+    @SuppressWarnings("unchecked")
     public Rec at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
         if (null == this.vid())
             return rec(new LinkedHashMap<>(this.recValue()), this.tid(), null).at(key, value, operation);
         if (!key.isUri())
             throw MTronException.of("an element property is named by a uri, not %s", key);
-        Machine.write(this.vid().extend(key.uriValue()), value);
+        final Obj written = Machine.write(this.vid().extend(key.uriValue()), value);
+        if (written.isFail())
+            throw MTronException.of(written.<Fail>as().jvm());
+        final T element = this.element();
+        final Iterator<? extends Element> found = element instanceof Vertex
+                ? this.space.sjvm().V(element.id()) : this.space.sjvm().E(element.id());
+        this.jvm = new ElementMap<>(found.hasNext() ? (T) found.next() : element);
         return this;
     }
 

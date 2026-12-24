@@ -139,7 +139,8 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
             "*gd:song/+.isa([name=>'DARK STAR'])>>performances  % g.V().hasLabel('song').has('name','DARK STAR').values('performances') % 219",
     }, delimiter = '%', quoteCharacter = '"')
     public void testGratefulDead(final String mtron, final String gremlin, final String expected) {
-        // one run a side, as the Grateful Dead graph's traversals are long
+        // one run a side: the Grateful Dead graph is 808 vertices and 8049 edges, and *gd:E/+.count() alone compiled for
+        // about 3 s (a JFR profile, 2026-12-23)
         this.check(grateful, mtron, gremlin, expected, 0, 1, true);
     }
 
