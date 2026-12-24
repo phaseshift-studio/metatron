@@ -392,30 +392,38 @@ home machine gives that peer:
 (`…/comp/<n>/analyzer/analysis/flow -> noobj`).
 
 A **data space** is not a component, and its metrics are its `?analq` q-proc rather than an `analyzer` field:
-the q-proc holds the `analyzer::T`, so it travels with the space, and `read`/`write`/`delete` counts and latencies are
-read flat at the space's `?analq` (e.g. `*/t/#?analq` → `read => [count, latency], write => [count, latency, delete =>
-[count, latency]]`). A space records when it declares the q-proc; nothing is recorded for a space that does not.
+the q-proc holds the `analyzer::T`, so it travels with the space, and its analysis holds one meter for each event,
+`read`, `write`, `delete` (a write of `noobj`, counted as a write too) and `miss` (a read that found nothing, counted as
+a read too). It is read where the analyzer is held, `*::mem/space/<s>/analyzer/analysis` (e.g. `read => timer::[count,
+total, min, max]`). A space records when it declares the q-proc; nothing is recorded for a space that does not.
 
 An **address asks to be measured**: `/t/abc?analq -> analysis::[read=>counter::T]`, after which `*/t/abc?analq`
 answers `analysis::[read=>counter::12]`. The request is the type of its answer: the keys are events (`read`, `write`,
 `delete`, `miss`), and the values are meters.
-- **The cap.** The space's `analq::[…]` is the widest request it allows, e.g. `q => [analq::[read=>timer::T, max=>100]]`.
-  A request must fit inside it (counter <= timer); one that does not, or an address past `max`, gets a `fail::T`.
-- **Defaults.** An empty cap allows every event as a timer, and `analysis::[=>]` takes the whole cap.
-- **Withdrawing.** `noobj` withdraws a request; readings no standing request still covers are reset.
+- **The declaration.** The space's `analq::[…]` states what it measures, of itself and at most of an address, e.g.
+  `q => [analq::[read=>timer::T, max=>100]]` times the space's reads and measures nothing else. A request must fit
+  inside it (counter <= timer); one that does not, or an address past `max`, gets a `fail::T`.
+- **Defaults.** A declaration that names no event (`analq::[=>]`) measures every event as a timer, and
+  `analysis::[=>]` asks for all of it.
+- **Withdrawing.** `noobj` withdraws a request and answers `noobj`; readings no standing request still covers are reset.
 - **Overlaps.** The most specific pattern governs an address (`+` before `#`), and a concrete request holds its `max`
-  slot from the start. The cap and the requests are read in the analyzer (`cap`, `request`).
-- **Wider reads.** `*/t/+?analq` reads the children, and `*/t/#?analq` the space's totals.
+  slot from the start. The declaration, the requests and each address's readings are read in the analyzer (`cap`,
+  `request`, `reading`).
+- **Reads.** `*/t/abc?analq` answers the address's own readings, `analysis::[=>]` where it measured nothing.
+  `*/t/+?analq` collates the children's readings by address (`[/t/abc => analysis::[…]]`), `*/t/#?analq` those of every
+  address below, and `.>>.sum()` merges them.
 
 **Memory is a space of spaces.** With `::mem/q -> [analq::[=>]]`, a space asks at its mount
-(`::mem/space/logs?analq -> analysis::[read=>counter::T]`) without declaring anything itself.
-`*::mem/space/+?analq` reads every space, and `*::mem/analyzer` (or `*::mem/space/logs/analyzer`, for a space
-with its own analq) reads the analyzer where it is held.
+(`::mem/space/logs?analq -> analysis::[read=>counter::T]`) without declaring anything itself, and memory's readings of
+it are its measurements of accessing that space. `*::mem/space/+?analq` collates every space's readings, and
+`*::mem/analyzer/analysis` (or `*::mem/space/logs/analyzer/analysis`, for a space with its own analq) reads the
+analysis where its analyzer is held.
 
 A **server is an addressable source too**, and its metrics are its own `?analq` (one its config declares, `ws_server::[…, q=>[analq::[read=>counter::T]]]`, takes the built-in one's place on a socket the config binds). A listener is instrumented at
-construction, so `<scheme>://host:port/#?analq` answers that socket's analysis: a request or a received message is a
-`read` at its wire address, a sent message a `write` there, a hang-up a write of `noobj` (the `delete` subset), and
-`connections` a gauge beside them. Each socket's q-proc holds its own analyzer, so two servers on one machine never
+construction, so its analyzer holds that socket's analysis, read by its registry key (below): a request or a received
+message is a `read` at its wire address, a sent message a `write` there, a hang-up a write of `noobj` (a `delete`),
+and `connections` a gauge beside them. `<scheme>://host:port/#?analq` collates the readings of the socket's addresses
+that asked to be measured. Each socket's q-proc holds its own analyzer, so two servers on one machine never
 share meters — and the network's `~::net/analyzer` still counts the WIRE (`wire/sent`, `wire/recv`, every frame
 either way), which is a different question from the work one server did, and gauges the peers it holds (`peer`,
 sampled when the analysis is read, so a connect shows before any frame is sent). An `?analq` read of a local socket is

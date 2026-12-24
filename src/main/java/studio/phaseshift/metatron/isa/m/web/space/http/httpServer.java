@@ -244,8 +244,8 @@ public final class httpServer extends Listener {
     // ──────────────────────────────────────────────
 
     private void handle(final HttpExchange exchange) {
-        // THE REQUEST IS A READ AT THE SOCKET: the layer brackets the whole handling, so read/count is the requests
-        // this server served and read/latency the time it spent serving them. The qLess address is deliberate: analQ
+        // THE REQUEST IS A READ AT THE SOCKET: the layer brackets the whole handling, so the read timer counts the
+        // requests this server served and the time it spent serving them. The qLess address is deliberate: analQ
         // does not count an access carrying a query, and a request routinely carries ?in=/?out= filters.
         final fURI request = request(exchange);
         QProc.Layer.read(this, request.qLess(), () -> {

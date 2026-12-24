@@ -377,7 +377,7 @@ public class wsServerTest extends AbstractMetatronTest {
      * A SERVER'S METRICS ARE ITS OWN. Every socket is an addressable source on its own address
      * ({@code <origin>/#}), instrumented at birth: a frame it handles is a READ there, the reply it sends is a
      * WRITE, connections is the one gauge, and a hang-up is a write of noobj (a delete) — all in the analyzer the
-     * socket's own {@code ?analq} holds, never the network's shared one.
+     * socket's own {@code ?analq} holds, never the network's shared one, and read by the socket's registry key.
      */
     @Test
     void testEachSocketAnswersItsOwnAnalysis() throws Exception {
@@ -386,8 +386,10 @@ public class wsServerTest extends AbstractMetatronTest {
         assertNotNull(server.analyzer(), "a socket carries an access analyzer from birth");
         assertNotSame(Machine.current().network().analyzer(), server.analyzer(),
                 "and it is the socket's own, not the network's shared one");
-        final fURI analysisAddress = this.socket.extend(ALL).addQ("analq");
-        assertTrue(Machine.read(analysisAddress).isRec(), "the socket answers its analysis at its own address");
+        final fURI analysisAddress = this.analysis();
+        assertTrue(Machine.read(analysisAddress).isRec(), "the socket's analysis is read by its registry key");
+        assertTrue(Machine.read(this.socket.extend(ALL).addQ("analq")).isRec(),
+                "and its addresses answer their own readings at ?analq");
 
         // one round trip through the socket: the server reads the request and writes the answer
         final Network network = Machine.current().network();
@@ -396,7 +398,7 @@ public class wsServerTest extends AbstractMetatronTest {
         assertFalse(answer.isFail(), "the socket answered: " + answer);
 
         // the request is a read in the socket's analysis, once its answer has been given
-        assertTrue(this.reads(1L).at(uri("latency")).asRec().at(uri("count")).intValue() >= 1L,
+        assertTrue(this.reads(1L).at(uri("total")).intValue() > 0L,
                 "and the read is timed where the handler ran");
         final Rec analysis = Machine.read(analysisAddress).asRec();
         assertTrue(analysis.at(uri("write")).asRec().at(uri("count")).intValue() >= 1L,
@@ -407,13 +409,13 @@ public class wsServerTest extends AbstractMetatronTest {
         final Rec wireAnalysis = Machine.current().network().analyzer().analysis();
         assertTrue(wireAnalysis.at(uri("read")).isNoObj(), "the network records wire frames, not the socket's reads");
 
-        // A HANG-UP IS A DELETE: the socket records it as a write of noobj, whose subset is write/delete
+        // A HANG-UP IS A DELETE: the socket records it as a write of noobj, a delete that is a write too
         network.drop(this.socket);
         for (int waited = 0; waited < 5_000 && Machine.read(analysisAddress).asRec()
-                .at(uri("write")).asRec().at(uri("delete")).isNoObj(); waited += 50)
+                .at(uri("delete")).isNoObj(); waited += 50)
             CommonUtil.sleepThread(50);
         final Rec after = Machine.read(analysisAddress).asRec();
-        assertEquals(1L, after.at(uri("write")).asRec().at(uri("delete")).asRec().at(uri("count")).intValue(),
+        assertEquals(1L, after.at(uri("delete")).asRec().at(uri("count")).intValue(),
                 "the session's hang-up is a delete: " + after);
         assertEquals(0.0d, after.at(uri("connections")).realValue(), "and the gauge falls with it");
     }
@@ -464,7 +466,7 @@ public class wsServerTest extends AbstractMetatronTest {
     }
 
     /**
-     * A FRAME'S READ IS TIMED OVER ITS WHOLE ANSWER: the socket's read/latency spans the program the frame carries, not
+     * A FRAME'S READ IS TIMED OVER ITS WHOLE ANSWER: the socket's read timer spans the program the frame carries, not
      * only the on_message that sends the answer after it.
      */
     @Test
@@ -475,17 +477,24 @@ public class wsServerTest extends AbstractMetatronTest {
         Network.Helper.connect(network, this.socket.extend("mtron"), WS_CLIENT_TID);
         final Obj answer = network.submit(this.socket, ObjmtronSerializer.parse("1.sleep(millis::200.0)"));
         assertFalse(answer.isFail(), "the socket answered: " + answer);
-        final Rec latency = this.reads(1L).at(uri("latency")).asRec();
-        assertTrue(latency.at(uri("max")).intValue() >= 200_000_000L, "the read spans the program's 200ms: " + latency);
+        final Rec read = this.reads(1L);
+        assertTrue(read.at(uri("max")).intValue() >= 200_000_000L, "the read spans the program's 200ms: " + read);
     }
 
     /**
-     * this socket's read meters once {@code count} reads have landed. A read is recorded when its answer has been given
+     * this socket's own analysis, read by the key the network holds the listener at
+     */
+    private fURI analysis() {
+        return f("::net/listener").extend(this.socket.pathEncoding()).addQ("analq");
+    }
+
+    /**
+     * this socket's read timer once {@code count} reads have landed. A read is recorded when its answer has been given
      * (QProc.Layer records it after the source returns, and the source is what sends the answer), so a client holding
      * the answer can look before the read lands.
      */
     private Rec reads(final long count) {
-        final fURI analysis = this.socket.extend(ALL).addQ("analq");
+        final fURI analysis = this.analysis();
         Obj reads = Machine.read(analysis).asRec().at(uri("read"));
         for (int waited = 0; waited < 5_000 && (reads.isNoObj() || reads.asRec().at(uri("count")).intValue() < count); waited += 50) {
             CommonUtil.sleepThread(50);

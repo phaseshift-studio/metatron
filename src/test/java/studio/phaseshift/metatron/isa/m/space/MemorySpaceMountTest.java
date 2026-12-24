@@ -27,6 +27,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -77,8 +79,8 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
     /**
      * MEMORY IS A SPACE WHOSE ADDRESSES ARE ITS SPACES (Marko, 2026-11-23). With {@code q => [analq::[=>]]} at the memory,
      * a space asks to be measured at its mount address, every access memory routes to it counts there, and the space
-     * itself declares nothing. The spaces answer at {@code ::mem/space/+?analq}, and memory's totals at
-     * {@code ::mem/#?analq}.
+     * itself declares nothing. The spaces' readings collate at {@code ::mem/space/+?analq}, by address, and memory's own
+     * analysis is read at its analyzer, {@code ::mem/analyzer/analysis}.
      */
     @Test
     void testMemoryMeasuresTheSpacesItRoutesTo() {
@@ -94,11 +96,11 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
             assertEquals(2L, logs.asRec().at(uri("read")).intValue(), "every read memory routed to the space counts at its address: " + logs);
             assertEquals(1L, logs.asRec().at(uri("write")).intValue(), "and every write: " + logs);
             final Obj spaces = Machine.read(f("::mem/space/+?analq"));
-            assertEquals(2L, spaces.asRec().at(uri("logs")).asRec().at(uri("read")).intValue(), "the spaces answer at ::mem/space/+: " + spaces);
-            assertFalse(Machine.read(f("::mem/#?analq")).asRec().at(uri("read/count")).isNoObj(), "and memory's totals at ::mem/#");
+            assertEquals(List.of(logs), List.copyOf(spaces.asRec().jvm().values()), "the spaces' readings collate at ::mem/space/+: " + spaces);
+            assertFalse(Machine.read(f("::mem/analyzer/analysis/read/count")).isNoObj(), "and memory's own analysis is read at its analyzer");
             assertInstanceOf(Analyzer.class, Machine.read(f("::mem/analyzer")), "memory's analyzer is read at its address: the one its analq holds");
-            assertEquals(2L, Machine.read(f("::mem/analyzer/analysis/addr/mem/space/logs/read")).intValue(),
-                    "and walked into, a space's readings at its address");
+            assertEquals(List.of(logs), List.copyOf(Machine.read(f("::mem/analyzer/reading")).asRec().jvm().values()),
+                    "and its readings, each measured address's, at the analyzer's reading");
             Machine.evaluate("::mem/space/logs/q -> [analq::[=>]]");
             final Space mounted = Machine.current().memory().spaces().jvm().get(uri("logs")).as();
             assertSame(mounted.analq(), Machine.read(f("::mem/space/logs/analyzer")),
@@ -112,6 +114,8 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
             assertTrue(Machine.write(f("::mem/analyzer"), rec(uri("step"), jnt(5))).isNoObj(), "nor does a rec written at it");
             Machine.write(f("::mem/analyzer/request"), noobj());
             assertFalse(memory.atDirect(uri("request")).isNoObj(), "the requests are derived, never written over: " + memory);
+            Machine.write(f("::mem/analyzer/reading"), noobj());
+            assertFalse(memory.atDirect(uri("reading")).isNoObj(), "nor are the readings: " + memory);
             assertNull(Machine.current().memory().analyzer(), "which would shadow the analq's analyzer");
             Machine.write(f("::mem/space/logs/analyzer/step"), jnt(7));
             assertEquals(7L, mounted.analq().atDirect(uri("step")).intValue(), "a setting at a space's analyzer lands in its analq's, never as data");
@@ -136,7 +140,7 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
 
         Machine.evaluate("/dev/x -> 1");
         Machine.read(f("/dev/x"));
-        final Obj analysis = Machine.read(f("/dev/x?analq"));
+        final Obj analysis = Machine.read(f("::mem/space/dev/analyzer/analysis"));
         assertEquals(1L, analysis.asRec().at(uri("read")).asRec().at(uri("count")).intValue(),
                 "one read recorded under read/count");
         assertEquals(1L, analysis.asRec().at(uri("write")).asRec().at(uri("count")).intValue(),
@@ -155,7 +159,7 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
 
         Machine.evaluate("/dev/x -> 1");
         Machine.read(f("/dev/x"));
-        final Obj analysis = Machine.read(f("/dev/x?analq"));
+        final Obj analysis = Machine.read(f("::mem/space/dev/analyzer/analysis"));
         assertEquals(1L, analysis.asRec().at(uri("read")).asRec().at(uri("count")).intValue(),
                 "one read recorded under read/count");
         assertEquals(1L, analysis.asRec().at(uri("write")).asRec().at(uri("count")).intValue(),

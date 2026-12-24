@@ -466,8 +466,8 @@ public final class wsServer extends Listener {
                     evaluating.interrupt();
                 }
         }
-        // A HANG-UP IS A DELETE: a write of noobj at the wire address the session served — the analq's write/delete
-        // subset, counted and timed like any other write through the socket
+        // A HANG-UP IS A DELETE: a write of noobj at the wire address the session served — the analq's delete, a write
+        // too, counted and timed like any other write through the socket
         QProc.Layer.write(this, session.rec().wire(), noobj(), () -> noobj());
         Analyzer.Helper.set(this.analyzer(), CONNECTIONS, this.sessions.size());
         as(session.route().machine(), () -> {

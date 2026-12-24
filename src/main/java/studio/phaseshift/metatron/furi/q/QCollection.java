@@ -55,6 +55,7 @@ import static studio.phaseshift.metatron.furi.QProc.QPROC_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread.virtual;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.DATETIME_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -64,6 +65,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -177,20 +179,16 @@ public final class QCollection {
     public static final String ANALQ = "analq";
     public static final fURI ANALQ_PATTERN = f(ANALQ);
     public static final fURI ANALQ_TID = QPROC_TID.extend(ANALQ_PATTERN);
-    // the access meters an ?analq records, read flat at the analysis root
-    private static final fURI READ_COUNT = f("read/count");
-    private static final fURI READ_LATENCY = f("read/latency");
-    private static final fURI WRITE_COUNT = f("write/count");
-    private static final fURI WRITE_LATENCY = f("write/latency");
-    private static final fURI DELETE_COUNT = f("write/delete/count");
-    private static final fURI DELETE_LATENCY = f("write/delete/latency");
-    // AN ADDRESS'S OWN READINGS nest under addr/<its path>, beside the space's totals, so a read of one walks the tree
-    private static final fURI ANALQ_ADDR = f("addr");
-    // what an address may ask to be measured on: a read, a write, a delete (a write of noobj), a miss (a read that
-    // found nothing) -- in the order a request is shown
+    // what an analq measures, of its space and of an address alike: a read, a write, a delete (a write of noobj), a miss
+    // (a read that found nothing) -- in the order a request is shown. A delete is a write and a miss a read, so each
+    // also counts in the event it is a kind of
     private static final List<String> ANALQ_EVENTS = List.of("read", "write", "delete", "miss");
+    // each event's probe, one segment: an analysis is event => meter wherever it is read
+    private static final Map<String, fURI> ANALQ_PROBES = ANALQ_EVENTS.stream()
+            .collect(Collectors.toUnmodifiableMap(event -> event, event -> f(event)));
     private static final Obj ANALQ_REQUEST = uri("request");
     private static final Obj ANALQ_CAP = uri("cap");
+    private static final Obj ANALQ_READING = uri("reading");
     // THE CAP, analq::[event=>meter::T, max=>int::T]: what this space lets an address ask for, and how many addresses
     public static final Type ANALQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
@@ -1218,54 +1216,55 @@ public final class QCollection {
 
     /**
      * THE METRIC RECORDER: every read and write handed to the declaring source through {@link QProc.Layer} lands in a
-     * held {@code analyzer::T}, read flat at the space's {@code ?analq}:
+     * held {@code analyzer::T}, whose {@code analysis} is the space's own, one meter an event, read where the analyzer
+     * is held ({@code *::mem/space/<s>/analyzer/analysis}):
      * <pre>
-     * read  => [count => counter, latency => timer]
-     * write => [count => counter, latency => timer, delete => [count => counter, latency => timer]]
+     * analysis::[read => timer, write => timer, delete => timer, miss => timer]
      * </pre>
-     * {@code write/count} counts every write including deletes, and the {@code delete} subset counts the {@code noobj}
-     * writes; {@code write/latency} likewise times every write, deletes included. {@code latency} is the nanos of the
-     * source's OWN access — the pre/post hooks, the qless guards and the meters themselves are outside the clock.
+     * A delete (a write of {@code noobj}) is a write too, and a miss (a read that found nothing) a read too. A timer holds
+     * the nanos of the source's OWN access: the pre/post hooks, the qless guards and the meters are outside the clock.
      * <p>
      * An access that CARRIES a query ({@code /t/a?docq}, {@code /t/a?subq}) is metadata traffic, not data traffic, and
-     * so is pulling the analysis itself: neither is counted nor timed. A source that runs its own q-proc sequence
-     * ({@code mqttSpace}, an instset) is counted but not timed.
+     * so is pulling the analysis itself: neither is counted nor timed. A timer needs the access's duration, which a
+     * source that runs its own q-proc sequence ({@code mqttSpace}) does not state, so it records nothing there.
      */
     public static QProc analQ() {
         return analQ(rec());
     }
 
     /**
-     * THE ANALQ OF A SPACE WHOSE CAP IS {@code cap} (Marko, 2026-11-23). It keeps the space's totals, as {@link #analQ()}
-     * always has: every read and write, its count and latency, answered at {@code *<pattern>/#?analq}. And it lets an
-     * address ask to be measured on its own: {@code <addr>?analq -> analysis::[read=>counter::T]}.
+     * THE ANALQ A SPACE DECLARES (Marko, 2026-11-23/24), {@code analq::[event=>meter::T, max=>int::T]}: what the space
+     * measures, of itself and at most of an address.
      * <ul>
-     *   <li><b>A REQUEST IS THE TYPE OF ITS ANSWER</b>: its keys are events (read, write, delete, miss) and its values
-     *   the meter each is read as, so {@code *<addr>?analq} answers {@code analysis::[read=>counter::12]}. An empty
-     *   request asks for the whole cap; noobj written there withdraws the request and drops its readings.</li>
-     *   <li><b>THE CAP IS THE WIDEST REQUEST THIS SPACE ALLOWS</b>, {@code analq::[read=>timer::T, max=>100]}. A request
-     *   fits it when each event it asks for is one the cap names, measured no more finely (counter &lt;= timer: a timer
-     *   counts too). An empty cap allows every event as a timer. {@code max} bounds how many addresses are measured,
-     *   since one pattern request can name many; an address past it is not measured.</li>
-     *   <li><b>THE ADDRESS IS THE SCOPE</b>: a pattern request ({@code abc/#?analq}) measures each address it covers, each
-     *   on its own. An address that asked answers its own readings, {@code <addr>/+?analq} its children's, and any other
-     *   read of ?analq the space's whole analysis.</li>
+     *   <li><b>THE DECLARATION IS THE SPACE'S OWN REQUEST</b>: the space measures each event it names as the meter it
+     *   names, and nothing it does not name. One that names no event ({@code analq::[=>]}, {@code analq::[max=>100]})
+     *   measures every event as a timer.</li>
+     *   <li><b>AN ADDRESS ASKS TO BE MEASURED</b>, {@code <addr>?analq -> analysis::[read=>counter::T]}, and A REQUEST IS
+     *   THE TYPE OF ITS ANSWER: {@code *<addr>?analq} answers {@code analysis::[read=>counter::12]}. A request fits the
+     *   declaration when each event it asks for is one the declaration names, measured no more finely (counter &lt;=
+     *   timer: a timer counts too); an empty request asks for all of it. {@code max} bounds how many addresses are
+     *   measured, since one pattern request can name many. noobj written there withdraws the request with its
+     *   readings, and answers noobj.</li>
+     *   <li><b>THE ADDRESS IS THE SCOPE</b> (Marko, 2026-12-24): {@code *<addr>?analq} answers the address's own readings,
+     *   {@code analysis::[=>]} where it measured nothing, and a pattern ({@code <addr>/+?analq}, {@code <addr>/#?analq})
+     *   collates the readings of the addresses it matches, {@code [<address> => analysis::[…], …]}, which
+     *   {@code .>>.sum()} merges.</li>
      * </ul>
-     * The requests are held in the analyzer's rec, {@code request => [<addr> => analysis::[…]]}, where mtron reads them.
+     * The analyzer's rec holds the declaration ({@code cap}), the requests ({@code request => [<addr> => analysis::[…]]})
+     * and every measured address's readings ({@code reading => [<address> => analysis::[…]]}), where mtron reads them.
      */
     public static QProc analQ(final Rec cap) {
         final BasicAnalyzer analyzer = new BasicAnalyzer();
-        // a meter kind, from a request's or a cap's value: counter::T or timer::T (a gauge is set where it is kept,
-        // never
-        // asked of an address)
+        // a meter kind, from a request's or the declaration's value: counter::T or timer::T (a gauge is set where it is
+        // kept, never asked of an address)
         final java.util.function.Function<Obj, fURI> kind = obj -> Stream.of(obj.tid(), obj.vid())
                 .filter(Objects::nonNull)
                 .map(fURI::basePath)
                 .filter(meter -> Analysis.COUNTER_TID.equals(meter) || Analysis.TIMER_TID.equals(meter))
                 .findFirst()
                 .orElse(null);
-        // A CAP STATES EVENTS, OR NONE: one that states none (analq::[=>], analq::[max=>100]) allows every event as a
-        // timer
+        // A DECLARATION STATES EVENTS, OR NONE: one that states none (analq::[=>], analq::[max=>100]) measures every
+        // event as a timer
         final boolean states =
                 ANALQ_EVENTS.stream().anyMatch(event -> !cap.at(uri(event)).isNoObj());
         final Map<String, fURI> allowed = new LinkedHashMap<>();
@@ -1274,31 +1273,19 @@ public final class QCollection {
             if (null != most) allowed.put(event, most);
         }
         final long max = cap.at(uri(MAX)).isInt() ? cap.at(uri(MAX)).intValue() : Long.MAX_VALUE;
-        // the cap is read where the analyzer is, beside the requests it governs
+        // the declaration is read where the analyzer is, beside the requests it governs
         analyzer.jvm().put(ANALQ_CAP, cap);
-        // address (or pattern) => event => kind, and the addresses that hold a slot of max
-        // kept in address order, so which request governs an address never rests on hash order
+        // address (or pattern) => event => kind, kept in address order, so which request governs an address never rests
+        // on hash order
         final Map<fURI, Map<String, fURI>> requests =
                 new java.util.concurrent.ConcurrentSkipListMap<>(Comparator.comparing(fURI::toString));
-        final Set<fURI> measured = ConcurrentHashMap.newKeySet();
-        // AN ADDRESS'S READINGS nest under addr/<its path>. One whose path names an event (…/read) would put a child
-        // where
-        // its parent's reading is, and a wildcard access names no address: both count in the totals alone
-        final java.util.function.Predicate<fURI> measurable =
-                at -> !at.hasPattern() && at.segments().stream().noneMatch(ANALQ_EVENTS::contains);
-        // a located address's readings are keyed by its labels and then its path, ::mem/space/logs at mem/space/logs
-        // and a
-        // machine's data ::a::/space at a/space, so addresses that differ only by their location keep their own
-        // readings
-        final java.util.function.Function<fURI, fURI> readings = at -> ANALQ_ADDR.extend(
-                !at.hasMachine()
-                        ? at.asRelative()
-                        : fURI.Singleton
-                        .empty()
-                        .path(Stream.concat(
-                                        at.machine().stream().filter(label -> !label.isEmpty()),
-                                        at.machine(List.of()).segments().stream())
-                                      .toList()));
+        // EACH MEASURED ADDRESS HOLDS A SLOT of max: meters of its own, kept apart from the space's in an analyzer of
+        // their own, each address under a numbered root, so no address lands where another's events are. In address
+        // order, as a collation reads them
+        final Map<fURI, AnalQSlot> slots =
+                new java.util.concurrent.ConcurrentSkipListMap<>(Comparator.comparing(fURI::toString));
+        final BasicAnalyzer readings = new BasicAnalyzer();
+        final AtomicLong roots = new AtomicLong();
         // the request an address falls under: its own, else the most specific pattern that covers it
         final java.util.function.Function<fURI, Map<String, fURI>> asked = at -> {
             final Map<String, fURI> own = requests.get(at);
@@ -1316,45 +1303,50 @@ public final class QCollection {
                     .map(Map.Entry::getValue)
                     .orElse(null);
         };
-        // WHAT EACH EVENT AT AN ADDRESS WAS MEASURED AS, so a reading is always the type its governing request asks
-        // for:
-        // an event whose kind changed, or that no request asks for any more, is reset -- exactly that event's probe, so
-        // an address nested below it and the user's own mutes are untouched
-        final Map<fURI, fURI> recorded = new ConcurrentHashMap<>();
+        // A READING IS ALWAYS THE TYPE ITS GOVERNING REQUEST ASKS FOR: an event whose kind changed, or that no request
+        // asks for any more, is reset -- that event's meter alone
         final java.util.function.Consumer<fURI> align = at -> {
+            final AnalQSlot slot = slots.get(at);
+            if (null == slot) return;
             final Map<String, fURI> governing = asked.apply(at);
             for (final String event : ANALQ_EVENTS) {
-                final fURI probe = readings.apply(at).extend(event);
-                final fURI was = recorded.get(probe);
+                final fURI was = slot.kinds().get(event);
                 if (null != was && (null == governing || !was.equals(governing.get(event)))) {
-                    recorded.remove(probe);
-                    analyzer.reset(probe);
+                    slot.kinds().remove(event);
+                    readings.reset(slot.probes().get(event));
                 }
             }
         };
-        // one event at one address, measured as it asked: a counter counts it, a timer times it too
+        // the space's own meters: each event the declaration names, as the meter it names
+        final java.util.function.ObjLongConsumer<String> total = (event, nanos) -> {
+            final fURI meter = allowed.get(event);
+            if (null != meter) analQRecord(analyzer, ANALQ_PROBES.get(event), meter, nanos);
+        };
+        // one event at one address, measured as it asked
         final TriConsumer<fURI, String, Long> measure = (vid, event, nanos) -> {
             if (requests.isEmpty()) return;
             final fURI at = vid.qLess();
-            if (!measurable.test(at)) return;
+            // a wildcard access names no address
+            if (at.hasPattern()) return;
             final Map<String, fURI> request = asked.apply(at);
             final fURI meter = null == request ? null : request.get(event);
-            // a timer needs a duration: a source that runs its own q-proc sequence (mqttSpace, an instset) gives none
             if (null == meter || (Analysis.TIMER_TID.equals(meter) && nanos < 0L)) return;
-            if (!measured.contains(at)) {
+            AnalQSlot slot = slots.get(at);
+            if (null == slot) {
                 // a slot is taken under the lock a withdrawal takes, and only while a request still covers the address
-                synchronized (measured) {
-                    if (!measured.contains(at)) {
-                        if (measured.size() >= max || null == asked.apply(at)) return;
-                        measured.add(at);
+                synchronized (slots) {
+                    slot = slots.get(at);
+                    if (null == slot) {
+                        if (slots.size() >= max || null == asked.apply(at)) return;
+                        slot = AnalQSlot.of(roots.getAndIncrement());
+                        slots.put(at, slot);
                     }
                 }
             }
-            final fURI probe = readings.apply(at).extend(event);
-            final fURI was = recorded.put(probe, meter);
-            if (null != was && !was.equals(meter)) analyzer.reset(probe);
-            if (Analysis.TIMER_TID.equals(meter)) Analyzer.Helper.record(analyzer, probe, nanos);
-            else Analyzer.Helper.incr(analyzer, probe, 1L);
+            final fURI probe = slot.probes().get(event);
+            final fURI was = slot.kinds().put(event, meter);
+            if (null != was && !was.equals(meter)) readings.reset(probe);
+            analQRecord(readings, probe, meter, nanos);
         };
         // the requests as mtron reads them, rewritten whole on each change
         final Runnable publish = () -> {
@@ -1368,26 +1360,21 @@ public final class QCollection {
                 analyzer.jvm().put(ANALQ_REQUEST, rec(held));
             }
         };
+        // every measured address's readings, collated as they stand each time they are read
+        analyzer.jvm().put(ANALQ_READING, auto_(instLambda(lhs -> analQCollate(slots, readings.analysis(), null))).tryToInst());
         return QProc.Helper.build(ANALQ_TID, ANALQ_PATTERN)
                 .obj(f(OBJ), analyzer)
-                // ALWAYS AN ANALYSIS, never noobj: a q-proc's noobj is no answer, and the read would fall through to
-                // the data
+                // ALWAYS AN ANALYSIS, never noobj: a pre_read's noobj is no answer, and the read would fall through to
+                // the data at the address
                 .preRead(vid -> {
                     final fURI at = vid.qLess();
-                    final Analysis analysis = analyzer.analysis();
-                    if (!at.hasPattern() && requests.containsKey(at)) return own(analysis.at(uri(readings.apply(at))));
-                    if (at.hasPattern()
-                            && "+".equals(at.segments().getLast())
-                            && at.segments().size() > 1) {
-                        final Map<Obj, Obj> each = new LinkedHashMap<>();
-                        final Obj children = analysis.at(uri(readings.apply(at.retract(1))));
-                        if (children.isRec())
-                            children.asRec().jvm().forEach((child, sub) -> {
-                                if (!ANALQ_EVENTS.contains(child.toString()) && sub.isRec()) each.put(child, own(sub));
-                            });
-                        return rec(each, Analysis.ANALYSIS_TID, null);
+                    if (!at.hasPattern()) {
+                        final AnalQSlot slot = slots.get(at);
+                        return null == slot ? rec(new LinkedHashMap<>(), Analysis.ANALYSIS_TID, null)
+                                : analQReading(readings.analysis(), slot);
                     }
-                    return analysis;
+                    final Rec collated = analQCollate(slots, readings.analysis(), at);
+                    return collated.isEmpty() ? rec(new LinkedHashMap<>(), Analysis.ANALYSIS_TID, null) : collated;
                 })
                 .preWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
@@ -1396,14 +1383,14 @@ public final class QCollection {
                         // ANSWERS NOOBJ (Marko, 2026-12-24: "writing noobj should delete the analq entry and return
                         // noobj"), as ref's range says a write answers what it wrote. The pre_write's answer ends the
                         // write, so nothing is written at the address or broadcast
-                        synchronized (measured) {
+                        synchronized (slots) {
                             requests.remove(at);
-                            for (final fURI address : List.copyOf(measured)) {
+                            for (final fURI address : List.copyOf(slots.keySet())) {
                                 if (address.equals(at) || (at.hasPattern() && address.test(at))) {
-                                    // what no request covers any more frees its slot; what one still covers keeps only
-                                    // the readings it asks for
-                                    if (null == asked.apply(address)) measured.remove(address);
-                                    align.accept(address);
+                                    // what no request covers any more frees its slot and drops its readings; what one
+                                    // still covers keeps only the readings it asks for
+                                    if (null == asked.apply(address)) readings.reset(slots.remove(address).root());
+                                    else align.accept(address);
                                 }
                             }
                         }
@@ -1413,10 +1400,6 @@ public final class QCollection {
                     if (!obj.isRec())
                         return fail(MTronException.of(
                                 "an analysis request is a rec, analysis::[event=>meter::T]: %s", obj));
-                    if (!at.hasPattern() && !measurable.test(at))
-                        return fail(MTronException.of(
-                                "%s cannot be measured on its own: a segment named after an event %s is where its parent's reading is",
-                                at, ANALQ_EVENTS));
                     final Map<String, fURI> request = new LinkedHashMap<>();
                     if (obj.asRec().isEmpty()) request.putAll(allowed);
                     for (final Map.Entry<Obj, Obj> entry : obj.asRec().jvm().entrySet()) {
@@ -1432,15 +1415,15 @@ public final class QCollection {
                                     at, event, entry.getValue(), null == most ? "nothing" : T(most)));
                         request.put(event, want);
                     }
-                    synchronized (measured) {
-                        if (!at.hasPattern() && !measured.contains(at) && measured.size() >= max)
+                    synchronized (slots) {
+                        if (!at.hasPattern() && !slots.containsKey(at) && slots.size() >= max)
                             return fail(MTronException.of(
                                     "%s cannot be measured: its space measures at most %s addresses", at, max));
                         // a concrete request holds its slot from the start, and every address it now governs keeps only
                         // readings of the kinds it asks for
                         requests.put(at, request);
-                        if (!at.hasPattern()) measured.add(at);
-                        for (final fURI address : List.copyOf(measured))
+                        if (!at.hasPattern()) slots.computeIfAbsent(at, _ -> AnalQSlot.of(roots.getAndIncrement()));
+                        for (final fURI address : List.copyOf(slots.keySet()))
                             if (address.equals(at) || (at.hasPattern() && address.test(at))) align.accept(address);
                     }
                     publish.run();
@@ -1449,24 +1432,21 @@ public final class QCollection {
                 .qlessRead((vid, obj) -> {
                     if (vid.hasQ()) return noobj();
                     final long nanos = QProc.Layer.elapsedNanos();
-                    Analyzer.Helper.incr(analyzer, READ_COUNT, 1L);
-                    if (nanos >= 0L) // no Layer bracket (a source with its own sequence) is not a 0ns read
-                        Analyzer.Helper.record(analyzer, READ_LATENCY, nanos);
+                    total.accept("read", nanos);
                     measure.accept(vid, "read", nanos);
-                    if (obj.isNoObj()) measure.accept(vid, "miss", nanos);
+                    if (obj.isNoObj()) {
+                        total.accept("miss", nanos);
+                        measure.accept(vid, "miss", nanos);
+                    }
                     return noobj();
                 })
                 .broadcast((vid, obj) -> {
                     if (vid.hasQ()) return noobj();
-                    // write/latency times EVERY write, deletes included, exactly as write/count counts them: the
-                    // delete subset is a second view of the same accesses, not a mutually exclusive bucket
                     final long nanos = QProc.Layer.elapsedNanos();
-                    Analyzer.Helper.incr(analyzer, WRITE_COUNT, 1L);
-                    if (nanos >= 0L) Analyzer.Helper.record(analyzer, WRITE_LATENCY, nanos);
+                    total.accept("write", nanos);
                     measure.accept(vid, "write", nanos);
                     if (obj.isNoObj()) {
-                        Analyzer.Helper.incr(analyzer, DELETE_COUNT, 1L);
-                        if (nanos >= 0L) Analyzer.Helper.record(analyzer, DELETE_LATENCY, nanos);
+                        total.accept("delete", nanos);
                         measure.accept(vid, "delete", nanos);
                     }
                     return noobj();
@@ -1475,15 +1455,46 @@ public final class QCollection {
     }
 
     /**
-     * an address's own readings out of its subtree: its events, never its children's
+     * ONE EVENT INTO ONE METER, as its kind asks: a counter counts it, a timer times it too. A timer needs the access's
+     * duration, so an access whose source states none (one that runs its own q-proc sequence) records nothing there.
      */
-    private static Obj own(final Obj readings) {
-        final Map<Obj, Obj> events = new LinkedHashMap<>();
-        if (readings.isRec())
-            readings.asRec().jvm().forEach((key, value) -> {
-                if (ANALQ_EVENTS.contains(key.toString())) events.put(key, value);
-            });
-        return rec(events, Analysis.ANALYSIS_TID, null);
+    private static void analQRecord(final Analyzer analyzer, final fURI probe, final fURI meter, final long nanos) {
+        if (!Analysis.TIMER_TID.equals(meter)) Analyzer.Helper.incr(analyzer, probe, 1L);
+        else if (nanos >= 0L) Analyzer.Helper.record(analyzer, probe, nanos);
+    }
+
+    /**
+     * A MEASURED ADDRESS'S METERS: a numbered root of its own in the readings' analyzer, each event's probe below it,
+     * and the kind each event was recorded as.
+     */
+    private record AnalQSlot(fURI root, Map<String, fURI> probes, Map<String, fURI> kinds) {
+        private static AnalQSlot of(final long number) {
+            final fURI root = f(String.valueOf(number));
+            return new AnalQSlot(root,
+                    ANALQ_EVENTS.stream().collect(Collectors.toUnmodifiableMap(event -> event, root::extend)),
+                    new ConcurrentHashMap<>());
+        }
+    }
+
+    /**
+     * an address's readings as an analysis: the events below its root in the readings' analysis
+     */
+    private static Rec analQReading(final Analysis readings, final AnalQSlot slot) {
+        final Obj events = readings.atDirect(uri(slot.root()));
+        return rec(events.isRec() ? new LinkedHashMap<>(events.asRec().jvm()) : new LinkedHashMap<>(),
+                Analysis.ANALYSIS_TID, null);
+    }
+
+    /**
+     * THE READINGS OF EVERY MEASURED ADDRESS {@code pattern} MATCHES (of all of them, where it is null), each under its
+     * own address
+     */
+    private static Rec analQCollate(final Map<fURI, AnalQSlot> slots, final Analysis readings, final fURI pattern) {
+        final Map<Obj, Obj> collated = new LinkedHashMap<>();
+        slots.forEach((address, slot) -> {
+            if (null == pattern || address.test(pattern)) collated.put(uri(address), analQReading(readings, slot));
+        });
+        return rec(collated);
     }
 
     public static QProc docQ() {

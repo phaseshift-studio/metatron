@@ -47,7 +47,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -268,7 +267,7 @@ public class httpServerTest extends AbstractMetatronTest {
     /**
      * A SERVER'S METRICS ARE ITS OWN. The socket is an addressable source on its own address ({@code <origin>/#}),
      * instrumented at birth: a served request is a READ there, timed where the handling ran — in the analyzer the
-     * socket's own {@code ?analq} holds, never the network's shared one.
+     * socket's own {@code ?analq} holds, never the network's shared one, and read by the socket's registry key.
      */
     @Test
     public void testEachSocketAnswersItsOwnAnalysis() {
@@ -278,8 +277,8 @@ public class httpServerTest extends AbstractMetatronTest {
                 "and it is the socket's own, not the network's shared one");
         // one request served through the socket
         assertNotEquals(noobj(), Machine.read(BASE_URL + "/index.html"), "the socket serves a request");
-        final fURI analysisAddress = f(BASE_URL).extend(ALL).addQ("analq");
-        assertTrue(Machine.read(analysisAddress).isRec(), "the socket answers its analysis at its own address");
+        final fURI analysisAddress = f("::net/listener").extend(f(BASE_URL).pathEncoding()).addQ("analq");
+        assertTrue(Machine.read(analysisAddress).isRec(), "the socket's analysis is read by its registry key");
         // the request is answered on a socket thread, so the meter may land a moment after the client returns
         for (int waited = 0; waited < 5_000
                 && Machine.read(analysisAddress).asRec().at(uri("read")).asRec().at(uri("count")).intValue() < 1L
@@ -289,7 +288,7 @@ public class httpServerTest extends AbstractMetatronTest {
         final Rec read = analysis.at(uri("read")).asRec();
         assertTrue(read.at(uri("count")).intValue() >= 1L,
                 "the request is a read in the socket's analysis: " + analysis);
-        assertTrue(read.at(uri("latency")).asRec().at(uri("count")).intValue() >= 1L,
+        assertTrue(read.at(uri("total")).intValue() > 0L,
                 "and the read is timed where the handling ran");
     }
 

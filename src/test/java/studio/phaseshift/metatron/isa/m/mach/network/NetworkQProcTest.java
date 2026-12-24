@@ -122,9 +122,9 @@ public class NetworkQProcTest extends AbstractMetatronTest {
 
     /**
      * A q-proc attached AFTER boot at the network's own {@code q} address: {@code @~::net/q >>= mult([analq::[=>]])}
-     * lands on the LIVE network's processor list, and the layer then records the level's accesses into it (read back
-     * at {@code ~::net/q?analq}). No peer is needed: the read is addressed at an unreachable authority, which the
-     * network declines locally.
+     * lands on the LIVE network's processor list, and the layer then records the level's accesses into its analyzer.
+     * No peer is needed: the read is addressed at an unreachable authority, which the network declines locally. An
+     * address that never asked to be measured answers {@code analysis::[=>]} at {@code ?analq}.
      */
     @Test
     void shouldAcceptAQProcAttachedAtTheNetworkQ() {
@@ -134,9 +134,10 @@ public class NetworkQProcTest extends AbstractMetatronTest {
         assertTrue(network.hasQ(ANALQ_PATTERN), "the update landed on the LIVE network's q");
         try {
             Machine.read(f(UNREACHABLE + "/probe"));
-            final Obj analysis = Machine.read(f("~::net/q?analq"));
+            final Obj analysis = Analyzer.Helper.analysis(network.analq());
             assertEquals(1L, analysis.asRec().at(uri("read")).asRec().at(uri("count")).intValue(),
-                    "the network read was recorded under read/count");
+                    "the network read was recorded by the read timer");
+            checkCodeParseApply(LOG, "*~::net/q?analq", "analysis::[=>]");
         } finally {
             network.qs().lstValue().removeIf(q -> ANALQ_PATTERN.equals(q.<QProc>as().pattern()));
         }
@@ -157,7 +158,8 @@ public class NetworkQProcTest extends AbstractMetatronTest {
             Analyzer.Helper.incr(network.analq(), f("requests"), 100);
             final String first = "analysis::[requests=>counter::1,latency=>timer::[count=>1,total=>10,min=>10,max=>10]]";
             checkCodeParseApply(LOG, "*<~::net/listener/http/localhost/18991?analq>", first);
-            checkCodeParseApply(LOG, "*<http://localhost:18991/#?analq>", first);
+            // the socket's addresses answer their own readings, and none of them asked
+            checkCodeParseApply(LOG, "*<http://localhost:18991/#?analq>", "analysis::[=>]");
             checkCodeParseApply(LOG, "*<~::net/listener/http/localhost/18994?analq>", "noobj");
             checkCodeParseApply(LOG, "*<~::net/listener/http/#?analq>.count()", "2");
             checkCodeParseApply(LOG, "*<~::net/listener/http/#?analq>.sum()",

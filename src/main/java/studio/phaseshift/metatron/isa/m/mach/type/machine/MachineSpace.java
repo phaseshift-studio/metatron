@@ -641,9 +641,9 @@ public final class MachineSpace extends memSpace {
             final Set<fURI> meters = Set.of(Analysis.COUNTER_TID, Analysis.GAUGE_TID, Analysis.TIMER_TID);
             if ((analysis && 1 == field.size())
                     || (!field.isEmpty()
-                            && Set.of(Analyzer.MUTE, uri(FORMAT), uri("cap"), uri("request")).contains(uri(field.getFirst())))) {
+                            && Set.of(Analyzer.MUTE, uri(FORMAT), uri("cap"), uri("request"), uri("reading")).contains(uri(field.getFirst())))) {
                 LOG.warn(
-                        "an analyzer's analysis, mutes, cap and requests are derived, not written (mute a probe at analysis/<probe>; ask at <addr>?analq): %s refused",
+                        "an analyzer's analysis, mutes, cap, requests and readings are derived, not written (mute a probe at analysis/<probe>; ask at <addr>?analq): %s refused",
                         vid);
                 return noobj();
             }

@@ -253,7 +253,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         final fURI at = this.stored(vid);
         if (null == at) return this.reach(vid, () -> Network.super.read(vid), listener -> listener.read(vid));
 
-        // Select the listeners by their registry keys, then ask each socket's declared analq.
+        // Select the listeners by their registry keys, then read each socket's own analysis, the one its declared analq
+        // measures it by (a ?analq at the socket's addresses answers the readings of the addresses that asked).
         if (at.hasQ(QCollection.ANALQ) && at.qMap().size() == 1
                 && !at.segments().isEmpty() && LISTENER.equals(at.segments().getFirst())) {
             final fURI selection = at.qLess().pretract(1);
@@ -263,7 +264,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                                 .filter(held -> held instanceof Listener listener && !listener.closed())
                                 .map(Listener.class::cast)
                                 .filter(listener -> listener.hasQ(QCollection.ANALQ_PATTERN))
-                                .map(listener -> listener.read(listener.pattern().addQ(QCollection.ANALQ))));
+                                .map(listener -> Analyzer.Helper.analysis(listener.analq())));
         }
         // THE TABLE ANSWERS WHAT THIS FRAME SEES, shadowing included -- the question a reader standing in a frame
         // actually asks: the frame's OWN table may be empty while the root's names resolve there. Marked, because a
@@ -296,15 +297,15 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
      * socket DECLARES (a socket's own meters are not a peer's to answer), then a declared PEER (an explicit reach into
      * the origin, which is what {@code ws://host:port/path} has always meant), then a socket THIS machine binds at that
      * origin (what no peer serves is the local server's). That last rung is why {@code *<origin>/#?analq} is the
-     * server's own analysis rather than a noobj. The address never dials — a read never dials, and the local socket is
+     * server's own readings rather than a noobj. The address never dials — a read never dials, and the local socket is
      * the authority standing at it. An address with no host is nobody's wire and declines untouched.
      */
     private Obj reach(final fURI vid, final Supplier<Obj> authority, final Function<Listener, Obj> local) {
         if (!vid.hasHost()) return authority.get();
         final Listener listener = Network.Helper.listenerFor(vid.origin());
         // A QUERY THE SOCKET DECLARES IS THE SOCKET'S TO ANSWER, before any peer is asked: *<origin>/#?analq asks THIS
-        // machine's server for its own analysis, and shipping the question to a peer would be asking the peer for the
-        // meters of a socket it does not hold.
+        // machine's server for the readings of its addresses, and shipping the question to a peer would be asking the
+        // peer for the meters of a socket it does not hold.
         if (null != listener && vid.hasQ() && QProc.Helper.declaresQProcs(listener, vid)) return local.apply(listener);
         final Obj dispatched = authority.get();
         if (!dispatched.isNoObj() || null == listener) return dispatched;

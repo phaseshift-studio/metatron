@@ -443,7 +443,7 @@ public final class mqttServer extends Listener {
      * claims the address. A PUBLISH to $eval or $from is a REQUEST instead — its payload is the request itself (an
      * mtron expression, an address) — answered back to the requesting session on the topic the request came from, on
      * a thread of its own, so the session's reader is never held. The received message is a READ at its topic in this
-     * broker's own analysis — the layer brackets the write, so read/count and read/latency are the messages this
+     * broker's own analysis — the layer brackets the write, so the read timer counts and times the messages this
      * broker took. Runs as the machine that owns this socket, named outright rather than taken from the thread (a
      * session thread starts there: the executor carries the acceptor's machine to the handshake, and on to the
      * reader).

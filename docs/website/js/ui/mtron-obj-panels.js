@@ -1464,18 +1464,21 @@ function networkPanel(env, api) {
             });
             rowEl.appendChild(close);
         }
-        /* THE PEER'S ANALYSIS: the socket standing at its origin answers ?analq — a
-           read, never a dial — and the modal wears it with the analysis panel */
+        /* THE PEER'S ANALYSIS: the socket standing at its origin, read by the key
+           the network holds it at — a read, never a dial — and the modal wears it
+           with the analysis panel */
         const chart = node("button", "network-chart", "📊");
         chart.type = "button";
         chart.title = "open this peer's analysis";
         chart.setAttribute("aria-label", "open this peer's analysis");
         chart.addEventListener("click", async (ev) => {
             ev.stopPropagation();
-            /* THE SOCKET STANDING AT THE PEER'S ORIGIN answers ?analq (a read, never
-               a dial). If nothing answers there — a peer whose socket is not a local
-               server — the machine's own analysis is the honest fallback and the
-               modal says which one it is showing. */
+            /* THE SOCKET STANDING AT THE PEER'S ORIGIN answers ?analq at the key the
+               network holds it at, its origin's path encoding (a read, never a dial;
+               <origin>/#?analq answers the readings of its addresses that asked). If
+               nothing answers there — a peer whose socket is not a local server — the
+               machine's own analysis is the honest fallback and the modal says which
+               one it is showing. */
             const origin = member.origin || member.host;
             const own = "~::net/analyzer/analysis";
             const read = async (expr) => {
@@ -1486,7 +1489,7 @@ function networkPanel(env, api) {
                     return "";
                 }
             };
-            let address = origin ? String(origin).replace(/\/+$/, "") + "/#?analq" : own;
+            let address = origin ? "~::net/listener/" + f(String(origin)).origin().pathEncoding().toString() + "?analq" : own;
             let raw = origin ? await read(deref(address)) : "";
             if (!raw) {
                 address = own;

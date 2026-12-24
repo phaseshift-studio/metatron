@@ -61,8 +61,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * A LISTENER IS AN ADDRESSABLE SOURCE: its own address, {@code <origin>/#}, is its jurisdiction (the socket is the
  * server's, never a place data is stored). It carries a q-proc slot from birth and declares {@code ?analq} in it, so
- * every server is instrumented by default and {@code *<origin>/#?analq} answers THIS socket's metrics — its reads,
- * writes and latencies — instead of every server sharing the network's analyzer through a {@code recorder} reference.
+ * every server is instrumented by default and its analyzer holds THIS socket's metrics — its reads, writes and
+ * latencies, read by its registry key ({@code *::net/listener/http/localhost/8777?analq}) — instead of every server
+ * sharing the network's analyzer through a {@code recorder} reference. {@code *<origin>/#?analq} answers the readings
+ * of the socket's addresses that asked to be measured.
  * A request, a received message and a fetched frame are READS at their wire address; a sent message is a WRITE there;
  * a hang-up is a write of {@code noobj} (a delete); connections is the one gauge. {@link #analyzer()} is the analyzer
  * that q-proc holds, so {@link Analyzer.Helper}'s verbs record into this socket's own meters.
@@ -171,7 +173,7 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
     }
 
     /**
-     * READ the socket's address space: {@code ?analq} answers this socket's analysis (the layer's pre-read), and
+     * READ the socket's address space: {@code ?analq} answers the readings of its addresses (the layer's pre-read), and
      * every other address below the listener is an access through it, recorded in its analyzer. A read at the
      * listener's own origin declines — the component is not data.
      */

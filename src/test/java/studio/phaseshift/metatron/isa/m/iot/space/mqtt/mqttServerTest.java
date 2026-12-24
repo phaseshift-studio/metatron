@@ -543,7 +543,7 @@ public class mqttServerTest extends AbstractMetatronTest {
     /**
      * A MESSAGE'S DIRECTION IS ITS ACCESS. A received message is a READ at its topic, the delivery it earns a WRITE
      * at the topic it carries, a live connection the one gauge — all in the analyzer the socket's own {@code ?analq}
-     * holds. The MQTT-standard counters ({@code messages/received}, {@code messages/sent}) are recorded beside them,
+     * holds, read by the socket's registry key. The MQTT-standard counters ({@code messages/received}, {@code messages/sent}) are recorded beside them,
      * and the {@code $SYS} leaves mirror those same probes.
      */
     @Test
@@ -561,7 +561,7 @@ public class mqttServerTest extends AbstractMetatronTest {
                 MqttCodec.write(client.getOutputStream(), new MqttPacket.Publish(topic, payload, AT_MOST_ONCE, false, false, 0));
                 // the delivery rides the queue and the dispatch thread — drain it, then poll the analysis it moved
                 assertInstanceOf(MqttPacket.Publish.class, readWithin(client, WINDOW_MS));
-                final fURI analysisAddress = live.server().origin().extend(ALL).addQ("analq");
+                final fURI analysisAddress = f("::net/listener").extend(live.server().origin().pathEncoding()).addQ("analq");
                 assertTrue(awaitsAnalysis(analysisAddress, analysis ->
                                 count(analysis, "read/count") >= 1L
                                         && count(analysis, "write/count") >= 1L
