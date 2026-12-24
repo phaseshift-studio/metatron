@@ -157,7 +157,13 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'::(?!T)' % '::(?![Tt])'",
             "'\\sx\\/' % '\\s[xX]\\/'",
             "'[\\x21-\\x7E]' % '[\\x21-\\x7E]'",
-            "'[A-z]' % '[A-z]'"
+            "'[A-z]' % '[A-z]'",
+            "'[\\x41-\\x46]' % '[\\x41-\\x46a-f]'",
+            "'[^-a]' % '[^-aA]'",
+            "'[a-]' % '[aA-]'",
+            "'[(?]x' % '[(?][xX]'",
+            "'(?<n>x)' % '(?<n>[xX])'",
+            "'(?:(?<=<=)|(?<=&))[a-z]' % '(?:(?<=<=)|(?<=&))[a-zA-Z]'"
     })
     public void anIcolorRegexSpellsOutBothCases(final String js, final String expected) {
         assertEquals(expected, NanorcToHljs.foldCase(js));
@@ -233,11 +239,11 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             assertTrue(js.contains("[A-Za-z0-9_]+X=>"));
             assertFalse(js.contains("[[:alnum:]]"));
             assertFalse(js.contains("\\p{"));
-            // anchored rules get the m flag: jline highlights line by line, the browser buffer-wide
-            assertTrue(js.contains("(true|false)([^\\/]|$)/m"));
-            // the browser drops a mode's own flags, so an icolor rule spells its case out instead of an i
-            assertFalse(js.contains("/i,") || js.contains("/im,") || js.contains("/i }") || js.contains("/im }"));
+            // no mode carries a flag: highlight.js compiles every mode with its own, m among them, so an
+            // anchored rule reads line by line as jline's does, and an icolor rule spells its case out
+            assertTrue(js.contains("(true|false)([^\\/]|$)/, relevance: 0"));
             assertTrue(js.contains("[Ee][-+]?[0-9]+"));
+            assertFalse(Pattern.compile("/[a-z]+(, relevance|, end: | },)").matcher(full + subset).find());
             // the presentation overlay is spliced in and referenced
             assertTrue(js.contains("PhaseShift Studio Presents"));
             assertTrue(js.contains("\\u200B[0-9]+\\u200B"));
@@ -332,6 +338,31 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
     }
 
     /**
+     * the console's own colors, jline as the engine: the parity rows above hold the simulation to
+     * jline, and these hold jline to the colors the nanorc means — a uri branch's blue members, a
+     * contract's cyan dom and rng, a type name's green ::, a key's magenta ::T and a yellow vid, the
+     * last row a bracketed vid as the console's mask hands it to jline (its tags blanked to spaces)
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "'<//{1,2,3}/a/b/c>' % 'green 0 1;blue 1 3;green 3 4;blue 4 5;green 5 6;blue 6 7;green 7 8;blue 8 9;green 9 10;blue 10 16;green 16 17'",
+            "'a/{1,2}/c' % 'blue 0 2;green 2 3;blue 3 4;green 4 5;blue 5 6;green 6 7;blue 7 9'",
+            "'example?int<=str(cmplx::T),' % 'blue 0 7;yellow 7 8;cyan 8 11;yellow 11 13;cyan 13 16;green 16 17;blue 17 22;magenta 22 25;green 25 27'",
+            "'x.isa?int{*}<=int{*}()' % 'blue 0 5;yellow 5 6;cyan 6 9;green 9 10;yellow 10 11;green 11 12;yellow 12 14;cyan 14 17;green 17 18;yellow 18 19;green 19 22'",
+            "'*plus?str<=str&docq' % 'yellow 0 1;blue 1 5;yellow 5 6;cyan 6 9;yellow 9 11;cyan 11 14;yellow 14 15;cyan 15 19'",
+            "'kB::1024' % 'blue 0 2;green 2 4;yellow 4 8'",
+            "'/a/+::5' % 'blue 0 4;green 4 6;yellow 6 7'",
+            "'[{*}uri::T=>int::T]' % 'green 0 2;yellow 2 3;green 3 4;cyan 4 7;magenta 7 12;blue 12 15;magenta 15 18;green 18 19'",
+            "'[a::t=>1]' % 'green 0 1;cyan 1 5;magenta 5 7;yellow 7 8;green 8 9'",
+            "'x@g:V/6' % 'blue 0 1;yellow 1 7'",
+            "'5     @      <             a.b/c               >' % 'yellow 0 1;blue 1 6;yellow 6 48'"
+    })
+    public void theConsolePaintsWhatTheNanorcMeans(final String probe, final String expected) {
+        final List<Span> spans = parseAnsi(TERMINAL.reset().highlight(probe).toAnsi());
+        assertEquals(expected, String.join(";", spans.stream().map(s -> s.color() + " " + s.start() + " " + s.end()).toList()));
+    }
+
+    /**
      * the paint model of jline's highlighter: every rule paints all its matches, later rules
      * repaint. A repaint replaces the fg color but never clears an underline a prior rule laid
      * down (jline merges attributes), and a rule whose color jline's style compiler cannot resolve
@@ -394,16 +425,18 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
     /**
      * The BROWSER engine model: highlight.js begin modes are position-anchored, resolved in
      * emission order (the reversed nanorc list — nano's later-wins), and each mode CONSUMES its
-     * match; regions consume to their end. The paint-model parity probes cannot see this side.
-     * These probes pin the nanorc's own documented repaint contracts (mtron.nanorc:94): the cyan
+     * match; regions consume to their end. Each mode runs the regex the grammar emits, with no
+     * flag, as highlight.js compiles it. The paint-model parity probes cannot see this side.
+     * These probes pin the nanorc's own documented repaint contracts (its X=> marker block): the cyan
      * X=> repaint beats the earlier red rule, a bare X=> stays red, and a comment is one gray
      * region (gray works in the browser even though jline's compiler refuses the name). A uri
      * branch's members are blue between its green braces and commas, while a poly's, a point's
      * and a member coefficient's numbers stay yellow; a vid is one yellow span from its @. The dom
-     * and rng of name?rng<=dom are cyan beside the yellow <=, each coefficient in its own colors, and
-     * so is any value after a <= or &, a comparison filter's ([?<=5]) included, as the console paints
-     * it. A rule reads past a token a later rule repaints in the console, so a type name's :: stays
-     * green (nat::29) and a key's ::T magenta; an icolor rule matches either case ([Name=>1]).
+     * and rng of a contract (op?rng<=dom) are cyan beside the yellow <=, each coefficient in its own
+     * colors, and so is any value after a <= or &, a comparison filter's ([?<=5]) included, as the
+     * console paints it. A rule reads past a token a later rule repaints in the console, so a type
+     * name's :: stays green (nat::29, /a/+::5) and a key's ::T magenta; an icolor rule matches
+     * either case ([Name=>1]).
      */
     @ParameterizedTest(name = "consumption [{0}] -> [{1}]")
     @CsvSource(delimiter = '%', value = {
@@ -431,7 +464,10 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'kB::1024' % 'blue 0 2;green 2 4;yellow 4 8'",
             "'nat::29' % 'blue 0 3;green 3 5;yellow 5 7'",
             "'[{*}uri::T=>int::T]' % 'green 0 1;green 1 2;yellow 2 3;green 3 4;cyan 4 7;magenta 7 10;magenta 10 12;blue 12 15;magenta 15 18;green 18 19'",
-            "'[Name=>1]' % 'green 0 1;cyan 1 5;magenta 5 7;yellow 7 8;green 8 9'"
+            "'[Name=>1]' % 'green 0 1;cyan 1 5;magenta 5 7;yellow 7 8;green 8 9'",
+            "'*plus?str<=str&docq' % 'yellow 0 1;blue 1 5;yellow 5 6;cyan 6 9;yellow 9 11;cyan 11 14;yellow 14 15;cyan 15 19'",
+            "'/a/+::5' % 'blue 0 4;green 4 6;yellow 6 7'",
+            "'@<a.b/c>' % 'yellow 0 8'"
     })
     public void theBrowserEngineHonoursTheLaterWinsContracts(final String probe, final String expected) throws IOException {
         final List<Span> spans = consume(NanorcToHljs.parse(Files.readAllLines(NANORC)), probe);
@@ -458,7 +494,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
                 // the uri default is not emitted — and not simulated: under consumption it would
                 // swallow every unstyled remainder
                 if (".*".equals(rule.regex())) continue;
-                final Matcher m = pattern(rule, null == rule.start() ? rule.regex() : rule.start()).matcher(text);
+                final Matcher m = Pattern.compile(NanorcToHljs.browserRegex(rule, null == rule.start() ? rule.regex() : rule.start())).matcher(text);
                 // transparent bounds: a lookbehind (e.g. the bytes body's (?<=0x)) must see the
                 // text before the scan position, which the real engine lets it do
                 if (!m.region(pos, text.length()).useTransparentBounds(true).lookingAt()) continue;
@@ -467,7 +503,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
                 if (null == rule.start()) {
                     end = m.end();
                 } else {
-                    final Matcher e = pattern(rule, rule.end()).matcher(text);
+                    final Matcher e = Pattern.compile(NanorcToHljs.browserRegex(rule, rule.end())).matcher(text);
                     end = e.region(m.end(), text.length()).useTransparentBounds(true).find() ? e.end() : text.length();
                 }
                 break;

@@ -155,7 +155,15 @@ class Rule:
         return self.ansi_fg + self.ansi_bg
 
     def compiled(self) -> list:
-        return [re.compile(translate_regex(p), self.flags) for p in self.patterns]
+        # a pattern python's re cannot compile (a lookbehind that is not fixed-width, which java and
+        # javascript allow) paints nothing here, as jline skips a regex it cannot compile
+        patterns = []
+        for p in self.patterns:
+            try:
+                patterns.append(re.compile(translate_regex(p), self.flags))
+            except re.error:
+                pass
+        return patterns
 
 
 class Syntax:

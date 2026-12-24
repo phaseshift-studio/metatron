@@ -6,6 +6,9 @@
 #  design principle: 
 #   highlight as a single uri and then convert sub components into more refined obj highlights
 #   necessary as a uri is any parse that isn't some other obj type
+#  read by three engines: jline (the console), NanorcToHljs (the website's highlight.js grammar)
+#   and bin/lib/nanorc_highlight.py (bin/wsplus), whose python re skips a rule whose lookbehind
+#   is not fixed-width
 
 syntax "mtron" ".*\.(mtron)$"
 
@@ -44,8 +47,8 @@ icolor cyan "&?(#|\+|[a-z]|-|_|\{.\})+(?=(?:&|=|<=)(?!>))"
 icolor blue "(?<==)([a-z]|[0-9]|\.|_|-|/|#|\+)+"
 # the browser consumes what a rule matches and cannot repaint it, so a rule here reads past a token a
 # later rule colors (the yellow <= and &, the green ::) rather than matching it: the console is the same
-icolor cyan "(?<=<=|&)([a-z]|[0-9]|_|-|/|#|\+)+"
-# the rng of name?rng<=dom is cyan before the yellow <=; its coefficient ({*}, {?}) keeps its own colors
+icolor cyan "(?:(?<=<=)|(?<=&))([a-z]|[0-9]|_|-|/|#|\+)+"
+# the rng of a contract (op?rng<=dom) is cyan before the yellow <=; its coefficient ({*}, {?}) keeps its own colors
 color cyan "(?<=[[:alnum:]_]\?)[[:alnum:]_#+-]+(?=(\[[[:alnum:]_,]{0,32}\])?(\{[^{}<>\s]{0,8}\})?<=)"
 icolor blue "([a-z]|[0-9]|/|#|\+)+(?=::(?!T))"
 color green "=" "::"
@@ -75,7 +78,7 @@ color yellow "(^|[^/])(true|false)([^/]|$)"
 color blue "(?<=[/:]\{[^{}<>\s]{0,64},(?:\{[^{}<>\s]{0,8}\})?)[[:alnum:]_.~/:#+-]+" "(?<=[/:]\{(?:\{[^{}<>\s]{0,8}\})?)[[:alnum:]_.~/:#+-]+(?=,)"
 ### uri key — overrides generic <> cyan before =>
 icolor cyan "</?(<|>|[a-z]|[0-9]|/|_|-|:|\+|#|\.|\s)*>(?=\s*=>)"
-icolor cyan "/?((?!::T\s*=>)(<|>|\+|#|[a-z]|[0-9]|/|_|-|:|\.))*(?=(::T)?\s*=>)"
+color cyan "/?((?!::T\s*=>)(<|>|\+|#|[a-zA-Z]|[0-9]|/|_|-|:|\.))*(?=(::T)?\s*=>)"
 color yellow "\$\{[^}]*\}" "<="
 ### fail
 color red "([a-z]|[0-9]|/)*fail::"
@@ -89,8 +92,8 @@ color green "\(" "\)" "\[" "\]" "," "~\*"
 color magenta "noobj"
 ### type
 color magenta "::T"
-### @vid — mtron never writes a space after @ (mParser.m_vid_postfix); the spaces read here are the
-# console's masked markup ({{y}}@{{/y}}{{y}}{{link}}vid…), which would otherwise split the vid from its @
+### @vid — read across spaces after the @: the console masks its markup ({{y}}@{{/y}}{{y}}{{link}}vid…)
+# as spaces, which would otherwise split the vid from its @, and the @ sugar allows them (x.@ y)
 color yellow "@ *<(/|[a-zA-Z0-9]|\.|#|\+| |:|-|_|~|\?|\^)+>" "@ *(/|[a-zA-Z0-9]|:|#|\+|-|_|~|\?|\^)+" "λ"
 ### str
 color yellow "[\"][^\"]*[\"]"

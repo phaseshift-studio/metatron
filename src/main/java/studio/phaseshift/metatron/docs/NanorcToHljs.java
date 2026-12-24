@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
  * {@code \p{…}}, {@code \<}/{@code \>} to {@code \b}, the bracket-expression escape quirks — so the
  * browser grammar matches what the terminal actually matches. (3) expand the {@code \p{…}} names to
  * classes the browser regex engine has (it has no {@code Alnum} property escape), and spell an
- * {@code icolor} rule's case-insensitivity into its regex (the browser drops a mode's own flags). (4) emit the
+ * {@code icolor} rule's case-insensitivity into its regex (highlight.js compiles every mode with flags of its own). (4) emit the
  * rules with their declaration order REVERSED: nano's "later rules win" is highlight.js's "first
  * mode wins", so the last nanorc rule becomes the first browser mode. (5) splice in the
  * presentation overlay {@code conf/nanorc/mtron-overlay.js} — the REPL transcript chrome, doc
@@ -335,59 +335,88 @@ public class NanorcToHljs {
 
     /**
      * An {@code icolor} rule's case-insensitivity, spelled into its browser regex. highlight.js compiles
-     * every mode with the language's flags only, so a mode's own {@code i} flag is dropped and an
-     * {@code icolor} rule would match one case in the browser. Java's {@code CASE_INSENSITIVE}, which
-     * jline compiles {@code icolor} with, folds ASCII letters, negated classes included, and so does
-     * this: a letter becomes a class of both cases ({@code E} is {@code [eE]}), and inside a bracket
-     * expression a letter or a range of letters gains its other case ({@code a-z} is {@code a-zA-Z}).
-     * Escapes ({@code \s}, {@code \x7E}) and group syntax ({@code (?<=}, {@code (?!}) are copied as
-     * they are.
+     * every mode with flags of its own, so a mode's {@code i} is dropped and an {@code icolor} rule would
+     * match one case in the browser. Java's {@code CASE_INSENSITIVE}, which jline compiles {@code icolor}
+     * with, folds ASCII letters, and so does this: a letter becomes a class of both cases ({@code E} is
+     * {@code [Ee]}), and in a bracket expression a letter gains its other case and a range gains the
+     * other case of the letters it spans ({@code a-z} gains {@code A-Z}, {@code \x41-\x46} gains
+     * {@code a-f}). Escapes ({@code \s}, {@code \x7E}), group syntax ({@code (?<=}, {@code (?!}) and a
+     * group's name are copied as they are.
      */
     static String foldCase(final String js) {
         final StringBuilder folded = new StringBuilder();
         boolean inBracket = false;
         for (int i = 0; i < js.length(); i++) {
             final char c = js.charAt(i);
-            if ('\\' == c) {
-                final int end = i + escapeLength(js, i);
-                folded.append(js, i, end);
-                i = end - 1;
-            } else if ('(' == c && js.startsWith("?", i + 1)) {
-                final int end = i + (js.startsWith("(?<", i) ? 4 : 3);   // (?<= (?<! or (?: (?= (?!
-                folded.append(js, i, end);
-                i = end - 1;
-            } else if ('[' == c) {
-                inBracket = true;
-                folded.append(c);
-            } else if (']' == c) {
+            if (inBracket && ']' == c) {
                 inBracket = false;
                 folded.append(c);
-            } else if (inBracket && i + 2 < js.length() && '-' == js.charAt(i + 1) && ']' != js.charAt(i + 2)) {
-                // a range: one of letters in a single case gains the other case, any other is copied
-                final char to = js.charAt(i + 2);
-                final int end = '\\' == to ? i + 2 + escapeLength(js, i + 2) : i + 3;
-                folded.append(js, i, end);
-                if ('\\' != to && letter(c) && letter(to) && Character.isUpperCase(c) == Character.isUpperCase(to))
-                    folded.append(other(c)).append('-').append(other(to));
-                i = end - 1;
-            } else if (!letter(c)) {
-                folded.append(c);
             } else if (inBracket) {
-                folded.append(c).append(other(c));
-            } else {
+                // one member, a character or an escape: with a - and a second member after it, a range
+                final int end = memberEnd(js, i);
+                if (end + 1 < js.length() && '-' == js.charAt(end) && ']' != js.charAt(end + 1)) {
+                    final int rangeEnd = memberEnd(js, end + 1);
+                    folded.append(js, i, rangeEnd);
+                    otherCase(folded, value(js, i), value(js, end + 1));
+                    i = rangeEnd - 1;
+                } else {
+                    folded.append(js, i, end);
+                    if (end == i + 1 && letter(c)) folded.append(other(c));
+                    i = end - 1;
+                }
+            } else if ('[' == c) {
+                // the ^ that negates a class is part of its opening, never the start of a range
+                inBracket = true;
+                final int end = js.startsWith("[^", i) ? i + 2 : i + 1;
+                folded.append(js, i, end);
+                i = end - 1;
+            } else if ('\\' == c) {
+                final int end = memberEnd(js, i);
+                folded.append(js, i, end);
+                i = end - 1;
+            } else if (js.startsWith("(?", i)) {
+                // (?: (?= (?! (?<= (?<!, or a named group's (?<name>
+                final boolean named = js.startsWith("(?<", i) && letter(js.charAt(i + 3));
+                final int end = named ? js.indexOf('>', i) + 1 : i + (js.startsWith("(?<", i) ? 4 : 3);
+                folded.append(js, i, end);
+                i = end - 1;
+            } else if (letter(c)) {
                 folded.append('[').append(c).append(other(c)).append(']');
+            } else {
+                folded.append(c);
             }
         }
         return folded.toString();
     }
 
-    /** the length of the escape at {@code i}: a hex escape is copied whole ({@code \x7E}, or u and four digits), its digits are not letters to fold */
-    private static int escapeLength(final String js, final int i) {
-        return switch (js.charAt(i + 1)) {
+    /** the index past the character or escape at {@code i}: a hex escape ({@code \x7E}, or u and four digits) is whole, its digits are not letters */
+    private static int memberEnd(final String js, final int i) {
+        if ('\\' != js.charAt(i)) return i + 1;
+        return i + switch (js.charAt(i + 1)) {
             case 'x' -> 4;
             case 'u' -> 6;
             default -> 2;
         };
+    }
+
+    /** the character a class member stands for: itself, the code of a hex escape, or what any other escape escapes */
+    private static int value(final String js, final int i) {
+        if ('\\' != js.charAt(i)) return js.charAt(i);
+        return switch (js.charAt(i + 1)) {
+            case 'x' -> Integer.parseInt(js.substring(i + 2, i + 4), 16);
+            case 'u' -> Integer.parseInt(js.substring(i + 2, i + 6), 16);
+            default -> js.charAt(i + 1);
+        };
+    }
+
+    /** the other case of the letters a range spans, where the range does not hold it already: a-z gains A-Z */
+    private static void otherCase(final StringBuilder folded, final int from, final int to) {
+        for (final int[] letters : new int[][]{{'A', 'Z', 'a' - 'A'}, {'a', 'z', 'A' - 'a'}}) {
+            final int lo = Math.max(from, letters[0]);
+            final int hi = Math.min(to, letters[1]);
+            if (lo <= hi && (lo + letters[2] < from || hi + letters[2] > to))
+                folded.append((char) (lo + letters[2])).append('-').append((char) (hi + letters[2]));
+        }
     }
 
     private static boolean letter(final char c) {
@@ -459,17 +488,16 @@ public class NanorcToHljs {
      * every line at position 0 before any position-anchored rule (a comment, an expression) could
      * act — the whole grammar went blue. A {@code begin} mode is anchored and resolved in list
      * order, which is nano's later-wins semantics with the reversed rule list. A region is
-     * {@code begin} with an {@code end}. An {@code icolor} rule carries its case-insensitivity in the
-     * regex itself ({@link #foldCase}), as the browser drops a mode's own flags; {@code m} is added
-     * when the rule is anchored, because highlight.js matches the whole buffer while jline matches
-     * line by line — the {@code m} flag restores the per-line meaning of {@code ^} and {@code $}.
+     * {@code begin} with an {@code end}. A mode carries no flags: highlight.js compiles every mode with
+     * its own, {@code m} among them, which gives {@code ^} and {@code $} the per-line meaning jline's
+     * line-by-line matching has, so an {@code icolor} rule carries its case-insensitivity in the regex
+     * itself ({@link #foldCase}).
      */
     private static String mode(final Rule rule) {
         final String className = "mtron-nanorc-" + String.join("-", rule.styles());
-        final String flags = anchored(rule) ? "m" : "";
         if (null == rule.start())
-            return "                { className: '" + className + "', begin: /" + browserRegex(rule, rule.regex()) + "/" + flags + ", relevance: 0 },\n";
-        return "                { className: '" + className + "', begin: /" + browserRegex(rule, rule.start()) + "/" + flags + ", end: /" + browserRegex(rule, rule.end()) + "/" + flags + " },\n";
+            return "                { className: '" + className + "', begin: /" + browserRegex(rule, rule.regex()) + "/, relevance: 0 },\n";
+        return "                { className: '" + className + "', begin: /" + browserRegex(rule, rule.start()) + "/, end: /" + browserRegex(rule, rule.end()) + "/ },\n";
     }
 
     /** a rule's regex as the browser runs it: jline's dialect fixed, the posix classes expanded and an icolor rule's case spelled out */
@@ -485,8 +513,8 @@ public class NanorcToHljs {
      * the next expression line from inside the region and the region would never close — but
      * dropping the rule outright loses its color in the body too: a bare identifier like
      * {@code plus} inside a result is blue in the terminal and must be blue in the browser. The
-     * guard blocks only the start of a prompt line; the {@code ^} it introduces earns the
-     * {@code m} flag, which the guard needs to see line starts.
+     * guard blocks only the start of a prompt line: highlight.js compiles every mode with {@code m},
+     * so the {@code ^} it introduces sees line starts.
      */
     static List<Rule> resultRules(final List<Rule> rules) {
         final List<Rule> result = new ArrayList<>();
@@ -521,25 +549,6 @@ public class NanorcToHljs {
      */
     private static boolean uriDefault(final Rule rule) {
         return ".*".equals(rule.regex());
-    }
-
-    /** whether a rule uses {@code ^} or {@code $} outside an escape — the sign its regex needs the {@code m} flag */
-    private static boolean anchored(final Rule rule) {
-        final String regex = null == rule.start() ? rule.regex() : rule.start() + rule.end();
-        boolean escaped = false;
-        for (int i = 0; i < regex.length(); i++) {
-            final char c = regex.charAt(i);
-            if (escaped) {
-                escaped = false;
-                continue;
-            }
-            if ('\\' == c) {
-                escaped = true;
-                continue;
-            }
-            if ('^' == c || '$' == c) return true;
-        }
-        return false;
     }
 
     private static final String HEADER = """

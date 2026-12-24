@@ -318,11 +318,17 @@ public class HighlighterTest extends AbstractMetatronTest {
      * A vid is one yellow token from its {@code @}.  The serializer writes it as
      * {@code {{y}}@{{/y}}{{y}}{{link}}vid{{/link}}{{/y}}} and the mask turns those tags into spaces,
      * so the nanorc's vid rule reads across them: without that the {@code @} came out green and the
-     * vid in uri colors, the {@code V} of {@code g:V/6} cyan and its {@code /6} blue.
+     * vid in uri colors, the {@code V} of {@code g:V/6} cyan and its {@code /6} blue.  Each row is an
+     * obj and the vid it is drawn with.
      */
-    @Test
-    void testAVidIsOneYellowToken() {
-        final String rendered = Highlighter.format(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse("5@g:V/6"))
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5@g:V/6      % @g:V/6",
+            "/x/y@g:V/6   % @g:V/6",
+            "[5@g:V/6,6]  % @g:V/6",
+    }, delimiter = '%')
+    void testAVidIsOneYellowToken(final String obj, final String vid) {
+        final String rendered = Highlighter.format(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(obj))
                 .replaceAll("\u001B]8;[^\u001B\u0007]*(\u001B\\\\|\u0007)", "");   // a link's OSC 8 takes no column
         final StringBuilder visible = new StringBuilder();
         final StringBuilder yellow = new StringBuilder();
@@ -338,9 +344,9 @@ public class HighlighterTest extends AbstractMetatronTest {
                 yellow.append("33".equals(fg) ? 'y' : '.');
             }
         }
-        final int at = visible.indexOf("@g:V/6");
+        final int at = visible.indexOf(vid);
         assertTrue(at >= 0, "the vid is drawn: " + visible);
-        assertEquals("yyyyyy", yellow.substring(at, at + 6),
+        assertEquals("y".repeat(vid.length()), yellow.substring(at, at + vid.length()),
                 "every character of the vid is yellow: " + rendered.replace("\u001B", "\\e"));
     }
 }
