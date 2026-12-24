@@ -913,6 +913,27 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * A LABEL'S TID IS READ ONCE A READ, AND FOR THAT READ ALONE (2026-12-24): a read keeps each label's declared type for
+     * the elements it builds, and the next read reads it again, so a type declared between two reads is the second read's
+     * tid.
+     */
+    @Test
+    public void testATypeDeclaredBetweenTwoReadsIsTheSecondReadsTid() {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Object id = gs.sjvm().addV("marten").property("name", "kit").next().id();
+        final fURI marten = f("/g/V").extend(String.valueOf(id));
+        try {
+            assertEquals("marten", Machine.read(marten).tid().name(), "an undeclared label's tid is the label");
+            Machine.evaluate("rec::T[?[name=>str::T]]@stoat");
+            Machine.evaluate("/g/marten?typeq -> {2}stoat{*}::T");
+            assertEquals("stoat", Machine.read(marten).tid().name(), "the next read reads the declared type");
+        } finally {
+            Machine.write(f("/g/marten?typeq"), noobj());
+            assertFalse(gs.sjvm().V(id).drop().hasNext());
+        }
+    }
+
+    /**
      * Verify addE() creates edges via the GraphTraversalSource API.
      * Uses {@code @CsvSource} for individual test-cases, and the
      * for-loop + String[] technique for multi-step stateful sequences

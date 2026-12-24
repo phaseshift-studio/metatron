@@ -92,66 +92,66 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             // reads
-            "*g:V/1>>name                              % g.V(1).values('name')                                      % 'marko'",
-            "*g:V/1/age                                % g.V(1).values('age')                                       % 29",
-            "*g:V/+.count()                            % g.V().count()                                              % 6",
-            "*g:E/+.count()                            % g.E().count()                                              % 6",
-            "*g:person/+>>name                         % g.V().hasLabel('person').values('name')                    % {'marko','vadas','josh','peter'}",
+            "*g:V/1>>name                              % g.V(1).values('name')                                      % 'marko' % -",
+            "*g:V/1/age                                % g.V(1).values('age')                                       % 29 % -",
+            "*g:V/+.count()                            % g.V().count()                                              % 6 % gremlin_count",
+            "*g:E/+.count()                            % g.E().count()                                              % 6 % gremlin_count",
+            "*g:person/+>>name                         % g.V().hasLabel('person').values('name')                    % {'marko','vadas','josh','peter'} % -",
             // the graph's root is the graph, a pgrph of its vertices and its edges (Marko, 2026-12-24)
-            "*g:>>V.count()                            % g.V().count()                                              % 6",
+            "*g:>>V.count()                            % g.V().count()                                              % 6 % -",
             // a read of edges' slice is one projection, and a product of reads of edges the product of their slices, each
             // arrow's range its head (2026-12-24)
-            "*g:knows.-<(outV().vid() => inV().vid()).rng() % g.E().hasLabel('knows').inV()                       % {g:V/2,g:V/4}",
-            "*g:knows.mult(*g:created).rng()           % g.V().out('knows').out('created')                          % {g:V/5,g:V/3}",
-            "*g:E.mult(*g:E).rng()                     % g.V().out().out()                                          % {g:V/5,g:V/3}",
+            "*g:knows.-<(outV().vid() => inV().vid()).rng() % g.E().hasLabel('knows').inV()                       % {g:V/2,g:V/4} % gremlin",
+            "*g:knows.mult(*g:created).rng()           % g.V().out('knows').out('created')                          % {g:V/5,g:V/3} % gremlin",
+            "*g:E.mult(*g:E).rng()                     % g.V().out().out()                                          % {g:V/5,g:V/3} % gremlin",
             // a label's address is the stream of its elements (Marko, 2026-12-23)
-            "*g:person.count()                         % g.V().hasLabel('person').count()                           % 4",
-            "*g:knows.count()                          % g.E().hasLabel('knows').count()                            % 2",
+            "*g:person.count()                         % g.V().hasLabel('person').count()                           % 4 % -",
+            "*g:knows.count()                          % g.E().hasLabel('knows').count()                            % 2 % -",
             // path traversals
-            "*g:V/1/OUT/knows/IN/name                  % g.V(1).outE('knows').inV().values('name')                  % {'vadas','josh'}",
-            "*g:V/1/OUT/knows/IN/+.count()             % g.V(1).outE('knows').inV().count()                         % 2",
-            "*g:E/7/IN/name                            % g.E(7).inV().values('name')                                % 'vadas'",
+            "*g:V/1/OUT/knows/IN/name                  % g.V(1).outE('knows').inV().values('name')                  % {'vadas','josh'} % -",
+            "*g:V/1/OUT/knows/IN/+.count()             % g.V(1).outE('knows').inV().count()                         % 2 % -",
+            "*g:E/7/IN/name                            % g.E(7).inV().values('name')                                % 'vadas' % -",
             // instruction traversals
-            "*g:V/1.out(knows)>>name                   % g.V(1).out('knows').values('name')                         % {'vadas','josh'}",
-            "*g:V/4.in(knows)>>name                    % g.V(4).in('knows').values('name')                          % 'marko'",
-            "*g:V/4.both(knows)>>name                  % g.V(4).both('knows').values('name')                        % 'marko'",
-            "*g:V/1.out()                              % g.V(1).out()                                               % {g:V/2,g:V/3,g:V/4}",
-            "*g:V/1.outE(knows)                        % g.V(1).outE('knows')                                       % {g:E/7,g:E/8}",
-            "*g:V/4.inE(knows)                         % g.V(4).inE('knows')                                        % g:E/8",
-            "*g:V/1.outE(knows)>>weight                % g.V(1).outE('knows').values('weight')                      % {0.5,1.0}",
-            "*g:E/9.inV()>>name                        % g.E(9).inV().values('name')                                % 'lop'",
-            "*g:V/1.out(knows).out(created)>>name      % g.V(1).out('knows').out('created').values('name')          % {'ripple','lop'}",
-            "*g:V/+.out(created)>>name                 % g.V().out('created').values('name')                        % {'lop','lop','lop','ripple'}",
-            "*g:V/+.out(created).count()               % g.V().out('created').count()                               % 4",
-            "*g:V/+.out().out()>>name                  % g.V().out().out().values('name')                           % {'ripple','lop'}",
+            "*g:V/1.out(knows)>>name                   % g.V(1).out('knows').values('name')                         % {'vadas','josh'} % gremlin",
+            "*g:V/4.in(knows)>>name                    % g.V(4).in('knows').values('name')                          % 'marko' % gremlin",
+            "*g:V/4.both(knows)>>name                  % g.V(4).both('knows').values('name')                        % 'marko' % gremlin",
+            "*g:V/1.out()                              % g.V(1).out()                                               % {g:V/2,g:V/3,g:V/4} % gremlin",
+            "*g:V/1.outE(knows)                        % g.V(1).outE('knows')                                       % {g:E/7,g:E/8} % gremlin",
+            "*g:V/4.inE(knows)                         % g.V(4).inE('knows')                                        % g:E/8 % gremlin",
+            "*g:V/1.outE(knows)>>weight                % g.V(1).outE('knows').values('weight')                      % {0.5,1.0} % gremlin",
+            "*g:E/9.inV()>>name                        % g.E(9).inV().values('name')                                % 'lop' % gremlin",
+            "*g:V/1.out(knows).out(created)>>name      % g.V(1).out('knows').out('created').values('name')          % {'ripple','lop'} % gremlin",
+            "*g:V/+.out(created)>>name                 % g.V().out('created').values('name')                        % {'lop','lop','lop','ripple'} % gremlin",
+            "*g:V/+.out(created).count()               % g.V().out('created').count()                               % 4 % gremlin",
+            "*g:V/+.out().out()>>name                  % g.V().out().out().values('name')                           % {'ripple','lop'} % gremlin",
             // spans
-            "*g:V/1.{2}out()>>name                     % g.V(1).out().out().values('name')                          % {'ripple','lop'}",
-            "*g:V/1.{0,2}out()>>name                   % g.V(1).emit().repeat(out()).times(2).values('name')        % {'marko','vadas','lop','josh','ripple','lop'}",
+            "*g:V/1.{2}out()>>name                     % g.V(1).out().out().values('name')                          % {'ripple','lop'} % gremlin",
+            "*g:V/1.{0,2}out()>>name                   % g.V(1).emit().repeat(out()).times(2).values('name')        % {'marko','vadas','lop','josh','ripple','lop'} % gremlin",
             // filters and barriers
-            "*g:person/+.isa([name=>'marko']).count()  % g.V().hasLabel('person').has('name','marko').count()       % 1",
-            "*g:person/+.isa([age=>?>30])>>name        % g.V().hasLabel('person').has('age',P.gt(30)).values('name') % {'josh','peter'}",
-            "*g:V/+.take(2).count()                    % g.V().limit(2).count()                                     % 2",
-            "*g:person/+.skip(1).count()               % g.V().hasLabel('person').skip(1).count()                   % 3",
+            "*g:person/+.isa([name=>'marko']).count()  % g.V().hasLabel('person').has('name','marko').count()       % 1 % gremlin_where_count",
+            "*g:person/+.isa([age=>?>30])>>name        % g.V().hasLabel('person').has('age',P.gt(30)).values('name') % {'josh','peter'} % gremlin_where",
+            "*g:V/+.take(2).count()                    % g.V().limit(2).count()                                     % 2 % gremlin_limit",
+            "*g:person/+.skip(1).count()               % g.V().hasLabel('person').skip(1).count()                   % 3 % gremlin_skip",
     }, delimiter = '%', quoteCharacter = '"')
-    public void testModern(final String mtron, final String gremlin, final String expected) {
-        this.check(modern, mtron, gremlin, expected, 10, 30, true);
+    public void testModern(final String mtron, final String gremlin, final String expected, final String pushdown) {
+        this.check(modern, mtron, gremlin, expected, pushdown, 10, 30, true);
     }
 
     @ParameterizedTest
     @CsvSource(value = {
-            "*gd:V/+.count()                                    % g.V().count()                                          % 808",
-            "*gd:E/+.count()                                    % g.E().count()                                          % 8049",
-            "*gd:song/+.count()                                 % g.V().hasLabel('song').count()                         % 584",
-            "*gd:artist/+.count()                               % g.V().hasLabel('artist').count()                       % 224",
-            "*gd:V/+.out(followedBy).count()                    % g.V().out('followedBy').count()                        % 7047",
-            "*gd:V/+.out(sungBy).count()                        % g.V().out('sungBy').count()                            % 501",
-            "*gd:V/+.out(writtenBy).count()                     % g.V().out('writtenBy').count()                         % 501",
-            "*gd:song/+.isa([name=>'DARK STAR'])>>performances  % g.V().hasLabel('song').has('name','DARK STAR').values('performances') % 219",
+            "*gd:V/+.count()                                    % g.V().count()                                          % 808 % gremlin_count",
+            "*gd:E/+.count()                                    % g.E().count()                                          % 8049 % gremlin_count",
+            "*gd:song/+.count()                                 % g.V().hasLabel('song').count()                         % 584 % gremlin_count",
+            "*gd:artist/+.count()                               % g.V().hasLabel('artist').count()                       % 224 % gremlin_count",
+            "*gd:V/+.out(followedBy).count()                    % g.V().out('followedBy').count()                        % 7047 % gremlin",
+            "*gd:V/+.out(sungBy).count()                        % g.V().out('sungBy').count()                            % 501 % gremlin",
+            "*gd:V/+.out(writtenBy).count()                     % g.V().out('writtenBy').count()                         % 501 % gremlin",
+            "*gd:song/+.isa([name=>'DARK STAR'])>>performances  % g.V().hasLabel('song').has('name','DARK STAR').values('performances') % 219 % gremlin_where",
     }, delimiter = '%', quoteCharacter = '"')
-    public void testGratefulDead(final String mtron, final String gremlin, final String expected) {
+    public void testGratefulDead(final String mtron, final String gremlin, final String expected, final String pushdown) {
         // one run a side: the Grateful Dead graph is 808 vertices and 8049 edges, and *gd:E/+.count() alone compiled for
         // about 3 s (a JFR profile, 2026-12-23)
-        this.check(grateful, mtron, gremlin, expected, 0, 1, true);
+        this.check(grateful, mtron, gremlin, expected, pushdown, 0, 1, true);
     }
 
     /**
@@ -161,10 +161,10 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "*gd:V/+.out(followedBy).out(followedBy).count()    % g.V().out('followedBy').out('followedBy').count()      % 314932",
+            "*gd:V/+.out(followedBy).out(followedBy).count()    % g.V().out('followedBy').out('followedBy').count()      % 314932 % gremlin",
     }, delimiter = '%', quoteCharacter = '"')
-    public void testGratefulDeadTwoStep(final String mtron, final String gremlin, final String expected) {
-        this.check(grateful, mtron, gremlin, expected, 0, 1, Boolean.getBoolean("metatron.grph.benchmark.unfused"));
+    public void testGratefulDeadTwoStep(final String mtron, final String gremlin, final String expected, final String pushdown) {
+        this.check(grateful, mtron, gremlin, expected, pushdown, 0, 1, Boolean.getBoolean("metatron.grph.benchmark.unfused"));
     }
 
     /**
@@ -187,11 +187,14 @@ public class GrphBenchmarkToolTest extends AbstractMetatronTest {
     }
 
     private void check(final grphSpace space, final String mtron, final String gremlin, final String expected,
-                       final int warmups, final int runs, final boolean withUnfused) {
+                       final String pushdown, final int warmups, final int runs, final boolean withUnfused) {
         final Set<fURI> checks = Typer.Helper.enabled();
         final GrphBenchmarkTool.Measurement measurement = GrphBenchmarkTool.measure(space, mtron, gremlin, warmups, runs, withUnfused);
         MEASUREMENTS.add(measurement);
         assertEquals(checks, Typer.Helper.enabled(), "the type checks are back as they were");
+        // A LOST PUSHDOWN FAILS ITS ROW (2026-12-24): what the fused side compiles to is part of the row, so a count the
+        // plans stop taking shows here, not as a slower timing
+        assertEquals(pushdown, measurement.pushdown(), () -> "the fused side's pushdown: " + mtron);
         final Obj result = objs(idem(expected).stream());
         LOG.warn("%s => %s", mtron, measurement.raw());
         assertEquals(result, measurement.raw(), () -> "raw gremlin: " + gremlin);

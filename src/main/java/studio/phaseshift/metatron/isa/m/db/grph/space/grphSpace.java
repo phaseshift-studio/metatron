@@ -231,11 +231,23 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * widens it (see {@link SchemaSpace.Helper}).
       */
      protected fURI elementTypeVid(final String label) {
-         final Function<String, fURI> tid = name -> {
-             final Type declared = SchemaSpace.Helper.declared(this, name);
-             return null == declared ? f(name) : declared.vid();
-         };
-         return TIDS.isBound() && this == TIDS.get().space() ? TIDS.get().tids().computeIfAbsent(label, tid) : tid.apply(label);
+         if (TIDS.isBound()) {
+             final Tids read = TIDS.get();
+             if (this == read.space()) {
+                 final fURI known = read.tids().get(label);
+                 if (null != known)
+                     return known;
+                 final fURI tid = this.declaredTid(label);
+                 read.tids().put(label, tid);
+                 return tid;
+             }
+         }
+         return this.declaredTid(label);
+     }
+
+     private fURI declaredTid(final String label) {
+         final Type declared = SchemaSpace.Helper.declared(this, label);
+         return null == declared ? f(label) : declared.vid();
      }
 
      /**
