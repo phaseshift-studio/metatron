@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.IteratorUtil;
 
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -56,21 +57,28 @@ public class EdgeRec extends ElementRec<Edge> {
      */
     public static Obj dereference(final grphSpace space, final Vertex vertex) {
         final VertexProperty<?> redirectProp = vertex.property(grphInstSet.AUTO_ROUTE_STRING);
-        if (redirectProp.isPresent()) {
-            final String redirectStr = redirectProp.value().toString();
-            space.logger().debug("auto resolution of %s", redirectStr);
-            final Obj parsed = ObjmtronSerializer.parse(redirectStr);
-            if (parsed.stream().anyMatch(Obj::isFail))
-                // an unparseable route is reported, not routed: a fallback, never a throw
-                space.logger().warn("an auto routing parse error occured: %s", parsed);
-            else
-                try {
-                    return parsed.apply();
-                } catch (final Exception e) {
-                    space.logger().warn("an auto routing error occured: %s", e);
-                }
+        final Obj routed = redirectProp.isPresent() ? routed(space, redirectProp.value().toString()) : noobj();
+        return routed.isNoObj() ? new VertexRec(vertex, space) : routed;
+    }
+
+    /**
+     * What a pointer vertex's {@code !route} reads: its mtron evaluated, or noobj when it does not parse or fails, which
+     * is reported, never thrown, so the vertex stands for itself.
+     */
+    public static Obj routed(final grphSpace space, final String route) {
+        space.logger().debug("auto resolution of %s", route);
+        final Obj parsed = ObjmtronSerializer.parse(route);
+        if (parsed.stream().anyMatch(Obj::isFail)) {
+            // an unparseable route is reported, not routed: a fallback, never a throw
+            space.logger().warn("an auto routing parse error occured: %s", parsed);
+            return noobj();
         }
-        return new VertexRec(vertex, space);
+        try {
+            return parsed.apply();
+        } catch (final Exception e) {
+            space.logger().warn("an auto routing error occured: %s", e);
+            return noobj();
+        }
     }
 
     /**

@@ -58,6 +58,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
 import java.util.function.BiPredicate;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -70,6 +71,7 @@ import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.split_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.vid_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
@@ -100,7 +102,7 @@ public class grphInstSet extends AbstractInstSet {
      */
     public static final Type PGRPH_TYPE = TypeBuilder.build()
             .tid(REC_TID)
-            .vid(PGRPH_TID, "a property graph: its vertices V and its edges E")
+            .vid(PGRPH_TID, "a property graph: its vertices V and its edges E, as a graph's root reads")
             .isaPredicate(rec(uri("V"), T(REC_TID.maybeSome()), uri("E"), T(REC_TID.maybeSome())))
             .create();
     public static final fURI GRPH_REWRITE_TID = GRPH_INST_TID.extend("rewrite");
@@ -506,9 +508,7 @@ public class grphInstSet extends AbstractInstSet {
         // stays for the processor (isPushable)
         final List<Inst> written = code.insts();
         final List<Inst> sliced = slices(written);
-        boolean changed = sliced.size() != written.size();
-        for (int i = 0; !changed && i < sliced.size(); i++)
-            changed = sliced.get(i) != written.get(i);
+        boolean changed = sliced != written;
         final List<Inst> insts = sliced.stream()
                 .flatMap(inst -> inst.tid().s().isExact() && null != inst.tid().s().min() && 1L < inst.tid().s().min()
                         && !gremlinStep(inst).isNoObj()
@@ -550,133 +550,193 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * EDGES MULTIPLY AS THEIR ARROWS (Marko, 2026-12-24): the product, the sum and the converse of edge collections are
+     * EDGES MULTIPLY AS THEIR ARROWS (Marko, 2026-12-24): the product, the sum and the converse of reads of edges are
      * those of their slices, each edge the arrow from its tail's address to its head's, so {@code *g:knows * *g:created}
-     * is the knows slice times the created slice ({@code {g:V/1=>g:V/5, g:V/1=>g:V/3}} in the modern graph), never the rec
-     * algebra of the edges' properties. A read of edges (E, or one label's edges) before {@code *}, {@code +} or
-     * {@code conv()} is split into its arrows, and so is a read of edges that a product or a sum takes as its argument.
+     * is the knows slice times the created slice ({@code {g:V/1=>g:V/5, g:V/1=>g:V/3}} in the modern graph). A read of
+     * edges (E, an edge label, or one edge) is split into its arrows when {@code conv()} takes it, or a product or a sum
+     * takes it with a read of edges as its argument, and once a chain's stream is arrows, a read of edges that a later
+     * product or sum takes as its argument is split too ({@code *g:knows.conv() * *g:knows}, {@code *g:E * *g:E * *g:E}).
+     * A product or a sum of edges with anything else ({@code *g:knows * 2}, {@code *g:knows * *g:person}) is left as it
+     * is written: the rec algebra of the edges' properties.
      */
     private static Code edgeArrows(final Code code) {
         final List<Inst> insts = code.insts();
         final List<Inst> rewritten = new ArrayList<>(insts.size() + 2);
         boolean changed = false;
+        boolean arrows = false;
         for (int i = 0; i < insts.size(); i++) {
             final Inst inst = insts.get(i);
-            rewritten.add(inst);
-            if (i + 1 == insts.size() || edgeCollection(inst).isEmpty())
+            if (arrows && takesEdges(inst)) {
+                rewritten.add(inst.args(lst(arrowsOf(inst.arg(0)))));
+                changed = true;
                 continue;
-            final Inst next = insts.get(i + 1);
-            final fURI op = next.tid().basePath();
-            if (CONV_INST_TID.equals(op)) {
-                rewritten.add(arrowSplit());
-                changed = true;
-            } else if ((MULT_INST_TID.equals(op) || PLUS_INST_TID.equals(op)) && 1 == next.args().lstValue().size()) {
-                final Obj arg = next.arg(0);
-                final Inst read = arg.isObjInst() ? arg.asInst()
-                        : arg.isCode() && 1 == arg.asCode().insts().size() ? arg.asCode().insts().getFirst() : null;
-                if (null == read || edgeCollection(read).isEmpty())
-                    continue;
-                rewritten.add(arrowSplit());
-                rewritten.add(next.args(lst(code(List.of(read, arrowSplit())))));
-                changed = true;
-                i++;
             }
+            rewritten.add(inst);
+            if (i + 1 < insts.size() && startsArrows(inst, insts.get(i + 1))) {
+                rewritten.add(arrowSplit());
+                changed = true;
+                arrows = true;
+            } else
+                arrows = isArrowSplit(inst) || isSlice(inst) || (arrows && isArithmetic(inst));
         }
         return changed ? code(rewritten) : code;
     }
 
+    /** a read of edges that {@code conv()} takes, or a product or a sum takes with a read of edges as its argument */
+    private static boolean startsArrows(final Inst inst, final Inst next) {
+        return (CONV_INST_TID.equals(next.tid().basePath()) || takesEdges(next)) && edgeRead(inst).isPresent();
+    }
+
+    /** a product or a sum whose argument is a read of edges */
+    private static boolean takesEdges(final Inst inst) {
+        final fURI op = inst.tid().basePath();
+        if (!MULT_INST_TID.equals(op) && !PLUS_INST_TID.equals(op))
+            return false;
+        final List<Inst> argument = argumentInsts(inst);
+        return 1 == argument.size() && edgeRead(argument.getFirst()).isPresent();
+    }
+
+    private static boolean isArithmetic(final Inst inst) {
+        final fURI op = inst.tid().basePath();
+        return CONV_INST_TID.equals(op) || MULT_INST_TID.equals(op) || PLUS_INST_TID.equals(op);
+    }
+
+    /** the instructions of an instruction's one positional argument: the argument instruction, or its code's */
+    private static List<Inst> argumentInsts(final Inst inst) {
+        if (!inst.args().isLst() || 1 != inst.args().lstValue().size())
+            return List.of();
+        final Obj argument = inst.arg(0);
+        return argument.isObjInst() ? List.of(argument.asInst()) : argument.isCode() ? argument.asCode().insts() : List.of();
+    }
+
+    /** a read of edges as an argument, split into its arrows: a code keeps its tid */
+    private static Code arrowsOf(final Obj argument) {
+        return argument.isObjInst()
+                ? code(List.of(argument.asInst(), arrowSplit()))
+                : argument.asCode().jvm(List.of(argument.asCode().insts().getFirst(), arrowSplit()));
+    }
+
     /**
-     * The collection of edges a read names (E, or an edge label), whole ({@code g:knows}, {@code g:E/+}); else empty.
+     * The address a read of edges names, as its space reads it: E or an edge label, whole ({@code g:knows},
+     * {@code g:E/+}), or one edge ({@code g:E/8}); else empty. A label that vertices carry names vertices
+     * ({@link grphSpace#isEdgeCollection}). The checks that ask nothing of the graph come first.
      */
-    private static String edgeCollection(final Inst inst) {
+    private static Optional<DataPath> edgeRead(final Inst inst) {
         if (!FROM_INST_TID.equals(inst.tid().basePath()) || !inst.arg(0).isUri())
-            return "";
+            return Optional.empty();
         final fURI address = inst.arg(0).uriValue();
-        if (!(Machine.current().memory().getSpaceFor(address) instanceof grphSpace space))
-            return "";
+        if (address.hasQ() || address.hasBranches() || !(Machine.current().memory().getSpaceFor(address) instanceof grphSpace space))
+            return Optional.empty();
         // the space's own reading of the address: /g/knows keeps the space's prefix (no route strips it), so it is the
         // collection knows of the db g, where withoutDB took g for the collection
         final DataPath path = space.dataPath(Space.Helper.routeFromSpace(address, space.routes()));
-        return path.hasCollection() && !path.hasField() && (!path.hasEntry() || path.entryIsWildcard())
-                && space.isEdgeCollection(path.collection()) ? path.collection() : "";
+        if (!path.hasCollection() || path.hasField() || path.hasExtension())
+            return Optional.empty();
+        final boolean whole = !path.hasEntry() || "+".equals(path.entry());
+        if (!whole && !("E".equals(path.collection()) && space.isId(path.entry(), Edge.class)))
+            return Optional.empty();
+        return space.isEdgeCollection(path.collection()) ? Optional.of(path) : Optional.empty();
     }
 
     /** {@code -<(outV().vid() => inV().vid())}: an edge's arrow, its tail's address to its head's. */
     private static Inst arrowSplit() {
-        return split_(rel(code(List.of(instB(OUTV_INST_TID, lst()), instB(VID_INST_TID, lst()))),
-                code(List.of(instB(INV_INST_TID, lst()), instB(VID_INST_TID, lst()))))).insts().getFirst();
+        return split_(rel(code(List.of(instB(OUTV_INST_TID, lst()), vid_().insts().getFirst())),
+                code(List.of(instB(INV_INST_TID, lst()), vid_().insts().getFirst())))).insts().getFirst();
     }
 
+    /**
+     * The split {@link #arrowSplit} writes, as a user may write it: once, its one argument the rel of the two ends. Its
+     * shape is matched, not tested as a type ({@link Inst#test}), which reads neither an instruction's point nor its
+     * span, and the slice computes the split exactly.
+     */
     private static boolean isArrowSplit(final Inst inst) {
-        if (!SPLIT_INST_TID.equals(inst.tid().basePath()) || 1 != inst.args().lstValue().size() || !inst.arg(0).isRel())
+        if (!SPLIT_INST_TID.equals(inst.tid().basePath()) || !isOnce(inst) || !inst.args().isLst()
+                || 1 != inst.args().lstValue().size() || !inst.arg(0).isRel())
             return false;
         final Rel arrow = inst.arg(0).asRel();
         return endpointVid(arrow.first(), OUTV_INST_TID) && endpointVid(arrow.second(), INV_INST_TID);
     }
 
-    /** an end of the arrow: the endpoint step with no label, then its vid */
+    /** an end of the arrow: the endpoint step with no label, then its vid, each once and with no argument */
     private static boolean endpointVid(final Obj end, final fURI endpoint) {
         final List<Inst> steps = end.isCall() ? end.asCall().insts() : List.of();
-        return 2 == steps.size() && endpoint.equals(steps.get(0).tid().basePath()) && steps.get(0).args().lstValue().isEmpty()
-                && VID_INST_TID.equals(steps.get(1).tid().basePath());
+        return 2 == steps.size() && endpoint.equals(steps.get(0).tid().basePath())
+                && VID_INST_TID.equals(steps.get(1).tid().basePath())
+                && steps.stream().allMatch(step -> isOnce(step) && step.args().isLst() && step.args().lstValue().isEmpty());
+    }
+
+    private static boolean isOnce(final Inst inst) {
+        return inst.tid().p().isOne() && inst.tid().s().isOne();
+    }
+
+    /** a slice ({@link #slice(fURI, DataPath)}), whose stream is arrows */
+    private static boolean isSlice(final Inst inst) {
+        return GREMLIN_INST_TID.equals(inst.tid().basePath()) && REL_TID.equals(inst.tid().rng().basePath());
+    }
+
+    /**
+     * Each read of edges split into its arrows, a product's or a sum's argument too, as one slice: the instructions
+     * themselves when there is none. A read with a point or a span stays as it is written, as the slice has none.
+     */
+    private static List<Inst> slices(final List<Inst> insts) {
+        final List<Inst> sliced = new ArrayList<>(insts.size());
+        boolean changed = false;
+        for (int i = 0; i < insts.size(); i++) {
+            final Inst inst = insts.get(i);
+            final Optional<Inst> slice = i + 1 < insts.size() ? slice(inst, insts.get(i + 1)) : Optional.empty();
+            if (slice.isPresent()) {
+                sliced.add(slice.get());
+                changed = true;
+                i++;
+                continue;
+            }
+            final fURI op = inst.tid().basePath();
+            final List<Inst> argument = MULT_INST_TID.equals(op) || PLUS_INST_TID.equals(op) ? argumentInsts(inst) : List.of();
+            final Optional<Inst> argumentSlice = 2 == argument.size() ? slice(argument.get(0), argument.get(1)) : Optional.empty();
+            changed |= argumentSlice.isPresent();
+            sliced.add(argumentSlice.map(one -> inst.args(lst(inst.arg(0).asCode().jvm(List.of(one))))).orElse(inst));
+        }
+        return changed ? sliced : insts;
+    }
+
+    private static Optional<Inst> slice(final Inst read, final Inst split) {
+        if (!isArrowSplit(split) || !isOnce(read) || !read.arg(0).c().isOne())
+            return Optional.empty();
+        return edgeRead(read).filter(_ -> read.arg(0).uriValue().p().isOne())
+                .map(path -> slice(read.arg(0).uriValue(), path));
     }
 
     /**
      * THE SLICE IN ONE TRAVERSAL: a read of edges split into its arrows (edgeArrows writes it, and a user may) is one
-     * Gremlin projection of each edge's tail and head ids, each pair the arrow between the two vertices' addresses, so no
-     * edge is made an element first. A product's or a sum's argument that is such a read is one too.
+     * Gremlin projection of each edge's tail and head, so no edge is made an element first. An end is its vertex's
+     * address, and a vertex that is a pointer ({@code !route}) is what it points at, as outV() and inV() read it
+     * ({@link EdgeRec#dereference}), so the projection takes each end's route with its id.
      */
-    private static List<Inst> slices(final List<Inst> insts) {
-        final List<Inst> sliced = new ArrayList<>(insts.size());
-        for (int i = 0; i < insts.size(); i++) {
-            final Inst inst = insts.get(i);
-            final String collection = edgeCollection(inst);
-            if (!collection.isEmpty() && i + 1 < insts.size() && isArrowSplit(insts.get(i + 1))) {
-                sliced.add(slice(inst.arg(0).uriValue(), collection));
-                i++;
-                continue;
-            }
-            if (1 == inst.args().lstValue().size() && inst.arg(0).isCode()) {
-                final List<Inst> arg = inst.arg(0).asCode().insts();
-                final String argument = 2 == arg.size() ? edgeCollection(arg.getFirst()) : "";
-                if (!argument.isEmpty() && isArrowSplit(arg.get(1))) {
-                    sliced.add(inst.args(lst(code(List.of(slice(arg.getFirst().arg(0).uriValue(), argument))))));
-                    continue;
-                }
-            }
-            sliced.add(inst);
-        }
-        return sliced;
-    }
-
-    private static Inst slice(final fURI address, final String collection) {
-        final String script = ("E".equals(collection) ? "g.E()" : "g.E().hasLabel(" + grphSpace.gremlinString(collection) + ")")
-                + ".project('d','r').by(outV().id()).by(inV().id())";
+    private static Inst slice(final fURI address, final DataPath path) {
+        final String edges = path.hasEntry() && !"+".equals(path.entry())
+                ? "g.E(" + grphSpace.gremlinId(path.entry()) + ")" : "g.E()";
+        final String route = grphSpace.gremlinString(AUTO_ROUTE_STRING);
+        final String script = ("E".equals(path.collection()) ? edges : edges + ".hasLabel(" + grphSpace.gremlinString(path.collection()) + ")")
+                + ".project('tail','head','tailRoute','headRoute').by(outV().id()).by(inV().id())"
+                + ".by(outV().values(" + route + ").fold()).by(inV().values(" + route + ").fold())";
         // a read's dom, as from's is: the slice starts a chain, and as a product's argument it is applied to the lhs
         return instC(GREMLIN_INST_TID.dom(ALL.maybe()).rng(REL_TID.maybeSome()), lst(uri(address), str(script)),
                 (_, inst) -> Machine.current().memory().getSpaceFor(inst.arg(0).uriValue()) instanceof grphSpace space
-                        ? arrows(space, inst.arg(1).strValue())
+                        ? runGremlin(space, inst.arg(1).strValue(), row -> arrow(space, (Map<?, ?>) row))
                         : fail(MTronException.of("a slice is read from a graph, not %s", inst.arg(0))));
     }
 
-    /** a projection's rows of tail and head ids, each the arrow between the two vertices' addresses */
-    private static Obj arrows(final grphSpace space, final String script) {
-        try {
-            final GremlinScriptEngine engine = GREMLIN_ENGINE.get();
-            engine.put("g", space.sjvm());
-            final Traversal<?, ?> pairs = (Traversal<?, ?>) engine.eval(script);
-            return objs(IteratorUtils.stream(pairs.asAdmin()).map(row -> {
-                if (Thread.currentThread().isInterrupted())
-                    throw new TraversalInterruptedException();
-                final Map<?, ?> pair = (Map<?, ?>) row;
-                return rel(uri(space.vertexVID(pair.get("d"))), uri(space.vertexVID(pair.get("r"))));
-            }));
-        } catch (final TraversalInterruptedException e) {
-            Thread.currentThread().interrupt();
-            return fail("gremlin traversal interrupted: %s", script);
-        } catch (final Exception e) {
-            return fail(e);
-        }
+    /** a projection's row: the arrow from its tail's end to its head's */
+    private static Obj arrow(final grphSpace space, final Map<?, ?> row) {
+        return rel(end(space, row.get("tail"), (List<?>) row.get("tailRoute")),
+                end(space, row.get("head"), (List<?>) row.get("headRoute")));
+    }
+
+    /** an arrow's end, as vid() reads it: its vertex's address, or that of what the vertex's route reads */
+    private static Obj end(final grphSpace space, final Object id, final List<?> route) {
+        final Obj routed = route.isEmpty() ? noobj() : EdgeRec.routed(space, route.getFirst().toString());
+        return routed.isNoObj() ? uri(space.vertexVID(id))
+                : objs(routed.stream().map(target -> null == target.vid() ? noobj() : uri(target.vid())));
     }
 
     /**
@@ -842,27 +902,36 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * One script, one space: the traversal engine's single door, mapping elements back to this space's recs.
-     * <p>
-     * AN INTERRUPT ENDS THE TRAVERSAL AS A FAIL, AND STAYS SET (2026-11-16), as the span walk answers one: an open span
-     * on a cycle ({@code {*}both()}) is a {@code repeat()} that never runs dry. TinkerPop asks once a traverser and
-     * clears the flag as it throws, so the flag is set again for the callers above (a mapped call is one traversal per
-     * element, and the next one would loop on). A bulked traverser hands out its object once per bulk without asking, so
-     * the walk asks once an element. The benchmark's space side runs scripts here too ({@link GrphBenchmarkTool}).
+     * One script, one space: each element the traversal returns is this space's rec, and a {@code !route} vertex is
+     * what it points at, as inV() and outV() read it. The benchmark's space side runs scripts here too
+     * ({@link GrphBenchmarkTool}).
      */
     static Obj runGremlin(final grphSpace space, final String script) {
+        return runGremlin(space, script, row -> row instanceof Vertex vertex
+                ? EdgeRec.dereference(space, vertex)
+                : row instanceof Edge edge ? new EdgeRec(edge, space) : MObjFactory.single().toObj(row));
+    }
+
+    /**
+     * One script, one space, the one place a script is evaluated: each row of the traversal is the obj {@code rows}
+     * maps it to, and a script that is no traversal is the obj its value is.
+     * <p>
+     * AN INTERRUPT ENDS THE TRAVERSAL AS A FAIL, AND STAYS SET (2026-11-16), as the processor's run of a span returns one:
+     * an open span on a cycle ({@code {*}both()}) is a {@code repeat()} that never runs dry. TinkerPop asks once a traverser and
+     * clears the flag as it throws, so the flag is set again for the callers above (a mapped call is one traversal per
+     * element, and the next one would loop on). A bulked traverser hands out its object once per bulk without asking, so
+     * each row asks.
+     */
+    private static Obj runGremlin(final grphSpace space, final String script, final Function<Object, Obj> rows) {
         try {
             final GremlinScriptEngine engine = GREMLIN_ENGINE.get();
             engine.put("g", space.sjvm());
             final Object result = engine.eval(script);
             if (result instanceof Traversal<?, ?> traversal)
-                return objs(IteratorUtils.stream(traversal.asAdmin()).map(o -> {
+                return objs(IteratorUtils.stream(traversal.asAdmin()).map(row -> {
                     if (Thread.currentThread().isInterrupted())
                         throw new TraversalInterruptedException();
-                    return o instanceof Vertex v
-                            // a !route vertex is a pointer: answer what it points at, as inV/outV does
-                            ? EdgeRec.dereference(space, v)
-                            : o instanceof Edge e ? new EdgeRec(e, space) : MObjFactory.single().toObj(o);
+                    return rows.apply(row);
                 }));
             return MObjFactory.single().toObj(result);
         } catch (final TraversalInterruptedException e) {
@@ -914,7 +983,7 @@ public class grphInstSet extends AbstractInstSet {
         this.jvm().putAll(mutableMap(
                 uri(CONSTQ), lst(ObjTP3Serializer.single(), MODERN_SCHEMA),
                 uri(TYPE), lst(docWrap(GRPH_SPACE_TYPE, "a space for graph traversal"),
-                        docWrap(PGRPH_TYPE, "a property graph: its vertices V and its edges E, as a graph's root reads")),
+                        PGRPH_TYPE),
                 uri(INST), lst(docWrap(instC(GREMLIN_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(STR_TYPE),
                                         (lhs, inst) -> gremlin(lhs, inst.arg(0).strValue())),
                                 "a graph space or element", "the gremlin result", Map.of(),
@@ -1111,12 +1180,14 @@ public class grphInstSet extends AbstractInstSet {
                                 (space, dp, filterClause, limit) -> objs(IteratorUtil.stream(whereTraversal(space, dp, filterClause).limit(limit))
                                         .map(space::elementRec))
                         ), "pre-rewrite code", "post-rewrite code", Map.of(), "leverages gremlin's has().limit() filtering-barrier for vrtx, edge and label collections"),
+                        // EDGES MULTIPLY AS THEIR ARROWS: listed before the pushdown, which compiles each read of edges
+                        // and the split this writes after it into one slice
+                        docWrap(InstSet.Helper.rewriter(EDGE_ARROWS_TID, grphInstSet::edgeArrows),
+                                "pre-rewrite code", "post-rewrite code", Map.of(),
+                                "multiplies, sums and transposes reads of edges as their arrows, each edge its tail's address to its head's"),
                         // ONE SERVER-SIDE TRAVERSAL PER RUN: a maximal chain of instructions that has a Gremlin step
                         // in GREMLIN_STEPS becomes a single gremlin(...) call (this subsumes the old outE+inV→out /
                         // inE+outV→in pair rules, and keeps the pair's label AND the run's coefficient).
-                        docWrap(InstSet.Helper.rewriter(EDGE_ARROWS_TID, grphInstSet::edgeArrows),
-                                "pre-rewrite code", "post-rewrite code", Map.of(),
-                                "multiplies, sums and transposes edge collections as their arrows, each edge its tail's address to its head's"),
                         docWrap(InstSet.Helper.rewriter(GREMLIN_PUSHDOWN_TID, grphInstSet::fuseGremlinRuns),
                                 "pre-rewrite code", "post-rewrite code", Map.of(),
                                 "compiles a maximal run of Gremlin-backed instructions into one gremlin(...) call"))));

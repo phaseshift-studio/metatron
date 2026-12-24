@@ -74,6 +74,8 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_INST_TID;
+import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_PUSHDOWN_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader.MODERN;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA_TID;
@@ -81,6 +83,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
@@ -393,9 +396,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A LABEL'S ADDRESS READS AS THE LABEL UNDER A SINGLE ROOT (2026-12-12): a graph mounted at {@code /fen/#} routed
      * {@code [/ => <>]} reads {@code /fen} as the label fen, as {@code /g/person} reads person under {@code /g/#}: the
-     * stream of its elements (Marko, 2026-12-23), with its type at {@code /fen?typeq}. The graph's root is the address
-     * the store's empty path is read at; the pattern's head, /fen, was taken for the root, which reads noobj. The graph's
-     * vertices are named by V ({@code /V/1}), which such a mount reads only where its pattern holds V.
+     * stream of its elements (Marko, 2026-12-23), with its type at {@code /fen?typeq}. The graph's root, which reads as
+     * the graph's pgrph, is the address the store's empty path is read at, and the pattern's head, /fen, was taken for
+     * it. The graph's vertices are named by V ({@code /V/1}), which such a mount reads only where its pattern holds V.
      */
     @Test
     public void testALabelsAddressReadsAsTheLabelUnderASingleRoot() {
@@ -813,43 +816,53 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         assertEquals(vertexVid("marko"), marko.vid());
         assertEquals(Machine.read(marko.vid()).tid(), marko.tid());
         checkEquality(LOG, str("marko"), marko.asRec().at(uri("name")), true);
-        assertFalse(marko.asRec().has("_id"));
+        checkEquality(LOG, noobj(), marko.asRec().at(uri("_id")), true);
         final List<Obj> edges = ObjmtronSerializer.eval("*<" + marko.vid() + ">.outE()").stream().toList();
         assertEquals(3, edges.size());
         final Obj knows = edges.stream().filter(edge -> edgeId.equals(edge.vid())).findFirst().orElseThrow();
         assertInstanceOf(EdgeRec.class, knows);
         assertEquals(Machine.read(edgeId).tid(), knows.tid());
-        assertFalse(knows.asRec().has("_id"));
+        checkEquality(LOG, noobj(), knows.asRec().at(uri("_id")), true);
         assertEquals(vertexVid("josh"), ObjmtronSerializer.eval("*<" + edgeId + ">.inV()").vid());
     }
 
     /**
      * PARALLEL EDGES ARE TWO: a second knows edge from marko to josh is its own element at its own address, so marko's
-     * out-edges are four, each edge's ends are marko and josh, josh's in-edges hold both, and the pushed-down
-     * outE().inV() counts josh twice, as the step-by-step traversal does.
+     * out-edges are four, each edge's ends are marko and josh, josh's in-edges are both, and the pushed-down
+     * outE().inV() counts josh twice, as the step-by-step traversal does. So do the knows slice and its products: marko
+     * reaches josh's software by two paths each.
      */
     @Test
     public void testParallelEdgesAreTwo() {
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         final fURI marko = vertexVid("marko"), josh = vertexVid("josh");
-        final fURI original = edgeVid((grphSpace) Machine.current().memory().getSpaceFor(f("/g")), "marko", "knows", "josh");
+        final fURI original = edgeVid(graph, "marko", "knows", "josh");
         final Obj parallel = ObjmtronSerializer.eval("<" + marko + ">.addE(knows,<" + josh + ">,[weight=>1.0])");
         assertNotNull(parallel.vid(), parallel::toString);
         try {
             assertNotEquals(original, parallel.vid());
             final List<fURI> out = ObjmtronSerializer.eval("*<" + marko + ">.outE()").stream().map(Obj::vid).toList();
             assertEquals(4, out.size());
-            assertTrue(out.containsAll(List.of(original, parallel.vid())));
+            assertEquals(Set.of(original, parallel.vid(), edgeVid(graph, "marko", "knows", "vadas"),
+                    edgeVid(graph, "marko", "created", "lop")), Set.copyOf(out));
             for (final fURI edge : List.of(original, parallel.vid())) {
                 assertEquals(marko, ObjmtronSerializer.eval("*<" + edge + ">.outV()").vid());
                 assertEquals(josh, ObjmtronSerializer.eval("*<" + edge + ">.inV()").vid());
             }
-            assertTrue(ObjmtronSerializer.eval("*<" + josh + ">.inE()").stream().map(Obj::vid).toList()
-                    .containsAll(List.of(original, parallel.vid())));
+            final List<fURI> in = ObjmtronSerializer.eval("*<" + josh + ">.inE()").stream().map(Obj::vid).toList();
+            assertEquals(2, in.size());
+            assertEquals(Set.of(original, parallel.vid()), Set.copyOf(in));
             final Code walk = ObjmtronSerializer.parse("*<" + marko + ">.outE().inV()").asCode().rewrite();
             assertEquals(1, walk.insts().size(), walk::toString);
             final Obj pushed = walk.apply();
             assertEquals(2, pushed.stream().filter(vertex -> josh.equals(vertex.vid())).mapToLong(vertex -> vertex.c().min()).sum());
             assertEquals(4, pushed.stream().mapToLong(vertex -> vertex.c().min()).sum());
+            final String slice = "*/g/knows.-<(outV().vid() => inV().vid())";
+            checkEquality(LOG, jnt(3), ObjmtronSerializer.eval(slice + ".count()"), true);
+            checkEquality(LOG, unfused(slice), ObjmtronSerializer.eval(slice), true);
+            final String product = "*/g/knows * */g/created";
+            checkEquality(LOG, jnt(4), ObjmtronSerializer.eval("*/g/knows.mult(*/g/created).count()"), true);
+            checkEquality(LOG, unfused(product), ObjmtronSerializer.eval(product), true);
         } finally {
             Machine.write(parallel.vid(), noobj());
         }
@@ -1397,6 +1410,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g>>V.count()                              % 6",
             "*/g>>E.count()                              % 6",
             "*/g>>V>>name                                % {'marko','vadas','lop','josh','ripple','peter'}",
+            "*/g.tid()                                   % /m/db/grph/pgrph",
+            "*/g.isa(pgrph::T).tid()                     % /m/db/grph/pgrph",
     })
     void testACollectionIsTheStreamOfItsElements(final String read, final String answer) {
         AbstractMetatronTest.checkCodeParseApply(LOG, read, answer);
@@ -1417,25 +1432,168 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * EDGES MULTIPLY AS THEIR ARROWS (Marko, 2026-12-24): a label's slice is its edges' arrows, each edge's tail address
-     * to its head's, and the product, the sum and the converse of label reads are those of their slices, so
+     * EDGES MULTIPLY AS THEIR ARROWS (Marko, 2026-12-24): a read of edges' slice is its edges' arrows, each edge's tail
+     * address to its head's, and the product, the sum and the converse of reads of edges are those of their slices, so
      * {@code *g:knows * *g:created} is the paths of a knows edge then a created edge, ends only, a coefficient counting
-     * the paths between two ends, and a sum is the adjacency of both, one rel per tail. A row is {@code read % answer},
-     * each address shown as its vertex's name.
+     * the paths between two ends (lop reaches lop by three creators), and a sum is the adjacency of both, one rel per
+     * tail. A row is {@code read % answer}, each address shown as its vertex's name, and the pushed-down read returns
+     * what the step-by-step one does.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*/g/knows.-<(outV().vid() => inV().vid()) ==(*_>>name => *_>>name)  % {'marko'=>'vadas','marko'=>'josh'}",
-            "*/g/E.-<(outV().vid() => inV().vid()).count()                       % 6",
-            "*/g/knows * */g/created ==(*_>>name => *_>>name)                     % {'marko'=>'ripple','marko'=>'lop'}",
-            "*/g/E * */g/E ==(*_>>name => *_>>name)                               % {'marko'=>'ripple','marko'=>'lop'}",
-            "*/g/created.conv() ==(*_>>name => *_>>name)                          % {'lop'=>'marko','ripple'=>'josh','lop'=>'josh','lop'=>'peter'}",
-            "*/g/knows.plus(*/g/created).split() ==(*_>>name => *_>>name)         % {'marko'=>'vadas','marko'=>'josh','marko'=>'lop','josh'=>'ripple','josh'=>'lop','peter'=>'lop'}",
-            "*/g/knows * */g/knows                                                % noobj",
-            "*/g/created * */g/knows                                              % noobj",
+            "*/g/knows.-<(outV().vid() => inV().vid()) ==(*_>>name => *_>>name)      % {'marko'=>'vadas','marko'=>'josh'}",
+            "*/g/E.-<(outV().vid() => inV().vid()).count()                           % 6",
+            "*/g/knows * */g/created ==(*_>>name => *_>>name)                         % {'marko'=>'ripple','marko'=>'lop'}",
+            "*/g/knows/+ * */g/created/+ ==(*_>>name => *_>>name)                     % {'marko'=>'ripple','marko'=>'lop'}",
+            "*/g/E/{marko-knows->josh} * */g/created ==(*_>>name => *_>>name)        % {'marko'=>'ripple','marko'=>'lop'}",
+            "*/g/E * */g/E ==(*_>>name => *_>>name)                                   % {'marko'=>'ripple','marko'=>'lop'}",
+            "*/g/created.conv() ==(*_>>name => *_>>name)                              % {'lop'=>'marko','ripple'=>'josh','lop'=>'josh','lop'=>'peter'}",
+            "*/g/knows.conv() * */g/knows ==(*_>>name => *_>>name)                    % {'vadas'=>'vadas','vadas'=>'josh','josh'=>'vadas','josh'=>'josh'}",
+            "*/g/knows.conv() * */g/knows * */g/created ==(*_>>name => *_>>name)      % {'vadas'=>'ripple','vadas'=>'lop','josh'=>'ripple','josh'=>'lop'}",
+            "*/g/created.conv() * */g/created ==(*_>>name => *_>>name)                % {'lop'=>'lop','lop'=>'lop','lop'=>'lop','lop'=>'ripple','ripple'=>'ripple','ripple'=>'lop'}",
+            "*/g/knows.split{2}((outV().vid() => inV().vid())).count()                % 4",
+            "*/g/knows * */g/knows                                                    % noobj",
+            "*/g/created * */g/knows                                                  % noobj",
     })
     void testEdgesMultiplyAsTheirArrows(final String read, final String answer) {
+        final String code = ids(read);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, answer);
+        checkEquality(LOG, unfused(code), ObjmtronSerializer.eval(code), true);
+    }
+
+    /**
+     * A SUM OF READS OF EDGES IS THE SUM OF THEIR SLICES, once each, as the slices compute it: the slice hands {@code +}
+     * its arrows whole (rel{*}, rel's ring sum). Step by step the split hands them one at a time (rel, its polynomial's
+     * sum), and each knows arrow is summed with every created one, so created's arrows come twice: which sum a stream of
+     * arrows takes is Marko's to rule (2026-12-24), and this row checks the sliced read alone.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/g/knows.plus(*/g/created).split() ==(*_>>name => *_>>name)  % {'marko'=>'vadas','marko'=>'josh','marko'=>'lop','josh'=>'ripple','josh'=>'lop','peter'=>'lop'}",
+    })
+    void testASumOfReadsOfEdgesIsTheSumOfTheirSlices(final String read, final String answer) {
         AbstractMetatronTest.checkCodeParseApply(LOG, read, answer);
+    }
+
+    /**
+     * A READ OF EDGES SPLIT INTO ITS ARROWS IS ONE GREMLIN PROJECTION (2026-12-24): the read and the split compile to the
+     * one traversal of each edge's tail and head, each with its route ({@link #ARROW_PROJECTION}), and a product's or a
+     * sum's argument that is such a read compiles so too. A read of edges with anything else, a split of another shape
+     * and a split with a point stay as written. A row is {@code code % seeds % splits}: the seed of each slice the plan
+     * holds, its arguments' included ({@code -} for none), and how many splits are left.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/g/knows.-<(outV().vid() => inV().vid())                  % g.E().hasLabel('knows')                                         % 0",
+            "*/g/knows/+.-<(outV().vid() => inV().vid())                % g.E().hasLabel('knows')                                         % 0",
+            "*/g/E.-<(outV().vid() => inV().vid())                      % g.E()                                                           % 0",
+            "*/g/E/{marko-knows->josh}.-<(outV().vid() => inV().vid())  % g.E({marko-knows->josh})                                        % 0",
+            "*/g/knows * */g/created                                     % g.E().hasLabel('knows'); g.E().hasLabel('created')              % 0",
+            "*/g/knows.plus(*/g/created)                                % g.E().hasLabel('knows'); g.E().hasLabel('created')              % 0",
+            "*/g/knows.conv() * */g/knows                                % g.E().hasLabel('knows'); g.E().hasLabel('knows')                % 0",
+            "*/g/E * */g/E * */g/E                                       % g.E(); g.E(); g.E()                                             % 0",
+            "*/g/knows * 2                                               % -                                                               % 0",
+            "*/g/knows * */g/person                                      % -                                                               % 0",
+            "*/g/person * */g/knows                                      % -                                                               % 0",
+            "*/g/knows.-<(inV().vid() => outV().vid())                   % -                                                               % 1",
+            "*/g/knows.-<(outV()>>name => inV()>>name)                   % -                                                               % 1",
+            "*/g/knows.split{2}((outV().vid() => inV().vid()))           % -                                                               % 1",
+    })
+    void testAReadOfEdgesSplitIntoItsArrowsIsOneProjection(final String code, final String seeds, final long splits) {
+        final Code plan = ObjmtronSerializer.parse(ids(code)).asCode().rewrite();
+        final List<Inst> insts = plan.insts().stream().flatMap(inst -> Stream.concat(Stream.of(inst),
+                inst.args().isLst() ? inst.args().lstValue().stream().filter(Obj::isCode).flatMap(arg -> arg.asCode().insts().stream())
+                        : Stream.empty())).toList();
+        final List<String> expected = "-".equals(seeds) ? List.of()
+                : Stream.of(seeds.split(";")).map(seed -> gremlinIds(seed.trim()) + ARROW_PROJECTION).toList();
+        assertEquals(expected, insts.stream().filter(inst -> GREMLIN_INST_TID.equals(inst.tid().basePath()))
+                .map(inst -> inst.arg(1).strValue()).toList(), plan::toString);
+        assertEquals(splits, insts.stream().filter(inst -> SPLIT_INST_TID.equals(inst.tid().basePath())).count(), plan::toString);
+    }
+
+    /**
+     * A CALL WITH NAMED ARGUMENTS KEEPS THE PUSHDOWN (2026-12-24): the rules read an instruction's arguments as a lst
+     * only when they are one (a call with named arguments has a rec of them), so the run before such a call is still
+     * one Gremlin traversal. A row is {@code code % script}, the script the run compiles to.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/g/V/{marko}.out(knows).repeat(code=>both(),until=>loop()?>2)>>name  % g.V({marko}).out('knows')",
+            "*/g/V/{marko}.out(knows).split(outV().vid() => inV().vid())          % g.V({marko}).out('knows')",
+    })
+    void testACallWithNamedArgumentsKeepsThePushdown(final String code, final String script) {
+        final Code plan = ObjmtronSerializer.parse(ids(code)).asCode().rewrite();
+        assertEquals(List.of(ids(script)), plan.insts().stream().filter(inst -> GREMLIN_INST_TID.equals(inst.tid().basePath()))
+                .map(inst -> inst.arg((int) inst.args().count() - 1).strValue()).toList(), plan::toString);
+    }
+
+    /** what a slice projects of each edge, after its seed */
+    private static final String ARROW_PROJECTION = ".project('tail','head','tailRoute','headRoute').by(outV().id()).by(inV().id())"
+            + ".by(outV().values('!route').fold()).by(inV().values('!route').fold())";
+
+    /** an edge named by its ends and its label, {marko-knows->josh}, as a Gremlin script spells its id */
+    private static String gremlinIds(final String script) {
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        return Pattern.compile("\\{([a-z]+)-([a-z]+)->([a-z]+)}").matcher(script).replaceAll(edge -> Matcher.quoteReplacement(
+                grphSpace.gremlinId(edgeVid(graph, edge.group(1), edge.group(2), edge.group(3)).name())));
+    }
+
+    /**
+     * A POINTER IS WHAT IT POINTS AT, IN A SLICE TOO: with vadas a pointer to josh ({@code !route}), the arrow of
+     * marko's knows edge to vadas ends at josh, as inV() reads it, so the knows slice is marko to josh twice, pushed
+     * down or step by step.
+     */
+    @Test
+    void testASliceEndsWhereAPointerPoints() {
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Object vadas = graph.sjvm().V().has("name", "vadas").id().next();
+        graph.sjvm().V(vadas).property(grphInstSet.AUTO_ROUTE_STRING, "@" + vertexVid("josh")).toList();
+        try {
+            final String slice = "*/g/knows.-<(outV().vid() => inV().vid())";
+            final Obj pushed = ObjmtronSerializer.eval(slice);
+            final Obj stepped = unfused(slice);
+            LOG.info("%s => %s, step by step %s", slice, pushed, stepped);
+            checkEquality(LOG, stepped, pushed, true);
+            AbstractMetatronTest.checkCodeParseApply(LOG, slice + " ==(*_>>name => *_>>name)", "{'marko'=>'josh','marko'=>'josh'}");
+        } finally {
+            graph.sjvm().V(vadas).properties(grphInstSet.AUTO_ROUTE_STRING).drop().toList();
+        }
+    }
+
+    /**
+     * An empty graph's root is a pgrph too: a scheme-routed mount of an empty graph reads its root as a pgrph with no
+     * vertices and no edges.
+     */
+    @Test
+    void testAnEmptyGraphsRootIsAPgrph() {
+        final grphSpace empty = grphSpace.of(rec(uri(PATTERN), uri("empty:#"), uri(ROUTE), rec(uri("empty:"), uri(""))),
+                f("/sys/space/grph/empty_root"));
+        try {
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*empty:.tid()", "/m/db/grph/pgrph");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*empty:>>V.count()", "0");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*empty:>>E.count()", "0");
+        } finally {
+            Machine.current().memory().removeSpace(empty.vid());
+        }
+    }
+
+    /**
+     * A read with the gremlin pushdown off, in a frame of its own: step by step, as the pushdown's rewrites leave it. A
+     * frame that still compiles the read to a gremlin call fails the test.
+     */
+    private static Obj unfused(final String code) {
+        final Machine frame = Machine.current().push(f("~::unfused::"));
+        try {
+            final Obj off = Machine.evaluate("*~::instset/rewrite/%1$s.inactive().to(~::instset/rewrite/%1$s)"
+                    .formatted(GREMLIN_PUSHDOWN_TID.name()));
+            assertFalse(off.isFail(), off::toString);
+            final Code compiled = ObjmtronSerializer.parse(code).asCode().rewrite();
+            assertEquals(List.of(), compiled.insts().stream().filter(inst -> GREMLIN_INST_TID.equals(inst.tid().basePath())).toList(),
+                    compiled::toString);
+            return objs(Machine.evaluate(code).stream().toList().stream());
+        } finally {
+            frame.pop();
+        }
     }
 
     /**

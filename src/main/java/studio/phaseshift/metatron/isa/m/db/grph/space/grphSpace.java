@@ -222,7 +222,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      /** The address of the vertex with this id, as the space's routes spell it ({@code /g/V/1}, {@code g:V/1}). */
      public fURI vertexVID(final Object id) {
-         return Space.Helper.routeToSpace(f("V/" + id), this.routes());
+         return Space.Helper.routeToSpace(f("V").extend(String.valueOf(id)), this.routes());
      }
 
      /**
@@ -666,7 +666,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  && 0 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength()) {
              // THE GRAPH'S ROOT IS THE GRAPH (Marko, 2026-12-24: "make *g yield [V=>rec::T, E=>rec::T]"), a pgrph: its
              // vertices at V and its edges at E, as V and E read. It read as nothing before (2026-12-06), and the store
-             // still keeps nothing there: a write's walk up reads the store, never this. The root is the address the
+             // still keeps nothing there: a write reads the store on its path up, never this. The root is the address the
              // store's empty path is read at (2026-12-12): under /fen/# routed [/ => <>], /fen is the collection fen,
              // which the pattern's head took for the root
              final Map<Obj, Obj> graph = new LinkedHashMap<>();

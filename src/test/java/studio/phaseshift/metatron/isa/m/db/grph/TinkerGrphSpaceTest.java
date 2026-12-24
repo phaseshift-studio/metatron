@@ -271,10 +271,6 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                     "*/g/E.?[weight=>0.2]>>weight                                           % 0.2000",
                     // the root's children read without failing
                     "*/g/+.count().gt(0)                                                    % true",
-                    // the graph's root is the graph, a pgrph of its vertices and its edges (Marko, 2026-12-24)
-                    "*/g>>V.count()                                                         % 6",
-                    "*/g>>E.count()                                                         % 6",
-                    "*/g.tid()                                                              % /m/db/grph/pgrph",
             },
             delimiter = '%')
     public void testBasicTraversals(final String code, final String expected) {
@@ -827,7 +823,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      */
     private static Inst gremlinCall(final Code code) {
         return code.insts().stream()
-                .filter(inst -> inst.tid().name().equals("gremlin"))
+                .filter(inst -> grphInstSet.GREMLIN_INST_TID.equals(inst.tid().basePath()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no gremlin call in " + code));
     }
@@ -948,7 +944,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         assertEquals(
                 scripts,
                 compiled.insts().stream()
-                        .filter(inst -> inst.tid().name().equals("gremlin"))
+                        .filter(inst -> grphInstSet.GREMLIN_INST_TID.equals(inst.tid().basePath()))
                         .map(inst -> inst.arg((int) inst.args().count() - 1).strValue())
                         .toList()
                         .toString(),
