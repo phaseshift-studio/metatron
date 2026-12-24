@@ -1083,11 +1083,15 @@ public interface Obj
         }
 
         /**
-         * Every zero-coefficient obj is the one zero ({@code int{0} == str{0} == noobj}), and {@link #objEquals} says so,
-         * so every zero hashes as noobj: an {@code int{0}} key must find a {@code noobj} one.
+         * AN OBJ HASHES WHAT {@link #objEquals} COMPARES (Marko, 2026-12-24): its vid, its tid and its value, as an inst, a
+         * type and a bag hash their vid. A hash of the value alone put every copy of a value in one bucket whatever its
+         * vid, and a read anchors each member at its own: the Grateful Dead's 8049 edges fell into 87 buckets, and bulking
+         * them compared 7.8 million pairs that equals tells apart by the vid. Every zero-coefficient obj is the one zero
+         * ({@code int{0} == str{0} == noobj}), and {@link #objEquals} says so, so every zero hashes as noobj: an
+         * {@code int{0}} key must find a {@code noobj} one.
          */
         public static int objHashCode(final Obj obj) {
-            return obj.isNoObj() ? noobj().hashCode() : Objects.hash((Object) obj.jvm());
+            return obj.isNoObj() ? noobj().hashCode() : Objects.hash(obj.vid(), obj.tid(), obj.jvm());
         }
 
         public static boolean objEquals(final Obj obj, final Object other) {

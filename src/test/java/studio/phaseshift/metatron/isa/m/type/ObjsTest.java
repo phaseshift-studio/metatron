@@ -22,15 +22,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.plus_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -294,6 +298,25 @@ public class ObjsTest extends AbstractObjTest {
                 List.of(true, true, true),
                 bag.stream().map(member -> same.equals(bag)).toList(),
                 "the walked bag is compared");
+    }
+
+    /**
+     * COPIES OF ONE VALUE AT THEIR OWN ADDRESSES HASH APART (Marko, 2026-12-24), so a bag of them bulks in linear time:
+     * equality tells them apart by the vid first, and the hash reads the vid too. A hash of the value alone put a read's
+     * 8049 Grateful Dead edges in 87 buckets, and their bulk compared 7.8 million pairs. Each copy stays a member of its
+     * own, and a copy at the same address bulks with it.
+     */
+    @Test
+    public void testCopiesAtTheirOwnAddressesHashApart() {
+        final List<Obj> anchored = IntStream.range(0, 100)
+                .<Obj>mapToObj(i -> rec(uri("a"), jnt(1)).selfVID(f("/x/" + i)))
+                .toList();
+        assertEquals(100L, anchored.stream().mapToInt(Obj::hashCode).distinct().count(), "a hash for each address");
+        assertEquals(100L, objs(anchored).stream().count(), "a member for each address");
+        assertEquals(
+                List.of(rec(uri("a"), jnt(1)).selfVID(f("/x/0")).c(cInt.of(2))),
+                objs(anchored.getFirst(), rec(uri("a"), jnt(1)).selfVID(f("/x/0"))).stream().toList(),
+                "a copy at the same address bulks");
     }
 
     @ParameterizedTest
