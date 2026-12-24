@@ -309,13 +309,13 @@ public class ObjsTest extends AbstractObjTest {
     @Test
     public void testCopiesAtTheirOwnAddressesHashApart() {
         final List<Obj> anchored = IntStream.range(0, 100)
-                .<Obj>mapToObj(i -> rec(uri("a"), jnt(1)).selfVID(f("/x/" + i)))
+                .<Obj>mapToObj(i -> rec(uri("a"), jnt(1)).selfVID(f("/x").extend(i)))
                 .toList();
         assertEquals(100L, anchored.stream().mapToInt(Obj::hashCode).distinct().count(), "a hash for each address");
         assertEquals(100L, objs(anchored).stream().count(), "a member for each address");
         assertEquals(
-                List.of(rec(uri("a"), jnt(1)).selfVID(f("/x/0")).c(cInt.of(2))),
-                objs(anchored.getFirst(), rec(uri("a"), jnt(1)).selfVID(f("/x/0"))).stream().toList(),
+                List.of(rec(uri("a"), jnt(1)).selfVID(f("/x").extend(0)).c(cInt.of(2))),
+                objs(anchored.getFirst(), rec(uri("a"), jnt(1)).selfVID(f("/x").extend(0))).stream().toList(),
                 "a copy at the same address bulks");
     }
 

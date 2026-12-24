@@ -20,7 +20,6 @@ package studio.phaseshift.metatron.isa.m.web.type;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.ByteBuffer;
@@ -60,5 +59,14 @@ public abstract class AbstractObjSerializer<T> extends AbstractSerializer<Obj, T
         if (other == null)
             return false;
         return this.getClass().equals(other.getClass());
+    }
+
+    /**
+     * A serializer is its class, as {@link #equals} says, so it hashes as its class: the obj hash reads the vid and the
+     * tid, which two serializers of one class need not share.
+     */
+    @Override
+    public int hashCode() {
+        return this.getClass().hashCode();
     }
 }
