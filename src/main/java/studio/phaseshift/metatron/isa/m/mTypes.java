@@ -539,7 +539,21 @@ public final class mTypes {
                                                   uri(Tokens.ONE), rec(id_().tryToInst(), id_().tryToInst()),
                                                   uri(EXPAND), auto_from_(SPLIT_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome())).tryToInst(),
                                                   uri(FACTOR), auto_from_(MERGE_INST_TID.dom(REC_TID.maybeSome()).rng(REC_TID)).tryToInst()),
-                                          POLYNOMIAL_THEORY_TID, null))));
+                                          POLYNOMIAL_THEORY_TID, null),
+                // THE HADAMARD RING (Marko, 2026-12-24): a second product over the deep merge, hmult (=o=), rel's over a
+                // rec's entries: each entry meets each entry key with key and value with value, a nested rec entry by
+                // entry. Its one is [_=>_], the walk join's one, read entry by entry: every entry, where the join reads it
+                // as the walk of length zero. Keyed by the product's name, as lst's is
+                uri(HADAMARD_RING_FORM), rec(mutableMap(
+                                                  uri(ADD), auto_from_(PLUS_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                                                  uri(MUL), auto_from_(HMULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                                                  uri(Tokens.ZERO), rec(),
+                                                  uri(Tokens.ONE), rec(id_().tryToInst(), id_().tryToInst())),
+                                          RING_THEORY_TID, null),
+                uri(HADAMARD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
+                                                                uri(OP), auto_from_(HMULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                                                                uri(ID), rec(id_().tryToInst(), id_().tryToInst())),
+                                                        COMMUTATIVE_MONOID_THEORY_TID, null))));
         // code: the function/stream ring — add=branch (parallel split/merge), mul=compose (serial),
         // zero=end (the 0-function, ≡ id{0}::T), one=id (the parametric identity), inv=additive inverse (coeff −1)
         declare(CODE_TYPE, rec(mutableMap(

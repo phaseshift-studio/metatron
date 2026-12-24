@@ -996,7 +996,9 @@ public class catInstSetTest extends AbstractInstSetTest {
                 ADD_COMMUTATIVE_MONOID_FORM,
                 MUL_MONOID_FORM,
                 LATTICE_FORM,
-                TENSOR_FORM);
+                TENSOR_FORM,
+                HADAMARD_RING_FORM,
+                HADAMARD_COMMUTATIVE_MONOID_FORM);
         // the lattices bind the /m meet and join: bool's its and/or, rec's the lattice of walks
         for (final Type carrier : List.of(BOOL_TYPE, REC_TYPE))
             for (final fURI bound : List.of(MEET_INST_TID, JOIN_INST_TID))

@@ -131,7 +131,8 @@ public class LstTest extends AbstractObjTest {
      * THE HADAMARD PRODUCT (Marko, 2026-12-23), hmult and its sugar =o=: a second product over the word ring's sum.
      * Words meet position by position where their lengths agree, a run of keeps stretched to fit, so a length that
      * differs is the zero, never a clip, as a hole kills its word in the sum. The keep hands a letter on, two values meet
-     * when equal, and code or a type keeps a value for which it returns something. The coefficients multiply, [noobj] is the
+     * when equal, two uris where either tests the other, keeping the one the other generalizes, and code or a type keeps a
+     * value for which it returns something. The coefficients multiply, [noobj] is the
      * zero and [{*}_] the one, and the ring's laws are stated on words that overlap.
      */
     @ParameterizedTest
@@ -144,6 +145,12 @@ public class LstTest extends AbstractObjTest {
             // a value is met by equality, where select's replaces
             "[1,2,3] =o= [_,5,_]                                    % [noobj]",
             "[1,2,3] =o= [_,_,noobj]                                % [noobj]",
+            // two uris meet where either tests the other, keeping the one the other generalizes (2026-12-24)
+            "[a/b,c] =o= [<a/+>,c]                                  % [a/b,c]",
+            "[<a/+>,c] =o= [a/b,c]                                  % [a/b,c]",
+            "[<a/+>] =o= [<a/#>]                                    % [<a/+>]",
+            "[<a/#>] =o= [<a/+>]                                    % [<a/+>]",
+            "[a/b] =o= [<c/+>]                                      % [noobj]",
             // the lengths agree or the pair adds nothing
             "[1,2,3] =o= [_,_]                                      % [noobj]",
             "[1,2] =o= [_,_,_]                                      % [noobj]",

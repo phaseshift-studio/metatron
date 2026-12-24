@@ -479,8 +479,10 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * Two letters met at one position ({@link #hmult(Lst, Lst)}, and the ends of two arrows,
          * {@link Rel.Helper#hmult(Rel, Obj)}): the keep hands the other on, a value meets a value it equals, and code or
          * a type meets a value for which it returns something, keeping the value, where a fail it returns comes back
-         * (Marko, 2026-12-23). Two instructions or types meet only where they are one; any other two are a product not
-         * taken yet. noobj where they do not meet.
+         * (Marko, 2026-12-23). Two uris meet where either tests the other ({@link fURI#bimatches}), keeping the more
+         * specific, the one the other generalizes ({@link fURI#generalizes}; Marko, 2026-12-24): {@code a} over {@code +},
+         * {@code +} over {@code #}, and the left where neither generalizes the other. Two instructions or types meet only
+         * where they are one; any other two are a product not taken yet. noobj where they do not meet.
          */
         static Obj letter(final Obj left, final Obj right) {
             if (isKeep(left) && isKeep(right))
@@ -502,6 +504,8 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                 return kept(left, right);
             if (rightActs)
                 return kept(right, left);
+            if (left.isUri() && right.isUri())
+                return !left.uriValue().bimatches(right.uriValue()) ? noobj() : left.uriValue().generalizes(right.uriValue()) ? right : left;
             return left.equals(right) ? left : noobj();
         }
 

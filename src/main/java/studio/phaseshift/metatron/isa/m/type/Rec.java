@@ -685,6 +685,35 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
+         * THE HADAMARD PRODUCT (Marko, 2026-12-24), {@code hmult}, sugar {@code =o=}: rel's over a rec's entries, a second
+         * product over the deep merge, linear in both recs. A rec is a sum of its entries, so each entry of the lhs meets
+         * each entry of the argument as two arrows do ({@link Rel.Helper#cell}), key with key and value with value: a
+         * nested rec meets a nested rec entry by entry, written into itself, a stream meets the other member by member,
+         * and the rest meet as lst's letters do ({@link Lst.Helper#letter}), their points multiplied, so
+         * {@code [a=>{1,2},b=>3] =o= [a=>_]} is {@code [a=>{1,2}]}. A path key is one letter, as the lattice reads it
+         * ({@link #bound}), so {@code [a/b=>1] =o= [a=>[b=>1]]} is the zero. An entry with a side that meets nothing is
+         * none, the empty rec {@code [=>]} is the zero, and {@code [_=>_]}, every entry, is the one. A run of keys is
+         * refused, as a product not taken yet.
+         * <p>
+         * THE LHS REC'S MUTATED FORM (Marko, 2026-12-23): the products sum into one rec, written into the lhs, which keeps
+         * its type, its vid and its point, and the argument's point is carried onto its values, as the sum carries it
+         * ({@link Poly.Helper#distributed}).
+         */
+        public static Obj hmult(final Rec lhs, final Obj rhs) {
+            final List<Rel> left = lhs.p(cInt.ONE()).asRec().elements().toList();
+            final List<Rel> right = rhs.stream().map(Poly.Helper::distributed).flatMap(rec -> rec.asRec().elements()).toList();
+            Stream.concat(left.stream(), right.stream()).map(entry -> entry.jvm().get0()).filter(Helper::isRun).findFirst()
+                    .ifPresent(key -> {
+                        throw MTronException.of("the Hadamard product of a run of keys, %s, is not taken yet", key);
+                    });
+            final Rec product = left.stream().flatMap(entry -> right.stream().map(other -> Rel.Helper.cell(entry, other)))
+                    .filter(cell -> !cell.isNoObj())
+                    .map(cell -> rec(cell.asRel().jvm().get0(), cell.asRel().jvm().get1()))
+                    .reduce(rec0(), Rec::plus);
+            return lhs.<Obj>jvm(product.jvm());
+        }
+
+        /**
          * >| ON A REC (Marko, 2026-12-14): every key applied to its corresponding value, each entry as the rel's
          * {@link Rel.Helper#cascade} applies it. The rels it answers gather back into a rec; the other answers sit beside it.
          */

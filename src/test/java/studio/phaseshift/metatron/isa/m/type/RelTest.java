@@ -885,9 +885,9 @@ public class RelTest extends AbstractObjTest {
      * THE HADAMARD PRODUCT (Marko, 2026-12-23), {@code hmult}, sugar {@code =o=}: the lhs rel meets each rel of the
      * argument end by end, as the cells of two matrices multiply, and the product is written into the lhs, whose type
      * passes through. A stream end meets the other end member by member, a nested rel meets a nested rel the same way,
-     * written into itself, and other ends meet as lst's letters do: {@code _} hands the other on, values meet when they
-     * are equal, and code or a type keeps a value for which it returns something. The points multiply, and
-     * {@code (_=>_)} is the one.
+     * written into itself, a rec a rec entry by entry, and other ends meet as lst's letters do: {@code _} hands the other
+     * on, values meet when they are equal, uris where either tests the other, keeping the one the other generalizes, and
+     * code or a type keeps a value for which it returns something. The points multiply, and {@code (_=>_)} is the one.
      */
     @ParameterizedTest
     @TestData({"created -> rel::T@created", "knows -> rel::T@knows"})
@@ -931,12 +931,19 @@ public class RelTest extends AbstractObjTest {
             "(a=>{2}(b=>c)) =o= (a=>(_=>c))                     % (a=>{2}(b=>c))",
             "(a=>(b=>c)) =o= ((a=>b)=>c)                        % noobj",
             "(a=>b) =o= (_=>(_=>_))                             % noobj",
-            // a lst end meets a lst end by lst's own product, and a rec end is a vertex, met by equality
+            // a lst end meets a lst end by lst's own product, a rec end a rec end by rec's (2026-12-24), entry by entry
             "([1,2]=>a) =o= ([_,2]=>a)                          % ([1,2]=>a)",
             "(a=>[1,{2,5}]) =o= (a=>[_,2])                      % (a=>[1,2])",
             "([1,2]=>a) =o= ([1,3]=>a)                          % noobj",
             "(a=>[b=>c]) =o= (a=>[b=>c])                        % (a=>[b=>c])",
+            "(a=>[b=>1,c=>2]) =o= (a=>[b=>_])                   % (a=>[b=>1])",
+            "(a=>[b=>1]) =o= (a=>[b=>2])                        % noobj",
             "(a=>[b=>c]) =o= (a=>(b=>c))                        % noobj",
+            // two uris meet where either tests the other, keeping the one the other generalizes (2026-12-24)
+            "(a/b=>c) =o= (<a/+>=>c)                            % (a/b=>c)",
+            "(<a/+>=>c) =o= (a/b=>c)                            % (a/b=>c)",
+            "(<a/+>=>c) =o= (<#>=>c)                            % (<a/+>=>c)",
+            "(a/b=>c) =o= (<c/+>=>c)                            % noobj",
             // the lhs rel's products are its one mutated form, written where it lives; several heads are no one form
             "/hmult/a -> (a=>{b,c,d}); @/hmult/a.hmult({a=>b,a=>c}); */hmult/a        % (a=>{b,c})",
             "/hmult/b -> (a=>{b,c,d}); */hmult/b.hmult({a=>b,a=>c}); */hmult/b        % (a=>{b,c,d})",

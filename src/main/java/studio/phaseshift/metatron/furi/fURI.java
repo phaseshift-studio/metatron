@@ -320,6 +320,28 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
+     * WHETHER THIS URI GENERALIZES THE OTHER (Marko, 2026-12-24): every uri the other matches, this one matches too, so
+     * the other is the more specific of the two. # generalizes every uri, + generalizes a segment and +, and a segment
+     * generalizes only itself. It is the other's test of this one, where the other's wildcards are its own: a + of this
+     * one takes one segment or label, so it never takes a # of the other, which stands for any number of them.
+     */
+    default boolean generalizes(final fURI other) {
+        if (!other.test(this))
+            return false;
+        if (("+".equals(this.scheme()) && "#".equals(other.scheme())) || ("+".equals(this.host()) && "#".equals(other.host())))
+            return false;
+        final List<String> machine = this.machine();
+        final List<String> path = this.path();
+        for (int i = 0; i < machine.size() && i < other.machine().size() && !"#".equals(machine.get(i)); i++)
+            if ("+".equals(machine.get(i)) && "#".equals(other.machine().get(i)))
+                return false;
+        for (int i = 0; i < path.size() && i < other.path().size() && !"#".equals(path.get(i)); i++)
+            if ("+".equals(path.get(i)) && "#".equals(other.path().get(i)))
+                return false;
+        return true;
+    }
+
+    /**
      * True when this uri is the uri ring's IDENTITY — `<.>`, i.e. "here".
      * <p>
      * Note the NAME, because the obvious one is taken: `one()` and `isOne()` are the COEFFICIENT ring's unit

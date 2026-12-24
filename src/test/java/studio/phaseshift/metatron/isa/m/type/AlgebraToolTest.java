@@ -821,7 +821,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * AN INSTRUCTION'S OWN LAWS ARE JUDGED WHERE THEY ARE DECLARED (2026-12-03) — idempotence, like commutativity, is
      * about the operation that declares it. No str instruction declares it, so the claim is str's alone and its
      * concatenation fails it. rec's meet and join declare it and hold it, while its plus and mult, which declare none,
-     * are not its subject. A lattice declared with no bottom leaves its join, which declares a unit, an identity it
+     * are not its subject. Its Hadamard product (2026-12-24) declares none either, as its points multiply ({2}·{2} is
+     * {4}), and holds it on rec's samples, whose entries are at point one: a verdict verified but undeclared, which the
+     * tool keeps and warns of. A lattice declared with no bottom leaves its join, which declares a unit, an identity it
      * never names: the over-claim stays unchecked, and the meet, which declares none, is uncheckable.
      */
     @Test
@@ -834,7 +836,10 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 laws(str.failed()).contains(Law.idempotent.name()), "the failure names idempotent, got " + str.toRec());
         final AlgebraTool.Report rec = AlgebraTool.analyzeType(REC_TYPE, List.of(Law.idempotent));
         assertTrue(rec.ok(), "rec's meet and join hold the idempotence they declare, got " + rec.toRec());
-        assertEquals(2, rec.holds().lstValue().size(), "meet and join each hold it, got " + rec.toRec());
+        assertEquals(
+                List.of("*a.join(*a) = *a", "*a.meet(*a) = *a", "*a.hmult(*a) = *a"),
+                equations(rec.holds()),
+                "meet and join each hold it, and hmult on point-one samples, got " + rec.toRec());
         assertEquals(
                 2,
                 rec.uncheckable().lstValue().stream()
@@ -1742,6 +1747,40 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         } finally {
             // the fork's other rel tests read rel's registered pair: give back the default, one walk each
             AlgebraTool.registerSample(REL_TID, rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")));
+        }
+    }
+
+    /**
+     * REC'S HADAMARD PRODUCT IS A SECOND RING OVER ITS SUM (Marko, 2026-12-24), as lst's, rel's and uri's are:
+     * hadamard_ring and hadamard_commutative_monoid declare hmult beside the walk join's ring. It associates, has its one,
+     * [_=>_], distributes over the merge on both sides and commutes, on two recs that share one of their two entries,
+     * [a=>{1,2}] and [a=>{2,3}], so no product is the zero, [=>]. No side of its laws is a fail or the zero.
+     */
+    @Test
+    public void recHmultIsASecondRingOverTheSum() {
+        AlgebraTool.registerSample(REC_TID, rec(uri("a"), objs(jnt(1), jnt(2))), rec(uri("a"), objs(jnt(2), jnt(3))));
+        try {
+            final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(REC_TYPE, instB(HMULT_INST_TID, lst()),
+                    List.of(Law.monoidic, Law.unit, Law.left_distributive, Law.right_distributive, Law.commutative));
+            assertTrue(report.ok(), "rec's Hadamard ring holds, got " + report.toRec());
+            final Lst hmult = lst(report.holds().lstValue());
+            assertEquals(
+                    List.of(
+                            "*a.hmult(*b).hmult(*a) = *a.hmult(*b.hmult(*a))",
+                            "*a.hmult(*d) = *a",
+                            "*a.hmult(*b.plus(*a)) = *a.hmult(*b).plus(*a.hmult(*a))",
+                            "*a.plus(*b).hmult(*a) = *a.hmult(*a).plus(*b.hmult(*a))",
+                            "*a.hmult(*b) = *b.hmult(*a)"),
+                    equations(hmult),
+                    "the Hadamard product's five laws hold, got " + report.toRec());
+            assertTrue(
+                    hmult.lstValue().stream()
+                            .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
+                            .noneMatch(side -> side.stream().anyMatch(Obj::isFail) || (side.isRec() && side.asRec().isEmpty())),
+                    "no side of the Hadamard product's laws is a fail or the zero, got " + report.toRec());
+        } finally {
+            // the fork's other rec tests read rec's registered pair: give back the default
+            AlgebraTool.registerSample(REC_TID, rec(uri("a"), jnt(1), uri("b"), jnt(2)), rec(jnt(1), uri("a"), jnt(2), uri("c")));
         }
     }
 

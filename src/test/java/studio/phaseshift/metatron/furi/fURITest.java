@@ -168,6 +168,34 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(matches, f(path).test(idemf("<" + pattern + ">", true)));
     }
 
+    /**
+     * A URI GENERALIZES ANOTHER (Marko, 2026-12-24) when every uri the other matches, it matches too: # generalizes every
+     * uri, + a segment and +, and a segment only itself. A + never generalizes a #, which stands for any number of
+     * segments, though the test of # by + passes, # read there as one segment. Two patterns may generalize neither
+     * other, a/# and +/+ meeting at a/+.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "#      % a/b    % true",
+            "a/b    % #      % false",
+            "a/+    % a/b    % true",
+            "a/b    % a/+    % false",
+            "a/#    % a/+    % true",
+            "a/+    % a/#    % false",
+            "#      % +      % true",
+            "+      % #      % false",
+            "a/b    % a/b    % true",
+            "a/b    % a/c    % false",
+            "+/+    % a/#    % false",
+            "a/#    % +/+    % false",
+            "//+/a  % //1/a  % true",
+            "//1/a  % //+/a  % false",
+            "/a/+   % a/b    % false",
+    })
+    void testGeneralizes(final String general, final String specific, final boolean generalizes) {
+        assertEquals(generalizes, f(general.strip()).generalizes(f(specific.strip())));
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "{2}int{3} % {2}<int/int/int>",

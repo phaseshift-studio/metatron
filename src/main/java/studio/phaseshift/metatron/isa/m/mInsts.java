@@ -2531,6 +2531,24 @@ public final class mInsts {
                         .example("[a=>1].join([a=>1])", "[a=>1]", "idempotent, where plus gives [a=>{2}1]")
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.unit, Law.pure)
                         .create(),
+                // the Hadamard product (Marko, 2026-12-24), sugar =o=, rel's over a rec's entries: each entry of the lhs
+                // meets each entry of the argument as two arrows do (Rec.Helper.hmult), the products summed into one rec
+                // written into the lhs, whose type passes through. rec declares it beside its ring, as hadamard_ring and
+                // hadamard_commutative_monoid (mTypes). Its argument is no eager arg, as lst's is not
+                InstBuilder.build()
+                        .tid(HMULT_INST_TID, "multiply the lhs rec by the argument rec entry by entry: the Hadamard product of their entries")
+                        .dom(REC_TID, "the lhs rec")
+                        .rng(REC_TID, "the products with the argument's entries, summed into one rec written into the lhs rec, [=>] when no entry survives")
+                        .argLst(T(REC_TID.any()), "the rec to multiply by, counted by its point, or the recs whose sum it is")
+                        .blocking()
+                        .body((lhs, inst) -> Rec.Helper.hmult(lhs.asRec(), inst.arg(0).isCall() ? inst.arg(0).apply(lhs) : inst.arg(0)))
+                        .desc("the Hadamard product \\(f(x, y) \\mapsto x \\odot y\\): each entry of the lhs rec meets each entry of the argument as two arrows do, key with key and value with value, a nested rec meeting a nested rec entry by entry, a rel a rel end by end, a lst a lst by lst's product, and a stream meeting the other member by member. The keep _ hands the other on, two values meet when they are equal, two uris when either tests the other, keeping the one the other generalizes, and code or a type meets a value for which it returns something, keeping the value, where a fail it returns comes back. The products sum into one rec, written into the lhs rec, whose type and vid pass through; the points multiply, an entry with a side that meets nothing is none, a path key is one key, [=>] is the zero and [_=>_] the one. Two different instructions or types at one key, and a run of keys, are refused as products not taken yet")
+                        .example("[a=>1,b=>2] =o= [a=>_]", "[a=>1]", "a key meets a key and a value a value")
+                        .example("[a=>[b=>1,c=>2]] =o= [a=>[b=>_]]", "[a=>[b=>1]]", "a nested rec meets entry by entry")
+                        .example("[a=>{2}1] =o= [a=>{3}1]", "[a=>{6}1]", "the points multiply")
+                        .example("[a=>1] =o= [a=>2]", "[=>]", "two different entries multiply to the zero")
+                        .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
+                        .create(),
                 InstBuilder.build()
                         .tid(SELECT_INST_TID, "read the value at each argument key from the lhs rec")
                         .dom(REC_TID, "the lhs rec")

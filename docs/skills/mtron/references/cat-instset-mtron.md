@@ -69,8 +69,9 @@ theory with one `op` role by the instruction family that op binds, `add_` for `p
 (`add_group`, `mul_monoid`). A second structure over the same sum is keyed by its operation's family and its
 theory's name: uri's shuffle product (the interleavings of two uris' data, not the planner's shuffle between
 places) is a second ring beside `mult`'s, `shuffle_ring`, and a commutative monoid, `shuffle_commutative_monoid`, and
-each is judged in its own block. The Hadamard product of lsts, rels and uris, `hmult` (`=o=`), is keyed by the
-product's name instead: `hadamard_ring` beside lst's word ring, rel's composition ring and uri's path ring, and
+each is judged in its own block. The Hadamard product of lsts, rels, uris and recs, `hmult` (`=o=`), is keyed by the
+product's name instead: `hadamard_ring` beside lst's word ring, rel's composition ring, uri's path ring and rec's
+walk join ring, and
 `hadamard_commutative_monoid`. A theory refines no other, so a carrier declares
 each structure it models, and a `?decq` declaration keyed by anything else is refused. Each role holds a `!*` (`auto_from`) pointer to the *live* operation rather than a copy:
 the graph holds the references, and a role dereferences transparently on `>>` (`...>>theory>>ring>>add` yields the

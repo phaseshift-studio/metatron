@@ -3123,4 +3123,88 @@ public class RecTest extends AbstractObjTest {
     public void testTheLatticeOfWalks(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
     }
+
+    /**
+     * THE HADAMARD PRODUCT (Marko, 2026-12-24), {@code hmult}, sugar {@code =o=}: each entry of the lhs rec meets each
+     * entry of the argument as two arrows do, key with key and value with value, and the products sum into one rec
+     * written into the lhs, whose type and vid pass through. A nested rec meets a nested rec entry by entry, a stream
+     * meets the other member by member, two uris meet where either tests the other, keeping the one the other
+     * generalizes, and code or a type keeps a value for which it returns something. The points multiply, a path key is
+     * one key, [=>] is the zero and [_=>_] the one.
+     */
+    @ParameterizedTest
+    @TestData({"card -> rec::T@card"})
+    @CsvSource(value = {
+            // an entry meets itself, and two different entries multiply to the zero
+            "[a=>1] =o= [a=>1]                                  % [a=>1]",
+            "[a=>1] =o= [a=>2]                                  % [=>]",
+            "[a=>1] =o= [b=>1]                                  % [=>]",
+            "[a=>1,b=>2] =o= [a=>1]                             % [a=>1]",
+            "[a=>1,b=>2] =o= [a=>1,b=>2]                        % [a=>1,b=>2]",
+            // the points multiply, on the values and the argument's own
+            "[a=>{2}1] =o= [a=>{3}1]                            % [a=>{6}1]",
+            "[a=>1].hmult({{3}[a=>1]})                          % [a=>{3}1]",
+            "{{2}[a=>1]}.hmult({[a=>1]})                        % {2}[a=>1]",
+            // [_=>_] is the one, on either side
+            "[a=>1,b=>{2,3}] =o= [_=>_]                         % [a=>1,b=>{2,3}]",
+            "[_=>_] =o= [a=>1,b=>{2,3}]                         % [a=>1,b=>{2,3}]",
+            "[_=>_] =o= [_=>_]                                  % [_=>_]",
+            // a stream meets the other member by member, a stream of recs as their sum: the product is bilinear
+            "[a=>{1,2}] =o= [a=>_]                              % [a=>{1,2}]",
+            "[a=>{1,2}] =o= [a=>{2,3}]                          % [a=>2]",
+            "[a=>{1,2},b=>3] =o= [_=>2]                         % [a=>2]",
+            "[{a,b}=>1] =o= [a=>_]                              % [a=>1]",
+            "[a=>1,b=>2].hmult({[a=>_],[b=>_]})                 % [a=>1,b=>2]",
+            // a nested rec meets a nested rec entry by entry, and its empty product is no entry
+            "[a=>[b=>1,c=>2]] =o= [a=>[b=>_]]                   % [a=>[b=>1]]",
+            "[a=>[b=>1]] =o= [a=>[b=>2]]                        % [=>]",
+            "[a=>[b=>1]] =o= [a=>_]                             % [a=>[b=>1]]",
+            // a path key is one key, as the lattice reads it
+            "[a/b=>1] =o= [a=>[b=>1]]                           % [=>]",
+            "[a/b=>1] =o= [a/b=>1]                              % [a/b=>1]",
+            // two uris meet where either tests the other, keeping the one the other generalizes
+            "[a=>1] =o= [#=>1]                                  % [a=>1]",
+            "[#=>1] =o= [a=>1]                                  % [a=>1]",
+            "[a/b=>1] =o= [<a/+>=>1]                            % [a/b=>1]",
+            "[<a/+>=>1] =o= [a/b=>1]                            % [a/b=>1]",
+            "[<a/+>=>1] =o= [<a/#>=>1]                          % [<a/+>=>1]",
+            "[<a/#>=>1] =o= [<a/+>=>1]                          % [<a/+>=>1]",
+            "[a/b=>1] =o= [<c/+>=>1]                            % [=>]",
+            // code or a type keeps a value for which it returns something, and never maps it
+            "[a=>5] =o= [a=>is(gt(3))]                          % [a=>5]",
+            "[a=>5] =o= [a=>is(gt(9))]                          % [=>]",
+            "[a=>5] =o= [a=>plus(1)]                            % [a=>5]",
+            "[a=>5] =o= [a=>int::T]                             % [a=>5]",
+            "[5=>a] =o= [int::T=>_]                             % [5=>a]",
+            // a rel meets a rel end by end, and a lst a lst by lst's product
+            "[a=>(b=>c)] =o= [a=>(_=>c)]                        % [a=>(b=>c)]",
+            "[a=>[1,2]] =o= [a=>[_,2]]                          % [a=>[1,2]]",
+            "[a=>[1,2]] =o= [a=>[1,3]]                          % [=>]",
+            // the lhs's type passes through, and the argument's is not compared
+            "card::[name=>'ada'] =o= [_=>_]                     % card::[name=>'ada']",
+            "[name=>'ada'] =o= card::[name=>'ada']              % [name=>'ada']",
+            // the product is the lhs rec's one mutated form, written where it lives
+            "/hmult/r -> [a=>1,b=>2]; @/hmult/r.hmult([a=>_]); */hmult/r       % [a=>1]",
+            // the zero annihilates
+            "[a=>1] =o= [=>]                                    % [=>]",
+            "[=>] =o= [a=>1]                                    % [=>]",
+    }, delimiter = '%')
+    public void testRecHmult(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * WHAT THE HADAMARD PRODUCT DOES NOT TAKE YET IS REFUSED BY NAME, as at a lst's position: two instructions or types
+     * that meet at one key or value, and a run of keys. A fail that code returns comes back with its own message (Marko,
+     * 2026-12-23).
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[a=>is(gt(0))] =o= [a=>is(lt(9))]          % the Hadamard product of two instructions or types at one position",
+            "[{2}uri::T=>int::T] =o= [a=>1]              % the Hadamard product of a run of keys",
+            "[a=>5] =o= [a=>throw('bad')]                % bad",
+    }, delimiter = '%')
+    public void testRecHmultRefusesWhatItDoesNotTakeYet(final String code, final String refusal) {
+        AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
+    }
 }

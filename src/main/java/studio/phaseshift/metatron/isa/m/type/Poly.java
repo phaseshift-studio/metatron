@@ -439,6 +439,32 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             return result;
         }
 
+        /**
+         * THE HADAMARD PRODUCT'S RECURSION (Marko, 2026-12-24): select's ({@link #selectPolyRecursion}) with its data
+         * mapping and its storage taken out, so a pattern only tests. Two polys of one kind meet as their carrier's
+         * Hadamard product meets them, written into the lhs: two recs entry by entry ({@link Rec.Helper#hmult}), two rels
+         * end by end ({@link Rel.Helper#hmult}), and two lsts by lst's own product ({@link Lst.Helper#hmult(Lst, Lst)}).
+         * A product of no entry, arrow or word is noobj, as are two polys of two kinds. A live rec (a space, a machine)
+         * is an atom, as the walks read it ({@code Rec.Helper.holdsWalks}), met where it is equal.
+         */
+        public static Obj filterPolyRecursion(final Poly<?, ?> lhs, final Poly<?, ?> rhs) {
+            if (lhs.isRec() && rhs.isRec()) {
+                if (!Rec.Helper.holdsWalks(lhs) || !Rec.Helper.holdsWalks(rhs))
+                    return lhs.equals(rhs) ? lhs : noobj();
+                final Obj product = Rec.Helper.hmult(lhs.asRec(), rhs);
+                return product.asRec().isEmpty() ? noobj() : product;
+            }
+            if (lhs.isRel() && rhs.isRel()) {
+                final Obj cell = Rel.Helper.cell(lhs.asRel(), rhs.asRel());
+                return cell.isNoObj() ? cell : lhs.<Obj>jvm(cell.asRel().jvm()).p(cell.tid().p());
+            }
+            if (lhs.isLst() && rhs.isLst()) {
+                final Lst product = Lst.Helper.hmult(lhs.asLst(), rhs.asLst());
+                return lst(noobj()).equals(product) ? noobj() : lhs.<Obj>jvm(product.lstValue());
+            }
+            return noobj();
+        }
+
         /// //////////////////////////////////////////////////////////////////////////
 
         public static Obj updateRecursion(final Obj lhs, final Obj rhs, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
