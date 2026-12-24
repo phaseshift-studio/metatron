@@ -1417,6 +1417,24 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * A FAILED UPDATE OF AN ELEMENT WRITES NOTHING (Marko, 2026-12-23: "on a failed write, back out"): a rule that
+     * computes to a fail fails the whole update, a vertex's and an edge's, so the element keeps every property it had,
+     * the ones the other rules would have changed too. A row is {@code write % update % read % answer}, the write setting
+     * the uri the failing rule adds 34 to.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/g/V/{marko}/a -> b             % @/g/V/{marko} >>= [a=>+34]                          % */g/V/{marko}/a                  % b",
+            "/g/V/{marko}/a -> b             % @/g/V/{marko} >>= [age=>+1,a=>+34]                  % */g/V/{marko}/age                % 29",
+            "/g/E/{marko-knows->josh}/a -> b % @/g/E/{marko-knows->josh} >>= [weight=>+1.0,a=>+34] % */g/E/{marko-knows->josh}/weight % 1.0",
+    })
+    void testAFailedUpdateWritesNothing(final String write, final String update, final String read, final String answer) {
+        assertFalse(ObjmtronSerializer.eval(ids(write)).isFail(), write);
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids(update), "<ERROR>");
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids(read), answer);
+    }
+
+    /**
      * The element at an address, a vertex or an edge named in braces ({@link #ids}), as the graph's space returns it.
      */
     private static Rec readElement(final String address) {

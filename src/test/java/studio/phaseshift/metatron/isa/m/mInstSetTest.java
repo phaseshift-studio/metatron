@@ -1099,11 +1099,34 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[1,[2,[!*xyz]]] >>= [_,[+4,[_]]]                                     % [1,[6,[[a=>1,b=>2,c=>[d=>3,e=>[4,5,6,7]]]]]]",
             "[1,[2,[!*xyz]]] >>= [_,[+4,[-<[_,_]]]]                               % [1,[6,[[[a=>1,b=>2,c=>[d=>3,e=>[4,5,6,7]]],[a=>1,b=>2,c=>[d=>3,e=>[4,5,6,7]]]]]]]",
             "[1,[2,[!*xyz]]] >>= [_,[+4,[-<[_,_]>-]]]                             % [1,[6,[{2}[a=>1,b=>2,c=>[d=>3,e=>[4,5,6,7]]]]]]",
-            "[1,[2,[!*xyz]]] >>= [_,[+4,[-<[_,==[a=>+10]]]]]                      % [1,[6,[[[a=>1,b=>2,c=>[d=>3,e=>[4,5,6,7]]],[a=>11]]]]]"
+            "[1,[2,[!*xyz]]] >>= [_,[+4,[-<[_,==[a=>+10]]]]]                      % [1,[6,[[[a=>1,b=>2,c=>[d=>3,e=>[4,5,6,7]]],[a=>11]]]]]",
+            // a rule that computes to a fail fails the update (Marko, 2026-12-23: "on a failed write, back out")
+            "[a=>x,b=>2] >>= [a=>+34]                                             % <ERROR>",
+            "[a=>x,b=>2] >>= [b=>+34,a=>+34]                                      % <ERROR>",
+            "[a=>1,b=>[c=>x]] >>= [b=>[c=>+34]]                                   % <ERROR>",
+            "[1,x] >>= [_,+34]                                                    % <ERROR>",
+            "(x=>2) >>= (plus(34)=>_)                                             % <ERROR>"
 
     }, delimiter = '%')
     public void testUpdate(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A FAILED UPDATE WRITES NOTHING (Marko, 2026-12-23: "on a failed write, back out"): a rule that computes to a fail
+     * fails the whole update, so the stored rec keeps every value it had, the ones the other rules would have changed
+     * too. A row is {@code update % read % expected}.
+     */
+    @ParameterizedTest
+    @TestData(value = {"[a=>1,b=>x,c=>[d=>y]]@xyz"})
+    @CsvSource(value = {
+            "@xyz>>=[b=>+34]          % *xyz % [a=>1,b=>x,c=>[d=>y]]",
+            "@xyz>>=[a=>+2,b=>+34]    % *xyz % [a=>1,b=>x,c=>[d=>y]]",
+            "@xyz>>=[c=>[d=>+34]]     % *xyz % [a=>1,b=>x,c=>[d=>y]]",
+    }, delimiter = '%')
+    public void testAFailedUpdateWritesNothing(final String update, final String read, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, update, "<ERROR>");
+        AbstractMetatronTest.checkCodeParseApply(LOG, read, expected);
     }
 
 

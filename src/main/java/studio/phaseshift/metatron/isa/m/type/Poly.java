@@ -580,6 +580,12 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             final Rec rhs = nestedRules(lhs, pathRhs);
             final Rec lhsClone = lhs.jvm().entrySet().stream().map(kv -> rel(kv.getKey().clone(), kv.getValue().clone())).collect(new CommonUtil.RecCollector());
             final Map<Obj, Obj> rhsApplied = Poly.Helper.selectRecRecursionRaw(lhsClone, rhs, (a, b) -> updatePolyRecursion(a.as(), b.as(), operation), false);
+            // A FAILED RULE FAILS THE UPDATE (Marko, 2026-12-23: "on a failed write, back out"): a rule that computes to a
+            // fail is the update's result, never a value in the rec, so the update writes nothing, as a write whose value
+            // computes to a fail writes nothing (6248aa692)
+            for (final Obj applied : rhsApplied.values())
+                if (applied.isFail())
+                    return applied;
             lhsClone.jvm().forEach((lhsKey, lhsValue) -> rhsApplied.compute(lhsKey.c(cInt::one), (rhsKey, rhsValue) -> {
                 if (null == rhsValue)
                     return lhsValue;
@@ -618,6 +624,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             // (`@a>>=[_,7,_,_]`) both depend on the rhs defining the arity.
             for (int i = 0; i < Math.min(lhsList.size(), rhsList.size()); i++) {
                 final Obj newElement = updateRecursion(lhs.at(i), rhs.at(i), operation);
+                // a failed rule fails the update, as a rec's does
+                if (newElement.isFail())
+                    return newElement;
                 if (!newElement.isNone())
                     result.add(newElement);
             }
@@ -635,13 +644,23 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 if (!newElement.isNone())
                     result.add(newElement);
             });
+            // a failed rule fails the update, as a rec's does
+            for (final Obj element : result)
+                if (element.isFail())
+                    return element;
             return operation.apply(lhs, result);
         }
 
         private static Obj updateRelRecursion(final Rel lhs, final Rel rhs, BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
-            // an update writes: a constant end replaces the end it meets, as a rec update's constant value does
-            return operation.apply(lhs, Poly.Helper.selectRelRecursionRaw(lhs, rhs, (a, b) -> updatePolyRecursion(a.as(), b.as(), operation),
-                    (value, pattern) -> pattern.apply(value)));
+            // an update writes: a constant end replaces the end it meets, as a rec update's constant value does, and an
+            // end that computes to a fail fails the update, as a rec's rule does
+            final Tuple.Pair<Obj, Obj> ends = Poly.Helper.selectRelRecursionRaw(lhs, rhs, (a, b) -> updatePolyRecursion(a.as(), b.as(), operation),
+                    (value, pattern) -> pattern.apply(value));
+            if (ends.get0().isFail())
+                return ends.get0();
+            if (ends.get1().isFail())
+                return ends.get1();
+            return operation.apply(lhs, ends);
         }
 
         /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
