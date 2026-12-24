@@ -104,6 +104,9 @@ public class TypeBuilderTest extends AbstractMetatronTest {
         checkEquality(LOG, bool(false), bool(str("hello").test(number)), true);
         assertFalse(INT_TYPE.isUnionPredicate());
         assertEquals(List.of(INT_TYPE), INT_TYPE.getUnionPredicate());
+        // a union of values (law::T's labels) is no union of types: it is the union of itself
+        assertFalse(LAW_TYPE.isUnionPredicate());
+        assertEquals(List.of(LAW_TYPE), LAW_TYPE.getUnionPredicate());
         final Type disc = TypeBuilder.build().tid(REC_TID).vid(TEST_NAMESPACE.extend("round"))
                 .isaPredicate(rec(uri("radius"), INT_TYPE)).create();
         assertEquals(List.of(disc), disc.getUnionPredicate());

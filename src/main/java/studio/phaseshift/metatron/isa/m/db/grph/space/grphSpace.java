@@ -54,6 +54,7 @@
  import java.util.function.BiFunction;
  import java.util.function.Function;
  import java.util.function.Supplier;
+ import java.util.stream.IntStream;
  import java.util.stream.Stream;
 
  import static studio.phaseshift.metatron.Tokens.*;
@@ -223,21 +224,33 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      }
 
      /**
-      * V AND E ARE EVERY VERTEX AND EVERY EDGE (Marko, 2026-12-06), so the type of each is the union of the types of
-      * the labels of its kind (Marko, 2026-12-24), declared at its {@code ?typeq} under its own name, so it describes and
-      * judges nothing. typeq answers it at V and at each element and field below it, as those labels' types
-      * (TypeHelper.expanded): {@code *g:V/1?typeq} is person's and software's, a level down.
+      * V AND E ARE EVERY VERTEX AND EVERY EDGE (Marko, 2026-12-06), so the type of each is the union of the types of the
+      * labels of its kind (Marko, 2026-12-24), declared at its {@code ?typeq} under its own name, which describes and
+      * judges nothing: typeq returns it expanded, at V and at each element and field below it ({@code *g:V/1?typeq} is
+      * person's and software's types, a level down). It is declared only where the space's own description is, or
+      * nothing is: a declaration made at V or E stands, as a declared collection is not inferred (SchemaSpace.Helper). It
+      * is declared again only when its members change, and withdrawn when no label of its kind remains.
       */
-     private void declareElements(final String kind) {
-         final List<Obj> types = this.collections()
-                 .filter(label -> "V".equals(kind) ? this.isVertexLabel(label) : this.isEdgeLabel(label))
+     private void declareElements(final String collection) {
+         final fURI name = SchemaSpace.Helper.address(this, collection).addQ(QCollection.TYPEQ);
+         final Obj stored = QCollection.held(this, name);
+         if (!stored.stream().allMatch(term -> name.equals(Type.Helper.unit(term).vid())))
+             return;
+         final List<Type> types = IteratorUtil.stream("V".equals(collection) ? this.sjvm.V().label().dedup() : this.sjvm.E().label().dedup())
+                 .filter(label -> !KV_STORE.equals(label))
                  .map(label -> SchemaSpace.Helper.type(this, label))
                  .filter(Objects::nonNull)
-                 .<Obj>map(type -> type)
                  .toList();
-         if (!types.isEmpty())
-             SchemaSpace.Helper.declare(this, kind, T(ALL, SchemaSpace.Helper.address(this, kind).addQ(QCollection.TYPEQ),
-                     union_(types).tryToInst(), null));
+         final List<Type> members = stored.stream()
+                 .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
+                 .toList();
+         if (types.size() == members.size() && IntStream.range(0, types.size()).allMatch(i -> types.get(i).equals(members.get(i))
+                 && Objects.equals(types.get(i).isPredicateObj(), members.get(i).isPredicateObj())))
+             return;
+         if (types.isEmpty())
+             QProc.Layer.write(this, name, noobj(), NoObj::noobj);
+         else
+             SchemaSpace.Helper.declare(this, collection, T(ALL, name, union_(new ArrayList<Obj>(types)).tryToInst(), null));
      }
 
      /** The address of the vertex with this id, as the space's routes spell it ({@code /g/V/1}, {@code g:V/1}). */
@@ -697,21 +710,22 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      }
 
      /**
-      * A LABEL'S TYPE IS INFERRED WHEN ITS {@code ?typeq} IS FIRST READ (SchemaSpace.Helper: discovery is lazy), so the
-      * read answers what the label's elements are; a branch read of the graph's ({@code *g:/?typeq}), or a wildcard
-      * label's, infers every label, so the read answers each one's type. V and E are no labels but every vertex and
-      * every edge, so their {@code ?typeq} answers the types of the labels their elements carry (Marko, 2026-12-06), each
-      * declared or inferred as {@code *g:V} answers it, in the form a label's {@code ?typeq} declares ({@code {2}T{*}}).
+      * A LABEL'S TYPE IS INFERRED WHEN ITS {@code ?typeq}, OR ONE BELOW IT, IS FIRST READ (SchemaSpace.Helper: discovery
+      * is lazy), so the read returns what the label's elements are; a branch read of the graph's ({@code *g:/?typeq}), or
+      * a wildcard label's, infers every label, so the read returns each one's type. V and E are no labels but every vertex
+      * and every edge, so their type is the union of the types of the labels their elements carry (Marko, 2026-12-06),
+      * each declared or inferred as {@code *g:V} returns it, declared at their {@code ?typeq} before a read reaches it
+      * (declareElements) and returned expanded, in the form a label's {@code ?typeq} declares ({@code {2}T{*}}).
       */
      @Override
      public Obj read(final fURI vid) {
          return ScopedValue.where(TIDS, new Tids(this, new HashMap<>())).call(() -> {
              if (vid.hasQ(QCollection.TYPEQ)) {
-                 // TYPEQ ANSWERS, THE SPACE DECLARES (Marko, 2026-12-24: "Don't roll your own typeQ implementation"): a
-                 // read is answered by typeq's walk up from its address, so before it the space declares the types the
-                 // walk reads, a collection's below it at any depth (discovery is lazy, SchemaSpace.Helper), V's and E's
-                 // as the union of their labels' types, and on a branch read of the graph's or a wildcard collection's,
-                 // every one
+                 // A ?TYPEQ READ IS TYPEQ'S, THE SPACE ONLY DECLARES (Marko, 2026-12-24: "Don't roll your own typeQ
+                 // implementation"): typeq returns what holds at the address, read up the address's path to its nearest
+                 // declaration, so before the read the space declares what that path reaches: a collection's type below
+                 // it at any depth (discovery is lazy, SchemaSpace.Helper), V's and E's as the union of their labels'
+                 // types (declareElements), and on a branch read of the graph's or a wildcard collection's, every one
                  final fURI rel = this.relative(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
                  final String collection = 0 == rel.segmentLength() ? "" : rel.head(1).name();
                  if (0 == rel.segmentLength() ? vid.qLess().isBranch() : rel.head(1).hasPattern()) {

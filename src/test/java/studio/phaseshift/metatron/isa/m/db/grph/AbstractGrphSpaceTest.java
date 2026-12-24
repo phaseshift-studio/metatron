@@ -907,7 +907,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * V AND E ARE EVERY VERTEX AND EVERY EDGE (Marko, 2026-12-06): their ?typeq answers the types of the labels their
      * elements carry, declared (the modern schema's) or inferred (a label the schema does not name), as *g:V answers
      * them, each in the form a label's ?typeq declares ({2}T{*}); a vertex label is no edge's. The graph's branch ?typeq,
-     * read at its root, lists the labels its ?typeq holds, each keyed by its label.
+     * read at its root, lists the labels' types and V's and E's, each keyed by its path below the root.
      */
     @Test
     public void testVAndETypeqAnswerTheirLabelsTypes() {
@@ -946,33 +946,48 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * AN ELEMENT'S ?TYPEQ IS TYPEQ'S WALK UP FROM IT (Marko, 2026-12-24: "?typeq needs to walk up the uri tree and return
-     * what it finds at g:V?typeq"): V's type is the union of its labels' types, declared at V?typeq under its own name,
-     * so the walk reads it at each vertex a level down, a union reading as its members, and a field below one as the
-     * labels' rec types declare it; E's likewise; an inferred label's own type is read at each of its elements.
+     * AN ELEMENT'S ?TYPEQ IS READ UP ITS PATH (Marko, 2026-12-24: "?typeq needs to walk up the uri tree and return what
+     * it finds at g:V?typeq"): a label's own type is read at each of its elements, inferred before the read when nothing
+     * has inferred it; V's type is the union of its labels' types, declared at V?typeq under its own name, read at each
+     * vertex a level down as its members, and a field below one as the labels' rec types declare it; E's likewise.
      */
     @Test
     public void testAnElementsTypeqIsTheTypeAboveIt() {
         final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         final Object ferret = gs.sjvm().addV("ferret").property("name", "fizz").next().id();
         try {
-            final Set<Obj> vertices = typesBelow(gs, "person", "software", "ferret");
-            assertEquals(vertices, Machine.read(f(ids("/g/V/{marko}") + "?typeq")).stream().collect(Collectors.toSet()));
-            assertEquals(vertices, Machine.read(f("/g/V/+?typeq")).stream().collect(Collectors.toSet()));
-            assertEquals(typesBelow(gs, "knows", "created"),
-                    Machine.read(f(ids("/g/E/{marko-knows->josh}") + "?typeq")).stream().collect(Collectors.toSet()));
-            assertEquals(typesBelow(gs, "ferret"),
-                    Machine.read(f("/g/ferret").extend(String.valueOf(ferret)).addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
-            checkEquality(LOG, ObjmtronSerializer.parse("str::T"), Machine.read(f(ids("/g/V/{marko}/name") + "?typeq")), true);
+            final Set<Obj> ferrets = Machine.read(f("/g/ferret").extend(String.valueOf(ferret)).addQ(QCollection.TYPEQ))
+                    .stream().collect(Collectors.toSet());
+            assertEquals(typesBelow(gs, 1, "ferret"), ferrets);
+            final Set<Obj> vertices = typesBelow(gs, 1, "person", "software", "ferret");
+            assertEquals(vertices, Machine.read(f(ids("/g/V/{marko}")).addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
+            assertEquals(vertices, Machine.read(f("/g/V/+").addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
+            assertEquals(typesBelow(gs, 1, "knows", "created"),
+                    Machine.read(f(ids("/g/E/{marko-knows->josh}")).addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
+            checkEquality(LOG, ObjmtronSerializer.parse("str::T"), Machine.read(f(ids("/g/V/{marko}/name")).addQ(QCollection.TYPEQ)), true);
         } finally {
             gs.sjvm().V(ferret).drop().toList();
-            Machine.write(f("/g/ferret?typeq"), noobj());
+            Machine.write(f("/g/ferret").addQ(QCollection.TYPEQ), noobj());
         }
     }
 
-    /** each label's type one level below it, as an element's address reads it */
-    private static Set<Obj> typesBelow(final grphSpace gs, final String... labels) {
-        return Stream.of(labels).map(label -> TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label)), 1))
+    /**
+     * A BRANCH ?TYPEQ READ OF THE GRAPH LISTS V AND E (Marko, 2026-12-24): the read declares every label's type and V's
+     * and E's, so the listing keys V and E beside the labels, each the union of its labels' types, as its members.
+     */
+    @Test
+    public void testABranchTypeqReadOfTheGraphListsVAndE() {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Map<fURI, Set<Obj>> listing = new LinkedHashMap<>();
+        Machine.read(f("/g/").addQ(QCollection.TYPEQ)).stream().filter(Obj::isRel)
+                .forEach(arrow -> listing.put(arrow.asRel().first().uriValue(), arrow.asRel().second().stream().collect(Collectors.toSet())));
+        assertEquals(typesBelow(gs, 0, "person", "software"), listing.get(f("V")), listing::toString);
+        assertEquals(typesBelow(gs, 0, "knows", "created"), listing.get(f("E")), listing::toString);
+    }
+
+    /** each label's type {@code depth} levels below the label, as an address there reads it */
+    private static Set<Obj> typesBelow(final grphSpace gs, final int depth, final String... labels) {
+        return Stream.of(labels).map(label -> TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label)), depth))
                 .collect(Collectors.toSet());
     }
 

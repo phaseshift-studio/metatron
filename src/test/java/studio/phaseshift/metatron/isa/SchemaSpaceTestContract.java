@@ -171,6 +171,19 @@ public interface SchemaSpaceTestContract {
                                 "!$c/9003 -> [name=>'grey',age=>'old']"),
                         "*$c/+.count()",
                         "1"),
+                Arguments.of(
+                        "a collection declared a union of types admits a record of any member, and refuses one of none",
+                        "sett",
+                        none,
+                        List.of(
+                                "rec::T[?[name=>str::T]]@badger",
+                                "rec::T[?[age=>int::T]]@marten",
+                                "$c?typeq -> {2}#{*}::T[union(badger::T,marten::T)]@mustelid",
+                                "$c/9001 -> [name=>'brock']",
+                                "$c/9002 -> [age=>4]",
+                                "!$c/9003 -> [kind=>'stoat']"),
+                        "*$c/+.count()",
+                        "2"),
                 // ── a declaration at another level ──
                 Arguments.of(
                         "a declaration below the records says nothing of them: the collection is inferred",

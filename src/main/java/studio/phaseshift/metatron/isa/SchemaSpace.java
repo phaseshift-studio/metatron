@@ -273,13 +273,11 @@ public interface SchemaSpace extends Space {
          * The type the space's {@code ?typeq} declares for a collection's records, the level below the collection's
          * address: the term whose run holds there, one at most, as a declaration replaces the levels it names (a term
          * that holds further down, {@code db:notes/+/+?typeq -> str::T}, says nothing of the records); null when none
-         * does. The space's own q-procs answer it (QProc.Layer), past the space's read, which a read of a collection's
-         * {@code ?typeq} first infers the collection by.
+         * does. It is read as the space's typeq stores it (QCollection.held), so a union is one term, the type a record
+         * is judged by, where a read of the {@code ?typeq} returns its members.
          */
         private static Type held(final SchemaSpace space, final String collection) {
-            return TypeHelper.below(
-                            QProc.Layer.read(space, address(space, collection).addQ(QCollection.TYPEQ), NoObj::noobj),
-                            1)
+            return TypeHelper.below(QCollection.held(space, address(space, collection)), 1)
                     .stream()
                     .filter(term ->
                             term.isType() && cInt.ONE().within(term.tid().s()))
@@ -355,7 +353,7 @@ public interface SchemaSpace extends Space {
 
         /**
          * DECLARE A COLLECTION'S TYPE at its {@code ?typeq}: its records, the level below the collection, any number of
-         * them ({@code {2}T{*}}). The space's own q-procs take it (QProc.Layer), as they answer it ({@link #held}): a
+         * them ({@code {2}T{*}}). The space's own q-procs take it (QProc.Layer), and {@link #held} reads it back: a
          * space that places its data elsewhere keeps its collections' types itself.
          */
         public static void declare(final SchemaSpace space, final String collection, final Type type) {

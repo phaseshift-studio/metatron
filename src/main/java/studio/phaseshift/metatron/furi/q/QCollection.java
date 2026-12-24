@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -489,6 +490,24 @@ public final class QCollection {
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     /**
+     * WHAT HOLDS AT AN ADDRESS, AS A SOURCE'S TYPEQ STORES IT: the nearest declaration at or above the address read down
+     * to it (TypeHelper.held), one term a level, a union unexpanded, as typeq judges by it; noobj where the source
+     * declares no typeq or nothing holds. A read of the address's {@code ?typeq} returns the same expanded; a reader that
+     * decides by a declaration (SchemaSpace.Helper) reads it here.
+     *
+     * @param source  the space whose typeq is read
+     * @param address the address, its query aside
+     * @return the terms that hold there, noobj when none does
+     */
+    public static Obj held(final Addressable source, final fURI address) {
+        for (final Obj q : source.qs().lstValue())
+            if (q instanceof QProc proc && TYPEQ_PATTERN.equals(proc.pattern())
+                    && proc.asRec().at(uri(OBJ)) instanceof memSpace declarations)
+                return TypeHelper.held(TypeHelper.nearest(address.qLess(), declarations.directReader()), address.qLess());
+        return noobj();
+    }
+
+    /**
      * TYPEQ: WHAT AN ADDRESS MAY HOLD, AND WHAT THE LEVELS BELOW IT MAY HOLD. {@code x?typeq -> T} declares it, and a
      * write the declaration does not admit, a delete included, is a fail that leaves the space as it was. The theory
      * below was worked out with Marko on 2026-12-04 and 2026-12-05; his rulings are quoted where they land.
@@ -574,6 +593,11 @@ public final class QCollection {
      * judged by the lst x holds after it, so "they need not write a lst[int,str]::T to edit index 0", or, where x holds
      * no lst, by that slot ("check against the typeq's registered type"). A lst of only ints is {@code lst[int{*}]::T},
      * its run claiming every index; in {@code lst[{*}int]::T} the {*} is index 0's mass.
+     * <p>
+     * A UNION IS READ AS ITS MEMBERS (Marko, 2026-12-24): a declared union of types, {@code #::T[union(a::T,b::T)]}, is
+     * one term, so a write is judged by it, a value admitted when it is any member, and a read returns it expanded, each
+     * member with the union's span and point (TypeHelper.expanded). A part below it is the union of its members' parts.
+     * A reader that decides by a declaration reads it unexpanded ({@link #held(Addressable, fURI)}).
      * <p>
      * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged as it stands.
      * Open: an address that stores nothing reads as its subtree (Space.Helper.valueAt), so a level whose addresses only
@@ -682,7 +706,7 @@ public final class QCollection {
                             // a withdrawal answers what is admitted without the declaration: a noobj answer is no
                             // answer,
                             // and the layer would go on to write it, deleting the data the declaration held
-                            final Obj admitted = TypeHelper.held(TypeHelper.nearest(declared, stored), declared);
+                            final Obj admitted = TypeHelper.expanded(TypeHelper.held(TypeHelper.nearest(declared, stored), declared));
                             return admitted.isNoObj() ? T(ALL.maybeSome()) : admitted;
                         }
                         final Obj term = wild.isEmpty() ? obj : TypeHelper.span(obj, levels);
@@ -727,7 +751,7 @@ public final class QCollection {
                     }
                 })
                 // read: what the address may hold, as the nearest declaration says there, its levels and, below a
-                // declared lst type, the slot the type declares at the address, else anything. A BRANCH READS THE
+                // declared lst, rec or rel type, the slot the type declares at the address, else anything. A BRANCH READS THE
                 // DECLARATIONS BELOW ITS HEAD (Marko, 2026-12-06: */usr/dr/?typeq, every table's type), each as stored
                 // and keyed by its path below the head, as a branch read of the data keys its arrows (Space.Helper
                 // .resolveRead: x/ reads x/+/); with none below, anything (a noobj answer would read the data instead)
@@ -745,11 +769,9 @@ public final class QCollection {
                                                                          TypeHelper.expanded(entry.obj()))));
                         return below.isNoObj() ? T(ALL.maybeSome()) : below;
                     }
-                    // A UNION READS AS ITS MEMBERS (TypeHelper.expanded), at its address and below it, as its members
-                    // read there
-                    final Space.IdObj nearest = TypeHelper.nearest(at, stored);
-                    final Obj declared = TypeHelper.held(
-                            Space.IdObj.of(nearest.furi(), TypeHelper.expanded(nearest.obj())), at);
+                    // A UNION IS READ AS ITS MEMBERS (TypeHelper.expanded): what holds at the address, read one term a
+                    // level as the write check reads it, is returned expanded
+                    final Obj declared = TypeHelper.expanded(TypeHelper.held(TypeHelper.nearest(at, stored), at));
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
                 // qless write: every write to the space is judged on each level it lands on, the level of an address
@@ -895,7 +917,7 @@ public final class QCollection {
                             if (held.isEmpty()) {
                                 // a head that holds none has each part judged by the type its declaration registers
                                 // there,
-                                // the slot ?typeq reads, its point the mass at that index (Marko, 2026-12-05: "check
+                                // the slot ?typeq reads, its point the mass at that part (Marko, 2026-12-05: "check
                                 // against
                                 // the typeq's registered type")
                                 for (final Map.Entry<fURI, Obj> change :
@@ -909,7 +931,7 @@ public final class QCollection {
                                             .isFail())
                                         return fail(MTronException.of(
                                                 TYPEQ_TID,
-                                                "%s at %s is not %s, the slot %s declares at that index",
+                                                "%s at %s is not %s, the slot %s declares there",
                                                 change.getValue(),
                                                 change.getKey(),
                                                 slot,

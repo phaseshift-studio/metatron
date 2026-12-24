@@ -73,6 +73,9 @@ Key builder methods:
 - `.vid(fURI)` — type name VID
 - `.predicate(Call)` — raw predicate
 - `.isaPredicate(Obj)` — shorthand for `?[...]` structural predicates
+- `.unionPredicate(Obj...)` — a union of types, a coproduct: `#::T[union(int::T,real::T)]` admits a value that is any
+  member. `.unionPredicate(List, Map)` and `.unionPredicate(DocArg...)` also document each member, as `.isaPredicate`'s
+  forms document each slot
 - `.constructor(Call)` — value constructor (for value types)
 - `.zero(Obj)` / `.one(Obj)` / `.add(Inst)` / `.mul(Inst)` / `.inv(Inst)` — ring operations
 - `.poset(Inst)` — the type's order: a `poset` instance whose `order` role is the projection the comparator reads
@@ -170,7 +173,17 @@ if (type.isIsaPredicate()) {
 
 // Check if top-level predicate has poly bindings
 Poly<?,?> poly = Type.Helper.polyTypePredicateObj(type);
+
+// Check if top-level predicate is a union of types: #::T[union(int::T,real::T)]
+if (type.isUnionPredicate()) {
+    // its members, in order: [int::T, real::T]
+    List<Type> members = type.getUnionPredicate();
+}
+// any other type is the union of itself alone: getUnionPredicate() is List.of(type)
 ```
+
+`?typeq` returns a declared union as its members, each with the union's span and point, and judges a write by the
+union, one type: a value is admitted when it is any member.
 
 ### Building predicates directly (bypassing Fluent)
 

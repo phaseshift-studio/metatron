@@ -325,7 +325,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     }
 
     /**
-     * State the type's {@code union} as a TABLE OF MEMBERS, each carrying its own description: a {@link DocArg}'s type is
+     * State the type's {@code union} as a TABLE OF MEMBERS, each with its own description: a {@link DocArg}'s type is
      * the member and its key names it in the docs.
      */
     public TypeBuilder unionPredicate(final DocArg... args) {

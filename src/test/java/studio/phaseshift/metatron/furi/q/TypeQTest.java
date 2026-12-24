@@ -42,6 +42,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.INT_TID;
 import static studio.phaseshift.metatron.Tokens.REAL_TID;
+import static studio.phaseshift.metatron.Tokens.STR_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -186,7 +187,7 @@ public interface TypeQTest extends QProcTest {
 
     /**
      * A UNION IS ONE TERM, AND READS AS ITS MEMBERS (Marko, 2026-12-24): a union of types judges its level as their sum,
-     * a value admitted when it is any member, and a declaration the data already breaks is refused. typeq answers it
+     * a value admitted when it is any member, and a declaration the data already breaks is refused. typeq returns it
      * expanded, each member with the union's span and point, at its address and below it, a member's parts included.
      * Named by its own ?typeq, it describes and judges nothing.
      */
@@ -205,6 +206,26 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/ud/a -> 'anything'").isFail());
         assertEquals(2L, this.apply("*$$/ud/a?typeq").stream().count());
         assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/ud/a/name?typeq"));
+        // a member's own point stays its own, the union's multiplying it: two ints, or a str
+        assertFalse(this.apply("$$/u2?typeq -> #::T[union(int{2}::T,str::T)]@two_ints_or_str").isFail());
+        assertEquals(List.of(ObjmtronSerializer.parse("int{2}::T"), ObjmtronSerializer.parse("str::T")),
+                this.apply("*$$/u2?typeq").stream().toList());
+        // a part below a union is the union of its members' parts, each member's read
+        assertFalse(this.apply("$$/uv?typeq -> {2}#{*}::T[union(rec::T[?[name=>str::T]],rec::T[?[name=>int::T]])]@<$$/uv?typeq>")
+                            .isFail());
+        assertEquals(List.of(STR_TID, INT_TID), this.apply("*$$/uv/a/name?typeq").stream().map(type -> type.tid().basePath()).toList());
+        // and a write there is judged by it, a part no member declares refused
+        assertFalse(this.apply("$$/uu?typeq -> {2}#{*}::T[union(rec::T[?[name=>str::T]],int::T)]@rec_or_int").isFail());
+        assertTrue(this.apply("$$/uu/a/name -> 5").isFail());
+        assertFalse(this.apply("$$/uu/a/name -> 'ada'").isFail());
+        // a branch read lists a union below its head as its members
+        assertFalse(this.apply("$$/bu/un?typeq -> {2}#{*}::T[union(int::T,real::T)]@int_or_real").isFail());
+        assertEquals(List.of(INT_TID, REAL_TID), this.apply("*$$/bu/?typeq").stream()
+                .filter(arrow -> arrow.isRel() && f("un").equals(arrow.asRel().first().uriValue()))
+                .flatMap(arrow -> arrow.asRel().second().stream()).map(type -> type.tid().basePath()).toList());
+        // a union of values, law::T's of its labels, is no union of types: it is read as itself
+        assertFalse(this.apply("$$/lw?typeq -> law::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("law::T"), this.apply("*$$/lw?typeq"));
     }
 
     /**
@@ -306,7 +327,9 @@ public interface TypeQTest extends QProcTest {
                     "rec::T[?[name=>str::T,age=>int::T]]         % $$/sr/+ % $$/sr/a/name % str::T",
                     "rec::T[?[name=>str::T,age=>int::T]]         % $$/sr/+ % $$/sr/a/age  % int::T",
                     "rec::T[?[name=>str::T]]                     % $$/sr/+ % $$/sr/a/zz   % #{*}::T",
-                    "rec::T[?[name=>str::T,uri{?}::T=>int::T]]   % $$/so/+ % $$/so/a/zz   % int::T",
+                    "rec::T[?[name=>str::T,uri{?}::T=>int::T]]   % $$/so/+ % $$/so/a/zz   % int{?}::T",
+                    "rec::T[?[uri{?}::T=>int::T,name=>str::T]]   % $$/sx/+ % $$/sx/a/name % str::T",
+                    "rec::T[?[{?}skill=>str::T]]                 % $$/sk/+ % $$/sk/a/skill % str{?}::T",
                     "rel[int,str]::T                             % $$/sl/+ % $$/sl/a/5    % str::T",
                     "rel[int,str,real]::T                        % $$/sp/+ % $$/sp/a/1    % rel[str,real]::T",
                     "rel[int,str,real]::T                        % $$/sp/+ % $$/sp/a/1/x  % real::T",
@@ -589,7 +612,7 @@ public interface TypeQTest extends QProcTest {
      * A DECLARED POLY HOLDS ITS PARTS (Marko, 2026-12-05: "if they reference the root addr of the lst::T, then a
      * lst[int,str]::T is what they should expect and be constrained to. If they look at x/0, then an int::T ... x/1 a
      * str::T. So, they need not write a lst[int,str]::T to edit index 0"): a write below an address holding a declared
-     * lst or rec is judged by what the address holds after it, ?typeq below a lst type reads its slot, and a lst of only
+     * lst or rec is judged by what the address holds after it, ?typeq below a lst, rec or rel type reads its slot, and a lst of only
      * ints is lst[int{*}], its infinite run closing the lst.
      */
     @Test
@@ -661,6 +684,14 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/pr?typeq -> rec::T[?[name=>str::T,age=>int::T]]").isFail());
         assertTrue(this.apply("$$/pr/age -> 'old'").isFail());
         assertFalse(this.apply("$$/pr/age -> 37").isFail());
+        // once the rec is stored it is judged whole: an edit that leaves it without its name is refused, and the one that
+        // gives it its name is admitted
+        assertTrue(this.apply("$$/pr/age -> 38").isFail());
+        assertFalse(this.apply("$$/pr/name -> 'ada'").isFail());
+        assertFalse(this.apply("$$/pr/age -> 38").isFail());
+        // an optional key's part is optional: a delete may empty it
+        assertFalse(this.apply("$$/ps?typeq -> rec::T[?[{?}skill=>str::T]]").isFail());
+        assertFalse(this.apply("$$/ps/skill -> noobj").isFail());
         // a declared lst that holds nothing has each part judged by the type it registers there (Marko, 2026-12-05)
         assertFalse(this.apply("$$/pe?typeq -> lst[int,str]::T").isFail());
         assertTrue(this.apply("$$/pe/0 -> 'b'").isFail());

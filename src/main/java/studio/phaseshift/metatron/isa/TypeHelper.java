@@ -23,7 +23,6 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.util.CommonUtil;
 
@@ -38,7 +37,9 @@ import java.util.stream.Stream;
 import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.union_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -73,11 +74,21 @@ public final class TypeHelper {
     }
 
     /**
-     * A UNION READS AS ITS MEMBERS (Marko, 2026-12-24): typeq answers a term whose type is a {@code union} of types as
-     * those types, each with the term's span and point, as an expanded sum renders better and says the same
-     * ({@code 1.union(int::T,real::T)} is {@code 1.branch(int::T,real::T)}): {@code {2}#{*}::T[union(a::T,b::T)]} reads
-     * as {@code {2}a{*}::T} and {@code {2}b{*}::T}. Any other term reads as itself. Only typeq's answers are expanded:
-     * a write is judged by the union, one term.
+     * The obj with the point given, a type named by its own tid renamed with it, as {@link #span} renames one.
+     */
+    private static Obj point(final Obj obj, final cInt point) {
+        final Obj pointed = obj.tid(obj.tid().p(point));
+        return obj.isType() && null != obj.vid() && obj.vid().cLess().equals(obj.tid().cLess()) ? pointed.vid(obj.vid().p(point)) : pointed;
+    }
+
+    /**
+     * A UNION IS READ AS ITS MEMBERS (Marko, 2026-12-24): typeq returns a term whose type is a {@code union} of types as
+     * those types, the term's span and point multiplying each member's own, as the expanded sum renders better and is the
+     * same sum on the type ring, c·(a{2}+b) being a{2c}+b{c}: {@code {2}#{*}::T[union(a::T,b::T)]} reads as
+     * {@code {2}a{*}::T} and {@code {2}b{*}::T}. Where no value is a member twice, union is the filter branch is
+     * ({@code 1.union(int::T,real::T)} is {@code 1.branch(int::T,real::T)}); where members overlap, union keeps a value
+     * once and branch once a member. Any other term is itself. Only typeq's results are expanded: a write is judged by the
+     * union, one term, and a reader that decides by a declaration reads it as stored (QCollection.declaration).
      *
      * @param terms a declaration's terms, a term or a stream of them
      * @return the terms with each union expanded into its members
@@ -85,8 +96,8 @@ public final class TypeHelper {
     public static Obj expanded(final Obj terms) {
         return objs(terms.stream().flatMap(term -> term.isType() && term.asType().isUnionPredicate()
                 ? term.asType().getUnionPredicate().stream().map(member -> {
-                    final Obj spanned = span(member, term.tid().s());
-                    return spanned.tid(spanned.tid().p(term.tid().p()));
+                    final Obj spanned = span(member, member.tid().s().mult(term.tid().s()));
+                    return point(spanned, member.tid().p().mult(term.tid().p()));
                 })
                 : Stream.of(term)).toList());
     }
@@ -145,10 +156,11 @@ public final class TypeHelper {
 
     /**
      * WHAT HOLDS AT AN ADDRESS, as its {@link #nearest} declaration says there: the terms whose runs reach it
-     * ({@link #below}), and below a lst type the declaration holds at a head above the address, its own address or a level
-     * its span sweeps ({@code x/+?typeq -> lst[int,str]::T} makes each x/a a lst), the type's {@link #slot} at it (Marko,
-     * 2026-12-05: "If they look at x/0, then an int::T ... x/1 a str::T"). ?typeq reads this, and the write check judges
-     * a part below a head that holds no lst by the same slot.
+     * ({@link #below}), and below a lst, rec or rel type the declaration holds at a head above the address, its own
+     * address or a level its span sweeps ({@code x/+?typeq -> lst[int,str]::T} makes each x/a a lst), the type's
+     * {@link #slot} at it (Marko, 2026-12-05: "If they look at x/0, then an int::T ... x/1 a str::T"). It is read one
+     * term a level, a union one term. ?typeq reads this, and the write check judges a part below a head that stores no
+     * such poly by the same slot.
      *
      * @param nearest the nearest declaration at or above the address
      * @param address the address
@@ -188,14 +200,18 @@ public final class TypeHelper {
     }
 
     /**
-     * WHETHER A TERM HOLDS PARTS BELOW ITS ADDRESS: a lst, rec or rel type, whose indices or keys are its own ({@link #whole}).
+     * WHETHER A TERM HOLDS PARTS BELOW ITS ADDRESS: a lst, rec or rel type, whose indices or keys are its own
+     * ({@link #whole}), a rec type whatever its tid, and a union a member of which does.
      *
      * @param term a declared term
-     * @return true for a lst, rec or rel type
+     * @return true for a lst, rec or rel type, or a union with one among its members
      */
     public static boolean holdsParts(final Obj term) {
+        if (term.isType() && term.asType().isUnionPredicate())
+            return term.asType().getUnionPredicate().stream().anyMatch(TypeHelper::holdsParts);
         final fURI kind = term.tid().basePath();
-        return LST_TID.basePath().equals(kind) || REC_TID.basePath().equals(kind) || REL_TID.basePath().equals(kind);
+        return LST_TID.basePath().equals(kind) || REC_TID.basePath().equals(kind) || REL_TID.basePath().equals(kind)
+                || (term.isType() && isRecType(term.asType()));
     }
 
     /**
@@ -237,33 +253,45 @@ public final class TypeHelper {
      * WHAT A POLY TYPE DECLARES BELOW IT (Marko, 2026-12-05: under lst[int,str]::T at x, "if they look at x/0, then an
      * int::T ... x/1 a str::T"; 2026-12-24: "support all polys: lst, rec, rel"): each step of the path names a part, as a
      * value's parts lay out below its address (parts): a lst's index, read along the type's runs (lstSlot), a rec's key,
-     * as its predicate declares it (recSlot), and a rel's domain, past which the rest of its path lies (relSlot). The part
-     * a step names is read on with the next step. It declares nothing (noobj) where the type does not say what the part
-     * is, and below anything but a lst, rec or rel type.
+     * as its predicate declares it, whatever the type's tid (recSlot), and a rel's domain, past which the rest of its
+     * path lies (relSlot). A union's part is the union of its members' parts, each read on as its member reads it. The
+     * part a step names is read on with the next step. It declares nothing (noobj) where the type does not say what the
+     * part is, and below anything but a lst, rec or rel type or a union of them.
      *
      * @param type the declared type, its span stripped
      * @param rest the path below the address it is declared at
      * @return the type declared at the path, noobj where none is
      */
     public static Obj slot(final Obj type, final fURI rest) {
-        Obj at = type;
-        for (final String step : rest.segments()) {
-            if (!at.isType())
-                return noobj();
-            final fURI kind = at.tid().basePath();
-            at = LST_TID.basePath().equals(kind) ? lstSlot(at.asType(), step)
-                    : REC_TID.basePath().equals(kind) ? recSlot(at.asType(), step)
-                    : REL_TID.basePath().equals(kind) ? relSlot(at.asType())
-                    : noobj();
-            if (at.isNoObj())
-                return noobj();
-        }
-        return at;
+        if (0 == rest.segmentLength())
+            return type;
+        if (!type.isType())
+            return noobj();
+        final Type at = type.asType();
+        if (at.isUnionPredicate())
+            return union(at.getUnionPredicate().stream().map(member -> slot(member, rest)).filter(part -> !part.isNoObj()).toList());
+        final String step = rest.segments().getFirst();
+        final Obj part = at.isTensored() ? lstSlot(at, step)
+                : isRecType(at) ? recSlot(at, step)
+                : at.isPathed() ? relSlot(at)
+                : noobj();
+        return part.isNoObj() ? noobj() : slot(part, rest.pretract(1));
+    }
+
+    /** a rec type, whatever its tid: its predicate is the rec of the keys it holds */
+    private static boolean isRecType(final Type type) {
+        return type.isIsaPredicate() && type.isPredicateObj().isRec();
+    }
+
+    /** the types as one: none is noobj, one is itself, and more are their union, a type the union of itself and itself */
+    private static Obj union(final List<Obj> types) {
+        final List<Obj> distinct = types.stream().distinct().toList();
+        return distinct.isEmpty() ? noobj() : 1 == distinct.size() ? distinct.getFirst() : T(ALL, null, union_(distinct).tryToInst(), null);
     }
 
     /**
-     * A lst type's slot at an index, read along its runs (Type.lstIndices, {span}T{mass}: a run of span indices, each
-     * holding mass). An infinite run holds every index from where it starts, which closes the lst; an index past finite
+     * A lst type's slot at an index, read along its runs (Type.lstIndices, {span}T{mass}: a run of span indices, the
+     * mass at each). An infinite run holds every index from where it starts, which closes the lst; an index past finite
      * runs (the lst's open tail), or one a ranged run may or may not reach (the data decides), has none.
      */
     private static Obj lstSlot(final Type lst, final String step) {
@@ -285,11 +313,10 @@ public final class TypeHelper {
 
     /**
      * A rec type's slot at a key, as its predicate declares it: the entry the key names, else the first whose key is a
-     * type the key is ({@code uri{?}::T=>#::T}, the rec's open rest).
+     * type the key is ({@code uri{?}::T=>#::T}, the rec's open rest). The key's point is the part's too: an optional key
+     * ({@code {?}skill}) names an optional part, which a delete may empty.
      */
     private static Obj recSlot(final Type rec, final String step) {
-        if (!rec.isIsaPredicate() || !rec.isPredicateObj().isRec())
-            return noobj();
         final fURI key = f(step);
         final Rec shape = rec.isPredicateObj().asRec();
         return Stream.concat(
@@ -297,15 +324,16 @@ public final class TypeHelper {
                                 && key.equals(entry.first().uriValue().cLess())),
                         shape.elements().filter(entry -> entry.first().isType()
                                 && uri(key).test(Type.Helper.unit(entry.first()))))
-                .map(Rel::secondDirect)
                 .findFirst()
+                .map(entry -> point(entry.secondDirect(), entry.secondDirect().tid().p().mult(entry.first().c())))
                 .orElse(noobj());
     }
 
     /**
      * A rel type's slot one step down, past its first vertex, as a rel lays out below its address ((a=>b) at x puts b at
-     * x/a, and a=>b=>c puts b=>c there): its other vertex, or the rel of the vertices past the first. A vertex that is a
-     * run of vertices ({@code rel[int,person{2}]}) leaves the step to the data.
+     * x/a, and a=>b=>c puts b=>c there): its other vertex, or the rel of the vertices past the first. Any step reads so:
+     * a segment does not say which domain value it spells (a str and a uri both read as a word), so the domain is the
+     * data's to judge. A vertex that is a run of vertices ({@code rel[int,person{2}]}) leaves the step to the data.
      */
     private static Obj relSlot(final Type rel) {
         final List<Type> vertices = rel.relPaths();

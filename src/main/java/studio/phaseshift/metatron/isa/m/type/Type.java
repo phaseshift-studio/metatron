@@ -237,17 +237,18 @@ public interface Type extends Obj {
     /**
      * Whether the type's predicate is a {@code union(...)} of types, a coproduct: a value is the type when it is any of
      * them, as {@code 1.union(int::T,real::T)} is 1 and {@code 'str'.union(int::T,real::T)} is nothing (Marko,
-     * 2026-12-24), the filter {@code 1.branch(int::T,real::T)} is too.
+     * 2026-12-24). A union of values ({@code law::T}'s, of the law names) is no union of types.
      */
     default boolean isUnionPredicate() {
         return this.hasPredicate() && this.predicate().isObjCall() && this.predicate().asCall().insts().size() == 1
                 && this.predicate().asCall().insts().getFirst().tid().basePath().equals(UNION_INST_TID)
-                && this.predicate().asCall().insts().getFirst().args().isLst();
+                && this.predicate().asCall().insts().getFirst().args().isLst()
+                && this.predicate().asCall().insts().getFirst().args().lstValue().stream().allMatch(Obj::isType);
     }
 
     /**
      * The types this type is the union of, in order: a union predicate's members, else the type itself, as a type is the
-     * union of itself alone (Marko, 2026-12-24), so a reader never asks which form it holds.
+     * union of itself alone (Marko, 2026-12-24), so a reader never asks which form it has.
      */
     default List<Type> getUnionPredicate() {
         return this.isUnionPredicate()
