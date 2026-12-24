@@ -165,8 +165,10 @@ public class BaseQ extends MRec implements QProc {
             final Inst i = this.at(PRE_WRITE);
             if (i.isNoObj()) return Optional.empty();
             final Inst withArgs = i.args(lst(uri(vid), obj));
-            final Obj result = withArgs.f().apply(noobj(), withArgs);
-            return result.isNoObj() ? Optional.empty() : Optional.of(result);
+            // A NOOBJ ANSWER IS AN ANSWER (2026-12-24), as postRead's is: a pre_write runs only for a write whose query
+            // names its q-proc, so it has handled that write. Dropped, the layer went on to write noobj at the address
+            // the store keeps without its query, deleting the data there (?constq -> noobj deleted the constant it lifted)
+            return Optional.of(withArgs.f().apply(noobj(), withArgs));
         }
 
         public Optional<Obj> postWrite(final fURI vid, final Obj oldObj, final Obj newObj) {

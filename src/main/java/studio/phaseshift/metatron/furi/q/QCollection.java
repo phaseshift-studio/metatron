@@ -1392,9 +1392,10 @@ public final class QCollection {
                 .preWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
                     if (obj.isNoObj()) {
-                        // WITHDRAWN: the request goes, and so does what no standing request still covers. Answered with
-                        // an
-                        // analysis, never noobj, so the write ends here: nothing is stored at <addr>?analq or broadcast
+                        // WITHDRAWN: the request goes, and so does what no standing request still covers. A WRITE OF NOOBJ
+                        // ANSWERS NOOBJ (Marko, 2026-12-24: "writing noobj should delete the analq entry and return
+                        // noobj"), as ref's range says a write answers what it wrote. The pre_write's answer ends the
+                        // write, so nothing is written at the address or broadcast
                         synchronized (measured) {
                             requests.remove(at);
                             for (final fURI address : List.copyOf(measured)) {
@@ -1407,7 +1408,7 @@ public final class QCollection {
                             }
                         }
                         publish.run();
-                        return rec(new LinkedHashMap<>(), Analysis.ANALYSIS_TID, null);
+                        return noobj();
                     }
                     if (!obj.isRec())
                         return fail(MTronException.of(

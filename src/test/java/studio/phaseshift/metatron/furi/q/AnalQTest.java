@@ -19,10 +19,15 @@
 package studio.phaseshift.metatron.furi.q;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.util.CommonUtil;
 
@@ -46,6 +51,8 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
  * held {@code analyzer::T}, read back at {@code ?analq}.
  */
 public interface AnalQTest extends QProcTest {
+
+    GraphittyLogger ANALQ_LOG = Graphitty.log(AnalQTest.class);
 
     /**
      * Base URI for analq test traffic (e.g. {@code /t/analq}).
@@ -226,7 +233,7 @@ public interface AnalQTest extends QProcTest {
      *   <li>An address that asked answers an empty analysis before its first reading, never its data.</li>
      *   <li>A pattern measures each address it covers, misses and deletes included when asked; an address's own request
      *   is more specific than the pattern, and a wildcard access names no address.</li>
-     *   <li>A withdrawal is handled where it is written (the data untouched) and keeps what a standing request covers.</li>
+     *   <li>A withdrawal answers noobj, the data untouched, and keeps what a standing request covers.</li>
      *   <li>A request asked again is measured afresh, and a wildcard in mid-path withdraws as any pattern does.</li>
      * </ul>
      */
@@ -253,7 +260,7 @@ public interface AnalQTest extends QProcTest {
             assertEquals(1L, children.asRec().at(uri("b")).asRec().at(uri("miss")).intValue(), "the pattern measures b's miss: " + children);
             assertEquals(1L, children.asRec().at(uri("b")).asRec().at(uri("delete")).intValue(), "and its delete: " + children);
             assertEquals(2, children.asRec().jvm().size(), "and a wildcard access is no address: " + children);
-            assertFalse(space.write(pattern.addQ(ANALQ), noobj()).isNoObj(), "a withdrawal is handled where it is written");
+            assertTrue(space.write(pattern.addQ(ANALQ), noobj()).isNoObj(), "a withdrawal answers noobj, as any write of noobj does");
             assertEquals(1L, space.read(a.addQ(ANALQ)).asRec().at(uri("read")).intValue(), "a standing request keeps its readings");
             assertEquals(42L, space.read(a).intValue(), "and the data under the withdrawal is untouched");
             assertTrue(space.read(tree.extend("+").addQ(ANALQ)).asRec().at(uri("b")).isNoObj(), "what the pattern alone measured goes with it");
@@ -269,6 +276,24 @@ public interface AnalQTest extends QProcTest {
             space.write(a.addQ(ANALQ), noobj());
             space.write(a, noobj());
         }
+    }
+
+    /**
+     * A WITHDRAWAL IS A WRITE OF NOOBJ, AND ANSWERS NOOBJ (Marko, 2026-12-24: "writing noobj should delete the analq
+     * entry and return noobj"): the request goes with its readings, a request never made included, and the data at the
+     * address is untouched. Written in mtron, so the answer is held to the range of {@code ->}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "$$/aw?analq -> analysis::[read=>counter::T]; $$/aw?analq -> noobj                                 % noobj",
+            "$$/aw/#?analq -> analysis::[read=>counter::T]; $$/aw/#?analq -> noobj                             % noobj",
+            "$$/aw?analq -> noobj                                                                              % noobj",
+            "$$/aw -> 42; $$/aw?analq -> analysis::[read=>counter::T]; $$/aw?analq -> noobj; *$$/aw           % 42",
+            "$$/aw/a?analq -> analysis::[read=>counter::T]; *$$/aw/a; $$/aw/a?analq -> noobj; *$$/aw/+?analq  % analysis::[=>]",
+    })
+    default void testAnalQWithdrawal(final String code, final String expected) {
+        this.analQSpace();
+        AbstractMetatronTest.checkCodeParseApply(ANALQ_LOG, this.make(code), expected);
     }
 
     /**

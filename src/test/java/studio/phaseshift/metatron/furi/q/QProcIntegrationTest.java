@@ -94,6 +94,21 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
         checkEquality(LOG, initialObj, Space.Helper.detach(space.read(target)), true);
     }
 
+    /**
+     * A LIFT KEEPS THE DATA (2026-12-24): {@code ?constq -> noobj} answers noobj, and a pre_write's noobj ends the write,
+     * so the layer never writes noobj at the address the constant is kept at. The value stays, and takes a write once it
+     * is free.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/t/qc/l1 -> 7; /t/qc/l1?constq -> true; /t/qc/l1?constq -> noobj                % noobj",
+            "/t/qc/l2 -> 7; /t/qc/l2?constq -> true; /t/qc/l2?constq -> noobj; */t/qc/l2      % 7",
+            "/t/qc/l3 -> 7; /t/qc/l3?constq -> true; /t/qc/l3?constq -> noobj; /t/qc/l3 -> 8  % 8",
+    })
+    void testConstQLiftKeepsTheData(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     // ================================================================
     // typeQ — parameterized: enforces type constraints on writes
     // ================================================================
