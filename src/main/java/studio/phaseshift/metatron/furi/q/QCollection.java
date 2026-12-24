@@ -1816,14 +1816,30 @@ public final class QCollection {
                         }
                     }
                     final fURI cleaned = vid.removeQ(INCRQ_PATTERN).path(newPath);
-                    // vid(cleaned) saves as a side effect. Bind a copy so this write broadcasts exactly once.
-                    final Obj stored = obj.clone().selfVID(cleaned);
-                    // QProc handles storage itself (same pattern as tbleIncrQ).
-                    // cleaned URI has no ?incrq → won't rematch on recursive write.
-                    return Machine.write(cleaned, stored);
-                    // return obj;
+                    // the id is attached by selfVID (stamped), and the entry is written once at it through the machine,
+                    // which broadcasts it there: cleaned has no ?incrq, so that write never comes back here. A write a
+                    // guard refuses answers its fail, and an obj stamped in place takes back the address it was given,
+                    // since nothing holds the id
+                    final Obj stamped = stamped(vid, obj, cleaned);
+                    final Obj answer = Machine.write(cleaned, stamped);
+                    if (answer.isFail() && stamped == obj)
+                        obj.selfVID(vid);
+                    return answer;
                 })
                 .create();
+    }
+
+    /**
+     * THE OBJ AN ?incrq ANSWERS, THE ID IT SECURED ATTACHED BY selfVID (Marko, 2026-12-23: "it is to be attached to the
+     * person::[...] typically via selfVID() so as not to cause an infinite recurssion"). It is attached to the obj itself
+     * when the obj was given the address written ({@code rec@<x/_?incrq>}), which is then the entry's, as Machine.write
+     * re-anchors in place only an obj written at its own vid. It is attached to a copy otherwise: a value written there
+     * by {@code ->} (a literal a code writes once per run) answers each write at its own id and is never stamped itself.
+     * The copy is a clone, as a read's stamp is (Space.Helper.stamp), so an element a graph read answers keeps its live
+     * view of the element.
+     */
+    public static Obj stamped(final fURI written, final Obj obj, final fURI id) {
+        return (written.equals(obj.vid()) ? obj : obj.clone()).selfVID(id);
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////

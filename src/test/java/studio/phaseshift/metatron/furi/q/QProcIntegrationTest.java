@@ -218,6 +218,41 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
         assertNotEquals(r1.vid(), r2.vid(), desc + ": paths should increment");
     }
 
+    /**
+     * ?INCRQ ATTACHES THE ID IT SECURED BY selfVID (QCollection.stamped; Marko, 2026-12-23): a rec given
+     * {@code <x/_?incrq>} is then the entry's, read back at its own vid ($vid), and a value written there by {@code ->} is
+     * answered by a copy at its address, so a literal a code writes once per run answers each run at its own id. Each row
+     * is {@code how the entry is created % a code, $vid the created obj's vid % its answer}.
+     */
+    @Training.SkipTraining(
+            reason =
+                    "the first column creates an entry and the second is a code checked after it, so neither column evaluates to the other")
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "[n=>7]@</t/qc/given/_?incrq>   % *$vid>>n                                                        % 7",
+                    "/t/qc/given/_?incrq -> [n=>7]  % *$vid>>n                                                        % 7",
+                    "/t/qc/given/_?incrq -> [n=>7]  % {1,2}.map(/t/qc/twice/_?incrq -> [n=>8]).vid().dedup().count() % 2",
+            },
+            delimiter = '%')
+    void testIncrQAttachesItsIdToTheObjGivenIt(final String created, final String code, final String expected) {
+        final Obj entry = ObjmtronSerializer.parse(created).apply();
+        checkCodeParseApply(LOG, code.replace("$vid", String.valueOf(entry.vid())), expected);
+    }
+
+    /**
+     * A REFUSED ?incrq WRITE NAMES NO ENTRY: a rec given {@code <x/_?incrq>} whose write a guard refuses (?typeq) keeps
+     * the address it was given, since nothing holds the id, and nothing is written. The declaration is made first, apart
+     * from the rec: a rec given a vid is written as the code holding it is parsed.
+     */
+    @Test
+    void testARefusedIncrQWriteKeepsTheAddressItWasGiven() {
+        ObjmtronSerializer.parse("/t/qc/typed/+?typeq -> int::T").apply();
+        final Obj rec = ObjmtronSerializer.parse("[n=>7]@</t/qc/typed/_?incrq>").apply();
+        assertEquals(f("/t/qc/typed/_?incrq"), rec.vid());
+        checkCodeParseApply(LOG, "*/t/qc/typed/+", "noobj");
+    }
+
     @Test
     void testIncrQBroadcastsOnceAtTheNumberedAddress() {
         final List<fURI> broadcasts = new ArrayList<>();
