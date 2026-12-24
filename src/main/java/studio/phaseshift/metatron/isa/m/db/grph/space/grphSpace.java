@@ -668,10 +668,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              // address the store's empty path is read at (2026-12-12): under /fen/# routed [/ => <>], /fen is the
              // collection fen, which the pattern's head took for the root
              return noobj();
-         else if (!vid.hasQ() && ("V".equals(vid.name()) || "E".equals(vid.name()))
-                 && 1 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength() && !vid.isBranch())
-             // V and E read every vertex and every edge, as V/+ and E/+ do (Marko, 2026-12-06: "have it return all vertices
-             // or edges"): the store holds nothing at either, and their labels' types are at V?typeq and E?typeq
+         else if (!vid.hasQ() && !vid.isBranch()
+                 && 1 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength()
+                 && ("V".equals(vid.name()) || "E".equals(vid.name())
+                     || (!KV_STORE.equals(vid.name()) && (this.isVertexLabel(vid.name()) || this.isEdgeLabel(vid.name())))))
+             // A COLLECTION IS THE STREAM OF ITS ELEMENTS: V and E read every vertex and every edge, as V/+ and E/+ do
+             // (Marko, 2026-12-06: "have it return all vertices or edges"), and a label reads its own, the subset of V or E
+             // it names, as <label>/+ does (Marko, 2026-12-23: "g:V g:person g:software g:E g:knows g:created, all streams
+             // of the respective elements"). The store holds nothing at any of them, and their types are at their ?typeq
              return super.read(vid.extend("+"));
          return super.read(vid);
      }

@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.Objects;
 import java.util.function.BiFunction;
 
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -100,6 +101,28 @@ public class ElementRec<T extends Element> extends MRec {
 
     public fURI elementVID() {
         return null != this.vid ? this.vid : this.space.elementVID(this.element());
+    }
+
+    /**
+     * AN ELEMENT REC IS ITS ELEMENT (Marko, 2026-12-23: "The * from() will always strip the vid from the obj. And while it
+     * then may appear the element has become fully detached, it has not, the ElementRec holds a point to the Element and
+     * thus, the rec remains bound to the graph"): two element recs are equal when they are bound to the same element of
+     * the same space (TinkerPop's element equality: the same id, both vertices or both edges) and their vids and tids are
+     * equal, whatever their properties. Two edges with equal properties are two edges in a bag, and the same element read
+     * twice is one. Against any other obj an element rec compares as the rec it reads as, so a rec written as a value
+     * (an expectation) equals the element with its properties from either side, and the hash stays the rec's.
+     */
+    @Override
+    public boolean equals(final Object other) {
+        return other instanceof ElementRec<?> rec
+                ? this == rec || (this.space == rec.space && this.element().equals(rec.element())
+                                  && Objects.equals(this.vid(), rec.vid()) && Objects.equals(this.tid(), rec.tid()))
+                : super.equals(other);
+    }
+
+    @Override
+    public int hashCode() {
+        return super.hashCode();
     }
 
 

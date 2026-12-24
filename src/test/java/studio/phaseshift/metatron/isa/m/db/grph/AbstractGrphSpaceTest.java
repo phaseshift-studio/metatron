@@ -398,17 +398,18 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * A LABEL'S ADDRESS READS AS THE LABEL UNDER A SINGLE ROOT (2026-12-12): a graph mounted at {@code /fen/#} routed
-     * {@code [/ => <>]} reads {@code /fen} as the label fen, its type, as {@code /g/person} reads person under
-     * {@code /g/#}. The graph's root is the address the store's empty path is read at; the pattern's head, /fen, was
-     * taken for the root, which answers noobj. The graph's vertices are named by V ({@code /V/1}), which such a mount
-     * reads only where its pattern holds V.
+     * {@code [/ => <>]} reads {@code /fen} as the label fen, as {@code /g/person} reads person under {@code /g/#}: the
+     * stream of its elements (Marko, 2026-12-23), with its type at {@code /fen?typeq}. The graph's root is the address
+     * the store's empty path is read at; the pattern's head, /fen, was taken for the root, which reads noobj. The graph's
+     * vertices are named by V ({@code /V/1}), which such a mount reads only where its pattern holds V.
      */
     @Test
     public void testALabelsAddressReadsAsTheLabelUnderASingleRoot() {
         final Space mounted = this.mountRoutedFromRoot("/fen/#");
         try {
             mounted.write(f("/fen/1"), rec(uri("name"), str("ratty")));
-            assertEquals(f("/fen?typeq"), Machine.read(f("/fen")).vid(), "the label's address answers its type");
+            checkEquality(LOG, str("ratty"), Machine.read(f("/fen")).stream().findFirst().orElseThrow().asRec().at(uri("name")), true);
+            assertEquals(f("/fen?typeq"), Machine.read(f("/fen?typeq")).vid(), "the label's type is at its ?typeq");
         } finally {
             Machine.current().memory().removeSpace(mounted.vid());
             mounted.close();
@@ -1432,6 +1433,46 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         assertFalse(ObjmtronSerializer.eval(ids(write)).isFail(), write);
         AbstractMetatronTest.checkCodeParseApply(LOG, ids(update), "<ERROR>");
         AbstractMetatronTest.checkCodeParseApply(LOG, ids(read), answer);
+    }
+
+    /**
+     * A COLLECTION IS THE STREAM OF ITS ELEMENTS (Marko, 2026-12-06 for V and E, and 2026-12-23 for a label: "g:V g:person
+     * g:software g:E g:knows g:created, all streams of the respective elements"): a label's address reads the subset of
+     * V or E it names, and its type is at its ?typeq. A row is {@code read % answer}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/g/V.count()                               % 6",
+            "*/g/person.count()                          % 4",
+            "*/g/software.count()                        % 2",
+            "*/g/E.count()                               % 6",
+            "*/g/knows.count()                           % 2",
+            "*/g/created.count()                         % 4",
+            "*/g/software>>name                          % {'lop','ripple'}",
+            "*/g/created.-<(outV()>>name => inV()>>name) % {'marko'=>'lop','josh'=>'lop','josh'=>'ripple','peter'=>'lop'}",
+            "*/g/E.-<(outV()>>name => inV()>>name)       % {'marko'=>'vadas','marko'=>'josh','marko'=>'lop','josh'=>'lop','josh'=>'ripple','peter'=>'lop'}",
+    })
+    void testACollectionIsTheStreamOfItsElements(final String read, final String answer) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, read, answer);
+    }
+
+    /**
+     * AN ELEMENT READ WITH * IS STILL ITS ELEMENT (Marko, 2026-12-23: "the ElementRec holds a point to the Element and
+     * thus, the rec remains bound to the graph"): * strips the vid, and the element rec stays bound to its element, so
+     * two elements with equal properties are two (marko's and josh's created edges to lop are both [weight=>0.4]), and
+     * one element read twice is one. A rec written as a value, the element's properties under its type, equals the
+     * element from either side, as an expectation or an eq() compares them.
+     */
+    @Test
+    void testAnElementReadWithStarIsStillItsElement() {
+        final Obj markos = ObjmtronSerializer.eval(ids("*/g/E/{marko-created->lop}"));
+        final Obj joshs = ObjmtronSerializer.eval(ids("*/g/E/{josh-created->lop}"));
+        checkEquality(LOG, markos.asRec().at(uri("weight")), joshs.asRec().at(uri("weight")), true);
+        checkEquality(LOG, markos, joshs, false);
+        checkEquality(LOG, markos, ObjmtronSerializer.eval(ids("*/g/E/{marko-created->lop}")), true);
+        final Obj value = rec(new LinkedHashMap<>(markos.asRec().recValue()), markos.tid(), null);
+        checkEquality(LOG, value, markos, true);
+        checkEquality(LOG, markos, value, true);
     }
 
     /**
