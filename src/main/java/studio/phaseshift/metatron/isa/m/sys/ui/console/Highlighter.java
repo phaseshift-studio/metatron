@@ -557,9 +557,17 @@ public class Highlighter implements org.jline.reader.Highlighter {
      * Put each rule back where its mask was: the coloured text is walked by visible column — escapes
      * are copied through and do not count — and each masked span is replaced by the source it stood
      * for, so the rules reach graphitty intact.
+     * <p>
+     * graphitty draws a close tag ({@code {{/y}}}) as a reset, and jline writes an escape only where
+     * its color changes, so the text after a close tag that jline colored on from the text before it
+     * came out in the default color (a bracketed vid's {@code <} and {@code >}). jline's style is
+     * written again after each close tag outside a link; the line syntax colors with foregrounds
+     * only, so the last escape jline wrote is its whole style.
      */
     private String spliceRules(final String colored, final java.util.List<int[]> spans, final String source) {
         final StringBuilder out = new StringBuilder(colored.length() + 64);
+        String style = "";
+        boolean inLink = false;
         int visible = 0;
         int at = 0;
         int span = 0;
@@ -580,6 +588,7 @@ public class Highlighter implements org.jline.reader.Highlighter {
                     if ('\033' == colored.charAt(at)) {
                         final int stop = escapeEnd(colored, at);
                         kept.append(colored, at, stop);
+                        style = colored.substring(at, stop);
                         at = stop;
                         continue;
                     }
@@ -588,14 +597,18 @@ public class Highlighter implements org.jline.reader.Highlighter {
                 }
                 out.append(kept);
                 out.append(source, s[2], s[2] + s[1]);
+                if (source.startsWith("{{link", s[2])) inLink = true;
+                else if (source.startsWith("{{/link}}", s[2])) inLink = false;
+                if (!inLink && source.startsWith("{{/", s[2])) out.append(style);
                 visible += s[1];
                 span++;
             }
             if (at >= colored.length()) break;
             if ('\033' == colored.charAt(at)) {
-                final int end = colored.indexOf('m', at);
-                out.append(colored, at, end < 0 ? colored.length() : end + 1);
-                at = end < 0 ? colored.length() : end + 1;
+                final int stop = escapeEnd(colored, at);
+                out.append(colored, at, stop);
+                style = colored.substring(at, stop);
+                at = stop;
                 continue;
             }
             out.append(colored.charAt(at++));

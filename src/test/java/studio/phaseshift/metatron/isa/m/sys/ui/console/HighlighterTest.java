@@ -318,35 +318,62 @@ public class HighlighterTest extends AbstractMetatronTest {
      * A vid is one yellow token from its {@code @}.  The serializer writes it as
      * {@code {{y}}@{{/y}}{{y}}{{link}}vid{{/link}}{{/y}}} and the mask turns those tags into spaces,
      * so the nanorc's vid rule reads across them: without that the {@code @} came out green and the
-     * vid in uri colors, the {@code V} of {@code g:V/6} cyan and its {@code /6} blue.  Each row is an
-     * obj and the vid it is drawn with.
+     * vid in uri colors, the {@code V} of {@code g:V/6} cyan and its {@code /6} blue.  A vid that needs
+     * quoting is written in brackets outside its color tags, {@code {{y}}@{{/y}}<{{y}}…{{/y}}>}, so its
+     * {@code <} and {@code >} follow a close tag.  Each row is an obj and the vid it is drawn with.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5@g:V/6      % @g:V/6",
-            "/x/y@g:V/6   % @g:V/6",
-            "[5@g:V/6,6]  % @g:V/6",
+            "5@g:V/6        % @g:V/6",
+            "/x/y@g:V/6     % @g:V/6",
+            "[5@g:V/6,6]    % @g:V/6",
+            "5@<a.b/c>      % @<a.b/c>",
+            "5@<{a,d}/b/c>  % @<{a,d}/b/c>",
     }, delimiter = '%')
     void testAVidIsOneYellowToken(final String obj, final String vid) {
-        final String rendered = Highlighter.format(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(obj))
-                .replaceAll("\u001B]8;[^\u001B\u0007]*(\u001B\\\\|\u0007)", "");   // a link's OSC 8 takes no column
+        final String rendered = Highlighter.format(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(obj));
+        final String[] drawn = foregrounds(rendered);
+        final int at = drawn[0].indexOf(vid);
+        assertTrue(at >= 0, "the vid is drawn: " + drawn[0]);
+        assertEquals("y".repeat(vid.length()), drawn[1].substring(at, at + vid.length()),
+                "every character of the vid is yellow: " + rendered.replace("\u001B", "\\e"));
+    }
+
+    /**
+     * graphitty draws a close tag as a reset and jline writes an escape only where its color changes,
+     * so the text after a close tag keeps the color jline gave it only because the splice writes
+     * jline's style again there: {@code foo} is graphitty's yellow, {@code bar} the blue jline paints
+     * it, not the default color
+     */
+    @Test
+    void testTextAfterACloseTagKeepsTheColorJlineGaveIt() {
+        final String rendered = Highlighter.format("{{y}}foo{{/y}}bar");
+        final String[] drawn = foregrounds(rendered);
+        assertEquals("foobar", drawn[0]);
+        assertEquals("yyybbb", drawn[1], "foo yellow, bar blue: " + rendered.replace("\u001B", "\\e"));
+    }
+
+    /**
+     * the visible characters of a rendered line and the foreground each is drawn in ({@code y} yellow,
+     * {@code b} blue, {@code .} any other): the escapes take no column, nor does the OSC 8 sequence a
+     * link is drawn with
+     */
+    private static String[] foregrounds(final String rendered) {
+        final String line = rendered.replaceAll("\u001B]8;[^\u001B\u0007]*(\u001B\\\\|\u0007)", "");
         final StringBuilder visible = new StringBuilder();
-        final StringBuilder yellow = new StringBuilder();
+        final StringBuilder colors = new StringBuilder();
         String fg = "";
-        for (int i = 0; i < rendered.length(); i++) {
-            if ('\u001B' == rendered.charAt(i)) {
-                final int end = rendered.indexOf('m', i);
-                for (final String p : rendered.substring(i + 2, end).split(";"))
+        for (int i = 0; i < line.length(); i++) {
+            if ('\u001B' == line.charAt(i)) {
+                final int end = line.indexOf('m', i);
+                for (final String p : line.substring(i + 2, end).split(";"))
                     if (p.isEmpty() || "0".equals(p) || "39".equals(p) || p.matches("3[0-7]|9[0-7]")) fg = p;
                 i = end;
             } else {
-                visible.append(rendered.charAt(i));
-                yellow.append("33".equals(fg) ? 'y' : '.');
+                visible.append(line.charAt(i));
+                colors.append("33".equals(fg) ? 'y' : "34".equals(fg) ? 'b' : '.');
             }
         }
-        final int at = visible.indexOf(vid);
-        assertTrue(at >= 0, "the vid is drawn: " + visible);
-        assertEquals("y".repeat(vid.length()), yellow.substring(at, at + vid.length()),
-                "every character of the vid is yellow: " + rendered.replace("\u001B", "\\e"));
+        return new String[]{visible.toString(), colors.toString()};
     }
 }
