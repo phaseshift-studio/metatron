@@ -242,7 +242,7 @@ The rewrite stage precedes resolution, so a rule sees generic dom/rng.
 
 | rewriter               | rule                                                                                                                                                                             |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `fixpoint_rewriter::T` | apply every rewrite of every instset over the code until the code hash $h$ satisfies $h(c_{k+1}) = h(c_k)$ for `max` consecutive passes (default `2`); a rule must be idempotent |
+| `fixpoint_rewriter::T` | apply every rewrite of every instset over the code until `max` passes (default `1`) leave its instructions as they were, $c_{k+1} = c_k$; a rule must be idempotent |
 | `identity_rewriter::T` | return the code unchanged                                                                                                                                                        |
 
 A rewrite is switched off per frame through its door (*the table doors*).

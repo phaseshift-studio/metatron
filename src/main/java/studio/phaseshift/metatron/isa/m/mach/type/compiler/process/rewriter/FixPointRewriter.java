@@ -56,7 +56,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 /*
  * FixPointRewriter — the concrete {@code fixpoint_rewriter::T}: rewrites code to a fixpoint over the
- * rewrite rules. It carries the whole rewrite algorithm — the {@code max} rec entry (default 2) is
+ * rewrite rules. It carries the whole rewrite algorithm — the {@code max} rec entry (default 1) is
  * the convergence window, i.e. the number of stable passes before the fixpoint is accepted.
  * <p>
  * The rules are ordered once per vocabulary and remembered ({@code Rewriter.Helper.sort}), so the pass
@@ -105,8 +105,12 @@ public class FixPointRewriter extends AbstractRewriter {
     public Code apply(final Obj code) {
         final Code c = code.asCode();
         final AtomicReference<Code> rewritten = new AtomicReference<>(c);
-        int hash = c.hashCode();
-        int done = this.at(MAX).orElse(jnt(2)).intValue().intValue();
+        // A PASS THAT CHANGES NOTHING ENDS THE FIXPOINT (Marko, 2026-12-24: "try it. see what fails, see what slows
+        // down"; nothing failed, and the rewrite stage ran 23% faster): a pass is unchanged when its instructions equal
+        // what it was handed, args included. The code's hash skips them (Inst hashes its tid and vid), so an args-only
+        // rewrite (a branch's members, a predicate) read as unchanged, and a second pass stood guard
+        List<Inst> last = List.copyOf(c.codeValue());
+        int done = this.at(MAX).orElse(jnt(1)).intValue().intValue();
         final Report report = Report.current();
         final boolean recording = report != Report.NoopReport.INSTANCE;
         while (done != 0) {
@@ -161,7 +165,9 @@ public class FixPointRewriter extends AbstractRewriter {
             if (recording)
                 report.record(PROCESS, PASS, uri(this.tid()), lst(observations), rec(RULES, jnt(observations.size())));
             rewritten.set(descend(rewritten.get()));
-            if (hash == (hash = rewritten.get().hashCode())) done--;
+            final List<Inst> now = List.copyOf(rewritten.get().codeValue());
+            if (last.equals(now)) done--;
+            last = now;
         }
         return rewritten.get();
     }

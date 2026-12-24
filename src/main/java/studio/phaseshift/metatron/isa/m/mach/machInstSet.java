@@ -735,8 +735,8 @@ public class machInstSet extends AbstractInstSet {
                                 .create(),
                         MACH_FIXPOINT_REWRITER_TYPE = TypeBuilder.build()
                                 .tid(MACH_REWRITER_TID)
-                                .vid(MACH_FIXPOINT_REWRITER_TID, "at the rewrite stage of compiler::T, fixpoint_rewriter::T applies every rewrite rule registered by every instset, in turn, over the whole code, and repeats the pass until the code hash is unchanged for max consecutive passes, so a rule re-runs on every pass and must be idempotent")
-                                .isaPredicate(rec(uri(MAX).maybe().asUri(), isa_(INT_TYPE).else_(jnt(2))), Map.of(uri(MAX).maybe(), "the convergence window: the number of consecutive stable passes the code must show before the fixpoint is accepted (default 2)"))
+                                .vid(MACH_FIXPOINT_REWRITER_TID, "at the rewrite stage of compiler::T, fixpoint_rewriter::T applies every rewrite rule registered by every instset, in turn, over the whole code, and repeats the pass until max passes have left the code's instructions as they were, so a rule re-runs on every pass and must be idempotent")
+                                .isaPredicate(rec(uri(MAX).maybe().asUri(), isa_(INT_TYPE).else_(jnt(1))), Map.of(uri(MAX).maybe(), "the convergence window: the number of stable passes, each leaving the code's instructions as they were, before the fixpoint is accepted (default 1)"))
                                 .constructor(arg -> new FixPointRewriter(arg.asRec().jvm(), MACH_FIXPOINT_REWRITER_TID, arg.vid()))
                                 .example("fixpoint_rewriter::[max=>3]   [-- accept the fixpoint after three stable passes --]")
                                 .create(),
