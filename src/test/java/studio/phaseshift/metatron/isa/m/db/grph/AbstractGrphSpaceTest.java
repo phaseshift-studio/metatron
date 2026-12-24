@@ -601,38 +601,37 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * A VERTEX THE GRAPH GIVES AN ID IS AT THE ADDRESS ITS ID NAMES (Marko, 2026-12-23: "mtron's int::T is backed by a
-     * Java long. so we should use long as the canonical ID type"): ada, a person added by Gremlin's addV or written at a
-     * {@code _?incrq}, is read and written at V/her id and at her label's, and a walk pushed down from her names her id
-     * in its script. A TinkerGraph gave such a vertex a Long id, and an address read a small number as an Integer, so
-     * neither found her. An entry that is no number names no element: her name is no address of hers, and a read or a
-     * walk there answers nothing, where a TinkerGraph's LONG id managers refuse the name as an id. Each row is
-     * {@code how ada is added % a code, $id her id % its answer}.
+     * A VERTEX IS A REC GIVEN A VID, and one whose id the graph generates is given V/_?incrq (Marko, 2026-12-23: "if you
+     * want the id generated for you you do that"; "for JanusGraph, you have to use ?incrq"), where -> writes it as well.
+     * ada, a person created so, is one vertex, read and written at V/her id and at her label's, and a walk pushed down
+     * from her names her id in its script: an id is a long (Marko, 2026-12-23), so a TinkerGraph's generated Long reads
+     * back, where an address once read a small number as an Integer. An entry that is no number names no element: her
+     * name is no address of hers, and a read or a walk there answers nothing. Each row is
+     * {@code how ada is created % a code, $id her id % its answer}.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "addV                                           % */g/V/$id/name                          % \"ada\"",
-            "addV                                           % */g/person/$id>>age                     % 36",
-            "addV                                           % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
-            "addV                                           % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/+.?[name=>'ada'].count()          % 1",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/$id/name                          % \"ada\"",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/person/$id>>age                     % 36",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
+            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/V/+.?[name=>'ada'].count()          % 1",
             "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/V/$id/name                          % \"ada\"",
             "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/person/$id>>age                     % 36",
             "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
             "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
-            "addV                                           % */g/V/ada                               % noobj",
-            "addV                                           % */g/person/ada                          % noobj",
-            "addV                                           % */g/E/ada                               % noobj",
-            "addV                                           % */g/knows/ada                           % noobj",
-            "addV                                           % */g/V/ada/OUT/+                         % noobj",
-            "addV                                           % */g/E/ada/IN                            % noobj",
-            "addV                                           % */g/V/ada.out()                         % noobj",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/ada                               % noobj",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/person/ada                          % noobj",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/E/ada                               % noobj",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/knows/ada                           % noobj",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/ada/OUT/+                         % noobj",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/E/ada/IN                            % noobj",
+            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/ada.out()                         % noobj",
     }, delimiter = '%')
-    public void testAnAddedVertexIsAtItsAddress(final String added, final String code, final String expected) {
+    public void testACreatedVertexIsAtItsAddress(final String created, final String code, final String expected) {
+        ObjmtronSerializer.parse(created).apply();
         final grphSpace graph = Machine.current().memory().getSpaceFor(f("/g"));
-        if ("addV".equals(added))
-            graph.sjvm().addV("person").property("name", "ada").property("age", 36).next();
-        else
-            ObjmtronSerializer.parse(added).apply();
         final Object id = graph.sjvm().V().has("name", "ada").id().next();
         AbstractMetatronTest.checkCodeParseApply(LOG, code.replace("$id", id.toString()), expected);
     }

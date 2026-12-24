@@ -763,6 +763,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * A REC WRITTEN AT A VERTEX IS ITS PROPERTIES (Marko, 2026-12-02: "V/1 -> rec overwrites all properties and adds the
      * rec's"): the vertex's properties are the rec's alone, its label and its edges kept, and a vertex not there is
      * created at the address's id, so it reads back where it was written. The graph's own id is asked for at V/_?incrq.
+     * A rec given a vid is written there as -> writes it: that is how a vertex is created (Marko, 2026-12-23: "you give a
+     * rec a vid"), at an id of your own on a TinkerGraph, which takes it (a JanusGraph is given V/_?incrq).
      * An id is a long (Marko, 2026-12-23), one past an int's range too, and a Gremlin script names it in its digits.
      * A write below a vertex is one of its properties, the rest kept, and the label's type holds either write whole: a
      * person is a name and an age. Each row is {@code write % read % answer}.
@@ -779,6 +781,13 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                     "/g/V/2147483648 -> person::[name=>'max',age=>1]                             % */g/person/2147483648/name            % \"max\"",
                     "/g/V/2147483648 -> person::[name=>'max',age=>1]                             % */g/V/2147483648.gremlin('values(\"name\")') % \"max\"",
                     "/g/person/101 -> [name=>'kit',age=>2]                                       % */g/person/101/name                   % \"kit\"",
+                    "person::[name=>'ada',age=>36]@/g/V/50                                       % */g/V/50/name                         % \"ada\"",
+                    "person::[name=>'ada',age=>36]@/g/V/50                                       % */g/person/50>>age                    % 36",
+                    "person::[name=>'ada',age=>36]@/g/V/50                                       % */g/V/+.?[name=>'ada'].count()        % 1",
+                    "person::[name=>'ada',age=>36]@/g/V/50                                       % */g/V/50.gremlin('values(\"name\")')   % \"ada\"",
+                    "[name=>'ada',age=>36]@/g/person/51                                          % */g/V/51>>name                        % \"ada\"",
+                    "person::[name=>'dr.marko',age=>30]@/g/V/1                                   % */g/V/1/name                          % \"dr.marko\"",
+                    "person::[name=>'dr.marko',age=>30]@/g/V/1                                   % */g/V/1/OUT/+.count()                 % 3",
                     "/g/V/_?incrq -> person::[name=>'gremlin',age=>10]                           % */g/V/+.?[name=>'gremlin'].count()    % 1",
                     "/g/V/1/age -> 30                                                            % */g/V/1/age                           % 30",
                     "/g/V/1/age -> 30                                                            % */g/V/1/name                          % \"marko\"",
