@@ -98,7 +98,8 @@ public class grphInstSet extends AbstractInstSet {
     /**
      * A PROPERTY GRAPH IS ITS VERTICES AND ITS EDGES (Marko, 2026-12-24: "make *g yield [V=>rec::T, E=>rec::T] .. a
      * /m/db/grph/pgrph::T type with structure [V => rec::T, E=>rec::T]. that will set the stage nicely for expanding the
-     * algebra of tp graphs"): what a graph's root reads as, each key a stream of recs. It declares no algebra.
+     * algebra of tp graphs"): what a graph's root reads as, each key a stream of recs that the graph generates when the
+     * key is accessed (an auto instruction: {@link grphSpace#vertices}, {@link grphSpace#edges}). It declares no algebra.
      */
     public static final Type PGRPH_TYPE = TypeBuilder.build()
             .tid(REC_TID)

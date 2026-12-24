@@ -62,8 +62,10 @@
  import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ_PATTERN;
  import static studio.phaseshift.metatron.isa.m.mInstSet.INSTSET_TYPE;
  import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
+ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
  import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
  import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
+ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
  import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
  import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
  import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -223,6 +225,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      /** The address of the vertex with this id, as the space's routes spell it ({@code /g/V/1}, {@code g:V/1}). */
      public fURI vertexVID(final Object id) {
          return Space.Helper.routeToSpace(f("V").extend(String.valueOf(id)), this.routes());
+     }
+
+     /** The graph's vertices, as V reads them: what a pgrph's V reads when it is accessed. */
+     public Obj vertices() {
+         return this.read(Space.Helper.routeToSpace(f("V"), this.routes()));
+     }
+
+     /** The graph's edges, as E reads them: what a pgrph's E reads when it is accessed. */
+     public Obj edges() {
+         return this.read(Space.Helper.routeToSpace(f("E"), this.routes()));
      }
 
      /**
@@ -693,13 +705,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              } else if (!vid.hasQ() && !vid.isBranch()
                      && 0 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength()) {
                  // THE GRAPH'S ROOT IS THE GRAPH (Marko, 2026-12-24: "make *g yield [V=>rec::T, E=>rec::T]"), a pgrph: its
-                 // vertices at V and its edges at E, as V and E read. It read as nothing before (2026-12-06), and the store
-                 // still keeps nothing there: a write reads the store on its path up, never this. The root is the address the
-                 // store's empty path is read at (2026-12-12): under /fen/# routed [/ => <>], /fen is the collection fen,
-                 // which the pattern's head took for the root
+                 // vertices at V and its edges at E, each an auto instruction that reads them when it is accessed (Marko,
+                 // 2026-12-24: "they shouldn't contain the data, they should maintain a !vertices() auto-instruction that
+                 // when accessed generate the stream of vertices"), so reading the root reads no element. It read as
+                 // nothing before (2026-12-06), and the store still keeps nothing there: a write reads the store on its path
+                 // up, never this. The root is the address the store's empty path is read at (2026-12-12): under /fen/#
+                 // routed [/ => <>], /fen is the collection fen, which the pattern's head took for the root
                  final Map<Obj, Obj> graph = new LinkedHashMap<>();
-                 graph.put(uri("V"), this.read(vid.extend("V")));
-                 graph.put(uri("E"), this.read(vid.extend("E")));
+                 graph.put(uri("V"), auto_(instLambda(ALL.maybe(), REC_TID.maybeSome(), (_, _) -> this.vertices())).tryToInst());
+                 graph.put(uri("E"), auto_(instLambda(ALL.maybe(), REC_TID.maybeSome(), (_, _) -> this.edges())).tryToInst());
                  return rec(graph, grphInstSet.PGRPH_TID, null);
              } else if (!vid.hasQ() && !vid.isBranch() && !vid.hasPattern()) {
                  // A COLLECTION IS THE STREAM OF ITS ELEMENTS: V and E read every vertex and every edge, as V/+ and E/+ do

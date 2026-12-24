@@ -1584,6 +1584,27 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * A PGRPH HOLDS NO ELEMENT (Marko, 2026-12-24: "they shouldn't contain the data, they should maintain a !vertices()
+     * auto-instruction that when accessed generate the stream of vertices"): a graph's root holds V and E as auto
+     * instructions, and each reads the graph when it is accessed, so a vertex added after the root was read is among
+     * its V.
+     */
+    @Test
+    void testAPgrphReadsItsElementsWhenTheyAreAccessed() {
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Rec root = ObjmtronSerializer.eval("*/g").asRec();
+        checkEquality(LOG, uri(AUTO_INST_TID), uri(root.atDirect(uri("V")).tid().basePath()), true);
+        checkEquality(LOG, uri(AUTO_INST_TID), uri(root.atDirect(uri("E")).tid().basePath()), true);
+        final Object ada = graph.sjvm().addV("person").property("name", "ada").next().id();
+        try {
+            checkEquality(LOG, jnt(7), jnt(root.at(uri("V")).stream().count()), true);
+            checkEquality(LOG, jnt(6), jnt(root.at(uri("E")).stream().count()), true);
+        } finally {
+            graph.sjvm().V(ada).drop().toList();
+        }
+    }
+
+    /**
      * An empty graph's root is a pgrph too: a scheme-routed mount of an empty graph reads its root as a pgrph with no
      * vertices and no edges.
      */
