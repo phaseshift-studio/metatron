@@ -9,7 +9,7 @@
 #      bundling (skipSiteScripts) is a build-product sync, not a doc stage, so
 #      it is always skipped. `mvn site` compiles first, so JDK 25 must be on PATH.
 #
-#        bin/metatron-site all                                # == the five stages
+#        bin/metatron-site all                                # == the six stages
 #        bin/metatron-site markdown instset asciidoc header   # every page, no casts
 #        bin/metatron-site asciinema                          # only the casts
 #        bin/metatron-site asciinema markdown                 # casts, then pages
@@ -64,9 +64,9 @@ stages (build only what you name; the rest is skipped):
   instset    the instruction-set API reference        (InstSetDocGenerator)
   asciidoc   the adoc pages                           (AsciiDocRunner)
   header     the navigation dropdowns, module pages   (HeaderGenerator, ModulePageGenerator)
-             and app pages                           (AppPageGenerator)
+  app        the app pages and the apps index         (AppPageGenerator)
   asciinema  the terminal recordings in docs/asciinema (MarkdownRunner --cast-out)
-  all        == markdown instset asciidoc header asciinema
+  all        == markdown instset asciidoc header app asciinema
 
 files (the runner is chosen by extension; only that file is built):
   *.md       MarkdownRunner (docs/asciinema/*.md emit recordings only, no page)
@@ -118,7 +118,7 @@ EOF
 # generate-resources docs executions, and without the flags the jar rebuild
 # compiles EVERY article before the single-file pass ever starts.
 DOC_SKIPS=(-DskipMarkdown=true -DskipInstSet=true -DskipAsciidoc=true
-           -DskipCasts=true -DskipHeaderMenu=true -DskipSiteScripts=true)
+           -DskipCasts=true -DskipHeaderMenu=true -DskipApps=true -DskipSiteScripts=true)
 ensure_jar() {
     local jar newer
     # a dry run must not build anything
@@ -244,8 +244,8 @@ files=()     # single documents to build
 extra=()     # pass-through mvn flags
 for a in "$@"; do
     case "$a" in
-        all) args+=(markdown instset asciidoc header asciinema) ;;
-        markdown|instset|asciidoc|header|asciinema) args+=("$a") ;;
+        all) args+=(markdown instset asciidoc header app asciinema) ;;
+        markdown|instset|asciidoc|header|app|asciinema) args+=("$a") ;;
         -h|--help) usage; exit 0 ;;
         -*) extra+=("$a") ;;
         *.java) args+=(instset) ;;                       # no single-file mode
@@ -281,13 +281,14 @@ declare -A skip_flag=(
     [instset]=-DskipInstSet
     [asciidoc]=-DskipAsciidoc
     [header]=-DskipHeaderMenu
+    [app]=-DskipApps
     [asciinema]=-DskipCasts
 )
 
 # build only what was named; wsplus bundling is never a doc stage
 skip=(-DskipSiteScripts)
 skipped=()
-for stage in markdown instset asciidoc header asciinema; do
+for stage in markdown instset asciidoc header app asciinema; do
     if [[ " ${args[*]} " == *" $stage "* ]]; then
         :   # named -> build it
     else

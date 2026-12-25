@@ -62,6 +62,7 @@
         <!-- cast-only sources (docs/asciinema): evaluate + emit recordings, no page -->
         <skipCasts>false</skipCasts>
         <skipHeaderMenu>false</skipHeaderMenu>
+        <skipApps>false</skipApps>
         <skipSiteScripts>false</skipSiteScripts>
         <!-- doc-generation experiment toggles: fresh VM per file by default -->
         <mtron.singleBoot>true</mtron.singleBoot>
@@ -761,14 +762,15 @@
                     </execution>
                     <execution>
                         <!-- the same for the apps: run-app-page-generator writes docs/website/apps
-                             again, so an app taken out of docs/published-apps.json leaves no page -->
+                             again, so an app taken out of docs/published-apps.json leaves no page.
+                             Skipped with the app stage it belongs to. -->
                         <id>clean-apps-for-site</id>
                         <phase>pre-site</phase>
                         <goals>
                             <goal>clean</goal>
                         </goals>
                         <configuration>
-                            <skip>${skipHeaderMenu}</skip>
+                            <skip>${skipApps}</skip>
                             <excludeDefaultDirectories>true</excludeDefaultDirectories>
                             <filesets>
                                 <fileset>
@@ -1150,16 +1152,17 @@
                         </configuration>
                     </execution>
                     <execution>
-                        <!-- one page per published app of docs/apps/, and the apps index. Like the
-                             module pages it runs after run-header-generator, so each page embeds the
-                             header that run just wrote, and it is skipped with it. -->
+                        <!-- one page per published app of docs/apps/, and the apps index: the app
+                             stage (skipApps), built alone or with others. It is declared after
+                             run-header-generator, so when both stages run each page embeds the
+                             header that run just wrote. -->
                         <id>run-app-page-generator</id>
                         <phase>pre-site</phase>
                         <goals>
                             <goal>exec</goal>
                         </goals>
                         <configuration>
-                            <skip>${skipHeaderMenu}</skip>
+                            <skip>${skipApps}</skip>
                             <executable>java</executable>
                             <arguments>
                                 <argument>-classpath</argument>
