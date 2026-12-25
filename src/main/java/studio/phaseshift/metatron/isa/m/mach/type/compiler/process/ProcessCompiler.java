@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import studio.phaseshift.metatron.algebra.rewrite.plan.SumExecution;
@@ -47,6 +48,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 
 import static studio.phaseshift.metatron.isa.m.mInstSet.BLOCK_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -242,6 +244,12 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
         private static final int CAP = 1024;
         private static final AtomicLong VERSION = new AtomicLong();
         private Stamp stamp;
+        // the instructions each name read, while the machine, its instruction sets, types and memory are the ones read
+        private final Map<fURI, List<Obj>> instructions = new ConcurrentHashMap<>();
+        private volatile Machine readBy;
+        private volatile long readAt = -1L;
+        private volatile long readTypes = -1L;
+        private volatile long readMemory = -1L;
 
         public Cache() {
             super(new LinkedHashMap<>(), REC_TID, null);
@@ -297,6 +305,53 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
                 codes.put(key, code);
                 return true;
             }
+        }
+
+        /**
+         * THE INSTRUCTIONS A NAME READS (Machine.read), each a member, from the process compiler's cache: a compile's
+         * resolution reads an operation's declarations each time it selects one, and the carriers probe selects a chain's
+         * every instruction again after each rewrite (2026-12-25 profile: the door's reads were 39% of a compile).
+         */
+        public static List<Obj> instructions(final fURI name) {
+            return Compiler.current().process().atDirect(CACHE) instanceof Cache cache ? cache.read(name) : Machine.read(name).stream().toList();
+        }
+
+        /**
+         * a name's instructions, read once while the machine, its instruction sets ({@link AbstractInstSet#isaVersion}),
+         * its types and what its memory declares and routes ({@link #retire}) are the ones read. A read a data space
+         * answered (an instruction mounted as data, which a write changes) is read again each time, and so is one that
+         * found none (a read of instruction memory inside another answers none). The list is the one kept, never edited.
+         */
+        private List<Obj> read(final fURI name) {
+            final Machine machine = Machine.current();
+            final long isa = AbstractInstSet.isaVersion();
+            final long types = machine.memory().typeGraph().generation();
+            final long memory = VERSION.get();
+            if (machine != this.readBy || isa != this.readAt || types != this.readTypes || memory != this.readMemory) {
+                synchronized (this.instructions) {
+                    this.instructions.clear();
+                    this.readBy = machine;
+                    this.readAt = isa;
+                    this.readTypes = types;
+                    this.readMemory = memory;
+                }
+            }
+            final List<Obj> held = this.instructions.get(name);
+            if (null != held) return held;
+            final AtomicBoolean data = new AtomicBoolean();
+            final Obj read = ScopedValue.where(TOUCHED, data).call(() -> Machine.read(name));
+            final List<Obj> members = read.stream().toList();
+            if (data.get()) {
+                touch();
+                return members;
+            }
+            if (!members.isEmpty())
+                synchronized (this.instructions) {
+                    if (machine == this.readBy && isa == this.readAt && types == this.readTypes && memory == this.readMemory
+                            && isa == AbstractInstSet.isaVersion() && memory == VERSION.get())
+                        this.instructions.put(name, members);
+                }
+            return members;
         }
 
         /**

@@ -25,7 +25,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -57,8 +57,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * Server. Each side is evaluated from its text, warmed up, then timed run by run. Each result is a bag of objs, an
  * element named by its vid, so the five compare with each other and with an expected result. Traversal to script is the
  * cost of parsing Gremlin, script to space the cost of the objs, and space to fused the cost of mtron. The compile side
- * times a compile of the expression, never answered from the compile cache, which answers the fused side's every run
- * after its first where the compile read no data (ProcessCompiler.Cache).
+ * times a parse and a compile of the expression's code, which the compile cache, keeping a text's code, never answers;
+ * it answers the fused side's every run after its first where the compile read no data (ProcessCompiler.Cache).
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -110,12 +110,10 @@ public final class GrphBenchmarkTool {
                     .map(inst -> inst.tid().name())
                     .reduce((a, b) -> a + "," + b)
                     .orElse("-");
-            // ... the compile itself, never the code the compile cache kept for the text (ProcessCompiler.Cache), which
-            // the fused side is answered with when it runs again
-            final Timed compile = time(() -> {
-                ProcessCompiler.Cache.retire();
-                return List.of(Machine.current().compiler().process().apply(str(mtron)));
-            }, runs);
+            // ... the compile itself, its parse included: of the code the text parses to, as the compile cache keeps a
+            // text's code (ProcessCompiler.Cache), which the fused side is answered with when it runs again
+            final Timed compile = time(() -> List.of(
+                    Machine.current().compiler().process().apply(Parser.Helper.toCode(Machine.parse(mtron)))), runs);
             final Timed fused = time(() -> Machine.evaluate(mtron).stream().toList(), runs);
             final Timed unfused = Runs.NONE.equals(unfusedRuns) ? new Timed(List.of(), new long[0]) : unfused(mtron, unfusedRuns);
             final Timed spaced = time(() -> grphInstSet.runGremlin(space, gremlin).stream().toList(), runs);
