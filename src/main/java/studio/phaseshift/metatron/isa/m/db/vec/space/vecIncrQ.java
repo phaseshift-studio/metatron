@@ -78,7 +78,13 @@ public class vecIncrQ extends BaseQ {
                                 final String newId = UUID.randomUUID().toString();
                                 final fURI newVid = cleaned.extend(newId);
                                 final Obj answer = space.write(newVid, obj);
-                                return answer.isFail() ? answer : QCollection.stamped(vid, obj, newVid);
+                                if (answer.stream().noneMatch(Obj::isFail))
+                                    return QCollection.stamped(vid, obj, newVid);
+                                // a refused write (a fail each, when guards refuse it together) names nothing on the obj given
+                                // this address: ?incrq must never be given back on a vid (Marko, 2026-12-24)
+                                if (vid.equals(obj.vid()))
+                                    obj.selfVID(null);
+                                return answer;
                             }
                             return obj;
                         }),
