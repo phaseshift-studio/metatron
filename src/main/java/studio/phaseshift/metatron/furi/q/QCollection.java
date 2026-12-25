@@ -1223,9 +1223,12 @@ public final class QCollection {
      * A delete (a write of {@code noobj}) is a write too, and a miss (a read that found nothing) a read too. A timer holds
      * the nanos of the source's OWN access: the pre/post hooks, the qless guards and the meters are outside the clock.
      * <p>
-     * An access that CARRIES a query ({@code /t/a?docq}, {@code /t/a?subq}) is metadata traffic, not data traffic, and
-     * so is pulling the analysis itself: neither is counted nor timed. A timer needs the access's duration, which a
-     * source that runs its own q-proc sequence ({@code mqttSpace}) does not state, so it records nothing there.
+     * An access that ASKS A Q-PROC ({@code /t/a?docq}, {@code /t/a?subq}) is metadata traffic, not data traffic, and so
+     * is pulling the analysis itself: neither is counted nor timed. An access is MEASURED AT ITS PATH AND THE SIGNATURE IT
+     * ASKS WITH, {@code rng}, {@code dom} and {@code args}, an instruction's identity (Marko, 2026-12-25: "the tid with
+     * dom/rng/arg specified"), so each form of an instruction is measured apart; any other query (a routing mark, a
+     * write's verb) is the access at its path. A timer needs the access's duration, which a source that runs its own
+     * q-proc sequence ({@code mqttSpace}) does not state, so it records nothing there.
      */
     public static QProc analQ() {
         return analQ(rec());
@@ -1291,7 +1294,7 @@ public final class QCollection {
             return null != own
                     ? own
                     : requests.entrySet().stream()
-                    .filter(entry -> entry.getKey().hasPattern() && at.test(entry.getKey()))
+                    .filter(entry -> entry.getKey().qLess().hasPattern() && at.test(entry.getKey()))
                     .max(Comparator.<Map.Entry<fURI, Map<String, fURI>>>comparingInt(
                                     entry -> entry.getKey().segments().size())
                                  .thenComparingInt(entry -> (int) entry.getKey().segments().stream()
@@ -1338,9 +1341,9 @@ public final class QCollection {
         // the space's meters and every address's alike
         final TriConsumer<fURI, String, Long> measure = (vid, event, nanos) -> {
             if (requests.isEmpty() || !analyzer.active()) return;
-            final fURI at = vid.qLess();
-            // a wildcard access names no address
-            if (at.hasPattern()) return;
+            // a wildcard access names no address, and a signature in its query is part of the one it names
+            if (vid.qLess().hasPattern()) return;
+            final fURI at = vid.qLess(RNG, DOM, ARGS);
             final Map<String, fURI> request = asked.apply(at);
             final fURI meter = null == request ? null : request.get(event);
             if (null == meter || (Analysis.TIMER_TID.equals(meter) && nanos < 0L)) return;
@@ -1374,8 +1377,8 @@ public final class QCollection {
                 // ALWAYS AN ANALYSIS, never noobj: a pre_read's noobj is no answer, and the read would fall through to
                 // the data at the address
                 .preRead(vid -> {
-                    final fURI at = vid.qLess();
-                    if (!at.hasPattern()) {
+                    final fURI at = vid.qLess(RNG, DOM, ARGS);
+                    if (!at.qLess().hasPattern()) {
                         final AnalQSlot slot = slots.get(at);
                         return null == slot ? rec(new LinkedHashMap<>(), Analysis.ANALYSIS_TID, null)
                                 : readings.analysis(slot.root());
@@ -1384,7 +1387,8 @@ public final class QCollection {
                     return collated.isEmpty() ? rec(new LinkedHashMap<>(), Analysis.ANALYSIS_TID, null) : collated;
                 })
                 .preWrite((vid, obj) -> {
-                    final fURI at = vid.qLess();
+                    final fURI at = vid.qLess(RNG, DOM, ARGS);
+                    final boolean pattern = at.qLess().hasPattern();
                     if (obj.isNoObj()) {
                         // WITHDRAWN: the request goes, and so does what no standing request still covers. A WRITE OF NOOBJ
                         // ANSWERS NOOBJ (Marko, 2026-12-24: "writing noobj should delete the analq entry and return
@@ -1393,7 +1397,7 @@ public final class QCollection {
                         synchronized (slots) {
                             requests.remove(at);
                             for (final fURI address : List.copyOf(slots.keySet())) {
-                                if (address.equals(at) || (at.hasPattern() && address.test(at))) {
+                                if (address.equals(at) || (pattern && address.test(at))) {
                                     // what no request covers any more frees its slot and drops its readings; what one
                                     // still covers keeps only the readings it asks for
                                     if (null == asked.apply(address)) readings.reset(slots.remove(address).root());
@@ -1423,21 +1427,21 @@ public final class QCollection {
                         request.put(event, want);
                     }
                     synchronized (slots) {
-                        if (!at.hasPattern() && !slots.containsKey(at) && slots.size() >= max)
+                        if (!pattern && !slots.containsKey(at) && slots.size() >= max)
                             return fail(MTronException.of(
                                     "%s cannot be measured: its space measures at most %s addresses", at, max));
                         // a concrete request holds its slot from the start, and every address it now governs keeps only
                         // readings of the kinds it asks for
                         requests.put(at, request);
-                        if (!at.hasPattern()) slots.computeIfAbsent(at, _ -> AnalQSlot.of(roots.getAndIncrement()));
+                        if (!pattern) slots.computeIfAbsent(at, _ -> AnalQSlot.of(roots.getAndIncrement()));
                         for (final fURI address : List.copyOf(slots.keySet()))
-                            if (address.equals(at) || (at.hasPattern() && address.test(at))) align.accept(address);
+                            if (address.equals(at) || (pattern && address.test(at))) align.accept(address);
                     }
                     publish.run();
                     return obj;
                 })
                 .qlessRead((vid, obj) -> {
-                    if (vid.hasQ()) return noobj();
+                    if (asksQProc(vid)) return noobj();
                     final long nanos = QProc.Layer.elapsedNanos();
                     total.accept("read", nanos);
                     measure.accept(vid, "read", nanos);
@@ -1448,7 +1452,7 @@ public final class QCollection {
                     return noobj();
                 })
                 .broadcast((vid, obj) -> {
-                    if (vid.hasQ()) return noobj();
+                    if (asksQProc(vid)) return noobj();
                     final long nanos = QProc.Layer.elapsedNanos();
                     total.accept("write", nanos);
                     measure.accept(vid, "write", nanos);
@@ -1468,6 +1472,17 @@ public final class QCollection {
     private static void analQRecord(final Analyzer analyzer, final fURI probe, final fURI meter, final long nanos) {
         if (!Analysis.TIMER_TID.equals(meter)) Analyzer.Helper.incr(analyzer, probe, 1L);
         else if (nanos >= 0L) Analyzer.Helper.record(analyzer, probe, nanos);
+    }
+
+    /**
+     * whether an access asks a q-proc anything, by a q-suffixed query key ({@code ?docq}, {@code ?subq}, {@code ?analq}):
+     * what it reads or writes is the q-proc's, not the data's
+     */
+    private static boolean asksQProc(final fURI vid) {
+        if (!vid.hasQ()) return false;
+        for (final String key : vid.qMap().keySet())
+            if (key.endsWith("q")) return true;
+        return false;
     }
 
     /**

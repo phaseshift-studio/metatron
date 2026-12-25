@@ -412,6 +412,9 @@ answers `analysis::[read=>counter::12]`. The request is the type of its answer: 
 - **Reads.** `*/t/abc?analq` answers the address's own readings, `analysis::[=>]` where it measured nothing.
   `*/t/+?analq` collates the children's readings by address (`[/t/abc => analysis::[…]]`), `*/t/#?analq` those of every
   address below, and `.>>.sum()` merges them.
+- **Queries.** An access is measured at its path and the signature it asks with (`rng`, `dom`, `args`), an
+  instruction's identity, so `/m/math/inst/sqrt` and `/m/math/inst/sqrt?rng=/m/real` are measured apart. An access that
+  asks a q-proc (`?docq`, `?subq`) is not measured, and any other query (`?k=v`) is the access at its path.
 
 **Memory is a space of spaces.** With `::mem/q -> [analq::[=>]]`, a space asks at its mount
 (`::mem/space/logs?analq -> analysis::[read=>counter::T]`) without declaring anything itself, and memory's readings of
