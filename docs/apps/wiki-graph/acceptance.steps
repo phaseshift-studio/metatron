@@ -1,42 +1,53 @@
 # the acceptance checks of prompt.md, played at the console wiki-graph.app.mtron opens once its crawl is done.
 # bin/metatron-apps verify wiki-graph boots the app in the console harness and plays these steps.
+# Each check names its answer, as .-<[pages=>_] does, so a wait sees its own answer only: the console redraws its
+# history, which shows an earlier answer again after a later mark. The pause before a check lets the check before it
+# give the console back, since the console keeps what is typed while a job runs but drops its Enter.
 WAIT for console features 900
 ELAPSED console up
 
 # 1. four peers are harvested on this machine and named in the prefix table
 MARK peers
-SEND *~::net/prefix.dom().count()
-WAIT_SINCE peers ==>4 60
+SEND *~::net/prefix.dom().count().-<[peers=>_]
+WAIT_SINCE peers ==>[peers=>4] 60
 
 # 2. every page row lives on the peer hash() picks for that page's name: no peer holds a page it does not own
+SLEEP 1
 MARK placed1
-SEND *<//1/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//1)).count()
-WAIT_SINCE placed1 ==>0 60
+SEND *<//1/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//1)).count().-<[placed1=>_]
+WAIT_SINCE placed1 ==>[placed1=>0] 60
+SLEEP 1
 MARK placed2
-SEND *<//2/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//2)).count()
-WAIT_SINCE placed2 ==>0 60
+SEND *<//2/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//2)).count().-<[placed2=>_]
+WAIT_SINCE placed2 ==>[placed2=>0] 60
+SLEEP 1
 MARK placed3
-SEND *<//3/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//3)).count()
-WAIT_SINCE placed3 ==>0 60
+SEND *<//3/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//3)).count().-<[placed3=>_]
+WAIT_SINCE placed3 ==>[placed3=>0] 60
+SLEEP 1
 MARK placed4
-SEND *<//4/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//4)).count()
-WAIT_SINCE placed4 ==>0 60
+SEND *<//4/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//4)).count().-<[placed4=>_]
+WAIT_SINCE placed4 ==>[placed4=>0] 60
 
 # 3. links are stored on at least three of the four peers
+SLEEP 1
 MARK spread
-SEND 0.-<[//1=>*//1/wiki/g/+.count(),//2=>*//2/wiki/g/+.count(),//3=>*//3/wiki/g/+.count(),//4=>*//4/wiki/g/+.count()].-<.is(rng().gt(0)).count().gte(3)
-WAIT_SINCE spread ==>true 60
+SEND 0.-<[//1=>*//1/wiki/g/+.count(),//2=>*//2/wiki/g/+.count(),//3=>*//3/wiki/g/+.count(),//4=>*//4/wiki/g/+.count()].-<.is(rng().gt(0)).count().gte(3).-<[spread=>_]
+WAIT_SINCE spread ==>[spread=>true] 60
 
 # 4. at least ten pages were crawled, and pages beyond the seed were reached through links
+SLEEP 1
 MARK pages
-SEND *</wiki/g/>.dom().dedup().count().gte(10)
-WAIT_SINCE pages ==>true 60
+SEND *</wiki/g/>.dom().dedup().count().gte(10).-<[pages=>_]
+WAIT_SINCE pages ==>[pages=>true] 60
+SLEEP 1
 MARK beyond
-SEND *</wiki/g/>.dom().dedup().is(neq(Graph_theory)).count().gt(0)
-WAIT_SINCE beyond ==>true 60
+SEND *</wiki/g/>.dom().dedup().is(neq(Graph_theory)).count().gt(0).-<[beyond=>_]
+WAIT_SINCE beyond ==>[beyond=>true] 60
 
 # 5. the console answers reads of the graph
+SLEEP 1
 MARK read
-SEND */wiki/g/Graph_theory.count().gt(100)
-WAIT_SINCE read ==>true 60
+SEND */wiki/g/Graph_theory.count().gt(100).-<[read=>_]
+WAIT_SINCE read ==>[read=>true] 60
 ELAPSED checked
