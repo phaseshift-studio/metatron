@@ -151,6 +151,9 @@ exact('<-ism>', 'a uri led by a sugar\'s character is wrapped: bare, -ism reads 
 exact('<*a>', 'a leading * is wrapped: bare, *a reads as from(a)');
 exact('<!a>', 'a leading ! is wrapped: bare, !a reads as auto(a)');
 exact('<_id>', 'a leading _ is wrapped: bare, _ reads as id()');
+exact('<true>', 'a <true> is a uri, a true a bool: a uri a literal\'s keyword spells is wrapped');
+exact('<trueform>', 'a uri a literal\'s keyword leads is wrapped: Java\'s reader takes the keyword at the head of a word');
+exact('<noobjx>', 'a uri noobj leads is wrapped');
 
 /* ---- an instruction head's rng<=dom, every form Java's parser reads (mParser.m_furi_inst_dom_rng) ---- */
 {

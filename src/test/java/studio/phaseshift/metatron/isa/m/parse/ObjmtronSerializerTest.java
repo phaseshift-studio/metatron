@@ -213,6 +213,14 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "ws://user@domain.com:8555/mtron   % <ws://user@domain.com:8555/mtron>",
             // the uri of a hole, the uri ring's zero: bare, noobj is the stream's zero, noobj{0}
             "noobj                             % <noobj>",
+            // A <true> IS A URI, A true A BOOL (Marko, 2026-12-25): the bare reader takes a literal's keyword before any
+            // uri, at the head of a longer word too, so true and false read back as bools and trueform, falsehood and
+            // noobjx did not parse
+            "true                              % <true>",
+            "false                             % <false>",
+            "trueform                          % <trueform>",
+            "falsehood                         % <falsehood>",
+            "noobjx                            % <noobjx>",
             // a wiki-graph peer's answer holding an en dash failed to parse at home, bare and bracketed, while a(b), a;b,
             // a|b, a^b and a,b read back bare as a call, a statement, an or, a swap and two uris. A letter stays bare;
             // one outside the BMP is wrapped, as the reader tests each UTF-16 unit; and inside the brackets a - before

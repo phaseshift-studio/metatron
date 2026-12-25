@@ -361,8 +361,10 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                 // after a sugar, a chain's dot (*/r/g?hop=0.sum() as the address /r/g?hop=0.sum()), and a vid reads no
                 // query at all (mParser.m_vid_postfix). Only the writer brackets: a human types the bare uri
                 furi.hasQ() ||
-                // the bare word noobj is the stream's zero (noobj{0}), so the uri of a hole, {1}noobj, is <noobj>
-                NOOBJ_STRING.equals(uriString);
+                // the bare word noobj is the stream's zero (noobj{0}), so the uri of a hole, {1}noobj, is <noobj>. A <true>
+                // IS A URI, A true A BOOL (Marko, 2026-12-25): the bare reader takes a literal's keyword before any uri,
+                // at the head of a longer word too (trueform did not parse), so a uri one leads is bracketed
+                uriString.startsWith(NOOBJ_STRING) || uriString.startsWith("true") || uriString.startsWith("false");
     }
 
     private static String wrapUri(final fURI furi) {

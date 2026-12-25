@@ -249,8 +249,9 @@ function requiresQuoting(furi) {
         || refusesBare(s)
         /* a bare query reads on into whatever follows it: a vid, a chain's dot */
         || furi.hasQ()
-        /* the bare word noobj is the stream's zero */
-        || s === 'noobj';
+        /* the bare word noobj is the stream's zero, and a <true> is a uri, a true a bool: Java's reader takes a
+           literal's keyword at the head of any word, so a uri one leads is bracketed */
+        || /^(noobj|true|false)/.test(s);
 }
 
 function wrapUri(furi) {
