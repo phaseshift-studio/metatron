@@ -45,6 +45,7 @@
  import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
  import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
  import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
  import studio.phaseshift.metatron.util.CommonUtil;
  import studio.phaseshift.metatron.util.IteratorUtil;
  import studio.phaseshift.metatron.util.MTronException;
@@ -313,6 +314,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * Whether a label names vertices, asked of the graph itself.
       */
      boolean isVertexLabel(final String label) {
+         // the graph's answer is its data: a compile that asks it (a rewrite's guard) is never kept for its text
+         ProcessCompiler.Cache.touch();
          return this.sjvm.V().hasLabel(label).hasNext();
      }
 
@@ -320,6 +323,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * Whether a label names edges, asked of the graph itself.
       */
      boolean isEdgeLabel(final String label) {
+         ProcessCompiler.Cache.touch();
          return this.sjvm.E().hasLabel(label).hasNext();
      }
 

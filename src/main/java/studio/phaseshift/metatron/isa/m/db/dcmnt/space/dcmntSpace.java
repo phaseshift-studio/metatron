@@ -38,6 +38,7 @@ import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.schema.storage.ObjBSONSerializer;
 import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
@@ -288,6 +289,8 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
 
     @Override
     public Stream<String> collections() {
+        // the store's answer is its data: a compile that asks it (a rewrite's guard) is never kept for its text
+        ProcessCompiler.Cache.touch();
         return IteratorUtil.stream(this.database.listCollectionNames().iterator()).filter(name -> !KV_STORE.equals(name));
     }
 

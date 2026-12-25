@@ -38,6 +38,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.furi.q.IncrQTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -3344,6 +3345,12 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
+        // A PLAN STANDS IN ONCE ITS GUARD ASKED THE STORE (the tables it holds), an answer a write changes, so
+        // its text is compiled each time (ProcessCompiler.Cache)
+        if (!"from".equals(reads.trim())) {
+            final ProcessCompiler process = Machine.current().compiler().process();
+            assertNotSame(process.apply(str(code)), process.apply(str(code)), code + " asked the store, so it is compiled each time");
+        }
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }

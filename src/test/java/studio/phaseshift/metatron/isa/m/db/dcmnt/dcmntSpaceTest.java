@@ -66,6 +66,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -1564,6 +1565,12 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
+        // A PLAN STANDS IN ONCE ITS GUARD ASKED THE STORE (the collections it holds), an answer a write changes, so
+        // its text is compiled each time (ProcessCompiler.Cache)
+        if (!"from".equals(reads.trim())) {
+            final ProcessCompiler process = Machine.current().compiler().process();
+            assertNotSame(process.apply(str(code)), process.apply(str(code)), code + " asked the store, so it is compiled each time");
+        }
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }

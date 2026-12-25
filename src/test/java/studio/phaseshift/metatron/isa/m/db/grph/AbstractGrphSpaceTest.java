@@ -50,6 +50,7 @@ import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -304,6 +305,12 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         for (final String write : writes.split(";"))
             ObjmtronSerializer.parse(write.trim()).apply();
         checkCodeParseApply(LOG, code, expected);
+        // THE PLAN'S GUARD ASKS THE GRAPH whether the collection is a label, an answer a write changes, so the text is
+        // compiled each time (ProcessCompiler.Cache); kv_store is the flat namespace by its name, which asks nothing
+        if (!code.startsWith("*/g/kv_store/")) {
+            final ProcessCompiler process = Machine.current().compiler().process();
+            assertNotSame(process.apply(str(code)), process.apply(str(code)), code + " asked the graph, so it is compiled each time");
+        }
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);

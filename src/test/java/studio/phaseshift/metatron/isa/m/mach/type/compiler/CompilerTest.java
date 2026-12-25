@@ -74,6 +74,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.CACHE;
 import static studio.phaseshift.metatron.Tokens.INT_TID;
 import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
@@ -1423,21 +1424,50 @@ public class CompilerTest extends AbstractMetatronTest {
             // compiled each time
             // ... a peer an earlier row dropped hangs up on its own thread, and its retraction may retire the codes kept
             // (ProcessCompiler.Cache.retire) between two compiles, so the last two of three are the pair compared
-            Machine.current().compiler().process().apply(str("*" + read));
-            final Code first = Machine.current().compiler().process().apply(str("*" + read));
+            final ProcessCompiler process = Machine.current().compiler().process();
+            process.apply(str("*" + read));
+            final Code first = process.apply(str("*" + read));
             final String text = first.toString();
-            final Code again = Machine.current().compiler().process().apply(str("*" + read));
+            final Code again = process.apply(str("*" + read));
             if (kept) {
                 assertSame(first, again, "*" + read + " is compiled once");
-                Machine.evaluate("*" + read);
+                checkEquality(LOG, write ? jnt(5) : noobj(), Space.Helper.detach(Machine.evaluate("*" + read)), true);
                 checkEquality(LOG, str(text), str(first.toString()), true);
                 final Machine frame = Machine.current().push(f("~::cache_frame::"));
                 try {
-                    assertNotSame(first, frame.compiler().process().apply(str("*" + read)), "a pushed machine compiles its own");
+                    final ProcessCompiler framed = frame.compiler().process();
+                    assertNull(framed.<ProcessCompiler.Cache>atDirect(CACHE).get("*" + read, ProcessCompiler.Cache.Stamp.of(framed)),
+                               "a pushed machine answers none of its parent's codes");
                 } finally {
                     frame.pop();
                 }
-            } else assertNotSame(first, again, "*" + read + " read data, so it is compiled each time");
+                // WHAT IT WAS COMPILED FROM CHANGED: a typer check turned, a space mounted over its address
+                final boolean checked = Typer.Helper.instDom();
+                Typer.Helper.set(Typer.INST_DOM, !checked);
+                try {
+                    assertNotSame(first, process.apply(str("*" + read)), "a typer check turned compiles it again");
+                } finally {
+                    Typer.Helper.set(Typer.INST_DOM, checked);
+                }
+                final memSpace shadow = memSpace.of(
+                        new MRec(mutableMap(uri(PATTERN), uri(f("/qc/a"))), MEM_SPACE_TID, f("::mem/space/qc_shadow")),
+                        f("::mem/space/qc_shadow"));
+                try {
+                    assertNotSame(first, process.apply(str("*" + read)), "a space mounted over its address compiles it again");
+                } finally {
+                    shadow.close();
+                }
+            } else {
+                assertNotSame(first, again, "*" + read + " read data, so it is compiled each time");
+                // ... on a thread an observation started too (Analyzer.OBSERVING, which a delivery's threads carry)
+                Analyzer.OBSERVING.set(true);
+                try {
+                    assertNotSame(process.apply(str("*" + read)), process.apply(str("*" + read)),
+                                  "*" + read + " read data under an observation too");
+                } finally {
+                    Analyzer.OBSERVING.set(false);
+                }
+            }
         } finally {
             space.close();
             if (setup.contains("qcnat")) Machine.write(f("qcnat"), noobj());

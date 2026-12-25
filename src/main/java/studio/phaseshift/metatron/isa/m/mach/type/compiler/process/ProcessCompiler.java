@@ -96,9 +96,10 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
         final Report report = Report.current();
         final Analyzer analyzer = this.activeAnalyzer();
         // A PROGRAM'S TEXT COMPILED AGAIN, WHERE NOTHING IT WAS COMPILED FROM HAS CHANGED, IS THE CODE IT COMPILED TO
-        // (Cache), when no report asks for the stages
-        final Cache cache = report == Report.NoopReport.INSTANCE && source.isStr() && this.atDirect(CACHE) instanceof Cache codes
-                ? codes : null;
+        // (Cache), when no report asks for the stages. A reply read (Obj.Helper.SELF_VID bound) takes each value as the far
+        // side built it, where a compile here builds and saves it, so it is compiled as it comes
+        final Cache cache = report == Report.NoopReport.INSTANCE && source.isStr() && !Obj.Helper.SELF_VID.isBound()
+                && this.atDirect(CACHE) instanceof Cache codes ? codes : null;
         final Cache.Stamp before = null == cache ? null : Cache.Stamp.of(this);
         if (null != cache) {
             final Code kept = cache.get(source.strValue(), before);
@@ -111,7 +112,8 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
         final AtomicBoolean touched = Cache.TOUCHED.isBound() ? Cache.TOUCHED.get() : new AtomicBoolean();
         return ScopedValue.where(Cache.TOUCHED, touched).call(() -> {
             final Code parsed = Parser.Helper.toCode(stage(analyzer, "parse", () -> this.parser().apply(source, report)));
-            if (SumExecution.matches(parsed) && Compiler.current().decider().policy().isUri()) {
+            final boolean sum = SumExecution.matches(parsed);
+            if (sum && Compiler.current().decider().policy().isUri()) {
                 final Report run = report == Report.NoopReport.INSTANCE ? new Report() : report;
                 final Rec previous = run.selection();
                 final Code compiled = run.within(() -> this.compile(parsed, run, analyzer));
@@ -122,7 +124,9 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
                 return compiled;
             }
             final Code compiled = this.compile(parsed, report, analyzer);
-            if (null != cache && !touched.get() && !compiled.isFail() && Cache.keepable(compiled)
+            // a sum compiled with no decider policy is never kept: a policy set later (Decider.policy edits its rec in
+            // place) decides it
+            if (null != cache && !sum && !touched.get() && !compiled.isFail() && Cache.keepable(compiled)
                     && cache.put(source.strValue(), compiled, before, Cache.Stamp.of(this)))
                 Analyzer.Helper.incr(analyzer, CACHE_KEPT, 1L);
             return compiled;
@@ -243,15 +247,30 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
         private static final int CAP = 1024;
         private static final AtomicLong VERSION = new AtomicLong();
         private Stamp stamp;
-        // the instructions each name read, while the machine, its instruction sets, types and memory are the ones read
-        private final Map<fURI, List<Obj>> instructions = new ConcurrentHashMap<>();
-        private volatile Machine readBy;
-        private volatile long readAt = -1L;
-        private volatile long readTypes = -1L;
-        private volatile long readMemory = -1L;
+        // the instructions each name read, and what they were read from: replaced whole, never cleared, so a copy of this
+        // cache that holds the same memo (a pushed machine's, Machine.push deep-clones its compiler) reads none of it
+        private volatile Memo memo = new Memo(null, -1L, -1L, -1L);
 
         public Cache() {
             super(new LinkedHashMap<>(), REC_TID, null);
+        }
+
+        /**
+         * the codes as they stand. A map handed out is never changed (get and put replace it under the cache's lock), so
+         * a reader iterates it unlocked: a pushed machine's deep clone of its compiler, a write of this rec
+         */
+        @Override
+        public Map<Obj, Obj> jvm() {
+            synchronized (this) {
+                return super.jvm();
+            }
+        }
+
+        @Override
+        public Rec clone() {
+            synchronized (this) {
+                return super.clone();
+            }
         }
 
         /**
@@ -270,20 +289,18 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
          * (AbstractInstSet.read), so its instructions, rewrites and types, which the stamp sees, touch nothing
          */
         public static void touch() {
-            // an observation's work (an analyzer publishing what a compile counted, Analyzer.OBSERVING) is the
-            // observer's, never state the code was compiled from
-            if (TOUCHED.isBound() && !Analyzer.OBSERVING.get()) TOUCHED.get().set(true);
+            if (TOUCHED.isBound()) TOUCHED.get().set(true);
         }
 
         /**
          * the code {@code text} compiled to under {@code stamp}, or null; a stamp that no longer holds drops them all. The
-         * map is read and written raw under the cache's lock, which is held across nothing that can compile
+         * map is read and replaced under the cache's lock, which is held across nothing that can compile
          */
         public Code get(final String text, final Stamp stamp) {
             final Obj key = str(text);
             synchronized (this) {
                 if (null == this.stamp || !this.stamp.holds(stamp)) {
-                    this.jvm().clear();
+                    this.jvm = new LinkedHashMap<>();
                     this.stamp = stamp;
                     return null;
                 }
@@ -299,9 +316,10 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
             final Obj key = str(text);
             synchronized (this) {
                 if (null == this.stamp || !this.stamp.holds(before) || !before.holds(after)) return false;
-                final Map<Obj, Obj> codes = this.jvm();
+                final Map<Obj, Obj> codes = new LinkedHashMap<>(this.jvm());
                 if (codes.size() >= CAP && !codes.containsKey(key)) codes.remove(codes.keySet().iterator().next());
                 codes.put(key, code);
+                this.jvm = codes;
                 return true;
             }
         }
@@ -326,16 +344,10 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
             final long isa = AbstractInstSet.isaVersion();
             final long types = machine.memory().typeGraph().generation();
             final long memory = VERSION.get();
-            if (machine != this.readBy || isa != this.readAt || types != this.readTypes || memory != this.readMemory) {
-                synchronized (this.instructions) {
-                    this.instructions.clear();
-                    this.readBy = machine;
-                    this.readAt = isa;
-                    this.readTypes = types;
-                    this.readMemory = memory;
-                }
-            }
-            final List<Obj> held = this.instructions.get(name);
+            Memo memo = this.memo;
+            if (!memo.holds(machine, isa, types, memory))
+                this.memo = memo = new Memo(machine, isa, types, memory);
+            final List<Obj> held = memo.instructions().get(name);
             if (null != held) return held;
             final AtomicBoolean data = new AtomicBoolean();
             final Obj read = ScopedValue.where(TOUCHED, data).call(() -> Machine.read(name));
@@ -344,13 +356,22 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
                 touch();
                 return members;
             }
+            // a memo read from what has since moved on is never asked again: the versions only move on
             if (!members.isEmpty())
-                synchronized (this.instructions) {
-                    if (machine == this.readBy && isa == this.readAt && types == this.readTypes && memory == this.readMemory
-                            && isa == AbstractInstSet.isaVersion() && memory == VERSION.get())
-                        this.instructions.put(name, members);
-                }
+                memo.instructions().put(name, members);
             return members;
+        }
+
+        /** the instructions each name read, while the machine, its instruction sets, types and memory are the ones read */
+        private record Memo(Machine machine, long isa, long types, long memory, Map<fURI, List<Obj>> instructions) {
+
+            private Memo(final Machine machine, final long isa, final long types, final long memory) {
+                this(machine, isa, types, memory, new ConcurrentHashMap<>());
+            }
+
+            private boolean holds(final Machine machine, final long isa, final long types, final long memory) {
+                return machine == this.machine && isa == this.isa && types == this.types && memory == this.memory;
+            }
         }
 
         /**

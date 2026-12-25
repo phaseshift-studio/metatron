@@ -47,6 +47,7 @@ import java.util.function.DoubleSupplier;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.network.WireTrace;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -421,10 +422,12 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         final fURI address = analyzer.extend(ANALYSIS);
         // THE PUBLICATION IS AN OBSERVATION: its thread is started marked, so it reads its subscriptions and starts
         // each
-        // delivery marked, and whatever a delivery runs is the observer's work
+        // delivery marked, and whatever a delivery runs is the observer's work. What scheduling it reads (its thread's
+        // id, minted at the machine space) is the observer's too: a compile that counted the change was compiled from
+        // none of it (ProcessCompiler.Cache)
         OBSERVING.set(true);
         try {
-            QCollection.docWrap(
+            ScopedValue.where(ProcessCompiler.Cache.TOUCHED, new AtomicBoolean()).run(() -> QCollection.docWrap(
                             new VirtualThread(
                                     mutableMap(
                                             uri(CODE),
@@ -464,7 +467,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
                                     MACH_VIRTUAL_THREAD_TID,
                                     null),
                             "metatron-analyzer-" + this.component)
-                    .applyAsync();
+                    .applyAsync());
         } catch (final Exception e) {
             // ... and so is one that breaks the recording, or stops every publication after it
             this.pending.set(false);

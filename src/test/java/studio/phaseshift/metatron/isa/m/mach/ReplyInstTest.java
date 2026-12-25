@@ -23,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketObj;
@@ -176,6 +177,14 @@ public class ReplyInstTest extends AbstractMetatronTest {
         final fURI tagged = f("/sys/anchor/stored/0xe2");
         checkEquality(LOG, jnt(5).selfVID(tagged), replyRead("5@</sys/anchor/stored/0xe2>"), true);
         checkEquality(LOG, noobj(), Machine.read(tagged), true);
+        // THE SAME TEXT EVALUATED HERE IS NO REPLY: its literal is stored, as a reply's compile is never kept for its
+        // text (ProcessCompiler.Cache), where kept it was answered without the parse that stores it
+        try {
+            Machine.evaluate("5@</sys/anchor/stored/0xe2>");
+            checkEquality(LOG, jnt(5), Space.Helper.detach(Machine.read(tagged)), true);
+        } finally {
+            Machine.write(tagged, noobj());
+        }
     }
 
     /**

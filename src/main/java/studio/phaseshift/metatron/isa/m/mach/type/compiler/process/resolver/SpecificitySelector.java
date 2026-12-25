@@ -114,7 +114,9 @@ public class SpecificitySelector extends Component.Base implements Selector {
                 // the read's argument as written, its count kept (the parser folds a read's copies into its address:
                 // Space.Helper.folded)
                 final Obj address = userInst.arg(0);
-                final Inst read = Inst.Helper.unaddressed(ProcessCompiler.Cache.instructions(Inst.Helper.operationTid(userInst.tid())).getFirst().asInst()).args(lst(address));
+                // none declared answers noobj, as a read of none did
+                final List<Obj> reads = ProcessCompiler.Cache.instructions(Inst.Helper.operationTid(userInst.tid()));
+                final Inst read = Inst.Helper.unaddressed((reads.isEmpty() ? noobj() : reads.getFirst()).asInst()).args(lst(address));
                 // A FAST PATH THAT FAILS DID NOT WORK, AND THAT IS ALL (Marko, 2026-12-04): a placed read is typed by
                 // reading it at its places, which a planner needs (whether its parts join, what reduces them), but a
                 // place not dialed yet refuses (a frame compiling before its own statements dial it), and the refusal
