@@ -26,6 +26,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.union_;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -321,7 +322,10 @@ public interface SchemaSpace extends Space {
                         });
                 space.at(uri(ROUTE), rec(routes), MUTABLE);
             }
-            if (!space.hasQ(QCollection.TYPEQ_PATTERN)) space.addQ(QCollection.typeQ());
+            // A SPACE THAT NAMES A SCHEMA DECLARES WITHOUT VERIFYING (Marko, 2026-12-25): the schema is its contract,
+            // every record admitted by it, so a declaration is not judged against the records the store holds
+            if (!space.hasQ(QCollection.TYPEQ_PATTERN))
+                space.addQ(null == schema ? QCollection.typeQ() : QCollection.typeQ(rec(uri(VERIFY), bool(false))));
             if (setting(space, DISCOVER).isUri()
                     && EAGER.equals(setting(space, DISCOVER).uriValue().toString()))
                 types(space).forEach(type -> {});

@@ -926,8 +926,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * them, each in the form a label's ?typeq declares ({2}T{*}); a vertex label is no edge's. The graph's branch ?typeq,
      * read at its root, lists the labels' types and V's and E's, each keyed by its path below the root. A LABEL'S READ IS
      * TYPED BY ITS ELEMENTS' DECLARATION, NOTHING READ (Marko, 2026-12-25: from() typing without access): the typer's type
-     * at a declared label is its elements' (a label reads as them), so *g:ferret, inferred and declared by the ?typeq read
-     * above, is typed by its records' tid with none of the graph read.
+     * at a declared label is its elements' (a label reads as them), so *g:person, its schema's label declared when the
+     * graph mounted, is typed by the schema's type, and *g:ferret, inferred and declared by the ?typeq read above, by its
+     * records' tid, none of the graph read.
      */
     @Test
     public void testVAndETypeqAnswerTheirLabelsTypes() {
@@ -959,8 +960,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                     Machine.read(f("/g/ferret?typeq")),
                     labels.get(f("ferret")),
                     "the root's branch keys each label: " + labels.keySet());
-            checkEquality(LOG, TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, "ferret")), 1),
-                    Machine.current().compiler().process().typer().type(f("/g/ferret")), true);
+            for (final String label : List.of("person", "ferret"))
+                checkEquality(LOG, TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label)), 1),
+                        Machine.current().compiler().process().typer().type(f("/g").extend(label)), true);
             final AtomicInteger reads = new AtomicInteger();
             final QProc observer = QProc.Helper.build(f("/test/label_read"), f("label_read"))
                     .qlessRead((vid, obj) -> {
@@ -970,9 +972,10 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                     .create();
             gs.addQ(observer);
             try {
-                checkEquality(LOG, T(f("rec{*}")),
-                        T(Parser.Helper.toCode(Machine.parse("*/g/ferret")).resolve(noobj()).insts().getFirst().rng().typeId()),
-                        true);
+                for (final Map.Entry<String, String> typed : Map.of("person", "/tp3/modern/person", "ferret", "rec{*}").entrySet())
+                    checkEquality(LOG, T(f(typed.getValue())),
+                            T(Parser.Helper.toCode(Machine.parse("*/g/" + typed.getKey())).resolve(noobj()).insts().getFirst().rng().typeId()),
+                            true);
                 checkEquality(LOG, jnt(0), jnt(reads.get()), true);
             } finally {
                 gs.qs().lstValue().remove(observer);
@@ -1502,12 +1505,15 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * AN ADDRESS NAMES AN ELEMENT BY ITS LABEL TOO (2026-12-02): a write under a label the element does not carry is
-     * refused, never laid over it, an edge's as a vertex's. A row is {@code write % read}, the read finding nothing
-     * written.
+     * refused, never laid over it, an edge's as a vertex's, and its type check writes nothing either: the schema's labels
+     * are declared at their ?typeq, so ?typeq type-checks the write first, on a proto-obj of the element (an element
+     * edited in place writes through its space), a nested path too. A row is {@code write % read}, the read finding
+     * nothing written.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "/g/software/{marko}/nick -> 'x'              % */g/V/{marko}/nick",
+            "/g/software/{marko}/address/city -> 'x'      % */g/V/{marko}/address/city",
             "/g/created/{marko-knows->josh}/since -> 2010 % */g/E/{marko-knows->josh}/since",
     })
     void testAWriteUnderAnotherLabelIsRefused(final String write, final String read) {

@@ -573,6 +573,8 @@ public final class Tokens {
     public static final String REWRITER = "rewriter";
     public static final String RESOLVER = "resolver";
     public static final String TYPER = "typer";
+    // typeq::[verify=>bool::T] (Marko, 2026-12-25): whether a declaration is judged against the data it covers when it lands
+    public static final String VERIFY = "verify";
     public static final String TRACER = "tracer";
     // analyzer::T — a component's statistics (Marko, 2026-11-13): its analysis, the step it publishes at, and whether
     // the component's costly instrumentation is on

@@ -240,7 +240,7 @@ public final class QCollection {
     public static final Type TYPEQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
             .vid(TYPEQ_TID)
-            .constructor(QCollection::typeQ)
+            .constructor(rec -> QCollection.typeQ(rec.isRec() ? rec.asRec() : rec()))
             .create();
     //
     public static final fURI SUBQ_PATTERN = f("subq");
@@ -617,6 +617,20 @@ public final class QCollection {
      * @return the typeq q-proc, its declarations held in its own memspace (the q-proc's obj)
      */
     public static QProc typeQ() {
+        return typeQ(rec());
+    }
+
+    /**
+     * THE TYPEQ A SPACE DECLARES, {@code typeq::[verify=>bool::T]} (Marko, 2026-12-25): {@code verify=>false} stores a
+     * declaration without judging the data it covers when it lands, as a space's schema is its contract, every record
+     * admitted by it (SchemaSpace.Helper.mount), and judging it would read every record the store holds. Writes are
+     * judged as ever. {@link #typeQ()} verifies.
+     *
+     * @param config the q-proc's config
+     * @return the typeq q-proc
+     */
+    public static QProc typeQ(final Rec config) {
+        final boolean verify = !config.at(uri(VERIFY)).isBool() || config.at(uri(VERIFY)).boolValue();
         // THE DECLARATIONS, a memspace keyed by the address each declares (Marko, 2026-12-04), so what holds at an
         // address
         // is found by walking its tree up to the nearest declaration (TypeHelper.nearest), not by testing every
@@ -711,8 +725,9 @@ public final class QCollection {
                         // each level a run reaches, as it stands, the span unfolding as a uri's span does, within the
                         // typer's bound: a span with a last level is judged by it before any data is read, an open one
                         // level by level, as deep as the data runs. A type named by its own declaration's address
-                        // describes the data it was read from, and judges nothing
-                        if (!target.equals(Type.Helper.unit(term).vid()))
+                        // describes the data it was read from, and judges nothing, and a typeq that does not verify
+                        // judges no declaration
+                        if (verify && !target.equals(Type.Helper.unit(term).vid()))
                             try {
                                 if (null != levels.max()) Typer.Helper.unfolds(Typer.UNFOLD_URI, levels.max());
                                 for (int depth = 0; ; depth++) {
@@ -905,10 +920,11 @@ public final class QCollection {
                             final boolean lst =
                                     LST_TID.basePath().equals(type.tid().basePath());
                             // each poly of the declared kind the head holds, a bag's every member, with the writes set
-                            // in it
-                            // (Poly.IMMUTABLE, a clone); entries below a head that stores no lst read as a rec, no lst
-                            // to edit
-                            final List<Obj> held = Machine.read(head).stream()
+                            // in it (Poly.IMMUTABLE, a clone), its proto-obj, type-checked: a value, not a place
+                            // (Space.Helper.detach), as a poly bound to its store answers an edit by writing it there (a
+                            // graph's element, ElementRec.at). Entries below a head that stores no lst read as a rec, no
+                            // lst to edit
+                            final List<Obj> held = Space.Helper.detach(Machine.read(head)).stream()
                                     .filter(member -> member.isPoly() && lst == member.isLst())
                                     .toList();
                             if (held.isEmpty()) {
