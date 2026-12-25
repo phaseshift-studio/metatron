@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,8 +53,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
  * timings are kept, and a backend's class ends by logging them as one table ({@link #report}).
  * <p>
  * The graphs are TinkerPop's toy datasets, mounted by the backend's class: the modern graph at {@code g:} and the
- * Grateful Dead graph at {@code gd:}, neither with a schema, so each label's type is inferred. A row names an element by
- * the id TinkerGraph gives it, and a backend that mints its own ids reads each row through {@link #ids}.
+ * Grateful Dead graph at {@code gd:}, each with its schema ({@code /tp3/modern}, {@code /tp3/gratefuldead}, modules in
+ * boot/space/grph), so each label is declared when its graph mounts and a read of it is typed with nothing read (Marko,
+ * 2026-12-25). A row names an element by the id TinkerGraph gives it, and a backend that mints its own ids reads each
+ * row through {@link #ids}.
  * <p>
  * The mtron sides run with every type check off, as Gremlin checks nothing (Marko, 2026-12-23), with the machine's own
  * under {@code -Dmetatron.grph.benchmark.checks=on}, and both ways under {@code -Dmetatron.grph.benchmark.checks=both}:
@@ -73,12 +76,18 @@ public abstract class AbstractGrphBenchmarkToolTest extends AbstractMetatronTest
     private static final List<GrphBenchmarkTool.Measurement> MEASUREMENTS = new ArrayList<>();
     private static final List<GrphBenchmarkTool.Measurement> CHECKED_MEASUREMENTS = new ArrayList<>();
     private static final String CHECKS = System.getProperty("metatron.grph.benchmark.checks", "off");
+    protected static final fURI MODERN_SCHEMA = f("/tp3/modern");
+    protected static final fURI GRATEFUL_SCHEMA = f("/tp3/gratefuldead");
     protected static grphSpace modern;
     protected static grphSpace grateful;
 
     @BeforeAll
     public static void importGrph() {
         InstSet.importInstSet(GRPH_ISA_TID);
+        // the schemas are modules read through fs:, which a test VM lacks
+        ObjmtronSerializer.eval("fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs");
+        InstSet.importInstSet(f("fs:boot/space/grph/modern.instset.mtron"));
+        InstSet.importInstSet(f("fs:boot/space/grph/gratefuldead.instset.mtron"));
         Stream.of(System.getProperty("metatron.grph.benchmark.imports", "").split(","))
                 .filter(vid -> !vid.isBlank())
                 .forEach(vid -> InstSet.importInstSet(f(vid.trim())));
@@ -168,9 +177,8 @@ public abstract class AbstractGrphBenchmarkToolTest extends AbstractMetatronTest
             "*gd:V/+.out(sungBy).count()                        % g.V().out('sungBy').count()                            % 501 % gremlin",
             "*gd:V/+.out(writtenBy).count()                     % g.V().out('writtenBy').count()                         % 501 % gremlin",
             "*gd:song/+.isa([name=>'DARK STAR'])>>performances  % g.V().hasLabel('song').has('name','DARK STAR').values('performances') % 219 % gremlin_where",
-            // A LABEL'S ADDRESS IS READ TO TYPE IT (2026-12-24): the selector types a read by reading it, and a label reads
-            // every element it labels, so each compile of these reads 224 artists and 501 writtenBy edges, where the /+
-            // reads above read nothing until they run
+            // A LABEL'S READ IS TYPED BY ITS SCHEMA'S DECLARATION, NOTHING READ (Marko, 2026-12-25): read to type it, as it
+            // was on 2026-12-24, each compile of these read 224 artists and 501 writtenBy edges
             "*gd:artist.count()                                 % g.V().hasLabel('artist').count()                       % 224 % -",
             "*gd:writtenBy.count()                              % g.E().hasLabel('writtenBy').count()                    % 501 % -",
     }, delimiter = '%', quoteCharacter = '"')

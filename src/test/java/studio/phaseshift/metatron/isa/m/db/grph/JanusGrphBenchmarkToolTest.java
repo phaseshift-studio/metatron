@@ -39,6 +39,7 @@ import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.Tokens.MTRON_ID;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
+import static studio.phaseshift.metatron.Tokens.SCHEMA;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -68,17 +69,19 @@ public class JanusGrphBenchmarkToolTest extends AbstractGrphBenchmarkToolTest {
     public static void mountGraphs() {
         MODERN_GRAPH.setup();
         GRATEFUL_GRAPH.setup();
-        modern = graph(f("g:#"), f("g:"), f("/sys/space/grph/benchmark/g"), GraphLoader.MODERN, MODERN_GRAPH);
-        grateful = graph(f("gd:#"), f("gd:"), f("/sys/space/grph/benchmark/gd"), GraphLoader.GRATEFUL, GRATEFUL_GRAPH);
+        modern = graph(f("g:#"), f("g:"), f("/sys/space/grph/benchmark/g"), GraphLoader.MODERN, MODERN_SCHEMA, MODERN_GRAPH);
+        grateful = graph(f("gd:#"), f("gd:"), f("/sys/space/grph/benchmark/gd"), GraphLoader.GRATEFUL, GRATEFUL_SCHEMA,
+                         GRATEFUL_GRAPH);
         modernIds = Ids.of(modern);
         gratefulIds = Ids.of(grateful);
     }
 
     private static grphSpace graph(final fURI pattern, final fURI route, final fURI vid, final fURI dataset,
-                                   final JanusGraphContainer janus) {
+                                   final fURI schema, final JanusGraphContainer janus) {
         return grphSpace.of(rec(uri(PATTERN), uri(pattern),
                 uri(HOST), uri(f("//" + janus.getHost() + ":" + janus.getPort())),
                 uri(CONFIG), rec(uri(grphSpace.DATASET), uri(dataset)),
+                uri(SCHEMA), uri(schema),
                 uri(ROUTE), rec(uri(route), uri(""))), vid);
     }
 

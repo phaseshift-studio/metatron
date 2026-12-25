@@ -1,0 +1,18 @@
+[== the TinkerPop Grateful Dead graph's schema: its vertex labels song and artist, its edge labels followedBy, sungBy
+     and writtenBy. A graph that loads the GRATEFUL dataset names it as its schema (schema => /tp3/gratefuldead), so
+     gd:schema/song reads /tp3/gratefuldead/song, and a read of a label is typed by its elements' type with nothing
+     read. A song's songType and performances are optional in its type. ==]
+[== |
+  [instset => /tp3/gratefuldead,
+   desc    => "the TinkerPop Grateful Dead graph's schema: song and artist vertices, followedBy, sungBy and writtenBy edges"]
+| ==]
+/m/instset::[
+  pattern=>/tp3/gratefuldead/#,
+  type=>[
+    rec::T[?[name=>str::T,{?}songType=>str::T,{?}performances=>int::T]]@/tp3/gratefuldead/song,
+    rec::T[?[name=>str::T]]@/tp3/gratefuldead/artist,
+    rec::T@/tp3/gratefuldead/followedBy,
+    rec::T@/tp3/gratefuldead/sungBy,
+    rec::T@/tp3/gratefuldead/writtenBy
+  ]
+]@/tp3/gratefuldead

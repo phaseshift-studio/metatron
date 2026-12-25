@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.Tokens.CONFIG;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
+import static studio.phaseshift.metatron.Tokens.SCHEMA;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -49,13 +50,15 @@ public class GrphBenchmarkToolTest extends AbstractGrphBenchmarkToolTest {
 
     @BeforeAll
     public static void mountGraphs() {
-        modern = graph(f("g:#"), f("g:"), f("/sys/space/grph/benchmark/g"), GraphLoader.MODERN);
-        grateful = graph(f("gd:#"), f("gd:"), f("/sys/space/grph/benchmark/gd"), GraphLoader.GRATEFUL);
+        modern = graph(f("g:#"), f("g:"), f("/sys/space/grph/benchmark/g"), GraphLoader.MODERN, MODERN_SCHEMA);
+        grateful = graph(f("gd:#"), f("gd:"), f("/sys/space/grph/benchmark/gd"), GraphLoader.GRATEFUL, GRATEFUL_SCHEMA);
     }
 
-    private static grphSpace graph(final fURI pattern, final fURI route, final fURI vid, final fURI dataset) {
+    private static grphSpace graph(final fURI pattern, final fURI route, final fURI vid, final fURI dataset,
+                                   final fURI schema) {
         return grphSpace.of(rec(uri(PATTERN), uri(pattern),
                 uri(CONFIG), rec(uri(grphSpace.DATASET), uri(dataset), uri(Graph.GRAPH), uri(TinkerGraph.class.getName())),
+                uri(SCHEMA), uri(schema),
                 uri(ROUTE), rec(uri(route), uri(""))), vid);
     }
 
