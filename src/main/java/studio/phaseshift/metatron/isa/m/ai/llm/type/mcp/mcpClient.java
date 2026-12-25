@@ -100,6 +100,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                 .transport(createTransport(
                         this.at(TRANSPORT).orElse(this.at(TYPE)),
                         this.at(uri(HEADERS)).orElse(rec()).jvm(),
+                        this.at(uri(ENV)).orElse(rec()).jvm(),
                         pattern.isUri() ? uri(pattern.uriValue().retractPattern()) : this.at(URL).orElse(this.at(uri(HOST)).orElse(uri(""))),
                         this.at(COMMAND).orElse(lst()).jvm()))
                 .autoHealthCheck(false)
@@ -389,10 +390,17 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
             Network.Helper.retract(this);
     }
 
-    protected static McpTransport createTransport(final Obj transport, final Map<Obj, Obj> headers, final Obj host, final List<Obj> command) {
-        final Map<String, String> stringHeaders = new LinkedHashMap<>(headers.entrySet().stream()
-                                                                              .map(e -> new AbstractMap.SimpleEntry<>(Str.Helper.cleanString(e.getKey()), Str.Helper.cleanString(e.getValue())))
-                                                                              .collect(Collectors.toMap(AbstractMap.SimpleEntry::getKey, AbstractMap.SimpleEntry::getValue)));
+    /**
+     * a config rec's entries as the text a transport sends: each key and value as its clean string
+     */
+    private static Map<String, String> strings(final Map<Obj, Obj> entries) {
+        return new LinkedHashMap<>(entries.entrySet().stream()
+                                           .map(e -> new AbstractMap.SimpleEntry<>(Str.Helper.cleanString(e.getKey()), Str.Helper.cleanString(e.getValue())))
+                                           .collect(Collectors.toMap(AbstractMap.SimpleEntry::getKey, AbstractMap.SimpleEntry::getValue)));
+    }
+
+    protected static McpTransport createTransport(final Obj transport, final Map<Obj, Obj> headers, final Map<Obj, Obj> env, final Obj host, final List<Obj> command) {
+        final Map<String, String> stringHeaders = strings(headers);
 
         if (null != transport && !transport.isNoObj() && f(STREAMABLE_HTTP).equals(transport.uriValue())) {
             final StreamableHttpMcpTransport.Builder builder = StreamableHttpMcpTransport.builder()
@@ -404,12 +412,16 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                     .executor(ThreadExecutor.instance());
             return headers.getOrDefault(str("Via"), str("2")).equals(str("1.1")) ? builder.setHttpVersion1_1().build() : builder.build();
         } else if (!command.isEmpty()) {  // STDIO
+            // A STDIO SERVER RUNS WITH ITS env (the mcp.json key), over the headers an imported config folded its env
+            // into: env wins a name both give
+            final Map<String, String> environment = new LinkedHashMap<>(stringHeaders);
+            environment.putAll(strings(env));
             return new StdioMcpTransport.Builder()
                     .command(command.stream().map(Str.Helper::cleanString).toList())
                     //.logEvents(false)
                     .logger(LOG.logger(WARN))
                     .executorService(ThreadExecutor.instance())
-                    .environment(stringHeaders)
+                    .environment(environment)
                     .build();
         } else if (host.isUri() && host.uriValue().hasScheme()) {
             if (host.uriValue().scheme().equals(WS) || host.uriValue().scheme().equals(WSS)) {
