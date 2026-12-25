@@ -66,7 +66,7 @@ The slots below belong to the compiler in the current frame.
 | `parser` | `mtron_parser::T` | Reads mtron syntax using the declared `sugar`. Replace the parser to read another syntax into the same code pipeline. |
 | `rewriter` | `fixpoint_rewriter::T` | Applies the visible `rewrite` rules in their declared order. Set `max` for the number of stable passes. |
 | `resolver` | `scoring_resolver::T` | For each instruction, the `selector` ranks matching `inst` declarations. The `binder` tries them in order against the incoming domain and arguments. The resolved range supplies the type for the next instruction. |
-| `typer` | `typer::T` | The default stage passes resolved code through. Its `check` record controls where evaluation enforces the declared types (`code_resolve`, `inst_dom`, `inst_rng`, `type_pred`, `obj_write`). Its `unfold` record bounds URI and list span expansion. It answers the type at an address from the address's `?typeq`, which the selector types a read by, and its `analyzer` counts those asks (`type/count`, `type/known`, `type/unknown`). |
+| `typer` | `typer::T` | The default stage passes resolved code through. Its `check` record controls where evaluation enforces the declared types (`code_resolve`, `inst_dom`, `inst_rng`, `type_pred`, `obj_write`). Its `unfold` record bounds URI and list span expansion. It answers the type at an address from the address's `?typeq`, which the selector types a read by where one type is declared at the address itself, and its `analyzer` counts those asks (`type/known`, `type/unknown`). |
 
 ## structure — from a logical read to its placed parts
 

@@ -88,7 +88,7 @@ public class TyperTest extends AbstractMetatronTest {
     /**
      * A TYPER BUILT FROM A REC (typer::T's constructor) KEEPS THE CHECK IT IS GIVEN AND WORKS ON A COPY: BasicTyper seeds
      * the boot default only when no check is given, a point the given check leaves out still reads the default, and
-     * the caller's rec never receives the typer's own entries.
+     * the caller's rec never receives the typer's own entries. Its analyzer slot holds an analyzer, and nothing else.
      */
     @Test
     public void aTyperBuiltFromARecKeepsItsCheck() {
@@ -100,6 +100,7 @@ public class TyperTest extends AbstractMetatronTest {
         final Rec state = rec(mutableMap(uri(Typer.CHECK), rec(mutableMap(uri(Typer.TYPE_PRED.name()), BOOL_FALSE))));
         MACH_TYPER_TYPE.constructor().apply(state);
         assertFalse(state.has(uri("verify")), "the typer is built on a copy of the caller's rec");
+        checkCodeParseApply(LOG, "typer::[analyzer=>5]", "<ERROR>");
     }
 
     /**

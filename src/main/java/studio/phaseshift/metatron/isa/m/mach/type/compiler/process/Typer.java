@@ -202,11 +202,9 @@ public interface Typer extends Component, Compiler.Stage<Code> {
     // ======================== the type at an address ========================
 
     /**
-     * THE TYPER'S STATISTICS ARE ITS ANALYZER'S, as the processor's are its own: each {@link #type} asked
-     * ({@code type/count}), those a declaration answered ({@code type/known}), and those nothing is declared for
-     * ({@code type/unknown}).
+     * THE TYPER'S STATISTICS ARE ITS ANALYZER'S, as the processor's are its own: each {@link #type} a declaration
+     * answered ({@code type/known}), and each nothing is declared for ({@code type/unknown}), together every ask.
      */
-    fURI TYPE_COUNT_PROBE = f(TYPE).extend(COUNT);
     fURI TYPE_KNOWN_PROBE = f(TYPE).extend("known");
     fURI TYPE_UNKNOWN_PROBE = f(TYPE).extend("unknown");
 
@@ -220,10 +218,12 @@ public interface Typer extends Component, Compiler.Stage<Code> {
      * ({@code #{*}}) where nothing is declared, as {@code ?typeq} answers, and in a space that keeps no {@code ?typeq}.
      */
     default Obj type(final fURI address) {
-        final Analyzer analyzer = this.analyzer();
-        Analyzer.Helper.incr(analyzer, TYPE_COUNT_PROBE, 1L);
-        final Obj declared = TypeHelper.expanded(QCollection.held(Machine.current().memory().getSpaceFor(address), address));
-        Analyzer.Helper.incr(analyzer, declared.isNoObj() ? TYPE_UNKNOWN_PROBE : TYPE_KNOWN_PROBE, 1L);
+        // the address as a read names it (Machine.read): its prefix aligned, and ~ located at the current machine
+        final Machine machine = Machine.current();
+        final fURI aligned = Machine.Helper.align(machine, address);
+        final fURI at = Machine.Helper.fromHere(aligned) ? Machine.Helper.locate(machine.vid(), aligned) : aligned;
+        final Obj declared = TypeHelper.expanded(QCollection.held(machine.memory().getSpaceFor(at), at));
+        Analyzer.Helper.incr(this.analyzer(), declared.isNoObj() ? TYPE_UNKNOWN_PROBE : TYPE_KNOWN_PROBE, 1L);
         return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
     }
 

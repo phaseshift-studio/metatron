@@ -105,10 +105,11 @@ public class BasicTyper extends Component.Base implements Typer {
                     .toRec();
         }))*/
         ;
-        // ITS STATISTICS (Analyzer): new meters under the settings of the analyzer it is handed, what each type() was
-        // asked and how it answered (Typer.TYPE_COUNT_PROBE). They are read where they are held,
+        // ITS STATISTICS (Analyzer): new meters under the settings of the analyzer it is handed, how each type() was
+        // answered (Typer.TYPE_KNOWN_PROBE). They are read where they are held,
         // ~::compiler/process/typer/analyzer/analysis, and published nowhere, as an analyzer held below a component is
-        // (MachineSpace). A machine pushed from this one shares them, as it inherits the process axis whole (Machine.push)
+        // (MachineSpace). A machine pushed from this one has a typer of its own, with new meters under these settings
+        // (Machine.push), as the compiler's own analyzer is
         this.jvm().put(Analyzer.KEY, new BasicAnalyzer(this.jvm().get(Analyzer.KEY) instanceof final Analyzer settings
                 ? new LinkedHashMap<>(settings.jvm()) : mutableMap(), MACH_ANALYZER_TID, null, null));
         // where a type's algebra comes from: its own declaration, an ancestor's, or none, and whether a predicate

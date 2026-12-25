@@ -645,6 +645,12 @@ public interface Machine extends Rec, AutoCloseable {
         final Analyzer inherited = compiler.analyzer();
         if (null != inherited)
             compiler.jvm().put(Analyzer.KEY, new BasicAnalyzer(new LinkedHashMap<>(inherited.jvm()), inherited.tid(), null));
+        // ... and so are its typer's statistics: the deep clone copies the typer's analyzer as a java clone, which shares
+        // its cells, so the child's typer counts with new meters under the settings it inherits
+        final Typer typer = compiler.process().typer();
+        final Analyzer typed = typer.analyzer();
+        if (null != typed)
+            typer.jvm().put(Analyzer.KEY, new BasicAnalyzer(new LinkedHashMap<>(typed.jvm()), typed.tid(), null));
         child.compiler(compiler);
         return child;
     }

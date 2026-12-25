@@ -1340,33 +1340,41 @@ public class CompilerTest extends AbstractMetatronTest {
      * route) is refused by the read, and the read is then typed #{*}, as an unread one is, without failing the compile.
      * A READ IS TYPED BY WHAT ITS ADDRESS DECLARES, NOTHING READ (Marko, 2026-12-24: "from() typing without access"):
      * where the space's ?typeq declares one type at /qc/a, at the address or a level below /qc, one copy of it types the
-     * read, with no value there, a span declared over the address dropped, and the typer counts the ask known: a placed
-     * read too, by the declaration above it, its place not dialed (a declaration at the placed address is placed with
-     * it). Where it declares several (a union), or holds only below the address read (/qc's own read under {2}, a rec of
-     * its children), the read is read, and a read through a q-proc, or of a branch, answers something else than the
-     * value at the address, so the typer is not asked. Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5 to /qc/a? % the space's
-     * ?typeq declaration (none: no ?typeq) % the address read % the type its read resolves to % what the typer counts.
+     * read, with no value there, a span declared over the address dropped, and the typer counts the ask known. A type
+     * kept in an instruction set types it by its name, and any other name by its tid: a type named by the address it is
+     * declared at, and one a relative name holds (qcnat, a refinement of int), whose name a value does not carry. Where it
+     * declares several (a
+     * union), or holds only below the address read (/qc's own read under {2}, a rec of its children), the read is read;
+     * and a read through a q-proc, of a branch, of a sum of addresses or a named path, or one its route places elsewhere
+     * (typed where its place answers, though a declaration above it holds at home), is read without asking the typer.
+     * Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5 to /qc/a? % the statements that set
+     * the space's ?typeq up, ;-separated (none: no ?typeq) % the address read % the type its read resolves to % what the
+     * typer counts.
      */
     @ParameterizedTest
     @CsvSource(
             value = {
                     "none                            % false % true  % none % /qc/a % int{*} % unknown",
-                    "<loop://ginger:8555/qc/a>       % true  % true  % none % /qc/a % int{*} % unknown",
-                    "hash(<loop://ginger:8555/qc/+>) % true  % true  % none % /qc/a % int{*} % unknown",
-                    "<loop://ginger:8555/qc/a>       % false % false % none % /qc/a % #{*}   % unknown",
-                    "hash(<//{7,8}/qc/+>)            % false % false % none % /qc/a % #{*}   % unknown",
-                    "<loop://ginger:8555/qc/a>       % false % false % /qc?typeq -> {2}int{*}::T % /qc/a % int{*} % known",
-                    "none % false % false % /qc/a?typeq -> int::T                                    % /qc/a      % int{*} % known",
-                    "none % false % false % /qc?typeq -> {2}int{*}::T                                % /qc/a      % int{*} % known",
-                    "none % false % true  % /qc/#?typeq -> int::T                                    % /qc/a      % int{*} % known",
-                    "none % false % true  % /qc?typeq -> {2}#{*}::T[union(int::T,str::T)]@int_or_str % /qc/a      % int{*} % known",
-                    "none % false % true  % /qc?typeq -> {2}int{*}::T                                % /qc        % rec{*} % known",
-                    "none % false % true  % /qc/a?typeq -> int::T                                    % /qc/a?subq % #{*}   % none",
-                    "none % false % false % /qc?typeq -> {1,2}int{*}::T                              % /qc/       % #{*}   % none",
+                    "<loop://ginger:8555/qc/a>       % true  % true  % none % /qc/a % int{*} % none",
+                    "hash(<loop://ginger:8555/qc/+>) % true  % true  % none % /qc/a % int{*} % none",
+                    "<loop://ginger:8555/qc/a>       % false % false % none % /qc/a % #{*}   % none",
+                    "hash(<//{7,8}/qc/+>)            % false % false % none % /qc/a % #{*}   % none",
+                    "<loop://ginger:8555/qc/a>       % false % false % /qc?typeq -> {2}int{*}::T % /qc/a % #{*} % none",
+                    "none % false % false % /qc/a?typeq -> int::T                                    % /qc/a       % int{*} % known",
+                    "none % false % false % /qc?typeq -> {2}int{*}::T                                % /qc/a       % int{*} % known",
+                    "none % false % true  % /qc/#?typeq -> int::T                                    % /qc/a       % int{*} % known",
+                    "none % false % false % /qc?typeq -> {2}int{*}::T@/qc                            % /qc/a       % int{*} % known",
+                    "none % false % true  % qcnat -> int::T[?>0] ; /qc/a?typeq -> qcnat::T           % /qc/a       % int{*} % known",
+                    "none % false % true  % /qc?typeq -> {2}#{*}::T[union(int::T,str::T)]@int_or_str % /qc/a       % int{*} % known",
+                    "none % false % true  % /qc?typeq -> {2}int{*}::T                                % /qc         % rec{*} % known",
+                    "none % false % true  % /qc/a?typeq -> int::T                                    % /qc/a?subq  % #{*}   % none",
+                    "none % false % false % /qc?typeq -> {1,2}int{*}::T                              % /qc/        % #{*}   % none",
+                    "none % false % true  % /qc?typeq -> {2}int{*}::T                                % </qc/a:A>   % rel{*} % none",
+                    "none % false % true  % /qc?typeq -> {2}int{*}::T ; /qc/b?typeq -> str::T ; /qc/b -> 'x' % </qc/{a,b}> % /m/{int,str}{*} % none",
             },
             delimiter = '%')
     void testAPlacedReadIsTypedWhereItsPlaceAnswers(final String route, final boolean dial, final boolean write,
-                                                    final String declared, final String read, final String typed,
+                                                    final String setup, final String read, final String typed,
                                                     final String asks) {
         final fURI peer = f("loop://ginger:8555");
         if (dial) Network.Helper.connect(Machine.current().network(), peer);
@@ -1381,9 +1389,12 @@ public class CompilerTest extends AbstractMetatronTest {
                         f("::mem/space/qc")),
                 f("::mem/space/qc"));
         try {
-            if (!"none".equals(declared)) {
+            if (!"none".equals(setup)) {
                 space.addQ(QCollection.typeQ());
-                assertFalse(Machine.parse(declared).apply().isFail(), declared);
+                for (final String statement : setup.split(";")) {
+                    final Obj answer = Machine.parse(statement.trim()).apply();
+                    assertFalse(answer.isFail(), () -> statement + " => " + answer);
+                }
             }
             if (write) {
                 Machine.write(f("/qc/a"), jnt(5));
@@ -1406,6 +1417,7 @@ public class CompilerTest extends AbstractMetatronTest {
             checkEquality(LOG, jnt("unknown".equals(asks) ? 1 : 0), jnt(asked(typer, Typer.TYPE_UNKNOWN_PROBE) - unknown), true);
         } finally {
             space.close();
+            if (setup.contains("qcnat")) Machine.write(f("qcnat"), noobj());
             if (dial) Machine.current().network().drop(peer);
         }
     }

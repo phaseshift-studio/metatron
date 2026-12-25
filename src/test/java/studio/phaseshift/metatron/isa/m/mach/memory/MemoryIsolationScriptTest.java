@@ -184,9 +184,10 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
         // parent's — for the components a machine actually mints: memory, the instruction set, and the processor,
         // which indexes the machine's computers and holds its fail stacks. The other two are still the enclosing
         // machine's INSTANCE: the network's roster is shared by design today (the open shadow-and-deny question),
-        // and the compiler's PROCESS and STRUCTURE axes are inherited whole, so those rows hold across frames.
-        // Its ANALYZER is the machine's own, however: it inherits the settings and starts its own counts
-        // (analyzer::T), so the compiler as a value is per-machine and its whole-rec row is false.
+        // and the compiler's STRUCTURE axis is inherited whole, so that row holds across frames. Its ANALYZER is the
+        // machine's own, however: it inherits the settings and starts its own counts (analyzer::T), so the compiler as a
+        // value is per-machine and its whole-rec row is false; and so is its typer's, so the PROCESS axis, which holds
+        // the typer, is per-machine too, its analyzer's settings inherited.
         "*~::mem % *<::mem> % false",
         "*<::xyz::mem> % *<::mem> % false",
         "*~::instset % *<::instset> % false",
@@ -198,7 +199,8 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
         "*~::mem % *<::mem> % false",
         "*~::instset % *<::instset> % false",
         "*~::net % *<::net> % false",
-        "*~::compiler/process % *<::compiler/process> % true",
+        "*~::compiler/process % *<::compiler/process> % false", // the typer's analyzer is this machine's
+        "*~::compiler/process/typer/analyzer/state % *<::compiler/process/typer/analyzer/state> % true",
         "*~::compiler/structure % *<::compiler/structure> % true",
         "*~::compiler/analyzer/state % *<::compiler/analyzer/state> % true",
         "*~::compiler % *<::compiler> % false", // the analyzer is this machine's, its counts started here
@@ -206,7 +208,8 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
         "*~::mem % *<::mem> % false",
         "*~::instset % *<::instset> % false",
         "*~::net % *<::net> % false",
-        "*~::compiler/process % *<::compiler/process> % true",
+        "*~::compiler/process % *<::compiler/process> % false", // the typer's analyzer is this machine's
+        "*~::compiler/process/typer/analyzer/state % *<::compiler/process/typer/analyzer/state> % true",
         "*~::compiler/structure % *<::compiler/structure> % true",
         "*~::compiler/analyzer/state % *<::compiler/analyzer/state> % true",
         "*~::compiler % *<::compiler> % false", // the analyzer is this machine's, its counts started here
