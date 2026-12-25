@@ -470,12 +470,20 @@ public class UriTest extends AbstractObjTest {
             "<a>.mult(<http://g/b>)                      % <//g:::a/b>",
             "<http://h/x>.mult(<http://g/b>)             % <http://h//g/x/b>",
             "<a>.mult(<b/../c>).as(str::T)               % 'a/b/../c'",
-            // a sum whose terms carry a root or an authority of their own is multiplied term by term, so a product
-            // distributes over it: z//x is no term of these products, and //g is a hop
+            // a sum whose terms carry a root, an authority or a machine part of their own is multiplied term by
+            // term, so a product distributes over it on either side: z//x is no term of these products, //g is a
+            // hop, and a term at a machine stacks its machine with the other side's, as a single term does, where
+            // the sum's text would write that machine into a data segment
             "<z>.mult(</x>.plus(<y>))                    % <z/{x,y}>",
             "<z>.mult(</x>).plus(<z>.mult(<y>))          % <z/{x,y}>",
             "<z>.mult(<http://g/x>)                      % <//g:::z/x>",
             "<z>.mult(<http://g/x>.plus(<y>))            % <//g:::z/x>.plus(<z/y>)",
+            "<::a:::x>.mult(<{::a:::y,::b:::z}>)         % <{::a::a:::x/y,::a::b:::x/z}>",
+            "<{::a:::y,::b:::z}>.mult(<::a:::x>)         % <{::a::a:::y/x,::b::a:::z/x}>",
+            "<x>.mult(<::m:::y>.plus(<x>))               % <::m:::x/y>.plus(<x/x>)",
+            "<::m:::y>.plus(<x>).mult(<z>).as(str::T)    % '{::m:::y/z,x/z}'",
+            // a segment's open span is no branch, so the product extends it (furi.js reads it so too)
+            "<z>.mult(</a/x{*}/b>).as(str::T)            % 'z/a/x{*}/b'",
             // the unit on the left answers the argument whole, its authority too, so <> is a unit on both sides. The
             // unit is computed (one()), as the rewriter removes a literal <> before the product runs
             "<a>.one().mult(<http://g/b>)                % <http://g/b>",

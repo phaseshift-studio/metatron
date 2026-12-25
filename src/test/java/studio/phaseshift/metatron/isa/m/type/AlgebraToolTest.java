@@ -322,6 +322,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         // uri is a ring: its sum is a group, <a/b/c> - <a/b/c> being the hole, and so is its shuffle ring
         "*uri?decq.>>theory/ring_a.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
         "*uri?decq.>>theory/shuffle_ring.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
+        // and its product distributes over a sum of relative uris at two machines, each term's machine stacked with the
+        // other side's as a single term's is (::+:::a times ::m:::+ is ::+::m:::a/+)
+        "*uri?decq.>>theory/ring_a.verify(carrier=>[uri::T],sample=>[[<::+:::a>,<::m:::+>]]) % true",
+        // and the product stays a monoid over sums whose terms stand at machines: its unit and associativity hold over
+        // every assignment of the pool, ({/x,y}·::m::)·w and {/x,y}·(::m::·w) both {::m::/x/w,::m:::y/w}
+        "*uri?decq.>>theory/mul_monoid.verify(carrier=>[uri::T],sample=>[[<{/x,y}>,<::m::>,<w>]]) % true",
         "*bool?decq.>>theory/boolean.verify(carrier=>[bool::T],sample=>[[false,true]]) % true",
         "*int?decq.>>theory/ring.verify(carrier=>[int::T],sample=>[[-2,0,3]]) % true",
         "rig_theory::[add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,zero=>0,one=>1].verify(carrier=>[nat::T],sample=>[[0,1,2]]) % true",
@@ -1817,16 +1823,16 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * associative: on two patterns that share a path (/a/+ and /+/b, at /a/b), on a pattern and a path below it, on two
      * points of one path, one negative, on two paths at two locations, where the meet is the zero, and on the forms the
      * meet takes as test reads them (Marko, 2026-12-24): two patterns whose queries constrain, a read mode beside a
-     * pattern of the paths it reads, and a # scheme, every path. Two first stops' machine labels are judged by the
-     * Hadamard product's laws ({@link #uriHmultIsASecondRingOverTheSum}), as the path ring's mult does not distribute
-     * over two machine-located terms (::+:::a, ::m:::+), which every sample here is judged by too. The associativity
+     * pattern of the paths it reads, a # scheme, every path, and two first stops' machine labels (::+:::a and ::m:::+),
+     * which every algebra judged here is asked of too: the path ring's mult multiplies their sum term by term, each
+     * term's machine stacked as a single term's is (UriTest.testTheZeroIsTheUriOfAHole). The associativity
      * equation, two operands deep, holds of any commutative operation, so UriTest holds three distinct operands. Its
      * unit is no law of it, as no uri is below or above every uri, and the ring's distributivity is about mult: both
      * are uncheckable for the meet and the join, never failed.
      */
     @ParameterizedTest
     @CsvSource(value = {"/a/+ % /+/b", "/a/+ % /a/b", "/a/b{-1} % /a/b{2}", "/a/b % //0/a/b", "/a/+?x=1 % /+/b?y=2",
-            "/a/+/ % /+/+", "#://h/a % /a/+"}, delimiter = '%')
+            "/a/+/ % /+/+", "#://h/a % /a/+", "::+:::a % ::m:::+"}, delimiter = '%')
     public void uriMeetAndJoinAreALatticeOfPaths(final String first, final String second) {
         AlgebraTool.registerSample(URI_TID, uri(f(first.strip())), uri(f(second.strip())));
         final AlgebraTool.Report report = AlgebraTool.analyzeType(URI_TYPE,

@@ -878,11 +878,16 @@ public abstract class AbstractfURI implements fURI {
      * respective of scheme://authority)"): this uri's path extended by the other's as they are written
      * ({@link #extend(fURI)}), their points multiplied. This uri's scheme, authority and root stay, and the other's are
      * not read, so {@code http://h} times {@code a} is {@code http://h/a} and {@code /} times {@code a} is {@code /a}.
-     * That holds term by term of a sum, so a sum whose terms carry a root or an authority of their own is multiplied
-     * term by term and summed again: {@code z} times {@code {/x,y}} is {@code z/{x,y}}, where its text extended would
-     * hold the term {@code z//x}. So is a sum on the left whose last branch holds the empty uri, the product's unit: the
-     * unit times {@code c} is {@code c}, so {@code {,b}} times {@code c} is {@code c + b/c}, {@code {,b/}c}, where its
-     * text extended would read {@code /c + b/c}.
+     * That holds term by term of a sum, so a sum whose terms carry a root, an authority or a machine part of their own
+     * is multiplied term by term and summed again: {@code z} times {@code {/x,y}} is {@code z/{x,y}}, where its text
+     * extended would hold the term {@code z//x}, and {@code ::a:::x} times {@code {::a:::y,::b:::z}} is
+     * {@code {::a::a:::x/y,::a::b:::x/z}}, each term's machine stacked on this uri's as a single term's is, where its
+     * text extended would write a machine into a data segment. A machine part is a term's own where the sum names none:
+     * a sum that stands at one machine shares it with every term, so its text is extended as written
+     * ({@code ::m:::{b,a}} times {@code z} is {@code ::m:::{b,a}/z}). A sum on the left whose last branch holds the
+     * empty uri, the product's unit, is multiplied term by term too: the unit times {@code c} is {@code c}, so
+     * {@code {,b}} times {@code c} is {@code c + b/c}, {@code {,b/}c}, where its text extended would read
+     * {@code /c + b/c}.
      * <p>
      * AN OTHER THAT NAMES AN AUTHORITY IS A HOP (Marko, 2026-11-28): {@code //} switches machines, {@code //0 * //1/b}
      * being {@code //0//1/b}, the walk from //0 to //1, and only the empty uri {@code <>} is the unit (a path-less //0
@@ -914,15 +919,20 @@ public abstract class AbstractfURI implements fURI {
         // ::b:::c is ::b:::c, where extended under the location its variable would be rooted)
         if (this.isEmpty() && this.s().isOne())
             return other.p(this.p().mult(other.p()));
-        if (other.hasBranches() && other.branches().anyMatch(term -> term.isAbsolute() || null != term.host()))
+        if (other.hasBranches() && other.branches().anyMatch(term -> term.isAbsolute() || null != term.host()
+                || (term.hasMachine() && !other.hasMachine())))
             return fURI.Helper.sum(other.branches().map(this::mult));
         // and so is a sum on the left whose terms name authorities of their own: such terms share no path to extend,
-        // as the canonical sum factors none across two authorities, so (a + b)·c is a·c + b·c term by term. Against a
-        // host every sum on the left is one, so the product sums its terms as plus does ({,a} times //2 is {//2,//2/a},
-        // as //2 + //2/a is), and against a machine a term with a root of its own: its data follows the location's
-        // root, where the term's root would spell a hop ({/0,/1} times //2 is //2/{0,1}, never the routes //2//0, //2//1)
+        // as the canonical sum factors none across two authorities, so (a + b)·c is a·c + b·c term by term. So are terms
+        // that stand at machines of their own, a sum that names no machine reading each term whole, machine part and
+        // all: a machine part on the right stacks on each term's machine ({::a:::y,::b:::z} times ::a:::x is
+        // {::a::a:::y/x,::b::a:::z/x}), where it would join the sum's text once. Against a host every sum on the left is
+        // one, so the product sums its terms as plus does ({,a} times //2 is {//2,//2/a}, as //2 + //2/a is), and
+        // against a machine a term with a root of its own: its data follows the location's root, where the term's root
+        // would spell a hop ({/0,/1} times //2 is //2/{0,1}, never the routes //2//0, //2//1)
         final boolean hosted = null != other.host() && !other.host().isEmpty();
         if (this.hasBranches() && (hosted || this.branches().anyMatch(term -> null != term.host()
+                || (term.hasMachine() && !this.hasMachine())
                 || (other.hasMachine() && !term.path().isEmpty() && term.path().getFirst().isEmpty()))))
             return fURI.Helper.sum(this.branches().map(term -> term.mult(other)));
         // and so is a sum on the left whose last branch holds the empty uri, the product's unit, or a term that ends at a
