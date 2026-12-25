@@ -32,7 +32,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.AUDIT;
-import static studio.phaseshift.metatron.Tokens.TYPER;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ANALYZER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TID;
@@ -106,10 +105,12 @@ public class BasicTyper extends Component.Base implements Typer {
                     .toRec();
         }))*/
         ;
-        // ITS STATISTICS (Analyzer), as a processor keeps its own: new meters under the settings of the analyzer it is
-        // handed, what each type() was asked and how it answered (Typer.TYPE_COUNT_PROBE)
+        // ITS STATISTICS (Analyzer): new meters under the settings of the analyzer it is handed, what each type() was
+        // asked and how it answered (Typer.TYPE_COUNT_PROBE). They are read where they are held,
+        // ~::compiler/process/typer/analyzer/analysis, and published nowhere, as an analyzer held below a component is
+        // (MachineSpace). A machine pushed from this one shares them, as it inherits the process axis whole (Machine.push)
         this.jvm().put(Analyzer.KEY, new BasicAnalyzer(this.jvm().get(Analyzer.KEY) instanceof final Analyzer settings
-                ? new LinkedHashMap<>(settings.jvm()) : mutableMap(), MACH_ANALYZER_TID, null, TYPER));
+                ? new LinkedHashMap<>(settings.jvm()) : mutableMap(), MACH_ANALYZER_TID, null, null));
         // where a type's algebra comes from: its own declaration, an ancestor's, or none, and whether a predicate
         // stands
         // between (AlgebraTool.audit), called as ~::compiler/process/typer/audit(age::T)

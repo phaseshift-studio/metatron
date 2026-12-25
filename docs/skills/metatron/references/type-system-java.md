@@ -370,11 +370,17 @@ can later become a finer realization than true/false):
 
 ```
 typer::[check=>[code_resolve=>false, inst_rng=>true, inst_dom=>true, type_pred=>true, obj_write=>true],
-        unfold=>[uri=>100, lst=>100, rec=>100], verify=>…, audit=>…]
+        unfold=>[uri=>100, lst=>100, rec=>100], verify=>…, audit=>…, analyzer=>…]
 ```
 
 The boot default is every point on except `code_resolve`; a boot profile names only the points it overrides
 (`typer/check => [code_resolve => true]`).
+
+`Typer.type(address)` answers the type at an address as the address's `?typeq` declares it, read up its path to the
+nearest declaration, a union as its members, without reading the data or inferring a type (`QCollection.held`), and
+`#{*}::T` where nothing is declared. The selector types a read (`*x`) by it, so a compile reads no data where `?typeq`
+says what is there. The typer's `analyzer` counts each ask (`type/count`) and whether a declaration answered it
+(`type/known`) or none did (`type/unknown`), read at `::compiler/process/typer/analyzer/analysis`.
 
 ```java
 Typer.Helper.asserts(Typer.INST_DOM);   // is a point on?

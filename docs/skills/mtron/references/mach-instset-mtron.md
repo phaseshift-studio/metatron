@@ -301,6 +301,11 @@ The stages query the state through `Typer.Helper`: the processor before invoking
 a
 write (`objWrite`), a predicate test (`typePred`), and the selector before a dynamic resolution (`codeResolve`).
 
+The typer also answers the type at an address, as the address's `?typeq` declares it, with no data read. The selector
+types a read (`*x`) by it where one type holds at the address itself, and reads the data where nothing is declared.
+`~::compiler/process/typer/analyzer/analysis` counts each ask (`type/count`) and whether a declaration answered it
+(`type/known`) or none did (`type/unknown`).
+
 Beside `check`, `~::compiler/process/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
 default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs) and a range's powers, their
 farthest, their copies together and the words their sum expands into (`<{a,b}>{1,6}`; an open range is refused, but on

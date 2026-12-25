@@ -860,6 +860,8 @@ public class machInstSet extends AbstractInstSet {
                                         beside them, the unfold bounds: how many copies a span may unfold into.
                                         and two questions about a type's algebra: verify(T,[laws]) judges the laws
                                         T claims, and audit(T) reports where T's algebra comes from.
+                                        its analyzer counts the type at an address the compiler asks for,
+                                        and whether the address's ?typeq declares it.
                                         """)
                                 // every slot is optional: a BasicTyper is checked against this type while its rec is
                                 // still empty (MObj's constructor), and an absent point reads the boot default

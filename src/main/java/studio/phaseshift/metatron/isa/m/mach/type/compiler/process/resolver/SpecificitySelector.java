@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
@@ -111,18 +112,23 @@ public class SpecificitySelector extends Component.Base implements Selector {
                 // the read's argument as written, its count kept (the parser folds a read's copies into its address:
                 // Space.Helper.folded)
                 final Obj address = userInst.arg(0);
+                final Inst read = Inst.Helper.unaddressed(Machine.read(Inst.Helper.operationTid(userInst.tid())).asInst()).args(lst(address));
                 // A FAST PATH THAT FAILS DID NOT WORK, AND THAT IS ALL (Marko, 2026-12-04): a placed read is typed by
                 // reading it at its places, which a planner needs (whether its parts join, what reduces them), but a
                 // place not dialed yet refuses (a frame compiling before its own statements dial it), and the refusal
                 // is not the compile's: the read is then typed #{*}, as an unread one is
                 if (!fromOrAt.get().hasPattern() && !fromOrAt.get().hasHost()) {
-                    // A READ IS TYPED BY WHAT ITS ADDRESS DECLARES (Marko, 2026-12-24: from() typing without access):
-                    // the typer's type at the address, so a compile reads no data where ?typeq says what is there
-                    final Obj declared = typed(fromOrAt.get(), Machine.current().compiler().process().typer().type(fromOrAt.get()));
-                    if (!declared.isNoObj())
-                        return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(Inst.Helper.operationTid(userInst.tid())).asInst()).args(lst(address)).rng(declared.as()));
                     Obj fromOrAtObj = noobj();
                     try {
+                        // A READ IS TYPED BY WHAT ITS ADDRESS DECLARES (Marko, 2026-12-24: from() typing without
+                        // access): the typer's type at the address, so a compile reads no data where ?typeq says what is
+                        // there. A read through a q-proc, or of a branch, answers something other than the value at the
+                        // address, so it is read
+                        if (!fromOrAt.get().hasQ() && !fromOrAt.get().isBranch()) {
+                            final Obj declared = typed(Machine.current().compiler().process().typer().type(fromOrAt.get()));
+                            if (!declared.isNoObj())
+                                return Inst.Helper.bindQ(lhs, userInst, read.rng(declared.as()));
+                        }
                         fromOrAtObj = Machine.read(fromOrAt.get());
                     } catch (final Exception e) {
                         userInst.logger().debug("fast from/at() resolution did not work: %s", e);
@@ -134,10 +140,10 @@ public class SpecificitySelector extends Component.Base implements Selector {
                         // and the run opens a stream of its own, so the source this one holds (a cursor) is let go now
                         if (fromOrAtObj instanceof final LazyObjs stream)
                             stream.close();
-                        return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(Inst.Helper.operationTid(userInst.tid())).asInst()).args(lst(address)).rng(T(typeId.maybeSome())));
+                        return Inst.Helper.bindQ(lhs, userInst, read.rng(T(typeId.maybeSome())));
                     }
                 }
-                return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(Inst.Helper.operationTid(userInst.tid())).asInst()).args(lst(address)).rng(T(ALL.maybeSome())));
+                return Inst.Helper.bindQ(lhs, userInst, read.rng(T(ALL.maybeSome())));
             }
         }
         // a cast names its target type in its own argument, and the binder rebinds the resolved
@@ -439,22 +445,30 @@ public class SpecificitySelector extends Component.Base implements Selector {
 
     /**
      * THE TYPE A READ OF AN ADDRESS ANSWERS, as the typer's type there says: the one type that holds at the address
-     * itself (a run of levels that starts there), by its id, as {@code T(typeId.maybeSome())} types a read by the value
-     * it reads. A type named in another space (a schema's {@code /tp3/modern/person}, a registered type) is its values'
-     * tid, so it is typed by its vid. A space's own type of a collection is named by the collection's address (Marko,
-     * 2026-12-25), which its values do not carry and which a read would resolve by reading the collection, so it is
-     * typed by its tid. Noobj where no type holds at the address (a collection's {@code {2}T{*}} holds below it), where
-     * nothing is declared ({@code #{*}}), and where several may (a vertex below V is a person or a software): those reads
-     * read what they type.
+     * itself (a run of levels that starts there), one copy of it ({@link Type.Helper#unit}, the declaration's span and
+     * point dropped), by its id, as {@code T(typeId.maybeSome())} types a read by the value it reads. A named type (a
+     * schema's {@code /tp3/modern/person}, a registered type) is its values' tid, so it is typed by its vid; a space's
+     * own type is typed by its tid ({@link #own}). Noobj where no type holds at the address (a collection's
+     * {@code {2}T{*}} holds below it), where nothing is declared ({@code #{*}}), and where several may (a vertex below V
+     * is a person or a software): those reads read what they type.
      */
-    private static Obj typed(final fURI address, final Obj type) {
+    private static Obj typed(final Obj type) {
         final List<Obj> held = type.stream().filter(term -> term.isType() && cInt.ONE().within(term.tid().s())).toList();
         if (1 != held.size())
             return noobj();
-        final Obj term = held.getFirst();
-        final fURI id = term.hasVID() && Machine.current().memory().getSpaceFor(term.vid()) != Machine.current().memory().getSpaceFor(address)
-                ? term.vid()
-                : term.tid().cLess();
-        return ALL.equals(id.basePath()) ? noobj() : T(id.maybeSome());
+        final Obj unit = Type.Helper.unit(held.getFirst());
+        if (ALL.equals(Obj.Helper.specificTypeId(unit).basePath()))
+            return noobj();
+        return T((unit.hasVID() && !own(unit.vid()) ? unit.vid() : unit.tid()).maybeSome());
+    }
+
+    /**
+     * WHETHER A TYPE IS A SPACE'S OWN, named by the collection's address its {@code ?typeq} declares it at (Marko,
+     * 2026-12-25; QCollection.typeQ's self-named rule): its values do not carry that name, and a read would resolve the
+     * name by reading the collection.
+     */
+    private static boolean own(final fURI vid) {
+        return QCollection.held(Machine.current().memory().getSpaceFor(vid), vid).stream()
+                .anyMatch(term -> vid.equals(Type.Helper.unit(term).vid()));
     }
 }
