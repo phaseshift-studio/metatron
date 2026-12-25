@@ -192,6 +192,8 @@ public abstract class AbstractDataPathSpace<SJVM> extends AbstractSpace<SJVM> {
             if (rest.isEmpty())
                 return; // 1-segment key has no document/row home
             try {
+                // the collection's type already holds what moves in: the write that made the collection admitted its level
+                // with it (SchemaSpace.Helper.admit)
                 this.writeStructured(f(collectionName + "/" + rest), entry.value());
                 this.removeFlat(fullKey);
             } catch (final MTronException e) {

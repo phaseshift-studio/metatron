@@ -302,6 +302,47 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                 .filter(Obj::isRec));
     }
 
+    /**
+     * THE TYPES OF THE VALUES A COLLECTION HOLDS BESIDE ITS DOCUMENTS: a value that is no rec waits in the flat namespace
+     * until a document makes its prefix a collection and moves it in (migrateFlatToStructured), wrapped
+     */
+    @Override
+    public Stream<Type> values(final String collection) {
+        return IteratorUtil.stream(this.database.getCollection(collection).find().iterator())
+                .map(this::processDocument)
+                .filter(document -> !document.isRec() && !document.isNoObj())
+                .map(Obj::type)
+                .distinct();
+    }
+
+    /**
+     * WHAT A WRITE ASKS A COLLECTION TO HOLD, ADMITTED BEFORE TYPEQ JUDGES THE WRITE (SchemaSpace.admit): the document a
+     * rec write replaces, or the document a field write leaves. A pattern's matches are admitted one by one, and a type,
+     * a flat write or a write that names no collection asks no collection to hold anything.
+     */
+    @Override
+    public void admit(final fURI vid, final Obj obj) {
+        final fURI pattern = Space.Helper.key(vid, obj);
+        if (pattern.hasPattern() || obj.isType())
+            return;
+        final fURI relativePath = Space.Helper.routeFromSpace(pattern, this.routes());
+        if (this.isFlatWrite(relativePath, obj))
+            return;
+        final DataPath dp = this.resolveDataPath(relativePath);
+        if (null == dp.collection())
+            return;
+        if (obj.isRec() && !dp.hasField())
+            SchemaSpace.Helper.admit(this, dp.collection(), obj);
+        else if (dp.hasField() && dp.hasEntry() && !dp.entryIsWildcard()) {
+            final Document current = this.database.getCollection(dp.collection())
+                    .find(Filters.eq(ID_FIELD, parseObjectId(dp.entry()))).first();
+            final Obj document = null == current ? rec() : this.processDocument(current);
+            if (document.isRec())
+                SchemaSpace.Helper.admit(this, dp.collection(),
+                        document.asRec().at(uri(f(dp.fieldPathStr().replace('.', '/'))), obj, IMMUTABLE));
+        }
+    }
+
     // =======================================================================
 
     /**
@@ -387,17 +428,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
             if (obj.isRec() && !this.isStructuredCollection(relativePath))
                 this.migrateFlatToStructured(dp.collection());
 
-            // WHAT THE COLLECTION IS ASKED TO HOLD: the document a rec write replaces, or the document a field write leaves
-            if (obj.isRec() && !dp.hasField())
-                SchemaSpace.Helper.admit(this, dp.collection(), obj);
-            else if (dp.hasField() && dp.hasEntry() && !dp.entryIsWildcard()) {
-                final Document current = this.database.getCollection(dp.collection())
-                        .find(Filters.eq(ID_FIELD, parseObjectId(dp.entry()))).first();
-                final Obj document = null == current ? rec() : this.processDocument(current);
-                if (document.isRec())
-                    SchemaSpace.Helper.admit(this, dp.collection(),
-                            document.asRec().at(uri(f(dp.fieldPathStr().replace('.', '/'))), obj, IMMUTABLE));
-            }
+            // what the collection is asked to hold was admitted to its type before typeq judged the write (admit)
             resolveCollectionStream(dp.collection()).findFirst().ifPresent(collection -> {
                 LOG.debug("WRITING: %s %s", dp.collection(), dp.entry());
                 if (!dp.hasField()) {
@@ -720,7 +751,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                     final Obj document = this.processDocument(doc).selfVID(
                             Space.Helper.routeToSpace(this, f(collection).extend(idToString(doc))));
                     return null == collectionType || !document.test(collectionType)
-                            ? document : document.tid(collectionType.vid());
+                            ? document : document.selfTID(collectionType.vid());
                 }));
     }
 

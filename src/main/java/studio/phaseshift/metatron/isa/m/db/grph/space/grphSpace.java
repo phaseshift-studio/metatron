@@ -225,16 +225,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      /**
       * V AND E ARE EVERY VERTEX AND EVERY EDGE (Marko, 2026-12-06), so the type of each is the union of the types of the
-      * labels of its kind (Marko, 2026-12-24), declared at its {@code ?typeq} under its own name, which describes and
-      * judges nothing: typeq returns it expanded, at V and at each element and field below it ({@code *g:V/1?typeq} is
-      * person's and software's types, a level down). It is declared only where the space's own description is, or
-      * nothing is: a declaration made at V or E stands, as a declared collection is not inferred (SchemaSpace.Helper). It
-      * is declared again only when its members change, and withdrawn when no label of its kind remains.
+      * labels of its kind (Marko, 2026-12-24), declared at its {@code ?typeq} and named by its address ({@code g:V},
+      * {@code g:E}), the space's own as a label's type is (SchemaSpace.Helper): typeq returns it expanded, at V and at each
+      * element and field below it ({@code *g:V/1?typeq} is person's and software's types, a level down), and as V's own
+      * it describes and judges nothing. It is declared only where the space's own is, or nothing is: a declaration made at
+      * V or E stands. It is declared again only when its members change, and withdrawn when no label of its kind
+      * remains.
       */
      private void declareElements(final String collection) {
-         final fURI name = SchemaSpace.Helper.address(this, collection).addQ(QCollection.TYPEQ);
-         final Obj stored = QCollection.held(this, name);
-         if (!stored.stream().allMatch(term -> name.equals(Type.Helper.unit(term).vid())))
+         final fURI address = SchemaSpace.Helper.address(this, collection);
+         final fURI typeq = address.addQ(QCollection.TYPEQ);
+         final Obj stored = QCollection.held(this, typeq);
+         if (!stored.stream().allMatch(term -> address.equals(Type.Helper.unit(term).vid())))
              return;
          final List<Type> types = IteratorUtil.stream("V".equals(collection) ? this.sjvm.V().label().dedup() : this.sjvm.E().label().dedup())
                  .filter(label -> !KV_STORE.equals(label))
@@ -248,9 +250,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  && Objects.equals(types.get(i).isPredicateObj(), members.get(i).isPredicateObj())))
              return;
          if (types.isEmpty())
-             QProc.Layer.write(this, name, noobj(), NoObj::noobj);
+             QProc.Layer.write(this, typeq, noobj(), NoObj::noobj);
          else
-             SchemaSpace.Helper.declare(this, collection, T(ALL, name, union_(new ArrayList<Obj>(types)).tryToInst(), null));
+             SchemaSpace.Helper.declare(this, collection,
+                     T(ALL, null, union_(new ArrayList<Obj>(types)).tryToInst(), null).selfVID(address).as());
      }
 
      /** The address of the vertex with this id, as the space's routes spell it ({@code /g/V/1}, {@code g:V/1}). */
@@ -271,7 +274,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      /**
       * THE TID AN ELEMENT CARRIES: its label's declared type, else the bare label. An inferred label's type is not the
       * element's own: >>= re-tags an element with its tid, and an inferred type there would refuse the very write that
-      * widens it (see {@link SchemaSpace.Helper}).
+      * widens it, and its name, the label's address, reads as the label's elements, a read of them all wherever an
+      * element's tid is resolved (see {@link SchemaSpace.Helper}).
       */
      protected fURI elementTypeVid(final String label) {
          if (TIDS.isBound()) {
@@ -985,26 +989,53 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return IteratorUtil.of(IdObj.of(nodePattern, SERIALIZER.read(v.value(KV_VALUE).toString())));
      }
 
+     /**
+      * AN ELEMENT WRITE'S RECORD IS ADMITTED TO ITS LABEL'S TYPE BEFORE TYPEQ JUDGES THE WRITE (SchemaSpace.admit, Marko
+      * 2026-12-24): the rec written at an element, or the properties a property write or delete leaves it, as
+      * writeStructured writes them ({@link #elementWrite}). A pattern's matches are admitted one by one, a type written to
+      * a label's path declares the label, and a flat write or an element deleted whole asks no label to hold anything.
+      */
      @Override
-     protected void writeStructured(final fURI relativePath, final Obj obj) {
+     public void admit(final fURI vid, final Obj obj) {
+         final fURI pattern = Space.Helper.key(vid, obj);
+         if (pattern.hasPattern() || obj.isType())
+             return;
+         final fURI rel = this.relative(Space.Helper.routeFromSpace(pattern, this.routes()));
+         if (obj.isNoObj()) {
+             final DataPath property = DataPath.withoutDB(rel);
+             if (this.isFlatRead(rel) || !property.hasField() || null == property.entry()
+                     || !(CommonUtil.isInt(property.entry()) || this.isEdgeCollection(property.collection()))
+                     || DIRECTIONS.contains(property.field().toUpperCase()))
+                 return;
+         } else if (this.isFlatWrite(rel, obj))
+             return;
+         final ElementWrite element = this.elementWrite(rel, obj);
+         if (null != element)
+             SchemaSpace.Helper.admit(this, element.label(), rec(element.record()));
+     }
+
+     /**
+      * WHAT AN ELEMENT WRITE WRITES (writeStructured, and admit before it): the element at the address, if the graph has
+      * it, the label it keeps or takes, and its record, the rec's properties but its label. None for an address that
+      * names no element: a non-integer vertex entry is the flat namespace's, and a write at an edge the graph does not
+      * have adds none.
+      */
+     private ElementWrite elementWrite(final fURI relativePath, final Obj obj) {
          final DataPath dp = DataPath.withoutDB(relativePath);
          if (dp.collection() == null || dp.entry() == null)
-             return;
+             return null;
          final boolean edge = this.isEdgeCollection(dp.collection());
-         // A rec at a non-integer entry is no vertex id: park it in the flat namespace so the >> spine walk can still
-         // descend into it. An edge entry is looked up as the graph spells its edge ids (isId; JanusGraph's are relation
-         // ids, no numbers), and an entry that is no edge id names no edge
-         if (!edge && !CommonUtil.isInt(dp.entry())) {
-             this.writeFlat(relativePath, obj);
-             return;
-         }
-         final Object id = coerceId(dp.entry());
+         // a rec at a non-integer entry is no vertex id, and the flat namespace's (writeStructured). An edge entry is
+         // looked up as the graph spells its edge ids (isId; JanusGraph's are relation ids, no numbers), and an entry
+         // that is no edge id names no edge
+         if (!edge && !CommonUtil.isInt(dp.entry()))
+             return null;
          final Iterator<? extends Element> found = edge ? this.edges(dp.entry()) : this.vertices(dp.entry());
          final Element existing = IteratorUtil.stream(found).findFirst().orElse(null);
          // AN EDGE IS ADDED WITH addE, AND WRITTEN WHERE IT IS (Marko, 2026-12-23: an element is written through its
          // space): its properties are written as a vertex's are, and a write at an edge the graph does not have adds none
          if (edge && null == existing)
-             return;
+             return null;
          // AN ADDRESS NAMES AN ELEMENT BY ITS LABEL TOO (2026-12-02): /g/software/1 is no address of marko, a person, so a
          // write there is refused, never laid over him
          if (null != existing && !"V".equals(dp.collection()) && !"E".equals(dp.collection()) && !existing.label().equals(dp.collection()))
@@ -1039,7 +1070,31 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              if (!key.equals(grphInstSet.LABEL) && !value.isNoObj() && !value.isNone() && !value.isAuto())
                  record.put(key, value);
          });
-         SchemaSpace.Helper.admit(this, label, rec(record));
+         return new ElementWrite(edge, coerceId(dp.entry()), existing, label, record);
+     }
+
+     private record ElementWrite(boolean edge, Object id, Element existing, String label, Map<Obj, Obj> record) {
+     }
+
+     @Override
+     protected void writeStructured(final fURI relativePath, final Obj obj) {
+         // A rec at a non-integer entry is no vertex id: park it in the flat namespace so the >> spine walk can still
+         // descend into it
+         final DataPath dp = DataPath.withoutDB(relativePath);
+         if (null != dp.collection() && null != dp.entry() && !this.isEdgeCollection(dp.collection())
+                 && !CommonUtil.isInt(dp.entry())) {
+             this.writeFlat(relativePath, obj);
+             return;
+         }
+         // its record was admitted to its label's type before typeq judged the write (admit)
+         final ElementWrite written = this.elementWrite(relativePath, obj);
+         if (null == written)
+             return;
+         final boolean edge = written.edge();
+         final Object id = written.id();
+         final Element existing = written.existing();
+         final String label = written.label();
+         final Map<Obj, Obj> record = written.record();
          // every property is named and converted before the element is touched, a poly under its mtron: key as
          // ElementMap keeps one, so a key no property is named by is refused with the element as it was
          final Map<String, Object> stored = new LinkedHashMap<>();

@@ -266,7 +266,7 @@ public class tbleInstSet extends AbstractInstSet {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI rowVID = externalPrefix.apply(space).extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
                                             final Rec typed = tableType == null
-                                                    ? row : (Rec) row.tid(tableType.vid());
+                                                    ? row : (Rec) row.selfTID(tableType.vid());
                                             rows.append(typed.selfVID(rowVID));
                                         }
                                         return rows.asObjs();
@@ -308,7 +308,7 @@ public class tbleInstSet extends AbstractInstSet {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI rowVID = externalPrefix.apply(space).extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
                                             final Rec typed = tableType == null
-                                                    ? row : (Rec) row.tid(tableType.vid());
+                                                    ? row : (Rec) row.selfTID(tableType.vid());
                                             rows.append(typed.selfVID(rowVID));
                                         }
                                         return rows.asObjs();

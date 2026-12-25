@@ -55,13 +55,15 @@ import studio.phaseshift.metatron.util.MTronException;
  *   <li>a field is required when every record of the collection has it, counted over every record (a sql NULL is an
  *   absent field), and optional ({@code {?}}) otherwise;</li>
  *   <li>a field's type is the LCD of the types of its values ({@code Type.Helper.findLCD});</li>
- *   <li>the collection's {@code ?typeq} holds the type, its records the level below it ({@code {2}T{*}});</li>
+ *   <li>the collection's {@code ?typeq} holds the type, named by the collection's address, its records the level below
+ *   it ({@code {2}T{*}});</li>
  *   <li>a write to an undeclared collection widens its type, so the type still holds every record;</li>
  *   <li>a declared collection keeps its declared type, and a write that breaks it is refused.</li>
  * </ul>
  * A row names its own collection, seeds records straight into the backend (data metatron never wrote), runs its writes
  * through the space, and then evaluates its read. In a row's code {@code $c} is the collection's address and {@code $T}
- * the type declared at its {@code ?typeq}, named by that address. A write the type must refuse is marked with a leading
+ * the type declared at its {@code ?typeq}, referred to there ({@code <$c?typeq>::T}), as the type's name, the
+ * collection's address, reads as the collection's records. A write the type must refuse is marked with a leading
  * {@code !}.
  * <p>
  * Every read names records the type must EXCLUDE: a type reference that resolves to nothing constrains nothing, so a
@@ -320,7 +322,8 @@ public interface SchemaSpaceTestContract {
         for (final String collection : List.of("fen", "dell")) {
             final fURI typeq = this.schemaCollection(collection).addQ(QCollection.TYPEQ);
             assertTrue(listed.containsKey(f(collection)), collection + " is listed: " + listed.keySet());
-            assertEquals(typeq, listed.get(f(collection)).vid(), collection + "'s inferred type, named by its ?typeq");
+            assertEquals(this.schemaCollection(collection), listed.get(f(collection)).vid(),
+                    collection + "'s type, named by the collection's address");
             assertEquals(
                     Machine.read(typeq),
                     listed.get(f(collection)),
@@ -360,8 +363,7 @@ public interface SchemaSpaceTestContract {
             AbstractMetatronTest.checkCodeEvaluate(
                     log, "/fen/1 -> [name=>'ratty',age=>3]", "*</fen/1/name>", "'ratty'");
             AbstractMetatronTest.checkCodeParseApply(log, "*</fen/+/name>", "'ratty'");
-            assertEquals(f("/fen?typeq"), Machine.read(f("/fen?typeq")).vid(),
-                    "fen's inferred type, named by its ?typeq");
+            assertEquals(f("/fen"), Machine.read(f("/fen?typeq")).vid(), "fen's type, named by the collection's address");
             AbstractMetatronTest.checkCodeParseApply(log, "{[name=>'mole',age=>4],[name=>4]}.isa("
                     + ObjmtronSerializer.typeName(f("/fen?typeq")) + "::T).count()", "1");
         } finally {

@@ -603,16 +603,16 @@ public final class QCollection {
      * Open: an address that stores nothing reads as its subtree (Space.Helper.valueAt), so a level whose addresses only
      * lead to data further down is judged by that view, until Space.Helper can tell a stored value from a view.
      * <p>
-     * A TYPE NAMED BY ITS OWN DECLARATION DESCRIBES, AND JUDGES NOTHING. A database space declares what each collection
-     * holds, inferred from its records and widened as they come, at the collection's ?typeq, the type named by that
-     * address (Marko, 2026-12-06: "the address will now be /usr/dr/message?typeq"; SchemaSpace.Helper). It is read as any
-     * declaration is, but it is no constraint, so neither a write nor the data it was read from is judged by it, and a
-     * collection holding values beside its records (a document store's wrapped values) keeps them. Nor does it own its
-     * subtree: a declaration above it judges the collection's records as if it were not there, whichever came first. A
-     * type declared there under any other name constrains. The name is the type's own and goes where it goes: the
-     * inferred type read back ({@code *db:x/1?typeq}) and declared again at {@code db:x?typeq} still describes, and at
-     * any other address it constrains, so a collection's inferred type is frozen at its own ?typeq under a name of its
-     * own.
+     * A TYPE NAMED BY ITS OWN DECLARATION'S ADDRESS DESCRIBES, AND JUDGES NOTHING. A database space declares what each
+     * collection holds, inferred from its records and widened as they come, at the collection's ?typeq, the type named by
+     * the collection's address, no query in it (Marko, 2026-12-25: "No more ?typeq in the type uri"; 2026-12-06: "the
+     * address will now be /usr/dr/message?typeq"; SchemaSpace.Helper). It is read as any declaration is, but it is no
+     * constraint, so neither a write nor the data it was read from is judged by it, and a collection holding values
+     * beside its records (a document store's wrapped values) keeps them. Nor does it own its subtree: a declaration above
+     * it judges the collection's records as if it were not there, whichever came first. A type declared there under any
+     * other name constrains. The name is the type's own and goes where it goes: the inferred type read back
+     * ({@code *db:x/1?typeq}) and declared again at {@code db:x?typeq} still describes, and at any other address it
+     * constrains, so a collection's inferred type is frozen at its own ?typeq under a name of its own.
      *
      * @return the typeq q-proc, its declarations held in its own memspace (the q-proc's obj)
      */
@@ -627,17 +627,15 @@ public final class QCollection {
         final memSpace declarations = memSpace.unregistered(ALL, null);
         final java.util.function.Function<fURI, Iterator<Space.IdObj>> stored = declarations.directReader();
         final java.util.function.BiFunction<fURI, Obj, Obj> store = declarations.directWriter();
-        // WHAT JUDGES: the declarations without the types named by their own declaration, which describe and judge
-        // nothing, so they own no subtree either: a declaration above one judges what it reaches as if it were not
+        // WHAT JUDGES: the declarations without the types named by their own declaration's address, which describe and
+        // judge nothing, so they own no subtree either: a declaration above one judges what it reaches as if it were not
         // there
         final java.util.function.Function<fURI, Iterator<Space.IdObj>> judging =
                 at -> IteratorUtil.stream(stored.apply(at))
                         .map(entry -> Space.IdObj.of(
                                 entry.furi(),
                                 objs(entry.obj().stream()
-                                             .filter(term -> !entry.furi()
-                                                     .addQ(TYPEQ)
-                                                     .equals(Type.Helper.unit(term).vid()))
+                                             .filter(term -> !entry.furi().equals(Type.Helper.unit(term).vid()))
                                              .toList())))
                         .filter(entry -> !entry.obj().isNoObj())
                         .iterator();
@@ -712,10 +710,9 @@ public final class QCollection {
                         final Obj term = wild.isEmpty() ? obj : TypeHelper.span(obj, levels);
                         // each level a run reaches, as it stands, the span unfolding as a uri's span does, within the
                         // typer's bound: a span with a last level is judged by it before any data is read, an open one
-                        // level
-                        // by level, as deep as the data runs. A type named by its own declaration describes the data it
-                        // was read from, and judges nothing
-                        if (!target.addQ(TYPEQ).equals(Type.Helper.unit(term).vid()))
+                        // level by level, as deep as the data runs. A type named by its own declaration's address
+                        // describes the data it was read from, and judges nothing
+                        if (!target.equals(Type.Helper.unit(term).vid()))
                             try {
                                 if (null != levels.max()) Typer.Helper.unfolds(Typer.UNFOLD_URI, levels.max());
                                 for (int depth = 0; ; depth++) {

@@ -428,6 +428,37 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     //  I/O — Writer
     // =========================================================================
 
+    /**
+     * WHAT A WRITE ASKS A TABLE TO HOLD, ADMITTED BEFORE TYPEQ JUDGES THE WRITE (SchemaSpace.admit): the row a rec write
+     * replaces, or the row a field write leaves, a new table's first row being its type. A pattern's matches are admitted
+     * one by one, and a write that names no row of a table asks no table to hold anything.
+     */
+    @Override
+    public void admit(final fURI vid, final Obj obj) {
+        final fURI pattern = Space.Helper.key(vid, obj);
+        if (pattern.hasPattern())
+            return;
+        final fURI aligned = Space.Helper.routeFromSpace(pattern, this.routes());
+        final DataPath dp = DataPath.of(f(this.databaseName).extend(aligned));
+        if (!dp.hasCollection() || !dp.hasEntry() || dp.entryIsWildcard() || !isTableCandidate(dp.collection().toLowerCase()))
+            return;
+        this.ensureTables();
+        final String coll = dp.collection().toLowerCase();
+        if (this.existingTableSchema.isTablePath(aligned) && dp.hasField()) {
+            final Iterator<IdObj> rows;
+            try {
+                rows = this.existingTableSchema.read(this.sjvm(), f(dp.collection()).extend(dp.entry()));
+            } catch (final SQLException e) {
+                throw MTronException.of(e);
+            }
+            final Obj row = rows.hasNext() ? rows.next().obj() : noobj();
+            if (row.isRec())
+                SchemaSpace.Helper.admit(this, coll, row.asRec().at(uri(dp.hasExtension()
+                        ? f(dp.field()).extend(dp.extension()) : f(dp.field())), obj, IMMUTABLE));
+        } else if (obj.isRec() && !dp.hasField())
+            SchemaSpace.Helper.admit(this, coll, obj);
+    }
+
     @Override
     public BiFunction<fURI, Obj, Obj> directWriter() {
         return (pattern, obj) -> {
@@ -454,24 +485,14 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
 
                     if (this.existingTableSchema.isTablePath(aligned)) {
                         // ── table-mapped path (existing table) ──
-                        // WHAT THE TABLE IS ASKED TO HOLD: the row a rec write replaces, or the row a field write leaves
-                        final String coll = dp.collection().toLowerCase();
-                        if (dp.hasEntry() && !dp.entryIsWildcard() && dp.hasField()) {
-                            final Iterator<IdObj> rows = this.existingTableSchema.read(this.sjvm(), f(dp.collection()).extend(dp.entry()));
-                            final Obj row = rows.hasNext() ? rows.next().obj() : noobj();
-                            if (row.isRec())
-                                SchemaSpace.Helper.admit(this, coll, row.asRec().at(uri(dp.hasExtension()
-                                        ? f(dp.field()).extend(dp.extension()) : f(dp.field())), obj, IMMUTABLE));
-                        } else if (dp.hasEntry() && !dp.entryIsWildcard() && obj.isRec())
-                            SchemaSpace.Helper.admit(this, coll, obj);
+                        // what the table is asked to hold was admitted to its type before typeq judged the write (admit)
                         this.existingTableSchema.write(this.sjvm(), aligned, obj);
 
                     } else if (obj.isRec()) {
                         final String coll = dp.collection().toLowerCase();
                         if (dp.hasEntry() && !dp.entryIsWildcard()
                                 && isTableCandidate(coll)) {
-                            // before the table exists: a new table's first record is its type
-                            SchemaSpace.Helper.admit(this, coll, obj);
+                            // before the table exists: a new table's first record is its type (admit)
                             if (!this.existingTableSchema.getTableNames().contains(coll)) {
                                 this.existingTableSchema.createTableFromRecord(
                                         this.sjvm(), coll, obj.asRec(), dp.entry());
@@ -653,9 +674,8 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
 
     @Override
     protected void writeStructured(final fURI relativePath, final Obj obj) {
-        final DataPath dp = DataPath.withoutDB(relativePath);
-        if (obj.isRec() && dp.hasEntry() && !dp.hasField())
-            SchemaSpace.Helper.admit(this, dp.collection().toLowerCase(), obj);
+        // a value moved into the table is held by its type: the write that made the table admitted its level with it
+        // (SchemaSpace.Helper.admit)
         try {
             this.existingTableSchema.write(this.sjvm(), relativePath, obj);
         } catch (final SQLException e) {

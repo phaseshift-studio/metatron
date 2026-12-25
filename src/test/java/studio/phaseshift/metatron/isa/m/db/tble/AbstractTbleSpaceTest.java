@@ -1832,13 +1832,13 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             LOG.info("edge 1 passed: URI column → uri::T in schema");
 
             // === Edge case 2: already-typed rec → re-type is no-op ==========
-            // typeRow calls rec.tid(tableTypeVid).  If the rec is already
-            // typed to the same type, tid() returns 'this' — zero cost.
+            // a row read back carries its table's type's name, the table's
+            // address, as its tid (selfTID): writing one back is a write like any
             final Type personType = SchemaSpace.Helper.type(space, tableName);
             final Rec alreadyTyped = rec(
                     uri("name"), str("bob"),
                     uri("homepage"), uri("http://bob.com"))
-                    .tid(personType.vid()).asRec();        // type it
+                    .selfTID(personType.vid()).asRec();    // type it
             // Writing an already-typed rec: typeRow is a no-op
             space.write(f("db:" + tableName + "/2"), alreadyTyped);
             final Obj row2 = space.read(f("db:" + tableName + "/2"));
@@ -2173,8 +2173,8 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A TABLE'S TYPE IS AT ITS ?typeq (SchemaSpace.Helper, Marko 2026-12-06: "the address will now be
      * /usr/dr/message?typeq"): the declaration its first read infers, its rows the level below the table, any number of
-     * them; a row's ?typeq is the rows' type, named by the table's address; and the table itself reads as data, never
-     * as its type.
+     * them; a row's ?typeq is the rows' type, named by the table's address, no query in it (Marko, 2026-12-25); and the
+     * table itself reads as data, never as its type.
      */
     @Test
     public void testATablesTypeIsAtItsTypeq() throws Exception {
@@ -2185,7 +2185,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         assertEquals(cInt.of(2L, 2L), declared.tid().s(), "its rows are the level below the table: " + declared);
         assertEquals(cInt.MAYBESOME(), declared.tid().p(), "any number of rows: " + declared);
         final Obj row = Machine.read(users.extend("1").addQ(QCollection.TYPEQ));
-        assertEquals(users.addQ(QCollection.TYPEQ), row.vid(), "a row's type is named by its table's address: " + row);
+        assertEquals(users, row.vid(), "a row's type is named by its table's address: " + row);
         assertTrue(Machine.read(users.extend("1")).test(Type.Helper.unit(row).as()), "a stored row is its table's type");
         assertFalse(Machine.read(users).isType(), "a table reads as data, never as its type");
     }

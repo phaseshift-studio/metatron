@@ -169,6 +169,44 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
     }
 
     /**
+     * THE TYPES OF THE DOCUMENTS A COLLECTION HOLDS THAT ARE NO RECORD ({@code vctr:pile/volta -> 345}), each once:
+     * the collection's type is their union with its records' type
+     */
+    @Override
+    public java.util.stream.Stream<Type> values(final String collection) {
+        return this.documents(collection).stream()
+                .filter(document -> 1 == document.id().segmentLength())
+                .map(VectorDBClient.EntityData::obj)
+                .filter(document -> !document.isRec())
+                .map(Obj::type)
+                .distinct();
+    }
+
+    /**
+     * WHAT A WRITE ASKS A COLLECTION TO HOLD, ADMITTED BEFORE TYPEQ JUDGES THE WRITE (SchemaSpace.admit): the document,
+     * never the obj and embed it is written in, when it lies directly below its collection; a record widens the
+     * collection's type and any other document joins its union. A pattern's matches are admitted one by one, and a
+     * delete, a type, a document deeper down or one whose carried embedding the write refuses (directWriter) asks the
+     * collection to hold nothing.
+     */
+    @Override
+    public void admit(final fURI vid, final Obj obj) {
+        final fURI pattern = Space.Helper.key(vid, obj);
+        final DataPath dp = DataPath.withoutDB(Space.Helper.routeFromSpace(pattern, this.routes()));
+        if (pattern.qLessExceptDomRng().hasPattern() || obj.isNoObj() || obj.isType()
+                || !dp.hasCollection() || !dp.hasEntry() || dp.hasField())
+            return;
+        final boolean carried = obj.isRec() && obj.test(VEC_EMBEDDING_TYPE);
+        if (!carried || isEmbedding(obj.asRec().at(EMBED)))
+            SchemaSpace.Helper.admit(this, dp.collection(), carried ? obj.asRec().at(OBJ) : obj);
+    }
+
+    /** Whether an obj is an embedding: a lst of reals, one at least. */
+    private static boolean isEmbedding(final Obj embedded) {
+        return embedded.isLst() && !embedded.lstValue().isEmpty() && embedded.lstValue().stream().allMatch(Obj::isReal);
+    }
+
+    /**
      * A COLLECTION'S TYPE IS AT ITS ?typeq (SchemaSpace.Helper, Marko 2026-12-06), and a ?typeq read first infers what
      * it reads, as dcmntSpace's does: a read at or below a collection infers that collection, and a branch read of the
      * space's ?typeq or a wildcard collection's infers every collection the store holds, so each answers its type. A
@@ -388,9 +426,7 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                 // embed, so a carried non-lst is a document like any other), the model the embedq names, or the
                 // config's function
                 if (embedded.isFail()) throw embedded.asFail().asException();
-                if (!embedded.isLst()
-                        || embedded.lstValue().isEmpty()
-                        || !embedded.lstValue().stream().allMatch(Obj::isReal))
+                if (!isEmbedding(embedded))
                     throw isAlreadyEmbedded
                             ? MTronException.of(
                                     "the embedding written to %s is %s, not an embedding", pattern, embedded)
@@ -401,12 +437,9 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                                     : MTronException.of(
                                             "the embedding function of collection %s answered %s, not an embedding",
                                             dp.collection(), embedded);
-                // a record, the document (never the obj and embed it was written in) when it is a rec directly below
-                // its collection, widens the collection's type once its embedding holds, so a write refused here
-                // declares nothing (a declared type refused it before this write began: typeq's guard,
-                // QProc.Layer.write). It is admitted before the write creates the collection: an empty collection
-                // infers a type with no fields, which would take every field of the record as optional
-                if (rawObj.isRec() && !dp.hasField()) SchemaSpace.Helper.admit(this, dp.collection(), rawObj);
+                // the document was admitted to its collection's type before typeq judged the write (admit), and before
+                // the write creates the collection: an empty collection infers a type with no fields, which would take
+                // every field of a record as optional
                 final fURI collId = resolveCollectionId(dp.collection(), true);
                 final VectorDBClient.EntityData entity =
                         new VectorDBClient.EntityData(f(id), rawObj, metadata, embedded.asLst());

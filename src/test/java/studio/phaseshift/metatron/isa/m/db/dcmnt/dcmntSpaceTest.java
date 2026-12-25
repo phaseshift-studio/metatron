@@ -1732,6 +1732,10 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             checkEquality(LOG, str("downtown"), arena.asRec().at(uri("venue")).asRec().at(uri(NAME)), true);
             checkEquality(LOG, jnt(1), jnt(space.mql("wrapped", rec()).stream().filter(Obj::isInt).count()), true);
             checkEquality(LOG, jnt(2), space.mql("nulls", rec()).asRec().at(uri("n")), true);
+            // a collection holding a value beside its documents is declared their union (Marko, 2026-12-24): the 5 the
+            // migration moved in joined wrapped's type beside its documents' rec type
+            assertEquals(Set.of(REC_TID, INT_TID), Set.copyOf(Machine.read(f("mongo:wrapped/x").addQ(QCollection.TYPEQ))
+                    .stream().map(type -> type.tid().basePath()).toList()), "wrapped's type is a union of rec and int");
         } finally {
             try (final MongoClient client = MongoClients.create(connectionString)) {
                 client.getDatabase(DB_NAME).getCollection("arenas").drop();

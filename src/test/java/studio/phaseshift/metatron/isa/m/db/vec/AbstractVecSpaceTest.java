@@ -49,6 +49,7 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.db.vec.space.VectorDBClient;
@@ -177,9 +178,10 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
     /**
      * A COLLECTION READS AS DATA (SchemaSpace.Helper, Marko 2026-12-06: "the address will now be
      * /usr/dr/message?typeq"; 2026-12-08: a vector collection reads as its documents): {@code *vctr:pile} is the
-     * documents below it, never its type, which is at its {@code ?typeq}, named by that address and inferred from the
-     * documents that are recs. A type written to the collection's path, the idiom the ?typeq replaced, is refused, the
-     * refusal naming the ?typeq.
+     * documents below it, never its type, which is at its {@code ?typeq}, named by the collection's address (Marko,
+     * 2026-12-25), the union of the type inferred from the documents that are recs and the types of those that are not
+     * (Marko, 2026-12-24). A type written to the collection's path, the idiom the ?typeq replaced, is refused, the refusal
+     * naming the ?typeq.
      */
     @Test
     public void testACollectionReadsAsDataAndItsTypeIsAtItsTypeq() throws Exception {
@@ -199,23 +201,21 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
         assertTrue(collections.stream().noneMatch(Obj::isType), "no collection reads as its type: " + collections);
         AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:+>.count()", "2");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:+/volta>", "{[metal=>'zinc',volts=>1.1],[turns=>40]}");
-        // the type at the ?typeq: named by it, its records the level below, inferred from the records that are recs
-        final fURI typeq = f("vctr:pile").addQ(QCollection.TYPEQ);
-        final Obj declared = Machine.read(typeq);
-        assertTrue(declared.isType(), "pile's ?typeq is its type: " + declared);
-        assertEquals(
-                cInt.of(2L, 2L), declared.tid().s(), "its records are the level below the collection: " + declared);
-        final Obj record = Machine.read(f("vctr:pile/volta").addQ(QCollection.TYPEQ));
-        assertEquals(typeq, record.vid(), "a document's type is named by its collection's ?typeq: " + record);
-        assertTrue(
-                Machine.read(f("vctr:pile/daniell"))
-                        .test(Type.Helper.unit(record).as()),
-                "a stored document is its collection's type");
+        // the type at the ?typeq: a union of the records' type, inferred from the documents that are recs, and int, the
+        // 2's, read as its members, its records the level below, and named by pile's address
+        final List<Obj> members = Machine.read(f("vctr:pile").addQ(QCollection.TYPEQ)).stream().toList();
+        assertEquals(Set.of(REC_TID, INT_TID), Set.copyOf(members.stream().map(member -> member.tid().basePath()).toList()),
+                "pile's ?typeq is the union of its records' type and int: " + members);
+        assertTrue(members.stream().allMatch(member -> cInt.of(2L, 2L).equals(member.tid().s())),
+                "its records are the level below the collection: " + members);
+        final Type pile = SchemaSpace.Helper.type((SchemaSpace) this.space, "pile");
+        assertEquals(f("vctr:pile"), pile.vid(), "pile's type is named by its address");
+        assertTrue(Machine.read(f("vctr:pile/daniell")).test(pile), "a stored document is its collection's type");
         // every record holds a str metal, and only some a volts: the 2 adds no field, and the rec below a record's
         // level is no record, so neither makes metal optional
         assertEquals(
                 List.of("[metal=>'lead']"),
-                admitted(f("vctr:pile"), "[metal=>'lead']", "[volts=>1.5]", "[metal=>3]"),
+                this.admitted("pile", "[metal=>'lead']", "[volts=>1.5]", "[metal=>3]"),
                 "pile admits a str metal, volts optional");
         // a record written once the type is held widens it (cells, an int one record holds), and a rec written below a
         // record's level does not (metal stays required)
@@ -224,7 +224,7 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
         AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:pile/spare/daniell> -> [jar=>'clay']", "[jar=>'clay']");
         assertEquals(
                 List.of("[metal=>'lead',cells=>2]"),
-                admitted(f("vctr:pile"), "[metal=>'lead',cells=>2]", "[metal=>'lead',cells=>'six']", "[volts=>1.5]"),
+                this.admitted("pile", "[metal=>'lead',cells=>2]", "[metal=>'lead',cells=>'six']", "[volts=>1.5]"),
                 "pile admits an int cells, and still requires metal");
         // jar, seeded past the space, is inferred by the same rule from what it stores, at its first ?typeq read
         staticClient.upsert(
@@ -243,7 +243,7 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
                         f("d/e"), ObjmtronSerializer.parse("[glass=>true]").apply(), rec0(), null));
         assertEquals(
                 List.of("[metal=>'lead']"),
-                admitted(f("vctr:jar"), "[metal=>'lead']", "[volts=>1.5]", "[metal=>3]"),
+                this.admitted("jar", "[metal=>'lead']", "[volts=>1.5]", "[metal=>3]"),
                 "jar admits a str metal, volts optional");
         // a write that fails on its embedding declares nothing, and one that carries its embedding admits its document,
         // never the obj and embed it was written in
@@ -254,18 +254,18 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
                 "[obj=>[alloy=>'bronze'],embed=>[0.5,0.25]]");
         assertEquals(
                 List.of("[alloy=>'brass']"),
-                admitted(f("vctr:tin"), "[metal=>'tin']", "[alloy=>'brass']"),
+                this.admitted("tin", "[metal=>'tin']", "[alloy=>'brass']"),
                 "tin's type is its one stored document's");
         // a type at a collection's path, a wildcard collection's too, is refused, naming its ?typeq
         final String atPile = refusalOf(f("vctr:pile"), "rec::T[?[metal=>str::T]]@cell");
         assertTrue(atPile.contains("vctr:pile?typeq"), "refused, naming pile's ?typeq: " + atPile);
         final String atEvery = refusalOf(f("vctr:+"), "rec::T[?[metal=>str::T]]@cell");
         assertTrue(atEvery.contains("vctr:+?typeq"), "refused, naming the wildcard's ?typeq: " + atEvery);
-        // a collection deleted past the space keeps the description its ?typeq holds, as a table's and a document
+        // a collection deleted past the space keeps the type its ?typeq declares, as a table's and a document
         // collection's do: the typeq holds it, not the store
         staticClient.deleteCollection("pile");
-        final Obj kept = Machine.read(typeq);
-        assertEquals(typeq, kept.vid(), "pile's ?typeq keeps its description once pile is deleted: " + kept);
+        final Type kept = SchemaSpace.Helper.type((SchemaSpace) this.space, "pile");
+        assertEquals(f("vctr:pile"), kept.vid(), "pile's ?typeq keeps its type once pile is deleted: " + kept);
     }
 
     /**
@@ -284,9 +284,8 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
      * the records the type a collection's ?typeq holds now admits, as written: the unit of its {2}T{*} declaration, as
      * AbstractTbleSpaceTest reads a table's
      */
-    private static List<String> admitted(final fURI collection, final String... records) {
-        final Type type = Type.Helper.unit(Machine.read(collection.addQ(QCollection.TYPEQ)))
-                .as();
+    private List<String> admitted(final String collection, final String... records) {
+        final Type type = SchemaSpace.Helper.type((SchemaSpace) this.space, collection);
         return Stream.of(records)
                 .filter(record -> ObjmtronSerializer.parse(record).apply().test(type))
                 .toList();
@@ -351,10 +350,7 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
                     .forEach(arrow -> listed.put(
                             arrow.asRel().first().uriValue(), arrow.asRel().second()));
             assertTrue(listed.containsKey(f("fen")), "fen is listed: " + listed);
-            assertEquals(
-                    f("/vec/fen").addQ(QCollection.TYPEQ),
-                    listed.get(f("fen")).vid(),
-                    "fen's inferred type, named by its ?typeq: " + listed);
+            assertEquals(f("/vec/fen"), listed.get(f("fen")).vid(), "fen's type, named by the collection's address: " + listed);
         } finally {
             Machine.current().memory().removeSpace(mounted.vid());
             mounted.close();

@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
 import java.util.Map;
@@ -143,6 +144,17 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         // a space refuses a query it does not speak (see read: the check is the source's, not the layer's), and a
         // write a ?docq too: a doc written where no docq keeps it would be written to the address itself
         QProc.Helper.checkQProcs(this, address, true);
+        // A SCHEMA SPACE ADMITS WHAT A WRITE ASKS A COLLECTION TO HOLD FIRST (SchemaSpace.admit, Marko 2026-12-24): its own
+        // type widens to hold it, and a declared type that refuses it refuses the write, before typeq's guard sees it. A
+        // q-proc's own write (x?typeq, x?incrq) is the q-proc's
+        if (this instanceof SchemaSpace schemaSpace && this.qs().lstValue().stream()
+                .noneMatch(q -> q instanceof QProc proc && address.hasQ(proc.pattern()))) {
+            try {
+                schemaSpace.admit(address, obj);
+            } catch (final MTronException e) {
+                return fail(e);
+            }
+        }
         // the write pipeline (pre_write, qless_write, this space's write, post_write) lives in QProc.Layer --
         // the space's own answer is the obj the caller handed in: resolveWrite's return is bookkeeping, and
         // handing it back would change what `x -> y` evaluates to. The store keeps the obj STRIPPED (Space.Helper.strip:

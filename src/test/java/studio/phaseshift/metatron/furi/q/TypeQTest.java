@@ -189,7 +189,6 @@ public interface TypeQTest extends QProcTest {
      * A UNION IS ONE TERM, AND READS AS ITS MEMBERS (Marko, 2026-12-24): a union of types judges its level as their sum,
      * a value admitted when it is any member, and a declaration the data already breaks is refused. typeq returns it
      * expanded, each member with the union's span and point, at its address and below it, a member's parts included.
-     * Named by its own ?typeq, it describes and judges nothing.
      */
     @Test
     default void testAUnionReadsAsItsMembers() {
@@ -202,8 +201,8 @@ public interface TypeQTest extends QProcTest {
             assertEquals(List.of(INT_TID, REAL_TID), this.apply(read).stream().map(type -> type.tid().basePath()).toList(), read);
         assertFalse(this.apply("$$/ub/a -> 'x'").isFail());
         assertTrue(this.apply("$$/ub?typeq -> {2}#{*}::T[union(int::T,real::T)]@int_or_real").isFail());
-        assertFalse(this.apply("$$/ud?typeq -> {2}#{*}::T[union(rec::T[?[name=>str::T]],int::T)]@<$$/ud?typeq>").isFail());
-        assertFalse(this.apply("$$/ud/a -> 'anything'").isFail());
+        assertFalse(this.apply("$$/ud?typeq -> {2}#{*}::T[union(rec::T[?[name=>str::T]],int::T)]@rec_or_int").isFail());
+        assertTrue(this.apply("$$/ud/a -> 'anything'").isFail());
         assertEquals(2L, this.apply("*$$/ud/a?typeq").stream().count());
         assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/ud/a/name?typeq"));
         // a member's own point stays its own, the union's multiplying it: two ints, or a str
@@ -211,7 +210,7 @@ public interface TypeQTest extends QProcTest {
         assertEquals(List.of(ObjmtronSerializer.parse("int{2}::T"), ObjmtronSerializer.parse("str::T")),
                 this.apply("*$$/u2?typeq").stream().toList());
         // a part below a union is the union of its members' parts, each member's read
-        assertFalse(this.apply("$$/uv?typeq -> {2}#{*}::T[union(rec::T[?[name=>str::T]],rec::T[?[name=>int::T]])]@<$$/uv?typeq>")
+        assertFalse(this.apply("$$/uv?typeq -> {2}#{*}::T[union(rec::T[?[name=>str::T]],rec::T[?[name=>int::T]])]@named_str_or_int")
                             .isFail());
         assertEquals(List.of(STR_TID, INT_TID), this.apply("*$$/uv/a/name?typeq").stream().map(type -> type.tid().basePath()).toList());
         // and a write there is judged by it, a part no member declares refused
@@ -870,10 +869,11 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * A TYPE NAMED BY ITS OWN DECLARATION DESCRIBES, AND JUDGES NOTHING (Marko, 2026-12-06; SchemaSpace.Helper): a
-     * database space declares what a collection holds under the collection's own ?typeq name, so neither the data it was
-     * read from nor a value written beside its records is judged by it, while the same type under its own name refuses
-     * both. Each declaration reads back as written.
+     * A TYPE NAMED BY ITS OWN DECLARATION'S ADDRESS DESCRIBES, AND JUDGES NOTHING (Marko, 2026-12-06; SchemaSpace.Helper):
+     * a database space declares what a collection holds under the collection's address, no ?typeq in the name (Marko,
+     * 2026-12-25: "No more ?typeq in the type uri"), so neither the data it was read from nor a value written beside its
+     * records is judged by it, while the same type under its own name refuses both. Each declaration reads back as
+     * written.
      */
     @Test
     default void testATypeNamedByItsDeclarationDescribes() {
@@ -887,7 +887,7 @@ public interface TypeQTest extends QProcTest {
             assertFalse(
                     Machine.write(
                                     described.addQ(TYPEQ_PATTERN.toString()),
-                                    records.vid(described.addQ(TYPEQ_PATTERN.toString())))
+                                    records.vid(described))
                             .isFail(),
                     "a describing type is declared over data it does not hold");
             assertFalse(Machine.write(declared.extend("old"), ObjmtronSerializer.parse("'was here'"))
@@ -907,10 +907,7 @@ public interface TypeQTest extends QProcTest {
                     Machine.write(declared.extend("a"), ObjmtronSerializer.parse("'free'"))
                             .isFail(),
                     "a constraining type refuses one");
-            assertEquals(
-                    described.addQ(TYPEQ_PATTERN.toString()),
-                    Machine.read(described.addQ(TYPEQ_PATTERN.toString())).vid(),
-                    "it reads back as written");
+            assertEquals(described, Machine.read(described.addQ(TYPEQ_PATTERN.toString())).vid(), "it reads back as written");
         } finally {
             Machine.write(described.addQ(TYPEQ_PATTERN.toString()), noobj());
             Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), noobj());
@@ -973,7 +970,7 @@ public interface TypeQTest extends QProcTest {
             assertFalse(Machine.write(pens.extend("a"), ObjmtronSerializer.parse("'lion'"))
                                 .isFail());
             assertFalse(
-                    Machine.write(pens.addQ(typeq), rows.vid(pens.addQ(typeq))).isFail());
+                    Machine.write(pens.addQ(typeq), rows.vid(pens)).isFail());
             assertTrue(
                     Machine.write(zoo.addQ(typeq), ObjmtronSerializer.parse("{3}int::T"))
                             .isFail(),
@@ -988,7 +985,7 @@ public interface TypeQTest extends QProcTest {
             assertFalse(Machine.write(pens.extend("b"), ObjmtronSerializer.parse("5"))
                                 .isFail());
             // constrained from above first, described later: the same
-            assertFalse(Machine.write(aviary.addQ(typeq), rows.vid(aviary.addQ(typeq)))
+            assertFalse(Machine.write(aviary.addQ(typeq), rows.vid(aviary))
                                 .isFail());
             assertTrue(Machine.write(aviary.extend("c"), ObjmtronSerializer.parse("'parrot'"))
                                .isFail());
@@ -996,7 +993,7 @@ public interface TypeQTest extends QProcTest {
             assertFalse(Machine.write(
                             zoo.extend("barn").extend("+").addQ(typeq),
                             ObjmtronSerializer.parse("int::T")
-                                    .vid(zoo.extend("barn").addQ(typeq)))
+                                    .vid(zoo.extend("barn")))
                                 .isFail());
             assertTrue(
                     Machine.write(zoo.extend("barn").extend("d"), ObjmtronSerializer.parse("'horse'"))
@@ -1008,7 +1005,7 @@ public interface TypeQTest extends QProcTest {
                             .isFail(),
                     "with nothing above, a description judges nothing");
             // the name is the type's own: the description declared at another address constrains there
-            assertFalse(Machine.write(zoo.extend("moat").addQ(typeq), rows.vid(pens.addQ(typeq)))
+            assertFalse(Machine.write(zoo.extend("moat").addQ(typeq), rows.vid(pens))
                                 .isFail());
             assertTrue(
                     Machine.write(zoo.extend("moat").extend("e"), ObjmtronSerializer.parse("'eel'"))

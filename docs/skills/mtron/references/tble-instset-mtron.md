@@ -226,13 +226,13 @@ graph. Both kinds may sit in one row.
 ## the schema of what you are querying
 
 ```mtron_pre
-*tbledoc:person/+.take(1)    [-- a row the sql reads is typed by its table's ?typeq --]
+*tbledoc:person/+.take(1)    [-- a row the sql reads is typed tbledoc:person, its table's type --]
 ```
 
 A type is applicable, so this page cannot print one as a result; read it at a console. `*tbledoc:person?typeq` answers
-`{2}rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>str::T,uri{?}::T=><#>::T]]@<tbledoc:person?typeq>`, the rows
-the level below the table, any number of them, and `*tbledoc:person/1?typeq` one row's type, `rec{*}::T[?[…]]` under
-that name:
+`{2}rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>str::T,uri{?}::T=><#>::T]]@tbledoc:person`, the rows the level
+below the table, any number of them, and `*tbledoc:person/1?typeq` one row's type, `rec{*}::T[?[…]]` under that name,
+the table's address. The name reads as the table's rows, so the type is reached at the table's `?typeq`:
 
 ```mtron
 *tbledoc:person?typeq        [-- the table's type --]

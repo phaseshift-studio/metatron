@@ -413,7 +413,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         try {
             mounted.write(f("/fen/1"), rec(uri("name"), str("ratty")));
             checkEquality(LOG, str("ratty"), Machine.read(f("/fen")).stream().findFirst().orElseThrow().asRec().at(uri("name")), true);
-            assertEquals(f("/fen?typeq"), Machine.read(f("/fen?typeq")).vid(), "the label's type is at its ?typeq");
+            assertEquals(f("/fen"), Machine.read(f("/fen?typeq")).vid(), "the label's type, named by its address, is at its ?typeq");
         } finally {
             Machine.current().memory().removeSpace(mounted.vid());
             mounted.close();
@@ -961,8 +961,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * AN ELEMENT'S ?TYPEQ IS READ UP ITS PATH (Marko, 2026-12-24: "?typeq needs to walk up the uri tree and return what
      * it finds at g:V?typeq"): a label's own type is read at each of its elements, inferred before the read when nothing
-     * has inferred it; V's type is the union of its labels' types, declared at V?typeq under its own name, read at each
-     * vertex a level down as its members, and a field below one as the labels' rec types declare it; E's likewise.
+     * has inferred it; V's type is the union of its labels' types, declared at V?typeq and named by V's address, read at
+     * each vertex a level down as its members, and a field below one as the labels' rec types declare it; E's likewise.
      */
     @Test
     public void testAnElementsTypeqIsTheTypeAboveIt() {
@@ -986,7 +986,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * A BRANCH ?TYPEQ READ OF THE GRAPH LISTS V AND E (Marko, 2026-12-24): the read declares every label's type and V's
-     * and E's, so the listing keys V and E beside the labels, each the union of its labels' types, as its members.
+     * and E's, so the listing keys V and E beside the labels, each the union of its labels' types, as its members, and
+     * named by its address, as a label's type is.
      */
     @Test
     public void testABranchTypeqReadOfTheGraphListsVAndE() {
@@ -996,6 +997,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                 .forEach(arrow -> listing.put(arrow.asRel().first().uriValue(), arrow.asRel().second().stream().collect(Collectors.toSet())));
         assertEquals(typesBelow(gs, 0, "person", "software"), listing.get(f("V")), listing::toString);
         assertEquals(typesBelow(gs, 0, "knows", "created"), listing.get(f("E")), listing::toString);
+        assertEquals(f("/g/V"), SchemaSpace.Helper.type(gs, "V").vid(), "V's type is named by V's address");
+        assertEquals(f("/g/E"), SchemaSpace.Helper.type(gs, "E").vid(), "E's type is named by E's address");
     }
 
     /** each label's type {@code depth} levels below the label, as an address there reads it */

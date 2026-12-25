@@ -1208,8 +1208,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     /**
      * A WRITE THAT ADDS A PROPERTY TO ONE ELEMENT LEAVES ITS LABEL'S OTHER ELEMENTS IN THE TYPE, as every SchemaSpace
      * infers (SchemaSpace.Helper): a property not on every element is optional. Two pets nothing declares, one given an
-     * age, are both pets, reached by the inferred type's address (an inferred type has no name a graph element's label
-     * could resolve to). A declared label keeps its declared type (Marko, 2026-11-16): marko given likes, vadas is still
+     * age, are both pets, reached at their label's ?typeq (the type is named by the label's address, which reads as the
+     * label's elements, never as its type, so an element's tid never refuses the write that widens it). A declared label
+     * keeps its declared type (Marko, 2026-11-16): marko given likes, vadas is still
      * a person, and the declared person refuses marko dropping his age (testVertexUpdate). Before, the write regenerated
      * the label's type with every property required, and vadas, fido and every later test's persons fell out of it.
      */

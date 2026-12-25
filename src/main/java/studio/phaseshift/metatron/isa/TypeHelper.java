@@ -279,12 +279,12 @@ public final class TypeHelper {
     }
 
     /** a rec type, whatever its tid: its predicate is the rec of the keys it holds */
-    private static boolean isRecType(final Type type) {
+    static boolean isRecType(final Type type) {
         return type.isIsaPredicate() && type.isPredicateObj().isRec();
     }
 
     /** the types as one: none is noobj, one is itself, and more are their union, a type the union of itself and itself */
-    private static Obj union(final List<Obj> types) {
+    static Obj union(final List<Obj> types) {
         final List<Obj> distinct = types.stream().distinct().toList();
         return distinct.isEmpty() ? noobj() : 1 == distinct.size() ? distinct.getFirst() : T(ALL, null, union_(distinct).tryToInst(), null);
     }

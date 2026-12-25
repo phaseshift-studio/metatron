@@ -22,7 +22,6 @@ import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -172,8 +171,8 @@ public interface Space extends Addressable, Rec, Closeable {
          * address's data path, and of its name only what names the obj written. A type keeps its poly bracket ("it
          * should only be allowed if the obj being written is a type"), an instruction its dom, rng and args
          * ("dom/rng/args should only be allow[ed] if the obj being written is an inst"; code is "an inst with code in
-         * it", so every call keeps them), and every obj its ?typeq, for now. Any other query is no part of the key, nor
-         * is a bracket on any other obj. A delete is written as any write is: noobj is no type ("x[int] -> noobj ...
+         * it", so every call keeps them). Any other query is no part of the key (Marko, 2026-12-24: no query in a name but
+         * an instruction's dom, rng and args), nor is a bracket on any other obj. A delete is written as any write is: noobj is no type ("x[int] -> noobj ...
          * x->noobj. yea, noobj is not a type"), so x[int] -> noobj deletes x, and it is a call, so f?dom=int -> noobj
          * deletes the instruction its signature names. The location never reaches a store (Machine.write), nor does a
          * span, which is the path it denotes, or a point coefficient, which the write consumes.
@@ -186,8 +185,8 @@ public interface Space extends Addressable, Rec, Closeable {
         public static fURI key(final fURI address, final Obj obj, final String... taken) {
             final fURI named = obj.isType() ? address : address.polyLess();
             return named.qLess(Stream.concat(Stream.of(taken), obj.isCall()
-                    ? Stream.of(Tokens.DOM, Tokens.RNG, Tokens.ARGS, QCollection.TYPEQ)
-                    : Stream.of(QCollection.TYPEQ)).toArray(String[]::new));
+                    ? Stream.of(Tokens.DOM, Tokens.RNG, Tokens.ARGS)
+                    : Stream.<String>empty()).toArray(String[]::new));
         }
 
         /**
@@ -206,14 +205,14 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /**
          * THE KEY A READ LOOKS UP: every part of a name a write may keep ({@link #key(fURI, Obj, String...)}), a poly
-         * bracket, an instruction's dom, rng and args, and ?typeq, as a read does not know the obj it finds. Any other
-         * query names nothing stored.
+         * bracket and an instruction's dom, rng and args, as a read does not know the obj it finds. Any other query names
+         * nothing stored.
          *
          * @param address the address read
          * @return the address a store reads
          */
         public static fURI key(final fURI address) {
-            return address.qLess(Tokens.DOM, Tokens.RNG, Tokens.ARGS, QCollection.TYPEQ);
+            return address.qLess(Tokens.DOM, Tokens.RNG, Tokens.ARGS);
         }
 
         /**

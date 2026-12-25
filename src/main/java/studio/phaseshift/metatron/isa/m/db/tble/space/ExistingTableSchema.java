@@ -1223,10 +1223,10 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         if (tidColumn != null) {
             resolvedTidCol = tidColumn;
         } else {
-            resolvedTidCol = addColumnOnTheFly(conn, metadata, TID_COLUMN, str(rec.tid().toString()));
+            resolvedTidCol = addColumnOnTheFly(conn, metadata, TID_COLUMN, this.storedTid(metadata, rec));
         }
         columnNames.add(TID_COLUMN);
-        values.add(Tuple.Pair.with(str(rec.tid().toString()), resolvedTidCol));
+        values.add(Tuple.Pair.with(this.storedTid(metadata, rec), resolvedTidCol));
 
         for (final Map.Entry<Obj, Obj> entry : rec.recValue().entrySet()) {
             if (!entry.getKey().isUri()) {
@@ -1280,6 +1280,16 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     }
 
     /**
+     * THE TID A ROW IS STORED WITH: its own, but for its table's own type's name, the table's address
+     * (SchemaSpace.Helper), which the table implies, and which a read of the row would resolve by reading the table it is
+     * reading, without end.
+     */
+    private Obj storedTid(final TableMetadata metadata, final Rec rec) {
+        return str((SchemaSpace.Helper.address(this.space, metadata.tableName().toLowerCase()).equals(rec.tid())
+                ? REC_TID : rec.tid()).toString());
+    }
+
+    /**
      * INSERT a new row letting the database assign the primary key value
      * (AUTO_INCREMENT, SERIAL, etc.).  The PK column is omitted from the
      * INSERT statement entirely — the DB fills it in.
@@ -1296,10 +1306,10 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         if (tidColumn != null) {
             resolvedTidCol = tidColumn;
         } else {
-            resolvedTidCol = addColumnOnTheFly(conn, metadata, TID_COLUMN, str(rec.tid().toString()));
+            resolvedTidCol = addColumnOnTheFly(conn, metadata, TID_COLUMN, this.storedTid(metadata, rec));
         }
         columnNames.add(TID_COLUMN);
-        values.add(Tuple.Pair.with(str(rec.tid().toString()), resolvedTidCol));
+        values.add(Tuple.Pair.with(this.storedTid(metadata, rec), resolvedTidCol));
 
         for (final Map.Entry<Obj, Obj> entry : rec.recValue().entrySet()) {
             if (!entry.getKey().isUri()) {
