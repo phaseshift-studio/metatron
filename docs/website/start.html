@@ -565,10 +565,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 [== spawn four peers and form a clique ==]
 mtron&gt; [//0,//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==&gt;[//0=&gt;ws://localhost:42423/mtron,
-    //1=&gt;ws://localhost:36349/mtron,
-    //2=&gt;ws://localhost:39607/mtron,
-    //3=&gt;ws://localhost:38133/mtron]
+==&gt;[//0=&gt;ws://localhost:42897/mtron,
+    //1=&gt;ws://localhost:35103/mtron,
+    //2=&gt;ws://localhost:40179/mtron,
+    //3=&gt;ws://localhost:39333/mtron]
 [== an execution plan across all four ==]
 mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 ==&gt;"""
@@ -1041,8 +1041,8 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].harvest(*clstr:topo/clique,*clstr:)     ​1​
-==&gt;[//0=&gt;ws://localhost:42423/mtron,
-    //1=&gt;ws://localhost:36349/mtron]
+==&gt;[//0=&gt;ws://localhost:42897/mtron,
+    //1=&gt;ws://localhost:35103/mtron]
 mtron&gt; move(//{local,0,1}).
         .memspace::[
           pattern=&gt; /data/#,

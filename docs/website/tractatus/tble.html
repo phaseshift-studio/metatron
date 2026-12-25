@@ -580,7 +580,9 @@ rows. In metatron, a relational database is a <strong>tblespace</strong> backed 
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *tblespace
-==&gt;/m/space::T[?[host=&gt;uri::T,driver=&gt;uri::T]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace</code></pre>
+==&gt;/m/space::T[?[host=&gt;uri::T,
+                 driver=&gt;uri::T,
+                 {?}schema=&gt;uri::T]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -1034,7 +1036,7 @@ mtron&gt; *lite:venue/2/parent/location     ​3​</code></pre>
 <div class="content">
 <h4 id="_foreign_key_internals" class="discrete">foreign key internals</h4>
 <div class="paragraph">
-<p>A <code>tblespace</code> has two storage layers for foreign key pointers. The cell value itself is a plain <code>INTEGER</code> column — no <code>REFERENCES</code> clause, no proprietary SQL type. Routing metadata, column types, and table-level type identity live in a single companion table.</p>
+<p>A <code>tblespace</code> has two storage layers for foreign key pointers. The cell value itself is a plain <code>BIGINT</code> column — no <code>REFERENCES</code> clause, no proprietary SQL type. Routing metadata, column types, and table-level type identity live in a single companion table.</p>
 </div>
 <h5 id="sec-the-mtronmeta-table" class="discrete">The _mtron_meta Table</h5>
 <div class="listingblock center-code">
@@ -1201,7 +1203,7 @@ mtron&gt; *lite:venue/2/parent/location     ​3​</code></pre>
 </div>
 <h5 id="sec-sql-footprint" class="discrete">sql footprint</h5>
 <div class="paragraph">
-<p>The foreign key column is a bare <code>INTEGER</code> (or <code>TEXT</code> for string keys). There are no SQL <code>FOREIGN KEY</code>
+<p>The foreign key column is a bare <code>BIGINT</code> (or <code>TEXT</code> for string keys). There are no SQL <code>FOREIGN KEY</code>
 constraints and the <code>_mtron_meta</code> table is the only metatron-specific schema artifact.
 If the database is queried by external SQL tooling, FK columns appear as ordinary integers,
 <code>_mtron_meta</code> is a readable lookup table, and column types are self-documenting via <code>base_vid</code>/<code>obj_tid</code> — nothing is opaque or encoded.</p>

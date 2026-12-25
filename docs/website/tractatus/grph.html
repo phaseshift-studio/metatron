@@ -848,10 +848,10 @@ Thus, one way to think about mtron is that it&#8217;s resolving an identifier, w
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">  from()                     where()                             count()
-  ┌───┐                   ┌────────────────┐                      ┌────────┐
-A │ * │g:V/1/OUT/knows/IN │=?=[age=&gt;?&gt;29]&gt;&gt;│ /OUT/created/IN/name │.count()│ B
-  └───┘     │            │└────────────────┘│                    │└────────┘
-            └─out(knows)─┘                  └─out(created)&gt;&gt;name─┘</code></pre>
+  ┌───┐                   ┌──────────────┐                      ┌────────┐
+A │ * │g:V/1/OUT/knows/IN │?[age=&gt;?&gt;29]&gt;&gt;│ /OUT/created/IN/name │.count()│ B
+  └───┘     │            │└──────────────┘│                    │└────────┘
+            └─out(knows)─┘                └─out(created)&gt;&gt;name─┘</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -1034,6 +1034,7 @@ The following examples demonstrate selection and filtering using multi-segment u
             address/work/city=&gt;'nomansland']
 mtron&gt; *g:V/1/address/home/city     ​2​
 ==&gt;'santa fe'
+mtron&gt; *g:V/+.?[address/+/city =&gt; 'santa fe']     ​3​
 mtron&gt; *g:V/+.==[address/+/city/ =&gt; _]     ​4​
 ==&gt;{6}[address/+/city/=&gt;(address/+/city=&gt;noobj)]
 mtron&gt; *g:V/+.&gt;&gt;(address/+/city/)     ​5​
@@ -1053,23 +1054,6 @@ mtron&gt; *g:V/+.&gt;&gt;address/#     ​7​
 </td>
 <td class="content">
 the current VM does not yet read the properties that a trailing-slash pattern (<code>address/+/city/</code>) names, so <code>*g:V/+.==[address/+/city/ =&gt; _]</code> selects <code>noobj</code> and <code>*g:V/+.&gt;&gt;(address/+/city/)</code> prints nothing.
-</td>
-</tr>
-</table>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">*g:V/+.=?=[address/+/city =&gt; 'santa fe']                        [-- &lt;3&gt; --]</code></pre>
-</div>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-shown for reference — mtron no longer parses the <code>=?=</code> (where) sugar.
 </td>
 </tr>
 </table>
@@ -1125,26 +1109,16 @@ mtron&gt; @g:V/1&gt;&gt;=+[address=&gt;[
              home=&gt;[city=&gt;'santa fe',state=&gt;NM],
              work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *g:V/1/address/home/city     ​3​
+==&gt;'santa fe'
+mtron&gt; *g:V/+.?[address=&gt;[_ =&gt; [state=&gt;NM]]]     ​4​
+==&gt;person::[name=&gt;'marko',
+            age=&gt;29,
+            address=&gt;[
+             home=&gt;[city=&gt;'santa fe',state=&gt;NM],
+             work=&gt;!*&lt;../home&gt;]]
+mtron&gt; *g:V/+.?[address=&gt;[_ =&gt; [state=&gt;NM]]].&gt;&gt;address/+/city     ​5​
 ==&gt;'santa fe'</code></pre>
 </div>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">*g:V/+.=?=[address=&gt;[_ =&gt; [state=&gt;NM]]]                         [-- &lt;4&gt; --]
-*g:V/+.=?=[address=&gt;[_ =&gt; [state=&gt;NM]]].&gt;&gt;address/+/city        [-- &lt;5&gt; --]</code></pre>
-</div>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-shown for reference — mtron no longer parses the <code>=?=</code> (where) sugar.
-</td>
-</tr>
-</table>
 </div>
 <div class="colist arabic">
 <table>

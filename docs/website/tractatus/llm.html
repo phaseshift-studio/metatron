@@ -1084,8 +1084,107 @@ As such, an MCP client has an natural mapping to an LLM tool feature.
 [source,mtron]
 ----
 mtron> mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron
-==>fail::[error at line 1, col 1: unable to construct mcp_client::T: fail::['inst apply failure: java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.io.IOException: HTTP/1.1 header parser received no bytes. The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). (at /m/inst/ctor) [Http1AsyncReceiver$Http1TubeSubscriber<603>]']['java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.io.IOException: HTTP/1.1 header parser received no bytes. The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). [Http1AsyncReceiver$Http1TubeSubscriber<603>]']['EOF reached while reading']
-   	while parsing: mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron]
+==>mcp_client::[host=>ws://localhost:8555/mcp,
+                status=>!λstatus?bool<=(){<j>},
+                tool=>[
+                 m_web_mcp_mcp_mtron_write_memory=>tool::[
+                  inst=>inst(current_memory=>'the memory to remember -- e.g. a str::T, a markdown::T, etc.',
+                             previous_memory=>'a previous memory vid to chain current memory to'){<j>},
+                  name=>m_web_mcp_mcp_mtron_write_memory,
+                  desc=>'(experimental) returns a memory relation of the form (!@<pr...',
+                  arg=>[
+                   current_memory=>'the memory to remember -- e.g. a str::T, a markdown::T, etc.',
+                   previous_memory=>'a previous memory vid to chain current memory to']],
+                 m_web_mcp_mcp_mtron_read_memory=>tool::[
+                  inst=>inst(memory_vid=>'the vid of the memory to read'){<j>},
+                  name=>m_web_mcp_mcp_mtron_read_memory,
+                  desc=>'(experimental) returns the result of reading the provided m...',
+                  arg=>[memory_vid=>'the vid of the memory to read']],
+                 m_web_mcp_mcp_mtron_eval_mtron=>tool::[
+                  inst=>inst(code=>'mtron code to evaluate',
+                             mime=>'result mime type (default application/x-mtron); common: app...'){<j>},
+                  name=>m_web_mcp_mcp_mtron_eval_mtron,
+                  desc=>'returns the result of evaluating the provided mtron express...',
+                  arg=>[
+                   code=>'mtron code to evaluate',
+                   mime=>'result mime type (default application/x-mtron); common: app...']],
+                 m_web_mcp_mcp_mtron_list_space=>tool::[
+                  inst=>inst(){<j>},
+                  name=>m_web_mcp_mcp_mtron_list_space,
+                  desc=>'[filter] returns a rec identifying all active metatron spac...',
+                  arg=>[=>]],
+                 m_web_mcp_mcp_mtron_machine_info=>tool::[
+                  inst=>inst(){<j>},
+                  name=>m_web_mcp_mcp_mtron_machine_info,
+                  desc=>'[filter] returns what the running machine is, what it is ca...',
+                  arg=>[=>]],
+                 m_web_mcp_mcp_mtron_find_inst=>tool::[
+                  inst=>inst(pattern=>'the inst tid to match',
+                             dom=>'the dom of inst to match (can be added to pattern arg)',
+                             rng=>'the rng of inst to match (can be added to pattern arg'){<j>},
+                  name=>m_web_mcp_mcp_mtron_find_inst,
+                  desc=>'[filter] returns a lst of all instruction pattern matches w...',
+                  arg=>[
+                   pattern=>'the inst tid to match',
+                   dom=>'the dom of inst to match (can be added to pattern arg)',
+                   rng=>'the rng of inst to match (can be added to pattern arg']],
+                 m_web_mcp_mcp_mtron_console_submit=>tool::[
+                  inst=>inst(code=>'mtron code to run on the shared console',
+                             user=>'who is submitting (default agent)',
+                             console=>'the console to share (default the live console)',
+                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
+                  name=>m_web_mcp_mcp_mtron_console_submit,
+                  desc=>'run a job on the shared console: its answer when it finishe...',
+                  arg=>[
+                   code=>'mtron code to run on the shared console',
+                   user=>'who is submitting (default agent)',
+                   console=>'the console to share (default the live console)',
+                   mime=>'result mime type (default application/x-mtron-ui)']],
+                 m_web_mcp_mcp_mtron_console_job_status=>tool::[
+                  inst=>inst(machine=>'the machine vid returned by console_submit',
+                             console=>'the console the job runs on (default the live console)',
+                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
+                  name=>m_web_mcp_mcp_mtron_console_job_status,
+                  desc=>'check a submitted job: whether it still runs, and its answe...',
+                  arg=>[
+                   machine=>'the machine vid returned by console_submit',
+                   console=>'the console the job runs on (default the live console)',
+                   mime=>'result mime type (default application/x-mtron-ui)']],
+                 m_web_mcp_mcp_mtron_console_halt=>tool::[
+                  inst=>inst(machine=>'the machine vid returned by console_submit',
+                             console=>'the console the job runs on (default the live console)',
+                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
+                  name=>m_web_mcp_mcp_mtron_console_halt,
+                  desc=>'halt a submitted job that is still running (only when the c...',
+                  arg=>[
+                   machine=>'the machine vid returned by console_submit',
+                   console=>'the console the job runs on (default the live console)',
+                   mime=>'result mime type (default application/x-mtron-ui)']],
+                 m_web_mcp_mcp_mtron_console_history=>tool::[
+                  inst=>inst(seq=>"read from this seq on (a previous call's next); without it,...",
+                             max=>'how many entries at most (default 20)',
+                             user=>'only the entries of this user (e.g. /usr/marko, agent)',
+                             timeout=>'with seq: how long to wait for an entry at or past it, in m...',
+                             console=>'the console to read (default the live console)',
+                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
+                  name=>m_web_mcp_mcp_mtron_console_history,
+                  desc=>"a window on the shared console's stream: its submits and an...",
+                  arg=>[
+                   seq=>"read from this seq on (a previous call's next); without it,...",
+                   max=>'how many entries at most (default 20)',
+                   user=>'only the entries of this user (e.g. /usr/marko, agent)',
+                   timeout=>'with seq: how long to wait for an entry at or past it, in m...',
+                   console=>'the console to read (default the live console)',
+                   mime=>'result mime type (default application/x-mtron-ui)']],
+                 ...(3 more)],
+                resource=>[
+                 <references/type-system-mtron.md>=>[
+                  uri=><references/type-system-mtron.md>,
+                  name=>'type-system-mtron',
+                  desc=>"how to work with mtron's types — a type as tid, predicate, ..."],
+                 <references/fascinations-mtron.md>=>[
+                  uri=><references/fascinations-mtron.md>,
+   ...
 mtron> doc_model(aix).>>=+
         [feature =>[
           tool      => [!*/usr/ai/mcp/mtron],
@@ -1259,7 +1358,7 @@ mtron> *a
 mtron> 1.at(a) + 2 + 3
 ==>6@a
 mtron> *a
-==>6
+==>1
 ----
 
 <1> `.to()` saves a snapshot at `a` but the `@vid` is **not** carried through the chain.

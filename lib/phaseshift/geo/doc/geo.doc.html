@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>geo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/metatron.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css">
+</head>
+<body>
+<main class="container markdown-body py-4">
+<h1 id="geo">geo</h1>
+<p>Instruction set <code>/phaseshift/geo</code></p>
+<p>The GeoJSON (RFC 7946) data model as mtron types, ported from the Java <code>geoInstSet</code> at <code>/m/math/geo</code>. A point is a coordinate pair or triple, a line is an ordered list of points, and a polygon is a list of lines. The kind is the type, so a value carries no <code>type</code> or <code>coordinates</code> key. The Java set's instructions (<code>distance</code>, <code>length</code>, <code>area</code>, <code>coordinates</code>, <code>wkt</code>, <code>has</code>, <code>inside</code>, and the <code>as</code> doors) are not ported yet; this module declares the types only.</p>
+<h2 id="types">Types</h2>
+<table>
+<thead>
+<tr><th>Type</th><th>Shape</th></tr>
+</thead>
+<tbody>
+<tr><td><code>geo:geometry</code></td><td><code>lst::T</code> — the nominal base of every geometry; declares no poly</td></tr>
+<tr><td><code>geo:bbox</code></td><td><code>lst::T</code> — the nominal base of an envelope; declares no poly</td></tr>
+<tr><td><code>geo:point</code></td><td><code>geometry::T[?[real::T,real::T,real{?}::T]]</code> — [λ, φ] or [λ, φ, h]</td></tr>
+<tr><td><code>geo:line</code></td><td><code>geometry::T[?[point{+}::T]]</code> — an ordered list of points</td></tr>
+<tr><td><code>geo:polygon</code></td><td><code>geometry::T[?[line{+}::T]]</code> — a shell line followed by zero or more hole lines</td></tr>
+<tr><td><code>geo:bbox2d</code></td><td><code>bbox::T[?[real::T,real::T,real::T,real::T]]</code> — [λmin, φmin, λmax, φmax]</td></tr>
+<tr><td><code>geo:bbox3d</code></td><td><code>bbox::T[?[real::T,real::T,real::T,real::T,real::T,real::T]]</code> — [λmin, φmin, hmin, λmax, φmax, hmax]</td></tr>
+</tbody>
+</table>
+<p>There is no <code>position</code>, <code>multipoint</code>, <code>multilinestring</code>, <code>multipolygon</code>, <code>geometrycollection</code>, or <code>feature</code> type. A multi-point is a bag of points (<code>point{2,}::T</code>), a multi-line a bag of lines, and a collection a bag of geometries — coefficients, not types. A feature is a rec with a <code>geo:</code>-prefixed fiber.</p>
+<h2 id="loading">Loading</h2>
+<pre><code class="language-mtron">import(*&lt;lib:phaseshift/geo/geo.instset.mtron&gt;,geo)</code></pre>
+<h2 id="maintaining-this-guide">Maintaining this guide</h2>
+<p>Keep the worked session alongside the module tests so the examples follow the public instructions. To inspect the generated declaration reference, point <code>mdoc</code> at a separate output directory. Its default destination is the directory containing this authored guide and its HTML edition.</p>
+<pre><code class="language-mtron">mdoc::[module=&gt;&lt;fs:lib/phaseshift/geo/geo.instset.mtron&gt;,output=&gt;&lt;fs:/tmp/geo-reference/&gt;].run()</code></pre>
+</main>
+</body>
+</html>

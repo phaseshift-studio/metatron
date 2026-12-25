@@ -185,10 +185,10 @@ Thus, one way to think about mtron is that it's resolving an identifier, where i
 [source,mtron]
 ----
   from()                     where()                             count()
-  ┌───┐                   ┌────────────────┐                      ┌────────┐ 
-A │ * │g:V/1/OUT/knows/IN │=?=[age=>?>29]>>│ /OUT/created/IN/name │.count()│ B 
-  └───┘     │            │└────────────────┘│                    │└────────┘ 
-            └─out(knows)─┘                  └─out(created)>>name─┘            
+  ┌───┐                   ┌──────────────┐                      ┌────────┐
+A │ * │g:V/1/OUT/knows/IN │?[age=>?>29]>>│ /OUT/created/IN/name │.count()│ B
+  └───┘     │            │└──────────────┘│                    │└────────┘
+            └─out(knows)─┘                └─out(created)>>name─┘
 ----
 
 With respects to the traversal instructions of `/m/db/grph`, the instructions `outE()`, `inV()`, `out()`, etc. — inherited from Gremlin — are https://en.wikipedia.org/wiki/Syntactic_sugar[syntactic sugar] that map to standard metatron URI fragments.
@@ -268,6 +268,7 @@ The following examples demonstrate selection and filtering using multi-segment u
 @g:V/1>>=+[address/home/city => 'santa fe',        /
            address/work/city => 'nomansland']                   [-- <1> --]
 *g:V/1/address/home/city                                        [-- <2> --]
+*g:V/+.?[address/+/city => 'santa fe']                          [-- <3> --]
 *g:V/+.==[address/+/city/ => _]                                 [-- <4> --]
 *g:V/+.>>(address/+/city/)                                      [-- <5> --]
 *g:V/+.>>address/+/city                                         [-- <6> --]
@@ -276,12 +277,6 @@ The following examples demonstrate selection and filtering using multi-segment u
 
 NOTE: the current VM does not yet read the properties that a trailing-slash pattern (`++address/+/city/++`) names, so `++*g:V/+.==[address/+/city/ => _]++` selects `noobj` and `++*g:V/+.>>(address/+/city/)++` prints nothing.
 
-[source,mtron]
-----
-*g:V/+.=?=[address/+/city => 'santa fe']                        [-- <3> --]
-----
-
-NOTE: shown for reference — mtron no longer parses the `=?=` (where) sugar.
 
 <1> add two properties keyed with 3 segment uris to vertex `1` .
 <2> uri properties uniquely identify values in the vertex.
@@ -306,15 +301,9 @@ NOTE: shown for reference — mtron no longer parses the `=?=` (where) sugar.
                       state=>NM],            /
              work => !*<../home>]]                              [-- <2> --]
 *g:V/1/address/home/city                                        [-- <3> --]
+*g:V/+.?[address=>[_ => [state=>NM]]]                           [-- <4> --]
+*g:V/+.?[address=>[_ => [state=>NM]]].>>address/+/city          [-- <5> --]
 ----
-
-[source,mtron]
-----
-*g:V/+.=?=[address=>[_ => [state=>NM]]]                         [-- <4> --]
-*g:V/+.=?=[address=>[_ => [state=>NM]]].>>address/+/city        [-- <5> --]
-----
-
-NOTE: shown for reference — mtron no longer parses the `=?=` (where) sugar.
 
 <1> select the properties of vertex 1.
 <2> update the properties of vertex 1 with a nested address `rec`.
