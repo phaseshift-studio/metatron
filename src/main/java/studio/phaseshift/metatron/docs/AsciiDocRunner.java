@@ -384,7 +384,8 @@ public class AsciiDocRunner {
                                           final Path htmlOut, final Path baseDir) throws IOException {
         final String body = Files.readString(source);
         final String title = sectionTitle(body);
-        writePage(htmlOut, SiteChrome.header("..", title, "")
+        writePage(htmlOut, SiteChrome.header("..", title,
+                "<link href=\"../css/tractatus.css\" rel=\"stylesheet\">")
                 + convert(asciidoctor, SECTION_HEADER + body, baseDir) + SiteChrome.footer(".."));
     }
 

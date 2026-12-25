@@ -2894,6 +2894,17 @@ main.container:has(> .markdown-body) {
     margin: .4rem .5rem .4rem 0;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .homepage-character {
+        animation: homepage-character-float 6s ease-in-out infinite;
+    }
+}
+
+@keyframes homepage-character-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-16px); }
+}
+
 /* ── the animated character (the quick start) ─────────────────────────────
    the retro splash's character, floated into start.adoc: it breathes, and on
    hover glitches from the drawn svg into the ANSI rendering. scoped to the
