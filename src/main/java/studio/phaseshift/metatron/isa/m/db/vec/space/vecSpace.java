@@ -41,7 +41,6 @@ import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpace;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -177,9 +176,6 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
      */
     @Override
     public Obj read(final fURI vid) {
-        // the space's schema is read where its schema field names it (SchemaSpace.Helper.mount)
-        final fURI schema = SchemaSpace.Helper.schemaAddress(this, vid);
-        if (null != schema) return Machine.read(schema);
         if (vid.hasQ(QCollection.TYPEQ)) {
             final DataPath dp = DataPath.withoutDB(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
             if (dp.hasCollection() ? dp.collectionIsWildcard() : vid.qLess().isBranch())

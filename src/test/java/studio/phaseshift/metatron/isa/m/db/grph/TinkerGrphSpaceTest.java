@@ -205,10 +205,30 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 uri(ROUTE), rec(uri("g:"), uri(""))), f("/sys/space/grph/declarations"));
         try {
             checkGraphLabelDeclarations(f("g:"));
-            // the schema field is the graph's schema: a route that names g:schema elsewhere is refused
-            assertThrows(MTronException.class, () -> grphSpace.of(rec(uri(PATTERN), uri("h:#"),
+            // THE SCHEMA FIELD IS THE GRAPH'S SCHEMA (Marko, 2026-12-24): a route at or below h:schema that sends it
+            // elsewhere is refused, and so is a relative schema, which names no place
+            assertTrue(assertThrows(MTronException.class, () -> grphSpace.of(rec(uri(PATTERN), uri("h:#"),
                     uri(SCHEMA), uri(MODERN_SCHEMA),
-                    uri(ROUTE), rec(uri("h:"), uri(""), uri("h:schema"), uri("/elsewhere"))), f("/sys/space/grph/elsewhere")));
+                    uri(ROUTE), rec(uri("h:"), uri(""), uri("h:schema"), uri("/elsewhere"))), f("/sys/space/grph/elsewhere")))
+                    .getMessage().contains("h:schema"));
+            assertTrue(assertThrows(MTronException.class, () -> grphSpace.of(rec(uri(PATTERN), uri("h:#"),
+                    uri(SCHEMA), uri(MODERN_SCHEMA),
+                    uri(ROUTE), rec(uri("h:"), uri(""), uri("h:schema/+"), uri("/elsewhere/+"))), f("/sys/space/grph/elsewhere")))
+                    .getMessage().contains("h:schema/+"));
+            assertTrue(assertThrows(MTronException.class, () -> grphSpace.of(rec(uri(PATTERN), uri("h:#"),
+                    uri(SCHEMA), uri("modern"),
+                    uri(ROUTE), rec(uri("h:"), uri(""))), f("/sys/space/grph/elsewhere")))
+                    .getMessage().contains("relative"));
+            // a schema inside the graph's own pattern is read there once: /kl/schema/person is /kl/types/person, which
+            // is no schema read again (it recursed when the read matched the schema, not the route's key)
+            final grphSpace kl = grphSpace.of(rec(uri(PATTERN), uri("/kl/#"), uri(SCHEMA), uri("/kl/types")),
+                    f("/sys/space/grph/kl"));
+            try {
+                assertTrue(Machine.read(f("/kl/schema/person")).isNoObj());
+            } finally {
+                Machine.current().memory().removeSpace(kl.vid());
+                kl.close();
+            }
         } finally {
             Machine.current().memory().removeSpace(graph.vid());
         }

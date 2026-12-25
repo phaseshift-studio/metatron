@@ -62,9 +62,11 @@ public tbleSpace(final Connection sjvm, final Map<Obj, Obj> config,
    and `TypedKeyValueSchema` for KV paths
 4. **Initialize table mapping**: creates the `ExistingTableSchema`; its catalog walk (`ensureTables()`) runs on the first
    table-mapped access
-5. **Attach the space's `?typeq`**: `SchemaSpace.Helper.mount(this)` adds a typeq q-proc to the space (unless it
-   declares one), whose store holds each table's type. It holds no types yet: a table's type is inferred when it is
-   first asked for (see *A table's type* below), or at mount with `infer=>[discover=>eager]`
+5. **Attach the space's `?typeq` and route its schema**: `SchemaSpace.Helper.mount(this)` adds a typeq q-proc to the
+   space (unless it declares one), whose store holds each table's type. It holds no types yet: a table's type is
+   inferred when it is first asked for (see *A table's type* below), or at mount with `infer=>[discover=>eager]`. A
+   space whose `schema` field names a location (`schema => /sql/people`) has `<its pattern's head>/schema` routed
+   there, so `*db:schema/person` reads `/sql/people/person`, the type every row of `person` is declared by
 
 ```java
 // Backend detection
@@ -348,7 +350,6 @@ Uses `RETURN_GENERATED_KEYS` for auto-increment — the database assigns the VID
 public void close() {
     try {
         this.sjvm().close();     // close JDBC connection
-        SchemaSpace.super.close(); // close an instset held at uri(SCHEMA)
     } catch (final Exception e) {
         LOG.error(e);
     } finally {
@@ -357,8 +358,8 @@ public void close() {
 }
 ```
 
-`SchemaSpace.super.close()` closes an instset a space's config holds at `uri(SCHEMA)`; a table's type leaves with
-the space's `?typeq`.
+A table's type leaves with the space's `?typeq`. The schema a space names is not closed with it: spaces share a
+schema, and it lives at its own address.
 
 ## Test infrastructure
 

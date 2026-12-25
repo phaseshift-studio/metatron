@@ -78,10 +78,14 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
     /**
      * Mount this backend's store at {@code pattern}, routed from the root ({@code route => [/ => <>]}), as Marko
      * mounted the fURI article's dataset in a docs VM (2026-12-12): a path's first segment is its collection
-     * ({@code /fen/1} is fen's entry 1), whatever the pattern's head. The row that mounts the space unmounts and closes
-     * it.
+     * ({@code /fen/1} is fen's entry 1), whatever the pattern's head. A schema other than {@code noobj} is the space's
+     * {@code schema} field. The row that mounts the space unmounts and closes it.
      */
-    public abstract Space mountRoutedFromRoot(final String pattern);
+    public abstract Space mountRoutedFromRoot(final String pattern, final Obj schema);
+
+    public Space mountRoutedFromRoot(final String pattern) {
+        return this.mountRoutedFromRoot(pattern, noobj());
+    }
 
     /**
      * A dedicated collection (derived from {@link #deducedBaseUri()}) so these

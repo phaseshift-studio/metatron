@@ -50,6 +50,7 @@ import studio.phaseshift.metatron.isa.m.type.NoObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.util.MTronException;
 
 /**
@@ -121,7 +122,7 @@ public interface SchemaSpace extends Space {
      */
     class Helper {
 
-        // every read of a space with a schema asks for it (schemaAddress)
+        // every read and write of a schema space asks for it (inSchema)
         private static final Obj SCHEMA_KEY = uri(SCHEMA);
 
         /**
@@ -148,8 +149,8 @@ public interface SchemaSpace extends Space {
          * collection and nothing has asked for its type yet); null when the space knows no such collection.
          */
         public static Type type(final SchemaSpace space, final String collection) {
-            final Type routed = routed(space, collection);
-            if (null != routed) return routed;
+            final Type schemaType = schemaType(space, collection);
+            if (null != schemaType) return schemaType;
             final Type held = held(space, collection);
             if (null != held) return held;
             infer(space, collection);
@@ -162,8 +163,8 @@ public interface SchemaSpace extends Space {
          * inferred.
          */
         public static Type declared(final SchemaSpace space, final String collection) {
-            final Type routed = routed(space, collection);
-            if (null != routed) return routed;
+            final Type schemaType = schemaType(space, collection);
+            if (null != schemaType) return schemaType;
             final Type held = held(space, collection);
             return null == held
                             || address(space, collection)
@@ -177,21 +178,23 @@ public interface SchemaSpace extends Space {
          * The schema the space declares its collections in: the location its {@code schema} field names
          * ({@code schema => /tp3/modern}), which {@link #mount} routes at the pattern's head; null when it names none.
          */
-        public static fURI schemaRoute(final SchemaSpace space) {
-            final Obj schema = space.at(SCHEMA_KEY);
-            return schema.isUri() ? schema.uriValue() : null;
+        public static fURI schema(final SchemaSpace space) {
+            final Obj schema = space.jvm().get(SCHEMA_KEY);
+            return null != schema && schema.isUri() ? schema.uriValue() : null;
         }
 
         /**
-         * WHERE A READ OF THE SPACE'S SCHEMA GOES (Marko, 2026-12-24): an address the space routes into its schema
-         * ({@link #mount}) is read there, {@code g:schema/person} at {@code /tp3/modern/person}, so a space reads it
-         * before its own store; null for any other address.
+         * WHETHER AN ADDRESS IS THE SPACE'S SCHEMA (Marko, 2026-12-24): one at or below a key its routes send to the
+         * schema ({@link #mount}), {@code g:schema/person} for {@code /tp3/modern/person}. The space reads it where the
+         * route puts it, not from its own store, and refuses to write it (AbstractSpace): the schema is shared, and it
+         * changes at its own address.
          */
-        public static fURI schemaAddress(final SchemaSpace space, final fURI vid) {
-            final fURI schema = schemaRoute(space);
-            if (null == schema) return null;
-            final fURI routed = Space.Helper.routeFromSpace(vid, space.routes());
-            return routed.hasPrefix(schema) ? routed : null;
+        public static boolean inSchema(final SchemaSpace space, final fURI vid) {
+            final Obj schema = space.jvm().get(SCHEMA_KEY);
+            if (null == schema || !schema.isUri()) return false;
+            for (final Map.Entry<Uri, Obj> route : space.routes().entrySet())
+                if (schema.equals(route.getValue()) && vid.hasPrefix(route.getKey().uriValue())) return true;
+            return false;
         }
 
         /**
@@ -259,19 +262,27 @@ public interface SchemaSpace extends Space {
          * <p>
          * ITS SCHEMA IS ROUTED AT ITS PATTERN'S HEAD (Marko, 2026-12-24): {@code schema => /tp3/modern} on a space at
          * {@code g:#} adds {@code g:schema => /tp3/modern} to its routes, a key at each head of a branched pattern, so
-         * {@code *g:schema/person} reads {@code /tp3/modern/person} and several spaces share one schema. The field is the
-         * space's schema: a route that names the key elsewhere is refused.
+         * {@code *g:schema/person} reads {@code /tp3/modern/person} and several spaces share one schema. A collection, or
+         * a record, the store names {@code schema} at a head is the schema's from then on: under a space routed from the
+         * root ({@code /fen/#} with {@code [/ => <>]}) the head {@code /fen} is a collection, and {@code /fen/schema} its
+         * record named schema. The field is the space's schema: a relative schema names no place, and a route at or below
+         * the key that sends it elsewhere is refused.
          */
         public static void mount(final SchemaSpace space) {
-            final fURI schema = schemaRoute(space);
+            final fURI schema = schema(space);
             if (null != schema) {
+                if (schema.isRelative() && !schema.hasScheme() && !schema.hasHost())
+                    throw MTronException.of("%s names the relative schema %s: a schema is named by where it is", space.vid(), schema);
                 final Map<Obj, Obj> routes = new LinkedHashMap<>(space.at(ROUTE).orElse(rec0()).asRec().jvm());
                 (space.pattern().hasBranches() ? space.pattern().branches() : Stream.of(space.pattern()))
-                        .map(term -> uri(term.retractPattern().extend(SCHEMA)))
+                        .map(term -> Space.Helper.head(term).extend(SCHEMA))
                         .forEach(key -> {
-                            final Obj routed = routes.putIfAbsent(key, uri(schema));
-                            if (null != routed && !uri(schema).equals(routed))
-                                throw MTronException.of("%s routes %s, not its schema %s", key, routed, schema);
+                            routes.forEach((routed, to) -> {
+                                if (routed.isUri() && routed.uriValue().hasPrefix(key)
+                                        && !(routed.uriValue().equals(key) && uri(schema).equals(to)))
+                                    throw MTronException.of("%s routes %s to %s, not to its schema %s", space.vid(), routed, to, schema);
+                            });
+                            routes.put(uri(key), uri(schema));
                         });
                 space.at(uri(ROUTE), rec(routes), MUTABLE);
             }
@@ -284,10 +295,10 @@ public interface SchemaSpace extends Space {
         /**
          * The type the space's schema holds for a collection, null when it names none or no type there.
          */
-        private static Type routed(final SchemaSpace space, final String collection) {
-            final fURI route = schemaRoute(space);
-            final Obj routed = null == route ? null : Machine.read(route.extend(collection));
-            return null != routed && routed.isType() ? routed.as() : null;
+        private static Type schemaType(final SchemaSpace space, final String collection) {
+            final fURI schema = schema(space);
+            final Obj type = null == schema ? null : Machine.read(schema.extend(collection));
+            return null != type && type.isType() ? type.as() : null;
         }
 
         /**
@@ -311,7 +322,7 @@ public interface SchemaSpace extends Space {
          * Infer a collection the store holds, unless its type is declared or already held.
          */
         private static void infer(final SchemaSpace space, final String collection) {
-            if (null != routed(space, collection) || null != held(space, collection)) return;
+            if (null != schemaType(space, collection) || null != held(space, collection)) return;
             final Rec fields = space.fields(collection);
             if (!fields.isEmpty() || space.collections().anyMatch(collection::equals))
                 publish(space, collection, fields);

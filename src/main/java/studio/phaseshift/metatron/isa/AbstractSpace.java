@@ -71,6 +71,9 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
 
     @Override
     public Obj read(final fURI vid) {
+        // A SCHEMA SPACE'S SCHEMA IS READ WHERE ITS ROUTE PUTS IT (SchemaSpace.Helper.mount), never from its own store
+        if (this instanceof SchemaSpace schemaSpace && SchemaSpace.Helper.inSchema(schemaSpace, vid))
+            return Machine.read(Space.Helper.routeFromSpace(vid, this.routes()));
         // A direct space read projects its named paths through the same door as each ordinary field read.
         if (vid.hasBranches() ? vid.branches().anyMatch(term -> null != term.firstTag()) : null != vid.firstTag())
             return Space.Helper.readPaths(vid, this::read);
@@ -105,6 +108,9 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
+        // ... and never written through it: spaces share a schema, and it changes at its own address
+        if (this instanceof SchemaSpace schemaSpace && SchemaSpace.Helper.inSchema(schemaSpace, vid))
+            return fail("%s is the schema of %s: it is written at %s", vid, this.vid(), Space.Helper.routeFromSpace(vid, this.routes()));
         if (Space.Helper.hasOpenSpan(vid)) return Space.Helper.writeSpan(this, vid, obj);
         // A WRITE PLACED ELSEWHERE REPLACES ITS SHARES (Space.Helper.shares): each place is written its share of the value,
         // whole and in the shape written, and a refused share is never hidden

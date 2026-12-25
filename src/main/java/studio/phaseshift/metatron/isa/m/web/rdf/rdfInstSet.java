@@ -79,7 +79,7 @@ public class rdfInstSet extends AbstractInstSet {
                                                 uri(ROUTE), rec(URI_TYPE, URI_TYPE),
                                                 uri(ROOT).maybe(), REC_TYPE,
                                                 uri(SERIALIZER).maybe(), else_(auto_from_(OBJ_RDF_SERIALIZER_VID))))
-                                        //uri(SCHEMA).maybe(), InstSet.INSTSET_TYPE))
+                                        //uri(SCHEMA).maybe(), URI_TYPE))
                                         .constructor(instC(Tokens.M_ISA_INST_TID.dom(ALL.maybe()).dom(ALL.maybe()).rng(RDF_SPACE_TID),
                                                 lst(REC_TYPE),
                                                 (lhs, inst) -> {

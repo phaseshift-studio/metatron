@@ -620,7 +620,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  // (person, software, knows, created), unlike /g/+ which returns
                  // just the V/E meta-collections.
                  if (dp.collectionIsWildcard() && dp.entryIsWildcard()) {
-                     final fURI schemaBase = SchemaSpace.Helper.schemaRoute(this);
+                     final fURI schemaBase = SchemaSpace.Helper.schema(this);
                      if (schemaBase != null) {
                          final Space schemaSpace = Machine.current().memory().getSpaceFor(schemaBase);
                          if (schemaSpace instanceof InstSet isa)
@@ -719,9 +719,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       */
      @Override
      public Obj read(final fURI vid) {
-         // the space's schema is read where its schema field names it (SchemaSpace.Helper.mount)
-         final fURI schema = SchemaSpace.Helper.schemaAddress(this, vid);
-         if (null != schema) return Machine.read(schema);
          return ScopedValue.where(TIDS, new Tids(this, new HashMap<>())).call(() -> {
              if (vid.hasQ(QCollection.TYPEQ)) {
                  // A ?TYPEQ READ IS TYPEQ'S, THE SPACE ONLY DECLARES (Marko, 2026-12-24: "Don't roll your own typeQ
@@ -905,7 +902,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      /**
       * Whether a read of a routed path is the flat key-value namespace's: the reserved kv_store label, or a collection
-      * no element carries. Only a path under this space's prefix can be; an absolute cross-space path (a /g/S route to
+      * no element carries. Only a path under this space's prefix can be; an absolute cross-space path (the g:schema route to
       * the schema) is read where it points. A pushdown plan reads elements, so it declines such a source.
       */
      public boolean readsFlat(final fURI routed) {

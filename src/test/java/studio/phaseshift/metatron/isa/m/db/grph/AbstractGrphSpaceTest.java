@@ -394,8 +394,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * ids and no record written at {@code /fen/1} reads back there), its labels the first segment of a path
      */
     @Override
-    public Space mountRoutedFromRoot(final String pattern) {
-        return grphSpace.of(rec(uri(PATTERN), uri(pattern), uri(ROUTE), rec(uri("/"), uri(""))),
+    public Space mountRoutedFromRoot(final String pattern, final Obj schema) {
+        return grphSpace.of(rec(SchemaSpaceTestContract.withSchema(
+                                    rec(uri(PATTERN), uri(pattern), uri(ROUTE), rec(uri("/"), uri(""))).jvm(), schema)),
                             f("/sys/space/grph/rooted"));
     }
 
@@ -719,9 +720,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final fURI person = MODERN_SCHEMA.extend("person");
         final fURI canonical = person.addQ(QCollection.DECQ);
         final fURI local = root.extend("person").addQ(QCollection.DECQ);
-        // the graph's schema is read at its root's schema, where its schema field routes it (SchemaSpace.Helper.mount)
-        assertTrue(Machine.read(person).isType(), () -> "the modern schema module declares " + person);
-        assertEquals(Machine.read(person), Machine.read(root.extend(SCHEMA).extend("person")));
+        // the graph's schema is read at its root's schema, where its schema field routes it (SchemaSpace.Helper.mount):
+        // the whole type, its predicate with its name, as MType.equals compares a type's name and tid alone
+        final String modern = ObjmtronSerializer.single().write(Machine.read(person));
+        assertTrue(modern.contains("age=>int::T"), () -> "the modern schema module declares " + person + ": " + modern);
+        assertEquals(modern, ObjmtronSerializer.single().write(Machine.read(root.extend(SCHEMA).extend("person"))));
         try {
             final Obj records = ObjmtronSerializer.eval("*rec?decq");
             final Rec declared = records.asRec().at(uri("obj"), Machine.read(person));

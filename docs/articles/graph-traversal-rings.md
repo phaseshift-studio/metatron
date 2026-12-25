@@ -547,7 +547,8 @@ in both forms:
 
 ```mtron_pre
 [HIDDEN]import(/m/db/grph)
-[HIDDEN]grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>]], schema => !*/m/db/grph/schema/modern, /
+[HIDDEN]import(*<fs:boot/space/grph/modern.instset.mtron>)
+[HIDDEN]grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>]], schema => /tp3/modern, /
   config => [dataset => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>,                   /
              <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>],       /
   route => [g: => <>]]@<~::mem/space/grph/g>

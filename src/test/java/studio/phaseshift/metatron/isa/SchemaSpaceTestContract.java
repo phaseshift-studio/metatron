@@ -35,13 +35,16 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.NoObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.impl.MUri;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -84,10 +87,23 @@ public interface SchemaSpaceTestContract {
     /**
      * Mount this backend's store at {@code pattern}, routed from the root ({@code route => [/ => <>]}), as Marko
      * mounted the fURI article's dataset in a docs VM (2026-12-12): a path's first segment is its collection
-     * ({@code /fen/1} is fen's record 1), whatever the pattern's head. The row that mounts the space unmounts and
-     * closes it.
+     * ({@code /fen/1} is fen's record 1), whatever the pattern's head. A schema other than {@code noobj} is the space's
+     * {@code schema} field ({@link #withSchema}). The row that mounts the space unmounts and closes it.
      */
-    Space mountRoutedFromRoot(final String pattern);
+    Space mountRoutedFromRoot(final String pattern, final Obj schema);
+
+    default Space mountRoutedFromRoot(final String pattern) {
+        return this.mountRoutedFromRoot(pattern, NoObj.noobj());
+    }
+
+    /**
+     * A space's config with the schema as its {@code schema} field, as is when the schema is {@code noobj}.
+     */
+    static Map<Obj, Obj> withSchema(final Map<Obj, Obj> config, final Obj schema) {
+        final Map<Obj, Obj> fields = new LinkedHashMap<>(config);
+        if (!schema.isNoObj()) fields.put(MUri.uri(Tokens.SCHEMA), schema);
+        return fields;
+    }
 
     static Stream<Arguments> schemaInferenceRows() {
         final List<String> none = List.of();
@@ -322,19 +338,25 @@ public interface SchemaSpaceTestContract {
      * (Space.Helper.routeToSpace), a type that holds fen's records and refuses another. Built from the pattern's head,
      * the type was declared at {@code /{fen,dell}/fen?typeq} and {@code /fen/fen?typeq}, where no read of the
      * collection looks; a document store named its documents below that head, so a walk below {@code /fen/+} read
-     * nothing; and a graph took the single root's {@code fen/1} for the db fen. The rows are {@code the mount's
-     * pattern}.
+     * nothing; and a graph took the single root's {@code fen/1} for the db fen.
+     * <p>
+     * A SPACE'S SCHEMA IS ITS SCHEMA FIELD, ROUTED AT EACH HEAD OF ITS PATTERN (Marko, 2026-12-24): mounted again with
+     * {@code schema => /kennel}, a space of its own whose fen type names fen's fields, the schema reads through the
+     * space at each head's {@code schema} (routed from the root, a head is a collection, so the key is a record
+     * position of it), a write there is refused, as spaces share a schema and it changes at its own address, and fen
+     * is declared by it: a record its type does not hold is refused, one it holds admitted. The rows are {@code the
+     * mount's pattern % its heads}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "/{fen,dell}/#",
-            "/fen/#",
+            "/{fen,dell}/# % /fen,/dell",
+            "/fen/#        % /fen",
     })
-    default void testACollectionReadsAndIsTypedWhereItsRoutesPutIt(final String pattern) {
+    default void testACollectionReadsAndIsTypedWhereItsRoutesPutIt(final String pattern, final String heads) {
         this.dropDeducedCollection("fen");
+        final GraphittyLogger log = Graphitty.log(SchemaSpaceTestContract.class);
         final Space mounted = this.mountRoutedFromRoot(pattern);
         try {
-            final GraphittyLogger log = Graphitty.log(SchemaSpaceTestContract.class);
             AbstractMetatronTest.checkCodeEvaluate(
                     log, "/fen/1 -> [name=>'ratty',age=>3]", "*</fen/1/name>", "'ratty'");
             AbstractMetatronTest.checkCodeParseApply(log, "*</fen/+/name>", "'ratty'");
@@ -345,6 +367,24 @@ public interface SchemaSpaceTestContract {
         } finally {
             Machine.current().memory().removeSpace(mounted.vid());
             mounted.close();
+        }
+        final Obj kennel = ObjmtronSerializer.eval(
+                "memspace::[pattern=>/kennel/#,q=>[typeq::[=>],incrq::[=>]]]@<::mem/space/kennel>");
+        Machine.write(f("/kennel/fen"), ObjmtronSerializer.parse("rec::T[?[name=>str::T,age=>int::T]]@/kennel/fen"));
+        final Space schemed = this.mountRoutedFromRoot(pattern, MUri.uri(f("/kennel")));
+        try {
+            final String fen = ObjmtronSerializer.single().write(Machine.read(f("/kennel/fen")));
+            for (final String head : heads.split(","))
+                assertEquals(fen, ObjmtronSerializer.single().write(Machine.read(f(head.trim() + "/schema/fen"))),
+                        () -> head + "'s schema is the kennel");
+            AbstractMetatronTest.checkCodeParseApply(log, "</fen/schema/fen> -> noobj", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(log, "/fen/2 -> [name=>'mole',age=>'old']", "<ERROR>");
+            AbstractMetatronTest.checkCodeEvaluate(
+                    log, "/fen/3 -> [name=>'badger',age=>5]", "*</fen/3/name>", "'badger'");
+        } finally {
+            Machine.current().memory().removeSpace(schemed.vid());
+            schemed.close();
+            Machine.current().memory().removeSpace(kennel.vid());
             this.dropDeducedCollection("fen");
         }
     }

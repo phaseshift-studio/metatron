@@ -1432,11 +1432,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     @Override
-    public Space mountRoutedFromRoot(final String pattern) {
-        return tbleSpace.of(rec(uri(PATTERN), uri(pattern),
+    public Space mountRoutedFromRoot(final String pattern, final Obj schema) {
+        return tbleSpace.of(SchemaSpaceTestContract.withSchema(rec(uri(PATTERN), uri(pattern),
                                 uri(HOST), uri(staticDbConfig.getJdbcHost()),
                                 uri(DRIVER), uri(staticDbConfig.getDriverClass()),
-                                uri(ROUTE), rec(uri("/"), uri(""))).jvm(),
+                                uri(ROUTE), rec(uri("/"), uri(""))).jvm(), schema),
                             f("::mem/space/tble/rooted"));
     }
 

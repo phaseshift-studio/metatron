@@ -272,14 +272,14 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     }
 
     @Override
-    public Space mountRoutedFromRoot(final String pattern) {
+    public Space mountRoutedFromRoot(final String pattern, final Obj schema) {
         return dcmntSpace.of(
-                rec(
+                SchemaSpaceTestContract.withSchema(rec(
                         uri(PATTERN), uri(pattern),
                         uri(HOST), uri(connectionString + "/" + DB_NAME),
                         uri(ROUTE), rec(uri("/"), uri("")),
                         uri(COLLECTION), lst()
-                ).jvm(),
+                ).jvm(), schema),
                 f("::mem/space/doc/rooted"));
     }
 
