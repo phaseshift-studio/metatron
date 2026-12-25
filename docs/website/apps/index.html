@@ -564,17 +564,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         });
     })();
 </script>
-<main class="container my-4 flex-grow-1">    <div class="article-doc">
+<main class="container my-4 flex-grow-1">    <div class="article-doc app-page">
         <h1 class="article-title mb-1">apps</h1>
         <small class="article-subtitle">mtron applications agents built from a prompt, each one a metatron bomb</small>
     </div>
-    <div class="article-body">
+    <div class="article-body app-page">
         <p>Each app began as a prompt that asks an agent to build an mtron application. Its page holds the prompt and the checks the application must pass, how the agent did the work, the gaps in metatron the work found and how fast they were fixed, each revision of the application, and the agent's account of the work.</p>
-        <p>1 app · 5 gaps found · 2 fixed · median found → merged 6 h 26 m · 1 revision</p>
+        <p>1 app · 5 gaps found · 2 fixed · median found → merged 6 h 26 m · 2 revisions</p>
         <table>
             <thead><tr><th>app</th><th>what it does</th><th>agent</th><th>minutes</th><th>lines of code</th><th>survey</th><th>gaps fixed</th><th>revisions</th><th>verified</th></tr></thead>
             <tbody>
-            <tr><td><a href="wiki-graph.html">wiki-graph</a></td><td>A Wikipedia crawler whose link graph is spread over a four-node cluster.</td><td>claude-opus-5-5</td><td>90</td><td>47</td><td>★★★★☆</td><td>2 of 5</td><td>1</td><td><code>fe153eebc</code></td></tr>
+            <tr><td><a href="wiki-graph.html">wiki-graph</a></td><td>A Wikipedia crawler whose link graph is spread over a four-node cluster.</td><td>claude-opus-5-5</td><td>90</td><td>47</td><td>★★★★☆</td><td>2 of 5</td><td>2</td><td>not yet</td></tr>
             </tbody>
         </table>
         <h2>techniques</h2>

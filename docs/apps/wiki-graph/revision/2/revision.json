@@ -1,0 +1,6 @@
+{
+  "at": "2026-12-25T15:18:48-07:00",
+  "by": "claude-opus-5-5",
+  "why": "gaps 1 and 2 are fixed on main, so the app drops their workarounds: the title encoding and the sort at home",
+  "gaps": [1, 2]
+}

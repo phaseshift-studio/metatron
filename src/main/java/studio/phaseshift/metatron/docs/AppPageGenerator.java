@@ -68,9 +68,9 @@ import java.util.stream.Collectors;
  * {@code docs/website/apps/<slug>.html}, a copy of its application file at
  * {@code docs/website/apps/<slug>/<slug>.app.mtron}, and for each revision
  * {@code docs/website/apps/<slug>/revision/<n>/index.html} with that revision's file beside it; then
- * {@code docs/website/apps/index.html}. The pages wear the articles' look, and each carries the phrase
- * {@value #TAGLINE} under its title. Nothing is loaded or evaluated: the files are read as they are, and a
- * build that changes nothing leaves no diff.</p>
+ * {@code docs/website/apps/index.html}. The pages wear the articles' look at the width of the Tractatus's,
+ * and each carries the phrase {@value #TAGLINE} under its title. Nothing is loaded or evaluated: the files
+ * are read as they are, and a build that changes nothing leaves no diff.</p>
  *
  * <h3>Usage</h3>
  * <pre>
@@ -144,7 +144,7 @@ public final class AppPageGenerator {
         final JsonObject agent = object(app.benchmark(), "agent");
         final StringBuilder page = new StringBuilder();
         page.append(SiteChrome.header(depth, title + " · PhaseShift Studio", MarkdownRunner.articleExtraHead(depth)));
-        page.append("    <div class=\"article-doc\">\n");
+        page.append("    <div class=\"article-doc app-page\">\n");
         page.append("        <h1 class=\"article-title mb-1\">").append(title).append("</h1>\n");
         page.append("        <small class=\"article-subtitle\">").append(TAGLINE).append(" · ")
                 .append(DocsUtil.esc(app.entry().summary())).append(" <a href=\"").append(slug).append('/')
@@ -153,7 +153,7 @@ public final class AppPageGenerator {
                 .append(" in ").append(DocsUtil.esc(text(agent, "client"))).append(", ")
                 .append(DocsUtil.esc(text(app.benchmark(), "date"))).append("</div>\n");
         page.append("    </div>\n");
-        page.append("    <div class=\"article-body\">\n");
+        page.append("    <div class=\"article-body app-page\">\n");
         page.append(section("the problem", markdown(app.prompt())));
         page.append(section("benchmarks", benchmarks(app.benchmark())));
         if (!app.gaps().isEmpty()) page.append(section("found and fixed", foundAndFixed(app)));
@@ -179,7 +179,7 @@ public final class AppPageGenerator {
         final int at = revisions.indexOf(revision);
         final StringBuilder page = new StringBuilder();
         page.append(SiteChrome.header(depth, title + " · PhaseShift Studio", MarkdownRunner.articleExtraHead(depth)));
-        page.append("    <div class=\"article-doc\">\n");
+        page.append("    <div class=\"article-doc app-page\">\n");
         page.append("        <h1 class=\"article-title mb-1\">").append(title).append("</h1>\n");
         page.append("        <small class=\"article-subtitle\">").append(TAGLINE).append(" · ")
                 .append(DocsUtil.esc(text(revision.info(), "why"))).append(" <a href=\"").append(slug)
@@ -195,7 +195,7 @@ public final class AppPageGenerator {
                     .append(revisions.get(at + 1).number()).append(" →</a>");
         page.append("</div>\n");
         page.append("    </div>\n");
-        page.append("    <div class=\"article-body\">\n");
+        page.append("    <div class=\"article-body app-page\">\n");
         final StringBuilder changed = new StringBuilder();
         if (at == 0) changed.append("        <p>The application as it was first built.</p>\n");
         else {
@@ -228,12 +228,12 @@ public final class AppPageGenerator {
         final String depth = "..";
         final StringBuilder page = new StringBuilder();
         page.append(SiteChrome.header(depth, "apps · PhaseShift Studio", MarkdownRunner.articleExtraHead(depth)));
-        page.append("    <div class=\"article-doc\">\n");
+        page.append("    <div class=\"article-doc app-page\">\n");
         page.append("        <h1 class=\"article-title mb-1\">apps</h1>\n");
         page.append("        <small class=\"article-subtitle\">mtron applications agents built from a prompt, each one ")
                 .append(TAGLINE).append("</small>\n");
         page.append("    </div>\n");
-        page.append("    <div class=\"article-body\">\n");
+        page.append("    <div class=\"article-body app-page\">\n");
         page.append("        <p>Each app began as a prompt that asks an agent to build an mtron application. Its page holds"
                 + " the prompt and the checks the application must pass, how the agent did the work, the gaps in"
                 + " metatron the work found and how fast they were fixed, each revision of the application, and the"
@@ -481,26 +481,53 @@ public final class AppPageGenerator {
     }
 
     /**
-     * The application: how to run it, what its run held, which revision it is, and its source.
+     * The application: how to run it, what its first run held, and its source, a tab per revision with the
+     * last one open, so a reader can thumb through the application as each revision left it.
      */
     private static String application(final App app) {
         final String slug = DocsUtil.esc(app.slug());
         final StringBuilder html = new StringBuilder();
         html.append("        <p>Run it from the checkout root: <code>bin/metatron -b docs/apps/").append(slug).append('/')
                 .append(slug).append(".app.mtron</code></p>\n");
-        if (!app.revisions().isEmpty()) {
-            final int last = app.revisions().getLast().number();
-            html.append("        <p>This is revision ").append(last).append(": <a href=\"").append(slug).append("/revision/")
-                    .append(last).append("/index.html\">its page</a> shows what changed.</p>\n");
-        }
         final JsonObject outcome = object(app.benchmark(), "outcome");
         if (outcome.size() > 0) {
             html.append("        <table>\n            <tbody>\n");
             for (final String key : outcome.keySet()) row(html, key.replace('_', ' '), text(outcome, key));
             html.append("            </tbody>\n        </table>\n");
         }
-        html.append("        <pre><code class=\"language-mtron\">").append(DocsUtil.esc(app.source()))
-                .append("</code></pre>\n");
+        if (app.revisions().isEmpty()) {
+            html.append("        <pre><code class=\"language-mtron\">").append(DocsUtil.esc(app.source()))
+                    .append("</code></pre>\n");
+            return html.toString();
+        }
+        html.append("        <ul class=\"nav nav-tabs app-revision-tabs\" role=\"tablist\">\n");
+        for (final Revision revision : app.revisions()) {
+            final boolean last = revision.equals(app.revisions().getLast());
+            final String pane = slug + "-revision-" + revision.number();
+            html.append("            <li class=\"nav-item\" role=\"presentation\"><button class=\"nav-link")
+                    .append(last ? " active" : "").append("\" id=\"").append(slug).append("-tab-").append(revision.number())
+                    .append("\" data-bs-toggle=\"tab\" data-bs-target=\"#").append(pane).append("\" type=\"button\" role=\"tab\"")
+                    .append(" aria-controls=\"").append(pane).append("\" aria-selected=\"").append(last).append("\">revision ")
+                    .append(revision.number()).append("</button></li>\n");
+        }
+        html.append("        </ul>\n        <div class=\"tab-content\">\n");
+        for (final Revision revision : app.revisions()) {
+            final boolean last = revision.equals(app.revisions().getLast());
+            final JsonObject info = revision.info();
+            html.append("        <div class=\"tab-pane fade").append(last ? " show active" : "").append("\" id=\"").append(slug)
+                    .append("-revision-").append(revision.number()).append("\" role=\"tabpanel\" aria-labelledby=\"").append(slug)
+                    .append("-tab-").append(revision.number()).append("\">\n");
+            html.append("        <p class=\"app-revision-note\">").append(DocsUtil.esc(text(info, "why"))).append(" · by ")
+                    .append(DocsUtil.esc(text(info, "by"))).append(", ").append(DocsUtil.esc(when(text(info, "at")))).append(" · ")
+                    .append(revision.verified().size() == 0 ? "not verified yet"
+                            : "passed " + DocsUtil.esc(text(revision.verified(), "checks")) + " checks on <code>"
+                            + DocsUtil.esc(text(revision.verified(), "commit")) + "</code>")
+                    .append(" · <a href=\"").append(slug).append("/revision/").append(revision.number())
+                    .append("/index.html\">its page</a></p>\n");
+            html.append("        <pre><code class=\"language-mtron\">").append(DocsUtil.esc(revision.source()))
+                    .append("</code></pre>\n        </div>\n");
+        }
+        html.append("        </div>\n");
         return html.toString();
     }
 

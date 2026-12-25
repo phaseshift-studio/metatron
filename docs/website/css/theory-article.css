@@ -165,3 +165,30 @@ strong {
 .article-body pre.app-diff .app-diff-skip {
     color: #8b949e;
 }
+
+/* AN APP'S PAGES (AppPageGenerator, apps/) keep the articles' look at the width of the Tractatus's pages: their
+ * tables, timelines and sources use the room the article column leaves empty. */
+.article-doc.app-page,
+.article-body.app-page {
+    max-width: none;
+}
+
+/* the revision tabs above an app's source: the dark theme's colors, not bootstrap's light tab */
+.article-body .app-revision-tabs {
+    border-bottom-color: rgba(255, 255, 255, 0.15);
+}
+
+.article-body .app-revision-tabs .nav-link {
+    color: var(--light, #6C7293);
+}
+
+.article-body .app-revision-tabs .nav-link.active {
+    color: var(--mred);
+    background-color: transparent;
+    border-color: rgba(255, 255, 255, 0.15) rgba(255, 255, 255, 0.15) transparent;
+}
+
+.article-body .app-revision-note {
+    margin-top: 0.75rem;
+    color: var(--light, #6C7293);
+}

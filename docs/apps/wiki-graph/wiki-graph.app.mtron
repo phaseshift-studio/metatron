@@ -46,8 +46,8 @@ print("{{g}}wiki{{X}} crawling Wikipedia from Graph_theory: five passes, two new
 [==    the others. A peer takes two new pages a pass and sends their links home, where the next  ==]
 [==    frontier is gathered. A fetch that yields no links (Wikipedia refused it) stores nothing  ==]
 [==    and sends its page home again, to be tried in a later pass. The regex keeps the article  ==]
-[==    links (no File:, Help: or Main_Page), and the update percent-encodes the characters that ==]
-[==    an mtron uri can not carry as text.                                                       ==]
+[==    links (no File:, Help: or Main_Page), and the update writes the & of a title as %26,     ==]
+[==    since & separates the parameters of a uri query.                                          ==]
 <Graph_theory>.repeat?<=uri{*}(
   code=>dedup().partition(hash(<//{1,2,3,4}?hop=0>) => _ =>
     timeout(second::90.0).
@@ -56,18 +56,14 @@ print("{{g}}wiki{{X}} crawling Wikipedia from Graph_theory: five passes, two new
     inst?uri{*}<=uri(page=>uri::T){
       sleep(millis::400.0).
       -<[*page=>*<https://en.wikipedia.org/wiki/${*page}>.
-          select('(?<=href="(?:https://en\.wikipedia\.org)?/wiki/)(?!Main_Page)[\p{L}\p{M}\p{N}_%.,\x27()!*~;@$/+=&–—‘’“”…·×−′-]+(?=["#])')>>+.
-          update(['&amp;'=>'%26','\('=>'%28','\)'=>'%29',','=>'%2C',';'=>'%3B','@'=>'%40','\$'=>'%24','!'=>'%21',
-                  '\*'=>'%2A','~'=>'%7E','/'=>'%2F','\x27'=>'%27','='=>'%3D','\+'=>'%2B',
-                  '–'=>'%E2%80%93','—'=>'%E2%80%94','‘'=>'%E2%80%98','’'=>'%E2%80%99','“'=>'%E2%80%9C',
-                  '”'=>'%E2%80%9D','…'=>'%E2%80%A6','·'=>'%C2%B7','×'=>'%C3%97','−'=>'%E2%88%92','′'=>'%E2%80%B2']).
+          select('(?<=href="(?:https://en\.wikipedia\.org)?/wiki/)(?!Main_Page)[^"#?:]+(?=["#])')>>+.
+          update(['&amp;'=>'%26']).
           dedup().as(uri::T).is(neq(*page))].
       to(/wiki/g/).rshift(*page).else(*page)
     }),
   until=>loop()?>4).dedup().count().to(wiki/frontier);
 
 [== 5. what the cluster holds: pages and links per peer, and the pages the crawl links to most. ==]
-[==    The in-degrees are gathered home first, so the sort runs on one machine.                  ==]
 0.-<[pages          => *</wiki/g/>.dom().dedup().count(),
      links          => */wiki/g/+.count(),
      frontier       => *wiki/frontier,
@@ -77,8 +73,7 @@ print("{{g}}wiki{{X}} crawling Wikipedia from Graph_theory: five passes, two new
                             //3=>*//3/wiki/g/+.count(),//4=>*//4/wiki/g/+.count()]].to(wiki/summary);
 print("{{g}}wiki{{X}} crawled ",*</wiki/g/>.dom().dedup()>-,"\n");
 print("{{g}}wiki{{X}} ",*wiki/summary,"\n");
-*/wiki/g/+.group([_=>count()]).to(wiki/in_degree);
-print("{{g}}wiki{{X}} most linked ",*<wiki/in_degree>.-<.order(rng().neg())==[_]{5},"\n");
+print("{{g}}wiki{{X}} most linked ",*/wiki/g/+.group([_=>count()]).-<.order(rng().neg())==[_]{5},"\n");
 
 [== 6. a console on the live graph. Try:                                                        ==]
 [==      */wiki/g/Graph_theory                 the pages Graph_theory links to, read at its peer ==]

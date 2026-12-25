@@ -148,7 +148,7 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
      * The page's article body, where everything the app's own files decide is rendered.
      */
     private static String body(final String page) {
-        final int start = page.indexOf("<div class=\"article-body\">");
+        final int start = page.indexOf("<div class=\"article-body app-page\">");
         return page.substring(start, page.indexOf("\n    </div>\n", start));
     }
 
@@ -207,7 +207,11 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
             "<td>2026-12-25 14:49</td><td>gap 1&#39;s fix merged to main</td>                % the timeline",
             "<h2>revisions</h2>                                                              % the revisions",
             "<a href=\"crawl/revision/2/index.html\">2</a></td><td>2026-12-25 15:30</td><td>claude-opus-5-5</td><td>drop the workarounds</td><td>gaps 1, 2</td><td>10 checks on <code>f34a7ac42</code></td> % a revision row",
-            "This is revision 2: <a href=\"crawl/revision/2/index.html\">its page</a>      % the app names its revision"})
+            "<button class=\"nav-link active\" id=\"crawl-tab-2\" data-bs-toggle=\"tab\" data-bs-target=\"#crawl-revision-2\" % the last revision has the open tab",
+            "<button class=\"nav-link\" id=\"crawl-tab-1\" data-bs-toggle=\"tab\" data-bs-target=\"#crawl-revision-1\" % each earlier revision has a tab",
+            "<div class=\"tab-pane fade show active\" id=\"crawl-revision-2\" role=\"tabpanel\" aria-labelledby=\"crawl-tab-2\"> % its pane is shown",
+            "drop the workarounds · by claude-opus-5-5, 2026-12-25 15:30 · passed 10 checks on <code>f34a7ac42</code> · <a href=\"crawl/revision/2/index.html\">its page</a> % a pane says why, by whom and its stamp",
+            "as built · by claude-opus-5-5, 2026-12-25 08:42 · not verified yet           % a revision without a stamp"})
     public void testPageCarriesEachPartOfTheApp(final String fragment, final String why, @TempDir final Path tmp)
             throws IOException {
         final String page = AppPageGenerator.renderPage(read(tmp, "crawl"));
@@ -222,9 +226,11 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
         final String chat = body(AppPageGenerator.renderPage(read(tmp, "chat")));
         assertTrue(chat.contains("<td>agent</td><td>claude-opus-5-5</td>"), "the one field the record holds: " + chat);
         for (final String absent : List.of("<td>tool calls</td>", "effort", "<td>tokens</td>", "<th>milestone</th>",
-                "<th>survey</th>", "<td>pages</td>", "<h2>found and fixed</h2>", "<h2>revisions</h2>", "This is revision"))
+                "<th>survey</th>", "<td>pages</td>", "<h2>found and fixed</h2>", "<h2>revisions</h2>", "nav-tabs"))
             assertFalse(chat.contains(absent), "a field the record lacks gives no row: " + absent + " in " + chat);
         assertTrue(chat.contains("Not verified yet: <code>bin/metatron-apps verify chat</code>"), chat);
+        assertTrue(chat.contains("<pre><code class=\"language-mtron\">[== crawl -- a metatron bomb ==]"),
+                "an app without revisions shows its one source: " + chat);
         assertTrue(AppPageGenerator.renderPage(read(tmp, "chat")).contains("<title>chat · PhaseShift Studio</title>"),
                 "a missing title is the slug");
     }

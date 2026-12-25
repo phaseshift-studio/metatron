@@ -564,12 +564,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         });
     })();
 </script>
-<main class="container my-4 flex-grow-1">    <div class="article-doc">
+<main class="container my-4 flex-grow-1">    <div class="article-doc app-page">
         <h1 class="article-title mb-1">wiki-graph</h1>
         <small class="article-subtitle">a metatron bomb · A Wikipedia crawler whose link graph is spread over a four-node cluster. <a href="wiki-graph/wiki-graph.app.mtron">[mtron]</a></small>
         <div class="article-author">built by claude-opus-5-5 in Claude Code desktop, 2026-12-25</div>
     </div>
-    <div class="article-body">
+    <div class="article-body app-page">
         <h2>the problem</h2>
 <p>Build an mtron application that spawns a four-node cluster on this machine, starts at a Wikipedia page, parses the
 page for its links to other Wikipedia pages, and stores those links across the four nodes. As new pages are found
@@ -678,12 +678,12 @@ page are found via the links, fetch those , parse them and add the links to the 
             <tr><td>2026-12-25 13:54</td><td>gap 2&#39;s fix merged to main</td></tr>
             <tr><td>2026-12-25 14:47</td><td>gap 1 fixed in 88c1570cd, c4a28e5f0</td></tr>
             <tr><td>2026-12-25 14:49</td><td>gap 1&#39;s fix merged to main</td></tr>
+            <tr><td>2026-12-25 15:18</td><td>revision 2: gaps 1 and 2 are fixed on main, so the app drops their workarounds: the title encoding and the sort at home</td></tr>
             </tbody>
         </table>
 
         <h2>the app</h2>
         <p>Run it from the checkout root: <code>bin/metatron -b docs/apps/wiki-graph/wiki-graph.app.mtron</code></p>
-        <p>This is revision 1: <a href="wiki-graph/revision/1/index.html">its page</a> shows what changed.</p>
         <table>
             <tbody>
             <tr><td>peers</td><td>4</td></tr>
@@ -696,6 +696,13 @@ page are found via the links, fetch those , parse them and add the links to the 
             <tr><td>minutes per run</td><td>4 to 10, set by how many fetches Wikipedia refuses</td></tr>
             </tbody>
         </table>
+        <ul class="nav nav-tabs app-revision-tabs" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link" id="wiki-graph-tab-1" data-bs-toggle="tab" data-bs-target="#wiki-graph-revision-1" type="button" role="tab" aria-controls="wiki-graph-revision-1" aria-selected="false">revision 1</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link active" id="wiki-graph-tab-2" data-bs-toggle="tab" data-bs-target="#wiki-graph-revision-2" type="button" role="tab" aria-controls="wiki-graph-revision-2" aria-selected="true">revision 2</button></li>
+        </ul>
+        <div class="tab-content">
+        <div class="tab-pane fade" id="wiki-graph-revision-1" role="tabpanel" aria-labelledby="wiki-graph-tab-1">
+        <p class="app-revision-note">the application as the agent built it · by claude-opus-5-5, 2026-12-25 08:42 · passed 10 checks on <code>fe153eebc</code> · <a href="wiki-graph/revision/1/index.html">its page</a></p>
         <pre><code class="language-mtron">[== ============================================================================================ ==]
 [== wiki-graph -- a metatron bomb                                                                ==]
 [==                                                                                              ==]
@@ -784,12 +791,101 @@ print(&quot;{{g}}wiki{{X}} most linked &quot;,*&lt;wiki/in_degree&gt;.-&lt;.orde
 [==      move(//{1,2,3,4})..*//local/wiki/g/+.count()     each peer counts its own links         ==]
 console::[header=&gt;&#39;wiki-graph -- a metatron bomb&#39;]@/sys/console;
 </code></pre>
+        </div>
+        <div class="tab-pane fade show active" id="wiki-graph-revision-2" role="tabpanel" aria-labelledby="wiki-graph-tab-2">
+        <p class="app-revision-note">gaps 1 and 2 are fixed on main, so the app drops their workarounds: the title encoding and the sort at home · by claude-opus-5-5, 2026-12-25 15:18 · not verified yet · <a href="wiki-graph/revision/2/index.html">its page</a></p>
+        <pre><code class="language-mtron">[== ============================================================================================ ==]
+[== wiki-graph -- a metatron bomb                                                                ==]
+[==                                                                                              ==]
+[== a Wikipedia crawler on a four-node metatron cluster, written in mtron alone. Run it from the ==]
+[== checkout root. It is a boot profile, so each statement runs before the next one is read,     ==]
+[== and it binds no ports:                                                                       ==]
+[==   bin/metatron -b docs/apps/wiki-graph/wiki-graph.app.mtron                                  ==]
+[==                                                                                              ==]
+[== it harvests four peers on this machine, crawls Wikipedia from Graph_theory into a graph that  ==]
+[== hash() spreads over the peers, prints what the cluster holds, and opens a console on the     ==]
+[== live graph. Expect 4 to 10 minutes: Wikipedia refuses some automated requests, and a refused ==]
+[== page waits for a later pass. To crawl more, raise take(2) (new pages per peer a pass) and    ==]
+[== loop()?&gt;4 (five passes) in step 4, or change the seed &lt;Graph_theory&gt;.                         ==]
+[== ============================================================================================ ==]
+[space  =&gt; ::mem/space,
+ log    =&gt; error,
+ typer/check  =&gt; [code_resolve =&gt; false]];
+
+[== 0. this machine: the system, math, web and console instruction sets, and the module library ==]
+import(/m/sys);
+import(/m/math,math);
+import(/m/web);
+import(/m/sys/ui,ui);
+fsspace::[pattern=&gt;lib:#,route=&gt;[lib:=&gt;&lt;lib/&gt;]]@~::mem/space/lib;
+
+[== 1. the cluster: four JVMs on this machine, every one dialed to every other ==]
+import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr);
+[//1,//2,//3,//4].harvest(*clstr:topo/clique,*clstr:);
+print(&quot;{{g}}wiki{{X}} four peers harvested: &quot;,*~::net/prefix.dom(),&quot;\n&quot;);
+
+[== 2. each peer gets time units, sleep, a gateway to the web, and a patient future timeout ==]
+move(//{1,2,3,4})..import(/m/math,math);
+move(//{1,2,3,4})..import(/m/sys);
+move(//{1,2,3,4})..import(/m/web);
+move(//{1,2,3,4})..http_client::[host=&gt;&lt;https://#&gt;];
+move(//{local,1,2,3,4})..@~::proc/tracer/timeout &gt;&gt;= [future=&gt;second::120.0];
+
+[== 3. the wiki-graph: /wiki/g/&lt;page&gt; holds the pages &lt;page&gt; links to. The route places each    ==]
+[==    page by its name, so a page and its links live on the peer hash() picks for that page.   ==]
+move(//{local,1,2,3,4})..memspace::[pattern=&gt;/wiki/#,route=&gt;[/wiki/g/=&gt;hash(//{1,2,3,4}/wiki/g/)]]@~::mem/space/wiki;
+print(&quot;{{g}}wiki{{X}} crawling Wikipedia from Graph_theory: five passes, two new pages per peer a pass\n&quot;);
+
+[== 4. the crawl, one breadth-first pass per loop. Each pass deals the frontier to the peers by  ==]
+[==    the same hash() that places the pages, so a peer checks, fetches, parses and stores only  ==]
+[==    the pages it owns, and every write is local. ?hop=0 keeps a peer from dealing its lane to ==]
+[==    the others. A peer takes two new pages a pass and sends their links home, where the next  ==]
+[==    frontier is gathered. A fetch that yields no links (Wikipedia refused it) stores nothing  ==]
+[==    and sends its page home again, to be tried in a later pass. The regex keeps the article  ==]
+[==    links (no File:, Help: or Main_Page), and the update writes the &amp; of a title as %26,     ==]
+[==    since &amp; separates the parameters of a uri query.                                          ==]
+&lt;Graph_theory&gt;.repeat?&lt;=uri{*}(
+  code=&gt;dedup().partition(hash(&lt;//{1,2,3,4}?hop=0&gt;) =&gt; _ =&gt;
+    timeout(second::90.0).
+    is(*&lt;/wiki/g/${_}&gt;.count().eq(0)).
+    take(2).
+    inst?uri{*}&lt;=uri(page=&gt;uri::T){
+      sleep(millis::400.0).
+      -&lt;[*page=&gt;*&lt;https://en.wikipedia.org/wiki/${*page}&gt;.
+          select(&#39;(?&lt;=href=&quot;(?:https://en\.wikipedia\.org)?/wiki/)(?!Main_Page)[^&quot;#?:]+(?=[&quot;#])&#39;)&gt;&gt;+.
+          update([&#39;&amp;amp;&#39;=&gt;&#39;%26&#39;]).
+          dedup().as(uri::T).is(neq(*page))].
+      to(/wiki/g/).rshift(*page).else(*page)
+    }),
+  until=&gt;loop()?&gt;4).dedup().count().to(wiki/frontier);
+
+[== 5. what the cluster holds: pages and links per peer, and the pages the crawl links to most. ==]
+0.-&lt;[pages          =&gt; *&lt;/wiki/g/&gt;.dom().dedup().count(),
+     links          =&gt; */wiki/g/+.count(),
+     frontier       =&gt; *wiki/frontier,
+     pages_per_peer =&gt; 0.-&lt;[//1=&gt;*&lt;//1/wiki/g/&gt;.dom().dedup().count(),//2=&gt;*&lt;//2/wiki/g/&gt;.dom().dedup().count(),
+                            //3=&gt;*&lt;//3/wiki/g/&gt;.dom().dedup().count(),//4=&gt;*&lt;//4/wiki/g/&gt;.dom().dedup().count()],
+     links_per_peer =&gt; 0.-&lt;[//1=&gt;*//1/wiki/g/+.count(),//2=&gt;*//2/wiki/g/+.count(),
+                            //3=&gt;*//3/wiki/g/+.count(),//4=&gt;*//4/wiki/g/+.count()]].to(wiki/summary);
+print(&quot;{{g}}wiki{{X}} crawled &quot;,*&lt;/wiki/g/&gt;.dom().dedup()&gt;-,&quot;\n&quot;);
+print(&quot;{{g}}wiki{{X}} &quot;,*wiki/summary,&quot;\n&quot;);
+print(&quot;{{g}}wiki{{X}} most linked &quot;,*/wiki/g/+.group([_=&gt;count()]).-&lt;.order(rng().neg())==[_]{5},&quot;\n&quot;);
+
+[== 6. a console on the live graph. Try:                                                        ==]
+[==      */wiki/g/Graph_theory                 the pages Graph_theory links to, read at its peer ==]
+[==      *&lt;//3/wiki/g/&gt;.dom().dedup()          the pages peer //3 holds                          ==]
+[==      move(//{1,2,3,4})..*//local/wiki/g/+.count()     each peer counts its own links         ==]
+console::[header=&gt;&#39;wiki-graph -- a metatron bomb&#39;]@/sys/console;
+</code></pre>
+        </div>
+        </div>
 
         <h2>revisions</h2>
         <table>
             <thead><tr><th>revision</th><th>when</th><th>by</th><th>why</th><th>uses the fixes for</th><th>verified</th></tr></thead>
             <tbody>
-            <tr><td><a href="wiki-graph/revision/1/index.html">1</a></td><td>2026-12-25 08:42</td><td>claude-opus-5-5</td><td>the application as the agent built it</td><td></td><td>12 checks on <code>fe153eebc</code></td></tr>
+            <tr><td><a href="wiki-graph/revision/1/index.html">1</a></td><td>2026-12-25 08:42</td><td>claude-opus-5-5</td><td>the application as the agent built it</td><td></td><td>10 checks on <code>fe153eebc</code></td></tr>
+            <tr><td><a href="wiki-graph/revision/2/index.html">2</a></td><td>2026-12-25 15:18</td><td>claude-opus-5-5</td><td>gaps 1 and 2 are fixed on main, so the app drops their workarounds: the title encoding and the sort at home</td><td>gaps 1, 2</td><td>not yet</td></tr>
             </tbody>
         </table>
 
@@ -864,7 +960,7 @@ found why one <code>-f</code> run also reported a parse error; the boot profile 
 </ul>
 
         <h2>verification</h2>
-        <p>The application passed 12 checks on commit <code>fe153eebc</code>, 2026-12-25.</p>
+        <p>Not verified yet: <code>bin/metatron-apps verify wiki-graph</code> runs the application's checks and records the result here.</p>
 
     </div>
 </main>
