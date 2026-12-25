@@ -189,6 +189,11 @@ The first `spread(code)` puts the instruction on every edge as `[target=>code]`.
 the lookup therefore uses **the prefix table on `//1`**, and `//1` creates the client.
 The resulting row is `//1=>[//2=>listener]`.
 
+`*::net/topology >> format` draws the snapshot where it was collected. To bring another
+machine’s view home, evaluate the projection on that machine, for example
+`1.cut(//1,*~::net/topology.rshift(format))`. Fetching the topology record itself brings home
+its adjacency rows.
+
 ```tikzd width="75%" fig=fig-02 alt="spawn graph S supplies the prefix bindings used to realize desired peer graph D"
 \begin{equation*}
 \begin{tikzpicture}[>={Stealth},box/.style={draw,rounded corners,align=center,inner sep=6pt}]

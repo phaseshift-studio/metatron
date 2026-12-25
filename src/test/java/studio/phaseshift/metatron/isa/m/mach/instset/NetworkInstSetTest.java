@@ -275,6 +275,8 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "1./m/mach/inst/topology({//32},<::missing::>)", "<ERROR>");
 
             checkCodeParseApply(LOG, "*<//35::a::b::net/topology>", "[//35=>{//32,//36},//32=>{//35,//36},//36=>{//32,//35}]");
+            final String peerDiagram = Machine.evaluate("1.cut(<//35::a::b::>,*~::net/topology.rshift(format))").strValue();
+            assertTrue(peerDiagram.contains("[//35]") && peerDiagram.contains("[//32]") && peerDiagram.contains("[//36]"), peerDiagram);
             Machine.evaluate("<//35::a::b::net/peer/ws/localhost/1147/mtron> -> noobj");
             checkCodeParseApply(LOG, "*<//35::a::b::net/topology>", "[//35=>//32,//32=>{//35,//36}]");
             checkCodeParseApply(LOG, topology, "[//32=>{//35,//36},//35=>//32,//36=>{//32,//35}]");

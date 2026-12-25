@@ -41,6 +41,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -153,7 +154,10 @@ public final class NetworkTopology {
         @Override
         @SuppressWarnings("unchecked")
         public <O extends Obj> O at(final Obj key) {
-            return uri(FORMAT).equals(key) ? (O) str(PipeDiagramUtility.draw(this), PIPE_STR_TID, null) : super.at(key);
+            if (!uri(FORMAT).equals(key)) return super.at(key);
+            // outgoing() uses an empty list for a machine with no live peers.
+            return (O) str(PipeDiagramUtility.draw(this, row -> row.isLst() && row.asLst().isEmpty()
+                    ? Stream.empty() : row.stream()), PIPE_STR_TID, null);
         }
     }
 

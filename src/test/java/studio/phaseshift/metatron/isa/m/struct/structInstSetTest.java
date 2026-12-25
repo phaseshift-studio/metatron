@@ -37,14 +37,18 @@ class structInstSetTest extends AbstractInstSetTest {
             "[=>] % <empty>",
             "[a=>b,b=>c] % a|└─► b|    └─► c",
             "[a=>b,c=>d] % a|└─► b||c|└─► d",
+            "[a=>[,]] % a|└─► [,]",
+            "[a=>{b,[,]}] % a|├─► b|└─► [,]",
             "[a=>a] % ┌┐|▼│|[a]",
-            "[a=>b,b=>a] %  ┌───┐|┌╪───╪┐|▼│   ▼│|[a]  [b]"
+            "[a=>b,b=>a] % ·┌───┐|┌╪───╪┐|▼│   ▼│|[a]  [b]",
+            "[a=>b,c=>b] % ·┌───┐| │   ├─────┐| │   ▼     │|[a]  [b]  [c]",
+            "[//1=>{//2,//3},//2=>{//4,//5,//6}] % //1|├─► //2|│   ├─► //4|│   ├─► //5|│   └─► //6|└─► //3"
     })
     void rendersAdjacency(final String graph, final String expected) {
         final Obj diagram = Machine.evaluate(graph + ".as(/m/struct/adj_rec::T).as(/m/struct/pipe_str::T)");
         assertEquals(structInstSet.PIPE_STR_TID, diagram.tid());
-        final String drawing = expected.equals("<empty>") ? "" : expected.replace('|', '\n');
-        assertEquals(drawing.stripLeading(), diagram.strValue().stripLeading());
+        final String drawing = expected.equals("<empty>") ? "" : expected.replace('·', ' ').replace('|', '\n');
+        assertEquals(drawing, diagram.strValue());
     }
 
     @ParameterizedTest

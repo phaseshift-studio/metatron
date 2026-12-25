@@ -31,19 +31,24 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 /** Draw a directed adjacency record without consulting the machine or following its addresses. */
 public final class PipeDiagramUtility {
     private PipeDiagramUtility() {}
 
     public static String draw(final Rec graph) {
+        return draw(graph, Obj::stream);
+    }
+
+    /** Draw rows whose values encode their neighbors in a domain-specific representation. */
+    public static String draw(final Rec graph, final Function<Obj, Stream<Obj>> neighborsOf) {
         final Map<Obj, Set<Obj>> outgoing = new LinkedHashMap<>();
         final Map<Obj, Set<Obj>> incoming = new LinkedHashMap<>();
         graph.jvm().forEach((source, targets) -> {
             final Set<Obj> neighbors = outgoing.computeIfAbsent(source, key -> new LinkedHashSet<>());
-            // The network represents a known vertex without neighbors by an empty list.
-            if (targets.isLst() && targets.asLst().isEmpty()) return;
-            targets.stream().forEach(target -> {
+            neighborsOf.apply(targets).forEach(target -> {
                 final Obj vertex = target.p(1);
                 neighbors.add(vertex);
                 outgoing.computeIfAbsent(vertex, key -> new LinkedHashSet<>());
@@ -100,7 +105,6 @@ public final class PipeDiagramUtility {
     private static String arcs(final List<Obj> vertices, final Map<Obj, Set<Obj>> outgoing) {
         final Map<Obj, Integer> ports = new LinkedHashMap<>();
         final StringBuilder labels = new StringBuilder();
-        int edges = 0;
         int width = 0;
         for (final Obj vertex : vertices) {
             if (!labels.isEmpty()) {
@@ -111,31 +115,29 @@ public final class PipeDiagramUtility {
             final String name = label(vertex);
             labels.append('[').append(name).append(']');
             width += 2 + name.codePoints().map(c -> Math.max(0, WCWidth.wcwidth(c))).sum();
-            edges += outgoing.get(vertex).size();
         }
-        final char[][] grid = new char[edges + 1][width];
-        for (final char[] row : grid) Arrays.fill(row, ' ');
-        int track = 0;
+        final char[] vertical = new char[width];
+        Arrays.fill(vertical, ' ');
+        final StringBuilder result = new StringBuilder();
         for (final Obj source : vertices) {
             final int from = ports.get(source) + 1;
             for (final Obj target : outgoing.get(source)) {
                 final int to = ports.get(target);
                 final int left = Math.min(from, to);
                 final int right = Math.max(from, to);
-                grid[track][left] = grid[track][left] == '│' ? '├' : '┌';
-                grid[track][right] = grid[track][right] == '│' ? '┤' : '┐';
+                final char[] row = vertical.clone();
+                row[left] = vertical[left] == '│' ? '├' : '┌';
+                row[right] = vertical[right] == '│' ? '┤' : '┐';
                 for (int x = left + 1; x < right; x++)
-                    grid[track][x] = grid[track][x] == '│' ? '╪' : '─';
-                for (int y = track + 1; y <= edges; y++) {
-                    grid[y][from] = '│';
-                    grid[y][to] = '│';
-                }
-                grid[edges][to] = '▼';
-                track++;
+                    row[x] = vertical[x] == '│' ? '╪' : '─';
+                result.append(new String(row).stripTrailing()).append('\n');
+                vertical[from] = '│';
+                vertical[to] = '│';
             }
         }
-        final StringBuilder result = new StringBuilder();
-        for (final char[] row : grid) result.append(new String(row).stripTrailing()).append('\n');
+        for (final int entry : ports.values())
+            if (vertical[entry] == '│') vertical[entry] = '▼';
+        result.append(new String(vertical).stripTrailing()).append('\n');
         return result.append(labels).toString();
     }
 }

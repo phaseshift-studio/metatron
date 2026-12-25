@@ -95,7 +95,7 @@ public class structInstSet extends AbstractInstSet {
                                 .create()
                 ),
                 uri(INST), lst(InstBuilder.build()
-                        .tid(AS_INST_TID)
+                        .tid(AS_INST_TID, "draw the directed edges of an adjacency record")
                         .dom(ADJ_REC_TID, "the outgoing neighbors of each vertex")
                         .rng(PIPE_STR_TID, "the directed graph as a pipe diagram")
                         .argLst(T(PIPE_STR_TID))
