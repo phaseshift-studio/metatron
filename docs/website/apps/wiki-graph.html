@@ -618,12 +618,12 @@ page are found via the links, fetch those , parse them and add the links to the 
         <table>
             <thead><tr><th>time</th><th>milestone</th></tr></thead>
             <tbody>
-            <tr><td>07:22:54</td><td>fetch, parse and store on one node</td></tr>
-            <tr><td>07:27:07</td><td>four-node cluster with a hash-placed space</td></tr>
-            <tr><td>07:50:24</td><td>first full distributed crawl (docs probe)</td></tr>
-            <tr><td>07:54:34</td><td>-f runs: one-chain compile cannot see the harvested peers</td></tr>
-            <tr><td>08:09:59</td><td>first run as a boot profile</td></tr>
-            <tr><td>08:42:49</td><td>final run passes the console checks</td></tr>
+            <tr><td>2026-12-25 07:22</td><td>fetch, parse and store on one node</td></tr>
+            <tr><td>2026-12-25 07:27</td><td>four-node cluster with a hash-placed space</td></tr>
+            <tr><td>2026-12-25 07:50</td><td>first full distributed crawl (docs probe)</td></tr>
+            <tr><td>2026-12-25 07:54</td><td>-f runs: one-chain compile cannot see the harvested peers</td></tr>
+            <tr><td>2026-12-25 08:09</td><td>first run as a boot profile</td></tr>
+            <tr><td>2026-12-25 08:42</td><td>final run passes the console checks</td></tr>
             </tbody>
         </table>
         <table>
@@ -638,8 +638,52 @@ page are found via the links, fetch those , parse them and add the links to the 
             </tbody>
         </table>
 
+        <h2>found and fixed</h2>
+        <table>
+            <thead><tr><th>#</th><th>gap</th><th>found</th><th>fix</th><th>merged</th><th>found → merged</th></tr></thead>
+            <tbody>
+            <tr id="gap-1"><td>1</td><td>a uri holding Unicode punctuation does not round-trip as text<br><small>found during docs probe 9: a peer&#39;s answer holding Graph_(disambiguation) did not parse at home · repro <code>[a=&gt;{&lt;Robertson–Seymour_theorem&gt;,x}]</code> · workaround: percent-encode – — ‘ ’ “ ” … · × − ′ and the characters a bare uri reads as syntax, and drop the titles that hold any other punctuation</small></td><td>2026-12-25 07:40</td><td><code>88c1570cd</code> <code>c4a28e5f0</code></td><td>2026-12-25 14:49</td><td>7 h 08 m</td></tr>
+            <tr id="gap-2"><td>2</td><td>order() over hash-placed data fails in kmerge<br><small>found during the first run as a boot profile: the summary&#39;s most linked pages · repro <code>*/wiki/g/+.group([_=&gt;count()]).-&lt;.order(rng().neg())==[_]{5}</code> · workaround: write the in-degrees to a variable at home and sort them there</small></td><td>2026-12-25 08:09</td><td><code>f34a7ac42</code></td><td>2026-12-25 13:54</td><td>5 h 44 m</td></tr>
+            <tr id="gap-3"><td>3</td><td>http_client cannot set a User-Agent, and Wikipedia refuses some automated requests<br><small>found during docs probe 8: a fetch answered with a page titled Wikimedia Error · repro <code>*&lt;https://en.wikipedia.org/wiki/Euler_path&gt;.select(&#39;&lt;title&gt;[^&lt;]*&lt;/title&gt;&#39;)</code> · workaround: a fetch that yields no links stores nothing and sends its page home for a later pass</small></td><td>2026-12-25 07:38</td><td>open</td><td></td><td>open</td></tr>
+            <tr id="gap-4"><td>4</td><td>the console harness: build console --run breaks on parentheses, and WAIT_CONSOLE waits 60 seconds whatever it is given<br><small>found during the first run as a boot profile in the console harness · repro <code>bin/metatron-docker build console --run &#39;WAIT_CONSOLE 900; SEND 1.plus(1)&#39;</code> · workaround: a --steps file, and WAIT for console features 900</small></td><td>2026-12-25 08:05</td><td>open</td><td></td><td>open</td></tr>
+            <tr id="gap-5"><td>5</td><td>print() writes no newline, though its documentation says it does<br><small>found during the first run as a boot profile: the progress lines ran together · repro <code>print(&#39;a&#39;);print(&#39;b&#39;)</code> · workaround: end each print with &quot;\n&quot;</small></td><td>2026-12-25 08:09</td><td>open</td><td></td><td>open</td></tr>
+            </tbody>
+        </table>
+        <table>
+            <thead><tr><th>#</th><th>found → filed</th><th>filed → fix committed</th><th>fix committed → merged</th><th>found → merged</th></tr></thead>
+            <tbody>
+            <tr><td>1</td><td>1 h 05 m</td><td>6 h 02 m</td><td>1 m</td><td>7 h 08 m</td></tr>
+            <tr><td>2</td><td>35 m</td><td>4 h 45 m</td><td>22 m</td><td>5 h 44 m</td></tr>
+            </tbody>
+        </table>
+        <table>
+            <thead><tr><th>time</th><th>event</th></tr></thead>
+            <tbody>
+            <tr><td>2026-12-25 07:13</td><td>the agent starts on the prompt</td></tr>
+            <tr><td>2026-12-25 07:22</td><td>fetch, parse and store on one node</td></tr>
+            <tr><td>2026-12-25 07:27</td><td>four-node cluster with a hash-placed space</td></tr>
+            <tr><td>2026-12-25 07:38</td><td>gap 3 found: http_client cannot set a User-Agent, and Wikipedia refuses some automated requests</td></tr>
+            <tr><td>2026-12-25 07:40</td><td>gap 1 found: a uri holding Unicode punctuation does not round-trip as text</td></tr>
+            <tr><td>2026-12-25 07:50</td><td>first full distributed crawl (docs probe)</td></tr>
+            <tr><td>2026-12-25 07:54</td><td>-f runs: one-chain compile cannot see the harvested peers</td></tr>
+            <tr><td>2026-12-25 08:05</td><td>gap 4 found: the console harness: build console --run breaks on parentheses, and WAIT_CONSOLE waits 60 seconds whatever it is given</td></tr>
+            <tr><td>2026-12-25 08:09</td><td>first run as a boot profile</td></tr>
+            <tr><td>2026-12-25 08:09</td><td>gap 2 found: order() over hash-placed data fails in kmerge</td></tr>
+            <tr><td>2026-12-25 08:09</td><td>gap 5 found: print() writes no newline, though its documentation says it does</td></tr>
+            <tr><td>2026-12-25 08:42</td><td>final run passes the console checks</td></tr>
+            <tr><td>2026-12-25 08:42</td><td>revision 1: the application as the agent built it</td></tr>
+            <tr><td>2026-12-25 08:45</td><td>gap 1 filed as a task: Fix uri text round trip for Unicode punctuation</td></tr>
+            <tr><td>2026-12-25 08:45</td><td>gap 2 filed as a task: Fix distributed order() kmerge range failure</td></tr>
+            <tr><td>2026-12-25 13:31</td><td>gap 2 fixed in f34a7ac42</td></tr>
+            <tr><td>2026-12-25 13:54</td><td>gap 2&#39;s fix merged to main</td></tr>
+            <tr><td>2026-12-25 14:47</td><td>gap 1 fixed in 88c1570cd, c4a28e5f0</td></tr>
+            <tr><td>2026-12-25 14:49</td><td>gap 1&#39;s fix merged to main</td></tr>
+            </tbody>
+        </table>
+
         <h2>the app</h2>
         <p>Run it from the checkout root: <code>bin/metatron -b docs/apps/wiki-graph/wiki-graph.app.mtron</code></p>
+        <p>This is revision 1: <a href="wiki-graph/revision/1/index.html">its page</a> shows what changed.</p>
         <table>
             <tbody>
             <tr><td>peers</td><td>4</td></tr>
@@ -741,6 +785,14 @@ print(&quot;{{g}}wiki{{X}} most linked &quot;,*&lt;wiki/in_degree&gt;.-&lt;.orde
 console::[header=&gt;&#39;wiki-graph -- a metatron bomb&#39;]@/sys/console;
 </code></pre>
 
+        <h2>revisions</h2>
+        <table>
+            <thead><tr><th>revision</th><th>when</th><th>by</th><th>why</th><th>uses the fixes for</th><th>verified</th></tr></thead>
+            <tbody>
+            <tr><td><a href="wiki-graph/revision/1/index.html">1</a></td><td>2026-12-25 08:42</td><td>claude-opus-5-5</td><td>the application as the agent built it</td><td></td><td>12 checks on <code>fe153eebc</code></td></tr>
+            </tbody>
+        </table>
+
         <h2>experience</h2>
 <p>Claude Opus 5.5 in Claude Code, December 25, 2026. A warm start: the agent had its own memory of metatron's rules,
 but had never written an mtron application.</p>
@@ -793,16 +845,17 @@ found why one <code>-f</code> run also reported a parse error; the boot profile 
 <h3>Gaps found</h3>
 <table>
 <thead>
-<tr><th>#</th><th>gap</th><th>status</th></tr>
+<tr><th>#</th><th>gap</th></tr>
 </thead>
 <tbody>
-<tr><td>1</td><td>A uri holding non-letter Unicode (an en dash) prints bare and does not parse back, even quoted, so a peer's reply holding one fails. The app percent-encodes these characters.</td><td>fix in progress</td></tr>
-<tr><td>2</td><td><code>order()</code> over hash-placed data failed in <code>kmerge</code>: its body walked each sorted run one level too deep, splitting rec members into rels.</td><td>fixed, f34a7ac42</td></tr>
-<tr><td>3</td><td><code>http_client</code> cannot set a User-Agent, which Wikimedia asks automated clients for.</td><td>open</td></tr>
-<tr><td>4</td><td>The console harness: <code>build console --run</code> breaks on parentheses, and <code>WAIT_CONSOLE 900</code> waited 60 seconds.</td><td>open</td></tr>
-<tr><td>5</td><td><code>print()</code> wrote no newline in the console harness, although its documentation says it does.</td><td>open</td></tr>
+<tr><td>1</td><td>A uri holding non-letter Unicode (an en dash) printed bare and did not parse back, even quoted, so a peer's reply holding one failed. The app percent-encodes these characters.</td></tr>
+<tr><td>2</td><td><code>order()</code> over hash-placed data failed in <code>kmerge</code>: its body walked each sorted run one level too deep, splitting rec members into rels.</td></tr>
+<tr><td>3</td><td><code>http_client</code> cannot set a User-Agent, which Wikimedia asks automated clients for.</td></tr>
+<tr><td>4</td><td>The console harness: <code>build console --run</code> breaks on parentheses, and <code>WAIT_CONSOLE 900</code> waited 60 seconds.</td></tr>
+<tr><td>5</td><td><code>print()</code> wrote no newline in the console harness, although its documentation says it does.</td></tr>
 </tbody>
 </table>
+<p>When each was found and fixed, and how long each fix took, is in the app's found and fixed section.</p>
 <h3>What would have made it shorter</h3>
 <ul>
 <li>A page on writing an mtron application: boot profiles against <code>-f</code>, how statements run, and <code>back()</code>.</li>

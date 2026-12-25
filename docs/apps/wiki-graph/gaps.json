@@ -1,0 +1,75 @@
+[
+  {
+    "id": 1,
+    "title": "a uri holding Unicode punctuation does not round-trip as text",
+    "found": {
+      "at": "2026-12-25T07:40:30-07:00",
+      "during": "docs probe 9: a peer's answer holding Graph_(disambiguation) did not parse at home"
+    },
+    "repro": "[a=>{<Robertson–Seymour_theorem>,x}]",
+    "workaround": "percent-encode – — ‘ ’ “ ” … · × − ′ and the characters a bare uri reads as syntax, and drop the titles that hold any other punctuation",
+    "filed": {
+      "at": "2026-12-25T08:45:36-07:00",
+      "as": "task: Fix uri text round trip for Unicode punctuation"
+    },
+    "fix": {
+      "commits": ["88c1570cd", "c4a28e5f0"],
+      "committed": "2026-12-25T14:47:56-07:00",
+      "merged": "2026-12-25T14:49:19-07:00"
+    },
+    "status": "fixed"
+  },
+  {
+    "id": 2,
+    "title": "order() over hash-placed data fails in kmerge",
+    "found": {
+      "at": "2026-12-25T08:09:59-07:00",
+      "during": "the first run as a boot profile: the summary's most linked pages"
+    },
+    "repro": "*/wiki/g/+.group([_=>count()]).-<.order(rng().neg())==[_]{5}",
+    "workaround": "write the in-degrees to a variable at home and sort them there",
+    "filed": {
+      "at": "2026-12-25T08:45:43-07:00",
+      "as": "task: Fix distributed order() kmerge range failure"
+    },
+    "fix": {
+      "commits": ["f34a7ac42"],
+      "committed": "2026-12-25T13:31:34-07:00",
+      "merged": "2026-12-25T13:54:33-07:00"
+    },
+    "status": "fixed"
+  },
+  {
+    "id": 3,
+    "title": "http_client cannot set a User-Agent, and Wikipedia refuses some automated requests",
+    "found": {
+      "at": "2026-12-25T07:38:02-07:00",
+      "during": "docs probe 8: a fetch answered with a page titled Wikimedia Error"
+    },
+    "repro": "*<https://en.wikipedia.org/wiki/Euler_path>.select('<title>[^<]*</title>')",
+    "workaround": "a fetch that yields no links stores nothing and sends its page home for a later pass",
+    "status": "open"
+  },
+  {
+    "id": 4,
+    "title": "the console harness: build console --run breaks on parentheses, and WAIT_CONSOLE waits 60 seconds whatever it is given",
+    "found": {
+      "at": "2026-12-25T08:05:48-07:00",
+      "during": "the first run as a boot profile in the console harness"
+    },
+    "repro": "bin/metatron-docker build console --run 'WAIT_CONSOLE 900; SEND 1.plus(1)'",
+    "workaround": "a --steps file, and WAIT for console features 900",
+    "status": "open"
+  },
+  {
+    "id": 5,
+    "title": "print() writes no newline, though its documentation says it does",
+    "found": {
+      "at": "2026-12-25T08:09:59-07:00",
+      "during": "the first run as a boot profile: the progress lines ran together"
+    },
+    "repro": "print('a');print('b')",
+    "workaround": "end each print with \"\\n\"",
+    "status": "open"
+  }
+]

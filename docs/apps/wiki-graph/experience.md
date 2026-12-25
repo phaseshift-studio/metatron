@@ -48,13 +48,15 @@ A few things surprised me and made sense once seen: a `lst` is a word, so `-<` a
 
 ## Gaps found
 
-| # | gap                                                                                                     | status |
-|---|---------------------------------------------------------------------------------------------------------|--------|
-| 1 | A uri holding non-letter Unicode (an en dash) prints bare and does not parse back, even quoted, so a peer's reply holding one fails. The app percent-encodes these characters. | fix in progress |
-| 2 | `order()` over hash-placed data failed in `kmerge`: its body walked each sorted run one level too deep, splitting rec members into rels. | fixed, f34a7ac42 |
-| 3 | `http_client` cannot set a User-Agent, which Wikimedia asks automated clients for.                       | open   |
-| 4 | The console harness: `build console --run` breaks on parentheses, and `WAIT_CONSOLE 900` waited 60 seconds. | open   |
-| 5 | `print()` wrote no newline in the console harness, although its documentation says it does.            | open   |
+| # | gap                                                                                                     |
+|---|---------------------------------------------------------------------------------------------------------|
+| 1 | A uri holding non-letter Unicode (an en dash) printed bare and did not parse back, even quoted, so a peer's reply holding one failed. The app percent-encodes these characters. |
+| 2 | `order()` over hash-placed data failed in `kmerge`: its body walked each sorted run one level too deep, splitting rec members into rels. |
+| 3 | `http_client` cannot set a User-Agent, which Wikimedia asks automated clients for.                       |
+| 4 | The console harness: `build console --run` breaks on parentheses, and `WAIT_CONSOLE 900` waited 60 seconds. |
+| 5 | `print()` wrote no newline in the console harness, although its documentation says it does.            |
+
+When each was found and fixed, and how long each fix took, is in the app's found and fixed section.
 
 ## What would have made it shorter
 

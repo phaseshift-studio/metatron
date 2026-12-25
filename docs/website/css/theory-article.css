@@ -150,3 +150,18 @@ strong {
 .article-body aside.deep-dive[id] {
     scroll-margin-top: 65px;
 }
+
+/* AN APP REVISION'S CHANGES (AppPageGenerator, apps/<slug>/revision/<n>/): the lines a revision added and removed
+ * against the revision before it, the unchanged lines around them dimmed, and a run of unchanged lines left out. */
+.article-body pre.app-diff .app-diff-add {
+    color: #7ee787;
+}
+
+.article-body pre.app-diff .app-diff-del {
+    color: #ff7b72;
+}
+
+.article-body pre.app-diff .app-diff-same,
+.article-body pre.app-diff .app-diff-skip {
+    color: #8b949e;
+}

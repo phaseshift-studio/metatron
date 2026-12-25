@@ -20,21 +20,20 @@
     "branch": "drstynx/mtron-wiki-graph-crawler-c8b6a6"
   },
   "time": {
-    "timezone": "-07:00",
-    "started": "07:13:14",
-    "first_working_run": "07:50:24",
-    "verified": "08:42:49",
-    "reported": "08:46:05",
+    "started": "2026-12-25T07:13:14-07:00",
+    "first_working_run": "2026-12-25T07:50:24-07:00",
+    "verified": "2026-12-25T08:42:49-07:00",
+    "reported": "2026-12-25T08:46:05-07:00",
     "minutes_to_first_working_run": 37,
     "minutes_to_verified": 90,
     "minutes_total": 93,
     "milestones": [
-      {"at": "07:22:54", "what": "fetch, parse and store on one node"},
-      {"at": "07:27:07", "what": "four-node cluster with a hash-placed space"},
-      {"at": "07:50:24", "what": "first full distributed crawl (docs probe)"},
-      {"at": "07:54:34", "what": "-f runs: one-chain compile cannot see the harvested peers"},
-      {"at": "08:09:59", "what": "first run as a boot profile"},
-      {"at": "08:42:49", "what": "final run passes the console checks"}
+      {"at": "2026-12-25T07:22:54-07:00", "what": "fetch, parse and store on one node"},
+      {"at": "2026-12-25T07:27:07-07:00", "what": "four-node cluster with a hash-placed space"},
+      {"at": "2026-12-25T07:50:24-07:00", "what": "first full distributed crawl (docs probe)"},
+      {"at": "2026-12-25T07:54:34-07:00", "what": "-f runs: one-chain compile cannot see the harvested peers"},
+      {"at": "2026-12-25T08:09:59-07:00", "what": "first run as a boot profile"},
+      {"at": "2026-12-25T08:42:49-07:00", "what": "final run passes the console checks"}
     ]
   },
   "runs": {

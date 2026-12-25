@@ -60,7 +60,8 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
                          "effort": "max", "start": "warm", "consulted": ["docs/skills", "lib/phaseshift/clstr"] },
               "repository": { "base": "00059b232" },
               "time": { "minutes_to_first_working_run": 37, "minutes_to_verified": 90, "minutes_total": 93,
-                        "milestones": [ { "at": "07:22:54", "what": "fetch, parse and store on one node" } ] },
+                        "started": "2026-12-25T07:13:14-07:00",
+                        "milestones": [ { "at": "2026-12-25T07:22:54-07:00", "what": "fetch, parse and store on one node" } ] },
               "runs": { "docs_probes": 14 },
               "tokens_source": "the session transcript",
               "tokens": { "requests": 161, "output": 238413 },
@@ -89,6 +90,33 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
         return apps;
     }
 
+    /**
+     * Three gaps: two fixed, one open.
+     */
+    private static final String GAPS = """
+            [ { "id": 1, "title": "a uri with an en dash does not round-trip", "status": "fixed",
+                "found": { "at": "2026-12-25T07:40:30-07:00", "during": "docs probe 9" },
+                "repro": "[a=>{<a–b>}]", "workaround": "percent-encode the dash",
+                "filed": { "at": "2026-12-25T08:45:36-07:00", "as": "task: fix the uri round trip" },
+                "fix": { "commits": ["88c1570cd", "c4a28e5f0"], "committed": "2026-12-25T14:47:56-07:00",
+                         "merged": "2026-12-25T14:49:19-07:00" } },
+              { "id": 2, "title": "order() over placed data fails", "status": "fixed",
+                "found": { "at": "2026-12-25T08:09:59-07:00", "during": "the first boot" },
+                "filed": { "at": "2026-12-25T08:45:43-07:00", "as": "task: fix kmerge" },
+                "fix": { "commits": ["f34a7ac42"], "committed": "2026-12-25T13:31:34-07:00",
+                         "merged": "2026-12-25T13:54:33-07:00" } },
+              { "id": 3, "title": "no User-Agent", "status": "open",
+                "found": { "at": "2026-12-25T07:38:02-07:00", "during": "docs probe 8" } } ]""";
+
+    private static void revision(final Path dir, final int number, final String source, final String info,
+                                 final boolean verified) throws IOException {
+        final Path revision = Files.createDirectories(dir.resolve("revision").resolve(String.valueOf(number)));
+        Files.writeString(revision.resolve(dir.getFileName() + ".app.mtron"), source);
+        Files.writeString(revision.resolve("revision.json"), info);
+        if (verified)
+            Files.writeString(revision.resolve("verified.json"), "{ \"commit\": \"f34a7ac42\", \"date\": \"2026-12-25\", \"checks\": 10 }");
+    }
+
     private static void app(final Path apps, final String slug, final String benchmark, final boolean verified)
             throws IOException {
         final Path dir = apps.resolve(slug);
@@ -98,8 +126,15 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
         Files.writeString(dir.resolve(slug + ".app.mtron"), SOURCE);
         Files.writeString(dir.resolve("benchmark.json"), benchmark);
         Files.writeString(dir.resolve("experience.md"), "# Experience\n\n## Survey\n\nThe language part was fast.\n");
-        if (verified)
-            Files.writeString(dir.resolve("verified.json"), "{ \"commit\": \"f34a7ac42\", \"date\": \"2026-12-25\", \"checks\": 10 }");
+        if (verified) {
+            Files.writeString(dir.resolve("gaps.json"), GAPS);
+            revision(dir, 1, SOURCE.replace("until=>loop()?>1", "until=>loop()?>0"),
+                    "{ \"at\": \"2026-12-25T08:42:49-07:00\", \"by\": \"claude-opus-5-5\", \"why\": \"as built\", \"gaps\": [] }",
+                    false);
+            revision(dir, 2, SOURCE,
+                    "{ \"at\": \"2026-12-25T15:30:00-07:00\", \"by\": \"claude-opus-5-5\", \"why\": \"drop the workarounds\", \"gaps\": [1, 2] }",
+                    true);
+        }
     }
 
     private static App read(final Path tmp, final String slug) throws IOException {
@@ -149,7 +184,7 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
             "<td>tokens</td><td>161 requests · 238,413 output</td>                           % the tokens, grouped by thousands",
             "<td>tokens counted from</td><td>the session transcript</td>                     % where the tokens were counted",
             "<td>consulted</td><td>docs/skills, lib/phaseshift/clstr</td>                    % what the agent read",
-            "<td>07:22:54</td><td>fetch, parse and store on one node</td>                   % the milestones",
+            "<td>2026-12-25 07:22</td><td>fetch, parse and store on one node</td>           % the milestones",
             "<td>error messages</td><td>★★☆☆☆</td>                                           % a survey score as five stars",
             "<code>bin/metatron -b docs/apps/crawl/crawl.app.mtron</code>                    % how to run it",
             "<td>pages per peer</td><td>//1 2 · //2 4</td>                                   % the outcome",
@@ -162,7 +197,17 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
             "href=\"../css/metatron.css\"                                                    % header assets resolve from apps/",
             "href=\"../css/theory-article.css\"                                              % the articles look",
             "href=\"../apps/index.html\"                                                     % the apps menu resolves from apps/",
-            "<footer                                                                         % the site footer"})
+            "<footer                                                                         % the site footer",
+            "<h2>found and fixed</h2>                                                        % the gaps the work found",
+            "<tr id=\"gap-1\"><td>1</td><td>a uri with an en dash does not round-trip         % a gap row, an anchor to link",
+            "repro <code>[a=&gt;{&lt;a–b&gt;}]</code> · workaround: percent-encode the dash   % its repro and workaround",
+            "<td><code>88c1570cd</code> <code>c4a28e5f0</code></td><td>2026-12-25 14:49</td><td>7 h 08 m</td> % its fix and found to merged",
+            "<td>3</td><td>no User-Agent<br><small>found during docs probe 8</small></td><td>2026-12-25 07:38</td><td>open</td><td></td><td>open</td> % an open gap",
+            "<tr><td>2</td><td>35 m</td><td>4 h 45 m</td><td>22 m</td><td>5 h 44 m</td></tr> % where a fix took its time",
+            "<td>2026-12-25 14:49</td><td>gap 1&#39;s fix merged to main</td>                % the timeline",
+            "<h2>revisions</h2>                                                              % the revisions",
+            "<a href=\"crawl/revision/2/index.html\">2</a></td><td>2026-12-25 15:30</td><td>claude-opus-5-5</td><td>drop the workarounds</td><td>gaps 1, 2</td><td>10 checks on <code>f34a7ac42</code></td> % a revision row",
+            "This is revision 2: <a href=\"crawl/revision/2/index.html\">its page</a>      % the app names its revision"})
     public void testPageCarriesEachPartOfTheApp(final String fragment, final String why, @TempDir final Path tmp)
             throws IOException {
         final String page = AppPageGenerator.renderPage(read(tmp, "crawl"));
@@ -177,7 +222,7 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
         final String chat = body(AppPageGenerator.renderPage(read(tmp, "chat")));
         assertTrue(chat.contains("<td>agent</td><td>claude-opus-5-5</td>"), "the one field the record holds: " + chat);
         for (final String absent : List.of("<td>tool calls</td>", "effort", "<td>tokens</td>", "<th>milestone</th>",
-                "<th>survey</th>", "<td>pages</td>"))
+                "<th>survey</th>", "<td>pages</td>", "<h2>found and fixed</h2>", "<h2>revisions</h2>", "This is revision"))
             assertFalse(chat.contains(absent), "a field the record lacks gives no row: " + absent + " in " + chat);
         assertTrue(chat.contains("Not verified yet: <code>bin/metatron-apps verify chat</code>"), chat);
         assertTrue(AppPageGenerator.renderPage(read(tmp, "chat")).contains("<title>chat · PhaseShift Studio</title>"),
@@ -189,9 +234,12 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
         final String index = AppPageGenerator.renderIndex(List.of(read(tmp, "crawl"), read(tmp, "chat")));
 
         assertTrue(index.contains("each one a metatron bomb"), "the tagline: " + index);
+        assertTrue(index.contains("<p>2 apps · 3 gaps found · 2 fixed · median found → merged 6 h 26 m · 2 revisions</p>"),
+                "what the apps have found so far: " + index);
         assertTrue(index.contains("<tr><td><a href=\"crawl.html\">crawl</a></td><td>A crawler.</td><td>claude-opus-5-5</td>"
-                + "<td>90</td><td>47</td><td>★★★★☆</td><td><code>f34a7ac42</code></td></tr>"), "a row per app: " + index);
-        assertTrue(index.contains("<td>not yet</td>"), "an unverified app says so: " + index);
+                + "<td>90</td><td>47</td><td>★★★★☆</td><td>2 of 3</td><td>2</td><td><code>f34a7ac42</code></td></tr>"),
+                "a row per app: " + index);
+        assertTrue(index.contains("<td>0 of 0</td><td>0</td><td>not yet</td>"), "an app with no gap, no revision, no stamp: " + index);
         assertTrue(index.contains("<li>a cluster from clstr harvest: <a href=\"crawl.html\">crawl</a>, <a href=\"chat.html\">chat</a></li>"),
                 "a technique lists every app that shows it, in order: " + index);
         assertTrue(index.contains("<li>web pages read through http_client: <a href=\"crawl.html\">crawl</a></li>"), index);
@@ -227,7 +275,10 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
         final App crawl = read(tmp, "crawl");
         final Path website = tmp.resolve("website");
 
-        assertEquals(2, AppPageGenerator.write(website, crawl), "a new page and its application file are written");
+        assertEquals(6, AppPageGenerator.write(website, crawl),
+                "a new page, its application file, and each revision's page and file are written");
+        assertEquals(SOURCE.replace("until=>loop()?>1", "until=>loop()?>0"),
+                Files.readString(website.resolve("apps/crawl/revision/1/crawl.app.mtron")), "a revision's file is kept as it was");
         assertEquals(0, AppPageGenerator.write(website, crawl), "an unchanged app writes nothing");
         Files.writeString(website.resolve("apps/crawl.html"), "stale\n");
         assertEquals(1, AppPageGenerator.write(website, crawl), "a changed page alone is rewritten");
@@ -236,12 +287,70 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void testARevisionPageShowsWhatChangedAndLinksTheRevisionsBesideIt(@TempDir final Path tmp) throws IOException {
+        final App crawl = read(tmp, "crawl");
+        final String second = AppPageGenerator.renderRevision(crawl, crawl.revisions().get(1));
+        for (final String part : List.of(
+                "<title>crawl · revision 2 · PhaseShift Studio</title>",
+                "<small class=\"article-subtitle\">a metatron bomb · drop the workarounds <a href=\"crawl.app.mtron\">[mtron]</a>",
+                "by claude-opus-5-5, 2026-12-25 15:30 · <a href=\"../1/index.html\">← revision 1</a> · <a href=\"../../../crawl.html\">the app</a></div>",
+                "<p>Against revision 1:</p>",
+                "<span class=\"app-diff-del\">-&lt;Seed&gt;.repeat",
+                "until=&gt;loop()?&gt;0);</span>\n<span class=\"app-diff-add\">+&lt;Seed&gt;.repeat",
+                "It uses the fixes for <a href=\"../../../crawl.html#gap-1\">gap 1</a>, a uri with an en dash does not round-trip; "
+                        + "<a href=\"../../../crawl.html#gap-2\">gap 2</a>, order() over placed data fails.",
+                "passed 10 checks on commit <code>f34a7ac42</code>",
+                "href=\"../../../../css/metatron.css\""))
+            assertTrue(second.contains(part), part + " in " + second);
+        assertFalse(second.contains("revision 3"), "the last revision links no later one: " + second);
+
+        final String first = AppPageGenerator.renderRevision(crawl, crawl.revisions().getFirst());
+        assertTrue(first.contains("<p>The application as it was first built.</p>"), first);
+        assertTrue(first.contains("<a href=\"../2/index.html\">revision 2 →</a>"), "the first links the next: " + first);
+        assertFalse(first.contains("← revision"), "and no earlier one: " + first);
+        assertTrue(first.contains("Not verified yet"), "a revision without a stamp says so: " + first);
+    }
+
+    @Test
+    public void testADiffKeepsThreeUnchangedLinesAroundEachChange() {
+        assertEquals(List.of(" a", "+b"), AppPageGenerator.diff(List.of("a"), List.of("a", "b")), "an added line");
+        assertEquals(List.of("@"), AppPageGenerator.diff(List.of("a", "b"), List.of("a", "b")), "no change leaves nothing out but the run");
+        assertEquals(List.of("@", " b", " c", " d", "-e", "+X", " f", " g", " h", "@"),
+                AppPageGenerator.diff(List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"),
+                        List.of("a", "b", "c", "d", "X", "f", "g", "h", "i", "j")),
+                "a replaced line, the removed line first, three unchanged lines on either side");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"0 % 0 m", "2460 % 41 m", "25729 % 7 h 08 m", "183600 % 2 d 3 h"})
+    public void testADurationIsWrittenInItsLargestUnits(final long seconds, final String written) {
+        assertEquals(written, AppPageGenerator.duration(java.time.Duration.ofSeconds(seconds)));
+    }
+
+    @Test
+    public void testTheEventsOfTheWorkRunInTimeOrder(@TempDir final Path tmp) throws IOException {
+        final List<AppPageGenerator.Event> events = AppPageGenerator.events(read(tmp, "crawl"));
+        assertEquals("the agent starts on the prompt", events.getFirst().what());
+        assertEquals("revision 2: drop the workarounds", events.getLast().what());
+        for (int i = 1; i < events.size(); i++)
+            assertFalse(events.get(i).at().isBefore(events.get(i - 1).at()), "out of order: " + events);
+        assertEquals(List.of("gap 3 found: no User-Agent", "gap 1 found: a uri with an en dash does not round-trip"),
+                events.stream().map(AppPageGenerator.Event::what).filter(what -> what.endsWith("round-trip") || what.endsWith("User-Agent"))
+                        .filter(what -> what.contains("found")).toList(), "the gaps in the order they were found");
+    }
+
+    @Test
     public void testEachCommittedAppPageIsWhatItsFilesRender() throws IOException {
         // the site serves docs/website/apps as committed: each page's body is what the generator renders from the app
         for (final DocsUtil.PublishedApp entry : DocsUtil.readPublishedApps(Path.of("docs/published-apps.json"))) {
+            final App app = App.read(Path.of("docs/apps"), entry);
             final String committed = Files.readString(Path.of("docs/website/apps").resolve(entry.slug() + ".html"));
-            assertEquals(body(AppPageGenerator.renderPage(App.read(Path.of("docs/apps"), entry))), body(committed),
+            assertEquals(body(AppPageGenerator.renderPage(app)), body(committed),
                     entry.slug() + "'s committed page is stale: bin/metatron-site app");
+            // the application as it stands is its last revision, kept as it was
+            if (!app.revisions().isEmpty())
+                assertEquals(app.revisions().getLast().source(), app.source(),
+                        entry.slug() + ".app.mtron differs from its last revision: make the change a revision");
         }
     }
 }
