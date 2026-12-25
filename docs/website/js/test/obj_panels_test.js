@@ -1397,6 +1397,44 @@ test('network panel — clicking a peer reports the // prefix whose range is its
     }
 });
 
+test('network panel — a peer\'s chart reads the socket at its origin by the key the network holds it at', async () => {
+    /* <origin>/#?analq collates the readings of the socket's addresses that asked (analysis::[=>] until one does), so
+       the socket's own analysis is read at its listener key, the origin's path encoding */
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const asked = [];
+        const opened = [];
+        const analysis = 'analysis::[read=>timer::[count=>1,total=>9,min=>9,max=>9]]';
+        const factory = resolve('/m/mach/component/network');
+        const panel = await factory({tid: '/m/mach/component/network', vid: '::net'}, {
+            data: (expr) => {
+                if (expr === '*<::net/peer>') return Promise.resolve(jsonOf(
+                    '[ws/localhost/8555/mtron=>peer::[origin=><ws://localhost:8555>,host=><ws://localhost:8555/mtron>]]'));
+                return Promise.resolve('');
+            },
+            eval: (expr) => {
+                asked.push(expr);
+                return Promise.resolve(expr.includes('~::net/listener/ws/localhost/8555?analq') ? analysis : '');
+            },
+            currentFrame: () => null,
+            signal: life.signal,
+            open: (card) => opened.push(card)
+        });
+        await pause(20);
+        const chart = elementsIn(panel).find((el) => el.className === 'network-chart');
+        assert.ok(chart, 'the peer row offers its analysis');
+        chart.click();
+        await pause(20);
+        assert.equal(opened.length, 1, 'one card opens: ' + JSON.stringify(asked));
+        assert.equal(opened[0].vid, '~::net/listener/ws/localhost/8555?analq', 'the socket\'s analysis, at its listener key');
+        assert.equal(opened[0].raw, analysis, 'as the socket answers it');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
 test('network panel — a peer with no prefix asks for one and writes it in', async () => {
     withFakeDocument();
     const life = new AbortController();

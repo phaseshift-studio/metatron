@@ -496,7 +496,10 @@ public class wsServerTest extends AbstractMetatronTest {
     private Rec reads(final long count) {
         final fURI analysis = this.analysis();
         Obj reads = Machine.read(analysis).asRec().at(uri("read"));
-        for (int waited = 0; waited < 5_000 && (reads.isNoObj() || reads.asRec().at(uri("count")).intValue() < count); waited += 50) {
+        // a timer counts an observation before it adds its nanos, and its max is the last it writes: a reading whose max
+        // is set has its total, min and max, never a half-recorded observation
+        for (int waited = 0; waited < 5_000 && (reads.isNoObj() || reads.asRec().at(uri("count")).intValue() < count
+                || reads.asRec().at(uri("max")).intValue() <= 0L); waited += 50) {
             CommonUtil.sleepThread(50);
             reads = Machine.read(analysis).asRec().at(uri("read"));
         }

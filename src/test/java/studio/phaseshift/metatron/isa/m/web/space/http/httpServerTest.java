@@ -280,8 +280,9 @@ public class httpServerTest extends AbstractMetatronTest {
         final fURI analysisAddress = f("::net/listener").extend(f(BASE_URL).pathEncoding()).addQ("analq");
         assertTrue(Machine.read(analysisAddress).isRec(), "the socket's analysis is read by its registry key");
         // the request is answered on a socket thread, so the meter may land a moment after the client returns
+        // a timer counts an observation before it adds its nanos, and its max is the last it writes: wait on the max
         for (int waited = 0; waited < 5_000
-                && Machine.read(analysisAddress).asRec().at(uri("read")).asRec().at(uri("count")).intValue() < 1L
+                && Machine.read(analysisAddress).asRec().at(uri("read")).asRec().at(uri("max")).intValue() <= 0L
                 ; waited += 50)
             CommonUtil.sleepThread(50);
         final Rec analysis = Machine.read(analysisAddress).asRec();
