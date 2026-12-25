@@ -152,6 +152,14 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
                       TransportRewriteHarness.single(TransportRewriteHarness.evaluate(master)), true);
     }
 
+    @Training.SkipTraining(reason = "the nested loop queries the peer's live child lanes")
+    @ParameterizedTest
+    @CsvSource({"1,0", "2,2"})
+    void testLoopTopology(final int hop, final String expected) {
+        checkCodeParseApply(LOG, SIXTY_FOUR + ".repeat?<=int{*}&hop=" + hop
+                + "(code=>plus(1),until=>loop()?>3).explain()>>ext/topology/flow>>1>>loop>>0>-.>>topology>>flow>>1>-.count()", expected);
+    }
+
     /**
      * THE TREE IS DRAWN BY ITS NODES (Marko, 2026-11-20): explain()>>ext/topology holds the root's fan, and a lane
      * that still carries a budget is explained by its own peer, whose compiler plans its subtree. Its flow comes back
@@ -181,28 +189,25 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         checkCodeParseApply(LOG, SIXTY_FOUR + ".plus(1).sum?hop=2().explain()>>ext/topology/flow" + path, expected);
     }
 
-    /**
-     * A CHILD'S LANES READ BY THE ASKER'S NAMES (Topology): the root names peers 2 and 3 two and three, and peer 1 names
-     * them nothing, so the drawing names each twice, once at the root and once inside peer 1's lane. The drawing is read
-     * as its tokens ({@link TopologyTest#tokens}), never by its glyphs. Each row: a name % how many times the drawing
-     * names it.
-     */
-    @Training.SkipTraining(reason = "the rows run over a tree of forked peers; the drawing is the subject")
+    /** Peer 1 calls peer 2 "three", while the coordinator calls peer 3 "three". Peer 3 is unnamed on peer 1. */
+    @Training.SkipTraining(reason = "the remote parent supplies names for its own lanes")
     @ParameterizedTest
     @CsvSource(value = {
-            "//two   % 2",
+            "//two   % 1",
             "//three % 2",
     }, delimiter = '%')
-    void testAChildsLanesReadByTheAskersNames(final String name, final long expected) {
+    void testAChildsLanesReadByItsParentsNames(final String name, final long expected) {
         final Network network = Machine.current().network();
         network.registerPrefix(f("two"), f(endpoint(2)));
         network.registerPrefix(f("three"), f(endpoint(3)));
         try {
+            cluster.script(1, "[//three=><" + endpoint(2) + ">]./m/mach/inst/clique(false)");
             final String drawing = Machine.evaluate(Machine.parse(SIXTY_FOUR + ".plus(1).sum?hop=2().explain()>>ext/topology/format")
                                                             .asCode()).strValue();
             checkEquality(LOG, jnt(expected), jnt(Stream.of(TopologyTest.tokens(drawing).split(" "))
                                                           .filter(name::equals).count()), true);
         } finally {
+            cluster.script(1, "@::net/prefix >>= [//three=>noobj]");
             network.unregisterPrefix(f("two"));
             network.unregisterPrefix(f("three"));
         }

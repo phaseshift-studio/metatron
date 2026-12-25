@@ -44,20 +44,22 @@ import(/m/web);
            route    => [local:=><~/>],
            script   => !*boot/script]@~::mem/space/fs;
  fsspace::[pattern  => fs:#,
+           q        => [mimeq::[=>]],
            route    => [fs:=><>]]@~::mem/space/fs;
  fsspace::[pattern  => lib:#,
+           q        => [mimeq::[=>]],
            route    => [lib:=><lib/>]]@~::mem/space/lib;
 memspace::[pattern  => </usr/marko/#>,
            q        => [mintq::[=>],
-                          docq::[=>],
-                          subq::[=>],
-                          mimeq::[=>],
-                          lineq::[=>],
-                          lockq::[=>],
-                          analq::[=>],
-                          refq::[=>],
-                          typeq::[=>],
-                          incrq::[=>]]]@<~::mem/space/usr/marko>;
+                         docq::[=>],
+                         subq::[=>],
+                        mimeq::[=>],
+                        lineq::[=>],
+                        lockq::[=>],
+                        analq::[=>],
+                         refq::[=>],
+                        typeq::[=>],
+                        incrq::[=>]]]@<~::mem/space/usr/marko>;
 [== mount the web gateway: every http(s) read goes through these two clients ==]
 http_client::[host => <http://#>];
 http_client::[host => <https://#>];

@@ -73,9 +73,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * ({@code {3}} through {@code plus}, {@code int{1} => int{1}}, stays {@code {3}}); one that takes the stream whole
  * applies once and leaves its range ({@code {15}} through {@code sum} is {@code {1}}); one that takes nothing starts a
  * stream ({@code start({1,2,3})} is {@code {3}}); a point copies what it answers. A branch is the ring's sum: its
- * lanes' coefficients add where they merge. A lane's place is kept as its address and named where the drawing is
- * made, by the name that machine's network calls it ({@code ws://localhost:1111} reads {@code //0}), so a child's lanes
- * read by the asker's names. An address means what it meant to the machine that planned the fan: one with no host is
+ * lanes' coefficients add where they merge. A lane keeps its place and the prefix its planning machine gives that place.
+ * A child fan therefore reads in its parent's namespace even when the coordinator uses the same names differently. An address means what it meant to the machine that planned the fan: one with no host is
  * that machine ({@code //local} for this one, the child's own place inside its subtree), and a loopback one is on
  * that machine's host, so a peer's localhost is never read as this machine's.
  * <p>
@@ -160,9 +159,12 @@ public final class Topology {
                 first = null == first ? stages.getFirst() : first;
                 firsts = firsts.plus(stages.getFirst());
                 lasts = lasts.plus(stages.getLast());
-                fan.add(rec(uri(PLACE), uri(lane.home() ? f("~") : lane.place().resolve().qLess()),
+                final fURI address = lane.home() ? f("~") : lane.place().resolve().qLess();
+                final fURI prefix = address.hasHost() ? Network.Helper.nameOf(Machine.current().network(), address) : null;
+                fan.add(rec(uri(PLACE), uri(address), uri(PREFIX), null == prefix ? noobj() : uri(prefix),
                             uri(STAGE), lst(stages.stream().map(t -> (Obj) label(t)).toList()),
-                            uri(TOPOLOGY), seeded ? theirs(lane) : noobj()));
+                            uri(TOPOLOGY), seeded || (deals && !lane.home() && lane.place().hasQ(HOP))
+                                    ? theirs(lane, seeded ? null : stages.getFirst()) : noobj()));
             }
             // a head branch's seed: lanes that all start from one seed hold it once (a copy, or the run axis, whose
             // lanes split a span's exponent), and lanes that start from parts of it sum to it
@@ -193,12 +195,12 @@ public final class Topology {
      * explained here. Only a leaf in the form the planner stamps it is left alone (Shard#stampHop: a point on its cut's
      * target or its head, and no other budget), since every run of it inherits that point. The planner reads any other lane's budgets
      * run by run (Shard#apply), at cuts only that machine types, so any other lane is asked, and its machine answers
-     * what it plans. Only a lane that starts from its own part is asked (the caller's test): one handed a bag the layout
-     * computes is planned only when the bag arrives, and explain runs nothing. A refusal is kept as its message: a
+     * what it plans. A partition lane with a remaining target budget is explained from its input contract: the
+     * share is a computed bag, so its child lanes have coefficient ranges until the partition runs. A refusal is kept as its message: a
      * peer's, a path that names no machine, and a head budget that cannot be read, this machine's own diagnosis (the
      * planner there declines it, the rewriter keeps the code as written, and the lane runs unplanned).
      */
-    private static Obj theirs(final BranchInst.Lane lane) {
+    private static Obj theirs(final BranchInst.Lane lane, final cInt share) {
         final List<Inst> program = lane.program();
         try {
             // a planned remote lane's budget rides on its cut's target (Marko, 2026-11-24); any other lane states its own
@@ -216,7 +218,15 @@ public final class Topology {
             // THE PLACE IS ASKED THROUGH THE CUT that carries the lane there (Law.nomadic, stage 2): the lane's code and
             // explain()>>ext/topology/flow, compiled and explained where it lands, its budget handed on by the cut. A cut
             // into this server's tree persists its move, so the caller is put back
-            final List<Inst> asked = new ArrayList<>(program);
+            final List<Inst> asked = new ArrayList<>();
+            if (null != share) {
+                if (null == head || head.isPoint() || (null != share.max() && share.max() <= 1))
+                    return noobj();
+                // A computed seed lets the peer plan a partition without hashing invented frontier values.
+                final fURI carrier = program.getFirst().tid().dom().c(share);
+                asked.add(instB(START_INST_TID.rng(carrier), lst(instB(ID_INST_TID, lst()))));
+            }
+            asked.addAll(program);
             asked.add(instB(EXPLAIN_INST_TID, lst()));
             asked.add(instB(RSHIFT_INST_TID, lst(uri(f(EXT).extend(TOPOLOGY).extend(FLOW)))));
             final Obj flow = Machine.Helper.evalAt(Machine.current(), () -> instB(CUT_INST_TID,
@@ -294,12 +304,12 @@ public final class Topology {
      * {@code home}, and a loopback one is on that machine's {@code host} (null for this one), so a peer's localhost is
      * never read as this machine's.
      */
-    private static String place(final fURI key, final String home, final String host) {
+    private static String place(final fURI key, final String home, final String host, final Network names) {
         final fURI written = key.resolve().qLess();
         if (!written.hasHost())
             return home;
         final fURI place = null != host && written.isLoopbackHost() ? written.host(host) : written;
-        return Network.Helper.placeName(Machine.current().network(), place);
+        return Network.Helper.placeName(names, place);
     }
 
     private static Obj label(final cInt c) {
@@ -311,7 +321,7 @@ public final class Topology {
      * drawn inside its fan as that machine planned it, a tree within the tree (Marko, 2026-11-20).
      */
     static String draw(final Lst flow) {
-        return block(flow, HOME, null).rows().stream()
+        return block(flow, HOME, null, Machine.current().network()).rows().stream()
                 .map(String::stripTrailing)
                 .collect(Collectors.joining("\n", "\n", "\n"));
     }
@@ -325,20 +335,20 @@ public final class Topology {
      * whose loopback addresses are on {@code host}. A run is never empty, so an empty segment is a fan of no lanes (a
      * branch keyed by nothing).
      */
-    private static Block block(final Lst flow, final String home, final String host) {
+    private static Block block(final Lst flow, final String home, final String host, final Network names) {
         final List<Block> blocks = new ArrayList<>();
         boolean merged = false;
         boolean looped = false;
         for (final Obj segment : flow.<Obj>elements().toList()) {
             if (segment.isRec() && segment.asRec().at(uri(LOOP)).isLst()) {
-                blocks.add(loop(segment.asRec().at(uri(LOOP)).asLst(), home, host));
+                blocks.add(loop(segment.asRec().at(uri(LOOP)).asLst(), home, host, names));
                 merged = false;
                 looped = true;
                 continue;
             }
             final List<Obj> parts = segment.asLst().<Obj>elements().toList();
             if (parts.isEmpty() || parts.getFirst().isRec()) {
-                blocks.add(fan(parts, home, host));
+                blocks.add(fan(parts, home, host, names));
                 merged = true;
                 looped = false;
             } else {
@@ -371,14 +381,17 @@ public final class Topology {
      * middle lane on the main line; an even one puts a joint row between its halves, and the main line enters the fork
      * through two dashes, {11}──┤.
      */
-    private static Block fan(final List<Obj> lanes, final String home, final String host) {
+    private static Block fan(final List<Obj> lanes, final String home, final String host, final Network names) {
         if (lanes.isEmpty())
             return new Block(List.of("──"), 0);
-        // a place is named where the drawing is made, so a child's lanes read by the names this machine calls them;
-        // a name written as one draws as written
+        // Keep the address for interpreting loopback hosts. A prefix belongs to the parent that supplied the row.
         final List<Obj> addresses = lanes.stream().map(lane -> (Obj) lane.asRec().at(uri(PLACE))).toList();
-        final List<String> places = addresses.stream()
-                .map(place -> place.isUri() ? place(place.uriValue(), home, host) : place.strValue()).toList();
+        final List<String> places = lanes.stream().map(lane -> {
+            final Obj prefix = lane.asRec().at(uri(PREFIX));
+            if (prefix.isUri()) return prefix.uriValue().toString();
+            final Obj address = lane.asRec().at(uri(PLACE));
+            return address.isUri() ? place(address.uriValue(), home, host, names) : address.strValue();
+        }).toList();
         final List<Obj> theirs = lanes.stream().map(lane -> (Obj) lane.asRec().at(uri(TOPOLOGY))).toList();
         final List<List<String>> stages = lanes.stream()
                 .map(lane -> lane.asRec().at(uri(STAGE)).asLst().<Obj>elements().map(Obj::strValue).toList()).toList();
@@ -395,7 +408,7 @@ public final class Topology {
                 // the lane's machine planned its subtree, so a loopback address in it is on that machine's host
                 final fURI at = addresses.get(l).isUri() ? addresses.get(l).uriValue().resolve().qLess() : null;
                 final String inner = null == at || !at.hasHost() || at.isLoopbackHost() ? host : at.host();
-                final Block child = block(theirs.get(l).asRec().at(uri(FLOW)).asLst(), places.get(l), inner);
+                final Block child = block(theirs.get(l).asRec().at(uri(FLOW)).asLst(), places.get(l), inner, null);
                 blocks.add(new Block(IntStream.range(0, child.rows().size())
                                              .mapToObj(r -> (r == child.main() ? entry : indent) + child.rows().get(r)).toList(),
                                      child.main()));
@@ -447,8 +460,8 @@ public final class Topology {
      * the back edge runs down (│), back under the body along the bottom rail, and up the left gutter into the entry,
      * the ▲ just under it marking which way it runs: the frontier a pass leaves is the next pass's.
      */
-    private static Block loop(final Lst inner, final String home, final String host) {
-        final Block drawn = block(inner, home, host);
+    private static Block loop(final Lst inner, final String home, final String host, final Network names) {
+        final Block drawn = block(inner, home, host, names);
         // a body that starts with a run joins the entry through a dash, as a fan's own ── does
         final boolean run = !drawn.rows().get(drawn.main()).startsWith("─");
         final List<String> lines = new ArrayList<>(IntStream.range(0, drawn.rows().size())

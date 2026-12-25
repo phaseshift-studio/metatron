@@ -169,9 +169,9 @@ steps go through its definition, and the outer fold is $C(r)$. ◻
 
 Read right to left, the identity is a program for $k$ machines: each place $p_i$ computes $s_i\,f\,r$, one partial per
 place travels home, and the home machine computes $C(r)$ over the partials. In mtron the right side is a `branch` keyed
-by place. The examples in this article run over two places. `harvest`, an instruction from Dr. Stynx's boot file
-[`drstynx.boot.mtron`](../skills/drstynx/assets/drstynx.boot.mtron), spawns a sibling JVM on this machine for each
-integer it is given, boots it from the file it is handed, and dials each one as a `ws_client` peer. Here every peer
+by place. The examples in this article start with two places. The `clstr` instruction `harvest` takes an ordered list
+of peer names, spawns a JVM on this machine for each name, and connects the peers according to the supplied topology.
+Here `clstr:topo/clique` connects the two peers to each other, and each peer
 boots `boot/space/grph/peer.boot.mtron`, which mounts the modern graph at `g:`, so the graph walk of *Loops of Cuts*
 has the same graph on every machine. The math and category instsets and this machine's own copy of the graph are
 imported out of view; `law_shard` and `law_bsp` are rules of the base instset `/m`, so every machine has them.
@@ -180,14 +180,12 @@ imported out of view; `law_shard` and `law_bsp` are rules of the base instset `/
 [HIDDEN]import(/m/math,math)
 [HIDDEN]import(/m/math/cat,cat)
 [HIDDEN]import(/m/db/grph)
-[HIDDEN]grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>]], schema => !*/m/db/grph/schema/modern, /
-  config => [dataset => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>, /
+[HIDDEN]grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>],typeq::[=>]], schema => !*/m/db/grph/schema/modern, /
+  config => [dataset         => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>, /
              <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>], /
   route => [g: => <>]]@<~::mem/space/grph/g>
-[NO_OUTPUT] harvest?rec<=int{*}(uri{?}::T){ /
-  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0). /
-    -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest
-{0,1}.harvest(<boot/space/grph/peer.boot.mtron>)
+import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
+[//0,//1].harvest(*clstr:topo/clique, *<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>)
 ```
 
 The serial program
@@ -310,13 +308,13 @@ $(3 \cdot 1 + 5)/4 = 2$, where the plain mean of the two answers would be 3.
 **A cut is planned at every level of a tree.** A place handed a lane may plan it again, over places of its own. The
 budget `?hop` states how many levels a plan may take (the menu's entry E): `law_shard` reads it off the fold, and every
 lane carries it one level down, on its head, so a leaf states `?hop=0` and plans nothing further. To grow a tree, each
-peer harvests two peers of its own, with the `harvest` its boot file defines. A peer booting two more takes longer than
+peer reads the same graph boot through its own `fs:` space and harvests two peers of its own. A peer booting two more takes longer than
 a lane's default wait of five seconds, so a `timeout` of a minute times the branch:
 
 ```mtron_pre
 [HIDDEN] @::proc/tracer/timeout/future + second::60.0
-timeout(second::60.0).branch(<//0> => start([//2,//3]).harvest(<boot/space/grph/peer.boot.mtron>), /
-                             <//1> => start([//4,//5]).harvest(<boot/space/grph/peer.boot.mtron>))
+timeout(second::60.0).branch(<//0> => [//2,//3].harvest(*clstr:topo/clique, *<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>), /
+                             <//1> => [//4,//5].harvest(*clstr:topo/clique, *<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>))
 ```
 
 Now `//0` holds `//2` and `//3`, and `//1` holds `//4` and `//5`. Each level is the shard identity again: a place deals
@@ -520,7 +518,8 @@ The topology under the plan draws the loop as it runs: the pass's fan once, and 
 frontier enters.
 
 **A walk over a graph.** The peers were booted with the modern graph, the same six vertices with the same ids on every
-machine, so a vertex dealt to any peer binds to that peer's copy of itself. Walking `both()` five times from every
+machine. The seed `@g:V/+` retains each vertex's address, so a vertex dealt to any peer binds to that peer's copy
+of itself. Walking `both()` five times from every
 vertex counts, at each vertex, the walks of length five that end there. With $A$ the graph's adjacency matrix, edges
 read in both directions, the coefficient a vertex carries is $(A^{5}\mathbf{1})_v$:
 
@@ -534,8 +533,8 @@ riding as that vertex's coefficient, so a pass ships six objects, not hundreds o
 itself pure, so `law_bsp` deals `both()` like any floatable run:
 
 ```mtron_pre
-*g:V/+.repeat?<=A{*}(code=>both(),until=>loop()?>4)>>name
-*g:V/+.repeat?<=A{*}(code=>both(),until=>loop()?>4).explain()>>format
+@g:V/+.repeat?<=A{*}(code=>both(),until=>loop()?>4)>>name
+@g:V/+.repeat?<=A{*}(code=>both(),until=>loop()?>4).explain()>>format
 ```
 
 **A tree of supersteps.** The superstep's budget is read as `law_shard` reads a fold's: a `?hop` on the `repeat`, or on
@@ -614,13 +613,16 @@ parameter, and the answer does not change between them.
 
 ```mtron_pre
 {1,2,3,4,5,6,7,8}.repeat?<=int{*}&hop=2(code=>plus(1),until=>loop()?>3)
-{1,2,3,4,5,6,7,8}.repeat?<=int{*}&hop=2(code=>plus(1),until=>loop()?>3).explain()>>format
-*g:V/+.repeat?<=A{*}&hop=2(code=>both(),until=>loop()?>4)>>name
+{1,2,3,4,5,6,7,8}.repeat?<=int{*}&hop={2}2(code=>plus(1),until=>loop()?>3).explain()>>format
+@g:V/+.repeat?<=A{*}&hop=2(code=>both(),until=>loop()?>4)>>name
+@g:V/+.repeat?<=A{*}&hop={2}2(code=>both(),until=>loop()?>4).explain()>>ext/topology/format
 ```
 
-Each lane of the root's `branch` states `?hop=1`, a level left, and the walk answers what the flat walk answers. The
-topology draws only the root's level: a peer plans its part of a frontier only when the part arrives, and `explain()`
-runs nothing.
+The walks use `?hop=2` to let each peer choose from all its eligible neighbors. The diagrams use `?hop={2}2` to
+show the binary case in figure 6: two levels with at most two lanes per split. Each first-level peer explains where
+it could deal its share and labels those lanes from its own `::net/prefix`. Read an inner `//0` from the peer at
+that fork. An unnamed destination appears by listener address. The hash selects the occupied lanes on each pass,
+and the back edge returns the merged frontier to the next pass.
 
 **The domain coefficient is the schedule.** How much of the frontier a pass waits for is `repeat`'s domain
 coefficient, not a flag: $\{1\}$ walks each monad on its own and $\{*\}$ waits for the whole frontier. One knob

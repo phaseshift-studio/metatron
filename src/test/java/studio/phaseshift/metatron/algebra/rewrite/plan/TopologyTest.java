@@ -108,7 +108,7 @@ public class TopologyTest extends AbstractMetatronTest {
      * middle of an odd fan, on the main line, and a lane its machine could not explain carries the message under its
      * stages, the drawing's last row. An address inside a subtree means what it meant to the machine that planned it:
      * its home lane is that machine (//g, not //local), and its localhost is that machine's host, so
-     * ws://localhost:1113 inside ginger's subtree is ginger's port 1113 (//g3), not this machine's (//l3).
+     * ws://localhost:1113 inside ginger's subtree is ginger's port 1113, even if the coordinator has a prefix for it.
      */
     @Training.SkipTraining(reason = "a Java-side drawing of a hand-built flow, named by prefixes the test registers")
     @Test
@@ -125,7 +125,7 @@ public class TopologyTest extends AbstractMetatronTest {
                     + "['{2}','{1}']]]],"
                     + "[place=><ws://localhost:1114>,stage=>['{2}','{1}'],topology=>'unreachable']],"
                     + "['{3}','{1}']]").asLst());
-            assertEquals("//b {2} {1} //g {1} {1} {6} //g {2} //g {2} {1} //local {3} {1} //g3 {1} {1} "
+            assertEquals("//b {2} {1} //g {1} {1} {6} //g {2} //g {2} {1} //local {3} {1} //ginger:1113 {1} {1} "
                     + "//d {2} {1} unreachable", tokens(drawing));
         } finally {
             prefixes.keySet().forEach(network::unregisterPrefix);

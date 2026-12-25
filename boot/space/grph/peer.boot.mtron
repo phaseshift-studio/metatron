@@ -9,14 +9,14 @@
        }) ==]
 import(/m/sys);
 import(/m/math,math);
-import(/m/math/cat,cat);
 import(/m/web,web);
-import(/m/db/grph);
+import(/m/db/grph,grph);
 [== peers discover peers ==]
 mdns_discovery::[=>];
+[== The next harvest reads this same boot file relative to the checkout. ==]
 fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],
-          route  => [fs: => <~>]]@~::mem/space/fs;
-import(<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
+          route  => [fs: => <>]]@~::mem/space/fs;
+import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
 [== in-memory work area: every data set below /data placed by row, each row at the place its key hashes to, and /data/a
      a copy at every place: a route to places keeps the whole set at each, written all and read one ==]
 memspace::[pattern=>/data/#,
