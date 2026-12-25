@@ -142,6 +142,15 @@ HARBOR = {
     TEST_JAVA + 'GangwayTest.java': 'class GangwayTest { Gangway gangway; @Test void t() {} }',
     TEST_JAVA + 'NauticalTest.java':
         'class NauticalTest { String data = "harbor/nautical.chart.csv"; @Test void t() {} }',
+    # two boot files carry one name, each booted by its path, and a test writes a file of that name of its own
+    'boot/space/tide/peer.boot.mtron': '[-- the tide peer --]\n',
+    'boot/space/reef/peer.boot.mtron': '[-- the reef peer, where Coral grows --]\n',
+    'src/main/java/org/harbor/Coral.java': 'package org.harbor;\npublic class Coral { }\n',
+    TEST_JAVA + 'TidePeerTest.java':
+        'class TidePeerTest { String boot = "<fs:boot/space/tide/peer.boot.mtron?mimeq=text/plain>"; @Test void t() {} }',
+    TEST_JAVA + 'ReefPeerTest.java': 'class ReefPeerTest { String boot = "boot/space/reef/peer.boot.mtron"; @Test void t() {} }',
+    TEST_JAVA + 'ScratchPeerTest.java':
+        'class ScratchPeerTest { Object boot = java.nio.file.Path.of("x").resolve("peer.boot.mtron"); @Test void t() {} }',
 }
 SELECTED_FOR_BEACON = {'RowTest', 'QuoteTest', 'PercentTest', 'MemberTest', 'DriftTest', 'KeelTest', 'DeepKeelTest',
                        'TestLamp', 'MastTests', 'RiggingTestCase',
@@ -228,6 +237,17 @@ class SyntheticHarborTest(unittest.TestCase):
         r = self.select('src/main/mtron/harbor/harbor.mtron')
         self.assertEqual(selected(r.stdout), {'SoundTest', 'ChimeTest', 'HarborMtronTest', 'KnotsTest', 'FathomTest'})
         self.assertNotIn('  inst:', r.stderr)
+
+    def test_a_file_name_another_file_carries_is_searched_with_its_directory(self):
+        # by the bare name, a change to the tide's boot selected the reef's users and a test's own peer.boot.mtron
+        r = self.select('--explain', 'boot/space/tide/peer.boot.mtron')
+        self.assertEqual(selected(r.stdout), {'TidePeerTest'})
+        self.assertIn('  tide/peer.boot.mtron: TidePeerTest\n', r.stderr)
+        # a user file is followed as it is searched: the reef's boot names Coral, and only its own users follow it
+        self.assertEqual(selected(self.select('Coral').stdout), {'ReefPeerTest'})
+        # asked for by the bare name, it answers every file that carries it
+        self.assertEqual(selected(self.select('peer.boot.mtron').stdout),
+                         {'TidePeerTest', 'ReefPeerTest', 'ScratchPeerTest'})
 
     def test_a_scratch_probe_is_never_a_user(self):
         r = self.select('Beacon')
@@ -390,6 +410,17 @@ class RecordedIncidentsTest(unittest.TestCase):
         self.premise('PeerCluster', cluster, 'AbstractMultiServerSingleSpaceTest', 'MariaDBMultiServerSingleSpaceTest')
         self.assertIn('MariaDBMultiServerSingleSpaceTest', self.select('PeerCluster'))
         self.assertIn('MariaDBMultiServerSingleSpaceTest', self.select(cluster))
+
+    def test_the_grph_peer_boot_reaches_the_classes_that_boot_it_and_no_other(self):
+        # five boot files are named peer.boot.mtron: by that name, a change to the grph test boot also selected the
+        # weather and tble boots' users, and the tests that write a peer.boot.mtron of their own
+        grph = 'src/test/resources/boot/space/grph/peer.boot.mtron'
+        self.premise(grph, 'AbstractDistributedComputingTest', 'AbstractDistributedStructuresTest',
+                     'AbstractMultiServerSingleSpaceTest', 'RemotePeerNodeTest', 'NetworkInstSetTest')
+        picked = self.select(grph)
+        self.assertIn('DistributedComputingWSTest', picked)
+        self.assertFalse(picked & {'DistributedStructuresWSTest', 'MariaDBMultiServerSingleSpaceTest',
+                                   'RemotePeerNodeTest', 'NetworkInstSetTest'}, picked)
 
     def test_a_composed_test_annotation_makes_a_test_class(self):  # @StatefulParametrizedTest is a @TestTemplate
         scripted = {'MachineComponentScriptTest', 'MachineIsolationScriptTest', 'InstSetIsolationScriptTest',

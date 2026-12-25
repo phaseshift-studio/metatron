@@ -26,8 +26,11 @@ How:
      lowercase (fsSpace -> fsspace: a space's mtron type is spelled that way). A .mtron file gives its file name
      and the names it defines (`name -> |...`, `name => |...`, `name?rng<=dom(...)`, `...@name`). Any other file
      under src/, boot/ or docs/website/js/ (the portal's JS, whose users include the node peer and the portal's
-     routes) gives its file name; files elsewhere are ignored. A symbol gives itself; Class.member
-     gives the member.
+     routes) gives its file name; files elsewhere are ignored. A file name another file there carries is given with
+     its directory (grph/peer.boot.mtron): five boot files are named peer.boot.mtron, users name the one they boot by
+     its path, and by the bare name a change to one selected the users of all five and the tests that write a
+     peer.boot.mtron of their own (Marko, 2026-12-24: tone the gate down, erring on the side of caution). A symbol
+     gives itself; Class.member gives the member.
   2. Users. Every file under src/test and every boot/**/*.mtron that holds a name as a bare token: identifier
      boundaries only, no syntax anchors, because a leading dot or a quote delimiter hides users
      (`is(matches(int::T[]))`, a %-delimited CSV row). Strings count, since mtron lives in them. A comment counts
@@ -44,7 +47,7 @@ How:
      that carries one (@StatefulParametrizedTest is a @TestTemplate). TestCategory, a holder of @Tag names, is no
      test. A user that is a test class is selected with its test subclasses; an abstract class or an interface
      gives its concrete test subclasses; any other user (a helper such as PeerCluster, a resource, a .java file
-     under src/test/resources, a boot file) is searched for in turn by its own name.
+     under src/test/resources, a boot file) is searched for in turn by its own name, with its directory as in 1.
 
 Prints `-Dtest=A,B,...` on stdout and how each class was reached on stderr; exits 3, printing nothing on stdout,
 when no test class uses the change (an empty -Dtest= would run the whole suite). 3 is neither a crash's exit (1) nor a
@@ -56,6 +59,7 @@ import argparse
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # bin/, whose lib/ this script imports
@@ -157,7 +161,21 @@ def with_mtron_spelling(name: str) -> list[str]:
     return [name] + ([name.lower()] if name[:1].islower() and name != name.lower() else [])
 
 
-def names_of(arg: str, root: Path) -> list[str]:
+def shared_names(root: Path) -> set[str]:
+    """The file names more than one file under SEARCHED carries."""
+    counts = Counter(p.name for tree in SEARCHED if (root / tree).is_dir()
+                     for p in (root / tree).rglob('*') if p.is_file())
+    return {name for name, n in counts.items() if n > 1}
+
+
+def searched_name(path: str, shared: set[str]) -> str:
+    """A file's name as its users spell it: with its directory when another file carries the name, as a bare name
+    says none of them."""
+    p = Path(path)
+    return f'{p.parent.name}/{p.name}' if p.name in shared and p.parent.name else p.name
+
+
+def names_of(arg: str, root: Path, shared: set[str]) -> list[str]:
     """The names a changed file or a symbol is searched by; [] for a file outside SEARCHED."""
     if Path(arg).is_absolute() and Path(arg).is_relative_to(root):
         arg = Path(arg).relative_to(root).as_posix()
@@ -171,8 +189,8 @@ def names_of(arg: str, root: Path) -> list[str]:
         if path.suffix == '.mtron' and (root / arg).is_file():
             text = (root / arg).read_text(encoding='utf-8', errors='replace')
             defined = {m for pattern in MTRON_DEFINITIONS for m in pattern.findall(text)} - NOT_DEFINITIONS
-            return [path.name] + sorted(defined)
-        return [path.name]
+            return [searched_name(arg, shared)] + sorted(defined)
+        return [searched_name(arg, shared)]
     return with_mtron_spelling(arg.rsplit('.', 1)[-1])
 
 
@@ -196,8 +214,9 @@ def main(argv: list[str]) -> int:
         inputs = [arg for arg in inputs if arg not in layout]
     queue: list[tuple[str, str, str]] = []  # (name, where it came from, the input that started it)
     ignored = []
+    shared = shared_names(root)
     for arg in inputs:
-        names = names_of(arg, root)
+        names = names_of(arg, root, shared)
         if not names:
             ignored.append(arg)
         queue += [(name, arg, arg) for name in names]
@@ -276,10 +295,10 @@ def main(argv: list[str]) -> int:
                     subclasses = plural(len(picked), 'test subclass')
                     said.append(c.name + ('' if c.test else f' (abstract: {subclasses})' if c.abstract
                                           else f' (followed, {subclasses})' if picked else ' (followed)'))
-            elif p.name != name:  # a file that names itself is not its own user
+            elif (spelled := searched_name(rel, shared)) != name:  # a file that names itself is not its own user
                 if rel.startswith('boot/'):
                     boot_users.add(rel)
-                queue.append((p.name, via, origin))
+                queue.append((spelled, via, origin))
                 said.append(f'{rel} (followed)')
         for cls, body in dispatchers.items():  # its users reach the name through it, never naming the name
             if cls != name and token.search(body):
