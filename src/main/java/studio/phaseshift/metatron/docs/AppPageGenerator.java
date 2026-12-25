@@ -214,7 +214,7 @@ public final class AppPageGenerator {
         if (!used.isEmpty())
             changed.append("        <p>It uses the fixes for ").append(String.join("; ", used)).append(".</p>\n");
         page.append(section("what changed", changed.toString()));
-        page.append(section("verification", verification(app.slug(), revision.verified())));
+        page.append(section("verification", verification(app.slug() + "@" + revision.number(), revision.verified())));
         page.append(section("the app", "        <pre><code class=\"language-mtron\">" + DocsUtil.esc(revision.source())
                 + "</code></pre>\n"));
         page.append("    </div>\n");
@@ -534,11 +534,12 @@ public final class AppPageGenerator {
     }
 
     /**
-     * The last run of the application's checks, or how to make one.
+     * The last run of the application's checks, or how to make one: {@code bin/metatron-apps verify} of
+     * {@code target}, an app's slug or, for one revision, {@code <slug>@<n>}.
      */
-    private static String verification(final String slug, final JsonObject verified) {
+    private static String verification(final String target, final JsonObject verified) {
         if (verified.size() == 0)
-            return "        <p>Not verified yet: <code>bin/metatron-apps verify " + DocsUtil.esc(slug)
+            return "        <p>Not verified yet: <code>bin/metatron-apps verify " + DocsUtil.esc(target)
                     + "</code> runs the application's checks and records the result here.</p>\n";
         return "        <p>The application passed " + DocsUtil.esc(text(verified, "checks")) + " checks on commit <code>"
                 + DocsUtil.esc(text(verified, "commit")) + "</code>, " + DocsUtil.esc(text(verified, "date")) + ".</p>\n";

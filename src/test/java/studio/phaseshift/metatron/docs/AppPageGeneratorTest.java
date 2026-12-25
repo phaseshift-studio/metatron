@@ -314,7 +314,8 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
         assertTrue(first.contains("<p>The application as it was first built.</p>"), first);
         assertTrue(first.contains("<a href=\"../2/index.html\">revision 2 →</a>"), "the first links the next: " + first);
         assertFalse(first.contains("← revision"), "and no earlier one: " + first);
-        assertTrue(first.contains("Not verified yet"), "a revision without a stamp says so: " + first);
+        assertTrue(first.contains("Not verified yet: <code>bin/metatron-apps verify crawl@1</code>"),
+                "a revision without a stamp says how to stamp that revision: " + first);
     }
 
     @Test
