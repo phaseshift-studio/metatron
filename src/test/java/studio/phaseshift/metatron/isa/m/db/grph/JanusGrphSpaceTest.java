@@ -25,7 +25,6 @@ import studio.phaseshift.metatron.furi.q.QCollection;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -80,7 +79,7 @@ public class JanusGrphSpaceTest extends AbstractGrphSpaceTest {
                 uri(PATTERN), uri("/g/#"),
                 uri(QPROC), lst(QCollection.incrQ()),
                 uri(HOST), uri(f(hostPort)),
-                uri(SCHEMA), uri(MODERN_SCHEMA_TID),
+                uri(SCHEMA), uri(MODERN_SCHEMA),
                 uri(ROUTE), rec(
                         uri("/g/V"), uri("V"),
                         uri("/g/E"), uri("E")),
@@ -95,7 +94,7 @@ public class JanusGrphSpaceTest extends AbstractGrphSpaceTest {
         // graph and its GraphLoader wipe would otherwise destroy the seeded rows.
         rewriteTestConfigRec = rec(
                 uri(PATTERN), uri("/grt/#"),
-                uri(SCHEMA), uri(MODERN_SCHEMA_TID),
+                uri(SCHEMA), uri(MODERN_SCHEMA),
                 uri(ROUTE), rec(
                         uri("/grt/V"), uri("V"),
                         uri("/grt/E"), uri("E")));

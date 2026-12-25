@@ -46,7 +46,6 @@ import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.GremlinRewriteUtils;
-import studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema;
 import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -67,7 +66,6 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace.*;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace.SERIALIZER;
-import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.split_;
@@ -982,7 +980,7 @@ public class grphInstSet extends AbstractInstSet {
             return null != dp && !dp.hasExtension();
         };
         this.jvm().putAll(mutableMap(
-                uri(CONSTQ), lst(ObjTP3Serializer.single(), MODERN_SCHEMA),
+                uri(CONSTQ), lst(ObjTP3Serializer.single()),
                 uri(TYPE), lst(docWrap(GRPH_SPACE_TYPE, "a space for graph traversal"),
                         PGRPH_TYPE),
                 uri(INST), lst(docWrap(instC(GREMLIN_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(STR_TYPE),
@@ -1194,7 +1192,6 @@ public class grphInstSet extends AbstractInstSet {
                                 "compiles a maximal run of Gremlin-backed instructions into one gremlin(...) call"))));
         docWrap(this, "from vertex to vertex, the edge of the metatron is traversed");
         super.setup();
-        modernSchema.TYPES.forEach(type -> Machine.current().memory().write(type.vid(), type));
     }
 
     /**

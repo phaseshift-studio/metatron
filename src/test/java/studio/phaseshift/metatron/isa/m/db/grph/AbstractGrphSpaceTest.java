@@ -48,7 +48,6 @@ import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
-import studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -80,7 +79,6 @@ import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_INST_
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_PUSHDOWN_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader.MODERN;
-import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -154,6 +152,12 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * Same structure as {@link #perTestConfigRec}.
      */
     protected static Rec rewriteTestConfigRec;
+
+    /**
+     * The modern graph's schema, an mtron module on disk (Marko, 2026-12-24: out of the grph instset), at /tp3/modern.
+     */
+    protected static final fURI MODERN_SCHEMA = f("/tp3/modern");
+    private static final fURI MODERN_SCHEMA_MODULE = f("fs:boot/space/grph/modern.instset.mtron");
 
     // ========================================================================
     //  Common rewrite test infrastructure
@@ -437,13 +441,16 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     @BeforeAll
     public static void importISAs() {
         InstSet.importInstSet(GRPH_ISA_TID);
-        InstSet.importInstSet(MODERN_SCHEMA_TID);
+        // the module is read through fs:, which a test VM lacks
+        ObjmtronSerializer.eval("fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs");
+        InstSet.importInstSet(MODERN_SCHEMA_MODULE);
         InstSet.importInstSet(f("/m/math"));
     }
 
     @AfterAll
     public static void cleanupISAs() {
         Machine.current().memory().removeSpace(GRPH_ISA_TID);
+        Machine.current().memory().removeSpace(MODERN_SCHEMA);
     }
 
     /**
@@ -709,10 +716,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     protected static void checkGraphLabelDeclarations(final fURI root) {
-        final fURI person = MODERN_SCHEMA_TID.extend("person");
+        final fURI person = MODERN_SCHEMA.extend("person");
         final fURI canonical = person.addQ(QCollection.DECQ);
         final fURI local = root.extend("person").addQ(QCollection.DECQ);
         // the graph's schema is read at its root's schema, where its schema field routes it (SchemaSpace.Helper.mount)
+        assertTrue(Machine.read(person).isType(), () -> "the modern schema module declares " + person);
         assertEquals(Machine.read(person), Machine.read(root.extend(SCHEMA).extend("person")));
         try {
             final Obj records = ObjmtronSerializer.eval("*rec?decq");
@@ -1235,7 +1243,6 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }, delimiter = '%')
     public void testTypeInheritance(final String lhs, final String type, final boolean matches) {
         new grphInstSet().setup();
-        new modernSchema().setup();
         final Obj obj = ObjmtronSerializer.parse(lhs).apply(jnt(1));
         StringBuilder sb = new StringBuilder("lhs type: ").append(obj);
         Type current = obj.type();

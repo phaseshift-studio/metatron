@@ -1,0 +1,17 @@
+[== the TinkerPop modern graph's schema: its vertex labels person and software, its edge labels knows and created.
+     A graph that loads the MODERN dataset names it as its schema (schema => /tp3/modern), so g:schema/person reads
+     /tp3/modern/person, and every graph that names it shares it. To change it, copy it to an address of its own
+     (/tp3/custom -> */tp3/modern) and name that one instead. ==]
+[== |
+  [instset => /tp3/modern,
+   desc    => "the TinkerPop modern graph's schema: person and software vertices, knows and created edges"]
+| ==]
+/m/instset::[
+  pattern=>/tp3/modern/#,
+  type=>[
+    rec::T[?[name=>str::T,age=>int::T]]@/tp3/modern/person,
+    rec::T[?[name=>str::T,lang=>str::T]]@/tp3/modern/software,
+    rec::T@/tp3/modern/knows,
+    rec::T@/tp3/modern/created
+  ]
+]@/tp3/modern
