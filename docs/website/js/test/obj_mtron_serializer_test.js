@@ -147,6 +147,10 @@ exact('<Graph_(discrete_mathematics)>', 'a parenthesis is wrapped: bare, a(b) re
 exact('<a;b>', 'a semicolon is wrapped: bare, a;b reads as two statements');
 exact('<a𝔸b>', 'a letter outside the BMP is wrapped, as Java tests each UTF-16 unit');
 exact('Dénes_Kőnig', 'a letter outside ASCII stays bare');
+exact('<-ism>', 'a uri led by a sugar\'s character is wrapped: bare, -ism reads as minus(ism)');
+exact('<*a>', 'a leading * is wrapped: bare, *a reads as from(a)');
+exact('<!a>', 'a leading ! is wrapped: bare, !a reads as auto(a)');
+exact('<_id>', 'a leading _ is wrapped: bare, _ reads as id()');
 
 /* ---- an instruction head's rng<=dom, every form Java's parser reads (mParser.m_furi_inst_dom_rng) ---- */
 {

@@ -82,6 +82,13 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
         LOG.debug("an addressed uri on the wire: %s", text);
         checkEquality(LOG, addressed, ObjmtronSerializer.single().read(text), true);
         idem(addressed);
+        // a vid holding a character the bare reader refuses is written bracketed, and the vid's brackets read it as a
+        // value's do (Marko, 2026-12-25): an answer addressed by its title, placed (a vid's query is read only inside
+        // its own brackets)
+        final Obj titled = uri(f("/mtron/test")).selfVID(f("/wiki/Robertson–Seymour_(theorem)?hop=0"));
+        assertEquals("/mtron/test@</wiki/Robertson–Seymour_(theorem)?hop=0>", ObjmtronSerializer.single().write(titled));
+        checkEquality(LOG, titled, ObjmtronSerializer.single().read(ObjmtronSerializer.single().write(titled)), true);
+        idem(titled);
     }
 
     /**
@@ -206,15 +213,26 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "ws://user@domain.com:8555/mtron   % <ws://user@domain.com:8555/mtron>",
             // the uri of a hole, the uri ring's zero: bare, noobj is the stream's zero, noobj{0}
             "noobj                             % <noobj>",
-            // a wiki-graph peer's answer holding an en dash failed to parse at home, bare and bracketed, while a(b) and
-            // a;b read back bare as a call and as two statements. A letter stays bare; one outside the BMP is wrapped,
-            // as the reader tests each UTF-16 unit; and inside the brackets a - before the closing > is data
+            // a wiki-graph peer's answer holding an en dash failed to parse at home, bare and bracketed, while a(b), a;b,
+            // a|b, a^b and a,b read back bare as a call, a statement, an or, a swap and two uris. A letter stays bare;
+            // one outside the BMP is wrapped, as the reader tests each UTF-16 unit; and inside the brackets a - before
+            // the closing > is data
             "Robertson–Seymour_theorem         % <Robertson–Seymour_theorem>",
             "Graph_(discrete_mathematics)      % <Graph_(discrete_mathematics)>",
             "a;b                               % <a;b>",
+            "a|b                               % <a|b>",
+            "a^b                               % <a^b>",
+            "a,b                               % <a,b>",
             "a𝔸b                               % <a𝔸b>",
             "Dénes_Kőnig                       % Dénes_Kőnig",
             "a.b-                              % <a.b->",
+            // a uri led by a sugar's character is wrapped (Marko, 2026-12-25): bare, -ism read back as minus(ism) and -5
+            // as the int, *a as a read, !a as a and _id as no obj at all; the brackets read each, a leading - too
+            "-ism                              % <-ism>",
+            "-5                                % <-5>",
+            "*a                                % <*a>",
+            "!a                                % <!a>",
+            "_id                               % <_id>",
     }, delimiter = '%')
     void testAUriIsWrittenWithAnUnambiguousSpelling(final String value, final String expected) {
         final Obj written = ObjmtronSerializer.parse(expected).apply();
@@ -400,6 +418,10 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "start(1).move(~::c::).plus(1)                % (~::c::).",
             "*::a::b::/x.count()                          % *::a::b::/x.",
             "*::a::proc/fail.count()                 % *::a::proc/fail.",
+            // a bracket never opens on = (Marko, 2026-12-25): <= is the typing arrow, and a bracket's characters would
+            // read on from it to the next >, an argument's => or a >> after the arguments
+            "inst?<=uri(x=>uri::T){x}                     % ?<=/m/uri(x=>uri::T){x}",
+            "start(1).plus?<=int(2)>>a                    % plus?<=/m/int(2)",
     }, delimiter = '%')
     void testAProgramIsWrittenAsItReadsBack(final String source, final String written) {
         final Obj parsed = ObjmtronSerializer.parse(source);

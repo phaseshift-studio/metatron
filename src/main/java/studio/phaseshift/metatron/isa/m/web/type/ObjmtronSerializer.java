@@ -347,6 +347,9 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                 // read back alike, and a uri retyped onto an exact span holds its power instead (MUri.clone)
                 !furi.p().isOne() || CommonUtil.isInt(uriString.substring(0, 1)) || uriString.contains(" ") ||
                 startChar == 'T' || startChar == '+' || startChar == '#' ||
+                // A URI LED BY A SUGAR'S CHARACTER (Marko, 2026-12-25): bare, -ism reads as minus(ism) (-5 as the int),
+                // *a as from(a), !a as auto(a) and _ as id(), so it is bracketed, where a leading - reads too
+                startChar == '-' || startChar == '*' || startChar == '!' || startChar == '_' ||
                 // a bare uri can no longer hold an '@' (it is the vid separator — see mParser), so a value
                 // that really carries one is written wrapped, which keeps the postfix unambiguous
                 uriString.contains("@") || uriString.contains(".") ||

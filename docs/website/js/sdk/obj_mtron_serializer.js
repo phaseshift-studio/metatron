@@ -237,6 +237,8 @@ function requiresQuoting(furi) {
         || (start >= '0' && start <= '9')
         || s.includes(' ')
         || start === 'T' || start === '+' || start === '#'
+        /* a sugar's character leads it: bare, -ism reads as minus(ism), *a as from(a), !a as auto(a) and _ as id() */
+        || start === '-' || start === '*' || start === '!' || start === '_'
         || s.includes('@')
         || s.includes('.')
         /* a location reads bare from its anchor (::, ~::, //host::), so one a transport leads (ws://h::a) is bracketed */

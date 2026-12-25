@@ -210,8 +210,8 @@ public class mParser {
      * THE BARE-URI CHARACTERS. {@code @} is DELIBERATELY ABSENT: it is the vid postfix separator, and while it was
      * in this set a bare uri swallowed the {@code @} of its own vid — {@code /wire/noobj@<tag>} read back as ONE uri
      * whose value ended in {@code @}, so an addressed uri could not survive a round trip at all. A uri that really
-     * carries an {@code @} (user-info in an authority, {@code user@host}) is written wrapped — {@code FULL_FURI_CHARS}
-     * below keeps it — so the two spellings stay distinguishable. (Temporary: when user-info is used for real, the
+     * carries an {@code @} (user-info in an authority, {@code user@host}) is written wrapped — the brackets read it
+     * ({@link #BRACKETED_URI_CHAR}) — so the two spellings stay distinguishable. (Temporary: when user-info is used for real, the
      * postfix needs a delimiter that is unambiguous in both positions.)
      */
     private static final String REDUCED_FURI_CHARS = "~/%$!#_-+:*";
@@ -1346,9 +1346,12 @@ public class mParser {
         final Parser next = value ? element.or(m_furi_coefficient()) : element;
         final Parser contentParser = seq(first, next.star()).flatten();
         final Parser leadingBraceGuard = allowLeadingBranch ? of("") : of('{').not();
+        // a bare uri never leads with a -, which is a negative number's or the minus sugar's, while a quoted one may
+        // (<-ism>, Marko, 2026-12-25), as no sugar reads inside the brackets
+        final Parser leadingDashGuard = allowLeadingBranch ? of("") : of('-').not();
         // A POINT THE TEXT ITSELF SPELLS STANDS when none follows it here: past the data a // is data, so the brace
         // after it is the uri's own point (</a//{2}> is /a// with {2}), though the host branch took its text
-        return new FuriPolyRuleParser(seq(of('-').not(), leadingBraceGuard, contentParser,
+        return new FuriPolyRuleParser(seq(leadingDashGuard, leadingBraceGuard, contentParser,
                                           opt(polynomial ? m_furi_poly_type() : none(), null),
                                           opt(coefficient ? m_furi_coefficient() : none(), null), opt(query ? FuriRules.QUERY : none(), null)).map(
                 t -> {
@@ -1429,7 +1432,7 @@ public class mParser {
         final Parser anchor = choice(of("::").and(), seq(of('~'), of("::").and()), seq(host.plus(), of("::").and()));
         final Parser element = m_furi_machine_branch().or(m_furi_ip_literal()).or(m_furi_host_branch()).or(word())
                 .or(m_furi_template()).or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom())
-                .or(seq(of("->").not(), anyOf(furiCharacterSet)));
+                .or(m_furi_character(furiCharacterSet));
         // a point the text itself spells stands when none follows it, as in m_furi_internal (//0::a/x//{2})
         return new FuriPolyRuleParser(seq(seq(anchor, (value ? element.or(m_furi_coefficient()) : element).star()).flatten(),
                                           opt(polynomial ? m_furi_poly_type() : none(), null),
