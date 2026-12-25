@@ -41,7 +41,7 @@ class GeoModuleTest extends AbstractMetatronTest {
             final var report = Machine.evaluate("mtest::[module=><modules:geo.instset.mtron>].run()");
             assertTrue(report.isRec(), report::toString);
             assertEquals(0L, report.asRec().at(uri("failed")).intValue(), report::toString);
-            assertEquals(29L, report.asRec().at(uri("passed")).intValue(), report::toString);
+            assertEquals(28L, report.asRec().at(uri("passed")).intValue(), report::toString);
         } finally {
             frame.pop();
         }

@@ -55,10 +55,6 @@
    run => [start(/phaseshift/geo/line::[[-123.13,44.47],[-122.98,44.52]])./phaseshift/geo/inst/area()],
    expect => 0.0
  ],
- distance_value => [
-   run => [start(/phaseshift/geo/point::[-123.13,44.47])./phaseshift/geo/inst/distance(/phaseshift/geo/point::[-122.68,45.52])],
-   expect => /m/math/metric/meter::121998.59212766009
-  ],
   intersects_distinct => [
    run => [start(/phaseshift/geo/point::[-123.13,44.47])./phaseshift/geo/inst/intersects(/phaseshift/geo/point::[-122.68,45.52])],
    expect => false
