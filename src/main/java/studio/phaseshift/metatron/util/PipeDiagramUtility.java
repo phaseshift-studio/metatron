@@ -70,9 +70,16 @@ public final class PipeDiagramUtility {
             }
             final List<Obj> roots = component.stream().filter(v -> !incoming.containsKey(v)).toList();
             final boolean tree = roots.size() == 1 && component.stream().allMatch(v -> incoming.getOrDefault(v, Set.of()).size() <= 1);
-            components.add(tree ? tree(roots.getFirst(), outgoing) : arcs(component, outgoing));
+            if (tree)
+                components.add(tree(roots.getFirst(), outgoing));
+            else if (component.stream().allMatch(v -> outgoing.get(v).size() == 1 && incoming.getOrDefault(v, Set.of()).size() == 1))
+                components.add(ring(component.getFirst(), outgoing));
+            else
+                components.add(arcs(component, outgoing));
         }
-        return String.join("\n\n", components);
+        final String drawing = String.join("\n\n", components);
+        // As in explain(), keep the multiline string delimiters outside the diagram.
+        return drawing.contains("\n") ? "\n" + drawing + "\n" : drawing;
     }
 
     private static String label(final Obj value) {
@@ -99,6 +106,19 @@ public final class PipeDiagramUtility {
                 stack.push(new Branch(children.get(i), indent, i == children.size() - 1 ? "└─► " : "├─► "));
         }
         return String.join("\n", lines);
+    }
+
+    /** Follow the successors once, closing the last edge underneath the row of vertices. */
+    private static String ring(final Obj first, final Map<Obj, Set<Obj>> outgoing) {
+        final StringBuilder path = new StringBuilder("┌");
+        Obj vertex = first;
+        do {
+            path.append("─► ").append(label(vertex)).append(' ');
+            vertex = outgoing.get(vertex).iterator().next();
+        } while (!vertex.equals(first));
+        path.append("─┐");
+        final int width = path.codePoints().map(c -> Math.max(0, WCWidth.wcwidth(c))).sum();
+        return path + "\n└" + "─".repeat(width - 2) + "┘";
     }
 
     /** Each edge has its own horizontal track. Separate columns enter and leave each vertex. */

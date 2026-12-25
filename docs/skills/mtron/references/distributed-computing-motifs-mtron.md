@@ -169,8 +169,8 @@ we can save it and inspect it.
 
 The result is `[//1=>//2,//2=>//3,//3=>//1]` of type `/m/struct/adj_rec::T`.
 Read each row as an instruction to its source: `//1` should dial `//2`, `//2` should dial `//3`,
-and `//3` should dial `//1`. Draw the proposed ring before dialing. Each pipe leaves a vertex
-on its vertical stroke and enters its destination at the downward arrow.
+and `//3` should dial `//1`. Draw the proposed ring before dialing. Follow the arrows from left to right.
+The lower pipe carries the edge from `//3` back to `//1`.
 
 ```mtron_pre
 *motifs/ring.as(/m/struct/pipe_str::T)

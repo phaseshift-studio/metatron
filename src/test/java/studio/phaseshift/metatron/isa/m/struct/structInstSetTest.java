@@ -39,8 +39,9 @@ class structInstSetTest extends AbstractInstSetTest {
             "[a=>b,c=>d] % a|└─► b||c|└─► d",
             "[a=>[,]] % a|└─► [,]",
             "[a=>{b,[,]}] % a|├─► b|└─► [,]",
-            "[a=>a] % ┌┐|▼│|[a]",
-            "[a=>b,b=>a] % ·┌───┐|┌╪───╪┐|▼│   ▼│|[a]  [b]",
+            "[a=>a] % ┌─► a ─┐|└──────┘",
+            "[a=>b,b=>a] % ┌─► a ─► b ─┐|└───────────┘",
+            "[//1=>//2,//3=>//1,//2=>//3] % ┌─► //1 ─► //2 ─► //3 ─┐|└──────────────────────┘",
             "[a=>b,c=>b] % ·┌───┐| │   ├─────┐| │   ▼     │|[a]  [b]  [c]",
             "[//1=>{//2,//3},//2=>{//4,//5,//6}] % //1|├─► //2|│   ├─► //4|│   ├─► //5|│   └─► //6|└─► //3"
     })
@@ -48,7 +49,7 @@ class structInstSetTest extends AbstractInstSetTest {
         final Obj diagram = Machine.evaluate(graph + ".as(/m/struct/adj_rec::T).as(/m/struct/pipe_str::T)");
         assertEquals(structInstSet.PIPE_STR_TID, diagram.tid());
         final String drawing = expected.equals("<empty>") ? "" : expected.replace('·', ' ').replace('|', '\n');
-        assertEquals(drawing, diagram.strValue());
+        assertEquals(drawing.contains("\n") ? "\n" + drawing + "\n" : drawing, diagram.strValue());
     }
 
     @ParameterizedTest
