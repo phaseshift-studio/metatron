@@ -72,42 +72,6 @@
    expect => false
   ],
   [== Tolerances are ±0.01 m, in inches: as(real::T) reads a meter value as inches. ==]
- debug_area_branch => [
-   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]]).inst(g=>geo:geometry::T){ *g.as(lst::T).as(rec::T).split().(e=>rec::T){ abs(*e.rng().as(geo:line::T)./phaseshift/geo/inst/ring_sum().div(2.0).as(real::T)).mult(*g./phaseshift/geo/inst/scale()).mult(choose([*e.dom().is(eq(0))=>1.0, _=>-1.0]) >>) }.sum?real<=real{*}() }],
-   expect => 1.0
-  ],
-  debug_is_line_polygon => [
-   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])./phaseshift/geo/inst/is_line()],
-   expect => true
-  ],
-  debug_is_point_ring => [
-   run => [start(/phaseshift/geo/line::[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]])./phaseshift/geo/inst/is_point()],
-   expect => true
-  ],
-  debug_mean_lat_sum => [
-   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]]).inst(g=>geo:geometry::T){ *g./phaseshift/geo/inst/positions().split().(e=>lst::T){ *e.rshift(0).rshift(1) }.sum?real<=real{*}() }],
-   expect => 1.0
-  ],
-  debug_mean_lat_count => [
-   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]]).inst(g=>geo:geometry::T){ *g./phaseshift/geo/inst/positions().split().count() }],
-   expect => 1.0
-  ],
-  debug_area_raw => [
-   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])./phaseshift/geo/inst/area()],
-   expect => 1.0
-  ],
-  debug_crossings => [
-   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])./phaseshift/geo/inst/crossings(/phaseshift/geo/point::[-123.05,44.4])],
-   expect => 1
-  ],
-  debug_crosses_left => [
-   run => [start(/phaseshift/geo/point::[-123.2,44.6])./phaseshift/geo/inst/crosses([-123.2,44.4].as(geo:point::T), /phaseshift/geo/point::[-123.05,44.4])],
-   expect => false
-  ],
-  debug_crosses_bottom => [
-   run => [start(/phaseshift/geo/point::[-122.9,44.4])./phaseshift/geo/inst/crosses([-122.9,44.6].as(geo:point::T), /phaseshift/geo/point::[-123.05,44.4])],
-   expect => true
-  ],
   area_polygon => [
    run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])./phaseshift/geo/inst/area().minus(/m/math/metric/meter::529313988.639309).as(real::T).is(lt(0.3937007874015748)).is(gt(-0.3937007874015748)).count()],
    expect => 1

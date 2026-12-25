@@ -18,13 +18,13 @@ import(/m/math,math);
   ],
   inst=>[
     geo:inst/is_point?bool<=geo:geometry(){ (g=>geo:geometry::T){
-      choose([*g.as(lst::T).as(rec::T).dom().count().gte(2)=>*g.as(lst::T).as(rec::T).split().(e=>rec::T){ *e.rng().isa(real::T).count().gt(0) }.is(eq(true)).count().eq(*g.as(lst::T).as(rec::T).dom().count()), _=>false]) >>
+      *g.as(lst::T).rshift(0).isa(real::T).count().gt(0)
     } },
     geo:inst/is_line?bool<=geo:geometry(){ (g=>geo:geometry::T){
-      choose([*g.as(lst::T).as(rec::T).dom().count().gt(0)=>*g.as(lst::T).as(rec::T).split().(e=>rec::T){ *e.rng().as(geo:geometry::T)./phaseshift/geo/inst/is_point() }.is(eq(true)).count().eq(*g.as(lst::T).as(rec::T).dom().count()), _=>false]) >>
+      *g.as(lst::T).rshift(0).isa(lst::T).count().mult(*g.as(lst::T).rshift(0).as(lst::T).rshift(0).isa(real::T).count()).gt(0)
     } },
     geo:inst/is_polygon?bool<=geo:geometry(){ (g=>geo:geometry::T){
-      choose([*g.as(lst::T).as(rec::T).dom().count().gt(0)=>*g.as(lst::T).as(rec::T).split().(e=>rec::T){ *e.rng().as(geo:geometry::T)./phaseshift/geo/inst/is_line() }.is(eq(true)).count().eq(*g.as(lst::T).as(rec::T).dom().count()), _=>false]) >>
+      *g.as(lst::T).rshift(0).isa(lst::T).count().mult(*g.as(lst::T).rshift(0).as(lst::T).rshift(0).isa(lst::T).count()).gt(0)
     } },
     geo:inst/rad_of?real<=geo:point(i=>int::T){ (p=>geo:point::T){ *p.rshift(*i).mult(3.141592653589793).div(180.0) } },
     geo:inst/delta?real<=geo:point(a=>geo:point, i=>int::T){ (p=>geo:point::T){ *a.rshift(*i).minus(*p.rshift(*i)) } },
@@ -49,7 +49,7 @@ import(/m/math,math);
       *pts./phaseshift/geo/inst/chain().plus(*pts./phaseshift/geo/inst/close_term())
     } },
     geo:inst/same_position?bool<=geo:point(other=>geo:point){ (p=>geo:point::T){
-      choose([abs(*p.isa(geo:point::T).rshift(0).minus(*other.isa(geo:point::T).rshift(0))).is(lt(0.000000000001))=>abs(*p.isa(geo:point::T).rshift(1).minus(*other.isa(geo:point::T).rshift(1))).is(lt(0.000000000001)).count().gt(0), _=>false]) >>
+      choose([abs(*p.rshift(0).minus(*other.rshift(0))).is(lt(0.000000000001))=>abs(*p.rshift(1).minus(*other.rshift(1))).is(lt(0.000000000001)).count().gt(0), _=>false]) >>
     } },
     geo:inst/interp?real<=geo:point(q=>geo:point, probe=>geo:point){ (p=>geo:point::T){
       *p.rshift(0).plus(*probe.rshift(1).minus(*p.rshift(1)).div(*q.rshift(1).minus(*p.rshift(1))).mult(*q.rshift(0).minus(*p.rshift(0))))
@@ -75,22 +75,24 @@ import(/m/math,math);
         _=>*g./phaseshift/geo/inst/crossings(*probe).mod(2).eq(1)
       ]) >>
     } },
-    geo:inst/positions?<=geo:geometry(){ (g=>geo:geometry::T){
-      choose([*g./phaseshift/geo/inst/is_point().is(eq(true))=>*g.>-[ ], _=>*g.as(lst::T).as(rec::T).split().(e=>rec::T){ *e.rng().as(geo:geometry::T)./phaseshift/geo/inst/positions() }.>-[ ]]) >>
+    geo:inst/positions?<=lst(){ (g=>lst::T){
+      choose([*g.as(lst::T).rshift(0).isa(real::T).count().gt(0).is(eq(true))=>*g.>-[ ].as(lst::T).as(rec::T).split().(e=>rec::T){ *e }.>-,
+              *g.as(lst::T).rshift(0).isa(lst::T).count().gt(0).mult(*g.as(lst::T).rshift(0).as(lst::T).rshift(0).isa(real::T).count().gt(0)).is(eq(true))=>*g.as(lst::T).as(rec::T).split().(e=>rec::T){ *e }.>-,
+              _=>*g.as(lst::T).as(rec::T).split().(e=>rec::T){ *e.rng()./phaseshift/geo/inst/positions() }.>-]) >>
     } },
     geo:inst/intersects?bool<=geo:geometry(other=>geo:geometry){ (a=>geo:geometry::T){
       choose([
         *a./phaseshift/geo/inst/is_point().is(eq(true))=>*other./phaseshift/geo/inst/contains_point(*a),
         *other./phaseshift/geo/inst/is_point().is(eq(true))=>*a./phaseshift/geo/inst/contains_point(*other),
-        _=>choose([*a./phaseshift/geo/inst/positions().split().(e=>lst::T){ *e.as(geo:point::T)./phaseshift/geo/inst/contains_point(*other) }.is(eq(true)).count().gt(0)=>true,
-                   *other./phaseshift/geo/inst/positions().split().(e=>lst::T){ *e.as(geo:point::T)./phaseshift/geo/inst/contains_point(*a) }.is(eq(true)).count().gt(0)=>true,
+        _=>choose([*a./phaseshift/geo/inst/positions().split().(e=>rec::T){ *e.rng().as(geo:point::T)./phaseshift/geo/inst/contains_point(*other) }.is(eq(true)).count().gt(0)=>true,
+                   *other./phaseshift/geo/inst/positions().split().(e=>rec::T){ *e.rng().as(geo:point::T)./phaseshift/geo/inst/contains_point(*a) }.is(eq(true)).count().gt(0)=>true,
                    _=>false]) >>
       ]) >>
     } },
     geo:inst/distance?/m/math/metric/meter<=geo:geometry(other=>geo:geometry){ (a=>geo:geometry::T){
       choose([
         *a./phaseshift/geo/inst/intersects(*other).is(eq(true))=>0.0.as(/m/math/metric/meter::T),
-        _=>*a./phaseshift/geo/inst/positions().split().(e=>lst::T){ *other./phaseshift/geo/inst/positions().split().(f=>lst::T){ *e.as(geo:point::T)./phaseshift/geo/inst/haversine(*f.as(geo:point::T)) } }.order().rshift(0).as(/m/math/metric/meter::T)
+        _=>*a./phaseshift/geo/inst/positions().split().(e=>rec::T){ *other./phaseshift/geo/inst/positions().split().(f=>rec::T){ *e.rng().as(geo:point::T)./phaseshift/geo/inst/haversine(*f.rng().as(geo:point::T)) } }.order().rshift(0).as(/m/math/metric/meter::T)
       ]) >>
     } },
     geo:inst/length?/m/math/metric/meter<=geo:geometry(){ (g=>geo:geometry::T){
@@ -101,7 +103,7 @@ import(/m/math,math);
       ]) >>
     } },
     geo:inst/mean_lat?real<=geo:geometry(){ (g=>geo:geometry::T){
-      *g./phaseshift/geo/inst/positions().split().(e=>lst::T){ *e.rshift(1) }.sum?real<=real{*}().div(*g./phaseshift/geo/inst/positions().split().count().as(real::T)).mult(3.141592653589793).div(180.0)
+      *g./phaseshift/geo/inst/positions().split().(e=>rec::T){ *e.rng().rshift(1) }.sum?real<=real{*}().div(*g./phaseshift/geo/inst/positions().split().count().as(real::T)).mult(3.141592653589793).div(180.0)
     } },
     geo:inst/scale?real<=geo:geometry(){ (g=>geo:geometry::T){ 6371008.8.mult(6371008.8).mult(math:cos(*g./phaseshift/geo/inst/mean_lat())) } },
     geo:inst/ring_sum?real<=geo:line(){ (ring=>geo:line::T){
@@ -111,15 +113,17 @@ import(/m/math,math);
       }.sum?real<=real{*}()
     } },
     geo:inst/area?real<=geo:geometry(){ (g=>geo:geometry::T){
-      choose([
-        *g./phaseshift/geo/inst/is_point().is(eq(true))=>0.0,
-        *g./phaseshift/geo/inst/is_line().is(eq(true))=>0.0,
-        *g./phaseshift/geo/inst/is_polygon().is(eq(true))=>
-          *g.as(lst::T).as(rec::T).split().(e=>rec::T){
-            abs(*e.rng().as(geo:line::T)./phaseshift/geo/inst/ring_sum().div(2.0).as(real::T)).mult(*g./phaseshift/geo/inst/scale()).mult(choose([*e.dom().is(eq(0))=>1.0, _=>-1.0]) >>)
-          }.sum?real<=real{*}(),
-        _=>throw('not a polygon')
-      ]) >>
+      *g.(gg=>geo:geometry::T){
+        choose([
+          *gg./phaseshift/geo/inst/is_point().is(eq(true))=>0.0,
+          *gg./phaseshift/geo/inst/is_line().is(eq(true))=>0.0,
+          *gg./phaseshift/geo/inst/is_polygon().is(eq(true))=>
+            *gg.as(lst::T).as(rec::T).split().(e=>rec::T){
+              abs(*e.rng().as(geo:line::T)./phaseshift/geo/inst/ring_sum().div(2.0).as(real::T)).mult(*gg./phaseshift/geo/inst/scale()).mult(choose([*e.dom().is(eq(0))=>1.0, _=>-1.0]) >>)
+            }.sum?real<=real{*}(),
+          _=>throw('not a polygon')
+        ]) >>
+      }
     } }
   ]
 ]@geo:
