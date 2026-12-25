@@ -73,8 +73,13 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 REPO="$(pwd)"
 
-# the build password gate for this machine (bin/lib/build_password.sh)
-. "$REPO/bin/lib/build_password.sh"
+# the build password gate for this machine (bin/lib/build_password.sh); a copy of this script
+# without the lib (a test fixture, a stray copy) keeps the gate closed
+if [ -r "$REPO/bin/lib/build_password.sh" ]; then
+    . "$REPO/bin/lib/build_password.sh"
+else
+    build_password_ok() { return 1; }
+fi
 
 # Two paths, because they are not the same thing inside a dev container. REPO is where THIS
 # process sees the checkout (build context for `docker build`, mkdir, cp); HOST_REPO is the

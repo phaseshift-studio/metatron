@@ -59,7 +59,11 @@ LOCAL_LABEL="${METATRON_LOCAL_LABEL:-booger}"
 # build password as METATRON_BUILD_PASSWORD (bin/lib/build_password.sh keeps only its hash):
 # agents run unprivileged (in the container or as their own user), so keeping them off it is
 # what makes "no AI builds on booger" true — unless the human hands an agent the password.
-. "$REPO_ROOT/bin/lib/build_password.sh"
+if [ -r "$REPO_ROOT/bin/lib/build_password.sh" ]; then
+    . "$REPO_ROOT/bin/lib/build_password.sh"
+else
+    build_password_ok() { return 1; }
+fi
 IS_ROOT=0; [ "$(id -u)" = 0 ] && IS_ROOT=1
 local_usable() { [ "$IS_ROOT" = 1 ] || build_password_ok; }
 LOG_FILE="${METATRON_BUILD_LOG:-$HOME/.metatron-builds.log}"

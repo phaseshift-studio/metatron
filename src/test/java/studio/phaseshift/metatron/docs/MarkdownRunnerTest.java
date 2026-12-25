@@ -97,6 +97,8 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
         final Path docker = Files.writeString(bin.resolve("docker"), "#!/bin/sh\nexit 1\n");
         assertTrue(docker.toFile().setExecutable(true));
         Files.copy(Path.of("bin/metatron-docker"), bin.resolve("metatron-docker"));
+        Files.createDirectories(tmp.resolve("bin/lib"));
+        Files.copy(Path.of("bin/lib/build_password.sh"), tmp.resolve("bin/lib/build_password.sh"));
         Files.createDirectories(tmp.resolve("dist/docker"));
         Files.copy(Path.of("dist/docker/Dockerfile.build"), tmp.resolve("dist/docker/Dockerfile.build"));
         final ProcessBuilder wrapper = new ProcessBuilder("sh", bin.resolve("metatron-docker").toString(), "build", "docs", "docs/articles");
