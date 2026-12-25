@@ -176,6 +176,15 @@ The lower pipe carries the edge from `//3` back to `//1`.
 *motifs/ring.as(/m/struct/pipe_str::T)
 ```
 
+The matrix view shows who can dial whom in one lookup. Read across a source’s row to a
+destination’s column. A dot means zero, and each other cell gives the edge coefficient.
+The axes include destination-only vertices and use the same order by label in every view.
+
+```mtron_pre
+*motifs/ring.as(/m/struct/mtrx_str::T)
+[//1,//2,//3,//4,//5,//6,//7].push_pop(clstr:topo/clique()).as(/m/struct/mtrx_str::T)
+```
+
 ```mtron_pre
 *motifs/ring.clstr:spread(inst(dst=>uri::T){ /
   *::net/prefix.rshift(*dst).-<[host=>_].as(ws_client::T).barrier().>>host /

@@ -35,6 +35,21 @@ class structInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "[=>] % <empty>",
+            "[a=>{2}b] % |   a  b|a  ·  2|b  ·  ·|",
+            "[a=>a] % |   a|a  1|",
+            "[b=>a,a=>b] % |   a  b|a  ·  1|b  1  ·|",
+            "[a=>{b,b,b}] % |   a  b|a  ·  3|b  ·  ·|",
+            "[c=>{a,b},a=>{b,c},b=>{a,c}] % |   a  b  c|a  ·  1  1|b  1  ·  1|c  1  1  ·|"
+    })
+    void rendersMatrix(final String graph, final String expected) {
+        final Obj matrix = Machine.evaluate(graph + ".as(/m/struct/adj_rec::T).as(/m/struct/mtrx_str::T)");
+        assertEquals(structInstSet.MTRX_STR_TID, matrix.tid());
+        assertEquals(expected.equals("<empty>") ? "" : expected.replace('|', '\n'), matrix.strValue());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[=>] % <empty>",
             "[a=>b,b=>c] % a|└─► b|    └─► c",
             "[a=>b,c=>d] % a|└─► b||c|└─► d",
             "[a=>[,]] % a|└─► [,]",

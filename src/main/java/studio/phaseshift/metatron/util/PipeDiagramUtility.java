@@ -82,7 +82,7 @@ public final class PipeDiagramUtility {
         return drawing.contains("\n") ? "\n" + drawing + "\n" : drawing;
     }
 
-    private static String label(final Obj value) {
+    static String label(final Obj value) {
         return (value.isUri() ? value.uriValue().toString() : value.toString())
                 .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t").replace("\u001b", "\\e");
     }

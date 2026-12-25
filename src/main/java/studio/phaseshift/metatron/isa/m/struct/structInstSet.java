@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.util.PipeDiagramUtility;
+import studio.phaseshift.metatron.util.AdjacencyMatrix;
 
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -53,6 +54,7 @@ public class structInstSet extends AbstractInstSet {
     public static final fURI STRUCT_ISA_TID = M_ISA_TID.extend("struct");
     public static final fURI ADJ_REC_TID = STRUCT_ISA_TID.extend("adj_rec");
     public static final fURI PIPE_STR_TID = STRUCT_ISA_TID.extend("pipe_str");
+    public static final fURI MTRX_STR_TID = STRUCT_ISA_TID.extend("mtrx_str");
     public static final fURI TREE_REC_TID = STRUCT_ISA_TID.extend("tree_rec");
     public static final fURI BINARY_REC_TID = STRUCT_ISA_TID.extend("binary_rec");
 
@@ -69,6 +71,7 @@ public class structInstSet extends AbstractInstSet {
         this.jvm().putAll(mutableMap(
                 uri(PATTERN), uri(STRUCT_ISA_TID.extend(ALL)),
                 uri(TYPE), lst(
+                        TypeBuilder.build().tid(STR_TID).vid(MTRX_STR_TID, "an adjacency matrix rendered as a string").create(),
                         TypeBuilder.build().tid(STR_TID).vid(PIPE_STR_TID, "a directed graph drawn with Unicode pipes").create(),
                         TypeBuilder.build()
                                 .tid(REC_TID)
@@ -101,7 +104,15 @@ public class structInstSet extends AbstractInstSet {
                         .argLst(T(PIPE_STR_TID))
                         .body((lhs, inst) -> str(PipeDiagramUtility.draw(lhs.asRec()),
                                 inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
-                        .create())));
+                        .create(),
+                        InstBuilder.build()
+                                .tid(AS_INST_TID, "display edge coefficients with sources in rows and destinations in columns")
+                                .dom(ADJ_REC_TID, "a record of outgoing neighbors keyed by source")
+                                .rng(MTRX_STR_TID, "a square adjacency matrix with the same vertex order on both axes")
+                                .argLst(T(MTRX_STR_TID))
+                                .body((lhs, inst) -> str(AdjacencyMatrix.draw(lhs.asRec()),
+                                        inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                                .create())));
         docWrap(this, "a collection of poly refinement structures and instructions that leverage the constraints");
         super.setup();
     }
