@@ -40,6 +40,35 @@ WAIT_SINCE a ==>2 60
 ELAPSED done
 '''
 
+# a ledger as the apps' files are written by hand: an array of plain values on one line, the text as typed
+LEDGER = '''[
+  {
+    "id": 1,
+    "title": "the tide turns early",
+    "found": {
+      "at": "2026-12-20T09:00:00-07:00",
+      "during": "the first run"
+    },
+    "workaround": "wait – then ‘retry’",
+    "status": "open"
+  },
+  {
+    "id": 2,
+    "title": "the moon is late",
+    "found": {
+      "at": "2026-12-20T09:30:00-07:00",
+      "during": "the second run"
+    },
+    "fix": {
+      "commits": ["0123abc", "4567def"],
+      "committed": "2026-12-20T10:00:00-07:00",
+      "merged": "2026-12-20T10:05:00-07:00"
+    },
+    "status": "fixed"
+  }
+]
+'''
+
 
 class Repo:
     """A repository with bin/metatron-apps, three apps (crawl and chat published, draft not) and the stand-in."""
@@ -69,13 +98,21 @@ class Repo:
         self.git('init', '-q')
         self.commit('the apps')
 
-    def git(self, *args) -> str:
-        return subprocess.run(['git', *args], cwd=self.root, env=self.env, check=True, capture_output=True,
+    def git(self, *args, at=None) -> str:
+        env = self.env if at is None else dict(self.env, GIT_AUTHOR_DATE=at, GIT_COMMITTER_DATE=at)
+        return subprocess.run(['git', *args], cwd=self.root, env=env, check=True, capture_output=True,
                               text=True).stdout.strip()
 
-    def commit(self, message: str):
+    def commit(self, message: str, at=None):
         self.git('add', '-A')
-        self.git('commit', '-qm', message)
+        self.git('commit', '-qm', message, at=at)
+
+    def write(self, path: str, content: str):
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / path).write_text(content, encoding='utf-8')
+
+    def read(self, path: str) -> str:
+        return (self.root / path).read_text(encoding='utf-8')
 
     def apps(self, *args, answer=None, dry_run=False) -> subprocess.CompletedProcess:
         env = dict(self.env)
@@ -170,11 +207,110 @@ class MetatronAppsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn('needs chat.app.mtron and acceptance.steps', r.stderr)
 
+    def test_a_revision_named_with_its_number_boots_its_own_file_and_holds_its_stamp(self):
+        for number in ('1', '2'):
+            self.repo.write(f'docs/apps/crawl/revision/{number}/crawl.app.mtron', '[== crawl ==]\n')
+        self.repo.commit('two revisions')
+        r = self.repo.apps('verify', 'crawl@1')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.repo.booted(), ['docs/apps/crawl/revision/1/crawl.app.mtron'])
+        self.assertEqual(self.repo.stamp('docs/apps/crawl/revision/1/verified.json')['checks'], 5)
+        self.assertFalse((self.repo.root / 'docs/apps/crawl/revision/2/verified.json').exists())
+        self.assertIn('crawl@1 passed 5 checks', r.stdout)
+
+    def test_a_revision_that_is_no_number_or_not_there_fails(self):
+        r = self.repo.apps('verify', 'crawl@0')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('crawl@0: a revision is a number from 1', r.stderr)
+        r = self.repo.apps('verify', 'crawl@3')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('needs revision/3/crawl.app.mtron and acceptance.steps', r.stderr)
+        self.assertEqual(self.repo.booted(), [])
+
+    def test_revise_keeps_the_app_as_it_stands_as_the_next_revision(self):
+        self.repo.write('docs/apps/crawl/gaps.json', LEDGER)
+        r = self.repo.apps('revise', 'crawl', 'the application as the agent built it')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.repo.read('docs/apps/crawl/revision/1/crawl.app.mtron'), '[== crawl ==]\n')
+        first = self.repo.stamp('docs/apps/crawl/revision/1/revision.json')
+        self.assertRegex(first.pop('at'), r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$')
+        self.assertEqual(first, {'by': 'Apps Keeper', 'why': 'the application as the agent built it', 'gaps': []})
+        self.repo.write('docs/apps/crawl/crawl.app.mtron', '[== crawl, the workaround gone ==]\n')
+        r = self.repo.apps('revise', 'crawl', 'gap 1 is fixed', '--gaps', '1,2', '--by', 'claude-opus-5-5')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.repo.read('docs/apps/crawl/revision/2/crawl.app.mtron'),
+                         '[== crawl, the workaround gone ==]\n')
+        self.assertIn('"gaps": [1, 2]\n}\n', self.repo.read('docs/apps/crawl/revision/2/revision.json'))
+        self.assertEqual(self.repo.stamp('docs/apps/crawl/revision/2/revision.json')['by'], 'claude-opus-5-5')
+        self.assertIn('crawl: revision 2, gap 1 is fixed', r.stdout)
+
+    def test_revise_refuses_an_unchanged_app_and_a_gap_the_ledger_does_not_hold(self):
+        self.repo.write('docs/apps/crawl/gaps.json', LEDGER)
+        self.repo.apps('revise', 'crawl', 'as built')
+        r = self.repo.apps('revise', 'crawl', 'again')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('revision 1 already holds docs/apps/crawl/crawl.app.mtron', r.stderr)
+        self.repo.write('docs/apps/crawl/crawl.app.mtron', '[== crawl, changed ==]\n')
+        r = self.repo.apps('revise', 'crawl', 'uses a fix', '--gaps', '3')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('docs/apps/crawl/gaps.json holds no gap 3', r.stderr)
+        self.assertFalse((self.repo.root / 'docs/apps/crawl/revision/2').exists())
+
+    def test_gaps_fills_a_fix_from_its_trailers_on_main_and_from_main_reflog(self):
+        self.repo.write('docs/apps/crawl/gaps.json', LEDGER)
+        self.repo.commit('the ledger')
+        self.repo.git('checkout', '-qb', 'tide')
+        self.repo.write('src/Tide.java', 'class Tide { int ebb; }\n')
+        self.repo.commit('fix(tide): the ebb\n\nFixes-App-Gap: crawl#1\nCo-Authored-By: @dr-stynx',
+                         at='2026-12-21T10:00:00-07:00')
+        ebb = self.repo.git('rev-parse', '--short', 'HEAD')
+        self.repo.write('src/Tide.java', 'class Tide { int ebb, flood; }\n')
+        self.repo.commit('fix(tide): the flood\n\nFixes-App-Gap: crawl#1', at='2026-12-21T11:30:00-07:00')
+        flood = self.repo.git('rev-parse', '--short', 'HEAD')
+        self.repo.write('src/Moon.java', 'class Moon {}\n')
+        self.repo.commit('feat(moon): a moon, never merged\n\nFixes-App-Gap: crawl#2')
+        self.repo.git('checkout', '-q', 'main')
+        self.repo.git('merge', '-q', '--ff-only', flood, at='2026-12-21T12:00:00-07:00')
+        r = self.repo.apps('gaps', 'crawl')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        first, second = json.loads(self.repo.read('docs/apps/crawl/gaps.json'))
+        # the fix goes before the status, where the ledger keeps it
+        self.assertEqual(list(first), ['id', 'title', 'found', 'workaround', 'fix', 'status'])
+        self.assertEqual(first['fix'], {'commits': [ebb, flood], 'committed': '2026-12-21T11:30:00-07:00',
+                                        'merged': '2026-12-21T12:00:00-07:00'})
+        self.assertEqual(first['status'], 'fixed')
+        # the moon's commit never reached main, so its gap keeps what it had
+        self.assertEqual(second, json.loads(LEDGER)[1])
+        self.assertIn(f'crawl: gap 1 fixed in {ebb} {flood}, merged 2026-12-21T12:00:00-07:00', r.stdout)
+
+    def test_gaps_reports_a_trailer_naming_a_gap_the_ledger_does_not_hold(self):
+        self.repo.write('docs/apps/crawl/gaps.json', LEDGER)
+        self.repo.commit('fix(tide): a gap nobody found\n\nFixes-App-Gap: crawl#9')
+        r = self.repo.apps('gaps', 'crawl')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('a commit fixes crawl#9, a gap docs/apps/crawl/gaps.json does not hold', r.stderr)
+
+    def test_gaps_keeps_a_merge_older_than_the_reflog_and_a_ledger_no_commit_names(self):
+        self.repo.write('docs/apps/crawl/gaps.json', LEDGER)
+        self.repo.write('docs/apps/chat/gaps.json', LEDGER)
+        self.repo.commit('fix(moon): the moon on time\n\nFixes-App-Gap: crawl#2')
+        moon = self.repo.git('rev-parse', '--short', 'HEAD')
+        self.repo.git('reflog', 'expire', '--expire=all', '--all')
+        r = self.repo.apps('gaps')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        second = json.loads(self.repo.read('docs/apps/crawl/gaps.json'))[1]
+        self.assertEqual(second['fix']['commits'], [moon])
+        self.assertEqual(second['fix']['merged'], '2026-12-20T10:05:00-07:00')
+        # a ledger no commit names is written back as it was: the en dash and the quotes stay as typed
+        self.assertEqual(self.repo.read('docs/apps/chat/gaps.json'), LEDGER)
+
     def test_help_prints_the_header_and_nothing_after_it(self):
         r = self.repo.apps('--help')
         self.assertEqual(r.returncode, 0)
-        self.assertTrue(r.stdout.startswith('bin/metatron-apps — check the website'), r.stdout)
-        self.assertIn('DRY_RUN=1 bin/metatron-apps verify', r.stdout)
+        self.assertTrue(r.stdout.startswith('bin/metatron-apps — check, revise and update the website'), r.stdout)
+        for line in ('bin/metatron-apps revise <slug> <why>', 'Fixes-App-Gap: <slug>#<id>',
+                     'DRY_RUN=1 bin/metatron-apps verify'):
+            self.assertIn(line, r.stdout)
         self.assertNotIn('set -euo pipefail', r.stdout)
 
 

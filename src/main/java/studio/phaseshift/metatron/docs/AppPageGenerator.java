@@ -58,10 +58,12 @@ import java.util.stream.Collectors;
  *     <li>{@code acceptance.steps}: the prompt's checks as console-harness steps, which
  *     {@code bin/metatron-apps verify} plays at the console the application opens;</li>
  *     <li>{@code gaps.json}: each gap in metatron the work found, when it was found, the workaround the
- *     application took, and when its fix was committed and merged;</li>
+ *     application took, and when its fix was committed and merged, which {@code bin/metatron-apps gaps}
+ *     reads from the commits that name the gap;</li>
  *     <li>{@code revision/<n>/}: each revision of the application, kept as it was:
  *     {@code <slug>.app.mtron}, {@code revision.json} (when, by whom, why, and which gaps' fixes it uses)
- *     and {@code verified.json}, the commit a run of its checks passed on, when, and how many checks.</li>
+ *     and {@code verified.json}, the commit a run of its checks passed on, when, and how many checks.
+ *     {@code bin/metatron-apps revise} adds a revision.</li>
  * </ul>
  *
  * <p>{@code docs/published-apps.json} lists the apps the site shows, in order. For each one this writes
