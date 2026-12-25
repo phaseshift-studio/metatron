@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -885,14 +889,14 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the outgoing adjacent vertices of the lhs vertex</p></td>
 <td class="tableblock halign-left valign-middle" rowspan="13"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">  vertex          edge           vertex
-┌────────┐     ┌─────────┐     ┌────────┐
-│k1 =&gt; v1│     │k1 =&gt; v1 │     │k1 =&gt; v1│
-│k2 =&gt; v2│     │k2 =&gt; v2 │     │k2 =&gt; v2│
-│  ...   ├─────└─────────┘────►│  ...   │
-│k3 =&gt; v3│outE             inE │k3 =&gt; v3│
-└────────┘                     └────────┘
-   outV                            inV</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">  vertex        edge        vertex
+┌────────┐  ┌─────────┐   ┌────────┐
+│k1 =&gt; v1│  │k1 =&gt; v1 │   │k1 =&gt; v1│
+│k2 =&gt; v2│  │k2 =&gt; v2 │   │k2 =&gt; v2│
+│  ...   ├──└─────────┘──►│  ...   │
+│k3 =&gt; v3│outE        inE │k3 =&gt; v3│
+└────────┘                └────────┘
+   outV                      inV</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -998,24 +1002,11 @@ In this way, mtron conveniently supports space agnostic retrieval of data across
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">tblespace::[pattern =&gt; acme:#,                                                     /
-            host    =&gt; &lt;mariadb://localhost:3306/acme?user=mtron&amp;password=mtron&gt;,  /
-            route   =&gt; [&lt;acme:&gt;=&gt;&lt;&gt;],                                              /
-            table   =&gt; [,],                                                        /
-            driver  =&gt; &lt;org.mariadb.jdbc.Driver&gt;]@/sys/space/acme;</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; tblespace::[pattern =&gt; acme:#,
+                   host    =&gt; &lt;sqlite:target/test&gt;,
+                   driver  =&gt; &lt;org.sqlite.JDBC&gt;,
+                   route   =&gt; [acme:=&gt;&lt;&gt;]]@/sys/space/acme</code></pre>
 </div>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-shown for reference — requires a running MariaDB at <code>localhost:3306</code> (the <code>acme</code> database with a <code>customers</code> table); the docs environment has none.
-</td>
-</tr>
-</table>
 </div>
 <div class="exampleblock primary">
 <div class="title">hierarchical properties</div>
@@ -1045,18 +1036,6 @@ mtron&gt; *g:V/+.&gt;&gt;address/#     ​7​
 ==&gt;'nomansland'
 ==&gt;'santa fe'</code></pre>
 </div>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-the current VM does not yet read the properties that a trailing-slash pattern (<code>address/+/city/</code>) names, so <code>*g:V/+.==[address/+/city/ =&gt; _]</code> selects <code>noobj</code> and <code>*g:V/+.&gt;&gt;(address/+/city/)</code> prints nothing.
-</td>
-</tr>
-</table>
 </div>
 <div class="colist arabic">
 <table>
@@ -1225,10 +1204,21 @@ To unify these two contrasting perspectives, metatron capitalizes on each&#8217;
              home=&gt;[city=&gt;'santa fe',state=&gt;NM],
              work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *acme:customers/357     ​2​
+==&gt;[city=&gt;'nowhere',
+    state=&gt;ND,
+    name=&gt;'fhatpig',
+    contact_last=&gt;'stynx',
+    contact_first=&gt;'dr.']
 mtron&gt; @g:V/1.addE(consulted,|*acme:customers/357)     ​3​
 ==&gt;consulted::[=&gt;]@g:E/27
 mtron&gt; *g:V/1/OUT/consulted/IN     ​4​
-mtron&gt; *g:V/1/OUT/consulted/IN.matches(rec::T)     ​5​</code></pre>
+==&gt;[city=&gt;'nowhere',
+    state=&gt;ND,
+    name=&gt;'fhatpig',
+    contact_last=&gt;'stynx',
+    contact_first=&gt;'dr.']
+mtron&gt; *g:V/1/OUT/consulted/IN.test(rec::T)     ​5​
+==&gt;true</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1270,27 +1260,18 @@ These expressions highlight the nested structural pattern matching and data mani
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">*g:V/1.out(consulted)-&lt;[                                        /
-  name    =&gt;"${&gt;&gt;contactFirstName} ${&gt;&gt;contactLastName}",       /
-  address =&gt;==[city=&gt;_,country=&gt;_]]
-*g:V/1.out(consulted)                                           /
-  &gt;&gt;salesRepEmployeeNumber                                      /
-  &gt;&gt;reportsTo.-&lt;[                                               /
-    name  =&gt;"${&gt;&gt;firstName} ${&gt;&gt;lastName}",                       /
-    job   =&gt;-&lt;[title=&gt;&gt;&gt;jobTitle,email=&gt;&gt;&gt;email]]</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1.out(consulted)-&lt;[
+         name    =&gt;
+           "${&gt;&gt;contact_first} ${&gt;&gt;contact_last}",
+         address =&gt; ==[city=&gt;_,state=&gt;_]]
+==&gt;[name=&gt;'dr. stynx',
+    address=&gt;[city=&gt;'nowhere',state=&gt;ND]]
+mtron&gt; *g:V/1.out(consulted)
+         &gt;&gt;salesRepEmployeeNumber
+         &gt;&gt;reportsTo.-&lt;[
+           name  =&gt;"${&gt;&gt;firstName} ${&gt;&gt;lastName}",
+           job   =&gt;-&lt;[title=&gt;&gt;&gt;jobTitle,email=&gt;&gt;&gt;email]]</code></pre>
 </div>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-shown for reference — this copy-apply demo reads <code>acme</code> rows via the <code>consulted</code> pointer (requires the MariaDB space above), and its inst-call head is not currently dispatchable on graph vertices; see <code>TRACTATUS-LOSS-NOTES.md</code>.
-</td>
-</tr>
-</table>
 </div>
 <div class="paragraph">
 <p>The examples highlight important concepts necessary to understand
@@ -1315,16 +1296,16 @@ nested structures existing across heterogeneous data sources.</p>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">      grph          tble
-┌──────────┐    ┌───────────┐
-│┌──┐      │    │┌─────────┐│
-││  ├──────┼────►├─────────┤│
-│└─┬┘      │    │├─────────┤│
-│  │       │    │├─────────┤│
-│  │  ┌──┐ │    │├─────────┤│
-│  └─►│  │◄┼────┤├─────────┤│
-│     └──┘ │    │└─────────┘│
-└──────────┘    └───────────┘
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">    grph         tble
+┌──────────┐ ┌─────────┐
+│┌──┐      │ │┌───────┐│
+││  ├──────┼─►├───────┤│
+│└─┬┘      │ │├───────┤│
+│  │       │ │├───────┤│
+│  │  ┌──┐ │ │├───────┤│
+│  └─►│  │◄┼─┤├───────┤│
+│     └──┘ │ │└───────┘│
+└──────────┘ └─────────┘
 
 
 
@@ -1356,12 +1337,12 @@ nested structures existing across heterogeneous data sources.</p>
 
 
 
-                              foreign key
-                        tableA ┌───────┐ tableB
-  v[A]   v[B]  redirect ┌─┬─┬─┬┼┬─┐   ┌┼┬─┬─┬─┐
- ┌───┐   ┌───┐┌────────►├─┼─├─┼┼┼─┤   ├▼┼─┼─┼─┤
- │   │──►│   ├┘         ├─┼─┼─┼─┼─┤   ├─┼─┼─┼─┤
- └───┘   └───┘          └─┴─┴─┴─┴─┘   └─┴─┴─┴─┘</code></pre>
+                        foreign key
+                  tableA ┌─────┐ tableB
+  v[A]   v[B]  !* ┌─┬─┬─┬┼┬─┐ ┌┼┬─┬─┬─┐
+ ┌───┐   ┌───┐┌──►├─┼─├─┼┼┼─┤ ├▼┼─┼─┼─┤
+ │   │──►│   ├┘   ├─┼─┼─┼─┼─┤ ├─┼─┼─┼─┤
+ └───┘   └───┘    └─┴─┴─┴─┴─┘ └─┴─┴─┴─┘</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -1799,10 +1780,11 @@ For the sake of brevity, only vertex 1 and its incident edges will be developed 
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; v1 -&gt; [
-         name=&gt;'marko',age=&gt;29,
-         outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2, outV_=&gt;!*v1],
-                         [weight=&gt;0.5,inV_=&gt;!*v4, outV_=&gt;!*v1]},
-                 created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3, outV_=&gt;!*v1]]]
+        name=&gt;'marko',age=&gt;29,
+        outE_=&gt;[
+         knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2, outV_=&gt;!*v1],
+                  [weight=&gt;0.5,inV_=&gt;!*v4, outV_=&gt;!*v1]},
+         created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3, outV_=&gt;!*v1]]]
 ==&gt;[name=&gt;'marko',
     age=&gt;29,
     outE_=&gt;[
@@ -1963,13 +1945,7 @@ The vertex&#8217;s <code>OUT</code> traversal remains a single expression regard
 <code>+</code> unions edges, and the edges that leave one vertex bulk under it, so the <code>rec</code> collapses on its tails into a sparse adjacency matrix: each key is a row, and its bulked value the row&#8217;s nonzero columns.
 <code>*</code> is the walk join: each walk of the left grows at its last vertex by every edge of the right that leaves that vertex.
 The algebra keeps every walk whole.
-Forgetting a walk&#8217;s interior, keeping only its first and last vertex, maps the algebra onto the matrix algebra of the adjacency matrix \(A\), and the walk join onto the matrix product:</p>
-</div>
-<div class="paragraph">
-<p>\(\varphi(u \Rightarrow v_{1} \Rightarrow \cdots \Rightarrow w) = E_{uw} \qquad \varphi(R + S) = \varphi(R) + \varphi(S) \qquad \varphi(R * S) = \varphi(R)\,\varphi(S) \qquad \varphi(G) = \sum_{u \Rightarrow v \in E} E_{uv} = A\)</p>
-</div>
-<div class="paragraph">
-<p>Here \(E_{uw}\) is a matrix unit, with \(E_{uv}E_{vw} = E_{uw}\) and \(E_{uv}E_{xw} = 0\) for \(v \neq x\): a walk extends exactly when the next edge leaves its last vertex.</p>
+Forgetting a walk&#8217;s interior, keeping only its first and last vertex, maps the algebra onto the matrix algebra of the adjacency matrix \(A\), and the walk join onto the matrix product.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -2058,7 +2034,7 @@ mtron&gt; [#=&gt;marko].{1,3}mult(*modern)     ​4​
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
-<td><code>g.V(marko).out().out()</code>, each walk whole: Gremlin&#8217;s <code>path()</code> costs nothing.</td>
+<td><code>g.V(marko).out().out()</code> (path computation comes for free)</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
@@ -2066,7 +2042,7 @@ mtron&gt; [#=&gt;marko].{1,3}mult(*modern)     ​4​
 </tr>
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
-<td><code>repeat(out()).emit().times(3)</code>: one answer per power, the third empty.</td>
+<td><code>repeat(out()).emit().times(3)</code></td>
 </tr>
 </table>
 </div>

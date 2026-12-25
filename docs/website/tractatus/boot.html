@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -601,30 +605,30 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    """
 ==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
-==&gt;[&lt;1e351982&gt;=&gt;virtual::[
+==&gt;[&lt;64382554&gt;=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:25/02/22/02/449?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/1e351982,
+     time=&gt;datetime::&lt;//2026.12:25/04/51/41/354?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/64382554,
     executor=&gt;thread_executor::[
      run=&gt;[!*/sys/thread/main],
      stop=&gt;[
-      !*/sys/thread/1e351982,
-      !*/sys/thread/5c9b15ff,
-      !*/sys/thread/ceab22c0]]@/sys/thread/executor,
+      !*/sys/thread/64382554,
+      !*/sys/thread/5130c5a8,
+      !*/sys/thread/6d876079]]@/sys/thread/executor,
+    &lt;6d876079&gt;=&gt;virtual::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     source=&gt;!*::compiler/analyzer,
+     time=&gt;datetime::&lt;//2026.12:25/04/51/42/700?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/6d876079,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
-     time=&gt;datetime::&lt;//2026.12:25/02/22/04/011?tz=-0700&gt;]@/sys/thread/main,
-    &lt;5c9b15ff&gt;=&gt;virtual::[
+     time=&gt;datetime::&lt;//2026.12:25/04/51/42/751?tz=-0700&gt;]@/sys/thread/main,
+    &lt;5130c5a8&gt;=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:25/02/22/03/641?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/5c9b15ff,
-    ceab22c0=&gt;virtual::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:25/02/22/03/940?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/ceab22c0]
+     time=&gt;datetime::&lt;//2026.12:25/04/51/42/445?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/5130c5a8]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',

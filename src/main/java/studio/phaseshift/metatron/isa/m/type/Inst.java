@@ -682,7 +682,7 @@ public interface Inst extends Call {
                                       // args are projections and should operate in the inst body.
                                       SUP_INST_TID, INF_INST_TID, SELECT_INST_TID, FORK_INST_TID, UPDATE_INST_TID, GROUP_INST_TID,
                                       ////////////////
-                                      AS_INST_TID, WITHIN_INST_TID, SORTA_INST_TID, REPEAT_INST_TID, TIMEOUT_INST_TID, BRANCH_INST_TID,
+                                      AS_INST_TID, WITHIN_INST_TID, SORTA_INST_TID, REPEAT_INST_TID, TIMEOUT_INST_TID, BRANCH_INST_TID, CHOOSE_INST_TID,
                                       // a partition applies its function to each member and runs its lanes itself
                                       PARTITION_INST_TID, ELSE_INST_TID, CATCH_INST_TID));
 

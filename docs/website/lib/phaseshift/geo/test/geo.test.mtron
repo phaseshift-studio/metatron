@@ -1,0 +1,60 @@
+[point => [
+   run => [start(/phaseshift/geo/point::[-123.13,44.47]).isa(/phaseshift/geo/point::T)],
+   expect => /phaseshift/geo/point::[-123.13,44.47]
+ ],
+ point3d => [
+   run => [start(/phaseshift/geo/point::[-123.13,44.47,1240.0]).isa(/phaseshift/geo/point::T)],
+   expect => /phaseshift/geo/point::[-123.13,44.47,1240.0]
+ ],
+ line => [
+   run => [start(/phaseshift/geo/line::[[-123.13,44.47],[-122.98,44.52]]).isa(/phaseshift/geo/line::T)],
+   expect => /phaseshift/geo/line::[[-123.13,44.47],[-122.98,44.52]]
+ ],
+ polygon => [
+   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]]).isa(/phaseshift/geo/polygon::T)],
+   expect => /phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]]
+ ],
+ bbox2d => [
+   run => [start(/phaseshift/geo/bbox2d::[-123.2,44.4,-122.9,44.6]).isa(/phaseshift/geo/bbox2d::T)],
+   expect => /phaseshift/geo/bbox2d::[-123.2,44.4,-122.9,44.6]
+ ],
+ bbox3d => [
+   run => [start(/phaseshift/geo/bbox3d::[-123.2,44.4,0.0,-122.9,44.6,1300.0]).isa(/phaseshift/geo/bbox3d::T)],
+   expect => /phaseshift/geo/bbox3d::[-123.2,44.4,0.0,-122.9,44.6,1300.0]
+ ],
+ distance_self => [
+   run => [start(/phaseshift/geo/point::[-123.13,44.47])./phaseshift/geo/inst/distance(/phaseshift/geo/point::[-123.13,44.47])],
+   expect => meter::0.0
+ ],
+ distance_example => [
+   run => [start(/phaseshift/geo/point::[-123.13,44.47])./phaseshift/geo/inst/distance(/phaseshift/geo/point::[-122.68,45.52]).is(gt(meter::121998.58212766014)).is(lt(meter::121998.60212766014)).count()],
+   expect => 1
+ ],
+ distance_inside => [
+   run => [start(/phaseshift/geo/point::[-123.05,44.5])./phaseshift/geo/inst/distance(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])],
+   expect => meter::0.0
+ ],
+ length_point => [
+   run => [start(/phaseshift/geo/point::[-123.13,44.47])./phaseshift/geo/inst/length()],
+   expect => meter::0.0
+ ],
+ length_line => [
+   run => [start(/phaseshift/geo/line::[[-123.13,44.47],[-122.98,44.52]])./phaseshift/geo/inst/length().is(gt(meter::13132.45225806513)).is(lt(meter::13132.47225806513)).count()],
+   expect => 1
+ ],
+ length_polygon => [
+   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])./phaseshift/geo/inst/length().is(gt(meter::92063.887463464)).is(lt(meter::92063.907463464)).count()],
+   expect => 1
+ ],
+ area_point => [
+   run => [start(/phaseshift/geo/point::[-123.13,44.47])./phaseshift/geo/inst/area()],
+   expect => 0.0
+ ],
+ area_line => [
+   run => [start(/phaseshift/geo/line::[[-123.13,44.47],[-122.98,44.52]])./phaseshift/geo/inst/area()],
+   expect => 0.0
+ ],
+ area_polygon => [
+   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])./phaseshift/geo/inst/area().is(gt(529313987.639309)).is(lt(529313989.639309)).count()],
+   expect => 1
+ ]]

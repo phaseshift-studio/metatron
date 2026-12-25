@@ -208,14 +208,14 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 [source,mtron]
 ----
                 
-  vertex          edge           vertex  
-┌────────┐     ┌─────────┐     ┌────────┐ 
-│k1 => v1│     │k1 => v1 │     │k1 => v1│
-│k2 => v2│     │k2 => v2 │     │k2 => v2│ 
-│  ...   ├─────└─────────┘────►│  ...   │
-│k3 => v3│outE             inE │k3 => v3│
-└────────┘                     └────────┘
-   outV                            inV
+  vertex        edge        vertex
+┌────────┐  ┌─────────┐   ┌────────┐
+│k1 => v1│  │k1 => v1 │   │k1 => v1│
+│k2 => v2│  │k2 => v2 │   │k2 => v2│
+│  ...   ├──└─────────┘──►│  ...   │
+│k3 => v3│outE        inE │k3 => v3│
+└────────┘                └────────┘
+   outV                      inV
 ----
 🧱 `++in?rec{*}<=rec(uri{*}::T)++`                🧱 traverse to the incoming adjacent vertices of the lhs vertex
 🧱 `++both?rec{*}<=rec(uri{*}::T)++`              🧱 traverse to both the incoming and outgoing adjacent vertex of the lhs vertex
@@ -245,16 +245,13 @@ The following itemization summarizes some of the more consequential realizations
 Neither does an operation on the `poly` imply a particular physical layout of underlying data.
 In this way, mtron conveniently supports space agnostic retrieval of data across different physical layouts.
 
-[source,mtron]
+[mtron]
 ----
-tblespace::[pattern => acme:#,                                                     /
-            host    => <mariadb://localhost:3306/acme?user=mtron&password=mtron>,  /
-            route   => [<acme:>=><>],                                              /
-            table   => [,],                                                        /
-            driver  => <org.mariadb.jdbc.Driver>]@/sys/space/acme;
+tblespace::[pattern => acme:#,                             /
+            host    => <sqlite:target/test>,               /
+            driver  => <org.sqlite.JDBC>,                  /
+            route   => [acme:=><>]]@/sys/space/acme
 ----
-
-NOTE: shown for reference — requires a running MariaDB at `localhost:3306` (the `acme` database with a `customers` table); the docs environment has none.
 
 [indent=0,subs="verbatim,attributes",role="primary"]
 .hierarchical properties
@@ -274,9 +271,6 @@ The following examples demonstrate selection and filtering using multi-segment u
 *g:V/+.>>address/+/city                                         [-- <6> --]
 *g:V/+.>>address/#                                              [-- <7> --]
 ----
-
-NOTE: the current VM does not yet read the properties that a trailing-slash pattern (`++address/+/city/++`) names, so `++*g:V/+.==[address/+/city/ => _]++` selects `noobj` and `++*g:V/+.>>(address/+/city/)++` prints nothing.
-
 
 <1> add two properties keyed with 3 segment uris to vertex `1` .
 <2> uri properties uniquely identify values in the vertex.
@@ -371,11 +365,24 @@ To unify these two contrasting perspectives, metatron capitalizes on each's most
 🧱
 [mtron]
 ----
+[HIDDEN] *::mem/space/acme.sql("""          /
+CREATE TABLE customers (                    /
+  id int,                                   /
+  name varchar(50) NOT NULL,                /
+  contact_last varchar(50) NOT NULL,        /
+  contact_first varchar(50) NOT NULL,       /
+  city varchar(50) NOT NULL,                /
+  state varchar(50) DEFAULT NULL,           /
+  PRIMARY KEY (id),                         /
+  FOREIGN KEY (salesRepEmployeeNumber) REFERENCES employees (employeeNumber) /
+);                                          /
+""")
+[HIDDEN] acme:customers/357 -> [id=>357,name=>"fhatpig",contact_last=>"stynx",contact_first=>"dr.",city=>"nowhere",state=>ND]
 *g:V/1                                                           [-- <1> --]
 *acme:customers/357                                              [-- <2> --]
 @g:V/1.addE(consulted,|*acme:customers/357)                      [-- <3> --]
 *g:V/1/OUT/consulted/IN                                          [-- <4> --]
-*g:V/1/OUT/consulted/IN.matches(rec::T)                          [-- <5> --]
+*g:V/1/OUT/consulted/IN.test(rec::T)                             [-- <5> --]
 ----
 <1> vertex `v[1]` in a graph database.
 <2> row `357` in a relational database.
@@ -394,19 +401,18 @@ bridging the two data sources.
 Some more expressions are provided below that extend what has been constructed thus far.
 These expressions highlight the nested structural pattern matching and data manipulation capabilities of mtron.
 
-[source,mtron]
+[mtron]
 ----
-*g:V/1.out(consulted)-<[                                        /
-  name    =>"${>>contactFirstName} ${>>contactLastName}",       /
-  address =>==[city=>_,country=>_]]
-*g:V/1.out(consulted)                                           /
-  >>salesRepEmployeeNumber                                      /
-  >>reportsTo.-<[                                               /
-    name  =>"${>>firstName} ${>>lastName}",                       /
+*g:V/1.out(consulted)-<[                                     /
+  name    =>                                                 /
+    "${>>contact_first} ${>>contact_last}",                  /
+  address => ==[city=>_,state=>_]]
+*g:V/1.out(consulted)                                        /
+  >>salesRepEmployeeNumber                                   /
+  >>reportsTo.-<[                                            /
+    name  =>"${>>firstName} ${>>lastName}",                  /
     job   =>-<[title=>>>jobTitle,email=>>>email]]
 ----
-
-NOTE: shown for reference — this copy-apply demo reads `acme` rows via the `consulted` pointer (requires the MariaDB space above), and its inst-call head is not currently dispatchable on graph vertices; see `TRACTATUS-LOSS-NOTES.md`.
 
 The examples highlight important concepts necessary to understand
 in order to be effective at traversing and manipulating complex,
@@ -425,16 +431,16 @@ nested structures existing across heterogeneous data sources.
 
 
 
-      grph          tble           
-┌──────────┐    ┌───────────┐ 
-│┌──┐      │    │┌─────────┐│
-││  ├──────┼────►├─────────┤│
-│└─┬┘      │    │├─────────┤│
-│  │       │    │├─────────┤│
-│  │  ┌──┐ │    │├─────────┤│
-│  └─►│  │◄┼────┤├─────────┤│
-│     └──┘ │    │└─────────┘│
-└──────────┘    └───────────┘
+    grph         tble
+┌──────────┐ ┌─────────┐
+│┌──┐      │ │┌───────┐│
+││  ├──────┼─►├───────┤│
+│└─┬┘      │ │├───────┤│
+│  │       │ │├───────┤│
+│  │  ┌──┐ │ │├───────┤│
+│  └─►│  │◄┼─┤├───────┤│
+│     └──┘ │ │└───────┘│
+└──────────┘ └─────────┘
 
 
 
@@ -466,12 +472,12 @@ nested structures existing across heterogeneous data sources.
 
 
 
-                              foreign key
-                        tableA ┌───────┐ tableB
-  v[A]   v[B]  redirect ┌─┬─┬─┬┼┬─┐   ┌┼┬─┬─┬─┐
- ┌───┐   ┌───┐┌────────►├─┼─├─┼┼┼─┤   ├▼┼─┼─┼─┤
- │   │──►│   ├┘         ├─┼─┼─┼─┼─┤   ├─┼─┼─┼─┤
- └───┘   └───┘          └─┴─┴─┴─┴─┘   └─┴─┴─┴─┘    
+                        foreign key
+                  tableA ┌─────┐ tableB
+  v[A]   v[B]  !* ┌─┬─┬─┬┼┬─┐ ┌┼┬─┬─┬─┐
+ ┌───┐   ┌───┐┌──►├─┼─├─┼┼┼─┤ ├▼┼─┼─┼─┤
+ │   │──►│   ├┘   ├─┼─┼─┼─┼─┤ ├─┼─┼─┼─┤
+ └───┘   └───┘    └─┴─┴─┴─┴─┘ └─┴─┴─┴─┘
                                                              
                                                          
 
@@ -765,11 +771,12 @@ For the sake of brevity, only vertex 1 and its incident edges will be developed 
 🧱
 [mtron]
 ----
-v1 -> [                                                    /
-  name=>'marko',age=>29,                                   /
-  outE_=>[knows=>{[weight=>0.5,inV_=>!*v2, outV_=>!*v1],   /
-                  [weight=>0.5,inV_=>!*v4, outV_=>!*v1]},  /
-          created=>[weight=>0.2,inV_=>!*v3, outV_=>!*v1]]]
+v1 -> [                                             /
+ name=>'marko',age=>29,                             /
+ outE_=>[                                           /
+  knows=>{[weight=>0.5,inV_=>!*v2, outV_=>!*v1],    /
+           [weight=>0.5,inV_=>!*v4, outV_=>!*v1]},  /
+  created=>[weight=>0.2,inV_=>!*v3, outV_=>!*v1]]]
 v2 -> [name=>'vadas']
 v3 -> [name=>'lop']
 v4 -> [name=>'josh']
@@ -863,15 +870,11 @@ A `rec` is a relation, and so is a graph: written as its edges, a graph is a `re
 `+` unions edges, and the edges that leave one vertex bulk under it, so the `rec` collapses on its tails into a sparse adjacency matrix: each key is a row, and its bulked value the row's nonzero columns.
 `*` is the walk join: each walk of the left grows at its last vertex by every edge of the right that leaves that vertex.
 The algebra keeps every walk whole.
-Forgetting a walk's interior, keeping only its first and last vertex, maps the algebra onto the matrix algebra of the adjacency matrix latexmath:[A], and the walk join onto the matrix product:
-
-latexmath:[\varphi(u \Rightarrow v_{1} \Rightarrow \cdots \Rightarrow w) = E_{uw} \qquad \varphi(R + S) = \varphi(R) + \varphi(S) \qquad \varphi(R * S) = \varphi(R)\,\varphi(S) \qquad \varphi(G) = \sum_{u \Rightarrow v \in E} E_{uv} = A]
-
-Here latexmath:[E_{uw}] is a matrix unit, with latexmath:[E_{uv}E_{vw} = E_{uw}] and latexmath:[E_{uv}E_{xw} = 0] for latexmath:[v \neq x]: a walk extends exactly when the next edge leaves its last vertex.
+Forgetting a walk's interior, keeping only its first and last vertex, maps the algebra onto the matrix algebra of the adjacency matrix latexmath:[A], and the walk join onto the matrix product.
 
 [mtron]
 ----
-[marko=>lop, marko=>vadas, marko=>josh, josh=>ripple, josh=>lop, peter=>lop]@modern    [-- <1> --]
+[marko=>lop, marko=>vadas, marko=>josh, josh=>ripple, josh=>lop, peter=>lop]@modern   [-- <1> --]
 *modern * *modern                                                                     [-- <2> --]
 ----
 
@@ -912,9 +915,9 @@ A span on the step's instruction repeats it, as Gremlin's `repeat()` does.
 ----
 
 <1> `g.V(marko).out()`.
-<2> `g.V(marko).out().out()`, each walk whole: Gremlin's `path()` costs nothing.
+<2> `g.V(marko).out().out()` (path computation comes for free)
 <3> `repeat(out()).times(2)`.
-<4> `repeat(out()).emit().times(3)`: one answer per power, the third empty.
+<4> `repeat(out()).emit().times(3)`
 
 [discrete]
 ==== the closure is the sum of the powers
