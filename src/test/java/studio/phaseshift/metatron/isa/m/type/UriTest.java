@@ -1815,13 +1815,16 @@ public class UriTest extends AbstractObjTest {
      * of the points two uris give it and join at the greater, rec's rule read through a uri's patterns, + always one
      * segment and # a tail. A walk's point is the sum of the points of the terms that match it, so the bound is walk by
      * walk, never term by term ((a/+ + a/b) ∧ a/b is a/b), a join of overlapping patterns reads their common walk once
-     * (P + Q - P ∧ Q), and P + Q is (P ∧ Q) + (P ∨ Q). A walk is at one place: two locations, a root and none, a query
-     * and none, or a branch marker and none meet at the zero. The argument's mass is its point's, and the lhs's rides
+     * (P + Q - P ∧ Q), and P + Q is (P ∧ Q) + (P ∨ Q). A walk is at one place: two locations, or a root and none, meet
+     * at the zero. A query constrains the walks a pattern holds (Marko, 2026-12-24: test's rule), a branch marker that
+     * closes a literal is one position more, which + meets and # covers, and one after a wildcard reads relations, no part
+     * of the walks held, kept where either side reads so. The argument's mass is its point's, and the lhs's rides
      * along, as rec's does. The hole is the zero point and no bottom: {@code P ∨ <noobj>} and
      * {@code P ∧ <noobj>} are P's positive and negative parts, which add to P. The fURI article's rows come first. The
      * lattice is associative over three operands, distributive, and plus distributes over it
-     * ((P + R) ∧ (Q + R) is (P ∧ Q) + R). A ranged point, a dot and a segment after a # are refused on either side, as
-     * is a closure of more than 2^10 patterns. Each row: the expression % its answer.
+     * ((P + R) ∧ (Q + R) is (P ∧ Q) + R). A dot folds first (a/x/../b meets as a/b), the first stop's machine labels
+     * meet as the data's do, and a # scheme is every walk. A ranged point, a dot the fold keeps and a segment after a #
+     * are refused on either side, as is a closure of more than 2^10 patterns. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1857,15 +1860,15 @@ public class UriTest extends AbstractObjTest {
             // a trailing slash and a query may follow a #
             "</#/>.meet(</a/>)                           % </a/>",
             "</#?x=1>.meet(</a?x=1>)                     % </a?x=1>",
-            "</#?x=1>.meet(</a>)                         % <noobj>",
+            "</#?x=1>.meet(</a>)                         % </a?x=1>",
             // a walk is at one place
             "<//jupiter/io>.meet(<io>)                   % <noobj>",
             "</a/b>.meet(<a/b>)                          % <noobj>",
             "<//jupiter/+>.meet(<//jupiter/io>)          % <//jupiter/io>",
             "<//jupiter/+>.meet(<//saturn/io>)           % <noobj>",
-            "<a/b?x=1>.meet(<a/+>)                       % <noobj>",
+            "<a/b?x=1>.meet(<a/+>)                       % <a/b?x=1>",
             "<a/b/>.meet(<a/+>)                          % <noobj>",
-            "<a/b/>.meet(<a/+/>)                         % <a/b/>",
+            "<a/b/>.meet(<a/+/>)                         % <noobj>",
             "<//0//1/>.meet(<//0//1/>)                   % <//0//1/>",
             "<//0//1/a/+>.meet(<//0//1/+/b>)             % <//0//1/a/b>",
             "<//0//1/a/b>.meet(<//0/a/b>)                % <noobj>",
@@ -1905,10 +1908,34 @@ public class UriTest extends AbstractObjTest {
             "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/#>)).meet(<a/{3}b>.plus(<a/c>))   % <a/{2}b>.plus(<a/c>)",
             "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/#>).meet(<a/{3}b>.plus(<a/c>)))   % <a/{2}b>.plus(<a/c>)",
             "<a/+/+>.plus(<+/b/+>).join(<+/+/c>)   % <a/+/+>.plus(<+/b/+>).plus(<+/+/c>).plus(<a/+/c>.neg()).plus(<+/b/c>.neg()).plus(<a/b/c>)",
-            // the branch marker is part of a walk's place, past no data too
+            // a branch marker after a wildcard reads relations, no part of the walks a pattern holds: either side's is
+            // kept, and written where the walk met still ends at a wildcard, as after a literal a marker names the branch
             "</#>.meet(</>)                              % </>",
-            "</#/>.meet(</#>).meet(</>)                  % <noobj>",
-            "</#/>.meet(</#>.meet(</>))                  % <noobj>",
+            "</#/>.meet(</#>).meet(</>)                  % </>",
+            "</#/>.meet(</#>.meet(</>))                  % </>",
+            "<a/#/>.meet(<a/+>)                          % <a/+/>",
+            "<a/+>.meet(<a/#/>)                          % <a/+/>",
+            "<a/+/>.meet(<a/b>)                          % <a/b>",
+            // a marker that closes a literal is one position more, which + meets and # covers
+            "<a/+>.meet(<a/>)                            % <a/>",
+            "<a/#>.meet(<a/b/>)                          % <a/b/>",
+            // A DOT FOLDS FIRST AND A QUERY CONSTRAINS (Marko, 2026-12-24): a key either names is kept, a key both name
+            // meets at its value, + or none any one, and two other values meet nowhere
+            "<a/x/../b>.meet(<a/+>)                      % <a/b>",
+            "<a/+?x=1>.meet(<+/b?y=2>)                   % <a/b?x=1&y=2>",
+            "<a/+?x=+>.meet(<a/b?x=1>)                   % <a/b?x=1>",
+            "<a/+?x=1>.meet(<a/b?x=2>)                   % <noobj>",
+            "<a?x=1>.meet(<a>)                           % <a?x=1>",
+            "<a?x=1>.join(<a>)                           % <a>",
+            // the first stop's machine labels meet as the data's do, unlocated data is the root's under a pattern
+            // that hangs from the root, and a # scheme is every walk, two spellings of it meeting at the lesser
+            "<::+:::a>.meet(<::m:::a>)                   % <::m:::a>",
+            "<::+:::a>.meet(<::+:::a>)                   % <::+:::a>",
+            "<::#/x>.meet(</x>)                          % </x>",
+            "<::+/x>.meet(</x>)                          % <noobj>",
+            "<#://h/a>.meet(<http://h/a>)                % <http://h/a>",
+            "<#://h/a>.meet(<#>)                         % <#://h/a>",
+            "<#>.meet(<#://h/a>)                         % <#://h/a>",
             // a ranged point, a dot and a segment after a # are refused
             "<{2,5}a>.meet(<a>)                          % <ERROR>",
             "<../a>.meet(<../a>)                         % <ERROR>",
@@ -1927,9 +1954,9 @@ public class UriTest extends AbstractObjTest {
     /**
      * THE HADAMARD PRODUCT (Marko, 2026-12-24), {@code hmult}, sugar {@code =o=}: each term of the lhs uri meets each
      * term of the argument as a match, at the walks both match, their points multiplied. A location meets letter by
-     * letter as the data does, {@code //+/a} matching {@code //1/a}; the root, the branch marker and the query must
-     * agree; hops and data never meet each other; a span is its extension. The bare {@code #} is the one and the hole
-     * the zero.
+     * letter as the data does, {@code //+/a} matching {@code //1/a}; the root must agree, a query constrains, a branch
+     * marker that closes a literal is one position more and one after a wildcard reads relations; hops and data never
+     * meet each other; a span is its extension. The bare {@code #} is the one and the hole the zero.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1956,10 +1983,12 @@ public class UriTest extends AbstractObjTest {
             // the data's wildcards, as the meet's
             "<a/+> =o= <+/b>                   % <a/b>",
             "<a/#> =o= <a/b/c>                 % <a/b/c>",
-            // the root and the branch marker must agree
+            // the root must agree, a marker that closes a literal is one position more, and a query constrains
             "</a> =o= <a>                      % <noobj>",
             "<a/b/> =o= <a/b>                  % <noobj>",
-            "<a/b/> =o= <a/+/>                 % <a/b/>",
+            "<a/b/> =o= <a/+/>                 % <noobj>",
+            "<a/b/> =o= <a/+/+>                % <a/b/>",
+            "<a/b?x=1> =o= <a/+>               % <a/b?x=1>",
             // a location's letters: hops meet hops, a # every hop after it, and never the data
             "<//1/a> =o= <+/+>                 % <noobj>",
             "<//1//2/a> =o= <//1//#>           % <//1//2/a>",
@@ -1977,9 +2006,13 @@ public class UriTest extends AbstractObjTest {
             "<file:/a/+> =o= <file:///a/b>     % <noobj>",
             "<file:///a/b> =o= <file:/a/+>     % <noobj>",
             "<file:///a/+> =o= <file:///a/b>   % <file:///a/b>",
-            // a # host or hop covers the root and the data after it, but not the branch marker or the machine it leads from
+            // a # host or hop covers the root and the data after it, its read mode no part of them, but not the machine
+            // it leads from; the first stop's machine labels meet as the data's do, and a # scheme is every walk
             "<//#> =o= </a>                    % </a>",
-            "<//1//#/> =o= <//1//2/a>          % <noobj>",
+            "<//1//#/> =o= <//1//2/a>          % <//1//2/a>",
+            "<//1//#/> =o= <//1//2/+>          % <//1//2/+/>",
+            "<::+:::a> =o= <::m:::a>           % <::m:::a>",
+            "<#://h/a> =o= <http://h/a>        % <http://h/a>",
             "<//1//#/> =o= <//1//2/a/>         % <//1//2/a/>",
             "<//1::m:://#> =o= <//1//2/a>      % <noobj>",
             "<+://h/a> =o= <+://h/a>           % <+://h/a>",
@@ -1990,14 +2023,14 @@ public class UriTest extends AbstractObjTest {
 
     /**
      * WHAT THE HADAMARD PRODUCT DOES NOT TAKE YET IS REFUSED BY NAME, as the meet refuses it, the lattice's too: an
-     * open span, a wildcard machine, a # scheme, and anything after a # host or hop (Marko, 2026-12-24: templates and
-     * dot segments are skipped for now).
+     * open span, a wildcard machine past the first stop, a wildcard query key, and anything after a # host or hop
+     * (Marko, 2026-12-24: the meet takes a dot that folds, the first stop's machine labels and a # scheme).
      */
     @ParameterizedTest
     @CsvSource(value = {
             "<a/b{*}> =o= <a/b>                % a meet does not take an open span yet",
-            "<::+:::a> =o= <::m:::a>           % a meet does not take a wildcard machine yet",
-            "<#://h/a> =o= <http://h/a>        % a meet does not take a # scheme yet",
+            "<//0//1::+::/a> =o= <//0//1::m::/a>   % a meet does not take a wildcard machine past the first stop yet",
+            "<a?+=1> =o= <a?x=1>               % a meet does not take a wildcard query key yet",
             "<//#/a> =o= <//#/b>               % holds a dot or a segment after a #",
             "<//1//#//2> =o= <//1//2//2>       % holds a dot or a segment after a #",
             "<a/b{*}>.meet(<a/b>)              % a meet does not take an open span yet",

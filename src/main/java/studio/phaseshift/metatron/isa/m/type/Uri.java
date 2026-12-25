@@ -776,7 +776,8 @@ public interface Uri extends Mono, Comparable<Uri> {
          * a walk is the sum of the points of the terms that match it, so the meet keeps each walk at the lesser of its
          * two points and the join at the greater, never term by term: {@code (a/+ + a/b) ∧ a/b} is {@code a/b}, two
          * names meet at the zero, and {@code a/+ ∨ +/b} is {@code a/+ + +/b - a/b}, the walk both match read once.
-         * With no wildcard each term is a walk, and the bound is rec's, walk by walk. Otherwise the terms' patterns,
+         * With no wildcard and no query each term is a walk, and the bound is rec's, walk by walk; a query constrains the
+         * walks a term holds ({@code a?x=1} is under {@code a}), as a wildcard does. Otherwise the terms' patterns,
          * closed under the meet of two terms ({@link fURI.Helper#meet}), cut the walks into cells, each matched by the
          * same patterns, and the bound is taken cell by cell and read back as a sum of those patterns, each at its cell's
          * bound less the points of the patterns above it (a Möbius inversion). As the lesser plus the greater is the
@@ -789,9 +790,10 @@ public interface Uri extends Mono, Comparable<Uri> {
             final Map<fURI, Long> rhs = points(right);
             final List<fURI> patterns = new ArrayList<>(lhs.keySet());
             rhs.keySet().stream().filter(pattern -> !lhs.containsKey(pattern)).forEach(patterns::add);
-            // walks alone: no two meet, so each is a cell of its own, at the lesser (the greater) of its two points. A
-            // wildcard in a location meets as one in the data does (fURI.Helper.meet)
-            if (patterns.stream().noneMatch(fURI::hasPattern))
+            // walks alone, with no wildcard and no query, as a query constrains (a?x=1 is under a): no two meet, so each
+            // is a cell of its own, at the lesser (the greater) of its two points. A wildcard in a location meets as one
+            // in the data does (fURI.Helper.meet)
+            if (patterns.stream().noneMatch(pattern -> pattern.hasPattern() || !pattern.qMap().isEmpty()))
                 return sum(patterns.stream().map(pattern -> {
                     final long x = lhs.getOrDefault(pattern, 0L);
                     final long y = rhs.getOrDefault(pattern, 0L);

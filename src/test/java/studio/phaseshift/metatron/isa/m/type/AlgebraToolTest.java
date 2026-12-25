@@ -1707,12 +1707,16 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     /**
      * URI'S HADAMARD PRODUCT IS A SECOND RING OVER ITS SUM (Marko, 2026-12-24), as lst's and rel's are: hadamard_ring and
      * hadamard_commutative_monoid declare hmult beside the path ring. It associates, has its one, the bare #, distributes
-     * over the sum on both sides and commutes, on two located patterns that match one walk, //+/a and //1/+, so every
-     * product is that walk or a pattern and none is the hole. No side of its laws is a fail or the hole.
+     * over the sum on both sides and commutes, on two patterns that match one walk, so every product is that walk or a
+     * pattern and none is the hole: two located patterns, //+/a and //1/+, two whose queries constrain, a read mode
+     * beside a pattern of the walks it reads, two first stops' machine labels, and a # scheme, every walk, beside a
+     * pattern. No side of its laws is a fail or the hole.
      */
-    @Test
-    public void uriHmultIsASecondRingOverTheSum() {
-        AlgebraTool.registerSample(URI_TID, uri(f("//+/a")), uri(f("//1/+")));
+    @ParameterizedTest
+    @CsvSource(value = {"//+/a % //1/+", "/a/+?x=1 % /+/b?y=2", "/a/#/ % /a/+", "::+:::a % ::m:::+", "#://h/a % /a/+"},
+            delimiter = '%')
+    public void uriHmultIsASecondRingOverTheSum(final String first, final String second) {
+        AlgebraTool.registerSample(URI_TID, uri(f(first.strip())), uri(f(second.strip())));
         try {
             final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(URI_TYPE, instB(HMULT_INST_TID, lst()),
                     List.of(Law.monoidic, Law.unit, Law.left_distributive, Law.right_distributive, Law.commutative));
@@ -1811,13 +1815,18 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * URI'S MEET AND JOIN ARE A LATTICE OF WALKS (2026-12-11): its lattice block declares them with no bottom and no
      * top, and each holds the equations AlgebraTool states of the laws it declares, commutative, idempotent and
      * associative: on two patterns that share a walk (/a/+ and /+/b, at /a/b), on a pattern and a walk below it, on two
-     * points of one walk, one negative, and on two walks at two places, where the meet is the zero. The associativity
+     * points of one walk, one negative, on two walks at two places, where the meet is the zero, and on the forms the
+     * meet takes as test reads them (Marko, 2026-12-24): two patterns whose queries constrain, a read mode beside a
+     * pattern of the walks it reads, and a # scheme, every walk. Two first stops' machine labels are judged by the
+     * Hadamard product's laws ({@link #uriHmultIsASecondRingOverTheSum}), as the path ring's mult does not distribute
+     * over two machine-located terms (::+:::a, ::m:::+), which every sample here is judged by too. The associativity
      * equation, two operands deep, holds of any commutative operation, so UriTest holds three distinct operands. Its
      * unit is no law of it, as no uri is below or above every uri, and the ring's distributivity is about mult: both
      * are uncheckable for the meet and the join, never failed.
      */
     @ParameterizedTest
-    @CsvSource(value = {"/a/+ % /+/b", "/a/+ % /a/b", "/a/b{-1} % /a/b{2}", "/a/b % //0/a/b"}, delimiter = '%')
+    @CsvSource(value = {"/a/+ % /+/b", "/a/+ % /a/b", "/a/b{-1} % /a/b{2}", "/a/b % //0/a/b", "/a/+?x=1 % /+/b?y=2",
+            "/a/+/ % /+/+", "#://h/a % /a/+"}, delimiter = '%')
     public void uriMeetAndJoinAreALatticeOfWalks(final String first, final String second) {
         AlgebraTool.registerSample(URI_TID, uri(f(first.strip())), uri(f(second.strip())));
         final AlgebraTool.Report report = AlgebraTool.analyzeType(URI_TYPE,
