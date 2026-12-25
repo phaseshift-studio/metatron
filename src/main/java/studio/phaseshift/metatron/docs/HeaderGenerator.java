@@ -59,10 +59,10 @@ import java.util.Set;
  * {@code <!-- APPS-MENU:START/END -->}.</p>
  *
  * <p>Publication is decided by {@code docs/published-instsets.json},
- * {@code docs/published-articles.json} and {@code docs/published-apps.json}: a set, article or app
+ * {@code docs/published-articles.json} and {@code docs/published-apps.json}: a set or article
  * with {@code "enabled": false} is built like any other (so its docs can be checked
- * locally) but is left out of its dropdown. Without a published list, the
- * instruction-set menu falls back to scanning the generated pages.</p>
+ * locally) but is left out of its dropdown, and a disabled app gets neither a row nor a page.
+ * Without a published list, the instruction-set menu falls back to scanning the generated pages.</p>
  *
  * <p>Idempotent: the header is only written when a regenerated dropdown differs
  * from what is already present, so a normal site build leaves no spurious diff.</p>
@@ -145,7 +145,8 @@ public class HeaderGenerator {
         updated = replaceRegion(updated, SKILLS_START, SKILLS_END, renderSkillsMenu(skills));
         if (!articles.isEmpty())
             updated = replaceRegion(updated, ARTICLES_START, ARTICLES_END, renderArticlesMenu(articles, articlesDir));
-        if (!apps.isEmpty())
+        // the apps region follows the list even when it lists no app, since the build then writes no app page
+        if (publishedApps != null)
             updated = replaceRegion(updated, APPS_START, APPS_END, renderAppsMenu(apps));
 
         if (updated.equals(header)) {
@@ -371,9 +372,10 @@ public class HeaderGenerator {
     /**
      * Render the apps dropdown from the published list: a row opening the apps index, then one row
      * per app in list order. An app's title opens its page ({@link AppPageGenerator}), and its
-     * {@code mtron} pill opens the application file itself.
+     * {@code mtron} pill opens the application file itself. No app renders no dropdown.
      */
     static String renderAppsMenu(final List<DocsUtil.PublishedApp> apps) {
+        if (apps.isEmpty()) return "";
         final StringBuilder sb = new StringBuilder();
         sb.append("            <li class=\"nav-item dropdown\">\n");
         sb.append("                <a id=\"apps-dropdown\" class=\"nav-link dropdown-toggle\" href=\"#\" role=\"button\"\n");

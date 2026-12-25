@@ -245,6 +245,7 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
                 "its pill opens the application file: " + menu);
         assertTrue(menu.contains("R&amp;D</a>"), "titles are escaped: " + menu);
         assertTrue(menu.indexOf("wiki-graph.html") < menu.indexOf("r-and-d.html"), "list order is dropdown order: " + menu);
+        assertEquals("", HeaderGenerator.renderAppsMenu(List.of()), "no app renders no dropdown");
         // the committed header holds what the committed list renders, so the next site build leaves it as it is
         final String header = Files.readString(Path.of("docs/website/includes/header.html"));
         final String region = header.substring(header.indexOf("<!-- APPS-MENU:START -->") + "<!-- APPS-MENU:START -->".length(),
@@ -281,6 +282,16 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
                 "and so is the module the -l tree holds: " + written);
         final String appsMenu = written.substring(written.indexOf("<!-- APPS-MENU:START -->"), written.indexOf("<!-- APPS-MENU:END -->"));
         assertTrue(appsMenu.contains("href=\"./apps/widgets.html\""), "the published app is in the apps menu: " + written);
+
+        // a list whose only app is disabled empties the region: the build writes that app no page to link
+        Files.writeString(apps, "[ { \"slug\": \"widgets\", \"title\": \"widgets\", \"enabled\": false } ]");
+        HeaderGenerator.main(new String[]{"-i", instsets.toString(), "-c", icons.toString(),
+                "-s", tmp.resolve("skills").toString(), "-h", header.toString(), "-l", lib.toString(),
+                "--published-apps", apps.toString()});
+        final String emptied = Files.readString(header);
+        final String emptiedMenu = emptied.substring(emptied.indexOf("<!-- APPS-MENU:START -->") + "<!-- APPS-MENU:START -->".length(),
+                emptied.indexOf("<!-- APPS-MENU:END -->"));
+        assertEquals("", emptiedMenu.strip(), "no app, no dropdown: " + emptied);
     }
 
     @Test

@@ -24,6 +24,7 @@ import com.google.gson.JsonParser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -47,8 +48,10 @@ import java.util.stream.Collectors;
  *     <li>{@code benchmark.json}: the agent and how it did the work, from its times and runs to its tokens,
  *     lines and survey;</li>
  *     <li>{@code experience.md}: the agent's survey and its account of the work;</li>
- *     <li>{@code verified.json}, once a run of the application passed its checks: the commit it ran on and
- *     when.</li>
+ *     <li>{@code acceptance.steps}: the prompt's checks as console-harness steps, which
+ *     {@code bin/metatron-apps verify} plays at the console the application opens;</li>
+ *     <li>{@code verified.json}, once a run of the application passed its checks: the commit it ran on, when,
+ *     and how many checks it passed.</li>
  * </ul>
  *
  * <p>{@code docs/published-apps.json} lists the apps the site shows, in order. For each one this
@@ -56,7 +59,7 @@ import java.util.stream.Collectors;
  * {@code docs/website/apps/<slug>/<slug>.app.mtron}, then {@code docs/website/apps/index.html}. The
  * pages wear the articles' look, and each carries the phrase {@value #TAGLINE} under its title.
  * Nothing is loaded or evaluated: the files are read as they are, and a build that changes nothing
- * writes nothing.</p>
+ * leaves no diff.</p>
  *
  * <h3>Usage</h3>
  * <pre>
@@ -91,7 +94,7 @@ public final class AppPageGenerator {
         }
         final List<App> apps = new ArrayList<>();
         for (final DocsUtil.PublishedApp entry : DocsUtil.readPublishedApps(published))
-            apps.add(App.read(appsDir.resolve(entry.slug()), entry));
+            apps.add(App.read(appsDir, entry));
         int written = 0;
         for (final App app : apps) written += write(websiteDir, app);
         if (DocsUtil.writeIfChanged(websiteDir.resolve("apps").resolve("index.html"), renderIndex(apps))) written++;
@@ -195,7 +198,7 @@ public final class AppPageGenerator {
     /**
      * Each technique the apps show, in the order they are first met, with the apps that show it.
      */
-    static Map<String, List<App>> techniques(final List<App> apps) {
+    private static Map<String, List<App>> techniques(final List<App> apps) {
         final Map<String, List<App>> techniques = new LinkedHashMap<>();
         for (final App app : apps)
             for (final String technique : app.entry().techniques())
@@ -207,7 +210,7 @@ public final class AppPageGenerator {
      * A part of an app's Markdown as html under one of the page's sections: its own title line is
      * dropped, since the section names it, and its headings move one level down.
      */
-    static String markdown(final String markdown) {
+    private static String markdown(final String markdown) {
         final String body = markdown.startsWith("# ") ? markdown.substring(markdown.indexOf('\n') + 1) : markdown;
         return MarkdownRunner.shiftHeadingsDown(HTMLMarkdownSerializer.toHTML(body));
     }
@@ -216,7 +219,7 @@ public final class AppPageGenerator {
      * The benchmarks as a table: the agent, how it started, the times, the runs and tool calls, the
      * tokens, the lines, the milestones and the survey. A field the record lacks gives no row.
      */
-    static String benchmarks(final JsonObject benchmark) {
+    private static String benchmarks(final JsonObject benchmark) {
         final JsonObject agent = object(benchmark, "agent");
         final JsonObject time = object(benchmark, "time");
         final JsonObject result = object(benchmark, "result");
@@ -260,7 +263,7 @@ public final class AppPageGenerator {
     /**
      * The application: how to run it, what its run held, and its source.
      */
-    static String application(final App app) {
+    private static String application(final App app) {
         final String slug = DocsUtil.esc(app.slug());
         final StringBuilder html = new StringBuilder();
         html.append("        <p>Run it from the checkout root: <code>bin/metatron -b docs/apps/").append(slug).append('/')
@@ -279,7 +282,7 @@ public final class AppPageGenerator {
     /**
      * The last run of the application's checks, or how to make one.
      */
-    static String verification(final App app) {
+    private static String verification(final App app) {
         if (app.verified().size() == 0)
             return "        <p>Not verified yet: <code>bin/metatron-apps verify " + DocsUtil.esc(app.slug())
                     + "</code> runs the application's checks and records the result here.</p>\n";
@@ -313,12 +316,15 @@ public final class AppPageGenerator {
     }
 
     /**
-     * A survey score of one to five as five stars, filled up to the score.
+     * A survey score as five stars, filled up to the score. A score is a whole number from one to five,
+     * and anything else stops the build, naming the dimension, rather than show a made-up rating.
      */
     static String stars(final JsonObject survey, final String dimension) {
         final String score = text(survey, dimension);
         if (score.isEmpty()) return "";
-        final int filled = Math.max(0, Math.min(5, Integer.parseInt(score)));
+        if (!score.matches("[1-5]"))
+            throw MTronException.of("the survey's %s is %s, and a score is a whole number from 1 to 5", dimension, score);
+        final int filled = Integer.parseInt(score);
         return "★".repeat(filled) + "☆".repeat(5 - filled);
     }
 
@@ -362,7 +368,8 @@ public final class AppPageGenerator {
     record App(DocsUtil.PublishedApp entry, String prompt, String source, JsonObject benchmark,
                String experience, JsonObject verified) {
 
-        static App read(final Path dir, final DocsUtil.PublishedApp entry) throws IOException {
+        static App read(final Path appsDir, final DocsUtil.PublishedApp entry) throws IOException {
+            final Path dir = appsDir.resolve(entry.slug());
             final Path verified = dir.resolve("verified.json");
             return new App(entry,
                     Files.readString(dir.resolve("prompt.md"), StandardCharsets.UTF_8),
