@@ -23,11 +23,9 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.AnalQTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.Tokens.INSTSET;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -35,14 +33,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * THE ANALQ CONTRACT ON AN INSTRUCTION SET (Marko, 2026-12-24): an instset declares no analq of its own, but one a user
  * attaches measures it as it measures any space, so a run's statistics show which of its instructions and types the run
- * looked up. The math set is the fixture, and a value written below it is a const, read back as any space's value.
+ * looked up. Its analyzer is held below the machine's instset, at the set's path (Marko, 2026-12-25). The math set is the
+ * fixture, and a value written below it is a const, read back as any space's value.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 @SkipRegexTest({
-        // memory refers an instset into the machine's instset and never indexes it under ::mem/space (BasicMemory's
-        // addSpace), so no address reaches its analyzer: a row reading $space/analyzer has nothing to read
-        @SkipRegexTest.Skip(method = "testAnalQ(Analysis|Readings|Requests|Declaration)", params = {"\\$space"})
+        // every program reads the instruction set it compiles against, so the set's read meter is never empty: pulling
+        // ?analq is no read, but the row's own program counts its lookups
+        @SkipRegexTest.Skip(method = "testAnalQAnalysis", params = {"^\\*\\$\\$/a\\?analq; \\*\\$\\$/a\\?analq;"})
 })
 public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
 
@@ -69,6 +68,15 @@ public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
     }
 
     /**
+     * memory refers an instset into the machine's instset and never indexes it under ::mem/space, so its analyzer is held
+     * below the instset component, at the set's path: ::instset/m/math
+     */
+    @Override
+    public fURI analQSpaceURI() {
+        return f("::" + INSTSET + this.space.vid());
+    }
+
+    /**
      * A RUN'S LOOKUPS ARE COUNTED WHERE THEY ARE MADE: a request at the set's pattern measures each address of it a run
      * reads, so after {@code 4.0.sqrt()} the set's {@code sqrt} counts the reads that found it, and the set's own analysis
      * counts every read it answered. The request is taken before the run, whose lookups are made as it compiles.
@@ -82,9 +90,7 @@ public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
         // the collation holds sqrt's reading under its address, the one its own ?analq answers
         checkEquality(LOG, Machine.read(f("/m/math/inst/sqrt?analq")),
                 Machine.read(f("/m/math/#?analq")).asRec().jvm().get(uri(f("/m/math/inst/sqrt"))), true);
-        // and the set's own analysis counts the reads it answered: read from Java, as no address reaches an instset's
-        // analyzer
-        final Obj reads = Analyzer.Helper.analysis(this.space.analq()).at(uri("read"));
-        assertTrue(reads.isRec() && reads.asRec().at(uri("count")).intValue() > 0L, "the set's analysis counts its reads: " + reads);
+        // and the set's own analysis counts the reads it answered, read where its analyzer is held
+        checkCodeParseApply(LOG, "*::instset/m/math/analyzer/analysis.>>read/count.gt(0)", "true");
     }
 }

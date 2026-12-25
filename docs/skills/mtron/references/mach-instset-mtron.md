@@ -419,6 +419,10 @@ it are its measurements of accessing that space. `*::mem/space/+?analq` collates
 `*::mem/analyzer/analysis` (or `*::mem/space/logs/analyzer/analysis`, for a space with its own analq) reads the
 analysis where its analyzer is held.
 
+An **instruction set** is a member of the machine's instset rather than a space in memory, so an analq attached to one
+(to see which of its instructions and types a run looks up) is held below the instset component, at the set's path:
+`*::instset/m/math/analyzer/analysis`. Its readings are read as any space's are, `*/m/math/#?analq`.
+
 A **server is an addressable source too**, and its metrics are its own `?analq` (one its config declares, `ws_server::[…, q=>[analq::[read=>counter::T]]]`, takes the built-in one's place on a socket the config binds). A listener is instrumented at
 construction, so its analyzer holds that socket's analysis, read by its registry key (below): a request or a received
 message is a `read` at its wire address, a sent message a `write` there, a hang-up a write of `noobj` (a `delete`),

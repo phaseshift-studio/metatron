@@ -56,6 +56,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.sys.LogAnalyzer;
 import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -347,6 +348,25 @@ public final class MachineSpace extends memSpace {
         return !branch.isEmpty() && ANALYZER.equals(branch.getFirst());
     }
 
+    /**
+     * WHAT HOLDS THE ANALYZER AT {@code ::<part>/<below>/analyzer}: the part's component, walked field by field
+     * ({@code ~::mem/space/<s>}), else, below the instset, the instruction set the machine's vocabulary is composed of at
+     * that path (Marko, 2026-12-25: "There is already an ::instset component to each machine"), so
+     * {@code ~::instset/m/math/analyzer} is /m/math's
+     */
+    private Obj holder(final String part, final List<String> below) {
+        if (INSTSET.equals(part) && !below.isEmpty()) {
+            final fURI path = f("/" + String.join("/", below));
+            for (final InstSet member : this.owner.instset().members())
+                if (path.equals(member.vid())) return member;
+            return noobj();
+        }
+        Obj holder = this.owner.atDirect(uri(part));
+        for (final String segment : below)
+            holder = holder.isRec() ? holder.asRec().atDirect(uri(segment)) : noobj();
+        return holder;
+    }
+
     @Override
     public Obj read(final fURI vid) {
         // a location past the root is the anti-machine (Marko, 2026-12-05): no machine stands there to answer
@@ -404,12 +424,11 @@ public final class MachineSpace extends memSpace {
         if (vid.hasQ()) return super.read(vid);
         if (null == part) return this.owner;
         // AN ANALYZER IS READ WHERE ITS HOLDER IS: the holder's own (~::net/analyzer, a profiled computer's), else the
-        // one its ?analq holds (~::mem/analyzer, ~::mem/space/<s>/analyzer), the path below it walked into it
+        // one its ?analq holds (~::mem/analyzer, ~::mem/space/<s>/analyzer, ~::instset/m/math/analyzer), the path below
+        // it walked into it
         final int held = branch.indexOf(ANALYZER);
         if (held >= 0) {
-            Obj holder = this.owner.atDirect(uri(part));
-            for (final String segment : branch.subList(0, held))
-                holder = holder.isRec() ? holder.asRec().atDirect(uri(segment)) : noobj();
+            final Obj holder = this.holder(part, branch.subList(0, held));
             final Analyzer analyzer = holder instanceof Analyzer.Aggregator aggregator && null != aggregator.analyzer()
                     ? aggregator.analyzer()
                     : holder instanceof Addressable source ? source.analq() : null;
@@ -619,16 +638,14 @@ public final class MachineSpace extends memSpace {
         // mutes) takes no other write, and neither does a key inside a meter's reading. A ?subq registers in this
         // space.
         final int at = null == part || vid.hasQ() ? -1 : branch.indexOf(ANALYZER);
-        Obj holder = at >= 0 ? this.owner.atDirect(uri(part)) : noobj();
-        for (final String segment : at >= 0 ? branch.subList(0, at) : List.<String>of())
-            holder = holder.isRec() ? holder.asRec().atDirect(uri(segment)) : noobj();
-        // an analyzer its holder keeps, else the one its ?analq holds (~::mem/analyzer, ~::mem/space/<s>/analyzer),
-        // which is written as the holder's own is, but comes and goes with its q-proc, never by a write at it
+        final Obj holder = at >= 0 ? this.holder(part, branch.subList(0, at)) : noobj();
+        // an analyzer its holder keeps, else the one its ?analq holds (~::mem/analyzer, ~::mem/space/<s>/analyzer,
+        // ~::instset/m/math/analyzer), which is written as the holder's own is, but comes and goes with its q-proc, never
+        // by a write at it
         final Analyzer analq = holder instanceof Analyzer.Aggregator aggregator && null != aggregator.analyzer()
                 ? null
                 : holder instanceof Addressable source ? source.analq() : null;
         if (holder instanceof Analyzer.Aggregator || null != analq) {
-            final Obj held = holder;
             final List<String> field = branch.subList(at + 1, branch.size());
             final boolean analysis = !field.isEmpty() && ANALYSIS.equals(field.getFirst());
             final Analyzer analyzer = null != analq ? analq : ((Analyzer.Aggregator) holder).analyzer();
@@ -665,10 +682,10 @@ public final class MachineSpace extends memSpace {
                 return noobj();
             }
             return QProc.Layer.write(this, vid, obj, () -> {
-                if (field.isEmpty() && obj.isNoObj()) ((Analyzer.Aggregator) held).analyzer(null);
+                if (field.isEmpty() && obj.isNoObj()) ((Analyzer.Aggregator) holder).analyzer(null);
                 else if (null == analyzer && obj.isRec())
                     // a component's publishes at its address; one held deeper is read where it is held
-                    ((Analyzer.Aggregator) held)
+                    ((Analyzer.Aggregator) holder)
                             .analyzer(new BasicAnalyzer(
                                     new LinkedHashMap<>(
                                             Space.Helper.strip(obj).asRec().jvm()),

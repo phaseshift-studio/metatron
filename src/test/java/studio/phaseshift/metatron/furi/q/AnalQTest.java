@@ -50,8 +50,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   <li>{@code *<addr>/+?analq} and {@code *<addr>/#?analq} collate the readings of the addresses they match,
  *   {@code [<address> => analysis::[…]]}.</li>
  * </ul>
- * Each row is one mtron program run on a fresh analq: {@code $$} names {@link #analQBaseURI()}, and {@code $space} the
- * space's own address. A backend's data may outlive a row (fs, sqlite, dcmnt), so a row that depends on what is stored
+ * Each row is one mtron program run on a fresh analq: {@code $$} names {@link #analQBaseURI()}, and {@code $space}
+ * {@link #analQSpaceURI()}, where the space's analyzer is held. A backend's data may outlive a row (fs, sqlite, dcmnt), so
+ * a row that depends on what is stored
  * reads what it writes, or an address no row writes. A row that counts reads asks in the program itself, so the reads
  * the compiler makes while it resolves the program, before the request is taken, are never counted.
  */
@@ -75,10 +76,17 @@ public interface AnalQTest extends QProcTest {
     }
 
     /**
-     * a row with its {@code $space} the space's own address and its {@code $$} the analq base
+     * Where the space's analyzer is held, {@code <address>/analyzer}: the space's own address, which memory indexes it at.
+     */
+    default fURI analQSpaceURI() {
+        return this.getSpace().vid();
+    }
+
+    /**
+     * a row with its {@code $space} where the space's analyzer is held and its {@code $$} the analq base
      */
     default String analQRow(final String row) {
-        return row.replace("$space", this.getSpace().vid().toString()).replace("$$", this.analQBaseURI().toString());
+        return row.replace("$space", this.analQSpaceURI().toString()).replace("$$", this.analQBaseURI().toString());
     }
 
     /**
