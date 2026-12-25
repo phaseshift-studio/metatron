@@ -101,6 +101,7 @@ public class TyperTest extends AbstractMetatronTest {
         MACH_TYPER_TYPE.constructor().apply(state);
         assertFalse(state.has(uri("verify")), "the typer is built on a copy of the caller's rec");
         checkCodeParseApply(LOG, "typer::[analyzer=>5]", "<ERROR>");
+        assertNotNull(ObjmtronSerializer.<Typer>parse("typer::[analyzer=>analyzer::[=>]]").analyzer(), "an analyzer in its slot builds the typer's");
     }
 
     /**

@@ -791,10 +791,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      if ("V".equals(collection) || "E".equals(collection)
                              || (!KV_STORE.equals(collection) && (this.isVertexLabel(collection) || this.isEdgeLabel(collection))))
                          return super.read(vid.extend("+"));
-                     // ... an element-kind qualified label (V:person, E:knows) is read as the label's type
-                     // (readCollection), never as a declared label's empty stream
-                     if (!KV_STORE.equals(collection) && collection.indexOf(':') < 0
-                             && null != SchemaSpace.Helper.declared(this, collection))
+                     if (!KV_STORE.equals(collection) && null != SchemaSpace.Helper.declared(this, collection))
                          return noobj();
                  }
              }

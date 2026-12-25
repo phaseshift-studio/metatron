@@ -302,7 +302,8 @@ a
 write (`objWrite`), a predicate test (`typePred`), and the selector before a dynamic resolution (`codeResolve`).
 
 The typer also answers the type at an address, as the address's `?typeq` declares it, with no data read. The selector
-types a read (`*x`) by it where one type holds at the address itself, and reads the data where nothing is declared.
+types a read (`*x`) by it where one type holds at the address itself, or, at a graph label's address, by its elements'
+type, and reads the data where nothing is declared.
 `~::compiler/process/typer/analyzer/analysis` counts whether a declaration answered each ask (`type/known`) or none did
 (`type/unknown`).
 

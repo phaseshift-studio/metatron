@@ -379,9 +379,11 @@ The boot default is every point on except `code_resolve`; a boot profile names o
 `Typer.type(address)` answers the type at an address as the address's `?typeq` declares it, read up its path to the
 nearest declaration, a union as its members, without reading the data or inferring a type (`QCollection.held`), and
 `#{*}::T` where nothing is declared. The selector types a read (`*x`) by it where one type is declared at the address
-itself, so that compile reads no data; it reads the data, as before, where several types may hold (a union), where the
-declaration holds only below the address, for a read through a q-proc, of a branch, of a sum or a named path, and for a
-read a route places elsewhere. The typer's `analyzer` counts whether a declaration answered each ask (`type/known`) or
+itself, so that compile reads no data. A collection that reads as its records (`SchemaSpace.readsRecords`, a graph's
+label as its elements) is typed at its own address by its records' declaration, one level below it, so `*g:person`
+compiles to `/tp3/modern/person{*}` with nothing read. The selector reads the data, as before, where several types may
+hold (a union), where the declaration holds only below any other address, for a read through a q-proc, of a branch, of a
+sum or a named path, and for a read a route places elsewhere. The typer's `analyzer` counts whether a declaration answered each ask (`type/known`) or
 none did (`type/unknown`), read at `::compiler/process/typer/analyzer/analysis`.
 
 ```java

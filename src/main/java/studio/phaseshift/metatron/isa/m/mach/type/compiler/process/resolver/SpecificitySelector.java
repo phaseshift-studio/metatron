@@ -124,9 +124,11 @@ public class SpecificitySelector extends Component.Base implements Selector {
                         // A READ IS TYPED BY WHAT ITS ADDRESS DECLARES (Marko, 2026-12-24: from() typing without
                         // access): the typer's type at the address, so a compile reads no data where one type is declared
                         // there. A read through a q-proc, of a branch, of a sum of addresses, or of a named path
-                        // (g:V:person, the person label's type) answers something other than the value at one address,
-                        // and a placed read is typed where its place answers (above), so each of those is read
-                        final fURI at = fromOrAt.get();
+                        // (</qc/a:A>) answers something other than the value at one address, and a placed read is typed
+                        // where its place answers (above), so each of those is read. The address is the one a read
+                        // names (Machine.read): its prefix aligned, ~ located, for the places and the typer alike
+                        final fURI aligned = Machine.Helper.align(Machine.current(), fromOrAt.get());
+                        final fURI at = Machine.Helper.fromHere(aligned) ? Machine.Helper.locate(Machine.current().vid(), aligned) : aligned;
                         if (!at.hasQ() && !at.isBranch() && !at.hasBranches() && null == at.firstTag() && Space.Helper.places(at).isEmpty()) {
                             final Obj declared = typed(Machine.current().compiler().process().typer().type(at));
                             if (!declared.isNoObj())

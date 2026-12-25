@@ -928,7 +928,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * TYPED BY ITS ELEMENTS' DECLARATION, NOTHING READ (Marko, 2026-12-25: from() typing without access): the typer's type
      * at a declared label is its elements' (a label reads as them), so *g:person, its schema's label declared when the
      * graph mounted, is typed by the schema's type, and *g:ferret, inferred and declared by the ?typeq read above, by its
-     * records' tid, none of the graph read.
+     * records' tid, none of the graph read. Only a label's own address is typed by its records: a flat entry under a {2}
+     * declaration keeps the type declared there.
      */
     @Test
     public void testVAndETypeqAnswerTheirLabelsTypes() {
@@ -963,6 +964,14 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             for (final String label : List.of("person", "ferret"))
                 checkEquality(LOG, TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label)), 1),
                         Machine.current().compiler().process().typer().type(f("/g").extend(label)), true);
+            // ... a label's own address alone: a flat entry under a {2} declaration reads as itself, its type as declared
+            assertFalse(Machine.write(f("/g/kv_store/qc?typeq"), ObjmtronSerializer.parse("{2}int{*}::T")).isFail());
+            try {
+                checkEquality(LOG, ObjmtronSerializer.parse("{2}int{*}::T"),
+                        Machine.current().compiler().process().typer().type(f("/g/kv_store/qc")), true);
+            } finally {
+                Machine.write(f("/g/kv_store/qc?typeq"), noobj());
+            }
             final AtomicInteger reads = new AtomicInteger();
             final QProc observer = QProc.Helper.build(f("/test/label_read"), f("label_read"))
                     .qlessRead((vid, obj) -> {

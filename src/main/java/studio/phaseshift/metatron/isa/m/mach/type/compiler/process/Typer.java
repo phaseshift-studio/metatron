@@ -218,8 +218,9 @@ public interface Typer extends Component, Compiler.Stage<Code> {
      * It is the declaration as the space's {@code ?typeq} holds it ({@link QCollection#held}): no data is read, and no
      * type is inferred, which a schema space does when its {@code ?typeq} is first read through it. A COLLECTION THAT
      * READS AS ITS RECORDS ({@link SchemaSpace#readsRecords}, a graph's label as its elements) is typed by them (Marko,
-     * 2026-12-25): where nothing holds at its address but its records, the level below it ({@code {2}T{*}}), the type at
-     * the collection is theirs, so the type at {@code g:person} is the person elements' type. Anything ({@code #{*}})
+     * 2026-12-25): at the collection's own address, where nothing holds but its records, the level below it
+     * ({@code {2}T{*}}), the type is theirs, so the type at {@code g:person} is the person elements' type; any other
+     * address of the space (an element, a flat entry) reads as itself. Anything ({@code #{*}})
      * where nothing is declared, as {@code ?typeq} answers, and in a space that keeps no {@code ?typeq}.
      */
     default Obj type(final fURI address) {
@@ -230,6 +231,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
         final Space space = machine.memory().getSpaceFor(at);
         final Obj held = TypeHelper.expanded(QCollection.held(space, at));
         final Obj declared = space instanceof final SchemaSpace schema && schema.readsRecords()
+                && at.equals(SchemaSpace.Helper.address(schema, at.name()))
                 && held.stream().noneMatch(term -> cInt.ONE().within(term.tid().s()))
                 ? TypeHelper.below(held, 1)
                 : held;
