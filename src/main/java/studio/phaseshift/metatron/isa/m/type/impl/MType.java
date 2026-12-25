@@ -180,8 +180,13 @@ public class MType extends MObj implements Type {
                 // this request's coefficient would rewrite that shared type -- e.g. resolving the two-being
                 // multiplicity being{2} would rewrite the registered being, and team's member=>being{+}
                 // predicate with it. The request's span goes on with its point: both are the request's.
-                obj = obj.clone().selfTID(obj.tid().p(checkID.p()).s(checkID.s()));
+                // ONLY A TYPE IS RE-TYPED (2026-12-25): anything else stored at the name answers nothing here (the
+                // label below), and an obj whose clone is itself was re-typed in place. A json serializer's clone is
+                // itself (AbstractObjSerializer.clone) and its vid is its tid, /m/web/serializer/obj_json, so a
+                // resolution of that name rewrote another thread's serializer from a stale read of its map, and the
+                // json serializer in its simple configuration wrote the lossless form
                 if (obj.isType()) {
+                    obj = obj.clone().selfTID(obj.tid().p(checkID.p()).s(checkID.s()));
                     // A DEFINITION WINS OVER THE REGISTERED NAME. A request that names BOTH a base type and a vid
                     // (X::T[...]@name) says what the name IS, so the registered form answers it only when it already
                     // IS that type. The bracket may sit on the TID rather than the vid (rel[int,str]::T@route), and

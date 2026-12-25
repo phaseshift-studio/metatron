@@ -49,6 +49,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -70,6 +75,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSON_TID;
 
@@ -154,6 +160,30 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
         final JsonElement written = json.write(value);
         assertEquals(source, written.getAsString());
         assertEquals(value, json.read(written));
+    }
+
+    /**
+     * THE JSON SERIALIZER IN ITS SIMPLE CONFIGURATION, BUILT ON MANY THREADS AT ONCE, WRITES PLAIN JSON (2026-12-25): an
+     * mcp server builds one for each tool result it writes, and the calls of parallel lanes run at once. Each writes
+     * eval_mtron's answer, mtron text in a str, as a json string, where a resolution of their shared name reverted about
+     * one in sixty to the lossless form, {"_bid":"/m/str",...}, which the calling client read as mtron and failed on.
+     */
+    @Test
+    void testSimpleSerializersBuiltAtOnceWritePlainJson() throws Exception {
+        final Machine machine = Machine.current();
+        final Obj answer = str("3");
+        final String plain = "\"3\"";
+        final List<Future<List<String>>> lanes = new ArrayList<>();
+        try (final ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int t = 0; t < 16; t++)
+                lanes.add(threads.submit(() -> Machine.Helper.evalAt(machine, () -> IntStream.range(0, 500)
+                        .mapToObj(i -> ObjJSONSerializer.simple().write(answer).toString())
+                        .filter(written -> !plain.equals(written))
+                        .distinct()
+                        .toList())));
+            for (final Future<List<String>> lane : lanes)
+                assertEquals(List.of(), lane.get(60, TimeUnit.SECONDS));
+        }
     }
 
     /* an obj written as lossless JSON text and read back from that text */
