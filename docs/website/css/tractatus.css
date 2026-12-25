@@ -1,0 +1,5 @@
+@media (min-width: 1400px) {
+    main.container:has(> nav.legend-index) {
+        max-width: 960px;
+    }
+}
