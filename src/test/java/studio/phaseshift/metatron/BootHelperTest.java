@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.petitparser.context.Token;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -31,7 +32,6 @@ import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -153,7 +153,8 @@ public class BootHelperTest extends AbstractMetatronTest {
             "docs/skills/drstynx/assets/drstynx.boot.mtron",
     })
     void testABootThatServesThePortalPageServesItsSessions(final String boot) throws IOException {
-        final List<fURI> called = CommonUtil.splitOnNonQuotedSequence(mParser.stripComments(Files.readString(Path.of(boot))), ';', false).stream()
+        final List<fURI> called = mParser.endParser().parse(Files.readString(Path.of(boot))).<List<Token>>get().stream()
+                .map(statement -> mParser.stripComments(statement.getInput()))
                 .filter(statement -> statement.contains("portal.space.mtron"))
                 .map(mParser::parse)
                 .filter(Obj::isObjCall)
@@ -190,7 +191,8 @@ public class BootHelperTest extends AbstractMetatronTest {
         // boot's other statements construct their literals as they parse, its console among them. the walk below reads
         // the calls at a statement's top, so a statement whose only helper call is nested in another instruction's
         // argument fails here, while a nested call beside a top-level one goes unread
-        final List<String> statements = CommonUtil.splitOnNonQuotedSequence(mParser.stripComments(Files.readString(Path.of(boot))), ';', false).stream()
+        final List<String> statements = mParser.endParser().parse(Files.readString(Path.of(boot))).<List<Token>>get().stream()
+                .map(statement -> mParser.stripComments(statement.getInput()))
                 .filter(statement -> statement.contains("boot/space/"))
                 .toList();
         assertFalse(statements.isEmpty(), boot + " calls a helper");

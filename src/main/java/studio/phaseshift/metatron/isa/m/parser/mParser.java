@@ -724,6 +724,107 @@ public class mParser {
     }
 
     /**
+     * THE STATEMENTS OF A SOURCE, READ AS TEXT: the source cut at each {@code ;} that ends a statement (the end() its
+     * sugar is), with no obj built. A caller that applies each statement before it reads the next reads them here
+     * ({@link Machine.Helper#evaluate(String, java.util.function.Consumer)}): building a statement can have effects the
+     * next one needs (a {@code @vid} mounts a space), so no statement is read into objs before the ones ahead of it
+     * have run. A {@code ;} ends a statement only outside a comment, a str, a bracketed uri and any parentheses,
+     * brackets or braces, so {@code <a;b>}, {@code 'a;b'} and a body's statements ({@code inst(){ a; b }}) stay in the
+     * statement that holds them. The value is a {@link Token} per statement, from its first character outside a
+     * comment to its last, so a caller can say where a statement stands in the source. A statement of nothing but
+     * comments and whitespace is no statement.
+     */
+    public static Parser endParser() {
+        return END_PARSER;
+    }
+
+    private static final Parser END_PARSER = new Parser() {
+        @Override
+        public Result parseOn(final Context context) {
+            final String source = context.getBuffer();
+            final List<Token> statements = new ArrayList<>();
+            int depth = 0;
+            int first = -1;
+            int last = -1;
+            int i = context.getPosition();
+            while (i < source.length()) {
+                final char c = source.charAt(i);
+                final int comment = '[' == c ? commentEnd(source, i) : -1;
+                if (-1 != comment) {
+                    i = comment;
+                    continue;
+                }
+                if (';' == c && 0 == depth) {
+                    if (-1 != first) statements.add(new Token(source, first, last, source.substring(first, last)));
+                    first = -1;
+                    i++;
+                    continue;
+                }
+                if (Character.isWhitespace(c)) {
+                    i++;
+                    continue;
+                }
+                if (-1 == first) first = i;
+                if ('\'' == c || '"' == c) i = strEnd(source, i);
+                else if ('<' == c) i = uriEnd(source, i);
+                else {
+                    if ("([{".indexOf(c) >= 0) depth++;
+                    else if (")]}".indexOf(c) >= 0 && depth > 0) depth--;
+                    i++;
+                }
+                last = i;
+            }
+            if (-1 != first) statements.add(new Token(source, first, last, source.substring(first, last)));
+            return context.success(statements, source.length());
+        }
+
+        @Override
+        public Parser copy() {
+            return this;
+        }
+    };
+
+    /**
+     * Where the str opening at {@code start} ends (exclusive), as {@link #m_str()} reads it: a {@code """} str at the
+     * first {@code """} after its own, raw, and a {@code '} or {@code "} str at its closing quote, a backslash taking
+     * the character after it. A str that never closes runs to the end of the source.
+     */
+    private static int strEnd(final String source, final int start) {
+        if (source.startsWith("\"\"\"", start)) {
+            final int close = source.indexOf("\"\"\"", start + 3);
+            return -1 == close ? source.length() : close + 3;
+        }
+        final char quote = source.charAt(start);
+        for (int i = start + 1; i < source.length(); i++) {
+            if ('\\' == source.charAt(i)) i++;
+            else if (quote == source.charAt(i)) return i + 1;
+        }
+        return source.length();
+    }
+
+    /**
+     * Where what the {@code <} at {@code start} opens ends (exclusive). An operator: {@code <<} and {@code <=} end
+     * after themselves, and a {@code <} that ends one ({@code -<}, {@code -<|}, {@code ?<}, {@code ?<=},
+     * {@code >=<}) after itself. Any other {@code <} opens a bracketed uri, which ends after the {@code >} that closes
+     * it, the braces and brackets inside it holding a branch, a coefficient or a poly; a {@code <} that no {@code >}
+     * closes on its line ({@link #BRACKETED_URI_CHAR} reads no control character and no {@code <}) ends after itself.
+     */
+    private static int uriEnd(final String source, final int start) {
+        if (source.startsWith("<<", start) || source.startsWith("<=", start)) return start + 2;
+        if ((start > 0 && "-?".indexOf(source.charAt(start - 1)) >= 0) || source.startsWith(">=<", start - 2))
+            return start + 1;
+        int depth = 0;
+        for (int i = start + 1; i < source.length(); i++) {
+            final char c = source.charAt(i);
+            if (Character.isISOControl(c) || '<' == c) return start + 1;
+            if ('{' == c || '[' == c) depth++;
+            else if (('}' == c || ']' == c) && depth > 0) depth--;
+            else if ('>' == c && 0 == depth) return i + 1;
+        }
+        return start + 1;
+    }
+
+    /**
      * {@code input} with its comment regions deleted. Every index after the first comment
      * shifts, so this is a buffer for <em>parsing</em>, never for locating anything in the
      * source — use {@link #prepare(String)} when a position has to be reported.

@@ -43,6 +43,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * they were comment text: a boot file stopped mid-way with no error at all. Each row is a program run through
  * {@code Machine.Helper.evaluate(File)} — the path a boot file takes — and every one of its statements must answer.
  * ({@code \n} in a row is a line break.)
+ * <p>
+ * A STR, A BRACKETED URI AND A BODY ARE OPAQUE TOO: the path cut a file at each ';' outside a quote, so {@code <a;b>}
+ * and a body's {@code inst(){2;3}} were cut in half, and the apostrophe in {@code <it's>} opened a quote that hid the
+ * ';' after it. It now reads the statements {@code mParser.endParser()} reads.
  */
 public class CommentOpacityTest extends AbstractMetatronTest {
 
@@ -59,6 +63,9 @@ public class CommentOpacityTest extends AbstractMetatronTest {
             "1;[== one's\\nacross lines ==]2;3                         % 1,2,3                       % a block comment spans lines",
             "1;[== it's ==]2;[-- and it's --]3                         % 1,2,3                       % two comments, each with an apostrophe",
             "'a [-- marker --] in a string';2                          % 'a [-- marker --] in a string',2 % a comment marker inside a string is text",
+            "<a;b>;2                                                   % <a;b>,2                     % a ';' inside a bracketed uri is the uri's",
+            "<it's>;2                                                  % <it's>,2                    % an apostrophe inside a bracketed uri opens no quote",
+            "1.inst(){2;3};4                                           % 3,4                         % a ';' inside a body ends the body's statement",
     })
     void testACommentIsOpaque(final String source, final String expected, final String description) throws IOException {
         final Path file = Files.createTempFile("comment-opacity", ".mtron");

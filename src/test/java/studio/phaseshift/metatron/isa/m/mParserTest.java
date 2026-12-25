@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.petitparser.context.Token;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Tokens;
@@ -391,16 +392,39 @@ public class mParserTest extends AbstractMetatronTest {
     // Semicolon Behavior (Parameterized)
     // ========================================
 
+    /**
+     * Each row: a source % what it evaluates to as one program % the statements {@link mParser#endParser()} reads from
+     * its text, each at its line. A ';' ends a statement only where the grammar reads it as end(): outside a str, a
+     * comment, a bracketed uri, a body and an argument list. ({@code \n} in a row is a line break.)
+     */
     @ParameterizedTest
     @CsvSource(value = {
             // ';' is sugar for an end() INST, so it appears in the parsed program
-            "1+2;map(4)                                                     % start(1).plus(2).end().map(4)",
+            "1+2;map(4)                    % start(1).plus(2).end().map(4) % [1:1+2, 1:map(4)]",
             // ... and inside a string it is just text
-            "'\\.'                                                          % '\\.'",
-            "'a;b'                                                          % 'a;b'",
+            "'\\.'                         % '\\.'                         % [1:'\\.']",
+            "'a;b'                         % 'a;b'                         % [1:'a;b']",
+            "\"a;b\";2                     % 2                             % [1:\"a;b\", 1:2]",
+            "\"\"\"a;b\"\"\";2             % 2                             % [1:\"\"\"a;b\"\"\", 1:2]",
+            // ... inside a bracketed uri it is the uri's, and so is an apostrophe
+            "<a;b>;2                       % 2                             % [1:<a;b>, 1:2]",
+            "<it's>;2                      % 2                             % [1:<it's>, 1:2]",
+            // ... inside a body it ends the body's statement, and inside a comment it is the comment's
+            "1.inst(){2;3};4               % 4                             % [1:1.inst(){2;3}, 1:4]",
+            "1.plus([-- x;y --]2);3        % 3                             % [1:1.plus([-- x;y --]2), 1:3]",
+            "1;\\n[== c;d ==]\\n2          % 2                             % [1:1, 3:2]",
+            // an operator's '<' opens no uri, though a '>' follows it on its line
+            "5?<6;[a=>1]>>a                % 1                             % [1:5?<6, 1:[a=>1]>>a]",
+            "5-<[a=>_];[a=>1]>>a           % 1                             % [1:5-<[a=>_], 1:[a=>1]>>a]",
+            "</a/b><<1;[a=>1]>>a           % 1                             % [1:</a/b><<1, 1:[a=>1]>>a]",
+            // an empty statement is none
+            "1;;2                          % 2                             % [1:1, 1:2]",
     }, delimiter = '%', quoteCharacter = '~')
-    public void testSemicolonBehavior(final String code, final String expected) {
-        checkCodeParseApply(LOG, code, expected);
+    public void testSemicolonBehavior(final String code, final String expected, final String statements) {
+        final String source = code.replace("\\n", "\n");
+        checkCodeParseApply(LOG, source, expected);
+        assertEquals(statements, mParser.endParser().parse(source).<List<Token>>get().stream()
+                .map(statement -> statement.getLine() + ":" + statement.getInput()).toList().toString());
     }
 
     /**

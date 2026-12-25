@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
+import org.petitparser.context.Token;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -43,6 +44,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkUnion;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.parser.mFluent;
+import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyObjLogger;
@@ -57,7 +59,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -916,32 +917,29 @@ public interface Machine extends Rec, AutoCloseable {
         }
 
         /**
-         * Evaluate an already-read source with the same statement order and diagnostics.
+         * Evaluate an already-read source with the same statement order and diagnostics. The statements are the ones
+         * {@link mParser#endParser()} reads from the text, so a {@code ;} in a str, a comment, a bracketed uri or a
+         * body ends none, and a statement that fails is reported at its line: a parse fault at the line it names.
          */
         public static Stream<Obj> evaluate(final String source, final Consumer<FileParseError> exhandler) {
             final List<String> lines = source.lines().toList();
-            final String normalized = String.join("\n", lines) + "\n";
-            final AtomicInteger lineNumber = new AtomicInteger(0);
-            return CommonUtil.splitOnNonQuotedSequence(
-                            studio.phaseshift.metatron.isa.m.parser.mParser.stripComments(normalized), ';', false).stream()
-                    .map(piece -> Arrays.stream(piece.split("\n")).peek(x -> lineNumber.incrementAndGet())
-                            .filter(x -> !x.isBlank()).reduce("", (a, b) -> a + b + "\n")).map(piece -> {
-                        final String line =
-                                lines.isEmpty() ? piece : lines.get(Math.min(lineNumber.get(), lines.size() - 1));
-                        final Obj parsedPiece = studio.phaseshift.metatron.isa.m.parser.mParser.parse(piece);
-                        if (parsedPiece.stream().anyMatch(Obj::isFail)) {
-                            // the statement did not parse: report it and take the next split
-                            exhandler.accept(
-                                    new FileParseError(lineNumber.get(), line, parsedPiece.asFail().asException()));
-                            return noobj();
-                        }
-                        try {
-                            return parsedPiece.apply();
-                        } catch (final Exception e) {
-                            exhandler.accept(new FileParseError(lineNumber.get(), line, e));
-                            return noobj();
-                        }
-                    }).filter(o -> !o.isNoObj());
+            final String normalized = String.join("\n", lines);
+            return mParser.endParser().parse(normalized).<List<Token>>get().stream().map(statement -> {
+                final Obj parsed = mParser.parse(statement.getInput());
+                if (parsed.stream().anyMatch(Obj::isFail)) {
+                    // the statement did not parse: report it and take the next statement
+                    final mParser.ParseFault fault = mParser.faultOf(parsed);
+                    final int line = statement.getLine() - 1 + (null == fault ? 0 : fault.line() - 1);
+                    exhandler.accept(new FileParseError(line, lines.get(line), parsed.asFail().asException()));
+                    return noobj();
+                }
+                try {
+                    return parsed.apply();
+                } catch (final Exception e) {
+                    exhandler.accept(new FileParseError(statement.getLine() - 1, lines.get(statement.getLine() - 1), e));
+                    return noobj();
+                }
+            }).filter(o -> !o.isNoObj());
         }
 
         /**
