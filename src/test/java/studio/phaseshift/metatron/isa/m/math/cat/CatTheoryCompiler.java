@@ -20,12 +20,11 @@ package studio.phaseshift.metatron.isa.m.math.cat;
 
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.BasicProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Type;
 
 import static studio.phaseshift.metatron.Tokens.PROCESS;
-import static studio.phaseshift.metatron.isa.m.mInstSet.CODE_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -33,7 +32,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The category suites' compiler: it resolves before it rewrites, so a rule reads resolved instructions. A compiler
  * carries its typer's checks ({@code Typer.Helper.set} writes them into it), so a suite that isolates itself takes an
  * instance of its own; {@link #single()} is the one the distributed suites share on the root, whose loop peers
- * evaluate a shipped lane there.
+ * evaluate a shipped lane there. It reads a program's text with its parser stage, as every compiler does: a frame
+ * arrives at {@code Machine.evaluate(String)} as text.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -44,9 +44,8 @@ public class CatTheoryCompiler extends BasicCompiler {
     public CatTheoryCompiler() {
         super(mutableMap(uri(PROCESS), new BasicProcessCompiler() {
             @Override
-            public Code apply(final Obj code) {
-                Type.Helper.typeCheck(code, CODE_TYPE);
-                final Code resolved = this.resolver().apply(code.asCode());
+            public Code apply(final Obj source) {
+                final Code resolved = this.resolver().apply(Parser.Helper.toCode(this.parser().apply(source)));
                 final Code rewritten = this.rewriter().apply(resolved);
                 return this.typer().apply(this.resolver().apply(rewritten));
             }

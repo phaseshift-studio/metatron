@@ -56,7 +56,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
@@ -467,7 +466,7 @@ public final class mqttServer extends Listener {
                         Listener.as(this.machine, () -> {
                             try {
                                 final Obj answer = eval
-                                        ? Machine.evaluate(Parser.Helper.toCode(Machine.parse(request)))
+                                        ? Machine.evaluate(request)
                                         : Space.Helper.detach(Machine.read(f(request)));
                                 session.deliver(lst(
                                         uri(topic),

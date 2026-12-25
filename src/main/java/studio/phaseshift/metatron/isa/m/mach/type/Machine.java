@@ -397,11 +397,10 @@ public interface Machine extends Rec, AutoCloseable {
 
     /**
      * Compile and run a program that has ALREADY BEEN READ — the {@code code::T} a {@link #parse} lifts to
-     * ({@link Parser.Helper#toCode}) — on this machine. It is
-     * {@link #evaluate(String)} without the text: what the compiler's parse stage would have produced is handed
-     * in instead, so the program is evaluated exactly once whichever compiler is installed. The default
-     * compiler reads text itself, but a compiler may accept only {@code code::T} (the test-only category
-     * compiler does), and handed text such a compiler fails before anything runs.
+     * ({@link Parser.Helper#toCode}), or one built as code — on this machine. It is {@link #evaluate(String)}
+     * without the text, so no compile of it is kept: a program that arrives as text is handed to
+     * {@link #evaluate(String)} as text (Marko, 2026-12-25: "let Machine.evaluate(String) do it"), where the
+     * compiler reads it and a text compiled before is the code it compiled to.
      *
      * @param code the program, as code
      * @return the obj the program computed, or the {@code fail::T} that stopped it

@@ -144,7 +144,8 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
             "|start(7)                              % start(7)",
             "fail::[a]                              % <ERROR>",
     }, delimiter = '%')
-    void testAFrameIsEvaluatedOnceByACodeOnlyCompiler(final String code, final String expected) throws Exception {
+    void testAFrameIsEvaluatedOnceByTheMachinesOwnCompiler(final String code, final String expected) throws Exception {
+        // the frame's text is handed to the compiler the machine holds, which reads it with its own parser stage
         final Compiler previous = Machine.current().compiler();
         Machine.current().compiler(CatTheoryCompiler.single());
         try {

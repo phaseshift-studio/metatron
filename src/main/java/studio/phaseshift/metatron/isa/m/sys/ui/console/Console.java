@@ -51,7 +51,6 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
@@ -609,17 +608,17 @@ public class Console extends MRec implements Closeable, Runnable {
     }
 
     /**
-     * One entry of the shared stream as console markup: a submit as its prompt line, led by the submitter's own name
-     * in place of {@code mtron}, an answer as its result line, a chat line as said — led by who it came from. Rendered
-     * by pager-off serializers only, and read with {@code atDirect}, so a stored code is not run and a stored pointer
-     * is not followed by the rendering.
+     * One entry of the shared stream as console markup: a submit as its prompt line (the line as it was typed), led by
+     * the submitter's own name in place of {@code mtron}, an answer as its result line, a chat line as said — led by
+     * who it came from. Rendered by pager-off serializers only, and read with {@code atDirect}, so a stored pointer is
+     * not followed by the rendering.
      */
     static String entryMarkup(final Rec entry) {
         final Obj user = entry.at(uri(USER));
         final String name = literal(user.isNoObj() ? "?" : user.uriValue().toString());
         final String who = "{{k}}" + name + "{{X}} ";
         if (entry.has(uri(CODE)))
-            return "{{k}}" + name + "> " + literal(Highlighter.line(ObjmtronUISerializer.blackWhite().write(entry.atDirect(uri(CODE)))));
+            return "{{k}}" + name + "> " + literal(Highlighter.line(entry.atDirect(uri(CODE)).strValue()));
         if (entry.has(uri(TEXT)))
             return "{{k}}\uD83D\uDCAC{{X}} " + who + literal(entry.atDirect(uri(TEXT)).toCleanString());
         return entry.atDirect(OBJ).stream().map(o -> "{{k}}==>{{X}}" + Highlighter.indentResult(Highlighter.format(ObjmtronUISerializer.unlinked().write(o)))).reduce("", (a, b) -> a + b + "\n").trim();
@@ -1695,8 +1694,9 @@ public class Console extends MRec implements Closeable, Runnable {
     /**
      * The console's turn over one prompt line.
      * <p>
-     * The line is submitted to the executor as parsed, and the console shows
-     * its answer: a value is shown, and a started machine is held —
+     * The line is submitted to the executor as typed (its compiler reads it,
+     * and a line compiled before is the code it compiled to), and the console
+     * shows its answer: a value is shown, and a started machine is held —
      * {@code <alt>}+{@code b} detaches it (see {@link ForegroundJobs}), a
      * completed one is joined, and the session
      * adopts where the work ended.
@@ -1704,13 +1704,11 @@ public class Console extends MRec implements Closeable, Runnable {
     protected void execute(final String line) {
         final String fullInput = this.prefix + line + this.postfix;
         if (fullInput.isBlank()) return;
-        final Obj parsed = ObjmtronSerializer.parse(fullInput);
-        if (null == parsed || parsed.isNoObj()) return;
         final Level startLevel = this.status.getState();
         try {
             // the answer is this line's own (every answer names its submit), and the level is this thread's: an agent
             // sharing this executor can neither be handed this answer nor set the level this turn shows
-            final Obj answer = this.executor.submit(parsed, uri_noobj());
+            final Obj answer = this.executor.submit(fullInput, uri_noobj());
             final Level level = this.executor.state();
             if (answer instanceof Computer mach) {
                 // THE MACHINE ANSWER IS A JOB THE TURN WAITS ON: the bar carries the

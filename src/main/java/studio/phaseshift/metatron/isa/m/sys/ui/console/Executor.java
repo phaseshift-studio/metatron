@@ -41,6 +41,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
@@ -228,57 +229,72 @@ public final class Executor extends MRec {
     }
 
     /**
-     * Submit a parsed line, tagged as {@code user}, and run it. The submit and its answer each take their place in
-     * the stream, and the answer names the submit, so no submitter (the console and an agent share this executor) is
-     * handed another's answer; nothing but the funnel holds the executor's lock, so a slow compile or a redirect to
+     * Submit a line of mtron text, tagged as {@code user}, and run it. The submit and its answer each take their place
+     * in the stream, and the answer names the submit, so no submitter (the console and an agent share this executor)
+     * is handed another's answer; nothing but the funnel holds the executor's lock, so a slow compile or a redirect to
      * a remote peer holds up no other submitter.
      *
      * <ul>
-     * <li>a value — applied against {@code noobj}(); its answer lands at once.</li>
-     * <li>a line with a redirect target — applied on the target; its answer lands at once.</li>
+     * <li>a value, or a line the compiler leaves a value ({@code 5.plus(0)} compiles to {@code start(5)}) — answered as
+     * itself; its answer lands at once.</li>
+     * <li>a line with a redirect target — read and applied on the target; its answer lands at once.</li>
      * <li>otherwise — compiled in the frame the thread stands in and started through the machine's processor; the
      * started machine is answered here, and its own answer lands when it halts.</li>
      * </ul>
      * A line that cannot run answers the fail that stopped it, and that lands like any answer.
      * <p>
+     * THE LINE IS HANDED TO THE COMPILER AS TEXT, as {@link Machine#evaluate(String)} hands it (Marko, 2026-12-25:
+     * "let Machine.evaluate(String) do it"): the compiler's parse stage reads it, and a line compiled before, where
+     * nothing it was compiled from has changed, is the code it compiled to (the process compiler's cache).
+     * <p>
      * Nothing here waits on the machine or on a person: joining, detaching and showing are the caller's.
      *
-     * @param line the parsed line
+     * @param line the line, as typed
      * @param user who submits it; a noobj tags it as the console's default user
      * @return the answer — a value, a fail, or the started machine
      */
-    public Obj submit(final Obj line, final Uri user) {
-        if (null == line || line.isNoObj()) return noobj();
+    public Obj submit(final String line, final Uri user) {
+        if (null == line || line.isBlank()) return noobj();
         final Uri who = null == user || user.isNoObj() ? this.defaultUser : user;
-        final Obj submit = this.post(this.history, HISTORY, uri(USER), who, uri(CODE), line).at(uri(SEQ));
+        final Obj submit = this.post(this.history, HISTORY, uri(USER), who, uri(CODE), str(line)).at(uri(SEQ));
         STATE.set(Level.INFO);
         Computer started = null;
         try {
-            if (!line.isCode() && !line.isInst())
-                // A BARE VALUE IS NOT A PROGRAM.  `{2}1` is a multiplicity of 1: it must be shown, not
-                // consumed.  Pushing it through the compiler/processor folds the coefficient (the test helper
-                // applies it directly — `parse(...).apply(noobj())` — which is why the suite and the console
-                // disagreed), so a value short-circuits here and answers as itself.
-                return this.land(submit, who, line.apply(), null);
-            if (!this.input.isNoObj())
-                // A REDIRECTED LINE IS ITS DESTINATION'S TO COMPILE: it is handed on as written, so nothing this
-                // machine compiled (a cut aligned to its names, lanes planned over its peers) runs elsewhere.
-                return this.land(submit, who, this.input.apply(line), null);
+            if (!this.input.isNoObj()) {
+                // A REDIRECTED LINE IS ITS DESTINATION'S TO COMPILE: it is read here, never compiled, and handed on as
+                // written, so nothing this machine compiled (a cut aligned to its names, lanes planned over its peers)
+                // runs elsewhere. A bare value is no program (below), and answers as itself.
+                final Obj read = Machine.parse(line);
+                return this.land(submit, who, read.isCode() || read.isInst() ? this.input.apply(read) : read.apply(), null);
+            }
             // WHERE THE THREAD STANDS.  Not a vid: that RESOLVES (to the root's machine), so
             // accessMachine returns it and any fallback is dead code -- which is why seeding the fallback
             // with Machine.current() changed nothing.  A line must run in the frame of reference, or
             // a move cannot persist across lines: the consumer would keep asking where it started.
             final Machine machine = Machine.current();
-            final Code code = line.asCode();
             // THE LINE IS COMPILED BEFORE ANYTHING READS ITS RESOLUTION, as the ws eval compiles a program: read
             // first, a tail's instructions, the landing machine's to resolve, were reported here.
-            final Code compiled = machine.compiler().process().apply(code).asCode();
+            final Obj program = machine.compiler().process().apply(str(line));
+            // a line that does not parse or compile answers its fail as it came
+            if (program.isFail())
+                return this.land(submit, who, program, null);
+            final Code compiled = program.asCode();
+            final Call head = compiled.tryToInst();
+            if (head.isInst() && START_INST_TID.equals(head.tid().basePath())
+                    && head.asInst().args().values().noneMatch(arg -> arg.isCode() || arg.isInst()))
+                // A BARE VALUE IS NOT A PROGRAM.  `{2}1` is a multiplicity of 1: it must be shown, not
+                // consumed.  Pushing it through the processor folds the coefficient (the test helper
+                // applies it directly — `parse(...).apply(noobj())` — which is why the suite and the console
+                // disagreed), so a value short-circuits here and answers as itself. The compiler lifts a value to
+                // start(value) (Parser.Helper.toCode), so a program that starts values and does nothing else is a
+                // value, run as Machine.evaluate runs a program of one instruction.
+                return this.land(submit, who, head.asInst().apply(noobj()), null);
             final List<Inst> unresolved = Call.Helper.getUnresolvedInsts(compiled);
             if (!unresolved.isEmpty()) {
                 if (Typer.Helper.codeResolve())
                     throw MTronException.of("unable to fully resolve code. execution will require dynamic inst resolution for:\n\t%s", unresolved.stream().map(Obj::tid).toList());
                 STATE.set(Level.WARN);
-                code.logger().status(DEBUG, "{{y}}dynamic resolution{{X}}: %s", unresolved.stream().map(i -> "{{b}}" + i.tid() + "{{y}}@" + i.vid() + "{{X}}").reduce("", (a, b) -> a + "," + b).substring(1));
+                compiled.logger().status(DEBUG, "{{y}}dynamic resolution{{X}}: %s", unresolved.stream().map(i -> "{{b}}" + i.tid() + "{{y}}@" + i.vid() + "{{X}}").reduce("", (a, b) -> a + "," + b).substring(1));
             }
             final Computer mach = machine.processor().apply(compiled);
             synchronized (this) {
@@ -316,7 +332,7 @@ public final class Executor extends MRec {
      * at {@code <executor>/future/<id>} and answered as the handle, and the caller reads or waits there later
      * ({@link #resolve(fURI, long)}). A pinned future is written as its address on the wire.
      */
-    public Obj submit(final Obj line, final Uri user, final long budgetMs) {
+    public Obj submit(final String line, final Uri user, final long budgetMs) {
         final Obj answer = this.submit(line, user);
         if (!(answer instanceof Computer job))
             return answer;

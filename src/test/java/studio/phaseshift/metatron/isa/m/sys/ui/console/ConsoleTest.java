@@ -52,7 +52,6 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * A console is one consumer of its executor, not the executor itself: it
@@ -127,7 +126,7 @@ public class ConsoleTest extends AbstractMetatronTest {
             final Lst submits = executor.at(uri("submit"));
             final Lst answers = executor.at(uri("result"));
             assertEquals(1L, submits.count(), "the console's line stands on the submit ledger");
-            checkEquality(this.LOG, submits.lstValue().getFirst().asRec().at(uri(CODE)), jnt(7), true);
+            checkEquality(this.LOG, submits.lstValue().getFirst().asRec().at(uri(CODE)), str("7"), true);
             assertFalse(
                     submits.lstValue().getFirst().asRec().at(uri(USER)).isNoObj(), "the line names who submitted it");
             assertEquals(1L, answers.count(), "and its answer on the result ledger");
@@ -263,7 +262,7 @@ public class ConsoleTest extends AbstractMetatronTest {
         // a submit as its prompt line, led by the submitter's name in place of mtron, an answer as its result line,
         // a chat line as said: what an agent wrote shown as written, never read as markup
         final Executor executor = new Executor(f("/usr/marko"), null);
-        executor.submit(jnt(7), uri("/usr/claude"));
+        executor.submit("7", uri("/usr/claude"));
         executor.chat(uri("/usr/claude"), str("{{r}}are you there?{{X}}"));
         assertEquals(
                 List.of(
@@ -309,12 +308,12 @@ public class ConsoleTest extends AbstractMetatronTest {
         final Console console = recording(VID, shown);
         try {
             shown.clear();
-            console.executor().submit(ObjmtronSerializer.parse("5.mult(5)"), uri_noobj());
-            console.executor().submit(ObjmtronSerializer.parse("6.mult(7)"), uri("/usr/claude"));
+            console.executor().submit("5.mult(5)", uri_noobj());
+            console.executor().submit("6.mult(7)", uri("/usr/claude"));
             assertTrue(
                     awaits(() -> shown.contains("==>42"), 2000), "the agent's answer is shown: " + shown);
             assertEquals(
-                    List.of("/usr/claude> start(6).mult(7)", "==>42"),
+                    List.of("/usr/claude> 6.mult(7)", "==>42"),
                     List.copyOf(shown),
                     "the agent's submit then its answer, and nothing of the console's own");
         } finally {
@@ -390,7 +389,7 @@ public class ConsoleTest extends AbstractMetatronTest {
         final Space space = memSpace.of(f("/t/nosubq/#"), f("::mem/space/nosubq"));
         try {
             final Executor executor = new Executor(f("/usr/marko"), f("/t/nosubq/console/executor"));
-            final Obj answer = executor.submit(ObjmtronSerializer.parse("6.mult(7)"), uri("/usr/claude"));
+            final Obj answer = executor.submit("6.mult(7)", uri("/usr/claude"));
             assertTrue(answer instanceof Computer, "the line started: " + answer);
             assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() == 1, 2000), "its answer landed");
             checkEquality(

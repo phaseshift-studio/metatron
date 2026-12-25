@@ -226,7 +226,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     @Test
     public void aFatAnswerLandsAsAClippedPreview() {
         // a bare value is shown, not run: a fat str lands as-is, but the stream keeps a bounded preview, never the obj
-        this.console.executor().submit(str("x".repeat(10_000)), uri_noobj());
+        this.console.executor().submit("'" + "x".repeat(10_000) + "'", uri_noobj());
         final Lst history = this.historyOf(2);
         final Obj obj = history.at(1).asRec().at(uri(OBJ));
         assertTrue(obj.isStr(), "a fat answer lands as a clipped preview, not the obj: " + obj.tid());
@@ -350,7 +350,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     @Test
     public void historyWindowsByUser() {
         // the person's line and the agent's share the stream; a user window reads one of them
-        this.console.executor().submit(ObjmtronSerializer.parse("5.mult(5)"), uri_noobj());   // the person, at the prompt
+        this.console.executor().submit("5.mult(5)", uri_noobj());   // the person, at the prompt
         call(this.submitInst, uri(CODE), str("6.mult(6)"));
         this.historyOf(4);
         final Lst agents = call(this.historyInst, uri(USER), uri(AGENT)).asRec().at(uri(HISTORY)).asLst();
@@ -368,7 +368,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
             } catch (final InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            this.console.executor().submit(ObjmtronSerializer.parse("8"), uri_noobj());
+            this.console.executor().submit("8", uri_noobj());
         });
         final long asked = System.currentTimeMillis();
         final Rec moved = call(this.historyInst, uri(SEQ), jnt(0), uri(TIMEOUT), jnt(10_000)).asRec();
@@ -420,7 +420,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     public void aLongPollWokenByWhatItDoesNotShowMovesPastIt() {
         // the person's line moves the history (seq 0 and 1). A chat window from 0 shows none of it and hands back a
         // cursor past it, so the next long poll waits for news instead of waking on the same entries again
-        this.console.executor().submit(ObjmtronSerializer.parse("1.plus(1)"), uri_noobj());
+        this.console.executor().submit("1.plus(1)", uri_noobj());
         this.historyOf(2);
         final Rec quiet = call(this.chatInst, uri(SEQ), jnt(0)).asRec();
         assertEquals(0L, quiet.at(uri(CHAT)).asLst().count(), "nothing was said");

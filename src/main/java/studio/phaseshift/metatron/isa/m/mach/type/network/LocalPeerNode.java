@@ -39,6 +39,8 @@ public final class LocalPeerNode implements PeerNode {
 
     @Override public fURI authority() { return fURI.Singleton.f("~"); }
     @Override public Obj eval(final Obj code) { return Machine.evaluate(code.asCode()); }
+    // a line of source is its text, this machine's to compile
+    @Override public Obj script(final String line) { return Machine.evaluate(line); }
     @Override public Obj to(final Obj obj, final fURI address) { Machine.write(address, obj); return obj; }
     @Override public Obj from(final fURI address) { return Machine.read(address); }
     @Override public boolean isConnected() { return true; }

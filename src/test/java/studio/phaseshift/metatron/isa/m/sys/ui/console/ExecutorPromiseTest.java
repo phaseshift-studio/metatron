@@ -49,7 +49,7 @@ public class ExecutorPromiseTest extends AbstractMetatronTest {
     }
 
     private static Obj submit(final String line, final long budgetMs) {
-        return executor().submit(ObjmtronSerializer.parse(line), uri_noobj(), budgetMs);
+        return executor().submit(line, uri_noobj(), budgetMs);
     }
 
     @Test

@@ -324,20 +324,19 @@ public final class mcpMetatronBuilder {
                                             uri(MIME_ARG).maybe().asUri(),
                                             MIME_OBJ_TYPE),
                                     (lhs, inst) -> {
-                                        // THE PROGRAM IS MTRON TEXT, read here as mtron_wsHandler reads a frame
-                                        // (Machine.parse, then
-                                        // run once on the lhs): JSON only carries the str, it never reads the program.
-                                        // The tool
-                                        // BLOCKS, so no argument is applied before it runs: applied in its args rec, a
-                                        // parsed code
-                                        // came back a join of the recs it answered (and folded noobj where a seed was
-                                        // due), and a
-                                        // str expanded its own ${_} templates against nothing
+                                        // THE PROGRAM IS MTRON TEXT, evaluated as mtron_wsHandler evaluates a frame
+                                        // (Machine.evaluate of the text, so a text compiled before is the code it
+                                        // compiled to; a program handed an lhs starts with it, so it is read, then
+                                        // compiled with it): JSON only carries the str, it never reads the program.
+                                        // The tool BLOCKS, so no argument is applied before it runs: applied in its
+                                        // args rec, a parsed code came back a join of the recs it answered (and folded
+                                        // noobj where a seed was due), and a str expanded its own ${_} templates
+                                        // against nothing
                                         try {
-                                            final Obj result = Machine.evaluate(
-                                                    lhs,
-                                                    Parser.Helper.toCode(Machine.parse(
-                                                            inst.arg(CODE, 0).strValue())));
+                                            final String source = inst.arg(CODE, 0).strValue();
+                                            final Obj result = lhs.isNoObj()
+                                                    ? Machine.evaluate(source)
+                                                    : Machine.evaluate(lhs, Parser.Helper.toCode(Machine.parse(source)));
                                             // surface evaluation failures as a fail (so callers can
                                             // report an MCP error) rather than flattening them to text
                                             if (result.isFail()) return result;
@@ -532,13 +531,11 @@ public final class mcpMetatronBuilder {
                                     (lhs, inst) -> {
                                         try {
                                             final Executor exec = executor(inst.arg(CONSOLE, 2), SUBMIT);
-                                            // parse the code string here, as the console parses a line: a code::T arg
-                                            // would be
-                                            // auto-applied on read, handing the executor the answer instead of the
-                                            // program
-                                            final Obj code = ObjmtronSerializer.parse(
-                                                    inst.arg(CODE, 0).strValue());
-                                            if (null == code || code.isNoObj()) return fail("unparseable mtron code");
+                                            // the code string is handed on as text, as the console hands a line: a
+                                            // code::T arg would be auto-applied on read, handing the executor the
+                                            // answer instead of the program
+                                            final String code = inst.arg(CODE, 0).strValue();
+                                            if (code.isBlank()) return fail("no mtron code");
                                             final Obj answer = exec.submit(
                                                     code,
                                                     inst.arg(USER, 1)

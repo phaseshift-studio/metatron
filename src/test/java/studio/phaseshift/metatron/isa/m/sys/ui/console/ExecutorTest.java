@@ -29,8 +29,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
+import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -77,7 +80,7 @@ public class ExecutorTest extends AbstractMetatronTest {
      * Submit one line and answer its answer, joining a started machine.
      */
     private static Obj answerOf(final String line) {
-        final Obj answer = new Executor().submit(ObjmtronSerializer.parse(line), uri_noobj());
+        final Obj answer = new Executor().submit(line, uri_noobj());
         return answer instanceof Computer mach ? get(mach.future()) : answer;
     }
 
@@ -113,18 +116,27 @@ public class ExecutorTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "7            % 7",             // a bare value shows as itself, not consumed
-            "7.mult(6)    % 42",            // a code line runs on a started machine
-            "lst(1, 2, 3) % lst(1, 2, 3)"   // a bare instruction runs as its one segment
+            "7            % 7            % true",    // a bare value shows as itself, not consumed
+            "{2}1         % {2}1         % true",    // its coefficient too
+            "[a=>1]       % [a=>1]       % false",   // a rec an edit changes in place is never kept
+            "7.mult(6)    % 42           % true",    // a code line runs on a started machine
+            "lst(1, 2, 3) % lst(1, 2, 3) % true"     // a bare instruction runs as its one segment
     }, delimiter = '%')
-    void aSubmittedLineAnswers(final String line, final String expected) {
+    void aSubmittedLineAnswers(final String line, final String expected, final boolean kept) {
+        // nothing compiled before this row is kept for its line
+        ProcessCompiler.Cache.retire();
         checkEquality(this.LOG, answerOf(line), ObjmtronSerializer.parse(expected).apply(noobj()), true);
+        // THE LINE IS HANDED TO THE COMPILER AS TEXT, as Machine.evaluate(String) hands it: a compile that holds nothing
+        // an edit changes is kept for its text, so the same line again is the code it compiled to
+        final ProcessCompiler process = Machine.current().compiler().process();
+        final Code again = process.<ProcessCompiler.Cache>atDirect(CACHE).get(line, ProcessCompiler.Cache.Stamp.of(process));
+        assertEquals(kept, null != again, line + " kept for its text");
     }
 
     @Test
     void aLineThatDoesNotParseAnswersItsFailAndLandsIt() {
         final Executor executor = new Executor();
-        final Obj answer = executor.submit(ObjmtronSerializer.parse("7.mult("), uri_noobj());
+        final Obj answer = executor.submit("7.mult(", uri_noobj());
         assertTrue(answer.isUncaughtFail(), "the submitter is handed the parse fail as it came: " + answer);
         assertTrue(landed(executor, 1).getFirst().at(uri(OBJ)).isCaughtFail(),
                    "the ledger holds it caught: an obj its readers can interact with, not a poisoning fail");
@@ -142,12 +154,12 @@ public class ExecutorTest extends AbstractMetatronTest {
                 throw new StackOverflowError();
             throw MTronException.of("the redirect target is down");
         });
-        final Obj failure = executor.submit(ObjmtronSerializer.parse("7.mult(6)"), uri_noobj());
+        final Obj failure = executor.submit("7.mult(6)", uri_noobj());
         assertTrue(failure.isFail(), "a line that throws answers its fail");
         if (overflow)
             assertTrue(failure.toString().contains("stack overflow evaluating console input at "), failure::toString);
         executor.input = noobj();
-        executor.submit(jnt(8), uri_noobj());
+        executor.submit("8", uri_noobj());
         final List<Rec> stream = stream(executor);
         assertEquals(List.of(0L, 1L, 2L, 3L), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
                      "the thrown line's fail took its place in the stream");
@@ -161,7 +173,7 @@ public class ExecutorTest extends AbstractMetatronTest {
     void aFailedJobsAnswerLandsCaught() {
         // a job that fails as it runs answers its fail through its future; the watcher lands it caught
         final Executor executor = new Executor();
-        final Obj answer = executor.submit(ObjmtronSerializer.parse("7.nosuchinst_zq()"), uri_noobj());
+        final Obj answer = executor.submit("7.nosuchinst_zq()", uri_noobj());
         if (answer instanceof Computer job)
             assertTrue(get(job.future()).isFail(), "the job answers its fail");
         else
@@ -174,7 +186,7 @@ public class ExecutorTest extends AbstractMetatronTest {
     void aRedirectedLineGoesOnToItsTarget() {
         final Executor executor = new Executor();
         executor.input = instLambda((lhs, inst) -> str("redirected"));
-        checkEquality(this.LOG, executor.submit(ObjmtronSerializer.parse("7.mult(6)"), uri_noobj()), str("redirected"), true);
+        checkEquality(this.LOG, executor.submit("7.mult(6)", uri_noobj()), str("redirected"), true);
         final Rec answer = landed(executor, 1).getFirst();
         checkEquality(this.LOG, answer.at(uri(OBJ)), str("redirected"), true);
         assertTrue(answer.at(uri(MACHINE)).isNoObj(), "the target answered it: no machine was started");
@@ -183,7 +195,7 @@ public class ExecutorTest extends AbstractMetatronTest {
     @Test
     void aJobsAnswerLandsWhenItHaltsNeverTheMachine() {
         final Executor executor = new Executor();
-        final Computer job = (Computer) executor.submit(ObjmtronSerializer.parse("1.sleep(millis::300.0).mult(42)"), uri_noobj());
+        final Computer job = (Computer) executor.submit("1.sleep(millis::300.0).mult(42)", uri_noobj());
         assertSame(job, executor.running(job.vid()), "a running job is held live, by its vid");
         assertEquals(0L, executor.at(uri(RESULT)).asLst().count(), "a job still running has answered nothing");
         final Rec answer = landed(executor, 1).getFirst();
@@ -198,7 +210,7 @@ public class ExecutorTest extends AbstractMetatronTest {
     @Test
     void anAnswerIsAwaitedUntilItLandsAndNoLonger() throws InterruptedException {
         final Executor executor = new Executor();
-        final Computer job = (Computer) executor.submit(ObjmtronSerializer.parse("1.sleep(millis::300.0).mult(42)"), uri_noobj());
+        final Computer job = (Computer) executor.submit("1.sleep(millis::300.0).mult(42)", uri_noobj());
         assertTrue(executor.answered(job.vid(), 0).isEmpty(), "a job still running has landed no answer");
         // the landing wakes the waiter: a 300 ms job awaited for up to 10 s answers in well under that
         final long asked = System.currentTimeMillis();
@@ -211,9 +223,9 @@ public class ExecutorTest extends AbstractMetatronTest {
     @Test
     void theLedgersAreOneStreamInTheOrderThingsHappened() {
         final Executor executor = new Executor();
-        executor.submit(jnt(7), uri("/usr/marko"));                                                                // 0, answered at 1
-        final Computer job = (Computer) executor.submit(ObjmtronSerializer.parse("1.sleep(millis::300.0)"), uri("/usr/claude")); // 2
-        executor.submit(jnt(8), uri("/usr/marko"));                                                                // 3, answered at 4
+        executor.submit("7", uri("/usr/marko"));                                                                // 0, answered at 1
+        final Computer job = (Computer) executor.submit("1.sleep(millis::300.0)", uri("/usr/claude")); // 2
+        executor.submit("8", uri("/usr/marko"));                                                                // 3, answered at 4
         landed(executor, 3);                                                                                       // the job's: 5
         final List<Rec> stream = stream(executor);
         assertEquals(List.of(0L, 1L, 2L, 3L, 4L, 5L), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
@@ -231,13 +243,13 @@ public class ExecutorTest extends AbstractMetatronTest {
     @Test
     void theDoorsAnswerTheLedgersAsTheyStand() {
         final Executor executor = new Executor();
-        executor.submit(jnt(7), uri("/usr/marko"));
+        executor.submit("7", uri("/usr/marko"));
         final Obj submits = executor.at(uri(SUBMIT));
         final Obj answers = executor.at(uri(RESULT));
-        executor.submit(jnt(8), uri_noobj());
+        executor.submit("8", uri_noobj());
         // each door holds its own ledger's entries: the submit door the lines, the result door their answers
         final Rec submit = submits.asLst().lstValue().getFirst().asRec();
-        checkEquality(this.LOG, submit.at(uri(CODE)), jnt(7), true);
+        checkEquality(this.LOG, submit.at(uri(CODE)), str("7"), true);
         checkEquality(this.LOG, submit.at(uri(USER)), uri("/usr/marko"), true);
         assertTrue(submit.at(uri(SUBMIT)).isNoObj(), "a submit names no submit");
         final Rec answer = answers.asLst().lstValue().getFirst().asRec();
@@ -264,7 +276,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         for (final long base : List.of(0L, 1000L))
             submitters.add(Thread.ofPlatform().start(() -> {
                 for (long i = base; i < base + 200; i++) {
-                    final Obj answer = executor.submit(jnt(i), uri(0L == base ? "/usr/marko" : "/usr/claude"));
+                    final Obj answer = executor.submit(Long.toString(i), uri(0L == base ? "/usr/marko" : "/usr/claude"));
                     if (!jnt(i).equals(answer))
                         crossed.add(i + " was answered " + answer);
                 }
@@ -280,14 +292,14 @@ public class ExecutorTest extends AbstractMetatronTest {
         for (final Rec answer : stream.stream().filter(entry -> entry.has(uri(SUBMIT))).toList()) {
             assertTrue(answer.at(uri(SUBMIT)).intValue() < answer.at(uri(SEQ)).intValue(), "an answer comes after its submit");
             stream.stream().filter(candidate -> candidate.at(uri(SEQ)).equals(answer.at(uri(SUBMIT)))).findFirst()
-                    .ifPresent(submit -> assertEquals(submit.<Obj>at(uri(CODE)), answer.<Obj>at(uri(OBJ)), "an answer names the submit it answers"));
+                    .ifPresent(submit -> assertEquals(Long.parseLong(submit.<Obj>at(uri(CODE)).strValue()), answer.<Obj>at(uri(OBJ)).intValue(), "an answer names the submit it answers"));
         }
     }
 
     @Test
     void twoSubmittersNeverCrossJobs() throws InterruptedException {
         // the same race with started machines: each submitter is handed its own job, and each job's answer lands
-        // beside its own machine
+        // beside its own machine (a sleep is a job: i.plus(0) compiles to start(i), a value, which starts none)
         final Executor executor = new Executor();
         final Map<fURI, Long> jobs = new ConcurrentHashMap<>();
         final List<String> crossed = Collections.synchronizedList(new ArrayList<>());
@@ -295,7 +307,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         for (final long base : List.of(0L, 1000L))
             submitters.add(Thread.ofPlatform().start(() -> {
                 for (long i = base; i < base + 10; i++) {
-                    final Obj answer = executor.submit(ObjmtronSerializer.parse(i + ".plus(0)"), uri_noobj());
+                    final Obj answer = executor.submit(i + ".sleep(millis::1.0)", uri_noobj());
                     if (!(answer instanceof Computer job)) {
                         crossed.add(i + " started no job: " + answer);
                         continue;
@@ -318,7 +330,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         // 150 values: 300 entries (each submit and its answer), of which the newest 100 remain, the doors split from them
         final Executor executor = new Executor();
         for (long i = 0; i < 150; i++)
-            executor.submit(jnt(i), uri_noobj());
+            executor.submit(Long.toString(i), uri_noobj());
         final List<Rec> stream = stream(executor);
         assertEquals(LongStream.range(200, 300).boxed().toList(), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
                      "the newest 100 entries remain, in the order they were posted");
@@ -332,8 +344,8 @@ public class ExecutorTest extends AbstractMetatronTest {
     void anAnswerSaysWhoSubmittedItsLine() {
         // every entry of the stream names its user, so a reader can window by who took part (console_history's user)
         final Executor executor = new Executor(f("/usr/marko"), null);
-        executor.submit(jnt(7), uri("/usr/claude"));
-        executor.submit(jnt(8), uri_noobj());
+        executor.submit("7", uri("/usr/claude"));
+        executor.submit("8", uri_noobj());
         final List<Rec> stream = stream(executor);
         assertEquals(List.of(uri("/usr/claude"), uri("/usr/claude"), uri("/usr/marko"), uri("/usr/marko")),
                      stream.stream().map(entry -> entry.<Obj>at(uri(USER))).toList(),
@@ -344,10 +356,10 @@ public class ExecutorTest extends AbstractMetatronTest {
     void chatIsBesideTheWorkNeverInIt() {
         // talk takes its place in the one count but never in the history: the work reads without it, and it reads alone
         final Executor executor = new Executor(f("/usr/marko"), null);
-        executor.submit(jnt(7), uri_noobj());                                    // 0, answered at 1
+        executor.submit("7", uri_noobj());                                    // 0, answered at 1
         final Rec said = executor.chat(uri("/usr/claude"), str("are you there?"));  // 2
         executor.chat(uri_noobj(), str("yes"));                                  // 3
-        executor.submit(jnt(8), uri("/usr/claude"));                             // 4, answered at 5
+        executor.submit("8", uri("/usr/claude"));                             // 4, answered at 5
         assertEquals(List.of(0L, 1L, 4L, 5L), stream(executor).stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
                      "the history holds the work only");
         final List<Rec> chat = executor.at(uri(CHAT)).asLst().lstValue().stream().map(Obj::asRec).toList();
@@ -371,11 +383,11 @@ public class ExecutorTest extends AbstractMetatronTest {
             }
             return str("redirected");
         });
-        final Thread hung = Thread.ofPlatform().start(() -> executor.submit(ObjmtronSerializer.parse("7.mult(6)"), uri("/usr/marko")));
+        final Thread hung = Thread.ofPlatform().start(() -> executor.submit("7.mult(6)", uri("/usr/marko")));
         try {
             assertTrue(awaits(() -> executor.at(uri(SUBMIT)).asLst().count() == 1, 2000), "the hung line was submitted");
             final long asked = System.currentTimeMillis();
-            checkEquality(this.LOG, executor.submit(jnt(8), uri("/usr/claude")), jnt(8), true);
+            checkEquality(this.LOG, executor.submit("8", uri("/usr/claude")), jnt(8), true);
             executor.chat(uri("/usr/claude"), str("still here"));
             assertEquals(1L, executor.at(uri(CHAT)).asLst().count(), "the chat answered");
             assertTrue(System.currentTimeMillis() - asked < 1000, "nothing waited on the hung redirect");
@@ -391,7 +403,7 @@ public class ExecutorTest extends AbstractMetatronTest {
     @Test
     void aWaiterWakesWhenTheStreamMovesAndNoLater() throws InterruptedException {
         final Executor executor = new Executor();
-        executor.submit(jnt(7), uri_noobj());                                    // 0, 1
+        executor.submit("7", uri_noobj());                                    // 0, 1
         assertEquals(2L, executor.await(1, 10_000), "an entry already at the seq answers at once");
         final long asked = System.currentTimeMillis();
         assertEquals(2L, executor.await(2, 100), "nothing posted: the waiter gives up at its budget");
@@ -453,7 +465,7 @@ public class ExecutorTest extends AbstractMetatronTest {
     void theEntriesAreBothLedgersInSeqOrder() {
         final Executor executor = new Executor();
         executor.chat(uri("/usr/claude"), str("first"));        // 0
-        executor.submit(jnt(7), uri_noobj());                   // 1, 2
+        executor.submit("7", uri_noobj());                   // 1, 2
         executor.chat(uri("/usr/claude"), str("last"));         // 3
         assertEquals(List.of(0L, 1L, 2L, 3L), executor.entries().stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
                      "the chat and the history, merged on the one count");
@@ -469,7 +481,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         final java.util.concurrent.CountDownLatch passed = new java.util.concurrent.CountDownLatch(1);
         final List<String> levels = Collections.synchronizedList(new ArrayList<>());
         final Thread agent = Thread.ofPlatform().start(() -> {
-            final Obj answer = executor.submit(ObjmtronSerializer.parse("7.nosuchinst_zq()"), uri("/usr/claude"));
+            final Obj answer = executor.submit("7.nosuchinst_zq()", uri("/usr/claude"));
             levels.add((answer instanceof Computer ? "started " : "refused ") + executor.state());
             warned.countDown();
             try {
@@ -480,7 +492,7 @@ public class ExecutorTest extends AbstractMetatronTest {
             levels.add(executor.state().toString());
         });
         warned.await();
-        executor.submit(jnt(8), uri_noobj());
+        executor.submit("8", uri_noobj());
         levels.add(executor.state().toString());
         passed.countDown();
         agent.join();
