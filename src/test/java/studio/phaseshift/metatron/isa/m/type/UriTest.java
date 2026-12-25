@@ -483,6 +483,14 @@ public class UriTest extends AbstractObjTest {
             "<{::a:::y,::b:::z}>.mult(<::a:::x>)         % <{::a::a:::y/x,::b::a:::z/x}>",
             "<x>.mult(<::m:::y>.plus(<x>))               % <::m:::x/y>.plus(<x/x>)",
             "<::m:::y>.plus(<x>).mult(<z>).as(str::T)    % '{::m:::y/z,x/z}'",
+            // a term that branches() returns whole, a coefficient that ends an element (//h/x{2} of //h/{x{2},y}, as
+            // the address grammar reads it), is a single term, its text extended as written on either side, while a
+            // brace of one name is a sum of a term other than itself, multiplied term by term
+            "<z>.mult('//h/{x{2},y}'.as(uri::T)).as(str::T)        % '//h:::z/{x{2},y}'",
+            "<z>.mult('::m::/{x{2},y}'.as(uri::T)).as(str::T)      % '::m:::z/{x{2},y}'",
+            "'//h/{x{2},y}'.as(uri::T).mult(<z>).as(str::T)        % '//h/{x{2},y}/z'",
+            "'::m::/{x{2},y}'.as(uri::T).mult(<::b::>).as(str::T)  % '::m::b::/{x{2},y}'",
+            "<z>.mult('//{h}/a'.as(uri::T)).as(str::T)             % '//h:::z/a'",
             // a segment's open span is no branch, so the product extends it, as before: the reading furi.js matches
             "<z>.mult(</a/x{*}/b>).as(str::T)            % 'z/a/x{*}/b'",
             // the unit on the left answers the argument whole, its authority too, so <> is a unit on both sides. The
