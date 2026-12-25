@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
@@ -721,6 +722,8 @@ public final class QCollection {
                         final Obj own = held.hasNext() ? held.next().obj() : noobj();
                         if (obj.isNoObj()) {
                             store.apply(target, wild.isEmpty() ? noobj() : TypeHelper.without(own, levels));
+                            // a declaration types the reads a compile keeps (ProcessCompiler.Cache)
+                            ProcessCompiler.Cache.retire();
                             // a withdrawal answers what is admitted without the declaration. (Its first reason, that a
                             // noobj answer was no answer and the layer went on to delete the data the declaration held,
                             // is gone since 2026-12-24: BaseQ keeps a pre_write's noobj)
@@ -765,6 +768,7 @@ public final class QCollection {
                                         ? noobj()
                                         : objs(Stream.concat(rest.stream(), Stream.of(term))
                                                        .toList()));
+                        ProcessCompiler.Cache.retire();
                         return obj;
                     }
                 })

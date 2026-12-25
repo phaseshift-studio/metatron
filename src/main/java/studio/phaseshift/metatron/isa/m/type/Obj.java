@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
@@ -1280,6 +1281,8 @@ public interface Obj
                             // threw, losing the literal that carries the trip's tag. The type and the vid are attached
                             // as selfVID attaches a vid, and nothing is stored (Marko, 2026-11-22).
                             if (SELF_VID.isBound()) return protoObj.self(protoObj.jvm(), bigTID, vid);
+                            // a constructor's work is done where it runs, so a compile that runs one is never kept
+                            ProcessCompiler.Cache.touch();
                             final O constructedObj = type.asType().constructor().apply(protoObj).as();
                             if (constructedObj.isFail())
                                 // a failed constructor must not slip past the generic return
@@ -1324,6 +1327,7 @@ public interface Obj
                 if (!Objects.equals(tid, obj.tid()) && !Objects.equals(tid.one(), obj.tid().one())) {
                     final Obj type = Machine.read(tid);
                     if (!type.isNoObj() && type.isType() && type.<Type>as().hasConstructor()) {
+                        ProcessCompiler.Cache.touch();
                         final Obj clone = type.<Type>as().constructor().apply(obj);
                         if (clone.isFail()) throw MTronException.of(clone.<Fail>as().jvm());
                         return (O) clone.selfTID(tid);

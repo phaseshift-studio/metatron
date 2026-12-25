@@ -22,6 +22,7 @@ import com.fazecast.jSerialComm.SerialPort;
 import com.fazecast.jSerialComm.SerialPortDataListener;
 import com.fazecast.jSerialComm.SerialPortEvent;
 import org.jline.utils.AttributedString;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractSpace;
 import studio.phaseshift.metatron.isa.Space;
@@ -118,6 +119,7 @@ public class serialSpace extends AbstractSpace<SerialPort[]> {
 
     @Override
     public Obj read(final fURI vid) {
+        ProcessCompiler.Cache.touch();
         // a trailing / reads the arrows below its head, as u/+/ does (Space.Helper.resolveRead)
         if (vid.isBranch() && !vid.hasPattern())
             return this.read(vid.asNode().extend("+").asBranch());

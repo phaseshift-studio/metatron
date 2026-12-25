@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -71,6 +72,8 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
 
     @Override
     public Obj read(final fURI vid) {
+        // a compile that reads a space's data is no compile to keep (ProcessCompiler.Cache)
+        ProcessCompiler.Cache.touch();
         // A SCHEMA SPACE'S SCHEMA IS READ WHERE ITS ROUTE PUTS IT (SchemaSpace.Helper.mount), never from its own store
         if (this instanceof SchemaSpace schemaSpace && SchemaSpace.Helper.inSchema(schemaSpace, vid))
             return Machine.read(Space.Helper.routeFromSpace(vid, this.routes()));
@@ -108,6 +111,8 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
+        // a compile that writes is no compile to keep (ProcessCompiler.Cache)
+        ProcessCompiler.Cache.touch();
         // ... and never written through it: spaces share a schema, and it changes at its own address
         if (this instanceof SchemaSpace schemaSpace && SchemaSpace.Helper.inSchema(schemaSpace, vid))
             return fail("%s is the schema of %s: it is written at %s", vid, this.vid(), Space.Helper.routeFromSpace(vid, this.routes()));

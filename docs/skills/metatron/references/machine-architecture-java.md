@@ -274,6 +274,16 @@ re-enter), which is what makes `/` the root with no space mounted inside itself.
 A bare `compiler::[=>]` constructs both. `compiler::[process=>process::[rewriter=>fixpoint_rewriter::[max=>3]]]`
 overrides the process rewriter.
 
+`ProcessCompiler.Cache`, the process compiler's `cache` slot, keeps the code each program text compiled to, so
+`Machine.evaluate(String)` of a text it compiled before answers that code without parsing or rewriting it again. A
+compile is kept only when it touched no state outside its text (`Cache.touch`: a space's read, a frame's variable, a
+peer's answer, a write, a type's constructor). The codes hold while one `Cache.Stamp` holds: the same machine and stages
+by identity, the typer's check points, `AbstractInstSet.isaVersion()`, the type graph's generation, and the cache's own
+version counter, which `Cache.retire()` moves on a mount, a write under `::mem` or `::compiler`, a peer joining or
+leaving, and a `?typeq` declaration. A report bound to the compile (`Report.current()`) bypasses it. A run is handed the
+kept code itself, so only a code whose arguments and seeds are bools, ints, reals, strs, uris, types, noobj or codes it
+runs is kept (`Cache.keepable`): a write stores the literal it is given, and an edit below it changes it in place.
+
 `BasicStructureCompiler` supplies the partitioner, assigner, referencer, and validator for read placement. The stages
 pass ordered parts inside records. The partitioner produces logical read addresses, the assigner places them,
 and the referencer derives owner-local addresses. The Java stages call the same instruction slots they expose

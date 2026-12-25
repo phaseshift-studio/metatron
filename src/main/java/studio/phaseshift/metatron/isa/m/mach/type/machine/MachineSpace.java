@@ -47,6 +47,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -775,6 +776,8 @@ public final class MachineSpace extends memSpace {
                     return obj;
                 }
                 this.owner.memory().at(below, Space.Helper.strip(obj), MUTABLE);
+                // a route, a q-proc or a space's config changes what a compile reads (ProcessCompiler.Cache)
+                ProcessCompiler.Cache.retire();
                 return obj;
             });
         if (COMPILER.equals(part)) {
@@ -799,6 +802,8 @@ public final class MachineSpace extends memSpace {
             }
             candidate.at(below, Space.Helper.strip(obj), MUTABLE);
             live.self(candidate.jvm(), live.tid(), live.vid());
+            // ... and the machine compiles as the written compiler does from now on (ProcessCompiler.Cache)
+            ProcessCompiler.Cache.retire();
             return obj;
         }
         return QProc.Layer.write(this, vid, obj, () -> {

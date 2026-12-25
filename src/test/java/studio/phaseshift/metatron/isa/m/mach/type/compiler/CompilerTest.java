@@ -1349,36 +1349,36 @@ public class CompilerTest extends AbstractMetatronTest {
      * (typed where its place answers, though a declaration above it holds at home), is read without asking the typer.
      * Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5 to /qc/a? % the statements that set
      * the space's ?typeq up, ;-separated (none: no ?typeq) % the address read % the type its read resolves to % what the
-     * typer counts.
+     * typer counts % whether its compile is kept for its text (nothing read).
      */
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "none                            % false % true  % none % /qc/a % int{*} % unknown",
-                    "<loop://ginger:8555/qc/a>       % true  % true  % none % /qc/a % int{*} % none",
-                    "hash(<loop://ginger:8555/qc/+>) % true  % true  % none % /qc/a % int{*} % none",
-                    "<loop://ginger:8555/qc/a>       % false % false % none % /qc/a % #{*}   % none",
-                    "hash(<//{7,8}/qc/+>)            % false % false % none % /qc/a % #{*}   % none",
-                    "<loop://ginger:8555/qc/a>       % false % false % /qc?typeq -> {2}int{*}::T % /qc/a % #{*} % none",
-                    "none % false % false % /qc/a?typeq -> int::T                                    % /qc/a       % int{*} % known",
-                    "none % false % false % /qc?typeq -> {2}int{*}::T                                % /qc/a       % int{*} % known",
-                    "none % false % true  % /qc/#?typeq -> int::T                                    % /qc/a       % int{*} % known",
-                    "none % false % false % /qc?typeq -> {2}int{*}::T@/qc                            % /qc/a       % int{*} % known",
-                    "none % false % true  % qcnat -> int::T[?>0] ; /qc/a?typeq -> qcnat::T           % /qc/a       % int{*} % known",
-                    "none % false % true  % /qc/a?typeq -> */m/math/nat                              % /qc/a       % /m/math/nat % known",
-                    "none % false % false % /qc?typeq -> {2}int{*}::T                                % ~/qc/a      % int{*} % known",
-                    "hash(<//{7,8}/qc/+>) % false % false % /qc?typeq -> {2}int{*}::T                % ~/qc/a      % #{*}   % none",
-                    "none % false % true  % /qc?typeq -> {2}#{*}::T[union(int::T,str::T)]@int_or_str % /qc/a       % int{*} % known",
-                    "none % false % true  % /qc?typeq -> {2}int{*}::T                                % /qc         % rec{*} % known",
-                    "none % false % true  % /qc/a?typeq -> int::T                                    % /qc/a?subq  % #{*}   % none",
-                    "none % false % false % /qc?typeq -> {1,2}int{*}::T                              % /qc/        % #{*}   % none",
-                    "none % false % true  % /qc?typeq -> {2}int{*}::T                                % </qc/a:A>   % rel{*} % none",
-                    "none % false % true  % /qc?typeq -> {2}int{*}::T ; /qc/b?typeq -> str::T ; /qc/b -> 'x' % </qc/{a,b}> % /m/{int,str}{*} % none",
+                    "none                            % false % true  % none % /qc/a % int{*} % unknown % false",
+                    "<loop://ginger:8555/qc/a>       % true  % true  % none % /qc/a % int{*} % none % false",
+                    "hash(<loop://ginger:8555/qc/+>) % true  % true  % none % /qc/a % int{*} % none % false",
+                    "<loop://ginger:8555/qc/a>       % false % false % none % /qc/a % #{*}   % none % false",
+                    "hash(<//{7,8}/qc/+>)            % false % false % none % /qc/a % #{*}   % none % false",
+                    "<loop://ginger:8555/qc/a>       % false % false % /qc?typeq -> {2}int{*}::T % /qc/a % #{*} % none % false",
+                    "none % false % false % /qc/a?typeq -> int::T                                    % /qc/a       % int{*} % known % true",
+                    "none % false % false % /qc?typeq -> {2}int{*}::T                                % /qc/a       % int{*} % known % true",
+                    "none % false % true  % /qc/#?typeq -> int::T                                    % /qc/a       % int{*} % known % true",
+                    "none % false % false % /qc?typeq -> {2}int{*}::T@/qc                            % /qc/a       % int{*} % known % true",
+                    "none % false % true  % qcnat -> int::T[?>0] ; /qc/a?typeq -> qcnat::T           % /qc/a       % int{*} % known % true",
+                    "none % false % true  % /qc/a?typeq -> */m/math/nat                              % /qc/a       % /m/math/nat % known % true",
+                    "none % false % false % /qc?typeq -> {2}int{*}::T                                % ~/qc/a      % int{*} % known % true",
+                    "hash(<//{7,8}/qc/+>) % false % false % /qc?typeq -> {2}int{*}::T                % ~/qc/a      % #{*}   % none % false",
+                    "none % false % true  % /qc?typeq -> {2}#{*}::T[union(int::T,str::T)]@int_or_str % /qc/a       % int{*} % known % false",
+                    "none % false % true  % /qc?typeq -> {2}int{*}::T                                % /qc         % rec{*} % known % false",
+                    "none % false % true  % /qc/a?typeq -> int::T                                    % /qc/a?subq  % #{*}   % none % false",
+                    "none % false % false % /qc?typeq -> {1,2}int{*}::T                              % /qc/        % #{*}   % none % false",
+                    "none % false % true  % /qc?typeq -> {2}int{*}::T                                % </qc/a:A>   % rel{*} % none % false",
+                    "none % false % true  % /qc?typeq -> {2}int{*}::T ; /qc/b?typeq -> str::T ; /qc/b -> 'x' % </qc/{a,b}> % /m/{int,str}{*} % none % false",
             },
             delimiter = '%')
     void testAPlacedReadIsTypedWhereItsPlaceAnswers(final String route, final boolean dial, final boolean write,
                                                     final String setup, final String read, final String typed,
-                                                    final String asks) {
+                                                    final String asks, final boolean kept) {
         final fURI peer = f("loop://ginger:8555");
         if (dial) Network.Helper.connect(Machine.current().network(), peer);
         final memSpace space = memSpace.of(
@@ -1418,6 +1418,26 @@ public class CompilerTest extends AbstractMetatronTest {
                     true);
             checkEquality(LOG, jnt("known".equals(asks) ? 1 : 0), jnt(asked(typer, Typer.TYPE_KNOWN_PROBE) - known), true);
             checkEquality(LOG, jnt("unknown".equals(asks) ? 1 : 0), jnt(asked(typer, Typer.TYPE_UNKNOWN_PROBE) - unknown), true);
+            // A READ COMPILED WITH NOTHING READ IS COMPILED ONCE (ProcessCompiler.Cache): its text compiled again is the
+            // code it compiled to, run as it was kept, and a pushed machine compiles its own; a read that read data is
+            // compiled each time
+            // ... a peer an earlier row dropped hangs up on its own thread, and its retraction may retire the codes kept
+            // (ProcessCompiler.Cache.retire) between two compiles, so the last two of three are the pair compared
+            Machine.current().compiler().process().apply(str("*" + read));
+            final Code first = Machine.current().compiler().process().apply(str("*" + read));
+            final String text = first.toString();
+            final Code again = Machine.current().compiler().process().apply(str("*" + read));
+            if (kept) {
+                assertSame(first, again, "*" + read + " is compiled once");
+                Machine.evaluate("*" + read);
+                checkEquality(LOG, str(text), str(first.toString()), true);
+                final Machine frame = Machine.current().push(f("~::cache_frame::"));
+                try {
+                    assertNotSame(first, frame.compiler().process().apply(str("*" + read)), "a pushed machine compiles its own");
+                } finally {
+                    frame.pop();
+                }
+            } else assertNotSame(first, again, "*" + read + " read data, so it is compiled each time");
         } finally {
             space.close();
             if (setup.contains("qcnat")) Machine.write(f("qcnat"), noobj());

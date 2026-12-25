@@ -25,6 +25,7 @@ import com.hivemq.client.mqtt.lifecycle.MqttClientReconnector;
 import com.hivemq.client.mqtt.lifecycle.MqttDisconnectSource;
 import com.hivemq.client.mqtt.mqtt3.Mqtt3Client;
 import com.hivemq.client.mqtt.mqtt3.message.connect.connack.Mqtt3ConnAck;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -272,6 +273,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
 
     @Override
     public Obj read(final fURI pattern) {
+        ProcessCompiler.Cache.touch();
         return QProc.Helper.processPreRead(this.qs(), pattern).orElseGet(() -> {
             final Obj result = this.cache.read(pattern.one());
             return QProc.Helper.processPostRead(this.qs(), pattern, result);

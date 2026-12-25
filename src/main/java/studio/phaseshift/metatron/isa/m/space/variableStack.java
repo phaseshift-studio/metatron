@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.space;
 
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
@@ -194,6 +195,9 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
     }
 
     private Obj read(final fURI requested, final boolean fire) {
+        // a frame's variable is data, read or bound, so a compile that reads one is no compile to keep
+        // (ProcessCompiler.Cache)
+        ProcessCompiler.Cache.touch();
         if (this.pendingArgs != null) {
             final Obj value = requested.equals(LHS_ADDRESS) ? this.pendingLhs : requested.equals(ARGS_ADDRESS) ? this.pendingArgs : null;
             if (value != null && !value.isNoObj() && Space.Helper.plain(value) && !value.isObjs())

@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.network;
 
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -381,6 +382,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                 }
             }
             retracted.forEach(member -> Network.Helper.release(this, member));
+            // the peers a planner deals lanes over are what a compile reads of the network (ProcessCompiler.Cache)
+            if (!retracted.isEmpty()) ProcessCompiler.Cache.retire();
             // a member map takes nothing but its members' retraction (a field of a member is not deleted from mtron)
             return members ? obj : this.sjvm.write(at, obj);
         }
@@ -409,6 +412,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                         .forEach(row -> rows.put(row.getKey(), row.getValue()));
                 this.sjvm.sjvm().put(root, rec(rows));
             }
+            ProcessCompiler.Cache.retire();
             return obj;
         }
         if (f(PREFIX).equals(at)) {
@@ -431,6 +435,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                                                         this, row.first().uriValue()))));
             // AN EMPTY TABLE IS AN ABSENT FIELD. The answer is the caller's obj: `x -> y` reports y, markers and all.
             this.sjvm.write(at, own.isEmpty() ? noobj() : own);
+            // a name a compile aligns means what this table says (ProcessCompiler.Cache)
+            ProcessCompiler.Cache.retire();
             return obj;
         }
         return this.sjvm.write(at, obj);
