@@ -59,11 +59,17 @@ public class BaseQ extends MRec implements QProc {
     }
 
     protected BaseQ(final Map<Obj, Obj> jvm, final fURI queryPattern, final fURI tid, final boolean broadcasts) {
+        this(jvm, queryPattern, tid, broadcasts, Calls.NONE);
+    }
+
+    private BaseQ(final Map<Obj, Obj> jvm, final fURI queryPattern, final fURI tid, final boolean broadcasts,
+                  final Calls calls) {
         super(jvm, tid, null);
         this.jvm().put(uri(PATTERN), uri(queryPattern));
         this.queryPattern = queryPattern;
-        this.onRead = new BaseOnRead(this.at(PRE_READ).as(), this.at(POST_READ).as(), this.at(QLESS_READ).as());
-        this.onWrite = new BaseOnWrite(this.at(PRE_WRITE).as(), this.at(POST_WRITE).as(), this.at(QLESS_WRITE).as(), broadcasts);
+        this.onRead = new BaseOnRead(this.at(PRE_READ).as(), this.at(POST_READ).as(), this.at(QLESS_READ).as(), calls);
+        this.onWrite = new BaseOnWrite(this.at(PRE_WRITE).as(), this.at(POST_WRITE).as(), this.at(QLESS_WRITE).as(),
+                broadcasts, calls);
     }
 
     @Override
@@ -115,94 +121,122 @@ public class BaseQ extends MRec implements QProc {
         return super.clone();
     }
 
+    /**
+     * THE JAVA CALLS A Q-PROC WAS BUILT FROM ({@link #create}), one per hook, null where it has none. A hook runs on every
+     * access through its source, so it is called as it was given (Marko, 2026-12-25: "We should make BaseQ fast"), where
+     * applying the instruction the rec shows for it built a new instruction with its arguments on every access.
+     */
+    private record Calls(Function<fURI, Obj> preRead, BiFunction<fURI, Obj, Obj> postRead,
+                         BiFunction<fURI, Obj, Obj> qlessRead, BiFunction<fURI, Obj, Obj> preWrite,
+                         TriFunction<fURI, Obj, Obj, Obj> postWrite, BiFunction<fURI, Obj, Obj> qlessWrite) {
+        private static final Calls NONE = new Calls(null, null, null, null, null, null);
+    }
+
+    /**
+     * a hook the rec holds as an instruction, given its arguments and applied: the call of a q-proc built as a rec
+     */
+    private static Obj apply(final Inst hook, final Obj... args) {
+        final Inst withArgs = hook.args(lst(args));
+        return withArgs.f().apply(noobj(), withArgs);
+    }
 
     public static class BaseOnRead extends MRec implements QProc.OnRead {
-        // WHETHER A QLESS READ IS HANDLED, asked on every read through the source and fixed at construction (a handler's
-        // rec takes no write), so it is decided once rather than looked up in the rec per read
-        private final boolean qlessHandled;
+        // EACH HOOK IS CALLED, NEVER LOOKED UP: fixed at construction (a handler's rec takes no write) as the Java call the
+        // q-proc was built from, else as the instruction the rec holds. Null is no hook
+        private final Function<fURI, Obj> preRead;
+        private final BiFunction<fURI, Obj, Obj> postRead;
+        private final BiFunction<fURI, Obj, Obj> qlessRead;
 
         public BaseOnRead(final Inst preRead, final Inst postRead, final Inst qlessRead) {
+            this(preRead, postRead, qlessRead, Calls.NONE);
+        }
+
+        private BaseOnRead(final Inst preRead, final Inst postRead, final Inst qlessRead, final Calls calls) {
             super(mutableMap(uri(PRE_READ), preRead, uri(POST_READ), postRead, uri(QLESS_READ), qlessRead), REC_TID, null);
-            this.qlessHandled = !qlessRead.isNoObj();
+            this.preRead = null != calls.preRead() ? calls.preRead()
+                    : preRead.isNoObj() ? null : vid -> BaseQ.apply(preRead, uri(vid));
+            this.postRead = null != calls.postRead() ? calls.postRead()
+                    : postRead.isNoObj() ? null : (vid, obj) -> BaseQ.apply(postRead, uri(vid), obj);
+            this.qlessRead = null != calls.qlessRead() ? calls.qlessRead()
+                    : qlessRead.isNoObj() ? null : (vid, obj) -> BaseQ.apply(qlessRead, uri(vid), obj);
         }
 
         public Optional<Obj> preRead(final fURI vid) {
-            final Inst i = this.at(PRE_READ);
-            if (i.isNoObj()) return Optional.empty();
-            final Inst withArgs = i.args(lst(uri(vid)));
-            final Obj result = withArgs.f().apply(noobj(), withArgs);
+            if (null == this.preRead) return Optional.empty();
+            final Obj result = this.preRead.apply(vid);
             return result.isNoObj() ? Optional.empty() : Optional.of(result);
         }
 
         public Optional<Obj> postRead(final fURI vid, final Obj obj) {
-            final Inst i = this.at(POST_READ);
-            if (i.isNoObj()) return Optional.empty();
-            final Inst withArgs = i.args(lst(uri(vid), obj));
-            final Obj result = withArgs.f().apply(noobj(), withArgs);
+            if (null == this.postRead) return Optional.empty();
             // a handler that returns noobj says there is no such result -- that is a finding, not a no-op, so it
             // is carried out as noobj rather than dropped (which would fall back to the un-augmented read).
-            return Optional.of(result);
+            return Optional.of(this.postRead.apply(vid, obj));
         }
 
         public Optional<Obj> qlessRead(final fURI vid, final Obj obj) {
-            final Inst i = this.at(QLESS_READ);
-            if (i.isNoObj()) return Optional.empty();
-            final Inst withArgs = i.args(lst(uri(vid), obj));
-            final Obj result = withArgs.f().apply(noobj(), withArgs);
+            if (null == this.qlessRead) return Optional.empty();
+            final Obj result = this.qlessRead.apply(vid, obj);
             return result.isNoObj() ? Optional.empty() : Optional.of(result);
         }
 
         @Override
         public boolean hasQlessReadHandler() {
-            return this.qlessHandled;
+            return null != this.qlessRead;
         }
     }
 
     public static class BaseOnWrite extends MRec implements QProc.OnWrite {
 
         private final boolean broadcasts;
-        // whether a qless write is handled, asked on every write through the source: decided once, as a read's is
-        private final boolean qlessHandled;
+        // each hook is called, never looked up, as a read's are
+        private final BiFunction<fURI, Obj, Obj> preWrite;
+        private final TriFunction<fURI, Obj, Obj, Obj> postWrite;
+        private final BiFunction<fURI, Obj, Obj> qlessWrite;
 
         public BaseOnWrite(final Inst preWrite, final Inst postWrite, final Inst qlessWrite) {
             this(preWrite, postWrite, qlessWrite, false);
         }
 
         public BaseOnWrite(final Inst preWrite, final Inst postWrite, final Inst qlessWrite, final boolean broadcasts) {
+            this(preWrite, postWrite, qlessWrite, broadcasts, Calls.NONE);
+        }
+
+        private BaseOnWrite(final Inst preWrite, final Inst postWrite, final Inst qlessWrite, final boolean broadcasts,
+                            final Calls calls) {
             super(mutableMap(uri(PRE_WRITE), preWrite, uri(POST_WRITE), postWrite, uri(QLESS_WRITE), qlessWrite), REC_TID, null);
             this.broadcasts = broadcasts;
-            this.qlessHandled = !qlessWrite.isNoObj();
+            this.preWrite = null != calls.preWrite() ? calls.preWrite()
+                    : preWrite.isNoObj() ? null : (vid, obj) -> BaseQ.apply(preWrite, uri(vid), obj);
+            this.postWrite = null != calls.postWrite() ? calls.postWrite()
+                    : postWrite.isNoObj() ? null : (vid, oldObj, newObj) -> BaseQ.apply(postWrite, uri(vid), oldObj, newObj);
+            this.qlessWrite = null != calls.qlessWrite() ? calls.qlessWrite()
+                    : qlessWrite.isNoObj() ? null : (vid, obj) -> BaseQ.apply(qlessWrite, uri(vid), obj);
         }
 
         public Optional<Obj> preWrite(final fURI vid, final Obj obj) {
-            final Inst i = this.at(PRE_WRITE);
-            if (i.isNoObj()) return Optional.empty();
-            final Inst withArgs = i.args(lst(uri(vid), obj));
+            if (null == this.preWrite) return Optional.empty();
             // A NOOBJ ANSWER IS AN ANSWER (2026-12-24), as postRead's is: a pre_write runs only for a write whose query
             // names its q-proc, so it has handled that write. Dropped, the layer went on to write noobj at the address
             // the store keeps without its query, deleting the data there (?constq -> noobj deleted the constant it lifted)
-            return Optional.of(withArgs.f().apply(noobj(), withArgs));
+            return Optional.of(this.preWrite.apply(vid, obj));
         }
 
         public Optional<Obj> postWrite(final fURI vid, final Obj oldObj, final Obj newObj) {
-            final Inst i = this.at(POST_WRITE);
-            if (i.isNoObj()) return Optional.empty();
-            final Inst withArgs = i.args(lst(uri(vid), oldObj, newObj));
-            final Obj result = withArgs.f().apply(noobj(), withArgs);
+            if (null == this.postWrite) return Optional.empty();
+            final Obj result = this.postWrite.apply(vid, oldObj, newObj);
             return result.isNoObj() ? Optional.empty() : Optional.of(result);
         }
 
         public Optional<Obj> qlessWrite(final fURI vid, final Obj obj) {
-            final Inst i = this.at(QLESS_WRITE);
-            if (i.isNoObj()) return Optional.empty();
-            final Inst withArgs = i.args(lst(uri(vid), obj));
-            final Obj result = withArgs.f().apply(noobj(), withArgs);
+            if (null == this.qlessWrite) return Optional.empty();
+            final Obj result = this.qlessWrite.apply(vid, obj);
             return result.isNoObj() ? Optional.empty() : Optional.of(result);
         }
 
         @Override
         public boolean hasQlessHandler() {
-            return this.qlessHandled;
+            return null != this.qlessWrite;
         }
 
         @Override
@@ -221,6 +255,8 @@ public class BaseQ extends MRec implements QProc {
     }
 
     /**
+     * A q-proc of Java calls: its rec shows each hook as an instruction, and each access calls the hook itself.
+     *
      * @param broadcasts true when {@code qlessWrite} is a broadcast rather than a guard (see
      *                   {@link QProc.OnWrite#broadcasts()})
      */
@@ -239,6 +275,7 @@ public class BaseQ extends MRec implements QProc {
                 null == preWrite ? noobj() : uri(PRE_WRITE), null == preWrite ? noobj() : instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()), lst(URI_TYPE, T(ALL)), (lhs, inst) -> preWrite.apply(inst.arg(0).uriValue(), inst.arg(1))),
                 null == postWrite ? noobj() : uri(POST_WRITE), null == postWrite ? noobj() : instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()), lst(URI_TYPE, T(ALL), T(ALL)), (lhs, inst) -> postWrite.apply(inst.arg(0).uriValue(), inst.arg(1), inst.arg(2))),
                 null == qlessWrite ? noobj() : uri(QLESS_WRITE), null == qlessWrite ? noobj() : instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()), lst(URI_TYPE, T(ALL)), (lhs, inst) -> qlessWrite.apply(inst.arg(0).uriValue(), inst.arg(1))),
-                null == qlessRead ? noobj() : uri(QLESS_READ), null == qlessRead ? noobj() : instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()), lst(URI_TYPE, T(ALL)), (lhs, inst) -> qlessRead.apply(inst.arg(0).uriValue(), inst.arg(1))))), pattern, tid, broadcasts);
+                null == qlessRead ? noobj() : uri(QLESS_READ), null == qlessRead ? noobj() : instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()), lst(URI_TYPE, T(ALL)), (lhs, inst) -> qlessRead.apply(inst.arg(0).uriValue(), inst.arg(1))))),
+                pattern, tid, broadcasts, new Calls(preRead, postRead, qlessRead, preWrite, postWrite, qlessWrite));
     }
 }
