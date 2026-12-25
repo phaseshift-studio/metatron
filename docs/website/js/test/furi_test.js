@@ -300,16 +300,36 @@ test('furi — a walk past a later hop\'s root is refused, as a route spells no 
     assert.equal(f('//0//1::a::').mult(f('::..')).toString(), '//0//1', 'a walk within the last stop\'s machine');
 });
 
-test('furi — a sum holding the unit times data is a sum of uris, a product only the Java port carries', () => {
+test('furi — a sum the Java port multiplies term by term is a sum of uris, a product this port refuses', () => {
     /* UriTest.testTheEmptyUriIsTheUnitInABranchToo: the unit times c is c, so {,b} times c is c + b/c, which this port
        has no sum to build; the products the text already spells right are answered as before */
     for (const [uri, other] of [['{,b}', 'c'], ['::a::/{,b}', 'c'], ['{/,a}', 'c'], ['{a/,b}', 'c'], ['{,b}', '::m:::c']])
         assert.throws(() => f(uri).mult(f(other)), /a sum holding the unit is multiplied term by term/,
             uri + ' times ' + other);
+    /* UriTest.testTheZeroIsTheUriOfAHole: a sum on the right whose terms have a root, an authority or a machine part of
+       their own is multiplied term by term (z times {/x,y} is z/{x,y}, never the hop z//x), the unit among the rooted
+       (testTheEmptyUriIsTheUnitInABranchToo: c times {,b} is c{,/b}), and so is one on the left whose terms have an
+       authority or a machine part of their own, each term's machine stacked with the other's. Refused even where the
+       text writes the same terms, which the Java sum may write otherwise (z times {/a,/a/b} is z/a{,/b} there); the sums
+       both ports extend are machine-product.csv's */
+    for (const [uri, other] of [['z', '{/x,y}'], ['z', '{http://g/x,y}'], ['c', '{,b}'], ['z', '{/a,/a/b}'],
+        ['::a:::x', '{::a:::y,::b:::z}'], ['x', '{::m:::y,x}']])
+        assert.throws(() => f(uri).mult(f(other)),
+            /a sum on the right whose terms have a root, an authority or a machine part of their own is multiplied term by term/,
+            uri + ' times ' + other);
+    for (const [uri, other] of [['{::a:::y,::b:::z}', '::a:::x'], ['{::m:::y,x}', 'z'], ['{//g/x,y}', 'c']])
+        assert.throws(() => f(uri).mult(f(other)), /a sum whose terms have an authority or a machine part of their own/,
+            uri + ' times ' + other);
+    /* such a sum reads as its terms, each with its own location: a brace opens no scheme, as the Java grammar's (?!\{) */
+    assert.deepEqual(['{::a:::y,::b:::z}', '{http://g/x,y}', '{/x,::m:::y}'].map((uri) => f(uri).branches().map(String)),
+        [['::a:::y', '::b:::z'], ['http://g/x', 'y'], ['/x', '::m:::y']]);
     for (const [uri, other, product] of [['{,b}', '/c', '{,b}/c'], ['{,a}', '::b::', '::b:::{,a}'],
         ['{,b}', '::m::/c', '::m:::{,b}/c'], ['{,b}/', 'c', '{,b}/c'], ['a{,/b}', 'c', 'a{,/b}/c'], ['{b,a}', 'c', '{b,a}/c'],
         ['{,b}', '?x=1', '{,b}?x=1']])
         assert.equal(f(uri).mult(f(other)).toString(), product, uri + ' times ' + other);
+    /* a segment's open span is no branch (Singleton.openSpan), so no sum is refused on it: UriTest asserts the Java value
+       grammar's <z>.mult(</a/x{*}/b>) is z/a/x{*}/b, while its address grammar reads no open span inside a path */
+    assert.equal(f('z').mult(f('/a/x{*}/b')).toString(), 'z/a/x{*}/b', 'z times /a/x{*}/b');
 });
 
 test('furi — a location keeps its machine part through every data operation', () => {

@@ -10,8 +10,9 @@
  * Deliberately ELIDED (documented, not hidden): the full branch/sum stream-ring algebra
  * (Helper.sum / pathSum / plus), ${…} template *evaluation* (templates are parsed and
  * rendered, never run), the deep poly bracket-matching rule, coefficient variable names
- * beyond parsing, open segment spans (Singleton.openSpan), and the intern pool /
- * memoization caches. Everything a caller uses to BUILD and MATCH addresses is here.
+ * beyond parsing, open segment spans (Singleton.openSpan: only hasBranches reads one, as
+ * no branch), and the intern pool / memoization caches. Everything a caller uses to BUILD
+ * and MATCH addresses is here.
  *
  * This program is free software: you can redistribute it and/or modify it under the
  * terms of the GNU Affero General Public License as published by the Free Software
@@ -43,6 +44,15 @@ const isLower = (c) => /[a-z]/.test(c);
 const COEFFICIENT_BODY =
     String.raw`-?\d+,-?\d+|,-?\d+|-?\d+,|,|-?\d+|\*\*|-\*|-\?|\?\?|\*|\+|\?|-`;
 const COEFFICIENT_BODY_RE = new RegExp('^(?:' + COEFFICIENT_BODY + ')$');
+/* A SEGMENT'S OPEN SPAN IS THE SEGMENT'S OWN (the Java Singleton.openSpan, over its VALUE_SEGMENT): a span after the
+ * segment's atom with no bound on a side (x{*}, x{2,}) is no branch, though the span is not unrolled here */
+const VALUE_SEGMENT_RE = new RegExp('^(?:\\{(' + COEFFICIENT_BODY + ')\\})?([^/{}]+?)(?:\\{(' + COEFFICIENT_BODY + ')\\})?$');
+function openSpan(segment) {
+    const slot = segment.endsWith('}') ? VALUE_SEGMENT_RE.exec(segment) : null;
+    if (slot == null || slot[3] == null) return false;
+    const span = cInt.of(slot[3]);
+    return span.min() == null || span.max() == null;
+}
 /* A POINT AFTER A HOST IS THE URI'S POINT (Marko, 2026-12-11: //ginger{2} is "same as a data path", a/b{2}): a host's
  * name stops at a coefficient that closes the uri after it, which step 6 reads as the point, as the Java FURI_PATTERN's
  * HOST_NAME does. A brace that opens the host is the host's (//{1,2} is the names 1 and 2), and any other brace stays
@@ -1891,17 +1901,21 @@ class fURI {
         return f('.');
     }
 
-    /* a branch in the host (//{ginger,chibi}/a), in a machine label (::a::{b,c}::) or in the path, as Java's reads */
+    /* a branch in the host (//{ginger,chibi}/a), in a machine label (::a::{b,c}::) or in the path, as Java's reads,
+       a segment's open span (x{*}) none */
     hasBranches() {
         if (this.hasTemplates()) return false;
         if (this._host != null && this._host.indexOf('{') >= 0) return true;
         for (const label of this._machine) if (label.indexOf('{') >= 0) return true;
-        for (const seg of this._path) if (seg.indexOf('{') >= 0) return true;
+        for (const seg of this._path) if (seg.indexOf('{') >= 0 && !openSpan(seg)) return true;
         return false;
     }
 
     branches() {
         if (!this.hasBranches()) return [this];
+        /* a sum with no scheme, host or machine of its own reads each member whole, its machine part too, so
+           {::a:::y,::b:::z} is ::a:::y + ::b:::z, as the Java Helper.branches reads a root branch */
+        const alone = this._scheme == null && this._host == null && !this.hasMachine();
         const out = [];
         for (const {str, point} of expand(this.pathString())) {
             const el = _parse(str);
@@ -1910,7 +1924,7 @@ class fURI {
                 el.scheme() == null ? this._scheme : el.scheme(),
                 el.host() == null ? this._host : el.host(),
                 el.port() === -1 ? this._port : el.port(),
-                this._machine,
+                alone && el.hasMachine() ? el.machine() : this._machine,
                 el.path(),
                 this._point.mult(point).mult(el.p()),
                 el.poly().length === 0 ? this._poly : el.poly(),
@@ -2059,10 +2073,16 @@ class fURI {
        ::net is //32::net and ::a::b:: times ::net is ::a::b::net, while relative data stays the machine's variable
        (x times ::b:: is ::b:::x). A route's joins its last stop (//0//1 times ::b:: is //0//1::b::), Claude's reading
        of ruling 20 that docs/design/furi-location-data.md §19 (c) leaves for Marko to rule. A hop on the right (//1,
-       ::b:://1) switches machines, against a machine part a sum whose terms carry their own root is multiplied term by
-       term ({/0,/1} times ::c::), and so is a sum holding the unit against data ({,b} times c is c + b/c): products only
-       the Java port carries, so they are refused here, though the empty uri is still the unit. Neither port's parse reads a later hop's bracketed host (//0//[::1]:8555/x is
-       refused: the Java grammar reads an IP literal only after the first //), so no product here sees that hop */
+       ::b:://1) switches machines, and the Java port multiplies a sum term by term and sums the products again: one on
+       the right whose terms have a root, an authority or a machine part of their own (z times {/x,y} is z/{x,y}, and
+       ::a:::x times {::a:::y,::b:::z} is ::a::a:::x/y + ::a::b:::x/z), one on the left whose terms have an authority
+       or a machine part of their own, against a machine part a sum whose terms carry their own root ({/0,/1} times
+       ::c::), and a sum holding the unit against data ({,b} times c is c + b/c); a sum at one machine is no such sum
+       (::m:::{b,a} times z is ::m:::{b,a}/z in both ports). These are products only the Java port carries, so they
+       are refused here, though the empty uri is still the unit: this port has no sum of uris to build, and where the
+       text extended would write the same terms, the Java sum may write them otherwise (z times {/a,/a/b} is z/a{,/b}
+       there, its text extended z/{a,a/b}). Neither port's parse reads a later hop's bracketed host (//0//[::1]:8555/x
+       is refused: the Java grammar reads an IP literal only after the first //), so no product here sees that hop */
     mult(other) {
         if (other.isZero()) return fURI.NOOBJ;
         /* the empty uri is the unit, as the uri ring's one is: the other as written, the points multiplied (<> times
@@ -2079,6 +2099,13 @@ class fURI {
         if (hop)
             throw new Error('a hop on the right switches machines, a product only the Java port carries: '
                 + this + ' times ' + other);
+        /* the Java port's first sum: one on the right whose terms have a root, an authority or a machine part of their
+           own, the empty uri among the rooted as there (z times {,b} is z{,/b}, where its text extended reads z/{,b});
+           a machine part is a term's own where the sum names none, so a sum at one machine is extended as written */
+        if (other.hasBranches() && other.branches().some((term) => term.isAbsolute() || term.host() != null
+            || (term.hasMachine() && !other.hasMachine())))
+            throw new Error('a sum on the right whose terms have a root, an authority or a machine part of their own is'
+                + ' multiplied term by term, a product only the Java port carries: ' + this + ' times ' + other);
         if (other.hasMachine() && this.hasBranches()
             && this.branches().some((term) => term.path().length !== 0 && term.path()[0] === ''))
             throw new Error('a sum of rooted terms times a machine part is multiplied term by term, a product only the'
@@ -2093,6 +2120,12 @@ class fURI {
                 : term.path()[term.path().length - 1] === ''))
             throw new Error('a sum holding the unit is multiplied term by term, a product only the Java port carries: '
                 + this + ' times ' + other);
+        /* and a sum on the left whose terms have an authority or a machine part of their own, each term's location its
+           own ({::a:::y,::b:::z} times ::a:::x is ::a::a:::y/x + ::b::a:::z/x), as the Java port takes it */
+        if (this.hasBranches() && this.branches().some((term) => term.host() != null
+            || (term.hasMachine() && !this.hasMachine())))
+            throw new Error('a sum whose terms have an authority or a machine part of their own is multiplied term by'
+                + ' term, a product only the Java port carries: ' + this + ' times ' + other);
         /* AN OPEN AUTHORITY IS A SLOT (Marko, 2026-11-29): a scheme's // still without a name is an authority waiting
            for one, so the product names it with the other's first segment and reads the rest as the path (http://
            times a.com/b is http://a.com/b); a path with its own root and a bare query stay under the empty authority
@@ -2299,8 +2332,9 @@ function _parse(raw) {
     let scheme = null, host = null, port = -1, rest = head;
     const colon = rest.indexOf(':');
     const slash = rest.indexOf('/');
-    /* a location's machine part (::a, ~::c) opens with no scheme */
-    if (colon > 0 && (slash === -1 || colon < slash) && !rest.startsWith('~::')) {
+    /* a location's machine part (::a, ~::c) opens with no scheme, and neither does a brace, a sum's
+       ({::a:::y,::b:::z} is no scheme {), as the Java FURI_PATTERN's scheme reads (?!\{|~::) */
+    if (colon > 0 && (slash === -1 || colon < slash) && !rest.startsWith('~::') && !rest.startsWith('{')) {
         scheme = rest.slice(0, colon);
         rest = rest.slice(colon + 1);
     }

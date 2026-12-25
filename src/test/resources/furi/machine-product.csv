@@ -95,3 +95,12 @@ a/                  % /              % a/
 <>                  % /              % /
 # a namespace prefix is the data's (ruling 23): written at a machine, it leads the relative uri there
 fs:a                % ::b::          % ::b:::fs:a
+# sums both ports extend as written: plain data, and a sum at one machine every term shares, a member with its own
+# point among them (::m:::{x{2},y}). The sums the Java port takes term by term are Java rows
+# (UriTest.testTheZeroIsTheUriOfAHole, testTheEmptyUriIsTheUnitInABranchToo), which furi_test.js refuses
+z                   % {a,b}          % z/{a,b}
+z                   % {a/,b}         % z/{a/,b}
+::m:::{b,a}         % z              % ::m:::{b,a}/z
+z                   % ::m:::{b,a}    % ::m:::z/{b,a}
+::m:::{x{2},y}      % z              % ::m:::{x{2},y}/z
+z                   % ::m:::{x{2},y} % ::m:::z/{x{2},y}
