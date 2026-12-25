@@ -91,13 +91,13 @@
         <jline.version>4.7.1</jline.version>
         <jmdns.version>3.6.5</jmdns.version>
         <rdf4j.version>6.0.0</rdf4j.version>
-        <logback.version>1.6.8</logback.version>
+        <logback.version>1.6.10</logback.version>
         <slf4j.version>2.0.20</slf4j.version>
         <snakeyaml.version>2.7</snakeyaml.version>
         <hive.version>1.4.2</hive.version>
         <jakarta.version>2.2.0</jakarta.version>
         <jsoup.version>1.24.1</jsoup.version>
-        <vectors.version>0.1.46</vectors.version>
+        <vectors.version>0.1.47</vectors.version>
         <asciidoctor.version>3.2.0</asciidoctor.version>
         <asciidoctorj.version>3.1.0</asciidoctorj.version>
         <exp4j.version>0.4.8</exp4j.version>
