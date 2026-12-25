@@ -430,7 +430,7 @@ records into `Analyzer.PROFILE`.
 | network | `peer` | gauge, sampled when read | `BasicNetwork`, registered with each analyzer the level is given: the peers it holds |
 | processor | `eval`, `time` | counter, timer | `BasicSwarmComputer`'s run: counted as it starts, timed to its end, nested evaluations included |
 | processor | `fail` | counter | `BasicSwarmComputer`, each uncaught fail a run halts with, beside its filing in the computer's stack |
-| a listener or a data space (`?analq`) | `read/{count, latency}`, `write/{count, latency}`, `write/delete/{count, latency}` | counter, timer | `QProc.Layer`, around the source's own access |
+| a listener or a data space (`?analq`) | `read`, `write`, `delete`, `miss` (each address that asked: `reading/<address>`) | timer, or as its `analq::[…]` declares | `QProc.Layer`, around the source's own access |
 | a listener | `connections` | gauge | `wsServer`, `mqttServer`, as sessions open and close |
 | an mqtt server | `messages/{received, sent}`, `packets/{received, sent}` | counter | `mqttServer`, through the verbs (its `$SYS` counters read them) |
 | processor (profiled) | `apply/split`, `apply/apply`, `apply/next` | timer | `BasicSwarmComputer.split`, `StatefulMonad.apply/next` |

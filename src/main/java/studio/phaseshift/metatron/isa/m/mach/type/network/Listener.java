@@ -106,9 +106,9 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
         this.owner = owner;
         // THE STATUS every server answers — live until the socket is released, derived on read (Network.Helper.status)
         this.jvm().put(uri(STATUS), Network.Helper.statusOf(() -> !this.closed()));
-        // INSTRUMENTED FROM BIRTH: the q slot carries the ACCESS analyzer, so the socket's own metrics are answered at
-        // *<origin>/#?analq without a server opting in. A data space records only when it declares the q-proc; a
-        // server is the thing whose traffic there is to count, so it always does.
+        // INSTRUMENTED FROM BIRTH: the q slot carries the ACCESS analyzer, so the socket's own metrics are read by its
+        // registry key (*::net/listener/<key>?analq) without a server opting in. A data space records only when it
+        // declares the q-proc; a server is the thing whose traffic there is to count, so it always does.
         this.addQ(QCollection.analQ());
     }
 

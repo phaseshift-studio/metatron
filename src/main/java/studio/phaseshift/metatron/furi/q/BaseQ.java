@@ -97,6 +97,11 @@ public class BaseQ extends MRec implements QProc {
     }
 
     @Override
+    public boolean readsQless() {
+        return null != this.onRead && this.onRead.hasQlessReadHandler();
+    }
+
+    @Override
     public BaseQ clone(final Object jvm, final fURI tid, final fURI vid) {
         final BaseQ clone = (BaseQ) this.clone();
         clone.jvm = jvm;

@@ -662,6 +662,9 @@ public final class Tokens {
     public static final String OUTCOME = "outcome";
     public static final String ELAPSED = "elapsed";
     public static final String REQUEST = "request";
+    // an analq's analyzer: what its space declared, and what each address that asked has measured
+    public static final String CAP = "cap";
+    public static final String READING = "reading";
     public static final String REPLY = "reply";
     public static final String ARGS = "args";
     public static final String ENV = "env";

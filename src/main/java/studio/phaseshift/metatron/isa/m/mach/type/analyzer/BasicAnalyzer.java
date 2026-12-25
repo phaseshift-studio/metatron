@@ -332,10 +332,39 @@ public class BasicAnalyzer extends MRec implements Analyzer {
 
     @Override
     public Analysis analysis() {
-        // in path order, so two reads of the same meters print alike
+        final Map<Obj, Obj> analysis = this.nest(fURI.Singleton.empty());
+        // THE WIRE'S HISTORY hangs under the analysis it measures: `analysis/trace` is the network's, built on
+        // read from the bounded ring (so a reader disturbs nothing), and NOT a meter -- an analysis merges
+        // pointwise, a trace does not merge.
+        if (NET.equals(this.component))
+            // LAZY, like the analysis itself: the trace is built only when someone reads analysis/trace, so a
+            // whole-analysis read (a status line, a poll) pays an inst and not the window's recs
+            analysis.put(
+                    uri(TRACE),
+                    auto_(instLambda(lhs -> WireTrace.trace(WireTrace.DOOR_ROWS)))
+                            .tryToInst());
+        return new BasicAnalysis(analysis);
+    }
+
+    /**
+     * THE ANALYSIS BELOW {@code probe}: the meters it prefixes, nested as deep as their paths go below it, and built
+     * from those meters alone -- an analq answers one address's readings this way, never by building every address's
+     */
+    public Analysis analysis(final fURI probe) {
+        return new BasicAnalysis(this.nest(probe));
+    }
+
+    /**
+     * the meters below {@code probe} (every meter, below the empty probe) as their readings, in path order, so two reads
+     * of the same meters print alike
+     */
+    private Map<Obj, Obj> nest(final fURI probe) {
+        final int below = probe.segments().size();
         final Map<fURI, Meter> paths = new TreeMap<>(Comparator.comparing(fURI::toString));
-        paths.putAll(this.meters);
-        paths.keySet().removeIf(this::muted);
+        this.meters.forEach((path, meter) -> {
+            if ((0 == below || (path.segments().size() > below && path.hasPrefix(probe))) && !this.muted(path))
+                paths.put(path, meter);
+        });
         final Map<Obj, Obj> analysis = new LinkedHashMap<>();
         paths.forEach((path, meter) -> {
             final Obj reading;
@@ -351,22 +380,12 @@ public class BasicAnalyzer extends MRec implements Analyzer {
             // A PROBE NESTS AS DEEP AS ITS PATH: per_inst/0/time is per_inst => [0 => [time => timer]], which is what a
             // read walks (*…/analysis/per_inst/0/time) — a flat key holding slashes would be a key no path can reach
             Map<Obj, Obj> level = analysis;
-            final List<String> segments = path.segments();
+            final List<String> segments = path.segments().subList(below, path.segments().size());
             for (final String segment : segments.subList(0, segments.size() - 1))
                 level = level.computeIfAbsent(uri(segment), _ -> rec()).asRec().jvm();
             level.put(uri(segments.getLast()), reading);
         });
-        // THE WIRE'S HISTORY hangs under the analysis it measures: `analysis/trace` is the network's, built on
-        // read from the bounded ring (so a reader disturbs nothing), and NOT a meter -- an analysis merges
-        // pointwise, a trace does not merge.
-        if (NET.equals(this.component))
-            // LAZY, like the analysis itself: the trace is built only when someone reads analysis/trace, so a
-            // whole-analysis read (a status line, a poll) pays an inst and not the window's recs
-            analysis.put(
-                    uri(TRACE),
-                    auto_(instLambda(lhs -> WireTrace.trace(WireTrace.DOOR_ROWS)))
-                            .tryToInst());
-        return new BasicAnalysis(analysis);
+        return analysis;
     }
 
     // ======================== publishing ========================

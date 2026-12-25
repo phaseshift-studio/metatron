@@ -50,9 +50,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   <li>{@code *<addr>/+?analq} and {@code *<addr>/#?analq} collate the readings of the addresses they match,
  *   {@code [<address> => analysis::[…]]}.</li>
  * </ul>
- * Each row is one mtron program run on a fresh space: {@code $$} names {@link #analQBaseURI()}, and {@code $space} the
- * space's own address. A row that counts reads asks in the program itself, so the reads the compiler makes while it
- * resolves the program, before the request is taken, are never counted.
+ * Each row is one mtron program run on a fresh analq: {@code $$} names {@link #analQBaseURI()}, and {@code $space} the
+ * space's own address. A backend's data may outlive a row (fs, sqlite, dcmnt), so a row that depends on what is stored
+ * reads what it writes, or an address no row writes. A row that counts reads asks in the program itself, so the reads
+ * the compiler makes while it resolves the program, before the request is taken, are never counted.
  */
 public interface AnalQTest extends QProcTest {
 
@@ -83,7 +84,8 @@ public interface AnalQTest extends QProcTest {
     /**
      * THE SPACE'S OWN ANALYSIS, one meter an event: a write and a read are timed, a delete is a write too, a miss a read
      * too, and pulling {@code ?analq} is no read at all. A read made while the program compiles is counted as well, so a
-     * read is held to {@code gt(0)} where a write is counted exactly.
+     * read is held to {@code gt(0)} where a write is counted exactly. The analyzer's {@code state} pauses it, and an
+     * address's readings with it.
      */
     @Training.SkipTraining(reason = "the subject is the analysis a space's analq keeps; a row only holds on a space with analq attached, its $$ and $space filled in")
     @ParameterizedTest
@@ -95,6 +97,8 @@ public interface AnalQTest extends QProcTest {
             "$$/a -> noobj; *$space/analyzer/analysis.>>write/count                                             % 1",
             "$$/a -> 1; *$space/analyzer/analysis.>>delete                                                      % noobj",
             "*$$/missing; *$space/analyzer/analysis.>>miss/count.gt(0)                                          % true",
+            "$space/analyzer/state -> inactive; $$/a -> 1; *$space/analyzer/analysis.>>write                   % noobj",
+            "$space/analyzer/state -> inactive; $$/a -> 1; $space/analyzer/state -> active; $$/b -> 2; *$space/analyzer/analysis.>>write/count % 1",
             "*$$/a?analq; *$$/a?analq; *$space/analyzer/analysis.>>read                                         % noobj",
             "$$/a -> 1; *$$/a; *$space/analyzer/analysis.>>read/total.gt(0)                                     % true",
             "$$/a -> 1; *$space/analyzer/analysis.>>write/total.eq(*$space/analyzer/analysis.>>write/max)       % true",
@@ -121,7 +125,7 @@ public interface AnalQTest extends QProcTest {
             "$$/a?analq -> analysis::[read=>counter::T]; $$/a -> 1; *$$/a; *$$/a?analq.>>write                  % noobj",
             "$$/a?analq -> analysis::[=>]; $$/a -> 2; *$$/a?analq.>>write/count                                 % 1",
             "$$/a?analq -> analysis::[write=>counter::T,delete=>counter::T]; $$/a -> 1; $$/a -> noobj; *$$/a?analq % analysis::[write=>counter::2,delete=>counter::1]",
-            "$$/a?analq -> analysis::[read=>counter::T,miss=>counter::T]; *$$/a; *$$/a?analq                     % analysis::[read=>counter::1,miss=>counter::1]",
+            "$$/m?analq -> analysis::[read=>counter::T,miss=>counter::T]; *$$/m; *$$/m?analq                     % analysis::[read=>counter::1,miss=>counter::1]",
             "*$$/x?analq                                                                                         % analysis::[=>]",
             "$$/x -> 1; *$$/x; *$$/x?analq                                                                       % analysis::[=>]",
             "$$/a?analq -> analysis::[read=>counter::T]; *$$/x; *$$/x?analq                                     % analysis::[=>]",
@@ -135,6 +139,7 @@ public interface AnalQTest extends QProcTest {
             "$$/a?analq -> analysis::[read=>counter::T]; *$space/analyzer/request                               % [$$/a=>analysis::[read=>counter::T]]",
             "$$/a?analq -> analysis::[read=>counter::T]; *$$/a; *$space/analyzer/reading                        % [$$/a=>analysis::[read=>counter::1]]",
             "*$space/analyzer/cap                                                                                % [=>]",
+            "$$/a?analq -> analysis::[read=>counter::T]; $space/analyzer/state -> inactive; *$$/a; *$$/a?analq  % analysis::[=>]",
     })
     default void testAnalQReadings(final String code, final String expected) {
         this.analQSpace();
@@ -174,7 +179,9 @@ public interface AnalQTest extends QProcTest {
      * THE DECLARATION STATES WHAT THE SPACE MEASURES, OF ITSELF AND AT MOST OF AN ADDRESS: an event it names is measured
      * as the meter it names, one it does not name is not measured, and a declaration that names no event measures every
      * event as a timer. A request fits it or is refused: an event it does not name, a meter finer than it allows (a
-     * timer under a counter), a gauge, a request that is no rec, and an address past its {@code max}.
+     * timer under a counter), a gauge, a request that is no rec, and an address past its {@code max}. An address holds
+     * one of the {@code max} slots from its request on, or from its first reading under a pattern, asks again in it, and
+     * frees it when its request is withdrawn.
      */
     @Training.SkipTraining(reason = "the subject is a space's analq declaration; a row only holds on a space declaring the first column, its $$ and $space filled in")
     @ParameterizedTest
@@ -193,6 +200,9 @@ public interface AnalQTest extends QProcTest {
             "analq::[read=>counter::T]         % $$/a -> 1; *$$/a; *$space/analyzer/analysis.>>read.gt(0)                      % true",
             "analq::[max=>5]                   % $$/a -> 1; *$space/analyzer/analysis.>>write/count                            % 1",
             "analq::[max=>5]                   % *$space/analyzer/cap                                                          % [max=>5]",
+            "analq::[read=>counter::T,max=>1]  % $$/p/#?analq -> analysis::[read=>counter::T]; *$$/p/a; *$$/p/b; *$$/p/#?analq % [$$/p/a=>analysis::[read=>counter::1]]",
+            "analq::[read=>counter::T,max=>1]  % $$/a?analq -> analysis::[read=>counter::T]; $$/a?analq -> analysis::[read=>counter::T] % analysis::[read=>counter::T]",
+            "analq::[read=>counter::T,max=>1]  % $$/a?analq -> analysis::[read=>counter::T]; $$/a?analq -> noobj; $$/b?analq -> analysis::[read=>counter::T] % analysis::[read=>counter::T]",
     })
     default void testAnalQDeclaration(final String declaration, final String code, final String expected) {
         final Space space = this.getSpace();

@@ -40,8 +40,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 @SkipRegexTest({
-        // the set is mounted at /m/math, outside ::mem/space, so memory indexes it under its whole vid and no address
-        // reaches its analyzer: a row reading $space/analyzer has nothing to read
+        // memory refers an instset into the machine's instset and never indexes it under ::mem/space (BasicMemory's
+        // addSpace), so no address reaches its analyzer: a row reading $space/analyzer has nothing to read
         @SkipRegexTest.Skip(method = "testAnalQ(Analysis|Readings|Requests|Declaration)", params = {"\\$space"})
 })
 public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
@@ -79,10 +79,12 @@ public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
         Machine.evaluate("/m/math/#?analq -> analysis::[read=>counter::T]");
         Machine.evaluate("4.0.sqrt()");
         checkCodeParseApply(LOG, "*/m/math/inst/sqrt?analq.>>read.gt(0)", "true");
-        final Obj collated = Machine.read(f("/m/math/#?analq"));
-        assertTrue(collated.asRec().jvm().containsKey(uri(f("/m/math/inst/sqrt"))),
-                "the run's instruction is among the set's addresses a run read: " + collated);
-        assertTrue(Analyzer.Helper.analysis(this.space.analq()).at(uri("read")).asRec().at(uri("count")).intValue() > 0L,
-                "and the set's own analysis counts the reads it answered");
+        // the collation holds sqrt's reading under its address, the one its own ?analq answers
+        checkEquality(LOG, Machine.read(f("/m/math/inst/sqrt?analq")),
+                Machine.read(f("/m/math/#?analq")).asRec().jvm().get(uri(f("/m/math/inst/sqrt"))), true);
+        // and the set's own analysis counts the reads it answered: read from Java, as no address reaches an instset's
+        // analyzer
+        final Obj reads = Analyzer.Helper.analysis(this.space.analq()).at(uri("read"));
+        assertTrue(reads.isRec() && reads.asRec().at(uri("count")).intValue() > 0L, "the set's analysis counts its reads: " + reads);
     }
 }

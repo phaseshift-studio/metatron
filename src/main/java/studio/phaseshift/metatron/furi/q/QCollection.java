@@ -186,9 +186,9 @@ public final class QCollection {
     // each event's probe, one segment: an analysis is event => meter wherever it is read
     private static final Map<String, fURI> ANALQ_PROBES = ANALQ_EVENTS.stream()
             .collect(Collectors.toUnmodifiableMap(event -> event, event -> f(event)));
-    private static final Obj ANALQ_REQUEST = uri("request");
-    private static final Obj ANALQ_CAP = uri("cap");
-    private static final Obj ANALQ_READING = uri("reading");
+    private static final Obj ANALQ_REQUEST = uri(REQUEST);
+    private static final Obj ANALQ_CAP = uri(CAP);
+    private static final Obj ANALQ_READING = uri(READING);
     // THE CAP, analq::[event=>meter::T, max=>int::T]: what this space lets an address ask for, and how many addresses
     public static final Type ANALQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
@@ -1324,31 +1324,39 @@ public final class QCollection {
             final fURI meter = allowed.get(event);
             if (null != meter) analQRecord(analyzer, ANALQ_PROBES.get(event), meter, nanos);
         };
-        // one event at one address, measured as it asked
+        // an address's slot, taken when it has none -- under the lock a withdrawal takes, and only while a request
+        // still covers the address and the declaration's max has room -- or null where it may not be measured
+        final java.util.function.Function<fURI, AnalQSlot> claim = at -> {
+            final AnalQSlot held = slots.get(at);
+            if (null != held) return held;
+            synchronized (slots) {
+                if (slots.containsKey(at)) return slots.get(at);
+                if (slots.size() >= max || null == asked.apply(at)) return null;
+                final AnalQSlot taken = AnalQSlot.of(roots.getAndIncrement());
+                slots.put(at, taken);
+                return taken;
+            }
+        };
+        // one event at one address, measured as it asked. The analyzer's state is the readings' too: inactive pauses
+        // the space's meters and every address's alike
         final TriConsumer<fURI, String, Long> measure = (vid, event, nanos) -> {
-            if (requests.isEmpty()) return;
+            if (requests.isEmpty() || !analyzer.active()) return;
             final fURI at = vid.qLess();
             // a wildcard access names no address
             if (at.hasPattern()) return;
             final Map<String, fURI> request = asked.apply(at);
             final fURI meter = null == request ? null : request.get(event);
             if (null == meter || (Analysis.TIMER_TID.equals(meter) && nanos < 0L)) return;
-            AnalQSlot slot = slots.get(at);
-            if (null == slot) {
-                // a slot is taken under the lock a withdrawal takes, and only while a request still covers the address
-                synchronized (slots) {
-                    slot = slots.get(at);
-                    if (null == slot) {
-                        if (slots.size() >= max || null == asked.apply(at)) return;
-                        slot = AnalQSlot.of(roots.getAndIncrement());
-                        slots.put(at, slot);
-                    }
-                }
-            }
+            final AnalQSlot slot = claim.apply(at);
+            if (null == slot) return;
             final fURI probe = slot.probes().get(event);
             final fURI was = slot.kinds().put(event, meter);
             if (null != was && !was.equals(meter)) readings.reset(probe);
             analQRecord(readings, probe, meter, nanos);
+            // A RECORDING THAT RACED A WITHDRAWAL OR A NEW KIND is dropped: the withdrawal freed the slot (no collation
+            // reads its root again) and the kind's change reset the event, both under the lock, after this recording
+            // read them
+            if (slots.get(at) != slot || !meter.equals(slot.kinds().get(event))) readings.reset(probe);
         };
         // the requests as mtron reads them, rewritten whole on each change
         final Runnable publish = () -> {
@@ -1363,7 +1371,7 @@ public final class QCollection {
             }
         };
         // every measured address's readings, collated as they stand each time they are read
-        analyzer.jvm().put(ANALQ_READING, auto_(instLambda(lhs -> analQCollate(slots, readings.analysis(), null))).tryToInst());
+        analyzer.jvm().put(ANALQ_READING, auto_(instLambda(lhs -> analQCollate(slots, readings, null))).tryToInst());
         return QProc.Helper.build(ANALQ_TID, ANALQ_PATTERN)
                 .obj(f(OBJ), analyzer)
                 // ALWAYS AN ANALYSIS, never noobj: a pre_read's noobj is no answer, and the read would fall through to
@@ -1373,9 +1381,9 @@ public final class QCollection {
                     if (!at.hasPattern()) {
                         final AnalQSlot slot = slots.get(at);
                         return null == slot ? rec(new LinkedHashMap<>(), Analysis.ANALYSIS_TID, null)
-                                : analQReading(readings.analysis(), slot);
+                                : readings.analysis(slot.root());
                     }
-                    final Rec collated = analQCollate(slots, readings.analysis(), at);
+                    final Rec collated = analQCollate(slots, readings, at);
                     return collated.isEmpty() ? rec(new LinkedHashMap<>(), Analysis.ANALYSIS_TID, null) : collated;
                 })
                 .preWrite((vid, obj) -> {
@@ -1479,22 +1487,16 @@ public final class QCollection {
     }
 
     /**
-     * an address's readings as an analysis: the events below its root in the readings' analysis
-     */
-    private static Rec analQReading(final Analysis readings, final AnalQSlot slot) {
-        final Obj events = readings.atDirect(uri(slot.root()));
-        return rec(events.isRec() ? new LinkedHashMap<>(events.asRec().jvm()) : new LinkedHashMap<>(),
-                Analysis.ANALYSIS_TID, null);
-    }
-
-    /**
      * THE READINGS OF EVERY MEASURED ADDRESS {@code pattern} MATCHES (of all of them, where it is null), each under its
-     * own address
+     * own address: the readings' analysis is built once, and each address's events are read below its root
      */
-    private static Rec analQCollate(final Map<fURI, AnalQSlot> slots, final Analysis readings, final fURI pattern) {
+    private static Rec analQCollate(final Map<fURI, AnalQSlot> slots, final BasicAnalyzer readings, final fURI pattern) {
+        final Analysis all = readings.analysis();
         final Map<Obj, Obj> collated = new LinkedHashMap<>();
         slots.forEach((address, slot) -> {
-            if (null == pattern || address.test(pattern)) collated.put(uri(address), analQReading(readings, slot));
+            if (null == pattern || address.test(pattern))
+                collated.put(uri(address), rec(new LinkedHashMap<>(all.atDirect(uri(slot.root())).orElse(rec0()).asRec().jvm()),
+                        Analysis.ANALYSIS_TID, null));
         });
         return rec(collated);
     }

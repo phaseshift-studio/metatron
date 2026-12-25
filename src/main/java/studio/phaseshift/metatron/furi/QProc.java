@@ -86,6 +86,14 @@ public interface QProc extends Rec {
 
     Optional<OnRead> onRead();
 
+    /**
+     * Does this q-proc handle a qless read? Asked on every read through a source that declares it, so a q-proc that
+     * knows without building an Optional answers directly ({@link BaseQ}).
+     */
+    default boolean readsQless() {
+        return this.onRead().filter(QProc.OnRead::hasQlessReadHandler).isPresent();
+    }
+
     interface OnWrite extends Rec {
         default Optional<Obj> preWrite(final fURI vid, final Obj obj) {
             return Optional.empty();
@@ -356,7 +364,7 @@ public interface QProc extends Rec {
          */
         public static void processQlessRead(final Lst qs, final fURI vid, final Obj obj) {
             for (final QProc q : qProcs(qs).toList()) {
-                if (q.onRead().filter(QProc.OnRead::hasQlessReadHandler).isPresent())
+                if (q.readsQless())
                     q.onRead().get().qlessRead(vid, obj);
             }
         }
@@ -368,7 +376,7 @@ public interface QProc extends Rec {
          */
         public static boolean readsQless(final Lst qs) {
             for (final Obj q : qs.lstValue()) {
-                if (q instanceof QProc proc && proc.onRead().filter(QProc.OnRead::hasQlessReadHandler).isPresent())
+                if (q instanceof QProc proc && proc.readsQless())
                     return true;
             }
             return false;
