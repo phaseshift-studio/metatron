@@ -50,23 +50,52 @@ Moreover, with metatron's type system, schemas and type checking are available, 
 
 [mtron]
 ----
+import(*<fs:boot/space/grph/modern.instset.mtron>)                                         [-- <1> --]
 grphspace::[                                                                               / 
   pattern  => g:#,                                                                         /
-  schema   => noobj,                                                                       /
+  schema   => /tp3/modern,                                                                 /
   route    => [g: => <>],                                                                  /
   config   => [                                                                            /
     dataset         => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>,      /
     <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>]   /
-  ]@</sys/space/grph/modern>;                                                              [-- <1> --]
-*g:+                                                                                       [-- <2> --]
-*g:V/+                                                                                     [-- <3> --]
-*g:person/+                                                                                [-- <4> --]
+  ]@</sys/space/grph/modern>;                                                              [-- <2> --]
+*g:+                                                                                       [-- <3> --]
+*g:V/+                                                                                     [-- <4> --]
+*g:person/+                                                                                [-- <5> --]
 ----
 
-<1> spawning a `grphspace` backed by a locally embedded TinkerGraph.
-<2> the complete schema (`instset`) that refines the `grphspace` (as a ring module).
-<3> the refinement poset is `rec::T > person::T`.
-<4> graph element labels form the metatron data path collections.
+<1> the modern graph's schema, an instruction set of the types of its labels (`person` and `software` vertices, `knows` and `created` edges) at `/tp3/modern`, read from disk.
+<2> spawning a `grphspace` backed by a locally embedded TinkerGraph, its schema the one at `/tp3/modern`.
+<3> the graph's collections: `V`, its vertices, and `E`, its edges.
+<4> the refinement poset is `rec::T > person::T`.
+<5> graph element labels form the metatron data path collections.
+
+.a graph's schema
+[.card]
+--
+
+A `grphspace` names its schema with its `schema` field: the location of an instruction set whose types are the types of the graph's labels.
+The space routes `schema`, at the head of its pattern, to that location, so `g:schema/person` reads `/tp3/modern/person`, and every graph that names `/tp3/modern` shares it.
+A graph never writes the schema it names: to change a schema, copy it to a location of its own (`/tp3/custom -> */tp3/modern`) and name that one.
+
+[mtron]
+----
+*g:schema/person                    [-- <1> --]
+*g:V?typeq                          [-- <2> --]
+*g:V/1.type()                       [-- <3> --]
+[ERROR] @g:V/1>>=[age=>'old']       [-- <4> --]
+*g:V/1/age                          [-- <5> --]
+----
+
+<1> the `person` type, read through the graph's schema route.
+<2> `V` is typed at its `?typeq` by the union of its labels' types, its vertices the level below `V`, any number of them.
+<3> a vertex is typed by its label's type, named by its location in the schema.
+<4> a write the label's type does not hold is refused.
+<5> vertex `1` keeps its age.
+
+A label the schema does not name is typed by the elements that carry it.
+The type is inferred, named by the label's address (`g:likes`), and widened as elements are written, a property that only some elements hold being optional (`{?}`).
+--
 
 .integrating a remote graph
 [.card]
@@ -321,13 +350,11 @@ The schemas for the respective data stores are provided in the expandable accord
 ----
 grphspace::
  [pattern => g:#,
-  route   => [g:V => V,
-              g:E => E,
-              g:S => /m/db/grph/inst/schema/modern],
-  native  => [factory => mfactory::[=>],
-              gremlin =>
-                graph => <org.apache..TinkerGraph>
-              load    => modern]]@/sys/space/modern
+  schema  => /tp3/modern,
+  route   => [g: => <>],
+  config  => [dataset => <..GraphData.MODERN>,
+              <gremlin.graph> =>
+                <..TinkerGraph>]]@/sys/space/grph/modern
 ----
 🧱
 [source,mtron]
@@ -953,13 +980,13 @@ latexmath:[A = \sum_{\ell \in L} A_{\ell} \qquad x_{0}^{\top} A_{\mathrm{knows}}
 
 [mtron]
 ----
-[marko=>vadas, marko=>josh]@knows
-[marko=>lop, josh=>ripple, josh=>lop, peter=>lop]@created
+[marko=>vadas, marko=>josh]@knowsR
+[marko=>lop, josh=>ripple, josh=>lop, peter=>lop]@createdR
 [marko=>lop, josh=>ripple, josh=>lop, peter=>lop]{-1}@created_in
-[#=>marko] * *knows * *created            [-- <1> --]
-[#=>marko] * *created * *created_in       [-- <2> --]
+[#=>marko] * *knowsR * *createdR          [-- <1> --]
+[#=>marko] * *createdR * *created_in      [-- <2> --]
 [#=>lop] * *created_in                    [-- <3> --]
-*knows + *created                         [-- <4> --]
+*knowsR + *createdR                       [-- <4> --]
 ----
 
 <1> `out('knows').out('created')`: what the people marko knows created.

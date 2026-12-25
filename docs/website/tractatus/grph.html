@@ -604,25 +604,26 @@ Moreover, with metatron&#8217;s type system, schemas and type checking are avail
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; grphspace::[
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; import(*&lt;fs:boot/space/grph/modern.instset.mtron&gt;)     ​1​
+mtron&gt; grphspace::[
          pattern  =&gt; g:#,
-         schema   =&gt; noobj,
+         schema   =&gt; /tp3/modern,
          route    =&gt; [g: =&gt; &lt;&gt;],
          config   =&gt; [
            dataset         =&gt; &lt;org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN&gt;,
            &lt;gremlin.graph&gt; =&gt; &lt;org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph&gt;]
-         ]@&lt;/sys/space/grph/modern&gt;;     ​1​
-mtron&gt; *g:+     ​2​
+         ]@&lt;/sys/space/grph/modern&gt;;     ​2​
+mtron&gt; *g:+     ​3​
 ==&gt;rec::T@V
 ==&gt;rec::T@E
-mtron&gt; *g:V/+     ​3​
+mtron&gt; *g:V/+     ​4​
 ==&gt;person::[name=&gt;'marko',age=&gt;29]
 ==&gt;person::[name=&gt;'vadas',age=&gt;27]
 ==&gt;software::[name=&gt;'lop',lang=&gt;'java']
 ==&gt;person::[name=&gt;'josh',age=&gt;32]
 ==&gt;software::[name=&gt;'ripple',lang=&gt;'java']
 ==&gt;person::[name=&gt;'peter',age=&gt;35]
-mtron&gt; *g:person/+     ​4​
+mtron&gt; *g:person/+     ​5​
 ==&gt;person::[name=&gt;'marko',age=&gt;29]
 ==&gt;person::[name=&gt;'vadas',age=&gt;27]
 ==&gt;person::[name=&gt;'josh',age=&gt;32]
@@ -633,21 +634,85 @@ mtron&gt; *g:person/+     ​4​
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>spawning a <code>grphspace</code> backed by a locally embedded TinkerGraph.</td>
+<td>the modern graph&#8217;s schema, an instruction set of the types of its labels (<code>person</code> and <code>software</code> vertices, <code>knows</code> and <code>created</code> edges) at <code>/tp3/modern</code>, read from disk.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>the complete schema (<code>instset</code>) that refines the <code>grphspace</code> (as a ring module).</td>
+<td>spawning a <code>grphspace</code> backed by a locally embedded TinkerGraph, its schema the one at <code>/tp3/modern</code>.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>the refinement poset is <code>rec::T &gt; person::T</code>.</td>
+<td>the graph&#8217;s collections: <code>V</code>, its vertices, and <code>E</code>, its edges.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>the refinement poset is <code>rec::T &gt; person::T</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
 <td>graph element labels form the metatron data path collections.</td>
 </tr>
 </table>
+</div>
+<div class="openblock card">
+<div class="title">a graph&#8217;s schema</div>
+<div class="content">
+<div class="paragraph">
+<p>A <code>grphspace</code> names its schema with its <code>schema</code> field: the location of an instruction set whose types are the types of the graph&#8217;s labels.
+The space routes <code>schema</code>, at the head of its pattern, to that location, so <code>g:schema/person</code> reads <code>/tp3/modern/person</code>, and every graph that names <code>/tp3/modern</code> shares it.
+A graph never writes the schema it names: to change a schema, copy it to a location of its own (<code>/tp3/custom &#8594; */tp3/modern</code>) and name that one.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:schema/person     ​1​
+==&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person
+mtron&gt; *g:V?typeq     ​2​
+==&gt;{2}rec{*}::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person
+==&gt;{2}rec{*}::T[?[name=&gt;str::T,lang=&gt;str::T]]@/tp3/modern/software
+mtron&gt; *g:V/1.type()     ​3​
+==&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person
+mtron&gt; @g:V/1&gt;&gt;=[age=&gt;'old']     ​4​
+==&gt;fail::[inst apply failure: obj does not match /tp3/modern/person::T
+     [[age=&gt;'old',name=&gt;'marko']
+         X=&gt;
+     rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person
+     ──────────────────────────────────────────────────────
+     [[name=&gt;[==&gt;name]]=&gt;['marko'=&gt;[==&gt;str::T]],
+      [age=&gt;[/=&gt;age]]=&gt;['old'=&gt;[X=&gt;int::T]]]]
+     predicate apply failed on execution (at /m/inst/update)]
+mtron&gt; *g:V/1/age     ​5​
+==&gt;29</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>the <code>person</code> type, read through the graph&#8217;s schema route.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td><code>V</code> is typed at its <code>?typeq</code> by the union of its labels' types, its vertices the level below <code>V</code>, any number of them.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>a vertex is typed by its label&#8217;s type, named by its location in the schema.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>a write the label&#8217;s type does not hold is refused.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td>vertex <code>1</code> keeps its age.</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>A label the schema does not name is typed by the elements that carry it.
+The type is inferred, named by the label&#8217;s address (<code>g:likes</code>), and widened as elements are written, a property that only some elements hold being optional (<code>{?}</code>).</p>
+</div>
+</div>
 </div>
 <div class="openblock card">
 <div class="title">integrating a remote graph</div>
@@ -1134,13 +1199,11 @@ For the following example, a tp3 (graph database) and mariadb (relational databa
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">grphspace::
  [pattern =&gt; g:#,
-  route   =&gt; [g:V =&gt; V,
-              g:E =&gt; E,
-              g:S =&gt; /m/db/grph/inst/schema/modern],
-  native  =&gt; [factory =&gt; mfactory::[=&gt;],
-              gremlin =&gt;
-                graph =&gt; &lt;org.apache..TinkerGraph&gt;
-              load    =&gt; modern]]@/sys/space/modern</code></pre>
+  schema  =&gt; /tp3/modern,
+  route   =&gt; [g: =&gt; &lt;&gt;],
+  config  =&gt; [dataset =&gt; &lt;..GraphData.MODERN&gt;,
+              &lt;gremlin.graph&gt; =&gt;
+                &lt;..TinkerGraph&gt;]]@/sys/space/grph/modern</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
@@ -2132,22 +2195,22 @@ mtron&gt; [b=&gt;c]{-1} * [a=&gt;b]{-1}     ​4​
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; [marko=&gt;vadas, marko=&gt;josh]@knows
-==&gt;[marko=&gt;{vadas,josh}]@knows
-mtron&gt; [marko=&gt;lop, josh=&gt;ripple, josh=&gt;lop, peter=&gt;lop]@created
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; [marko=&gt;vadas, marko=&gt;josh]@knowsR
+==&gt;[marko=&gt;{vadas,josh}]@knowsR
+mtron&gt; [marko=&gt;lop, josh=&gt;ripple, josh=&gt;lop, peter=&gt;lop]@createdR
 ==&gt;[marko=&gt;lop,
     josh=&gt;{ripple,lop},
-    peter=&gt;lop]@created
+    peter=&gt;lop]@createdR
 mtron&gt; [marko=&gt;lop, josh=&gt;ripple, josh=&gt;lop, peter=&gt;lop]{-1}@created_in
 ==&gt;[lop=&gt;{marko,josh,peter},
     ripple=&gt;josh]@created_in
-mtron&gt; [#=&gt;marko] * *knows * *created     ​1​
+mtron&gt; [#=&gt;marko] * *knowsR * *createdR     ​1​
 ==&gt;[&lt;#&gt;=&gt;[marko=&gt;[josh=&gt;{ripple,lop}]]]
-mtron&gt; [#=&gt;marko] * *created * *created_in     ​2​
+mtron&gt; [#=&gt;marko] * *createdR * *created_in     ​2​
 ==&gt;[&lt;#&gt;=&gt;[marko=&gt;[lop=&gt;{marko,josh,peter}]]]
 mtron&gt; [#=&gt;lop] * *created_in     ​3​
 ==&gt;[&lt;#&gt;=&gt;[lop=&gt;{marko,josh,peter}]]
-mtron&gt; *knows + *created     ​4​
+mtron&gt; *knowsR + *createdR     ​4​
 ==&gt;[marko=&gt;{vadas,josh,lop},
     josh=&gt;{ripple,lop},
     peter=&gt;lop]</code></pre>
