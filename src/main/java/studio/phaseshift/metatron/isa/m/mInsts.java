@@ -2952,10 +2952,12 @@ public final class mInsts {
                                                             ? CommonUtil.ObjComparator.single()
                                                             .thenComparing(Obj::toString)
                                                             : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
-                                            final List<List<Obj>> streams = lhs.elements()
-                                                    .map(o -> o.stream()
-                                                            .flatMap(s -> s.<Obj>elements())
-                                                            .toList())
+                                            // each obj of the lhs is one sorted run, as the dom states: elements() would
+                                            // open the runs and merge their members as runs, a rec split into its
+                                            // entries. a run's elements carry its own point coefficient, so a bulked
+                                            // run merges as its copies
+                                            final List<List<Obj>> streams = lhs.stream()
+                                                    .map(run -> run.<Obj>elements().toList())
                                                     .toList();
                                             final PriorityQueue<int[]> heap = new PriorityQueue<>((a, b) -> cmp.compare(
                                                     streams.get(a[0]).get(a[1]),

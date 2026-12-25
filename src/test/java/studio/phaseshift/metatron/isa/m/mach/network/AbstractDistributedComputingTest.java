@@ -905,6 +905,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // so the row names the fan and not its lanes
             "{2,1,4,3}.order()==[_]{0}>-.order()==[_]{1} % branch().kmerge().select().merge().partition().kmerge().select()    % [,]",
             "{1,2}.is(gt(5)).order()>-.order()==[_]{1}   % branch().kmerge().merge().partition().kmerge().select()             % [,]",
+            // a rec's top k: its split is a rec per key, dealt by hash, and each lane keeps the first two of its sorted
+            // recs. The merge takes each lane's lst as one run, so its members stay recs
+            "[a=>3,b=>1,c=>2].-<.order(rng().neg())==[_]{2} % start().split().partition().kmerge().select()                    % [[a=>3],[c=>2]]",
     }, delimiter = '%')
     void test_K_limit_topk_push_down(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
@@ -1614,6 +1617,12 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4,5}.plus(10).order(neg())                           % branch(start().plus(10).order(neg()),start().plus(10).order(neg())).kmerge(neg())         % [15,14,13,12,11]",
             //"{1,2,3,4,5}.plus(10).order(neg()).select({5}plus(1)).sum()  % branch().kmerge().select().sum()         % [15,14,13,12,11]",
             "{1,2,3,4,5}.plus(10).order(neg()).merge().plus(1).sum()     % branch(start().plus(10).order(),start().plus(10).order()).kmerge().merge().partition().sum()                                                  % 70",
+            // a lane's sorted lst is one run, whatever its members are: kmerge merges the runs, so the recs a lane sorted
+            // come home recs. Reading each run's members as runs, it opened every rec into its entries, [a=>3,c=>2,b=>1]
+            "{[a=>3],[b=>1],[c=>2]}.order(rng().neg())                   % branch().kmerge()                        % [[a=>3],[c=>2],[b=>1]]",
+            // the wiki-graph crawler's in-degree top-k (2026-12-25): a keyed count of the placed graph, its rec split into
+            // a rec per key and sorted by count. Each lane keeps its first rec, and the merge keeps the first of theirs
+            "*/d/g/+.group([_=>count()]).-<.order(rng().neg())==[_]{1}   % branch().sum().select().split().partition().kmerge().select()   % [[lop=>3]]",
     }, delimiter = '%')
     void test_order_recombines_with_or_without_a_selector(final String code, final String expectedRewriteForm, final String expectedResult) {
         named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));

@@ -138,10 +138,12 @@ public class mInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "[[[a=>1],[a=>3]],[[a=>2],[a=>4]]].kmerge(>>a)             % [[a=>1],[a=>2],[a=>3],[a=>4]]",
-            "[[[a=>3]],[[a=>1],[a=>2]],[[a=>0],[a=>4]]].kmerge(>>a)    % [[a=>0],[a=>1],[a=>2],[a=>3],[a=>4]]",
-            "[[[a=>1],[a=>2],[a=>3]]].kmerge(>>a)                      % [[a=>1],[a=>2],[a=>3]]",
-            "[[1,3,332],[0,1,4,5,3333]].kmerge(_)                      % [0,{2}1,3,4,5,332,3333]",
+            // each obj of the lhs is one sorted run, and its members merge whole, recs as recs
+            "{[[a=>1],[a=>3]],[[a=>2],[a=>4]]}.kmerge(>>a)             % [[a=>1],[a=>2],[a=>3],[a=>4]]",
+            "{[[a=>3]],[[a=>1],[a=>2]],[[a=>0],[a=>4]]}.kmerge(>>a)    % [[a=>0],[a=>1],[a=>2],[a=>3],[a=>4]]",
+            // ...so a lone lst is one run, merged as it stands
+            "[[a=>1],[a=>2],[a=>3]].kmerge(>>a)                        % [[a=>1],[a=>2],[a=>3]]",
+            "{[1,3,332],[0,1,4,5,3333]}.kmerge(_)                      % [0,{2}1,3,4,5,332,3333]",
     }, delimiter = '%')
     public void testKmerge(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -166,14 +168,14 @@ public class mInstSetTest extends AbstractInstSetTest {
             // ties under a projection: mod(2) puts 3 level with the 1s, and the bulk ahead of the sort still joins them
             "{1,3,5}.mod(4).order(mod(2))                 % [{2}1,3]",
             // the merge of its parts' sorts: the same lsts
-            "[[0],[0]].kmerge()                           % [{2}0]",
-            "[[0,1,2],[0,1,2]].kmerge()                   % [{2}0,{2}1,{2}2]",
-            "[[2,1,0],[2,1,0]].kmerge(neg())              % [{2}2,{2}1,{2}0]",
+            "{[0],[0]}.kmerge()                           % [{2}0]",
+            "{[0,1,2],[0,1,2]}.kmerge()                   % [{2}0,{2}1,{2}2]",
+            "{[2,1,0],[2,1,0]}.kmerge(neg())              % [{2}2,{2}1,{2}0]",
             // no runs merge to the merge's identity, as order of nothing is the empty lst
             "kmerge()                                     % [,]",
             "order()                                      % [,]",
             // ...and the merge: whichever run a tie draws from first, every 1 shares one index
-            "[[1,3],[1,3],[1]].kmerge(mod(2))             % [{3}1,{2}3]",
+            "{[1,3],[1,3],[1]}.kmerge(mod(2))             % [{3}1,{2}3]",
     }, delimiter = '%')
     public void testOrderAndKmergeBulkEqualsAlike(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -206,7 +208,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "</a/#>.lte(</a/#>)                             % true",
             "</a/b>.gte(</a/+>)                             % false",
             "{</a/#>,</a/b>,</a/+>}.inf()                   % /a/b",
-            "[[</a/b>,</a/#>],[</a/+>]].kmerge()            % [/a/b,/a/+,/a/#]",
+            "{[</a/b>,</a/#>],[</a/+>]}.kmerge()            % [/a/b,/a/+,/a/#]",
             "{</a/b>,</a/+>,</a/#>}.is(gt(</a/b>)).is(gt(</a/+>))   % /a/#",
             "{[a=>2],[a=>1]}.order()                        % <ERROR>",
             "[a=>1].gt([a=>2])                              % <ERROR>",
