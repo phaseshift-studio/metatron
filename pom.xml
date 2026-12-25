@@ -759,6 +759,24 @@
                             </filesets>
                         </configuration>
                     </execution>
+                    <execution>
+                        <!-- the same for the apps: run-app-page-generator writes docs/website/apps
+                             again, so an app taken out of docs/published-apps.json leaves no page -->
+                        <id>clean-apps-for-site</id>
+                        <phase>pre-site</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipHeaderMenu}</skip>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.basedir}/docs/website/apps</directory>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
             <plugin>
@@ -1103,6 +1121,8 @@
                                 <argument>${project.basedir}/docs/published-instsets.json</argument>
                                 <argument>--published-articles</argument>
                                 <argument>${project.basedir}/docs/published-articles.json</argument>
+                                <argument>--published-apps</argument>
+                                <argument>${project.basedir}/docs/published-apps.json</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -1124,6 +1144,31 @@
                                 <argument>studio.phaseshift.metatron.docs.ModulePageGenerator</argument>
                                 <argument>-l</argument>
                                 <argument>${project.basedir}/lib</argument>
+                                <argument>-w</argument>
+                                <argument>${project.basedir}/docs/website</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- one page per published app of docs/apps/, and the apps index. Like the
+                             module pages it runs after run-header-generator, so each page embeds the
+                             header that run just wrote, and it is skipped with it. -->
+                        <id>run-app-page-generator</id>
+                        <phase>pre-site</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipHeaderMenu}</skip>
+                            <executable>java</executable>
+                            <arguments>
+                                <argument>-classpath</argument>
+                                <classpath/>
+                                <argument>studio.phaseshift.metatron.docs.AppPageGenerator</argument>
+                                <argument>-a</argument>
+                                <argument>${project.basedir}/docs/apps</argument>
+                                <argument>-p</argument>
+                                <argument>${project.basedir}/docs/published-apps.json</argument>
                                 <argument>-w</argument>
                                 <argument>${project.basedir}/docs/website</argument>
                             </arguments>

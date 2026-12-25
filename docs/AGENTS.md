@@ -14,10 +14,11 @@ source instead:
 | `highlight/languages/mtron.min.js`                     | `conf/nanorc/mtron.nanorc` (NanorcToHljs)            |
 | `install.sh`, `compose.yaml`                           | `dist/curl/install.sh`, `dist/docker/compose.yaml`   |
 | `lib/`                                                 | `lib/`, plus the module pages (ModulePageGenerator)  |
+| `apps/`                                                | `docs/apps/` and `docs/published-apps.json` (AppPageGenerator) |
 | the `*-MENU:START/END` regions of `includes/header.html` | HeaderGenerator                                    |
 
 The rest of `docs/website/` is not build output and is edited in place: `adoc/`, `css/`, `js/` (vendored libraries, such
-as the asciinema player, in `js/vendor/`), `images/`, `includes/` outside those two regions, and everything in
+as the asciinema player, in `js/vendor/`), `images/`, `includes/` outside the menu regions, and everything in
 `articles/` but the rendered pages (a figure's `fig-NN.tex` sidecar is its source; `bin/render-tikz.py` renders the
 svg). In Claude Code, the git guard named under Absolute Rules also blocks edits to the build output.
 

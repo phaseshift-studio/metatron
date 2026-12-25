@@ -50,13 +50,17 @@ import java.util.Set;
  * "modules" block after the {@code /m} tree. Their links point into the website's copy of
  * that tree, {@code docs/website/lib}.</p>
  *
- * <p>All three dropdowns are delimited by HTML comment markers in
- * {@code docs/website/includes/header.html}: {@code <!-- INSTSET-MENU:START/END -->},
- * {@code <!-- SKILLS-MENU:START/END -->} and {@code <!-- ARTICLES-MENU:START/END -->}.</p>
+ * <p>The apps dropdown lists the applications agents built from a prompt, one row per app of
+ * {@code docs/published-apps.json}, each opening the page {@link AppPageGenerator} writes.</p>
  *
- * <p>Publication is decided by {@code docs/published-instsets.json} and
- * {@code docs/published-articles.json}: a set or article with
- * {@code "enabled": false} is built like any other (so its docs can be checked
+ * <p>The dropdowns are delimited by HTML comment markers in
+ * {@code docs/website/includes/header.html}: {@code <!-- INSTSET-MENU:START/END -->},
+ * {@code <!-- SKILLS-MENU:START/END -->}, {@code <!-- ARTICLES-MENU:START/END -->} and
+ * {@code <!-- APPS-MENU:START/END -->}.</p>
+ *
+ * <p>Publication is decided by {@code docs/published-instsets.json},
+ * {@code docs/published-articles.json} and {@code docs/published-apps.json}: a set, article or app
+ * with {@code "enabled": false} is built like any other (so its docs can be checked
  * locally) but is left out of its dropdown. Without a published list, the
  * instruction-set menu falls back to scanning the generated pages.</p>
  *
@@ -68,7 +72,7 @@ import java.util.Set;
  * java studio.phaseshift.metatron.docs.HeaderGenerator
  *      [-i &lt;instset-dir&gt;] [-c &lt;icons-dir&gt;] [-s &lt;skills-dir&gt;] [-h &lt;header-file&gt;]
  *      [-l &lt;lib-dir&gt;] [-a &lt;articles-dir&gt;]
- *      [--published-instsets &lt;file&gt;] [--published-articles &lt;file&gt;]
+ *      [--published-instsets &lt;file&gt;] [--published-articles &lt;file&gt;] [--published-apps &lt;file&gt;]
  * </pre>
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -83,6 +87,8 @@ public class HeaderGenerator {
     private static final String SKILLS_END = "<!-- SKILLS-MENU:END -->";
     private static final String ARTICLES_START = "<!-- ARTICLES-MENU:START -->";
     private static final String ARTICLES_END = "<!-- ARTICLES-MENU:END -->";
+    private static final String APPS_START = "<!-- APPS-MENU:START -->";
+    private static final String APPS_END = "<!-- APPS-MENU:END -->";
 
     /**
      * Extensions a skill's dropdown never lists (see {@link #isListed}): images and
@@ -105,6 +111,7 @@ public class HeaderGenerator {
         Path articlesDir = Path.of("docs/website/articles");
         Path publishedInstsets = null;
         Path publishedArticles = null;
+        Path publishedApps = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "-i", "--instsets" -> instsetDir = Path.of(args[++i]);
@@ -115,6 +122,7 @@ public class HeaderGenerator {
                 case "-a", "--articles" -> articlesDir = Path.of(args[++i]);
                 case "--published-instsets" -> publishedInstsets = Path.of(args[++i]);
                 case "--published-articles" -> publishedArticles = Path.of(args[++i]);
+                case "--published-apps" -> publishedApps = Path.of(args[++i]);
                 default -> LOG.error("[header] ignoring unknown arg: %s", args[i]);
             }
         }
@@ -129,12 +137,16 @@ public class HeaderGenerator {
         final List<Skill> skills = scanSkills(skillsDir);
         final List<DocsUtil.PublishedArticle> articles =
                 publishedArticles == null ? List.of() : DocsUtil.readPublishedArticles(publishedArticles);
+        final List<DocsUtil.PublishedApp> apps =
+                publishedApps == null ? List.of() : DocsUtil.readPublishedApps(publishedApps);
 
         final String header = Files.readString(headerFile);
         String updated = replaceRegion(header, INSTSET_START, INSTSET_END, renderInstSetMenu(instsets, modules));
         updated = replaceRegion(updated, SKILLS_START, SKILLS_END, renderSkillsMenu(skills));
         if (!articles.isEmpty())
             updated = replaceRegion(updated, ARTICLES_START, ARTICLES_END, renderArticlesMenu(articles, articlesDir));
+        if (!apps.isEmpty())
+            updated = replaceRegion(updated, APPS_START, APPS_END, renderAppsMenu(apps));
 
         if (updated.equals(header)) {
             LOG.info("[header] unchanged (%d instruction sets, %d modules, %d skills)",
@@ -348,6 +360,38 @@ public class HeaderGenerator {
             if (pdf) sb.append("                            <a class=\"article-format\" href=\"./articles/").append(slug).append(".pdf\">pdf</a>\n");
             if (html) sb.append("                            <a class=\"article-format\" href=\"./articles/").append(slug).append(".html\">html</a>\n");
             if (md) sb.append("                            <a class=\"article-format\" href=\"./articles/").append(slug).append(".md\">md</a>\n");
+            sb.append("                        </span>\n");
+            sb.append("                    </li>\n");
+        }
+        sb.append("                </ul>\n");
+        sb.append("            </li>");
+        return sb.toString();
+    }
+
+    /**
+     * Render the apps dropdown from the published list: a row opening the apps index, then one row
+     * per app in list order. An app's title opens its page ({@link AppPageGenerator}), and its
+     * {@code mtron} pill opens the application file itself.
+     */
+    static String renderAppsMenu(final List<DocsUtil.PublishedApp> apps) {
+        final StringBuilder sb = new StringBuilder();
+        sb.append("            <li class=\"nav-item dropdown\">\n");
+        sb.append("                <a id=\"apps-dropdown\" class=\"nav-link dropdown-toggle\" href=\"#\" role=\"button\"\n");
+        sb.append("                   data-bs-toggle=\"dropdown\" aria-expanded=\"false\">apps</a>\n");
+        sb.append("                <ul class=\"dropdown-menu dropdown-menu-end dropdown-menu-dark\" aria-labelledby=\"apps-dropdown\">\n");
+        sb.append("                    <li><a class=\"code dropdown-item d-flex align-items-center\" href=\"./apps/index.html\"><i\n");
+        sb.append("                            class=\"bi bi-grid-3x3-gap icon-color me-2 isa-row\"></i>all apps</a></li>\n");
+        sb.append("                    <li><hr class=\"dropdown-divider\"></li>\n");
+        for (final DocsUtil.PublishedApp app : apps) {
+            final String slug = DocsUtil.esc(app.slug());
+            sb.append("                    <li class=\"article-row\">\n");
+            sb.append("                        <a class=\"code dropdown-item article-link d-flex align-items-center\"\n");
+            sb.append("                           href=\"./apps/").append(slug).append(".html\"><i\n");
+            sb.append("                                class=\"bi ").append(DocsUtil.esc(app.icon())).append(" icon-color me-2 isa-row\"></i>")
+                    .append(DocsUtil.esc(app.title())).append("</a>\n");
+            sb.append("                        <span class=\"article-formats\">\n");
+            sb.append("                            <a class=\"article-format\" href=\"./apps/").append(slug).append('/').append(slug)
+                    .append(".app.mtron\">mtron</a>\n");
             sb.append("                        </span>\n");
             sb.append("                    </li>\n");
         }

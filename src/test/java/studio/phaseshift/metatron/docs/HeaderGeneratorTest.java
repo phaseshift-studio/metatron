@@ -160,6 +160,17 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
         assertEquals(1, listed.size(), "disabled article dropped");
         assertEquals("stream-ring-theory", listed.getFirst().slug());
 
+        final Path apps = tmp.resolve("published-apps.json");
+        Files.writeString(apps, """
+                [ { "slug": "wiki-graph", "title": "wiki-graph", "icon": "bi-diagram-3", "summary": "A crawler.",
+                    "techniques": ["a cluster from clstr harvest"], "enabled": true },
+                  { "slug": "draft", "enabled": false },
+                  { "slug": "bare" } ]""");
+        assertEquals(List.of(new DocsUtil.PublishedApp("wiki-graph", "wiki-graph", "bi-diagram-3", "A crawler.",
+                                List.of("a cluster from clstr harvest")),
+                        new DocsUtil.PublishedApp("bare", "bare", "", "", List.of())),
+                DocsUtil.readPublishedApps(apps), "a disabled app is dropped, and a bare entry is its slug");
+
         final Path empty = tmp.resolve("empty.json");
         Files.writeString(empty, "[ { \"vid\": \"/m/web\", \"enabled\": false } ]");
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
@@ -222,7 +233,28 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testMainWritesTheLibModulesIntoTheHeader(@TempDir final Path tmp) throws IOException {
+    public void testAppsMenuOpensTheIndexThenEachAppWithItsMtronPill() throws IOException {
+        final String menu = HeaderGenerator.renderAppsMenu(List.of(
+                new DocsUtil.PublishedApp("wiki-graph", "wiki-graph", "bi-diagram-3", "", List.of()),
+                new DocsUtil.PublishedApp("r-and-d", "R&D", "bi-gear", "", List.of())));
+
+        assertTrue(menu.contains("href=\"./apps/index.html\"") && menu.contains("all apps</a>"),
+                "the first row opens the index: " + menu);
+        assertTrue(menu.contains("href=\"./apps/wiki-graph.html\""), "an app's title opens its page: " + menu);
+        assertTrue(menu.contains("href=\"./apps/wiki-graph/wiki-graph.app.mtron\">mtron</a>"),
+                "its pill opens the application file: " + menu);
+        assertTrue(menu.contains("R&amp;D</a>"), "titles are escaped: " + menu);
+        assertTrue(menu.indexOf("wiki-graph.html") < menu.indexOf("r-and-d.html"), "list order is dropdown order: " + menu);
+        // the committed header holds what the committed list renders, so the next site build leaves it as it is
+        final String header = Files.readString(Path.of("docs/website/includes/header.html"));
+        final String region = header.substring(header.indexOf("<!-- APPS-MENU:START -->") + "<!-- APPS-MENU:START -->".length(),
+                header.indexOf("<!-- APPS-MENU:END -->"));
+        assertEquals(HeaderGenerator.renderAppsMenu(DocsUtil.readPublishedApps(Path.of("docs/published-apps.json"))).strip(),
+                region.strip(), "the header's apps menu is what docs/published-apps.json renders (bin/metatron-site header)");
+    }
+
+    @Test
+    public void testMainWritesTheLibModulesAndTheAppsIntoTheHeader(@TempDir final Path tmp) throws IOException {
         final Path instsets = Files.createDirectories(tmp.resolve("instset"));
         final Path icons = Files.createDirectories(tmp.resolve("icons"));
         Files.writeString(instsets.resolve("m.html"), "<html></html>\n");
@@ -233,16 +265,22 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
         Files.writeString(lib.resolve("acme/widget/widget.instset.mtron"), "[== widget ==]\n");
         final Path header = tmp.resolve("header.html");
         Files.writeString(header, "<nav>\n            <!-- INSTSET-MENU:START -->\n            <!-- INSTSET-MENU:END -->\n"
-                + "            <!-- SKILLS-MENU:START -->\n            <!-- SKILLS-MENU:END -->\n</nav>\n");
+                + "            <!-- SKILLS-MENU:START -->\n            <!-- SKILLS-MENU:END -->\n"
+                + "            <!-- APPS-MENU:START -->\n            <!-- APPS-MENU:END -->\n</nav>\n");
+        final Path apps = tmp.resolve("published-apps.json");
+        Files.writeString(apps, "[ { \"slug\": \"widgets\", \"title\": \"widgets\", \"icon\": \"bi-box\" } ]");
 
         HeaderGenerator.main(new String[]{"-i", instsets.toString(), "-c", icons.toString(),
-                "-s", tmp.resolve("skills").toString(), "-h", header.toString(), "-l", lib.toString()});
+                "-s", tmp.resolve("skills").toString(), "-h", header.toString(), "-l", lib.toString(),
+                "--published-apps", apps.toString()});
 
         final String written = Files.readString(header);
         final String menu = written.substring(written.indexOf("<!-- INSTSET-MENU:START -->"), written.indexOf("<!-- INSTSET-MENU:END -->"));
         assertTrue(menu.contains("./instset/m.html"), "the /m tree is in the instruction-sets menu: " + written);
         assertTrue(menu.contains("href=\"./lib/acme/widget/widget.instset.mtron\""),
                 "and so is the module the -l tree holds: " + written);
+        final String appsMenu = written.substring(written.indexOf("<!-- APPS-MENU:START -->"), written.indexOf("<!-- APPS-MENU:END -->"));
+        assertTrue(appsMenu.contains("href=\"./apps/widgets.html\""), "the published app is in the apps menu: " + written);
     }
 
     @Test

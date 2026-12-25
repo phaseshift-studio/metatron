@@ -441,8 +441,10 @@ public class MarkdownRunner {
      * every page. The KaTeX auto-render that used to be injected here scoped
      * itself to {@code $…$} precisely to avoid fighting that MathJax; with the
      * conversion in the serializer there is nothing left for it to find.
+     *
+     * <p>The app pages ({@link AppPageGenerator}) wear the same look.</p>
      */
-    private static String articleExtraHead(final String depth) {
+    static String articleExtraHead(final String depth) {
         final String pre = depth == null || depth.isEmpty() ? "" : depth + "/";
         return "    <link href=\"" + pre + "css/theory-article.css\" rel=\"stylesheet\">";
     }
@@ -567,9 +569,10 @@ public class MarkdownRunner {
 
     /**
      * Shift the rendered body's headings down one level ({@code h1}→{@code h2},
-     * … {@code h5}→{@code h6}) so they sit under the page's {@code h1} title.
+     * … {@code h5}→{@code h6}) so they sit under the page's {@code h1} title. The app pages
+     * ({@link AppPageGenerator}) shift each of their parts the same way.
      */
-    private static String shiftHeadingsDown(final String html) {
+    static String shiftHeadingsDown(final String html) {
         final String opened = OPEN_HEADING.matcher(html).replaceAll(mr ->
                 "<h" + (Integer.parseInt(mr.group(1)) + 1) + mr.group(2));
         return CLOSE_HEADING.matcher(opened).replaceAll(mr ->

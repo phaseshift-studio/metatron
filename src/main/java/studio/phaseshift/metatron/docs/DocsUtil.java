@@ -111,6 +111,15 @@ public final class DocsUtil {
     }
 
     /**
+     * One enabled entry of {@code docs/published-apps.json}: the slug that names the app's
+     * directory, {@code docs/apps/<slug>/}, its title, its dropdown icon class, the one sentence the
+     * apps index shows for it, and the techniques its application shows, which the index lists with
+     * every app that uses each one.
+     */
+    public record PublishedApp(String slug, String title, String icon, String summary, List<String> techniques) {
+    }
+
+    /**
      * The enabled {@code vid}s of a published-instsets JSON list, in list
      * order. An empty result is an error — a published build that selected
      * nothing would take the site down.
@@ -135,6 +144,27 @@ public final class DocsUtil {
                         obj.has("title") ? obj.get("title").getAsString() : obj.get("slug").getAsString(),
                         obj.has("icon") ? obj.get("icon").getAsString() : ""));
         return articles;
+    }
+
+    /**
+     * The enabled apps of a published-apps JSON list, in list order. A missing title is the slug,
+     * and a missing summary, icon or technique list is empty.
+     */
+    public static List<PublishedApp> readPublishedApps(final Path publishedFile) throws IOException {
+        final List<PublishedApp> apps = new ArrayList<>();
+        for (final JsonObject obj : publishedEntries(publishedFile)) {
+            if (!enabled(obj)) continue;
+            final String slug = obj.get("slug").getAsString();
+            final List<String> techniques = new ArrayList<>();
+            if (obj.has("techniques"))
+                for (final JsonElement technique : obj.getAsJsonArray("techniques")) techniques.add(technique.getAsString());
+            apps.add(new PublishedApp(slug,
+                    obj.has("title") ? obj.get("title").getAsString() : slug,
+                    obj.has("icon") ? obj.get("icon").getAsString() : "",
+                    obj.has("summary") ? obj.get("summary").getAsString() : "",
+                    List.copyOf(techniques)));
+        }
+        return apps;
     }
 
     private static List<JsonObject> publishedEntries(final Path publishedFile) throws IOException {

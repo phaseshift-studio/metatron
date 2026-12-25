@@ -1,0 +1,42 @@
+# the acceptance checks of prompt.md, played at the console wiki-graph.app.mtron opens once its crawl is done.
+# bin/metatron-apps verify wiki-graph boots the app in the console harness and plays these steps.
+WAIT for console features 900
+ELAPSED console up
+
+# 1. four peers are harvested on this machine and named in the prefix table
+MARK peers
+SEND *~::net/prefix.dom().count()
+WAIT_SINCE peers ==>4 60
+
+# 2. every page row lives on the peer hash() picks for that page's name: no peer holds a page it does not own
+MARK placed1
+SEND *<//1/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//1)).count()
+WAIT_SINCE placed1 ==>0 60
+MARK placed2
+SEND *<//2/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//2)).count()
+WAIT_SINCE placed2 ==>0 60
+MARK placed3
+SEND *<//3/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//3)).count()
+WAIT_SINCE placed3 ==>0 60
+MARK placed4
+SEND *<//4/wiki/g/>.dom().dedup().hash(<//{1,2,3,4}>).is(neq(//4)).count()
+WAIT_SINCE placed4 ==>0 60
+
+# 3. links are stored on at least three of the four peers
+MARK spread
+SEND 0.-<[//1=>*//1/wiki/g/+.count(),//2=>*//2/wiki/g/+.count(),//3=>*//3/wiki/g/+.count(),//4=>*//4/wiki/g/+.count()].-<.is(rng().gt(0)).count().gte(3)
+WAIT_SINCE spread ==>true 60
+
+# 4. at least ten pages were crawled, and pages beyond the seed were reached through links
+MARK pages
+SEND *</wiki/g/>.dom().dedup().count().gte(10)
+WAIT_SINCE pages ==>true 60
+MARK beyond
+SEND *</wiki/g/>.dom().dedup().is(neq(Graph_theory)).count().gt(0)
+WAIT_SINCE beyond ==>true 60
+
+# 5. the console answers reads of the graph
+MARK read
+SEND */wiki/g/Graph_theory.count().gt(100)
+WAIT_SINCE read ==>true 60
+ELAPSED checked

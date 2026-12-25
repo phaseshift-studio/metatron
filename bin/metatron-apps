@@ -1,0 +1,79 @@
+#!/bin/bash
+#
+# bin/metatron-apps — check the website's apps: the mtron applications agents built from a
+# prompt, one directory each under docs/apps/, published by docs/published-apps.json.
+#
+#   bin/metatron-apps verify [slug ...]   every published app when no slug is named
+#
+# verify boots docs/apps/<slug>/<slug>.app.mtron in the console harness (an isolated
+# container that publishes no ports: bin/metatron-docker build console), plays the app's
+# acceptance.steps at the console it opens, and on a pass records the commit and the number
+# of checks in docs/apps/<slug>/verified.json, which the app's page shows. An app may read
+# the web, so a run takes minutes. The exit code is non-zero when any app fails.
+#
+#   DRY_RUN=1 bin/metatron-apps verify    print the harness commands, run nothing
+
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."
+
+usage() {
+    sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+published() {
+    python3 -c 'import json,sys
+for app in json.load(open("docs/published-apps.json")):
+    if app.get("enabled", True): print(app["slug"])'
+}
+
+verify() {
+    local slug="$1" dir="docs/apps/$1" log
+    if [ ! -f "$dir/$slug.app.mtron" ] || [ ! -f "$dir/acceptance.steps" ]; then
+        echo "metatron-apps: $dir needs $slug.app.mtron and acceptance.steps" >&2
+        return 1
+    fi
+    local cmd=(bin/metatron-docker build console --boot "$dir/$slug.app.mtron" --cwd repo --timeout 1500
+               --steps "$dir/acceptance.steps")
+    if [ "${DRY_RUN:-0}" = 1 ]; then
+        echo "+ ${cmd[*]}"
+        return 0
+    fi
+    log="$(mktemp)"
+    echo "==> $slug: booting the app and playing its acceptance steps"
+    if "${cmd[@]}" >"$log" 2>&1; then
+        local checks commit
+        checks="$(sed 's/\x1b\[[0-9;?<>]*[a-zA-Z]//g' "$log" | grep -o '[0-9]* checks, 0 failed' | tail -1 | cut -d' ' -f1)"
+        commit="$(git rev-parse --short HEAD)"
+        # a stamp names the commit the app ran from, so an app with changes not yet committed says so
+        if [ -n "$(git status --porcelain -- "$dir" ":(exclude)$dir/verified.json")" ]; then
+            commit="$commit+uncommitted"
+        fi
+        printf '{\n  "commit": "%s",\n  "date": "%s",\n  "checks": %s\n}\n' "$commit" "$(date +%F)" "${checks:-0}" \
+            >"$dir/verified.json"
+        echo "==> $slug passed $checks checks on $commit"
+        rm -f "$log"
+    else
+        echo "==> $slug failed; the end of its transcript ($log):" >&2
+        sed 's/\x1b\[[0-9;?<>]*[a-zA-Z]//g' "$log" | tail -40 >&2
+        return 1
+    fi
+}
+
+case "${1-}" in
+    verify)
+        shift
+        slugs=("$@")
+        [ ${#slugs[@]} -gt 0 ] || mapfile -t slugs < <(published)
+        failed=0
+        for slug in "${slugs[@]}"; do verify "$slug" || failed=1; done
+        exit "$failed"
+        ;;
+    -h | --help | help | "")
+        usage
+        ;;
+    *)
+        echo "metatron-apps: unknown command '$1'" >&2
+        usage >&2
+        exit 2
+        ;;
+esac

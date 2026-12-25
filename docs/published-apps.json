@@ -1,0 +1,18 @@
+[
+  {
+    "slug": "wiki-graph",
+    "title": "wiki-graph",
+    "icon": "bi-diagram-3",
+    "summary": "A Wikipedia crawler whose link graph is spread over a four-node cluster.",
+    "techniques": [
+      "a cluster from clstr harvest",
+      "keys placed on peers with hash()",
+      "work dealt to the owner of its key with partition",
+      "breadth-first passes with repeat",
+      "web pages read through http_client",
+      "links parsed with a regex select",
+      "a boot profile that ends in a console"
+    ],
+    "enabled": true
+  }
+]
