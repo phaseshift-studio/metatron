@@ -990,15 +990,16 @@ the sum of the points of the terms that match it, so the bound is taken walk by 
 `u + v = (u ∧ v) + (u ∨ v)`, and it prints as `u + v - (u ∧ v)`. A walk is matched as a pattern: the bare `#`, as a
 `#` scheme does, matches every walk, so it meets any pattern as that pattern, a dot folds first, and a location meets
 letter by letter as the data does, its `+` one hop and its `#` every hop after, the first stop's machine labels likewise,
-while hops and data never meet each other. A root and none meet at the zero. A query constrains the walks a pattern
-holds, so `a/b?x=1` is under `a/+`: a key either names is kept, and two values of one key meet at the zero. A branch
-marker that closes a literal (`a/b/`, the branch) is one position more, which `+` meets and `#` covers, while one after a
-wildcard (`a/#/`) reads relations: it holds the walks its pattern holds, and is kept from either side. uri declares the
-pair as its `lattice`, with no bottom, as a point may be negative, and no top, as no point is greatest. The zero,
-`<noobj>`, is the zero point, so `u ∨ <noobj>` and `u ∧ <noobj>` are u's positive and negative parts. A ranged point, a
-dot the fold keeps and a segment or a hop after a `#` are refused: only a trailing slash and a query may follow a `#`.
-So are a template, an open span, a wildcard machine past the first stop and a wildcard query key, which the meet does
-not take yet.
+while hops and data never meet each other. A root and none meet at the zero, but a path that is only `#` (`fs:#`)
+holds every path at its place, rooted or not, and an empty authority is none (`file:///a` is `file:/a`). A query
+constrains the walks a pattern holds, so `a/b?x=1` is under `a/+`: a key either names is kept, and two values of one
+key meet at the zero. A branch marker that closes a literal (`a/b/`, the branch) is one position more, which `+` meets
+and `#` covers, while one after a wildcard (`a/#/`) reads relations: it holds the walks its pattern holds, and is kept
+from either side. uri declares the pair as its `lattice`, with no bottom, as a point may be negative, and no top, as no
+point is greatest. The zero, `<noobj>`, is the zero point, so `u ∨ <noobj>` and `u ∧ <noobj>` are u's positive and
+negative parts. A ranged point, a dot the fold keeps and a segment or a hop after a `#` are refused: only a trailing
+slash and a query may follow a `#`. So are a template, an open span, a wildcard machine past the first stop and a
+wildcard query key, which the meet does not take yet.
 
 ```mtron_pre
 <bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)  [-- the one walk both match --]

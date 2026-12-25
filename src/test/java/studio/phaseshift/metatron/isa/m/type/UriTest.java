@@ -1944,6 +1944,20 @@ public class UriTest extends AbstractObjTest {
             "<fs:#>.meet(<fs:///etc/hosts>)              % <fs:///etc/hosts>",
             "<fs:#>.meet(<fs://h/x>)                     % <noobj>",
             "<a/#>.meet(</a/b>)                          % <noobj>",
+            // every walk and a lone # in a read mode hold the walks they hold without it, and keep it where the walk met
+            // still ends at a wildcard
+            "<#/>.meet(</a>)                             % </a>",
+            "<#/>.meet(</a/+>)                           % </a/+/>",
+            "<fs:#/>.meet(<fs:/a/+>)                     % <fs:/a/+/>",
+            // associative over three operands: a query, the first stop's machine labels, a # scheme and a lone #
+            "<a/+?x=1>.meet(<+/b>).meet(<a/b?y=2>)             % <a/b?x=1&y=2>",
+            "<a/+?x=1>.meet(<+/b>.meet(<a/b?y=2>))             % <a/b?x=1&y=2>",
+            "<::+:::a/+>.meet(<::m:::+/b>).meet(<::m:::a/+>)   % <::m:::a/b>",
+            "<::+:::a/+>.meet(<::m:::+/b>.meet(<::m:::a/+>))   % <::m:::a/b>",
+            "<#://h/a>.meet(<+://h/+>).meet(<http://h/a>)      % <http://h/a>",
+            "<#://h/a>.meet(<+://h/+>.meet(<http://h/a>))      % <http://h/a>",
+            "<fs:#>.meet(<fs:/a/+>).meet(<fs:///+/b>)          % <fs:/a/b>",
+            "<fs:#>.meet(<fs:/a/+>.meet(<fs:///+/b>))          % <fs:/a/b>",
             // a ranged point, a dot and a segment after a # are refused
             "<{2,5}a>.meet(<a>)                          % <ERROR>",
             "<../a>.meet(<../a>)                         % <ERROR>",

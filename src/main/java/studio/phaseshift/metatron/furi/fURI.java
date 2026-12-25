@@ -816,7 +816,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // question of itself without end
         fURI running = this;
         while (!running.isEmpty() && running.segmentLength() > 0) {
-            if (running.matches(prefix)) return Helper.stripped(this, running);
+            if (running.matches(prefix) || prefix.matches(running)) return Helper.stripped(this, running);
             running = running.isBranch() ? running.asNode() : running.retract(1).asBranch();
         }
         return this;
@@ -1901,14 +1901,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         private static fURI met(final fURI first, final fURI second) {
             final List<String> a = letters(first);
             final List<String> b = letters(second);
-            final fURI one = first.p(cInt.ONE());
-            final fURI other = second.p(cInt.ONE());
+            // a read mode is no part of the walks a pattern holds, so every walk and a lone # are read without it, and the
+            // walk met keeps it where either term reads so
+            final boolean read = isRead(first) || isRead(second);
+            final fURI one = unread(first).p(cInt.ONE());
+            final fURI other = unread(second).p(cInt.ONE());
             final boolean every = Singleton.ALL.equals(one) || "#".equals(one.scheme());
             final boolean everyOther = Singleton.ALL.equals(other) || "#".equals(other.scheme());
-            if (every && everyOther)
-                return one.compareTo(other) <= 0 ? one : other;
             if (every || everyOther)
-                return every ? other : one;
+                return reading(every && everyOther ? (one.compareTo(other) <= 0 ? one : other) : every ? other : one, read);
             final fURI none = first.p(cInt.ZERO());
             final Optional<SortedMap<String, String>> query = constraints(first.qMap(), second.qMap());
             if (query.isEmpty() || !Objects.equals(first.poly(), second.poly()) || !Objects.equals(first.s(), second.s())
@@ -1916,11 +1917,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return none;
             final String scheme = "+".equals(first.scheme()) ? second.scheme() : first.scheme();
             final Optional<List<String>> machine = machines(first.machine(), second.machine());
-            final boolean read = isRead(first) || isRead(second);
             // A LONE # PATH is every path at its place, rooted or not (Marko, 2026-12-24), so fs:# reaches
             // fs:///etc/hosts, as test reads it; a path written past a letter keeps its root
-            final boolean lone = List.of("#").equals(first.path());
-            final boolean loneOther = List.of("#").equals(second.path());
+            final boolean lone = List.of("#").equals(one.path());
+            final boolean loneOther = List.of("#").equals(other.path());
             // THE LOCATION, letter by letter: a + host with no port takes the other's port, and a # host or hop meets the
             // rest of the other term, its later hops, its root and its data. An empty authority is none (Marko,
             // 2026-12-24: "one uri"), so file:///a meets file:/a
@@ -2119,10 +2119,28 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * how a walk is read, never which walks a pattern holds ({@link #meet}).
          */
         private static boolean isRead(final fURI term) {
+            return isMarked(term.path()) && fURI.isPattern(last(term));
+        }
+
+        /**
+         * A term in the read mode where either term met reads so ({@link #isRead}), written where it still ends at a
+         * wildcard, as after a literal a marker names its branch, as {@link #located} writes it.
+         */
+        private static fURI reading(final fURI term, final boolean read) {
+            if (!read || isMarked(term.path()) || !fURI.isPattern(last(term)))
+                return term;
+            final List<String> marked = new ArrayList<>(term.path());
+            marked.add("");
+            return term.path(marked);
+        }
+
+        /**
+         * The letter a term ends at: its last position, else, past no data, its last hop, else none ({@link #isRead}).
+         */
+        private static String last(final fURI term) {
             final List<String> path = term.path();
             final List<String> data = positions(term);
-            final String last = !data.isEmpty() ? data.getLast() : 1 < hopsEnd(path) ? path.get(hopsEnd(path) - 1) : "";
-            return isMarked(path) && fURI.isPattern(last);
+            return !data.isEmpty() ? data.getLast() : 1 < hopsEnd(path) ? path.get(hopsEnd(path) - 1) : "";
         }
 
         /**

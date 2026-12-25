@@ -3520,6 +3520,8 @@ public class fURITest extends AbstractMetatronTest {
             "/i/w2/+         | /i/+/+          | ",
             "/i/w2/+/y       | /i/+/+          | y",
             "/a/+/x          | /a/b/#          | /a/+/x",
+            // the prefix matched as an address too: its query value alone made it a pattern
+            "/a/b/c          | /a/b?x=+        | c",
             // TODO: query params "test:/a/b/c?x=1 | #?+=+           | "
     }, delimiter = '|')
     public void testRemovePrefix(final String vid, final String base, final String expected) {
