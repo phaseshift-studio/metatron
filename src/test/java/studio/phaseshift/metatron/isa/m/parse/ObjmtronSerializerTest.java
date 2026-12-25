@@ -191,7 +191,9 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     /**
      * A URI THAT REALLY CARRIES AN {@code @} IS WRITTEN WRAPPED — the other half of the same rule: {@code @} is not a
      * bare-uri character (it is the vid separator), so the writer has to wrap such a value, and the wrapped form still
-     * parses. User-info in an authority is the case that will need this for real.
+     * parses. User-info in an authority is the case that will need this for real. So is a value holding any character
+     * the bare reader refuses (Marko, 2026-12-25): the brackets read every character but a control and the uri's own
+     * delimiters, so the writer wraps it and the text is asserted whole.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -204,10 +206,20 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "ws://user@domain.com:8555/mtron   % <ws://user@domain.com:8555/mtron>",
             // the uri of a hole, the uri ring's zero: bare, noobj is the stream's zero, noobj{0}
             "noobj                             % <noobj>",
+            // a wiki-graph peer's answer holding an en dash failed to parse at home, bare and bracketed, while a(b) and
+            // a;b read back bare as a call and as two statements. A letter stays bare; one outside the BMP is wrapped,
+            // as the reader tests each UTF-16 unit; and inside the brackets a - before the closing > is data
+            "Robertson–Seymour_theorem         % <Robertson–Seymour_theorem>",
+            "Graph_(discrete_mathematics)      % <Graph_(discrete_mathematics)>",
+            "a;b                               % <a;b>",
+            "a𝔸b                               % <a𝔸b>",
+            "Dénes_Kőnig                       % Dénes_Kőnig",
+            "a.b-                              % <a.b->",
     }, delimiter = '%')
     void testAUriIsWrittenWithAnUnambiguousSpelling(final String value, final String expected) {
         final Obj written = ObjmtronSerializer.parse(expected).apply();
         checkEquality(LOG, uri(f(value)), written, true);
+        assertEquals(expected, ObjmtronSerializer.single().write(uri(f(value))));
         checkEquality(LOG, uri(f(value)), ObjmtronSerializer.single().read(ObjmtronSerializer.single().write(uri(f(value)))), true);
         idem(uri(f(value)));
     }

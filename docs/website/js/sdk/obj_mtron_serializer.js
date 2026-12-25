@@ -209,6 +209,23 @@ function bytes(v) {
  * URI quoting (mirror ObjmtronSerializer.requiresQuoting / wrapUri)
  * ------------------------------------------------------------------------- */
 
+/* a bare uri's own character, Java's mParser.bareUriChar: a letter or digit, tested one UTF-16 unit at a time as
+   Character.isLetterOrDigit(char) tests it, or a bare-uri character */
+const BARE_URI_CHAR = /^[\p{L}\p{Nd}~/%$!#_+:*-]$/u;
+
+/* whether the text holds a character the bare reader refuses outside its braces and square brackets, the uri's own
+   syntax: an en dash, a parenthesis, a semicolon (<Robertson–Seymour_theorem>, which the brackets read) */
+function refusesBare(s) {
+    let depth = 0;
+    for (let i = 0; i < s.length; i++) {
+        const c = s[i];
+        if (c === '{' || c === '[') depth += 1;
+        else if ((c === '}' || c === ']') && depth > 0) depth -= 1;
+        else if (depth === 0 && !BARE_URI_CHAR.test(c)) return true;
+    }
+    return false;
+}
+
 /* whether a uri VALUE is written bracketed: Java's ObjmtronSerializer.requiresQuoting, rule for rule */
 function requiresQuoting(furi) {
     if (furi.isEmpty()) return true;
@@ -226,6 +243,8 @@ function requiresQuoting(furi) {
         || (furi.scheme() != null && furi.hasMachine())
         /* data holding a :: (Data::Dumper) reads bare as a type's ascription */
         || furi.path().some((segment) => segment.includes('::'))
+        /* a character the bare reader refuses is read inside the brackets */
+        || refusesBare(s)
         /* a bare query reads on into whatever follows it: a vid, a chain's dot */
         || furi.hasQ()
         /* the bare word noobj is the stream's zero */

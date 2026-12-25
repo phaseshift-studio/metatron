@@ -142,6 +142,11 @@ exact('<::a{2}>', 'a location\'s point is bracketed');
 exact('int{4}::T', 'a type\'s point trails its name bare');
 exact('<::a::proc>::T', 'a located type name is bracketed before its ::T');
 exact('/a/b@</t/0x4b845e73?trip=3&hop=0>', 'a bare uri ends at @: what follows is its vid');
+exact('<Robertson–Seymour_theorem>', 'a character the bare reader refuses is wrapped, as Java\'s mParser.bareUriChar reads it: an en dash');
+exact('<Graph_(discrete_mathematics)>', 'a parenthesis is wrapped: bare, a(b) reads as a call');
+exact('<a;b>', 'a semicolon is wrapped: bare, a;b reads as two statements');
+exact('<a𝔸b>', 'a letter outside the BMP is wrapped, as Java tests each UTF-16 unit');
+exact('Dénes_Kőnig', 'a letter outside ASCII stays bare');
 
 /* ---- an instruction head's rng<=dom, every form Java's parser reads (mParser.m_furi_inst_dom_rng) ---- */
 {

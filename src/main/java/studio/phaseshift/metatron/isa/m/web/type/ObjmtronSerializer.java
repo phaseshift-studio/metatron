@@ -323,6 +323,18 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         boolean colons = false;
         for (int i = 0; !colons && i < furi.path().size(); i++)
             colons = furi.path().get(i).contains("::");
+        // A CHARACTER THE BARE READER REFUSES IS READ INSIDE THE BRACKETS (Marko, 2026-12-25): a bare uri reads letters,
+        // digits and the bare-uri characters (mParser.bareUriChar), and the brackets any character but a control and the
+        // uri's own delimiters, so an en dash is written <Robertson–Seymour_theorem>. Bare, it failed to parse, or read as
+        // other mtron: a(b) a call, a;b two statements. A brace or a square bracket is the uri's own syntax (a branch, a
+        // coefficient, a poly), weighed by the rules below
+        boolean refused = false;
+        for (int i = 0, depth = 0; !refused && i < uriString.length(); i++) {
+            final char c = uriString.charAt(i);
+            if ('{' == c || '[' == c) depth++;
+            else if (('}' == c || ']' == c) && 0 < depth) depth--;
+            else refused = 0 == depth && !mParser.bareUriChar(c);
+        }
         final char startChar = uriString.charAt(0);
         return furi.hasTemplates() || furi.hasBranches() ||
                 // a value that leads with its span: bare, a leading {n} is the obj coefficient ({2}/a/b is two
@@ -340,7 +352,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                 uriString.contains("@") || uriString.contains(".") ||
                 // A LOCATION READS BARE FROM ITS ANCHOR (::, ~::, //host::), so one led by a transport (ws://h::a) is
                 // bracketed
-                (null != furi.scheme() && furi.hasMachine()) || colons ||
+                (null != furi.scheme() && furi.hasMachine()) || colons || refused ||
                 // A URI THAT CARRIES A QUERY (Marko, 2026-12-01): a bare query reads on to the next delimiter, so what
                 // follows it is read into its last value, a vid (/a?b=1@t read back as the one uri </a?b=1@t>) and,
                 // after a sugar, a chain's dot (*/r/g?hop=0.sum() as the address /r/g?hop=0.sum()), and a vid reads no

@@ -222,12 +222,30 @@ public class mParser {
     // 2026-11-24). A bracketed uri (<scheme://…>) stays out: the query is the uri's own
     private static final String QMAP_POLY_VALUE_CHARS = QMAP_VALUE_CHARS + ">,={}";
 
+    /**
+     * A BRACKETED URI READS ANY CHARACTER BUT A CONTROL AND THE URI'S OWN DELIMITERS (Marko, 2026-12-25): {@code >} closes
+     * it, braces hold a branch or a coefficient, square brackets a poly, and {@code ?} and {@code &} a query. So data
+     * holding an en dash, a parenthesis or a letter outside the BMP reads back as the writer brackets it
+     * ({@code <Robertson–Seymour_theorem>}), and a {@code -} before the closing {@code >} is data, as no write arrow
+     * stands inside the brackets.
+     */
+    private static final Parser BRACKETED_URI_CHAR =
+            CharacterParser.of(c -> !Character.isISOControl(c) && "<>{}[]?&".indexOf(c) < 0, "a uri character");
+
+    /**
+     * Whether a bare uri reads {@code c} as its own character: a letter or digit ({@code word()}) or a bare-uri
+     * character. The writer brackets a uri whose data holds any other ({@code ObjmtronSerializer.requiresQuoting}).
+     */
+    public static boolean bareUriChar(final char c) {
+        return Character.isLetterOrDigit(c) || REDUCED_FURI_CHARS.indexOf(c) >= 0;
+    }
+
     // Each sugar embeds these grammar rules. Share their parser nodes; they read the current parse context on use.
     private static final class FuriRules {
         private static final Parser POLY_ELEMENT = m_furi(REDUCED_FURI_CHARS, false, true, false);
         // a bracket entry that leads with a branch, read as its quoted form is (m_furi_poly_type)
         private static final Parser POLY_SLOT = seq(m_furi_branch_literal().and(),
-                                                    m_furi_internal(REDUCED_FURI_CHARS, false, true, false, true));
+                                                    m_furi_internal(m_furi_character(REDUCED_FURI_CHARS), false, true, false, true));
         private static final Parser SIGNATURE_SIDE = m_furi(REDUCED_FURI_CHARS, true, true, false);
         private static final Parser QUERY = m_furi_query();
         private static final Parser ADDRESS = m_furi(REDUCED_FURI_CHARS, true, true, true);
@@ -1298,12 +1316,19 @@ public class mParser {
                    opt(seq(of('%'), word().or(anyOf(".~-%")).plus()), null), of(']')).flatten();
     }
 
-    private static Parser m_furi_internal(final String furiCharacterSet, final boolean polynomial,
-                                          final boolean coefficient, final boolean query, final boolean allowLeadingBranch) {
-        return m_furi_internal(furiCharacterSet, polynomial, coefficient, query, allowLeadingBranch, false);
+    /**
+     * One character of the set, but not the {@code -} of a write arrow ({@code a/b->c} writes to {@code a/b}).
+     */
+    private static Parser m_furi_character(final String furiCharacterSet) {
+        return seq(of("->").not(), anyOf(furiCharacterSet));
     }
 
-    private static Parser m_furi_internal(final String furiCharacterSet, final boolean polynomial,
+    private static Parser m_furi_internal(final Parser furiCharacter, final boolean polynomial,
+                                          final boolean coefficient, final boolean query, final boolean allowLeadingBranch) {
+        return m_furi_internal(furiCharacter, polynomial, coefficient, query, allowLeadingBranch, false);
+    }
+
+    private static Parser m_furi_internal(final Parser furiCharacter, final boolean polynomial,
                                           final boolean coefficient, final boolean query, final boolean allowLeadingBranch,
                                           final boolean value) {
         // a quoted uri reads every spelling of a location, :: included (<::a::{b,c}>, </a/b::x>); bare, a :: is a
@@ -1312,8 +1337,7 @@ public class mParser {
                 (allowLeadingBranch ? m_furi_machine_branch().or(m_furi_ip_literal()) : m_furi_ip_literal()).or(
                                 m_furi_host_branch()).or(word()).or(m_furi_template()).or(m_furi_branch_literal())
                         .or(m_furi_coefficient_marked_atom())
-                        .or(allowLeadingBranch ? seq(of("->").not(), anyOf(furiCharacterSet)) :
-                                    seq(of("::").not(), of("->").not(), anyOf(furiCharacterSet)));
+                        .or(allowLeadingBranch ? furiCharacter : seq(of("::").not(), furiCharacter));
         // a quoted uri may lead with its span before a `/` (`<{2}/m/int{3}>`): the text goes to f(), which reads it
         // ...and so may a quoted location (<{2}::a>, <{2}~::c>)
         final Parser first = allowLeadingBranch ?
@@ -1361,8 +1385,10 @@ public class mParser {
                       // recurse
                       query ? seq(of('<'), opt(m_furi_coefficient(), null), FuriRules.QUERY, of('>')).map(
                               x -> empty().p(coefficientOrOne(pick(x, 1))).qString(pick(x, 2))) : none(),
-                      seq(of('<'), m_furi_internal(FULL_FURI_CHARS, polynomial, coefficient, query, true, value),
-                          labeledCloser(of('>'), "'>' to close the uri")).pick(1),
+                      // a bracket never opens on =, as <= is the typing arrow (inst?<=uri(x=>uri::T)), which the brackets'
+                      // characters would otherwise read on to its => as the uri =uri(x=
+                      seq(of('<'), of('=').not(), m_furi_internal(BRACKETED_URI_CHAR, polynomial, coefficient, query, true, value),
+                          labeledCloser(of('>'), "'>' to close the uri")).pick(2),
                       // A quoted URI can name only its poly positions, optionally with a point and query.
                       polynomial ? seq(of('<'), m_furi_poly_type(), opt(coefficient ? m_furi_coefficient() : none(), null),
                                        opt(query ? FuriRules.QUERY : none(), null), of('>')).map(
@@ -1379,7 +1405,7 @@ public class mParser {
     private static Parser m_furi_bare(final String furiCharacterSet, final boolean polynomial,
                                       final boolean coefficient, final boolean query, final boolean value) {
         return m_furi_location(furiCharacterSet, polynomial, coefficient, query, value).or(seq(opt(m_furi_coefficient(), null),
-                                                                                        m_furi_internal(furiCharacterSet, polynomial, coefficient, query, false, value)).map(t -> {
+                                                                                        m_furi_internal(m_furi_character(furiCharacterSet), polynomial, coefficient, query, false, value)).map(t -> {
             final String c = pick(t, 0);
             final fURI f = pick(t, 1);
             return null == c ? f : f.p(value ? f.p().mult(coefficientOrOne(c)) : coefficientOrOne(c));
@@ -1781,7 +1807,7 @@ public class mParser {
         // carries one (ObjmtronSerializer.requiresQuoting). A bare vid reads none, as a ? after it is the is sugar; a
         // value and a type's name read theirs bare and bracketed alike
         return opt(seq(of('@'),
-                       choice(seq(of('<'), m_furi_internal(FULL_FURI_CHARS, true, false, true, true), of('>')).pick(1),
+                       choice(seq(of('<'), m_furi_internal(BRACKETED_URI_CHAR, true, false, true, true), of('>')).pick(1),
                               m_furi(REDUCED_FURI_CHARS, true, false, false))).map(t -> pick(t, 1)), null);
     }
 
