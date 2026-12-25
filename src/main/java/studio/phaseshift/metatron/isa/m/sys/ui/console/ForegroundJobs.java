@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.sys.sysInstSet;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.tool.AbstractTool;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
@@ -266,6 +267,12 @@ public final class ForegroundJobs {
      */
     public void watchTerminal() {
         final Terminal terminal = Console.getTerminal();
+        // A DUMB TERMINAL HAS NO KEYSTROKES TO CLASSIFY (AbstractTool.interactive): no stream is a tty, so a read parks on
+        // a stdin nobody types into, and takes what arrives there. In a test JVM that stdin is surefire's command
+        // channel: a read the watcher left pending ate the command that ran the fork's next class, and the fork waited
+        // out its timeout
+        if (!AbstractTool.interactive(terminal))
+            return;
         while (!this.watcherClosed) {
             if (!this.beginWatch()) {
                 // The prompt owns the terminal: keep the pointer alive for

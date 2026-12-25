@@ -242,7 +242,7 @@ public abstract class AbstractTool<W extends AbstractTool<W, A>, A> extends Abst
      * instead, which is also what keeps a headless boot from parking on a stdin that nobody types into. Both of
      * jline's dumb types count: it picks the colored one whenever {@code TERM} is set or an IDE is the parent.
      */
-    private static boolean interactive(final org.jline.terminal.Terminal terminal) {
+    public static boolean interactive(final org.jline.terminal.Terminal terminal) {
         if (null == terminal)
             return false;
         final String type = terminal.getType();
