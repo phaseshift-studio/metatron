@@ -111,9 +111,11 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
 
     /**
      * THE COLLATION A URI COLUMN SORTS BY ON SQLITE (2026-12-24): {@code uri::T}'s own order, fURI's compareTo (its
-     * poset declares {@code order=>id()}), so a native ORDER BY answers as {@code order()} does, where the database's text
-     * order put {@code /a-b} before {@code /a/b}. A database without it leaves the sort of a uri column to
-     * {@code order()} (tbleInstSet's order guard)
+     * poset declares {@code order=>id()}), so a native ORDER BY of a column of uris answers as {@code order()} does, where
+     * the database's text order put {@code /a-b} before {@code /a/b}. A value a read turns into a datetime
+     * (ObjSQLSerializer's uri column read) is sorted as the uri it is stored as, where {@code order()} reads its
+     * instant. A database without the collation leaves the sort of a uri column to {@code order()} (tbleInstSet's
+     * order guard)
      */
     public static final String URI_COLLATION = "mtron_uri";
 

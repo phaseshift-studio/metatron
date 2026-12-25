@@ -161,6 +161,9 @@ same expression over a `memspace` stays in mtron.
 | `kv_count`               | `*db:kv/+.count()`                    | `SELECT COUNT(*) FROM kv_store WHERE furi LIKE ...` |
 | `kv_limit`               | `*db:kv/+.take(n)`                    | `... LIMIT n` (broken on the typed schema — below)  |
 
+`sql_order` sorts a uri column as `order()` does, by uri's own order: on sqlite the database sorts it with the
+`mtron_uri` collation, and on PostgreSQL, MySQL and MariaDB the order by a uri column is left to `order()`.
+
 The instset prints that list itself, and each rewrite documents its own before/after code:
 
 ```mtron_pre

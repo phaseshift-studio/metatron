@@ -168,6 +168,10 @@ native pushdown).
 | `kv_count`               | `from(kvPattern).count()`      | `SELECT COUNT(*) FROM kv_store WHERE furi LIKE ...`          |
 | `kv_limit`               | `from(kvPattern).take(n)`      | `SELECT furi, obj FROM kv_store WHERE furi LIKE ... LIMIT n` |
 
+`sql_order` sorts a uri column as `uri::T` orders it, by `fURI.compareTo`: on sqlite the space registers the
+`mtron_uri` collation (`ORDER BY col COLLATE mtron_uri`), and on PostgreSQL, MySQL and MariaDB the plan declines an
+order by a uri column, which `order()` then sorts.
+
 A table plan stands in only for a source that reads every row of one table, routed to a relative path: `table/+`
 (`table/+/col` for `sql_sum` and `sql_mean`, `table/+>>col` for `sql_sum_column`, where `col` is one numeric column of
 the table). A single row (`table/1`), the table itself, `table/#`, a source no route made relative, a column below a
