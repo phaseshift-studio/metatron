@@ -18,6 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.db.grph;
 
+import org.apache.tinkerpop.gremlin.structure.Graph;
+import org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
+import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.AnalQTest;
@@ -49,6 +52,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import java.math.BigInteger;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 
@@ -228,6 +232,54 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
             } finally {
                 Machine.current().memory().removeSpace(kl.vid());
                 kl.close();
+            }
+            // A SCHEMA'S LABELS ARE DECLARED WHEN THE GRAPH MOUNTS, NONE JUDGED (Marko, 2026-12-25: "imagine a billion
+            // edge janusgraph"): the typeq a mount gives a graph that names a schema does not verify, so a graph whose
+            // data breaks its schema mounts with each label declared as the schema holds it, at the key it is held
+            // under. A graph that lists a typeq of its own keeps it, and as it verifies, its labels are left undeclared:
+            // the mount reads no element
+            final Rec loaded = rec(uri(grphSpace.DATASET), uri(GraphLoader.MODERN), uri(Graph.GRAPH), uri(TinkerGraph.class.getName()));
+            if (configured) {
+                final AtomicInteger reads = new AtomicInteger();
+                final QProc observer = QProc.Helper.build(f("/test/mount_read"), f("mount_read"))
+                        .qlessRead((vid, obj) -> {
+                            reads.incrementAndGet();
+                            return noobj();
+                        })
+                        .create();
+                final grphSpace listed = grphSpace.of(rec(uri(PATTERN), uri("v:#"), uri(CONFIG), loaded,
+                        uri(QPROC), lst(QCollection.typeQ(), observer),
+                        uri(SCHEMA), uri(MODERN_SCHEMA),
+                        uri(ROUTE), rec(uri("v:"), uri(""))), f("/sys/space/grph/listed"));
+                try {
+                    checkEquality(LOG, jnt(0), jnt(reads.get()), true);
+                    checkEquality(LOG, noobj(), QCollection.held(listed, SchemaSpace.Helper.address(listed, "person")), true);
+                } finally {
+                    Machine.current().memory().removeSpace(listed.vid());
+                    listed.close();
+                }
+            } else {
+                // modern's persons have str names, which this person breaks, and human holds the same type under a key
+                // other than its name
+                final memSpace strict = memSpace.of(f("/tp3/strict/#"), f("/sys/space/tp3/strict"));
+                try {
+                    final Obj person = ObjmtronSerializer.parse("rec::T[?[name=>int::T]]@/tp3/strict/person");
+                    Machine.write(f("/tp3/strict/person"), person);
+                    Machine.write(f("/tp3/strict/human"), person);
+                    final grphSpace broken = grphSpace.of(rec(uri(PATTERN), uri("s:#"), uri(CONFIG), loaded,
+                            uri(SCHEMA), uri("/tp3/strict"),
+                            uri(ROUTE), rec(uri("s:"), uri(""))), f("/sys/space/grph/strict"));
+                    try {
+                        for (final String label : List.of("person", "human"))
+                            checkEquality(LOG, SchemaSpace.Helper.records(person.asType()),
+                                    QCollection.held(broken, SchemaSpace.Helper.address(broken, label)), true);
+                    } finally {
+                        Machine.current().memory().removeSpace(broken.vid());
+                        broken.close();
+                    }
+                } finally {
+                    Machine.current().memory().removeSpace(f(strict.vid().toString()));
+                }
             }
         } finally {
             Machine.current().memory().removeSpace(graph.vid());

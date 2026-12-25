@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
@@ -101,7 +102,9 @@ public class TyperTest extends AbstractMetatronTest {
         MACH_TYPER_TYPE.constructor().apply(state);
         assertFalse(state.has(uri("verify")), "the typer is built on a copy of the caller's rec");
         checkCodeParseApply(LOG, "typer::[analyzer=>5]", "<ERROR>");
-        assertNotNull(ObjmtronSerializer.<Typer>parse("typer::[analyzer=>analyzer::[=>]]").analyzer(), "an analyzer in its slot builds the typer's");
+        // an analyzer in its slot gives the typer's analyzer its settings
+        checkEquality(LOG, jnt(5),
+                ObjmtronSerializer.<Typer>parse("typer::[analyzer=>analyzer::[step=>5]]").analyzer().at(uri(Tokens.STEP)), true);
     }
 
     /**

@@ -240,6 +240,10 @@ public final class QCollection {
     public static final Type TYPEQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
             .vid(TYPEQ_TID)
+            .isaPredicate(
+                    rec(uri(VERIFY).maybe().asUri(), T(BOOL_TID)),
+                    mutableMap(
+                            uri(VERIFY), "false: a declaration is stored without judging the data it covers (writes are judged)"))
             .constructor(rec -> QCollection.typeQ(rec.isRec() ? rec.asRec() : rec()))
             .create();
     //
@@ -622,15 +626,17 @@ public final class QCollection {
 
     /**
      * THE TYPEQ A SPACE DECLARES, {@code typeq::[verify=>bool::T]} (Marko, 2026-12-25): {@code verify=>false} stores a
-     * declaration without judging the data it covers when it lands, as a space's schema is its contract, every record
-     * admitted by it (SchemaSpace.Helper.mount), and judging it would read every record the store holds. Writes are
-     * judged as ever. {@link #typeQ()} verifies.
+     * declaration without judging the data it covers when it lands, as judging reads every record the declaration
+     * reaches, which a space that names a schema does not pay to declare it (SchemaSpace.Helper.mount). Data already
+     * there that breaks a declaration is not refused then; every declaration through it is stored so, not only a
+     * schema's, and writes are judged as ever. {@link #typeQ()} verifies.
      *
      * @param config the q-proc's config
      * @return the typeq q-proc
      */
     public static QProc typeQ(final Rec config) {
-        final boolean verify = !config.at(uri(VERIFY)).isBool() || config.at(uri(VERIFY)).boolValue();
+        final Obj setting = config.at(uri(VERIFY));
+        final boolean verify = !setting.isBool() || setting.boolValue();
         // THE DECLARATIONS, a memspace keyed by the address each declares (Marko, 2026-12-04), so what holds at an
         // address
         // is found by walking its tree up to the nearest declaration (TypeHelper.nearest), not by testing every
@@ -653,7 +659,7 @@ public final class QCollection {
                                              .toList())))
                         .filter(entry -> !entry.obj().isNoObj())
                         .iterator();
-        return QProc.Helper.build(TYPEQ_TID, TYPEQ_PATTERN)
+        final QProc typeq = QProc.Helper.build(TYPEQ_TID, TYPEQ_PATTERN)
                 .obj(f(OBJ), declarations)
                 // write: ?typeq declares what an address may hold, and its span the levels below it that hold it too:
                 // {1,3}int::T at x sweeps x, x/+ and x/+/+, {3}int::T holds at x/+/+ alone (TypeHelper.below). Each
@@ -920,10 +926,10 @@ public final class QCollection {
                             final boolean lst =
                                     LST_TID.basePath().equals(type.tid().basePath());
                             // each poly of the declared kind the head holds, a bag's every member, with the writes set
-                            // in it (Poly.IMMUTABLE, a clone), its proto-obj, type-checked: a value, not a place
-                            // (Space.Helper.detach), as a poly bound to its store answers an edit by writing it there (a
-                            // graph's element, ElementRec.at). Entries below a head that stores no lst read as a rec, no
-                            // lst to edit
+                            // in it (Poly.IMMUTABLE, a clone) and tested against the declared type (Obj.test, the test
+                            // Type.Helper.typeCheck makes). Each is read as a value, not a place (Space.Helper.detach),
+                            // as a poly bound to its store answers an edit by writing it there (a graph's element,
+                            // ElementRec.at). Entries below a head that stores no lst read as a rec, no lst to edit
                             final List<Obj> held = Space.Helper.detach(Machine.read(head)).stream()
                                     .filter(member -> member.isPoly() && lst == member.isLst())
                                     .toList();
@@ -981,6 +987,22 @@ public final class QCollection {
                     return noobj();
                 })
                 .create();
+        // ... and keeps the setting it was given, which its type checks (verify=>bool::T) and its space reads (verifies)
+        if (!setting.isNoObj()) typeq.jvm().put(uri(VERIFY), setting);
+        return typeq;
+    }
+
+    /**
+     * WHETHER A SPACE'S TYPEQ JUDGES A DECLARATION against the data already there, as one does unless it was built
+     * {@code typeq::[verify=>false]}; false where the space keeps no typeq.
+     *
+     * @param source the space whose typeq is asked
+     * @return whether a declaration through it reads the data it covers
+     */
+    public static boolean verifies(final Addressable source) {
+        return source.qs().lstValue().stream()
+                .anyMatch(q -> q instanceof QProc proc && TYPEQ_PATTERN.equals(proc.pattern())
+                        && !bool(false).equals(proc.asRec().at(uri(VERIFY))));
     }
 
     /**

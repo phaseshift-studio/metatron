@@ -322,8 +322,10 @@ public interface SchemaSpace extends Space {
                         });
                 space.at(uri(ROUTE), rec(routes), MUTABLE);
             }
-            // A SPACE THAT NAMES A SCHEMA DECLARES WITHOUT VERIFYING (Marko, 2026-12-25): the schema is its contract,
-            // every record admitted by it, so a declaration is not judged against the records the store holds
+            // A SPACE THAT NAMES A SCHEMA DECLARES WITHOUT VERIFYING (Marko, 2026-12-25): its schema's collections are
+            // declared when it mounts, and judging a declaration reads every record it reaches, so no declaration
+            // through this typeq is judged against what the store holds (writes are). A typeq the space lists itself
+            // keeps its own setting
             if (!space.hasQ(QCollection.TYPEQ_PATTERN))
                 space.addQ(null == schema ? QCollection.typeQ() : QCollection.typeQ(rec(uri(VERIFY), bool(false))));
             if (setting(space, DISCOVER).isUri()

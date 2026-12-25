@@ -1579,12 +1579,14 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A DECLARED LABEL WITH NO ELEMENTS IS AN EMPTY STREAM (Marko, 2026-12-23: a label is the stream of its elements):
      * with lop and ripple deleted, software names no element, so its address reads nothing, never the type the modern
-     * schema declares for it, which is at its ?typeq. A row is {@code write % read % answer}.
+     * schema declares for it, which is at its ?typeq; a namespaced label (ns:empty, one segment) likewise. A row is
+     * {@code write % read % answer}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "/g/V/{lop} -> noobj; /g/V/{ripple} -> noobj % */g/software.count() % 0",
             "/g/V/{lop} -> noobj; /g/V/{ripple} -> noobj % */g/person.count()   % 4",
+            "/g/ns:empty?typeq -> {2}rec{*}::T            % */g/ns:empty.count() % 0",
     })
     void testADeclaredLabelWithNoElementsIsAnEmptyStream(final String write, final String read, final String answer) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, ids(write), ids(read), answer);

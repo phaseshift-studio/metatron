@@ -381,7 +381,11 @@ nearest declaration, a union as its members, without reading the data or inferri
 `#{*}::T` where nothing is declared. The selector types a read (`*x`) by it where one type is declared at the address
 itself, so that compile reads no data. A collection that reads as its records (`SchemaSpace.readsRecords`, a graph's
 label as its elements) is typed at its own address by its records' declaration, one level below it, so `*g:person`
-compiles to `/tp3/modern/person{*}` with nothing read. The selector reads the data, as before, where several types may
+compiles to `/tp3/modern/person{*}` with nothing read. A graph that names a schema declares each label the schema holds,
+at the key it is held under, when it mounts, through the `typeq::[verify=>false]` the mount gives it, so no element is
+read; a graph that lists a typeq of its own that verifies leaves its labels undeclared, as judging them would read every
+element. The address `Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector
+names it so). The selector reads the data, as before, where several types may
 hold (a union), where the declaration holds only below any other address, for a read through a q-proc, of a branch, of a
 sum or a named path, and for a read a route places elsewhere. The typer's `analyzer` counts whether a declaration answered each ask (`type/known`) or
 none did (`type/unknown`), read at `::compiler/process/typer/analyzer/analysis`.

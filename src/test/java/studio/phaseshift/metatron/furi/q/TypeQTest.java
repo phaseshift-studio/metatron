@@ -230,8 +230,8 @@ public interface TypeQTest extends QProcTest {
     /**
      * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): declaring an address holds each value at a
      * level its span sweeps to the declaration first, and a refused declaration declares nothing. A typeq that does not
-     * verify (typeq::[verify=>false], Marko, 2026-12-25: a space's schema is its contract) stores it unjudged, and judges
-     * the writes after it as ever.
+     * verify (typeq::[verify=>false], Marko, 2026-12-25: judging reads every record a declaration reaches) stores it
+     * unjudged, and judges the writes after it as ever.
      */
     @Test
     default void testADeclarationTheDataBreaksIsRefused() {
@@ -249,13 +249,15 @@ public interface TypeQTest extends QProcTest {
         // a span is held to the levels it sweeps alone: w and the strs one level below it are no level of {3}
         assertFalse(this.apply("$$/w?typeq -> {3}int::T").isFail());
         assertTrue(this.apply("$$/w/c/d -> 'z'").isFail());
+        // ... and verify is a bool, nothing else
+        assertTrue(this.apply("typeq::[verify=>'false']").isFail());
         assertFalse(this.apply("memspace::[pattern=>/vq/#,q=>[typeq::[verify=>false]]]@::mem/space/vq").isFail());
         try {
             assertFalse(this.apply("/vq/v -> 'hello'").isFail());
             assertFalse(this.apply("/vq/v?typeq -> int::T").isFail());
             assertTrue(this.apply("/vq/v -> 'again'").isFail());
         } finally {
-            Machine.current().memory().removeSpace(f("/vq"));
+            Machine.current().memory().removeSpace(f("::mem/space/vq"));
         }
     }
 

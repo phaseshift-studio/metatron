@@ -348,18 +348,20 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      /**
       * A SCHEMA'S LABELS ARE DECLARED WHEN THE GRAPH MOUNTS (Marko, 2026-12-25: from() typing without access): each type
-      * the schema holds, at its label's ?typeq as the label's elements ({@code {2}T{*}}, SchemaSpace.Helper.declare),
-      * under the schema's own name, so a read of the label, or of an element below it, is typed with no element read.
-      * The space's typeq does not verify (SchemaSpace.Helper.mount), so no element is read here either. A label that
-      * holds a declaration keeps it.
+      * the schema holds, at the label it is held under, at that label's ?typeq as the label's elements ({@code {2}T{*}},
+      * SchemaSpace.Helper.declare), so a read of the label, or of an element below it, is typed with no element read.
+      * They are declared only through a typeq that does not verify (SchemaSpace.Helper.mount gives a space one): a typeq
+      * the graph lists itself verifies unless it says otherwise, and judging each label would read every element the
+      * graph holds, so its labels are left undeclared.
       */
      private void declareSchema() {
          final fURI schema = SchemaSpace.Helper.schema(this);
-         if (null != schema)
-             Machine.read(schema.extend("+")).stream()
-                     .filter(Obj::isType)
-                     .filter(type -> QCollection.held(this, SchemaSpace.Helper.address(this, type.vid().name())).isNoObj())
-                     .forEach(type -> SchemaSpace.Helper.declare(this, type.vid().name(), type.asType()));
+         if (null != schema && !QCollection.verifies(this))
+             Machine.read(schema.extend("+").asBranch()).stream()
+                     .filter(Obj::isRel)
+                     .map(Obj::asRel)
+                     .filter(entry -> entry.second().isType())
+                     .forEach(entry -> SchemaSpace.Helper.declare(this, entry.first().uriValue().toString(), entry.second().asType()));
      }
 
      /**

@@ -221,17 +221,14 @@ public interface Typer extends Component, Compiler.Stage<Code> {
      * 2026-12-25): at the collection's own address, where nothing holds but its records, the level below it
      * ({@code {2}T{*}}), the type is theirs, so the type at {@code g:person} is the person elements' type; any other
      * address of the space (an element, a flat entry) reads as itself. Anything ({@code #{*}})
-     * where nothing is declared, as {@code ?typeq} answers, and in a space that keeps no {@code ?typeq}.
+     * where nothing is declared, as {@code ?typeq} answers, and in a space that keeps no {@code ?typeq}. The address is
+     * the one a read names (Machine.read): its prefix aligned and {@code ~} located, as the selector names it.
      */
     default Obj type(final fURI address) {
-        // the address as a read names it (Machine.read): its prefix aligned, and ~ located at the current machine
-        final Machine machine = Machine.current();
-        final fURI aligned = Machine.Helper.align(machine, address);
-        final fURI at = Machine.Helper.fromHere(aligned) ? Machine.Helper.locate(machine.vid(), aligned) : aligned;
-        final Space space = machine.memory().getSpaceFor(at);
-        final Obj held = TypeHelper.expanded(QCollection.held(space, at));
+        final Space space = Machine.current().memory().getSpaceFor(address);
+        final Obj held = TypeHelper.expanded(QCollection.held(space, address));
         final Obj declared = space instanceof final SchemaSpace schema && schema.readsRecords()
-                && at.equals(SchemaSpace.Helper.address(schema, at.name()))
+                && address.equals(SchemaSpace.Helper.address(schema, address.name()))
                 && held.stream().noneMatch(term -> cInt.ONE().within(term.tid().s()))
                 ? TypeHelper.below(held, 1)
                 : held;
