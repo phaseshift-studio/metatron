@@ -313,12 +313,12 @@ test('furi — a sum the Java port multiplies term by term is a sum of uris, a p
        text writes the same terms, which the Java sum may write otherwise (z times {/a,/a/b} is z/a{,/b} there); the sums
        both ports extend are machine-product.csv's */
     for (const [uri, other] of [['z', '{/x,y}'], ['z', '{http://g/x,y}'], ['c', '{,b}'], ['z', '{/a,/a/b}'],
-        ['::a:::x', '{::a:::y,::b:::z}'], ['x', '{::m:::y,x}']])
+        ['::a:::x', '{::a:::y,::b:::z}'], ['x', '{::m:::y,x}'], ['z', '::{b,a}::']])
         assert.throws(() => f(uri).mult(f(other)),
-            /a sum on the right whose terms have a root, an authority or a machine part of their own is multiplied term by term/,
+            /a sum on the right whose terms have a root, an authority, or a machine part of their own, is multiplied term by term/,
             uri + ' times ' + other);
-    for (const [uri, other] of [['{::a:::y,::b:::z}', '::a:::x'], ['{::m:::y,x}', 'z'], ['{//g/x,y}', 'c']])
-        assert.throws(() => f(uri).mult(f(other)), /a sum whose terms have an authority or a machine part of their own/,
+    for (const [uri, other] of [['{::a:::y,::b:::z}', '::a:::x'], ['{::m:::y,x}', 'z'], ['{//g/x,y}', 'c'], ['//h/{b,a}', 'c']])
+        assert.throws(() => f(uri).mult(f(other)), /a sum whose terms have an authority, or a machine part of their own,/,
             uri + ' times ' + other);
     /* such a sum reads as its terms, each with its own location: a brace opens no scheme, as the Java grammar's (?!\{) */
     assert.deepEqual(['{::a:::y,::b:::z}', '{http://g/x,y}', '{/x,::m:::y}'].map((uri) => f(uri).branches().map(String)),

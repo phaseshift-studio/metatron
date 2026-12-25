@@ -478,11 +478,12 @@ public class UriTest extends AbstractObjTest {
             "<z>.mult(</x>).plus(<z>.mult(<y>))          % <z/{x,y}>",
             "<z>.mult(<http://g/x>)                      % <//g:::z/x>",
             "<z>.mult(<http://g/x>.plus(<y>))            % <//g:::z/x>.plus(<z/y>)",
+            "<//h/{b,a}>.mult(<c>).as(str::T)            % '//h/{a,b}/c'",
             "<::a:::x>.mult(<{::a:::y,::b:::z}>)         % <{::a::a:::x/y,::a::b:::x/z}>",
             "<{::a:::y,::b:::z}>.mult(<::a:::x>)         % <{::a::a:::y/x,::b::a:::z/x}>",
             "<x>.mult(<::m:::y>.plus(<x>))               % <::m:::x/y>.plus(<x/x>)",
             "<::m:::y>.plus(<x>).mult(<z>).as(str::T)    % '{::m:::y/z,x/z}'",
-            // a segment's open span is no branch, so the product extends it (furi.js reads it so too)
+            // a segment's open span is no branch, so the product extends it, as before: the reading furi.js matches
             "<z>.mult(</a/x{*}/b>).as(str::T)            % 'z/a/x{*}/b'",
             // the unit on the left answers the argument whole, its authority too, so <> is a unit on both sides. The
             // unit is computed (one()), as the rewriter removes a literal <> before the product runs

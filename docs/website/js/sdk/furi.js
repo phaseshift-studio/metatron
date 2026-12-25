@@ -2077,12 +2077,13 @@ class fURI {
        the right whose terms have a root, an authority or a machine part of their own (z times {/x,y} is z/{x,y}, and
        ::a:::x times {::a:::y,::b:::z} is ::a::a:::x/y + ::a::b:::x/z), one on the left whose terms have an authority
        or a machine part of their own, against a machine part a sum whose terms carry their own root ({/0,/1} times
-       ::c::), and a sum holding the unit against data ({,b} times c is c + b/c); a sum at one machine is no such sum
-       (::m:::{b,a} times z is ::m:::{b,a}/z in both ports). These are products only the Java port carries, so they
-       are refused here, though the empty uri is still the unit: this port has no sum of uris to build, and where the
-       text extended would write the same terms, the Java sum may write them otherwise (z times {/a,/a/b} is z/a{,/b}
-       there, its text extended z/{a,a/b}). Neither port's parse reads a later hop's bracketed host (//0//[::1]:8555/x
-       is refused: the Java grammar reads an IP literal only after the first //), so no product here sees that hop */
+       ::c::), and a sum holding the unit against data ({,b} times c is c + b/c); a machine part every term shares
+       takes no sum term by term (::m:::{b,a} times z is ::m:::{b,a}/z in both ports). These are products only the
+       Java port carries, so they are refused here, though the empty uri is still the unit: this port has no sum of uris
+       to build, and where the text extended would write the same terms, the Java sum may write them otherwise (z times
+       {/a,/a/b} is z/a{,/b} there, its text extended z/{a,a/b}; //h/{b,a} times c is //h/{a,b}/c there). Neither
+       port's parse reads a later hop's bracketed host (//0//[::1]:8555/x is refused: the Java grammar reads an IP
+       literal only after the first //), so no product here sees that hop */
     mult(other) {
         if (other.isZero()) return fURI.NOOBJ;
         /* the empty uri is the unit, as the uri ring's one is: the other as written, the points multiplied (<> times
@@ -2101,10 +2102,11 @@ class fURI {
                 + this + ' times ' + other);
         /* the Java port's first sum: one on the right whose terms have a root, an authority or a machine part of their
            own, the empty uri among the rooted as there (z times {,b} is z{,/b}, where its text extended reads z/{,b});
-           a machine part is a term's own where the sum names none, so a sum at one machine is extended as written */
+           a machine part is a term's own where the sum names none, so a machine part every term shares takes no sum
+           term by term */
         if (other.hasBranches() && other.branches().some((term) => term.isAbsolute() || term.host() != null
             || (term.hasMachine() && !other.hasMachine())))
-            throw new Error('a sum on the right whose terms have a root, an authority or a machine part of their own is'
+            throw new Error('a sum on the right whose terms have a root, an authority, or a machine part of their own, is'
                 + ' multiplied term by term, a product only the Java port carries: ' + this + ' times ' + other);
         if (other.hasMachine() && this.hasBranches()
             && this.branches().some((term) => term.path().length !== 0 && term.path()[0] === ''))
@@ -2124,7 +2126,7 @@ class fURI {
            own ({::a:::y,::b:::z} times ::a:::x is ::a::a:::y/x + ::b::a:::z/x), as the Java port takes it */
         if (this.hasBranches() && this.branches().some((term) => term.host() != null
             || (term.hasMachine() && !this.hasMachine())))
-            throw new Error('a sum whose terms have an authority or a machine part of their own is multiplied term by'
+            throw new Error('a sum whose terms have an authority, or a machine part of their own, is multiplied term by'
                 + ' term, a product only the Java port carries: ' + this + ' times ' + other);
         /* AN OPEN AUTHORITY IS A SLOT (Marko, 2026-11-29): a scheme's // still without a name is an authority waiting
            for one, so the product names it with the other's first segment and reads the rest as the path (http://

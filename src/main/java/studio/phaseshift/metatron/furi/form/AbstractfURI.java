@@ -883,7 +883,7 @@ public abstract class AbstractfURI implements fURI {
      * extended would hold the term {@code z//x}, and {@code ::a:::x} times {@code {::a:::y,::b:::z}} is
      * {@code {::a::a:::x/y,::a::b:::x/z}}, each term's machine stacked on this uri's as a single term's is, where its
      * text extended would write a machine into a data segment. A machine part is a term's own where the sum names none:
-     * a sum that stands at one machine shares it with every term, so its text is extended as written
+     * a sum that stands at one machine shares it with every term, so that machine part alone takes no sum term by term
      * ({@code ::m:::{b,a}} times {@code z} is {@code ::m:::{b,a}/z}). A sum on the left whose last branch holds the
      * empty uri, the product's unit, is multiplied term by term too: the unit times {@code c} is {@code c}, so
      * {@code {,b}} times {@code c} is {@code c + b/c}, {@code {,b/}c}, where its text extended would read
@@ -924,10 +924,11 @@ public abstract class AbstractfURI implements fURI {
             return fURI.Helper.sum(other.branches().map(this::mult));
         // and so is a sum on the left whose terms name authorities of their own: such terms share no path to extend,
         // as the canonical sum factors none across two authorities, so (a + b)·c is a·c + b·c term by term. So are terms
-        // that stand at machines of their own, a sum that names no machine reading each term whole, machine part and
-        // all: a machine part on the right stacks on each term's machine ({::a:::y,::b:::z} times ::a:::x is
-        // {::a::a:::y/x,::b::a:::z/x}), where it would join the sum's text once. Against a host every sum on the left is
-        // one, so the product sums its terms as plus does ({,a} times //2 is {//2,//2/a}, as //2 + //2/a is), and
+        // that stand at machines of their own, a sum with no scheme, host or machine of its own reading each term
+        // whole, machine part and all: a machine part on the right stacks on each term's machine ({::a:::y,::b:::z}
+        // times ::a:::x is {::a::a:::y/x,::b::a:::z/x}), where it would join the sum's text once. Against a host every
+        // sum on the left is one, so the product sums its terms as plus does ({,a} times //2 is {//2,//2/a}, as
+        // //2 + //2/a is), and
         // against a machine a term with a root of its own: its data follows the location's root, where the term's root
         // would spell a hop ({/0,/1} times //2 is //2/{0,1}, never the routes //2//0, //2//1)
         final boolean hosted = null != other.host() && !other.host().isEmpty();

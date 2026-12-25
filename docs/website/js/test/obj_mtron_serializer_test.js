@@ -137,6 +137,7 @@ exact('//0::a::/x', 'a host\'s location reads bare from its anchor');
 exact('<ws://h:8555::a::>', 'a location a transport leads is bracketed');
 exact('</pod/Data::Dumper>', 'data holding a :: is bracketed: bare, it reads as a type\'s ascription');
 exact('<::a::{b,c}::>', 'a branched machine label is bracketed');
+exact('a/x{*}/b', 'a segment\'s open span is no branch, so the uri stays bare, as Java\'s requiresQuoting reads it (hasBranches skips Singleton.openSpan)');
 exact('<::a{2}>', 'a location\'s point is bracketed');
 exact('int{4}::T', 'a type\'s point trails its name bare');
 exact('<::a::proc>::T', 'a located type name is bracketed before its ::T');
