@@ -23,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
@@ -1337,21 +1338,27 @@ public class CompilerTest extends AbstractMetatronTest {
      * just didn't work"). A planner needs the type of a placed read: whether its parts join at home, what reduces them.
      * A frame compiling before its own statements dial the places (grph_build.mtron's @setup, a hash(<//{0,1}/data/+>)
      * route) is refused by the read, and the read is then typed #{*}, as an unread one is, without failing the compile.
-     * Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5 to /qc/a? % the type the read of
-     * /qc/a resolves to.
+     * A READ IS TYPED BY WHAT ITS ADDRESS DECLARES, NOTHING READ (Marko, 2026-12-24: "from() typing without access"):
+     * where the space's ?typeq declares one type at /qc/a, at the address or a level below /qc, the typer's type at the
+     * address types the read, so it is typed with no value there, and the typer counts the ask known; where it declares
+     * several (a union), the read is read. Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5
+     * to /qc/a? % the space's ?typeq declaration (none: no ?typeq) % the type the read of /qc/a resolves to.
      */
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "none                                % false % true  % int{*}",
-                    "<loop://ginger:8555/qc/a>           % true  % true  % int{*}",
-                    "hash(<loop://ginger:8555/qc/+>)     % true  % true  % int{*}",
-                    "<loop://ginger:8555/qc/a>           % false % false % #{*}",
-                    "hash(<//{7,8}/qc/+>)                % false % false % #{*}",
+                    "none                                % false % true  % none % int{*}",
+                    "<loop://ginger:8555/qc/a>           % true  % true  % none % int{*}",
+                    "hash(<loop://ginger:8555/qc/+>)     % true  % true  % none % int{*}",
+                    "<loop://ginger:8555/qc/a>           % false % false % none % #{*}",
+                    "hash(<//{7,8}/qc/+>)                % false % false % none % #{*}",
+                    "none % false % false % /qc/a?typeq -> int::T                                       % int{*}",
+                    "none % false % false % /qc?typeq -> {2}int{*}::T                                   % int{*}",
+                    "none % false % false % /qc?typeq -> {2}#{*}::T[union(int::T,str::T)]@int_or_str    % #{*}",
             },
             delimiter = '%')
     void testAPlacedReadIsTypedWhereItsPlaceAnswers(
-            final String route, final boolean dial, final boolean write, final String typed) {
+            final String route, final boolean dial, final boolean write, final String declared, final String typed) {
         final fURI peer = f("loop://ginger:8555");
         if (dial) Network.Helper.connect(Machine.current().network(), peer);
         final memSpace space = memSpace.of(
@@ -1365,10 +1372,16 @@ public class CompilerTest extends AbstractMetatronTest {
                         f("::mem/space/qc")),
                 f("::mem/space/qc"));
         try {
+            if (!"none".equals(declared)) {
+                space.addQ(QCollection.typeQ());
+                assertFalse(Machine.parse(declared).apply().isFail(), declared);
+            }
             if (write) {
                 Machine.write(f("/qc/a"), jnt(5));
                 checkEquality(LOG, jnt(5), Space.Helper.detach(Machine.read(f("/qc/a"))), true);
             }
+            final Analyzer typer = Machine.current().compiler().process().typer().analyzer();
+            final long known = Analyzer.Helper.analysis(typer).at(uri(Typer.TYPE_KNOWN_PROBE)).orElse(jnt(0)).intValue();
             checkEquality(
                     LOG,
                     T(f(typed)),
@@ -1379,6 +1392,9 @@ public class CompilerTest extends AbstractMetatronTest {
                               .rng()
                               .typeId()),
                     true);
+            if (!"none".equals(declared) && !"#{*}".equals(typed))
+                assertTrue(Analyzer.Helper.analysis(typer).at(uri(Typer.TYPE_KNOWN_PROBE)).orElse(jnt(0)).intValue() > known,
+                           "the typer counts the ask known");
         } finally {
             space.close();
             if (dial) Machine.current().network().drop(peer);

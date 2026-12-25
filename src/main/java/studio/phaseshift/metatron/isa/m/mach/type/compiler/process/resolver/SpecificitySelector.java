@@ -116,6 +116,11 @@ public class SpecificitySelector extends Component.Base implements Selector {
                 // place not dialed yet refuses (a frame compiling before its own statements dial it), and the refusal
                 // is not the compile's: the read is then typed #{*}, as an unread one is
                 if (!fromOrAt.get().hasPattern() && !fromOrAt.get().hasHost()) {
+                    // A READ IS TYPED BY WHAT ITS ADDRESS DECLARES (Marko, 2026-12-24: from() typing without access):
+                    // the typer's type at the address, so a compile reads no data where ?typeq says what is there
+                    final Obj declared = typed(fromOrAt.get(), Machine.current().compiler().process().typer().type(fromOrAt.get()));
+                    if (!declared.isNoObj())
+                        return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(Inst.Helper.operationTid(userInst.tid())).asInst()).args(lst(address)).rng(declared.as()));
                     Obj fromOrAtObj = noobj();
                     try {
                         fromOrAtObj = Machine.read(fromOrAt.get());
@@ -430,5 +435,26 @@ public class SpecificitySelector extends Component.Base implements Selector {
             if (!members.next().c(cInt.ONE()).test(unit))
                 return false;
         return true;
+    }
+
+    /**
+     * THE TYPE A READ OF AN ADDRESS ANSWERS, as the typer's type there says: the one type that holds at the address
+     * itself (a run of levels that starts there), by its id, as {@code T(typeId.maybeSome())} types a read by the value
+     * it reads. A type named in another space (a schema's {@code /tp3/modern/person}, a registered type) is its values'
+     * tid, so it is typed by its vid. A space's own type of a collection is named by the collection's address (Marko,
+     * 2026-12-25), which its values do not carry and which a read would resolve by reading the collection, so it is
+     * typed by its tid. Noobj where no type holds at the address (a collection's {@code {2}T{*}} holds below it), where
+     * nothing is declared ({@code #{*}}), and where several may (a vertex below V is a person or a software): those reads
+     * read what they type.
+     */
+    private static Obj typed(final fURI address, final Obj type) {
+        final List<Obj> held = type.stream().filter(term -> term.isType() && cInt.ONE().within(term.tid().s())).toList();
+        if (1 != held.size())
+            return noobj();
+        final Obj term = held.getFirst();
+        final fURI id = term.hasVID() && Machine.current().memory().getSpaceFor(term.vid()) != Machine.current().memory().getSpaceFor(address)
+                ? term.vid()
+                : term.tid().cLess();
+        return ALL.equals(id.basePath()) ? noobj() : T(id.maybeSome());
     }
 }
