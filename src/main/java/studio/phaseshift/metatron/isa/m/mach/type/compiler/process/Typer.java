@@ -22,6 +22,8 @@ import com.google.common.math.LongMath;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.SchemaSpace;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
@@ -214,15 +216,23 @@ public interface Typer extends Component, Compiler.Stage<Code> {
      * the nearest declaration, and a union as its members, a stream of types being their coproduct. {@code g:V} declares
      * {@code {2}} the union of its labels' types, so the type at {@code g:V/1} is person's and software's, a level below.
      * It is the declaration as the space's {@code ?typeq} holds it ({@link QCollection#held}): no data is read, and no
-     * type is inferred, which a schema space does when its {@code ?typeq} is first read through it. Anything
-     * ({@code #{*}}) where nothing is declared, as {@code ?typeq} answers, and in a space that keeps no {@code ?typeq}.
+     * type is inferred, which a schema space does when its {@code ?typeq} is first read through it. A COLLECTION THAT
+     * READS AS ITS RECORDS ({@link SchemaSpace#readsRecords}, a graph's label as its elements) is typed by them (Marko,
+     * 2026-12-25): where nothing holds at its address but its records, the level below it ({@code {2}T{*}}), the type at
+     * the collection is theirs, so the type at {@code g:person} is the person elements' type. Anything ({@code #{*}})
+     * where nothing is declared, as {@code ?typeq} answers, and in a space that keeps no {@code ?typeq}.
      */
     default Obj type(final fURI address) {
         // the address as a read names it (Machine.read): its prefix aligned, and ~ located at the current machine
         final Machine machine = Machine.current();
         final fURI aligned = Machine.Helper.align(machine, address);
         final fURI at = Machine.Helper.fromHere(aligned) ? Machine.Helper.locate(machine.vid(), aligned) : aligned;
-        final Obj declared = TypeHelper.expanded(QCollection.held(machine.memory().getSpaceFor(at), at));
+        final Space space = machine.memory().getSpaceFor(at);
+        final Obj held = TypeHelper.expanded(QCollection.held(space, at));
+        final Obj declared = space instanceof final SchemaSpace schema && schema.readsRecords()
+                && held.stream().noneMatch(term -> cInt.ONE().within(term.tid().s()))
+                ? TypeHelper.below(held, 1)
+                : held;
         Analyzer.Helper.incr(this.analyzer(), declared.isNoObj() ? TYPE_UNKNOWN_PROBE : TYPE_KNOWN_PROBE, 1L);
         return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
     }

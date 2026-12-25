@@ -338,6 +338,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      }
 
      /**
+      * A LABEL READS AS ITS ELEMENTS (Marko, 2026-12-23), so a read of a label is typed by its elements' declaration.
+      */
+     @Override
+     public boolean readsRecords() {
+         return true;
+     }
+
+     /**
       * The properties of every element of a label, folded: the vertices that carry it, else the edges. A poly property
       * is stored under an {@code mtron:} key ({@link ElementMap}), and is the field its name says.
       */
@@ -766,7 +774,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      if ("V".equals(collection) || "E".equals(collection)
                              || (!KV_STORE.equals(collection) && (this.isVertexLabel(collection) || this.isEdgeLabel(collection))))
                          return super.read(vid.extend("+"));
-                     if (!KV_STORE.equals(collection) && null != SchemaSpace.Helper.declared(this, collection))
+                     // ... an element-kind qualified label (V:person, E:knows) is read as the label's type
+                     // (readCollection), never as a declared label's empty stream
+                     if (!KV_STORE.equals(collection) && collection.indexOf(':') < 0
+                             && null != SchemaSpace.Helper.declared(this, collection))
                          return noobj();
                  }
              }

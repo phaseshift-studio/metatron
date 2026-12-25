@@ -88,6 +88,16 @@ public interface SchemaSpace extends Space {
     }
 
     /**
+     * WHETHER A READ OF A COLLECTION'S ADDRESS ANSWERS ITS RECORDS, one by one, as a graph's label answers its elements
+     * (Marko, 2026-12-23), so the type at the collection is its records' ({@code {2}T{*}} one level down) and a read of
+     * it is typed with none of them read (Marko, 2026-12-25: from() typing without access). A store whose collection
+     * reads as one rec of its rows, or as its uri, answers no.
+     */
+    default boolean readsRecords() {
+        return false;
+    }
+
+    /**
      * The type of a collection — declared, or inferred — for a collection-level read of types, each at its collection's
      * address; a wildcard collection is read as the type of every collection. A collection's own address is read as its
      * data, its type at its {@code ?typeq}: a table's rows, a document collection's documents, a vector collection's

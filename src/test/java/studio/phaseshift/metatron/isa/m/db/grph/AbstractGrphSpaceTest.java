@@ -36,6 +36,7 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
 import studio.phaseshift.metatron.isa.SchemaSpace;
@@ -49,6 +50,7 @@ import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -67,6 +69,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -81,6 +84,7 @@ import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader.MODERN;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -920,7 +924,10 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * V AND E ARE EVERY VERTEX AND EVERY EDGE (Marko, 2026-12-06): their ?typeq answers the types of the labels their
      * elements carry, declared (the modern schema's) or inferred (a label the schema does not name), as *g:V answers
      * them, each in the form a label's ?typeq declares ({2}T{*}); a vertex label is no edge's. The graph's branch ?typeq,
-     * read at its root, lists the labels' types and V's and E's, each keyed by its path below the root.
+     * read at its root, lists the labels' types and V's and E's, each keyed by its path below the root. A LABEL'S READ IS
+     * TYPED BY ITS ELEMENTS' DECLARATION, NOTHING READ (Marko, 2026-12-25: from() typing without access): the typer's type
+     * at a declared label is its elements' (a label reads as them), so *g:ferret, inferred and declared by the ?typeq read
+     * above, is typed by its records' tid with none of the graph read.
      */
     @Test
     public void testVAndETypeqAnswerTheirLabelsTypes() {
@@ -952,6 +959,24 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                     Machine.read(f("/g/ferret?typeq")),
                     labels.get(f("ferret")),
                     "the root's branch keys each label: " + labels.keySet());
+            checkEquality(LOG, TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, "ferret")), 1),
+                    Machine.current().compiler().process().typer().type(f("/g/ferret")), true);
+            final AtomicInteger reads = new AtomicInteger();
+            final QProc observer = QProc.Helper.build(f("/test/label_read"), f("label_read"))
+                    .qlessRead((vid, obj) -> {
+                        reads.incrementAndGet();
+                        return noobj();
+                    })
+                    .create();
+            gs.addQ(observer);
+            try {
+                checkEquality(LOG, T(f("rec{*}")),
+                        T(Parser.Helper.toCode(Machine.parse("*/g/ferret")).resolve(noobj()).insts().getFirst().rng().typeId()),
+                        true);
+                checkEquality(LOG, jnt(0), jnt(reads.get()), true);
+            } finally {
+                gs.qs().lstValue().remove(observer);
+            }
         } finally {
             assertFalse(gs.sjvm().V(id).drop().hasNext());
             Machine.write(f("/g/ferret?typeq"), noobj());
