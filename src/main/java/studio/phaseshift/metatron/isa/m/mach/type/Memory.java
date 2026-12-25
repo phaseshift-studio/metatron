@@ -241,11 +241,12 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
      * 2026-11-23): memory is a space whose addresses are its spaces, so its {@code ?analq} measures each space it routes
      * to, the access counted at the space's address (its mount, else its pattern's root). THE GATE COMES FIRST: a memory
      * that declares no q-procs reads one map entry and builds nothing, and a {@code q} that holds anything but q-procs
-     * (a bad write) is taken for none, so it cannot break every access memory routes. An access that carries a query is
-     * the space's own metadata traffic, and passes straight through.
+     * (a bad write) is taken for none, so it cannot break every access memory routes. An access that asks a q-proc
+     * ({@code ?docq}, {@code ?subq}) passes straight through, as a space's own analq leaves it unmeasured; one with any
+     * other query ({@code ?k=v}) is an access to the space like any other.
      */
     default Obj through(final Space space, final fURI vid) {
-        return vid.hasQ() || !(this.jvm().get(Q) instanceof Lst qs && !qs.isEmpty() && qs.elements().allMatch(QProc.class::isInstance))
+        return vid.hasQProc() || !(this.jvm().get(Q) instanceof Lst qs && !qs.isEmpty() && qs.elements().allMatch(QProc.class::isInstance))
                 ? space.read(vid)
                 : QProc.Layer.read(this, null != space.vid() ? space.vid() : space.pattern().retractPattern(), () -> space.read(vid));
     }
@@ -254,7 +255,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
      * a write this memory hands to the space that covers it, through this memory's own q-procs: see {@link #through(Space, fURI)}
      */
     default Obj through(final Space space, final fURI vid, final Obj obj) {
-        return vid.hasQ() || !(this.jvm().get(Q) instanceof Lst qs && !qs.isEmpty() && qs.elements().allMatch(QProc.class::isInstance))
+        return vid.hasQProc() || !(this.jvm().get(Q) instanceof Lst qs && !qs.isEmpty() && qs.elements().allMatch(QProc.class::isInstance))
                 ? space.write(vid, obj)
                 : QProc.Layer.write(this, null != space.vid() ? space.vid() : space.pattern().retractPattern(), obj, () -> space.write(vid, obj));
     }

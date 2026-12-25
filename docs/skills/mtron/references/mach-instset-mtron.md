@@ -406,14 +406,15 @@ answers `analysis::[read=>counter::12]`. The request is the type of its answer: 
 - **Defaults.** A declaration that names no event (`analq::[=>]`) measures every event as a timer, and
   `analysis::[=>]` asks for all of it.
 - **Withdrawing.** `noobj` withdraws a request and answers `noobj`; readings no standing request still covers are reset.
-- **Overlaps.** The most specific pattern governs an address (`+` before `#`), and a concrete request holds its `max`
-  slot from the start. The declaration, the requests and each address's readings are read in the analyzer (`cap`,
+- **Overlaps.** The most specific pattern governs an address (`+` before `#`, and one that constrains a signature
+  before one that does not), and a concrete request holds its `max` slot from the start. The declaration, the requests and each address's readings are read in the analyzer (`cap`,
   `request`, `reading`).
 - **Reads.** `*/t/abc?analq` answers the address's own readings, `analysis::[=>]` where it measured nothing.
   `*/t/+?analq` collates the children's readings by address (`[/t/abc => analysis::[…]]`), `*/t/#?analq` those of every
   address below, and `.>>.sum()` merges them.
 - **Queries.** An access is measured at its path and the signature it asks with (`rng`, `dom`, `args`), an
-  instruction's identity, so `/m/math/inst/sqrt` and `/m/math/inst/sqrt?rng=/m/real` are measured apart. An access that
+  instruction's identity, so `/m/math/inst/sqrt` and `/m/math/inst/sqrt?rng=/m/real` are measured apart, and a
+  wildcard value is a pattern (`*/m/math/inst/sqrt?rng=+&analq` collates the forms that state a range). An access that
   asks a q-proc (`?docq`, `?subq`) is not measured, and any other query (`?k=v`) is the access at its path.
 
 **Memory is a space of spaces.** With `::mem/q -> [analq::[=>]]`, a space asks at its mount

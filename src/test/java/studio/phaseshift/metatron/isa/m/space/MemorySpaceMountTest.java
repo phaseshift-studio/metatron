@@ -92,9 +92,12 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
             Machine.evaluate("/logs/a -> 1");
             Machine.read(f("/logs/a"));
             Machine.read(f("/logs/b"));
+            // an access that asks with a query no q-proc speaks is an access to the space like any other
+            Machine.read(f("/logs/a?k=v"));
+            Machine.write(f("/logs/c?k=v"), jnt(2));
             final Obj logs = Machine.read(f("::mem/space/logs?analq"));
-            assertEquals(2L, logs.asRec().at(uri("read")).intValue(), "every read memory routed to the space counts at its address: " + logs);
-            assertEquals(1L, logs.asRec().at(uri("write")).intValue(), "and every write: " + logs);
+            assertEquals(3L, logs.asRec().at(uri("read")).intValue(), "every read memory routed to the space counts at its address, a queried one too: " + logs);
+            assertEquals(2L, logs.asRec().at(uri("write")).intValue(), "and every write: " + logs);
             final Obj spaces = Machine.read(f("::mem/space/+?analq"));
             assertEquals(List.of(logs), List.copyOf(spaces.asRec().jvm().values()), "the spaces' readings collate at ::mem/space/+: " + spaces);
             assertFalse(Machine.read(f("::mem/analyzer/analysis/read/count")).isNoObj(), "and memory's own analysis is read at its analyzer");

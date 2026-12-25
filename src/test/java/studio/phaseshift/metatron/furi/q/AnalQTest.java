@@ -122,7 +122,8 @@ public interface AnalQTest extends QProcTest {
      * for all the declaration allows, and an address that never asked, or has measured nothing yet, answers
      * {@code analysis::[=>]}, never its data. A pattern collates the readings of the addresses it matches by address:
      * {@code +} the children, {@code #} every address below, merged by {@code .>>.sum()}. A wildcard access names no
-     * address, and an address may have a segment named after an event.
+     * address, one that asks with a query no q-proc speaks is the access at its address, and an address may have a
+     * segment named after an event.
      */
     @Training.SkipTraining(reason = "the subject is what ?analq answers at an address of a space with analq attached; a row only holds there, its $$ filled in")
     @ParameterizedTest
@@ -133,6 +134,8 @@ public interface AnalQTest extends QProcTest {
             "$$/a?analq -> analysis::[read=>counter::T]; $$/a -> 1; *$$/a; *$$/a?analq.>>write                  % noobj",
             "$$/a?analq -> analysis::[=>]; $$/a -> 2; *$$/a?analq.>>write/count                                 % 1",
             "$$/a?analq -> analysis::[write=>counter::T,delete=>counter::T]; $$/a -> 1; $$/a -> noobj; *$$/a?analq % analysis::[write=>counter::2,delete=>counter::1]",
+            "$$/a?analq -> analysis::[write=>counter::T]; $$/a?k=v -> 1; *$$/a?analq                            % analysis::[write=>counter::1]",
+            "$$/a?analq -> analysis::[read=>counter::T]; *$$/a?k=v; *$$/a?analq                                  % analysis::[read=>counter::1]",
             "$$/m?analq -> analysis::[read=>counter::T,miss=>counter::T]; *$$/m; *$$/m?analq                     % analysis::[read=>counter::1,miss=>counter::1]",
             "*$$/x?analq                                                                                         % analysis::[=>]",
             "$$/x -> 1; *$$/x; *$$/x?analq                                                                       % analysis::[=>]",

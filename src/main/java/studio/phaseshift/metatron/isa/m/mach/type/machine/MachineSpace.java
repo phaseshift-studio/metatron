@@ -349,16 +349,15 @@ public final class MachineSpace extends memSpace {
     }
 
     /**
-     * WHAT HOLDS THE ANALYZER AT {@code ::<part>/<below>/analyzer}: the part's component, walked field by field
-     * ({@code ~::mem/space/<s>}), else, below the instset, the instruction set the machine's vocabulary is composed of at
-     * that path (Marko, 2026-12-25: "There is already an ::instset component to each machine"), so
-     * {@code ~::instset/m/math/analyzer} is /m/math's
+     * WHAT HOLDS THE ANALYZER AT {@code ::<part>/<below>/analyzer}. Below the instset it is the instruction set the
+     * machine's vocabulary is composed of at that path (Marko, 2026-12-25: "There is already an ::instset component to
+     * each machine"), so {@code ~::instset/m/math/analyzer} is /m/math's, and a path no member is at holds nothing.
+     * Below any other part it is the part's component, walked field by field ({@code ~::mem/space/<s>}).
      */
     private Obj holder(final String part, final List<String> below) {
         if (INSTSET.equals(part) && !below.isEmpty()) {
-            final fURI path = f("/" + String.join("/", below));
             for (final InstSet member : this.owner.instset().members())
-                if (path.equals(member.vid())) return member;
+                if (null != member.vid() && below.equals(member.vid().segments())) return member;
             return noobj();
         }
         Obj holder = this.owner.atDirect(uri(part));

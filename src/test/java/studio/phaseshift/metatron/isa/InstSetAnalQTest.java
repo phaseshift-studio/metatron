@@ -24,11 +24,15 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.AnalQTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+
+import java.util.List;
 
 import static studio.phaseshift.metatron.Tokens.INSTSET;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -74,14 +78,15 @@ public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
      */
     @Override
     public fURI analQSpaceURI() {
-        return f("::" + INSTSET + this.space.vid());
+        return this.space.vid().machine(List.of("", INSTSET));
     }
 
     /**
      * A RUN'S LOOKUPS ARE COUNTED WHERE THEY ARE MADE: a request at the set's pattern measures each address of it a run
      * reads, so after {@code 4.0.sqrt()} the set's {@code sqrt} counts the reads that found it, and the set's own analysis
      * counts every read it answered. The request is taken before the run, whose lookups are made as it compiles. A lookup
-     * that asks with a signature is measured at the path and that signature, apart from the path alone.
+     * that asks with a signature is measured at the path and that signature, apart from the path alone, and a wildcard in
+     * a signature is a pattern over the forms.
      */
     @Test
     void testAnInstSetCountsWhatARunLooksUp() {
@@ -94,15 +99,33 @@ public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
                 Machine.read(f("/m/math/#?analq")).asRec().jvm().get(uri(f("/m/math/inst/sqrt"))), true);
         // and the set's own analysis counts the reads it answered, read where its analyzer is held
         checkCodeParseApply(LOG, "*::instset/m/math/analyzer/analysis.>>read/count.gt(0)", "true");
-        // EACH FORM IS MEASURED APART (Marko, 2026-12-25): a read that asks with a signature is measured at the path and
-        // that signature, and one that asks with another query besides, at the same address
-        Machine.write(f("/m/math/inst/sqrt?rng=/m/real&analq"), ObjmtronSerializer.parse("analysis::[read=>counter::T]"));
+        // EACH FORM IS MEASURED APART (Marko, 2026-12-25): a form asks at its own address, for a kind of reading the set's
+        // pattern does not ask, and a read that asks with its signature is measured there, one that asks with another
+        // query besides at the same address, and neither at the bare path
+        final Obj timed = ObjmtronSerializer.parse("analysis::[read=>timer::T]");
+        checkEquality(LOG, timed, Machine.write(f("/m/math/inst/sqrt?rng=/m/real&analq"), timed), true);
+        final Obj bare = Machine.read(f("/m/math/inst/sqrt?analq"));
         Machine.read(f("/m/math/inst/sqrt?rng=/m/real"));
         Machine.read(f("/m/math/inst/sqrt?rng=/m/real&k=v"));
-        checkEquality(LOG, ObjmtronSerializer.parse("analysis::[read=>counter::2]"),
-                Machine.read(f("/m/math/inst/sqrt?rng=/m/real&analq")), true);
-        // the collation holds the form under its own address, beside sqrt's
+        checkEquality(LOG, jnt(2),
+                Machine.read(f("/m/math/inst/sqrt?rng=/m/real&analq")).asRec().at(uri("read")).asRec().at(uri("count")), true);
+        checkEquality(LOG, bare, Machine.read(f("/m/math/inst/sqrt?analq")), true);
+        // the set's pattern collates the form under its own address, beside sqrt's
         checkEquality(LOG, Machine.read(f("/m/math/inst/sqrt?rng=/m/real&analq")),
                 Machine.read(f("/m/math/#?analq")).asRec().jvm().get(uri(f("/m/math/inst/sqrt?rng=/m/real"))), true);
+        // A WILDCARD IN A SIGNATURE IS A PATTERN, as uri's test reads it: ?rng=+ governs every form that states a range, as
+        // the more specific of the two patterns over /m/math/inst/sqrt?rng=/m/int, and collates them
+        Machine.write(f("/m/math/inst/sqrt?rng=+&analq"), timed);
+        Machine.read(f("/m/math/inst/sqrt?rng=/m/int"));
+        checkEquality(LOG, jnt(1),
+                Machine.read(f("/m/math/inst/sqrt?rng=/m/int&analq")).asRec().at(uri("read")).asRec().at(uri("count")), true);
+        checkEquality(LOG, Machine.read(f("/m/math/inst/sqrt?rng=/m/int&analq")),
+                Machine.read(f("/m/math/inst/sqrt?rng=+&analq")).asRec().jvm().get(uri(f("/m/math/inst/sqrt?rng=/m/int"))), true);
+        // of two patterns over one path, the one that constrains a signature governs the forms it matches
+        Machine.write(f("/m/math/inst/+?analq"), ObjmtronSerializer.parse("analysis::[read=>counter::T]"));
+        Machine.write(f("/m/math/inst/+?rng=/m/int&analq"), timed);
+        Machine.read(f("/m/math/inst/nope?rng=/m/int"));
+        checkEquality(LOG, jnt(1),
+                Machine.read(f("/m/math/inst/nope?rng=/m/int&analq")).asRec().at(uri("read")).asRec().at(uri("count")), true);
     }
 }

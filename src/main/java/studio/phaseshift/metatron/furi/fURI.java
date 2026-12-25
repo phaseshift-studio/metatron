@@ -789,10 +789,19 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     fURI pretract(final int steps);
 
     default fURI qprocLess() {
-        final SortedMap<String, String> qs = this.qMap();
-        if (qs.isEmpty()) return this;
-        return this.q(qs.entrySet().stream().filter(kv -> !kv.getKey().endsWith("q"))
+        if (!this.hasQProc()) return this;
+        return this.q(this.qMap().entrySet().stream().filter(kv -> !kv.getKey().endsWith("q"))
                               .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, _) -> a, AbstractfURI::sortedQ)));
+    }
+
+    /**
+     * Does this uri ask a q-proc anything? A q-suffixed query key names one ({@code ?docq}, {@code ?subq}): the keys
+     * {@link #qprocLess()} removes.
+     */
+    default boolean hasQProc() {
+        for (final String key : this.qMap().keySet())
+            if (key.endsWith("q")) return true;
+        return false;
     }
 
     /*default fURI removePrefix(final fURI prefix) {
