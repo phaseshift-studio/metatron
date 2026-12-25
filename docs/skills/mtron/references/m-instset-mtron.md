@@ -981,20 +981,20 @@ refused, since the turn would end the route at that machine:
 //1//2//3.rot(4)    [-- //3//1//2 --]
 ```
 
-### meet and join (the lattice of walks)
+### meet and join (the lattice of paths)
 
-`u.meet(v)` keeps each walk at the lesser of the points the two uris give it, and `u.join(v)` at the greater, as rec's
-meet and join do. A uri is a sum of patterns, `+` matching one segment and `#` a tail, and the point it gives a walk is
-the sum of the points of the terms that match it, so the bound is taken walk by walk, never term by term:
-`(a/+ + a/b) ∧ a/b` is `a/b`, not `{2}a/b`. A join of overlapping patterns reads their common walk once, so
-`u + v = (u ∧ v) + (u ∨ v)`, and it prints as `u + v - (u ∧ v)`. A walk is matched as a pattern: the bare `#`, as a
-`#` scheme does, matches every walk, so it meets any pattern as that pattern, a dot folds first, and a location meets
+`u.meet(v)` keeps each path at the lesser of the points the two uris give it, and `u.join(v)` at the greater, as rec's
+meet and join do. A uri is a sum of patterns, `+` matching one segment and `#` a tail, and the point it gives a path is
+the sum of the points of the terms that match it, so the bound is taken path by path, never term by term:
+`(a/+ + a/b) ∧ a/b` is `a/b`, not `{2}a/b`. A join of overlapping patterns reads their common path once, so
+`u + v = (u ∧ v) + (u ∨ v)`, and it prints as `u + v - (u ∧ v)`. A path is matched as a pattern: the bare `#`, as a
+`#` scheme does, matches every path, so it meets any pattern as that pattern, a dot folds first, and a location meets
 letter by letter as the data does, its `+` one hop and its `#` every hop after, the first stop's machine labels likewise,
 while hops and data never meet each other. A root and none meet at the zero, but a path that is only `#` (`fs:#`)
-holds every path at its place, rooted or not, and an empty authority is none (`file:///a` is `file:/a`). A query
-constrains the walks a pattern holds, so `a/b?x=1` is under `a/+`: a key either names is kept, and two values of one
+holds every path at its location, rooted or not, and an empty authority is none (`file:///a` is `file:/a`). A query
+constrains the paths a pattern holds, so `a/b?x=1` is under `a/+`: a key either names is kept, and two values of one
 key meet at the zero. A branch marker that closes a literal (`a/b/`, the branch) is one position more, which `+` meets
-and `#` covers, while one after a wildcard (`a/#/`) reads relations: it holds the walks its pattern holds, and is kept
+and `#` covers, while one after a wildcard (`a/#/`) reads relations: it holds the paths its pattern holds, and is kept
 from either side. uri declares the pair as its `lattice`, with no bottom, as a point may be negative, and no top, as no
 point is greatest. The zero, `<noobj>`, is the zero point, so `u ∨ <noobj>` and `u ∧ <noobj>` are u's positive and
 negative parts. A ranged point, a dot the fold keeps and a segment or a hop after a `#` are refused: only a trailing
@@ -1002,23 +1002,23 @@ slash and a query may follow a `#`. So are a template, an open span, a wildcard 
 wildcard query key, which the meet does not take yet.
 
 ```mtron_pre
-<bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)  [-- the one walk both match --]
-<bodies/+/moons/io>.join(<bodies/jupiter/moons/+>)  [-- both, their common walk read once --]
-<a/+>.plus(<a/b>).meet(<a/b>)                       [-- walk by walk: a/b, not {2}a/b --]
+<bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)  [-- the one path both match --]
+<bodies/+/moons/io>.join(<bodies/jupiter/moons/+>)  [-- both, their common path read once --]
+<a/+>.plus(<a/b>).meet(<a/b>)                       [-- path by path: a/b, not {2}a/b --]
 <a/b>.meet(<a/c>)                                   [-- two names meet at the zero --]
 <a/{b,{-1}c}>.join(<noobj>)                         [-- the positive part --]
 <a/{b,{-1}c}>.meet(<noobj>)                         [-- the negative part --]
 <//+/a>.meet(<//1/a>)                               [-- a hop's + matches the hop --]
-<#>.meet(<//1/a>)                                   [-- the bare # is every walk --]
-<a/b?x=1>.meet(<a/+>)                               [-- a query constrains: the walk keeps it --]
+<#>.meet(<//1/a>)                                   [-- the bare # is every path --]
+<a/b?x=1>.meet(<a/+>)                               [-- a query constrains: the path keeps it --]
 <a/#/>.meet(<a/+>)                                  [-- a read mode is kept --]
 ```
 
 The Hadamard product, `hmult` (`=o=`), is the same match with the points multiplied: a second ring over the sum, whose
-one is the bare `#` and whose zero is the hole. Two walks at two places, or of two lengths, multiply to the zero.
+one is the bare `#` and whose zero is the hole. Two paths at two locations, or of two lengths, multiply to the zero.
 
 ```mtron_pre
-<//+/a> =o= <//1/a>        [-- the walk both match --]
+<//+/a> =o= <//1/a>        [-- the path both match --]
 <//1> =o= <//+/+>          [-- two lengths: the zero --]
 <a/{2}b> =o= <a/{3}+>      [-- the points multiply --]
 <a/b/c> =o= <#>            [-- the bare # is the one --]
@@ -1038,7 +1038,7 @@ orders by its instant instead, so a datetime and a uri share no order.
 
 For rels, meet and join take two signed streams (`rel{**}`) and compare them arrow by arrow. An absent arrow has point zero.
 Meet takes the lesser point and join takes the greater. A stream end contributes each of its terms.
-A nested walk retains its brackets and the type of each arrow. The lattice has no bottom or top.
+A nested path retains its brackets and the type of each arrow. The lattice has no bottom or top.
 
 ```mtron_pre
 {a=>b,b=>c}.join({b=>c,c=>d})   [-- the common arrow occurs once --]

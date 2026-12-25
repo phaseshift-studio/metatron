@@ -173,8 +173,8 @@ public class fURITest extends AbstractMetatronTest {
      * uri, + a segment and +, and a segment only itself. A + never generalizes a #, which stands for any number of
      * segments, though the test of # by + passes, # read there as one segment: not as a scheme, a host or a machine's
      * label either. Two patterns may generalize neither other, a/# and +/+, whose uris in common are a/+'s. It is the
-     * meet's order between patterns, and test's reading of a datum: a read mode is no part of the walks a pattern holds,
-     * a query narrows them, a lone # holds every path at its place, and a written path keeps its root; the bracket reads
+     * meet's order between patterns, and test's reading of a datum: a read mode is no part of the paths a pattern holds,
+     * a query narrows them, a lone # holds every path at its location, and a written path keeps its root; the bracket reads
      * by test's rule (Marko, 2026-12-24), so a bracketed pattern holds the bare uri and a bare one no bracketed uri.
      */
     @ParameterizedTest

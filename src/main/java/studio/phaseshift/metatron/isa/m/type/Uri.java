@@ -579,9 +579,9 @@ public interface Uri extends Mono, Comparable<Uri> {
         /**
          * THE HADAMARD PRODUCT (Marko, 2026-12-24), {@code hmult}, sugar {@code =o=}: lst's and rel's over uris, a second
          * product over the same sum, linear in both uris. Each term of the lhs meets each term of the argument as a match
-         * ({@link fURI.Helper#meet}), at the walks both match, and their points multiply: {@code //+/a} and {@code //1/a}
-         * multiply to {@code //1/a}, and two walks at two places, or at two lengths, to the zero. The hole absorbs, and
-         * the bare {@code #}, every walk, is the one.
+         * ({@link fURI.Helper#meet}), at the paths both match, and their points multiply: {@code //+/a} and {@code //1/a}
+         * multiply to {@code //1/a}, and two paths at two locations, or at two lengths, to the zero. The hole absorbs, and
+         * the bare {@code #}, every path, is the one.
          */
         public static fURI hmult(final fURI left, final fURI right) {
             final fURI rhs = withoutHoles(right);
@@ -765,20 +765,20 @@ public interface Uri extends Mono, Comparable<Uri> {
 
         /**
          * THE MOST PATTERNS A BOUND READS WHERE A TERM HOLDS A WILDCARD, its terms' and their meets: their closure and
-         * their order are quadratic in them, so more than 2^10 is refused. A bound of walks alone meets none of them.
+         * their order are quadratic in them, so more than 2^10 is refused. A bound of paths alone meets none of them.
          */
         private static final int MOST_PATTERNS = 1 << 10;
 
         /**
-         * THE LATTICE OF WALKS ON THE PATH RING (2026-12-11; the article session, at Marko's delegation), the meet
+         * THE LATTICE OF PATHS ON THE PATH RING (2026-12-11; the article session, at Marko's delegation), the meet
          * ({@code meet?uri<=uri[uri]}) and the join ({@code join?uri<=uri[uri]}) of two uris: rec's
-         * ({@link Rec.Helper#bound}) read through patterns. A uri is a sum of patterns over walks, and the point it gives
-         * a walk is the sum of the points of the terms that match it, so the meet keeps each walk at the lesser of its
+         * ({@link Rec.Helper#bound}) read through patterns. A uri is a sum of patterns over paths, and the point it gives
+         * a path is the sum of the points of the terms that match it, so the meet keeps each path at the lesser of its
          * two points and the join at the greater, never term by term: {@code (a/+ + a/b) ∧ a/b} is {@code a/b}, two
-         * names meet at the zero, and {@code a/+ ∨ +/b} is {@code a/+ + +/b - a/b}, the walk both match read once.
-         * With no wildcard and no query each term is a walk, and the bound is rec's, walk by walk; a query constrains the
-         * walks a term holds ({@code a?x=1} is under {@code a}), as a wildcard does. Otherwise the terms' patterns,
-         * closed under the meet of two terms ({@link fURI.Helper#meet}), cut the walks into cells, each matched by the
+         * names meet at the zero, and {@code a/+ ∨ +/b} is {@code a/+ + +/b - a/b}, the path both match read once.
+         * With no wildcard and no query each term is a path, and the bound is rec's, path by path; a query constrains the
+         * paths a term holds ({@code a?x=1} is under {@code a}), as a wildcard does. Otherwise the terms' patterns,
+         * closed under the meet of two terms ({@link fURI.Helper#meet}), cut the paths into cells, each matched by the
          * same patterns, and the bound is taken cell by cell and read back as a sum of those patterns, each at its cell's
          * bound less the points of the patterns above it (a Möbius inversion). As the lesser plus the greater is the
          * sum, {@code (x ∧ y) + (x ∨ y)} is {@code x + y}. The hole is the zero point and no bottom, as a point may be
@@ -790,7 +790,7 @@ public interface Uri extends Mono, Comparable<Uri> {
             final Map<fURI, Long> rhs = points(right);
             final List<fURI> patterns = new ArrayList<>(lhs.keySet());
             rhs.keySet().stream().filter(pattern -> !lhs.containsKey(pattern)).forEach(patterns::add);
-            // walks alone, with no wildcard and no query, as a query constrains (a?x=1 is under a): no two meet, so each
+            // paths alone, with no wildcard and no query, as a query constrains (a?x=1 is under a): no two meet, so each
             // is a cell of its own, at the lesser (the greater) of its two points. A wildcard in a location meets as one
             // in the data does (fURI.Helper.meet)
             if (patterns.stream().noneMatch(pattern -> pattern.hasPattern() || !pattern.qMap().isEmpty()))
@@ -857,7 +857,7 @@ public interface Uri extends Mono, Comparable<Uri> {
          * A uri's terms at point one, each with its point, the hole's none: the points of a term written twice add,
          * and a term whose points cancel is dropped. Each term is its meet with itself ({@link fURI.Helper#meet}), which
          * refuses a dot left after folding and a segment after a #, as a meet of two terms does, so a uri met with
-         * itself is refused where it is with another. A ranged point is refused, as no walk is at the lesser of two
+         * itself is refused where it is with another. A ranged point is refused, as no path is at the lesser of two
          * ranges.
          */
         private static Map<fURI, Long> points(final fURI uri) {

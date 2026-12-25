@@ -1813,19 +1813,19 @@ public class UriTest extends AbstractObjTest {
     }
 
     /**
-     * THE LATTICE OF WALKS (2026-12-11; the article session, at Marko's delegation): meet keeps each walk at the lesser
+     * THE LATTICE OF PATHS (2026-12-11; the article session, at Marko's delegation): meet keeps each path at the lesser
      * of the points two uris give it and join at the greater, rec's rule read through a uri's patterns, + always one
-     * segment and # a tail. A walk's point is the sum of the points of the terms that match it, so the bound is walk by
-     * walk, never term by term ((a/+ + a/b) ∧ a/b is a/b), a join of overlapping patterns reads their common walk once
-     * (P + Q - P ∧ Q), and P + Q is (P ∧ Q) + (P ∨ Q). A walk is at one place: two locations, or a root and none, meet
-     * at the zero. A query constrains the walks a pattern holds (Marko, 2026-12-24: test's rule), a branch marker that
+     * segment and # a tail. A path's point is the sum of the points of the terms that match it, so the bound is path by
+     * path, never term by term ((a/+ + a/b) ∧ a/b is a/b), a join of overlapping patterns reads their common path once
+     * (P + Q - P ∧ Q), and P + Q is (P ∧ Q) + (P ∨ Q). A path is at one location: two locations, or a root and none, meet
+     * at the zero. A query constrains the paths a pattern holds (Marko, 2026-12-24: test's rule), a branch marker that
      * closes a literal is one position more, which + meets and # covers, and one after a wildcard reads relations, no part
-     * of the walks held, kept where either side reads so. The argument's mass is its point's, and the lhs's rides
+     * of the paths held, kept where either side reads so. The argument's coefficient is its point, and the lhs's rides
      * along, as rec's does. The hole is the zero point and no bottom: {@code P ∨ <noobj>} and
      * {@code P ∧ <noobj>} are P's positive and negative parts, which add to P. The fURI article's rows come first. The
      * lattice is associative over three operands, distributive, and plus distributes over it
      * ((P + R) ∧ (Q + R) is (P ∧ Q) + R). A dot folds first (a/x/../b meets as a/b), the first stop's machine labels
-     * meet as the data's do, and a # scheme is every walk. A ranged point, a dot the fold keeps and a segment after a #
+     * meet as the data's do, and a # scheme is every path. A ranged point, a dot the fold keeps and a segment after a #
      * are refused on either side, as is a closure of more than 2^10 patterns. Each row: the expression % its answer.
      */
     @ParameterizedTest
@@ -1839,7 +1839,7 @@ public class UriTest extends AbstractObjTest {
             "<bodies/jupiter/moons/{io,{-1}europa}/radius>.join(<noobj>).plus(<bodies/jupiter/moons/{io,{-1}europa}/radius>.meet(<noobj>)).eq(<bodies/jupiter/moons/{io,{-1}europa}/radius>)  % true",
             "<bodies/jupiter/moons/io/radius>.meet(<bodies/jupiter/moons/europa/radius>)  % <noobj>",
             "<a/+>.plus(<a/b>).meet(<a/b>)               % <a/b>",
-            // with no wildcard, rec's rule: each walk at the lesser (the greater) of its two points
+            // with no wildcard, rec's rule: each path at the lesser (the greater) of its two points
             "<a/{{3}b,c}>.meet(<a/{b,{2}d}>)             % <a/b>",
             "<a/{{3}b,c}>.join(<a/{b,{2}d}>)             % <a/{3}b>.plus(<a/c>).plus(<a/{2}d>)",
             "<{-1}a>.meet(<{2}a>)                        % <{-1}a>",
@@ -1863,7 +1863,7 @@ public class UriTest extends AbstractObjTest {
             "</#/>.meet(</a/>)                           % </a/>",
             "</#?x=1>.meet(</a?x=1>)                     % </a?x=1>",
             "</#?x=1>.meet(</a>)                         % </a?x=1>",
-            // a walk is at one place
+            // a path is at one location
             "<//jupiter/io>.meet(<io>)                   % <noobj>",
             "</a/b>.meet(<a/b>)                          % <noobj>",
             "<//jupiter/+>.meet(<//jupiter/io>)          % <//jupiter/io>",
@@ -1875,7 +1875,7 @@ public class UriTest extends AbstractObjTest {
             "<//0//1/a/+>.meet(<//0//1/+/b>)             % <//0//1/a/b>",
             "<//0//1/a/b>.meet(<//0/a/b>)                % <noobj>",
             "<::m:::a/+>.meet(<::m:::+/b>)               % <::m:::a/b>",
-            // A MATCH (Marko, 2026-12-24): a bare # matches every walk, so it meets any pattern as that pattern, and a
+            // A MATCH (Marko, 2026-12-24): a bare # matches every path, so it meets any pattern as that pattern, and a
             // location meets letter by letter, its + one letter and its # every one after, the data with them; hops and
             // data never meet each other
             "<#>.meet(<//1/a>)                           % <//1/a>",
@@ -1910,8 +1910,8 @@ public class UriTest extends AbstractObjTest {
             "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/#>)).meet(<a/{3}b>.plus(<a/c>))   % <a/{2}b>.plus(<a/c>)",
             "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/#>).meet(<a/{3}b>.plus(<a/c>)))   % <a/{2}b>.plus(<a/c>)",
             "<a/+/+>.plus(<+/b/+>).join(<+/+/c>)   % <a/+/+>.plus(<+/b/+>).plus(<+/+/c>).plus(<a/+/c>.neg()).plus(<+/b/c>.neg()).plus(<a/b/c>)",
-            // a branch marker after a wildcard reads relations, no part of the walks a pattern holds: either side's is
-            // kept, and written where the walk met still ends at a wildcard, as after a literal a marker names the branch
+            // a branch marker after a wildcard reads relations, no part of the paths a pattern holds: either side's is
+            // kept, and written where the path met still ends at a wildcard, as after a literal a marker names the branch
             "</#>.meet(</>)                              % </>",
             "</#/>.meet(</#>).meet(</>)                  % </>",
             "</#/>.meet(</#>.meet(</>))                  % </>",
@@ -1930,7 +1930,7 @@ public class UriTest extends AbstractObjTest {
             "<a?x=1>.meet(<a>)                           % <a?x=1>",
             "<a?x=1>.join(<a>)                           % <a>",
             // the first stop's machine labels meet as the data's do, unlocated data is the root's under a pattern
-            // that hangs from the root, and a # scheme is every walk, two spellings of it meeting at the lesser
+            // that hangs from the root, and a # scheme is every path, two written forms of it meeting at the lesser
             "<::+:::a>.meet(<::m:::a>)                   % <::m:::a>",
             "<::+:::a>.meet(<::+:::a>)                   % <::+:::a>",
             "<::#/x>.meet(</x>)                          % </x>",
@@ -1938,13 +1938,13 @@ public class UriTest extends AbstractObjTest {
             "<#://h/a>.meet(<http://h/a>)                % <http://h/a>",
             "<#://h/a>.meet(<#>)                         % <#://h/a>",
             "<#>.meet(<#://h/a>)                         % <#://h/a>",
-            // a lone # path is every path at its place, rooted or not, and an empty authority is none; a path written
+            // a lone # path is every path at its location, rooted or not, and an empty authority is none; a path written
             // past a letter keeps its root
             "<test:#>.meet(<test:/a/b/c>)                % <test:/a/b/c>",
             "<fs:#>.meet(<fs:///etc/hosts>)              % <fs:///etc/hosts>",
             "<fs:#>.meet(<fs://h/x>)                     % <noobj>",
             "<a/#>.meet(</a/b>)                          % <noobj>",
-            // every walk and a lone # in a read mode hold the walks they hold without it, and keep it where the walk met
+            // every path and a lone # in a read mode hold the paths they hold without it, and keep it where the path met
             // still ends at a wildcard
             "<#/>.meet(</a>)                             % </a>",
             "<#/>.meet(</a/+>)                           % </a/+/>",
@@ -1969,13 +1969,13 @@ public class UriTest extends AbstractObjTest {
             "<{c/+/+/+/+/+/+/+/+/+,+/c/+/+/+/+/+/+/+/+,+/+/c/+/+/+/+/+/+/+,+/+/+/c/+/+/+/+/+/+,+/+/+/+/c/+/+/+/+/+,+/+/+/+/+/c/+/+/+/+,+/+/+/+/+/+/c/+/+/+,+/+/+/+/+/+/+/c/+/+,+/+/+/+/+/+/+/+/c/+,+/+/+/+/+/+/+/+/+/c}>.meet(<noobj>)   % <noobj>",
             "<{c/+/+/+/+/+/+/+/+/+/+,+/c/+/+/+/+/+/+/+/+/+,+/+/c/+/+/+/+/+/+/+/+,+/+/+/c/+/+/+/+/+/+/+,+/+/+/+/c/+/+/+/+/+/+,+/+/+/+/+/c/+/+/+/+/+,+/+/+/+/+/+/c/+/+/+/+,+/+/+/+/+/+/+/c/+/+/+,+/+/+/+/+/+/+/+/c/+/+,+/+/+/+/+/+/+/+/+/c/+,+/+/+/+/+/+/+/+/+/+/c}>.meet(<noobj>)   % <ERROR>",
     }, delimiter = '%')
-    public void testTheMeetAndTheJoinGoWalkByWalk(final String code, final String expected) {
+    public void testTheMeetAndTheJoinGoPathByPath(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
      * THE HADAMARD PRODUCT (Marko, 2026-12-24), {@code hmult}, sugar {@code =o=}: each term of the lhs uri meets each
-     * term of the argument as a match, at the walks both match, their points multiplied. A location meets letter by
+     * term of the argument as a match, at the paths both match, their points multiplied. A location meets letter by
      * letter as the data does, {@code //+/a} matching {@code //1/a}; the root must agree, a query constrains, a branch
      * marker that closes a literal is one position more and one after a wildcard reads relations; hops and data never
      * meet each other; a span is its extension. The bare {@code #} is the one and the hole the zero.
@@ -1995,7 +1995,7 @@ public class UriTest extends AbstractObjTest {
             "<#> =o= </a/b/>                   % </a/b/>",
             "<#> =o= <#>                       % <#>",
             "<a/b> =o= <noobj>                 % <noobj>",
-            // a walk meets itself, two walks are none, and the points multiply
+            // a path meets itself, two paths are none, and the points multiply
             "<a/b> =o= <a/b>                   % <a/b>",
             "<a/b> =o= <a/c>                   % <noobj>",
             "<a/b> =o= <a/b/c>                 % <noobj>",
@@ -2020,7 +2020,7 @@ public class UriTest extends AbstractObjTest {
             "<http://h/a> =o= <//h/a>          % <noobj>",
             // a span is its extension
             "<a/b>{2} =o= <a/+/a/+>            % <a/b/a/b>",
-            // a + host with no port takes the other's port, and two ports are two places
+            // a + host with no port takes the other's port, and two ports are two locations
             "<ws://+:1234/abc> =o= <ws://metatron.org:1234/abc>   % <ws://metatron.org:1234/abc>",
             "<//+/a> =o= <//h:29/a>            % <//h:29/a>",
             "<//h:28/a> =o= <//h:29/a>         % <noobj>",
@@ -2029,7 +2029,7 @@ public class UriTest extends AbstractObjTest {
             "<file:///a/b> =o= <file:/a/+>     % <file:///a/b>",
             "<file:///a/+> =o= <file:///a/b>   % <file:///a/b>",
             // a # host or hop covers the root and the data after it, its read mode no part of them, but not the machine
-            // it leads from; the first stop's machine labels meet as the data's do, and a # scheme is every walk
+            // it leads from; the first stop's machine labels meet as the data's do, and a # scheme is every path
             "<//#> =o= </a>                    % </a>",
             "<//1//#/> =o= <//1//2/a>          % <//1//2/a>",
             "<//1//#/> =o= <//1//2/+>          % <//1//2/+/>",

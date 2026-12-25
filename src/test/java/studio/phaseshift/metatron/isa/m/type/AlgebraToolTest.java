@@ -1603,7 +1603,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * theirs reads the sum, the product and the negation as before,
      * and the select answers only the laws an action shares with them (its unit, its distributivity on both sides). The
      * rest are no laws of it. The shuffle answers its own ({@link #uriShuffleIsASecondRingOverTheSum}), and so do the
-     * meet and the join ({@link #uriMeetAndJoinAreALatticeOfWalks}), and the Hadamard product
+     * meet and the join ({@link #uriMeetAndJoinAreALatticeOfPaths}), and the Hadamard product
      * ({@link #uriHmultIsASecondRingOverTheSum}).
      */
     @Test
@@ -1707,9 +1707,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     /**
      * URI'S HADAMARD PRODUCT IS A SECOND RING OVER ITS SUM (Marko, 2026-12-24), as lst's and rel's are: hadamard_ring and
      * hadamard_commutative_monoid declare hmult beside the path ring. It associates, has its one, the bare #, distributes
-     * over the sum on both sides and commutes, on two patterns that match one walk, so every product is that walk or a
+     * over the sum on both sides and commutes, on two patterns that match one path, so every product is that path or a
      * pattern and none is the hole: two located patterns, //+/a and //1/+, two whose queries constrain, a read mode
-     * beside a pattern of the walks it reads, two first stops' machine labels, and a # scheme, every walk, beside a
+     * beside a pattern of the paths it reads, two first stops' machine labels, and a # scheme, every path, beside a
      * pattern. No side of its laws is a fail or the hole.
      */
     @ParameterizedTest
@@ -1812,12 +1812,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * URI'S MEET AND JOIN ARE A LATTICE OF WALKS (2026-12-11): its lattice block declares them with no bottom and no
+     * URI'S MEET AND JOIN ARE A LATTICE OF PATHS (2026-12-11): its lattice block declares them with no bottom and no
      * top, and each holds the equations AlgebraTool states of the laws it declares, commutative, idempotent and
-     * associative: on two patterns that share a walk (/a/+ and /+/b, at /a/b), on a pattern and a walk below it, on two
-     * points of one walk, one negative, on two walks at two places, where the meet is the zero, and on the forms the
+     * associative: on two patterns that share a path (/a/+ and /+/b, at /a/b), on a pattern and a path below it, on two
+     * points of one path, one negative, on two paths at two locations, where the meet is the zero, and on the forms the
      * meet takes as test reads them (Marko, 2026-12-24): two patterns whose queries constrain, a read mode beside a
-     * pattern of the walks it reads, and a # scheme, every walk. Two first stops' machine labels are judged by the
+     * pattern of the paths it reads, and a # scheme, every path. Two first stops' machine labels are judged by the
      * Hadamard product's laws ({@link #uriHmultIsASecondRingOverTheSum}), as the path ring's mult does not distribute
      * over two machine-located terms (::+:::a, ::m:::+), which every sample here is judged by too. The associativity
      * equation, two operands deep, holds of any commutative operation, so UriTest holds three distinct operands. Its
@@ -1827,7 +1827,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {"/a/+ % /+/b", "/a/+ % /a/b", "/a/b{-1} % /a/b{2}", "/a/b % //0/a/b", "/a/+?x=1 % /+/b?y=2",
             "/a/+/ % /+/+", "#://h/a % /a/+"}, delimiter = '%')
-    public void uriMeetAndJoinAreALatticeOfWalks(final String first, final String second) {
+    public void uriMeetAndJoinAreALatticeOfPaths(final String first, final String second) {
         AlgebraTool.registerSample(URI_TID, uri(f(first.strip())), uri(f(second.strip())));
         final AlgebraTool.Report report = AlgebraTool.analyzeType(URI_TYPE,
                 List.of(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.left_distributive));

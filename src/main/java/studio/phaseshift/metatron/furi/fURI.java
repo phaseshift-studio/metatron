@@ -329,11 +329,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
-     * WHETHER THIS URI GENERALIZES THE OTHER (Marko, 2026-12-24): every walk the other holds, this one holds too, so the
+     * WHETHER THIS URI GENERALIZES THE OTHER (Marko, 2026-12-24): every path the other holds, this one holds too, so the
      * other is the more specific of the two. It is the meet's order ({@link Helper#meet}), this one met with the other
-     * being the other, a read mode no part of the walks either holds and a span erased, as test erases it: # generalizes
+     * being the other, a read mode no part of the paths either holds and a span erased, as test erases it: # generalizes
      * every uri, + a segment and +, a + never a # (which stands for any number of letters), {@code a/+?x=+} generalizes
-     * {@code a/b?x=1}, which its query narrows, and {@code fs:#} every path at its place. The bracket is read by test's
+     * {@code a/b?x=1}, which its query narrows, and {@code fs:#} every path at its location. The bracket is read by test's
      * rule ({@link Helper#accepts}; Marko, 2026-12-24): the other's entries are
      * claims this one's must accept, so a bracketed pattern holds the bare uri, which claims nothing, and
      * {@code person[A]} holds {@code person[ninja]}, while a bare {@code person} does not, erasure being explicit. Points
@@ -1853,9 +1853,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         /**
          * TWO TERMS MET (2026-12-11; the article session, at Marko's delegation), AS A MATCH (Marko, 2026-12-24): the
-         * pattern of the walks both match, at point one, or the first term at a zero point where they share none, as
-         * {@link #quotient} returns nothing. A dot folds first, so {@code a/x/../b} meets as the walk {@code a/b}, as
-         * equality reads it. Every walk, the bare {@code #} or a term at the {@code #} scheme ({@code #://h/a}, which
+         * pattern of the paths both match, at point one, or the first term at a zero point where they share none, as
+         * {@link #quotient} returns nothing. A dot folds first, so {@code a/x/../b} meets as the path {@code a/b}, as
+         * equality reads it. Every path, the bare {@code #} or a term at the {@code #} scheme ({@code #://h/a}, which
          * {@code test} reads no further than its scheme), meets any pattern as that pattern, the Hadamard product's one
          * ({@code Uri.Helper.hmult}), and two spellings of it meet at the lesser ({@link fURI#compareTo}), so the meet
          * commutes. A term's location is a word of letters, its host and each later hop, met as its data is: {@code +}
@@ -1868,7 +1868,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * empty one too ({@code a/#} meets {@code a} at {@code a}), and two other segments meet nowhere, so {@code a/+}
          * and {@code +/b} meet at {@code a/b}. A branch marker that closes a literal ({@code a/b/}, the branch b) is one
          * position more ({@link #data}), and one after a wildcard a read mode ({@link #isRead}), kept where either term
-         * reads so. A query constrains ({@link #constraints}). A lone {@code #} path is every path at its place, rooted
+         * reads so. A query constrains ({@link #constraints}). A lone {@code #} path is every path at its location, rooted
          * or not ({@code fs:#} reaches {@code fs:///etc/hosts}), and an empty authority is none ({@code file:///a} is
          * {@code file:/a}; Marko, 2026-12-24). The rest of a term, its root, its bracket and its span, are compared
          * exactly.
@@ -1876,10 +1876,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * WHERE THE MATCH IS NOT {@code test}'s (Marko, 2026-12-24): a location and its data are two components, and a
          * letter of one never meets a letter of the other, where {@code test} reads {@code //1/a} under {@code +/+}; a
          * {@code #} hop meets no later hop as a {@code #} segment meets the empty tail, where {@code test} asks for a hop
-         * past it; a read mode holds the walks its pattern holds without it, where {@code test} reads {@code a/b/} under
+         * past it; a read mode holds the paths its pattern holds without it, where {@code test} reads {@code a/b/} under
          * {@code a/+/}; and a literal's query constrains as a pattern's does, where {@code test} reads none.
          * <p>
-         * A dot the fold keeps ({@code ../a}) is no segment of a walk, and neither is anything after a {@code #}, a
+         * A dot the fold keeps ({@code ../a}) is no segment of a path, and neither is anything after a {@code #}, a
          * segment, a hop or a machine label (Marko, 2026-12-11: only a trailing slash and a query follow one, so
          * {@code /#/} and {@code /#?x=1} are patterns, and a machine's closing, so {@code ::#::} is), so a term that holds
          * either is refused, as is one that holds a template, an open span, a wildcard machine past its first stop or a
@@ -1901,8 +1901,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         private static fURI met(final fURI first, final fURI second) {
             final List<String> a = letters(first);
             final List<String> b = letters(second);
-            // a read mode is no part of the walks a pattern holds, so every walk and a lone # are read without it, and the
-            // walk met keeps it where either term reads so
+            // a read mode is no part of the paths a pattern holds, so every path and a lone # are read without it, and the
+            // path met keeps it where either term reads so
             final boolean read = isRead(first) || isRead(second);
             final fURI one = unread(first).p(cInt.ONE());
             final fURI other = unread(second).p(cInt.ONE());
@@ -1917,7 +1917,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return none;
             final String scheme = "+".equals(first.scheme()) ? second.scheme() : first.scheme();
             final Optional<List<String>> machine = machines(first.machine(), second.machine());
-            // A LONE # PATH is every path at its place, rooted or not (Marko, 2026-12-24), so fs:# reaches
+            // A LONE # PATH is every path at its location, rooted or not (Marko, 2026-12-24), so fs:# reaches
             // fs:///etc/hosts, as test reads it; a path written past a letter keeps its root
             final boolean lone = List.of("#").equals(one.path());
             final boolean loneOther = List.of("#").equals(other.path());
@@ -1986,7 +1986,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     .anyMatch(word -> word.contains("#") && word.indexOf("#") != word.size() - 1)
                     || a.contains("#") && (a.indexOf("#") != a.size() - 1 || !u.isEmpty())
                     || b.contains("#") && (b.indexOf("#") != b.size() - 1 || !v.isEmpty()))
-                return Optional.of(String.format("a meet compares walks, and %s or %s holds a dot or a segment after a #",
+                return Optional.of(String.format("a meet compares paths, and %s or %s holds a dot or a segment after a #",
                                                  first, second));
             for (final fURI term : List.of(first, second)) {
                 if (term.hasTemplates())
@@ -2002,7 +2002,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * A term without its read mode ({@link #isRead}), spelling the walks it holds alone ({@link fURI#generalizes}).
+         * A term without its read mode ({@link #isRead}), denoting the paths it holds alone ({@link fURI#generalizes}).
          */
         static fURI unread(final fURI term) {
             return isRead(term) ? term.asNode() : term;
@@ -2030,10 +2030,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return true;
             if (!accepts(specific.poly(), general.poly()))
                 return false;
-            final fURI walks = unread(general.polyLess().s(null).resolve());
+            final fURI paths = unread(general.polyLess().s(null).resolve());
             final fURI under = unread(specific.polyLess().s(null).resolve());
-            if (refusal(walks, under).isEmpty())
-                return under.p(cInt.ONE()).equals(met(walks, under));
+            if (refusal(paths, under).isEmpty())
+                return under.p(cInt.ONE()).equals(met(paths, under));
             if (!specific.matches(general))
                 return false;
             if (("+".equals(general.scheme()) && "#".equals(specific.scheme())) || ("+".equals(general.host()) && "#".equals(specific.host())))
@@ -2080,7 +2080,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * THE MACHINE PARTS TWO FIRST STOPS LEAD FROM, MET (Marko, 2026-12-24) as {@code test} matches them, label by
          * label ({@link #letterwise}), a machine's closing a label among them: {@code ::+:::a} and {@code ::m:::a} meet
          * at {@code ::m:::a}. A term with none is the root's where the other hangs a pattern from the root (ruling 9:
-         * {@code /x} is under {@code ::#/x}), and keeps its own spelling where the root is all the two share; two
+         * {@code /x} is under {@code ::#/x}), and keeps its own written form where the root is all the two share; two
          * literal machine parts meet where they are one.
          */
         private static Optional<List<String>> machines(final List<String> first, final List<String> second) {
@@ -2093,7 +2093,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         /**
          * TWO QUERIES MET AS CONSTRAINTS (Marko, 2026-12-24: {@code test}'s rule, everywhere): the query a term names
-         * constrains the walks it holds, and a key it does not name is free. So a key either names is kept, and a key
+         * constrains the paths it holds, and a key it does not name is free. So a key either names is kept, and a key
          * both name meets at its value, {@code +} or none being any value and two other values meeting nowhere:
          * {@code a/b?x=1} meets {@code a/+} at {@code a/b?x=1}, {@code a/+?x=1} meets {@code +/b?y=2} at
          * {@code a/b?x=1&y=2}, and {@code a?x=1} meets {@code a?x=2} nowhere.
@@ -2116,7 +2116,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         /**
          * A READ MODE (Marko, 2026-12-24: {@code *a/#} reads the data at each address, {@code *a/#/} its relations): a
          * branch marker after a trailing wildcard, of the data or, past none, of the hops ({@code //1//#/}). It changes
-         * how a walk is read, never which walks a pattern holds ({@link #meet}).
+         * how a path is read, never which paths a pattern holds ({@link #meet}).
          */
         private static boolean isRead(final fURI term) {
             return isMarked(term.path()) && fURI.isPattern(last(term));
@@ -2173,7 +2173,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         /**
          * A term with the scheme, the location, the port, the machine part, the data and the query given ({@link #meet}),
          * at point one, with the root, the bracket and the span of the term given. A read mode is written after the data,
-         * or past none after the hops, only where the walk still ends at a wildcard, as after a literal a marker names its
+         * or past none after the hops, only where the path still ends at a wildcard, as after a literal a marker names its
          * branch.
          */
         private static fURI located(final fURI term, final String scheme, final List<String> location, final int port,
@@ -2190,9 +2190,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (read && fURI.isPattern(!data.isEmpty() ? data.getLast() : 1 < location.size() ? location.getLast() : ""))
                 path.add("");
             final String host = location.getFirst();
-            final fURI spelled = fURI.of(term.s(), scheme, term.host(), term.port(), machine, path, cInt.ONE(),
+            final fURI written = fURI.of(term.s(), scheme, term.host(), term.port(), machine, path, cInt.ONE(),
                                          term.poly(), query, term.templates());
-            return null == host ? spelled : spelled.authority(-1 == port ? host : host + ":" + port);
+            return null == host ? written : written.authority(-1 == port ? host : host + ":" + port);
         }
 
         /**
