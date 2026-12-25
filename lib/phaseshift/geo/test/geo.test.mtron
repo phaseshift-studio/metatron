@@ -28,7 +28,7 @@
  ],
  [== Tolerances are ±0.01 m, in inches: as(real::T) reads a meter value as inches. ==]
  distance_example => [
-   run => [start(/phaseshift/geo/point::[-123.13,44.47])./phaseshift/geo/inst/distance(/phaseshift/geo/point::[-122.68,45.52]).minus(/m/math/metric/meter::121998.59212766014).as(real::T).is(lt(0.3937007874015748)).is(gt(-0.3937007874015748)).count()],
+   run => [start(/phaseshift/geo/point::[-123.13,44.47])./phaseshift/geo/inst/distance(/phaseshift/geo/point::[-122.68,45.52]).minus(/m/math/metric/meter::121998.59212766009).as(real::T).is(lt(0.3937007874015748)).is(gt(-0.3937007874015748)).count()],
    expect => 1
  ],
  distance_inside => [
@@ -84,7 +84,31 @@
    run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4]]])./phaseshift/geo/inst/length().minus(/m/math/metric/meter::23833.74075316877).as(real::T).is(lt(0.3937007874015748)).is(gt(-0.3937007874015748)).count()],
    expect => 1
  ],
- contains_point_at_bottom_latitude => [
+  area_polygon_with_hole => [
+   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]],[[-123.15,44.45],[-123.05,44.45],[-123.05,44.55],[-123.15,44.55],[-123.15,44.45]]])./phaseshift/geo/inst/area().minus(/m/math/metric/meter::441057188.48434585).as(real::T).is(lt(0.3937007874015748)).is(gt(-0.3937007874015748)).count()],
+   expect => 1
+  ],
+  length_polygon_with_hole => [
+   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]],[[-123.15,44.45],[-123.05,44.45],[-123.05,44.55],[-123.15,44.55],[-123.15,44.45]]])./phaseshift/geo/inst/length().minus(/m/math/metric/meter::130164.89466537104).as(real::T).is(lt(0.3937007874015748)).is(gt(-0.3937007874015748)).count()],
+   expect => 1
+  ],
+  distance_line_line => [
+   run => [start(/phaseshift/geo/line::[[-123.2,44.4],[-123.1,44.45]])./phaseshift/geo/inst/distance(/phaseshift/geo/line::[[-122.8,44.5],[-122.7,44.55]]).minus(/m/math/metric/meter::24443.845114165048).as(real::T).is(lt(0.3937007874015748)).is(gt(-0.3937007874015748)).count()],
+   expect => 1
+  ],
+  distance_line_polygon => [
+   run => [start(/phaseshift/geo/line::[[-122.5,44.5],[-122.4,44.5]])./phaseshift/geo/inst/distance(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]]).minus(/m/math/metric/meter::33590.54896409684).as(real::T).is(lt(0.3937007874015748)).is(gt(-0.3937007874015748)).count()],
+   expect => 1
+  ],
+  intersects_line_in_polygon => [
+   run => [start(/phaseshift/geo/line::[[-123.1,44.45],[-123.0,44.5]])./phaseshift/geo/inst/intersects(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])],
+   expect => true
+  ],
+  intersects_line_disjoint => [
+   run => [start(/phaseshift/geo/line::[[-122.5,44.5],[-122.4,44.5]])./phaseshift/geo/inst/intersects(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])],
+   expect => false
+  ],
+  contains_point_at_bottom_latitude => [
    run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])./phaseshift/geo/inst/contains_point(/phaseshift/geo/point::[-123.05,44.4])],
    expect => true
  ],

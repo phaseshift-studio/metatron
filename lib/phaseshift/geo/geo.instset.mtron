@@ -18,7 +18,7 @@ import(/m/math,math);
   ],
   inst=>[
     geo:inst/is_point?bool<=geo:geometry(){ (g=>geo:geometry::T){
-      *g.as(lst::T).rshift(0).isa(real::T).count().gt(0)
+      *g.as(lst::T).as(rec::T).dom().count().is(gt(1)).count().mult(*g.as(lst::T).as(rec::T).split().is(rng().isa(real::T).count().eq(1)).count().eq(*g.as(lst::T).as(rec::T).dom().count()).is(eq(true)).count()).gt(0)
     } },
     geo:inst/is_line?bool<=geo:geometry(){ (g=>geo:geometry::T){
       *g.as(lst::T).rshift(0).isa(lst::T).count().mult(*g.as(lst::T).rshift(0).as(lst::T).rshift(0).isa(real::T).count()).gt(0)
@@ -80,19 +80,22 @@ import(/m/math,math);
               *g.as(lst::T).rshift(0).isa(lst::T).count().gt(0).mult(*g.as(lst::T).rshift(0).as(lst::T).rshift(0).isa(real::T).count().gt(0)).is(eq(true))=>*g.as(lst::T).as(rec::T).split().(e=>rec::T){ *e }.>-,
               _=>*g.as(lst::T).as(rec::T).split().(e=>rec::T){ *e.rng()./phaseshift/geo/inst/positions() }.>-]) >>
     } },
+    geo:inst/min_haversine?real<=geo:point(other=>geo:geometry){ (p=>geo:point::T){
+      *other./phaseshift/geo/inst/positions().split().(f=>rec::T){ *p./phaseshift/geo/inst/haversine(*f.rng().as(geo:point::T)) }.order().rshift(0)
+    } },
     geo:inst/intersects?bool<=geo:geometry(other=>geo:geometry){ (a=>geo:geometry::T){
       choose([
         *a./phaseshift/geo/inst/is_point().is(eq(true))=>*other./phaseshift/geo/inst/contains_point(*a),
         *other./phaseshift/geo/inst/is_point().is(eq(true))=>*a./phaseshift/geo/inst/contains_point(*other),
-        _=>choose([*a./phaseshift/geo/inst/positions().split().(e=>rec::T){ *e.rng().as(geo:point::T)./phaseshift/geo/inst/contains_point(*other) }.is(eq(true)).count().gt(0)=>true,
-                   *other./phaseshift/geo/inst/positions().split().(e=>rec::T){ *e.rng().as(geo:point::T)./phaseshift/geo/inst/contains_point(*a) }.is(eq(true)).count().gt(0)=>true,
+        _=>choose([*a./phaseshift/geo/inst/positions().split().(e=>rec::T){ *other./phaseshift/geo/inst/contains_point(*e.rng()) }.is(eq(true))=>true,
+                   *other./phaseshift/geo/inst/positions().split().(e=>rec::T){ *a./phaseshift/geo/inst/contains_point(*e.rng()) }.is(eq(true))=>true,
                    _=>false]) >>
       ]) >>
     } },
     geo:inst/distance?/m/math/metric/meter<=geo:geometry(other=>geo:geometry){ (a=>geo:geometry::T){
       choose([
         *a./phaseshift/geo/inst/intersects(*other).is(eq(true))=>0.0.as(/m/math/metric/meter::T),
-        _=>*a./phaseshift/geo/inst/positions().split().(e=>rec::T){ *other./phaseshift/geo/inst/positions().split().(f=>rec::T){ *e.rng().as(geo:point::T)./phaseshift/geo/inst/haversine(*f.rng().as(geo:point::T)) } }.order().rshift(0).as(/m/math/metric/meter::T)
+        _=>*a./phaseshift/geo/inst/positions().split().(e=>rec::T){ *e.rng().as(geo:point::T)./phaseshift/geo/inst/min_haversine(*other) }.order().rshift(0).as(/m/math/metric/meter::T)
       ]) >>
     } },
     geo:inst/length?/m/math/metric/meter<=geo:geometry(){ (g=>geo:geometry::T){
