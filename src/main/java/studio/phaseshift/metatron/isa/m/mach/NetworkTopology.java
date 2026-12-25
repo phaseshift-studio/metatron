@@ -29,6 +29,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.util.PipeDiagramUtility;
+import static studio.phaseshift.metatron.Tokens.FORMAT;
+import static studio.phaseshift.metatron.isa.m.struct.structInstSet.PIPE_STR_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -124,7 +130,7 @@ public final class NetworkTopology {
         final Rec links = Network.Helper.livePrefixes(network);
         final Map<Obj, Obj> graph = new LinkedHashMap<>();
         graph.put(local, outgoing(links, local, label));
-        if (links.isEmpty()) return rec(graph);
+        if (links.isEmpty()) return new Snapshot(graph);
 
         final Call livePrefixes = Machine.parse(LIVE_PREFIXES).asCall();
         for (final fURI origin : participants(links).values()) {
@@ -135,7 +141,20 @@ public final class NetworkTopology {
                 graph.put(source, outgoing(row.asRec(), source, label));
             }
         }
-        return rec(graph);
+        return new Snapshot(graph);
+    }
+
+    /** A local projection of the snapshot. Only adjacency rows participate in record algebra. */
+    private static final class Snapshot extends MRec {
+        private Snapshot(final Map<Obj, Obj> graph) {
+            super(graph, null, null);
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <O extends Obj> O at(final Obj key) {
+            return uri(FORMAT).equals(key) ? (O) str(PipeDiagramUtility.draw(this), PIPE_STR_TID, null) : super.at(key);
+        }
     }
 
     private static Obj outgoing(final Rec links, final Obj source, final Function<fURI, Obj> label) {

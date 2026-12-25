@@ -101,6 +101,7 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
             "<::topology_lab::net/topology> -> 1       % noobj",
             "<::topology_lab::net/topology> -> noobj   % noobj",
             "*<::topology_lab::net/topology>           % [<::topology_lab::>=>[,]]",
+            "*<::topology_lab::net/topology> >> format % /m/struct/pipe_str::'::topology_lab::'",
             "<::topology_lab::net/+> -> noobj          % noobj",
             "*<::topology_lab::net/host>.count()       % 0",
             "*<::topology_lab::net/topology>           % [<::topology_lab::>=>[,]]",

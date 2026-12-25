@@ -19,6 +19,10 @@
 package studio.phaseshift.metatron.isa.m.struct;
 
 import org.junit.jupiter.params.ParameterizedTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 
@@ -26,6 +30,21 @@ class structInstSetTest extends AbstractInstSetTest {
 
     structInstSetTest() {
         super(structInstSet::new);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[=>] % <empty>",
+            "[a=>b,b=>c] % a|└─► b|    └─► c",
+            "[a=>b,c=>d] % a|└─► b||c|└─► d",
+            "[a=>a] % ┌┐|▼│|[a]",
+            "[a=>b,b=>a] %  ┌───┐|┌╪───╪┐|▼│   ▼│|[a]  [b]"
+    })
+    void rendersAdjacency(final String graph, final String expected) {
+        final Obj diagram = Machine.evaluate(graph + ".as(/m/struct/adj_rec::T).as(/m/struct/pipe_str::T)");
+        assertEquals(structInstSet.PIPE_STR_TID, diagram.tid());
+        final String drawing = expected.equals("<empty>") ? "" : expected.replace('|', '\n');
+        assertEquals(drawing.stripLeading(), diagram.strValue().stripLeading());
     }
 
     @ParameterizedTest

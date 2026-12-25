@@ -169,13 +169,19 @@ we can save it and inspect it.
 
 The result is `[//1=>//2,//2=>//3,//3=>//1]` of type `/m/struct/adj_rec::T`.
 Read each row as an instruction to its source: `//1` should dial `//2`, `//2` should dial `//3`,
-and `//3` should dial `//1`.
+and `//3` should dial `//1`. Draw the proposed ring before dialing. Each pipe leaves a vertex
+on its vertical stroke and enters its destination at the downward arrow.
+
+```mtron_pre
+*motifs/ring.as(/m/struct/pipe_str::T)
+```
 
 ```mtron_pre
 *motifs/ring.clstr:spread(inst(dst=>uri::T){ /
   *::net/prefix.rshift(*dst).-<[host=>_].as(ws_client::T).barrier().>>host /
 }).to(motifs/dial_program)
 *motifs/dial_program.clstr:spread().to(motifs/ring_listeners)
+*::net/topology >> format
 ```
 
 The first `spread(code)` puts the instruction on every edge as `[target=>code]`. The second
