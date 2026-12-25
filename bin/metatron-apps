@@ -91,7 +91,8 @@ verify() {
     elapsed="$(grep -c '^ELAPSED' "$dir/acceptance.steps" || true)"
     checks=$((total - elapsed))
     commit="$(git rev-parse --short HEAD)"
-    if [ -n "$(git status --porcelain -- . ":(exclude)$stamp")" ]; then
+    # a stamp is no input to a run, so the stamps this run and the runs before it wrote leave the tree clean
+    if [ -n "$(git status --porcelain -- . ':(exclude,glob)docs/apps/**/verified.json')" ]; then
         commit="$commit+uncommitted"
     fi
     printf '{\n  "commit": "%s",\n  "date": "%s",\n  "checks": %s\n}\n' "$commit" "$(date +%F)" "$checks" >"$stamp"

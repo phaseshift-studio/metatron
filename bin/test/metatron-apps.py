@@ -193,6 +193,10 @@ class MetatronAppsTest(unittest.TestCase):
         r = self.repo.apps('verify')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.repo.booted(), ['docs/apps/crawl/crawl.app.mtron', 'docs/apps/chat/chat.app.mtron'])
+        # crawl's new stamp is no change to the tree chat's run reads
+        head = self.repo.git('rev-parse', '--short', 'HEAD')
+        for slug in ('crawl', 'chat'):
+            self.assertEqual(self.repo.stamp(f'docs/apps/{slug}/verified.json')['commit'], head, slug)
 
     def test_a_dry_run_prints_the_harness_command_and_runs_nothing(self):
         r = self.repo.apps('verify', 'crawl', dry_run=True)
