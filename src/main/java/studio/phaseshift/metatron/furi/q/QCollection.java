@@ -340,7 +340,9 @@ public final class QCollection {
                     // split with -1 so trailing empties (and thus blank-line structure) are preserved
                     final String[] split = objString.split("\n", -1);
                     final int[] lineRange = lineRange(furi, split.length);
-                    final String cleaned = Str.Helper.cleanString(obj);
+                    // noobj deletes the lines, as an empty replacement does (Marko, 2026-12-24: writing noobj deletes and
+                    // answers noobj), and the rest of the value stays
+                    final String cleaned = obj.isNoObj() ? "" : Str.Helper.cleanString(obj);
                     // an empty replacement is a deletion (zero lines); otherwise split the replacement
                     final String[] replacement = cleaned.isEmpty() ? new String[0] : cleaned.split("\n", -1);
                     final List<String> result = new ArrayList<>(split.length + replacement.length);
@@ -701,9 +703,9 @@ public final class QCollection {
                         final Obj own = held.hasNext() ? held.next().obj() : noobj();
                         if (obj.isNoObj()) {
                             store.apply(target, wild.isEmpty() ? noobj() : TypeHelper.without(own, levels));
-                            // a withdrawal answers what is admitted without the declaration: a noobj answer is no
-                            // answer,
-                            // and the layer would go on to write it, deleting the data the declaration held
+                            // a withdrawal answers what is admitted without the declaration. (Its first reason, that a
+                            // noobj answer was no answer and the layer went on to delete the data the declaration held,
+                            // is gone since 2026-12-24: BaseQ keeps a pre_write's noobj)
                             final Obj admitted = TypeHelper.expanded(TypeHelper.held(TypeHelper.nearest(declared, stored), declared));
                             return admitted.isNoObj() ? T(ALL.maybeSome()) : admitted;
                         }
@@ -1642,10 +1644,10 @@ public final class QCollection {
                     if (!vidBig.equals(vid)) return Machine.write(vidBig, obj);
                     final fURI address = vidBig.removeQ(DECQ);
                     if (obj.isNoObj()) {
-                        // A CLEAR ANSWERS THE DECLARATION IT WITHDREW (lockq, Marko, 2026-11-30): a noobj answer from a
-                        // pre_write is no answer (BaseQ), so the layer would go on to write noobj at the bare address,
-                        // deleting the type or instruction the declaration was beside. Store the clear and evict
-                        // here, and answer what was there, or an empty rec when there was nothing to withdraw
+                        // A CLEAR ANSWERS THE DECLARATION IT WITHDREW (lockq, Marko, 2026-11-30). Its first reason, that
+                        // a noobj answer was no answer and the layer went on to delete what the declaration was beside,
+                        // is gone since 2026-12-24 (BaseQ keeps a pre_write's noobj). Store the clear and evict here,
+                        // and answer what was there, or an empty rec when there was nothing to withdraw
                         final Obj previous = declarations.read(address);
                         if (previous.isNoObj()) return rec0();
                         declarations.write(address, obj);
@@ -2020,10 +2022,9 @@ public final class QCollection {
                                 .removeIf(existing -> vid.basePath()
                                         .bimatches(existing.asRec().at(TARGET).uriValue()));
                         locks.logger().info("released lock on %s", vid.basePath());
-                        // A RELEASE ANSWERS THE LOCKS STILL HELD (Marko, 2026-11-30): a noobj answer from a pre_write
-                        // is
-                        // no answer (BaseQ), so the layer went on to write noobj at the lock's pattern, deleting every
-                        // entry the lock covered
+                        // A RELEASE ANSWERS THE LOCKS STILL HELD (Marko, 2026-11-30). Its first reason, that a noobj
+                        // answer was no answer and the layer went on to write noobj at the lock's pattern, deleting
+                        // every entry the lock covered, is gone since 2026-12-24 (BaseQ keeps a pre_write's noobj)
                         return held.apply(vid);
                     }
                     final Obj lock = obj.asRec().has(TARGET)

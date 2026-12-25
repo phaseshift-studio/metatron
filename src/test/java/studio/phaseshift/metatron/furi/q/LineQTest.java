@@ -82,6 +82,11 @@ public interface LineQTest extends QProcTest {
                 "$$/xyz ->  \"\"\"line1\nline2\nline3\"\"\"       % \"\"\"line1\nline2\nline3\"\"\"",
                 "$$/xyz?lineq=1 -> \"\"                          % \"\"",
                 "*$$/xyz                                        % \"\"\"line1\nline3\"\"\"",
+                // deletion by noobj: the range goes as an empty replacement's does, the write answers noobj, and the rest
+                // of the value stays (2026-12-24: the layer once took the noobj answer for none and deleted all of xyz)
+                "$$/xyz ->  \"\"\"line1\nline2\nline3\"\"\"       % \"\"\"line1\nline2\nline3\"\"\"",
+                "$$/xyz?lineq=1 -> noobj                         % noobj",
+                "*$$/xyz                                        % \"\"\"line1\nline3\"\"\"",
                 // multi-line replacement inserts a block
                 "$$/xyz ->  \"\"\"line1\nline2\"\"\"              % \"\"\"line1\nline2\"\"\"",
                 "$$/xyz?lineq=1 -> \"\"\"a\nb\nc\"\"\"            % \"\"\"a\nb\nc\"\"\"",
