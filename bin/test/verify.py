@@ -34,6 +34,7 @@ sys.exit(code)
 
 STAND_INS = ('bin/lint', 'bin/test/test-select', 'bin/metatron-docker', 'bin/test/test-select.py',
              'bin/test/hunk-revert-check.py', 'bin/test/verify.py', 'bin/test/metatron-remote.py',
+             'bin/test/metatron-apps.py',
              'bin/test/portal-browser', 'bin/test/build-wsplus.sh')
 SUBMISSION = ['--harness', 'claude', '--desc', 'verify: the tide fix']
 
@@ -159,7 +160,10 @@ class VerifyTest(unittest.TestCase):
                                 (('bin/test/verify.py',), ['bin/test/test-select.py', 'bin/test/verify.py']),
                                 (('bin/metatron-remote',), ['bin/test/test-select.py', 'bin/test/metatron-remote.py']),
                                 (('bin/test/metatron-remote.py',),
-                                 ['bin/test/test-select.py', 'bin/test/metatron-remote.py'])):
+                                 ['bin/test/test-select.py', 'bin/test/metatron-remote.py']),
+                                (('bin/metatron-apps',), ['bin/test/test-select.py', 'bin/test/metatron-apps.py']),
+                                (('bin/test/metatron-apps.py',),
+                                 ['bin/test/test-select.py', 'bin/test/metatron-apps.py'])):
             self.gate.log.unlink(missing_ok=True)
             self.gate.verify(*SUBMISSION, changed=changed)
             self.assertEqual([name for name in self.gate.ran() if name.endswith('.py')], suites, changed)

@@ -51,7 +51,8 @@ fi
 # time, before the selection it vouches for. bin/hunk-revert-check's suite is synthetic, so
 # only that script and bin/lib can break it; this script's own suite runs stand-ins for
 # everything it calls, so only this script can. bin/metatron-remote's suite loads only that
-# script's sync_back, so only that script can break it. bin/test/build-wsplus.sh bundles
+# script's sync_back, so only that script can break it. bin/metatron-apps' suite runs that script
+# against a stand-in console harness, so only it can break that suite. bin/test/build-wsplus.sh bundles
 # bin/wsplus with the bin/lib modules it imports and conf/nanorc/mtron.nanorc, then loads the
 # highlighter from the bundle, so any of them or the bundler can break it: python's re refuses a
 # lookbehind that is not fixed-width, which java and javascript accept, and a nanorc rule with one
@@ -66,6 +67,9 @@ if grep -qE '^bin/(verify|test/verify\.py)$' <<<"$changed"; then
 fi
 if grep -qE '^bin/(metatron-remote|test/metatron-remote\.py)$' <<<"$changed"; then
     python3 bin/test/metatron-remote.py -q
+fi
+if grep -qE '^bin/(metatron-apps|test/metatron-apps\.py)$' <<<"$changed"; then
+    python3 bin/test/metatron-apps.py -q
 fi
 if grep -qE '^(conf/nanorc/mtron\.nanorc|bin/(wsplus|build-wsplus\.py|lib/.+|test/build-wsplus\.sh))$' <<<"$changed"; then
     bin/test/build-wsplus.sh
