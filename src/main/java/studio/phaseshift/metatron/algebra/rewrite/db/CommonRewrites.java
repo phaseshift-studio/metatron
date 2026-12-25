@@ -1819,6 +1819,16 @@ public final class CommonRewrites {
                 .build();
     }
 
+    /**
+     * THE COLUMNS AN ORDER SORTS BY, read off its projection, a select() or rshift() unwrapped to the names it takes:
+     * {@code order(select(name))} and {@code order(>>name)} sort by {@code name}. Null where the projection names no
+     * column ({@link #extractColumnNames}). A space's guard reads them as the rewrite does
+     */
+    public static List<String> orderColumns(final Inst order) {
+        final Obj projection = order.arg(0);
+        return extractColumnNames(projection.isInst() ? projection.asInst().arg(0) : projection);
+    }
+
     private static class OrderDBRewriteBuilder<S extends Space> extends DBRewriteBuilder<S> {
         private final OrderOperation<S> orderOperation;
 
@@ -1838,20 +1848,10 @@ public final class CommonRewrites {
                 final Inst fromInst = matchedInsts.get(0);
                 final Inst orderInst = matchedInsts.get(1);
 
-                // Extract columns from order's arg — unwrap select()/rshift() wrapper
-                final Obj columnSpecArg = orderInst.arg(0);
-                final Obj columnSpec;
-                if (columnSpecArg.isInst()) {
-                    // order(select(name)) or order(rshift(name))
-                    // → columnSpec is select/rshift's arg(0)
-                    columnSpec = columnSpecArg.asInst().arg(0);
-                } else {
-                    columnSpec = columnSpecArg;
-                }
-                final List<String> columns = extractColumnNames(columnSpec);
+                final List<String> columns = orderColumns(orderInst);
 
                 if (columns == null || columns.isEmpty()) {
-                    LOG.debug("order columns too complex for native translation: %s", columnSpecArg);
+                    LOG.debug("order columns too complex for native translation: %s", orderInst.arg(0));
                     return matchedInsts.stream().map(Obj::asInst).toList();
                 }
 

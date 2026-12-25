@@ -1797,6 +1797,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      *   <li>URI values → {@code uri::T} in schema (not {@code str::T})</li>
      *   <li>Already-typed rec → re-typing is a no-op</li>
      *   <li>ALTER TABLE adds a typed column on the fly</li>
+     *   <li>a uri column sorts as {@code uri::T} orders, in the database on sqlite (its uri collation)</li>
      * </ol>
      */
     @Test
@@ -1871,6 +1872,26 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals("carol", row3.asRec().at(uri("name")).strValue());
 
             LOG.info("edge 3 passed: ALTER TABLE adds uri column, schema updated");
+
+            // === Edge case 4: a uri column sorts as uri::T orders ===========
+            // fURI's compareTo reads a path letter by letter (/a/b before /a-b), where the database's text order puts
+            // /a-b first: sqlite's sql_order sorts by its uri collation, and a database without one leaves the sort to
+            // order(). The plan is applied on its own, as the rewrite rows apply theirs
+            space.write(f("db:" + tableName + "/4"),
+                        rec(uri("name"), str("dave"), uri("homepage"), uri("http://example.com/a-b")));
+            space.write(f("db:" + tableName + "/5"),
+                        rec(uri("name"), str("erin"), uri("homepage"), uri("http://example.com/a/b")));
+            final Obj plan = Machine.current().compiler().process().rewriter()
+                    .apply(ObjmtronSerializer.parse("*db:" + tableName + "/+.order(>>homepage)"));
+            assertEquals(space.isSqlite() ? "sql_order" : "from", plan.asCode().insts().getFirst().tid().name(),
+                         "the op the plan reads with: " + plan);
+            assertEquals(List.of("http://bob.com", "http://carol.com", "http://example.com",
+                                 "http://example.com/a/b", "http://example.com/a-b"),
+                         MCode.of(plan.asCode().insts()).apply().asLst().lstValue().stream()
+                                 .map(row -> row.asRec().at(uri("homepage")).uriValue().toString())
+                                 .toList());
+
+            LOG.info("edge 4 passed: a uri column sorts as uri::T orders");
         } finally {
             try {
                 space.sql("DROP TABLE IF EXISTS " + tableName);

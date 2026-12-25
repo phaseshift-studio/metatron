@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.db.tble;
 
+import org.sqlite.Collation;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
@@ -107,6 +108,14 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     public static final String MYSQL = "mysql";
     public static final String POSTGRESQL = "postgresql";
     public static final String SQLITE = "sqlite";
+
+    /**
+     * THE COLLATION A URI COLUMN SORTS BY ON SQLITE (2026-12-24): {@code uri::T}'s own order, fURI's compareTo (its
+     * poset declares {@code order=>id()}), so a native ORDER BY answers as {@code order()} does, where the database's text
+     * order put {@code /a-b} before {@code /a/b}. A database without it leaves the sort of a uri column to
+     * {@code order()} (tbleInstSet's order guard)
+     */
+    public static final String URI_COLLATION = "mtron_uri";
 
     // ---- Type system -----------------------------------------------------------
 
@@ -224,7 +233,9 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     // =========================================================================
 
     /**
-     * Auto-detects the database product and installs the matching KV schema.
+     * Auto-detects the database product and installs the matching KV schema, and on sqlite the
+     * {@link #URI_COLLATION}: two stored uris parsed as a read parses them ({@link ObjSQLSerializer#storedUri}), one
+     * collation per connection, as the driver binds it to the connection it is created on.
      */
     private void initializeSchema(final Connection conn) throws SQLException {
         final String dbProductName = conn.getMetaData().getDatabaseProductName().toLowerCase();
@@ -238,6 +249,13 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
             this.serializer = this.at(SERIALIZER).orElse(ObjmtronSerializer.single());
             LOG.info("detected {{b}}%s{{X}} using {{y}}typed{{X}} schema {{g}}[{{b}}serializer: {{y}}%s{{g}}]", dbProductName, this.serializer.typeId());
         }
+        if (this.isSqlite())
+            Collation.create(conn, URI_COLLATION, new Collation() {
+                @Override
+                protected int xCompare(final String lhs, final String rhs) {
+                    return ObjSQLSerializer.storedUri(lhs).compareTo(ObjSQLSerializer.storedUri(rhs));
+                }
+            });
         this.schema.initialize(conn);
         LOG.info("initialized schema {{b}}%s{{X}} (version: %s)",
                 this.schema.getClass().getSimpleName(), this.schema.version());

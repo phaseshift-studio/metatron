@@ -316,6 +316,23 @@ public class ObjSQLSerializer extends AbstractObjSerializer<Object> {
     }
 
     /**
+     * whether a column's logical type is {@code uri::T}, whose values {@link #readColumnWithType} reads back as uris
+     */
+    public boolean isUriColumn(final String tableName, final String columnName) {
+        final fURI logicalType = getLogicalType(tableName, columnName);
+        return null != logicalType && "uri".equals(logicalType.name());
+    }
+
+    /**
+     * THE URI A {@code uri::T} COLUMN HOLDS (2026-12-24): its text, the fURI's own spelling, or that spelling in angle
+     * brackets as legacy rows wrote it. A read and sqlite's uri collation ({@code tbleSpace.URI_COLLATION}) parse it
+     * alike, so a native ORDER BY sorts the uris a read answers
+     */
+    public static fURI storedUri(final String raw) {
+        return f(raw.startsWith("<") && raw.endsWith(">") ? raw.substring(1, raw.length() - 1) : raw);
+    }
+
+    /**
      * Read a column with type awareness from {@link #logicalTypes}.
      * <p>
      * When {@code _mtron_meta} declares this column as {@code uri::T}, the raw
@@ -338,15 +355,13 @@ public class ObjSQLSerializer extends AbstractObjSerializer<Object> {
             if ("uri".equals(typeName)) {
                 final String raw = rs.getString(columnName);
                 if (raw == null || raw.isBlank()) return noobj();
-                final String clean = (raw.startsWith("<") && raw.endsWith(">"))
-                        ? raw.substring(1, raw.length() - 1)
-                        : raw;
-                final Obj uriObj = uri(f(clean));
+                final fURI stored = storedUri(raw);
+                final Obj uriObj = uri(stored);
                 // a datetime only where datetime::T is a type: where /m/math is not imported it is a name over nothing,
                 // which constrains nothing, and every uri read back (https://alice.example.com) came back a datetime
                 final Type datetime = T(MATH_DATETIME_TID);
                 if (!datetime.isEphemeral() && uriObj.test(datetime))
-                    return uri(f(clean), MATH_DATETIME_TID, null);
+                    return uri(stored, MATH_DATETIME_TID, null);
                 return uriObj;
             }
 

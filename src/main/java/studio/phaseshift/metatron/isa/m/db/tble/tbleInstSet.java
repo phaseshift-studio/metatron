@@ -38,6 +38,7 @@ import java.sql.*;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -114,6 +115,17 @@ public class tbleInstSet extends AbstractInstSet {
                     .filter(table -> table.tableName().equalsIgnoreCase(dp.collection()))
                     .flatMap(table -> table.columns().stream())
                     .anyMatch(column -> column.name().equalsIgnoreCase(dp.field()) && column.isNumeric());
+        };
+
+        // A URI COLUMN SORTS AS uri::T ORDERS (2026-12-24), by fURI's compareTo, where a database's ORDER BY sorts its
+        // text (/a-b before /a/b): sql_order sorts it by sqlite's tbleSpace.URI_COLLATION, and a database without that
+        // collation leaves an order by a uri column to order()
+        final BiPredicate<tbleSpace, List<Inst>> orderGuard = (space, matches) -> {
+            if (!tableGuard.test(space, matches)) return false;
+            if (space.isSqlite()) return true;
+            final String table = DataPath.withoutDB(space.redirect(matches.getFirst().arg(0).uriValue(), true)).collection();
+            final List<String> columns = CommonRewrites.orderColumns(matches.get(1));
+            return null == columns || columns.stream().noneMatch(column -> space.existingTableSchema.isUriColumn(table, column));
         };
 
         // THE NUMBER THE DATABASE ANSWERS (2026-11-25), for sql_sum and sql_sum_column alike: getLong cut a REAL column's
@@ -619,7 +631,12 @@ public class tbleInstSet extends AbstractInstSet {
                                 TBLE_ISA_REWRITE_TID.extend("sql_order").rng(LST_TID),
                                 (space, dp, columns) -> {
                                     final String tableName = dp.collection();
-                                    final String orderClause = String.join(", ", columns);
+                                    // a uri column by uri::T's order, the collation sqlite holds (orderGuard)
+                                    final String orderClause = columns.stream()
+                                            .map(column -> space.isSqlite() && space.existingTableSchema.isUriColumn(tableName, column)
+                                                    ? column + " COLLATE " + tbleSpace.URI_COLLATION
+                                                    : column)
+                                            .collect(Collectors.joining(", "));
                                     final String sql = "SELECT * FROM " + tableName + " ORDER BY " + orderClause;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
@@ -639,7 +656,7 @@ public class tbleInstSet extends AbstractInstSet {
                                         throw MTronException.of(e, "%s", sql);
                                     }
                                 },
-                                tableGuard
+                                orderGuard
                         ), "*table/+.order(select(name))", "sql_order(table, [name])", Map.of(), "leverages native SELECT ... ORDER BY to sort rows in the database"),
 
                         // Optimize: from(table/+).dedup(select(col)) → SELECT DISTINCT col FROM table
