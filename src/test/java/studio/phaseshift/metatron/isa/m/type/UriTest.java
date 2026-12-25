@@ -1936,6 +1936,12 @@ public class UriTest extends AbstractObjTest {
             "<#://h/a>.meet(<http://h/a>)                % <http://h/a>",
             "<#://h/a>.meet(<#>)                         % <#://h/a>",
             "<#>.meet(<#://h/a>)                         % <#://h/a>",
+            // a lone # path is every path at its place, rooted or not, and an empty authority is none; a path written
+            // past a letter keeps its root
+            "<test:#>.meet(<test:/a/b/c>)                % <test:/a/b/c>",
+            "<fs:#>.meet(<fs:///etc/hosts>)              % <fs:///etc/hosts>",
+            "<fs:#>.meet(<fs://h/x>)                     % <noobj>",
+            "<a/#>.meet(</a/b>)                          % <noobj>",
             // a ranged point, a dot and a segment after a # are refused
             "<{2,5}a>.meet(<a>)                          % <ERROR>",
             "<../a>.meet(<../a>)                         % <ERROR>",
@@ -2002,9 +2008,9 @@ public class UriTest extends AbstractObjTest {
             "<ws://+:1234/abc> =o= <ws://metatron.org:1234/abc>   % <ws://metatron.org:1234/abc>",
             "<//+/a> =o= <//h:29/a>            % <//h:29/a>",
             "<//h:28/a> =o= <//h:29/a>         % <noobj>",
-            // an empty authority is no authority's peer, in either order
-            "<file:/a/+> =o= <file:///a/b>     % <noobj>",
-            "<file:///a/b> =o= <file:/a/+>     % <noobj>",
+            // an empty authority is none (Marko, 2026-12-24: "one uri"), in either order
+            "<file:/a/+> =o= <file:///a/b>     % <file:///a/b>",
+            "<file:///a/b> =o= <file:/a/+>     % <file:///a/b>",
             "<file:///a/+> =o= <file:///a/b>   % <file:///a/b>",
             // a # host or hop covers the root and the data after it, its read mode no part of them, but not the machine
             // it leads from; the first stop's machine labels meet as the data's do, and a # scheme is every walk

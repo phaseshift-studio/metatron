@@ -802,7 +802,9 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * AN EMPTY AUTHORITY UNDER THE OPERATIONS: its path stays absolute when extended or prepended (a lost root would
      * print file://a, a named host), it localizes to its path, it has no spelling without its scheme, and it names no
-     * host, so it matches a pattern with none, as fs:///etc/hosts must reach the fs:# mounts.
+     * host, so it matches a pattern with none, as fs:///etc/hosts must reach the fs:# mounts. It is the uri with no
+     * authority (Marko, 2026-12-24: fs:#, fs: and fs:// are all empty authorities, "one uri"): file:///a equals
+     * file:/a, hashes and sorts as it, and each prints as it is written.
      */
     @Test
     public void anEmptyAuthorityUnderTheOperations() {
@@ -814,6 +816,12 @@ public class fURITest extends AbstractMetatronTest {
         assertTrue(f("file:///a").test(f("file:#")), "an empty authority matches a pattern with no host");
         assertFalse(f("file://box/a").test(f("file:#")), "a named host does not");
         assertEquals("file://box/a/b/c", f("file:///a/b/c").host("box").toString());
+        assertEquals(f("file:/a"), f("file:///a"), "one uri");
+        assertEquals(f("file:/a").hashCode(), f("file:///a").hashCode());
+        assertEquals(0, f("file:///a").compareTo(f("file:/a")));
+        assertEquals(f("fs:"), f("fs://"));
+        assertEquals("file:///a", f("file:///a").toString(), "printed as written");
+        assertNotEquals(f("file:/a"), f("file://box/a"), "a named host is a place");
     }
 
     @ParameterizedTest

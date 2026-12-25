@@ -1871,8 +1871,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * empty one too ({@code a/#} meets {@code a} at {@code a}), and two other segments meet nowhere, so {@code a/+}
          * and {@code +/b} meet at {@code a/b}. A branch marker that closes a literal ({@code a/b/}, the branch b) is one
          * position more ({@link #data}), and one after a wildcard a read mode ({@link #isRead}), kept where either term
-         * reads so. A query constrains ({@link #constraints}). The rest of a term, its root, its bracket and its span,
-         * and the host of a term that names none ({@code file:/a} is not {@code file:///a}), are compared exactly.
+         * reads so. A query constrains ({@link #constraints}). A lone {@code #} path is every path at its place, rooted
+         * or not ({@code fs:#} reaches {@code fs:///etc/hosts}), and an empty authority is none ({@code file:///a} is
+         * {@code file:/a}; Marko, 2026-12-24). The rest of a term, its root, its bracket and its span, are compared
+         * exactly.
          * <p>
          * WHERE THE MATCH IS NOT {@code test}'s (Marko, 2026-12-24): a location and its data are two components, and a
          * letter of one never meets a letter of the other, where {@code test} reads {@code //1/a} under {@code +/+}; a
@@ -1929,8 +1931,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String scheme = "+".equals(first.scheme()) ? second.scheme() : first.scheme();
             final Optional<List<String>> machine = machines(first.machine(), second.machine());
             final boolean read = isRead(first) || isRead(second);
+            // A LONE # PATH is every path at its place, rooted or not (Marko, 2026-12-24), so fs:# reaches
+            // fs:///etc/hosts, as test reads it; a path written past a letter keeps its root
+            final boolean lone = List.of("#").equals(first.path());
+            final boolean loneOther = List.of("#").equals(second.path());
             // THE LOCATION, letter by letter: a + host with no port takes the other's port, and a # host or hop meets the
-            // rest of the other term, its later hops, its root and its data
+            // rest of the other term, its later hops, its root and its data. An empty authority is none (Marko,
+            // 2026-12-24: "one uri"), so file:///a meets file:/a
             final List<String> location = new ArrayList<>();
             int port = first.port();
             for (int i = 0; i < Math.max(a.size(), b.size()); i++) {
@@ -1946,11 +1953,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 }
                 if (i == a.size() || i == b.size())
                     return none;
-                if (0 == i && null == a.get(i) && null == b.get(i)) {
-                    if (!Objects.equals(first.host(), second.host()))
-                        return none;
+                if (0 == i && null == a.get(i) && null == b.get(i))
                     location.add(null);
-                } else if (null == a.get(i) || null == b.get(i))
+                else if (null == a.get(i) || null == b.get(i))
                     return none;
                 else if ("+".equals(a.get(i)))
                     location.add(b.get(i));
@@ -1965,7 +1970,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         return none;
                 }
             }
-            if (hopsEnd(first.path()) != hopsEnd(second.path()) || machine.isEmpty())
+            if (machine.isEmpty())
+                return none;
+            if (lone || loneOther) {
+                final fURI rest = lone ? second : first;
+                return located(rest, scheme, location, port, machine.get(), data(rest), read, query.get());
+            }
+            if (hopsEnd(first.path()) != hopsEnd(second.path()))
                 return none;
             final Optional<List<String>> data = letterwise(data(first), data(second));
             return data.isEmpty() ? none : located(first, scheme, location, port, machine.get(), data.get(), read, query.get());

@@ -246,14 +246,18 @@ public abstract class AbstractfURI implements fURI {
      * The spelling equality and hashing compare: the spelling with its dots folded ({@link #folded()}), and when the
      * fold spells a sum ({@link fURI.Helper#spellsASum}), the canonical sum of its terms ({@link #resolve()}), so two
      * spellings of one sum are one uri (Marko, 2026-12-11), a dotted one ({@code a/x/../{c,b}}) as its fold
-     * ({@code a/{c,b}}) is. Memoized.
+     * ({@code a/{c,b}}) is, and an empty authority read as none ({@code file:///a} is {@code file:/a}; Marko,
+     * 2026-12-24). Memoized.
      */
     private fURI equalForm() {
         final fURI cached = this.equal;
         if (null != cached)
             return cached;
         final fURI fold = this.folded();
-        final fURI computed = fURI.Helper.spellsASum(fold) ? fold.resolve() : fold;
+        final fURI resolved = fURI.Helper.spellsASum(fold) ? fold.resolve() : fold;
+        // AN EMPTY AUTHORITY IS NONE (Marko, 2026-12-24: fs:#, fs: and fs:// are all empty authorities, "one uri"), so
+        // file:///a is file:/a, as a/x/../b is a/b, and each still prints as it is written
+        final fURI computed = "".equals(resolved.host()) && -1 == resolved.port() ? resolved.host(null) : resolved;
         this.equal = computed;
         return computed;
     }
