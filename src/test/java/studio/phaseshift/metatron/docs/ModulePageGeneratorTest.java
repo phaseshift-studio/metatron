@@ -78,10 +78,10 @@ public class ModulePageGeneratorTest extends AbstractMetatronTest {
 
     @Test
     public void testScanFindsEachModuleByItsInstSetFile(@TempDir final Path tmp) throws IOException {
-        assertEquals(List.of(new Module("acme", "solo", false, true),
-                        new Module("phaseshift", "clstr", false, false),
-                        new Module("phaseshift", "draft", true, false),
-                        new Module("phaseshift", "mtrx", true, true)),
+        assertEquals(List.of(new Module("acme", "solo", false, true, true),
+                        new Module("phaseshift", "clstr", false, false, true),
+                        new Module("phaseshift", "draft", true, false, true),
+                        new Module("phaseshift", "mtrx", true, true, true)),
                 ModulePageGenerator.scan(lib(tmp)),
                 "modules are ordered by org and name, each edition is read from its own file, and only a module's"
                         + " instset file makes it one");
@@ -90,7 +90,7 @@ public class ModulePageGeneratorTest extends AbstractMetatronTest {
 
     @Test
     public void testPageFramesTheHtmlReferenceUnderTheSiteHeader() {
-        final String page = ModulePageGenerator.render(new Module("phaseshift", "mtrx", true, true));
+        final String page = ModulePageGenerator.render(new Module("phaseshift", "mtrx", true, true, true));
 
         assertTrue(page.contains("<title>mtrx · PhaseShift Studio</title>"), "the page is titled for its module: " + page);
         // the site header and footer, their links climbing from lib/<org>/<module>/ to the website root
@@ -109,7 +109,7 @@ public class ModulePageGeneratorTest extends AbstractMetatronTest {
 
     @Test
     public void testPageEscapesTheModuleName() {
-        final String page = ModulePageGenerator.render(new Module("r&d", "x'y", false, true));
+        final String page = ModulePageGenerator.render(new Module("r&d", "x'y", false, true, true));
 
         assertTrue(page.contains("<title>x&#39;y · PhaseShift Studio</title>"), "the title is escaped: " + page);
         assertTrue(page.contains("<iframe class=\"module-doc\" src=\"doc/x&#39;y.doc.html\" title=\"x&#39;y\"></iframe>"),
@@ -139,7 +139,7 @@ public class ModulePageGeneratorTest extends AbstractMetatronTest {
     @Test
     public void testWriteRewritesOnlyAChangedPage(@TempDir final Path tmp) throws IOException {
         final Path website = tmp.resolve("website");
-        final Module mtrx = new Module("phaseshift", "mtrx", true, true);
+        final Module mtrx = new Module("phaseshift", "mtrx", true, true, true);
         final Path page = website.resolve("lib/phaseshift/mtrx/index.html");
         Files.createDirectories(page.getParent());
         Files.writeString(page, "stale\n");

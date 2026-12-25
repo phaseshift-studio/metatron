@@ -170,9 +170,9 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
     public void testModulesFollowTheInstSetTreeGroupedByOrg() {
         final List<HeaderGenerator.InstSet> instsets = List.of(new HeaderGenerator.InstSet("/m", "m.html", "mtron", null));
         final List<ModulePageGenerator.Module> modules = List.of(
-                new ModulePageGenerator.Module("phaseshift", "clstr", false, false),
-                new ModulePageGenerator.Module("phaseshift", "mtrx", true, true),
-                new ModulePageGenerator.Module("zeta", "ring", true, false));
+                new ModulePageGenerator.Module("phaseshift", "clstr", false, false, true),
+                new ModulePageGenerator.Module("phaseshift", "mtrx", true, true, true),
+                new ModulePageGenerator.Module("zeta", "ring", true, false, true));
 
         final String menu = HeaderGenerator.renderInstSetMenu(instsets, modules);
 
@@ -187,21 +187,22 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            // markdown % html  % the name opens                         % its pills
-            "false     % false % ./lib/acme/widget/widget.instset.mtron % mtron",
-            "true      % false % ./lib/acme/widget/widget.instset.mtron % mtron md",
-            "false     % true  % ./lib/acme/widget/index.html            % mtron html",
-            "true      % true  % ./lib/acme/widget/index.html            % mtron md html"})
+            // markdown % html  % test  % the name opens                         % its pills
+            "false     % false % false % ./lib/acme/widget/widget.instset.mtron % isa",
+            "true      % false % true  % ./lib/acme/widget/widget.instset.mtron % isa test md",
+            "false     % true  % false % ./lib/acme/widget/index.html            % isa html",
+            "true      % true  % true  % ./lib/acme/widget/index.html            % isa test html md"})
     public void testModuleRowOpensItsPageOrItsSourceWithAPillPerFile(final boolean markdown, final boolean html,
-                                                                    final String opens, final String pills) {
+                                                                    final boolean test, final String opens, final String pills) {
         final String menu = HeaderGenerator.renderInstSetMenu(List.of(),
-                List.of(new ModulePageGenerator.Module("acme", "widget", markdown, html)));
+                List.of(new ModulePageGenerator.Module("acme", "widget", markdown, html, test)));
 
         // the name links the framed page when there is an html reference to frame, else the source
         assertEquals(List.of(opens), Pattern.compile("href=\"([^\"]*)\"><i class=\"bi bi-box ").matcher(menu).results()
                 .map(m -> m.group(1)).toList(), menu);
-        // one pill per file the module has, each opening that file as it is, in the order mtron, md, html
-        final Map<String, String> files = Map.of("mtron", "./lib/acme/widget/widget.instset.mtron",
+        // one pill per file the module has, each opening that file as it is
+        final Map<String, String> files = Map.of("isa", "./lib/acme/widget/widget.instset.mtron",
+                "test", "./lib/acme/widget/test/widget.test.mtron",
                 "md", "./lib/acme/widget/doc/widget.doc.md", "html", "./lib/acme/widget/doc/widget.doc.html");
         assertEquals(Arrays.stream(pills.split(" ")).map(label -> files.get(label) + " " + label).toList(),
                 Pattern.compile("class=\"article-format\" href=\"([^\"]*)\">(\\w+)</a>").matcher(menu).results()
@@ -211,7 +212,7 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
     @Test
     public void testModuleNamesAreEscaped() {
         final String menu = HeaderGenerator.renderInstSetMenu(List.of(),
-                List.of(new ModulePageGenerator.Module("r&d", "x'y", true, true)));
+                List.of(new ModulePageGenerator.Module("r&d", "x'y", true, true, true)));
 
         assertTrue(menu.contains("></i>r&amp;d</li>"), "the org is escaped: " + menu);
         assertTrue(menu.contains("></i>x&#39;y</a>"), "the module's name is escaped: " + menu);

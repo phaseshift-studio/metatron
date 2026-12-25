@@ -95,7 +95,8 @@ public final class ModulePageGenerator {
                 if (!Files.isRegularFile(dir.resolve(name + ".instset.mtron"))) continue;
                 modules.add(new Module(org.getFileName().toString(), name,
                         Files.isRegularFile(dir.resolve("doc").resolve(name + ".doc.md")),
-                        Files.isRegularFile(dir.resolve("doc").resolve(name + ".doc.html"))));
+                        Files.isRegularFile(dir.resolve("doc").resolve(name + ".doc.html")),
+                        Files.isRegularFile(dir.resolve("test").resolve(name + ".test.mtron"))));
             }
         }
         return modules;
@@ -137,15 +138,20 @@ public final class ModulePageGenerator {
     }
 
     /**
-     * One module of {@code lib/}: its org, its name, and whether its reference exists as Markdown
+     * One module of {@code lib/}: its org, its name, whether its test suite exists, and whether its reference exists as Markdown
      * ({@code doc/<name>.doc.md}) and as html ({@code doc/<name>.doc.html}). Each path below is
      * relative to {@code lib/}, which is the same path in the repository and on the website.
      */
-    record Module(String org, String name, boolean markdown, boolean html) {
+    record Module(String org, String name, boolean markdown, boolean html, boolean test) {
 
         /** The module's source, {@code <org>/<name>/<name>.instset.mtron}. */
         String source() {
             return this.org + "/" + this.name + "/" + this.name + ".instset.mtron";
+        }
+
+        /** The module's test suite. */
+        String testSource() {
+            return this.org + "/" + this.name + "/test/" + this.name + ".test.mtron";
         }
 
         /** The Markdown edition of its reference. */

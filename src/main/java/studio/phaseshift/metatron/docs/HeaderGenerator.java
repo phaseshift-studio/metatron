@@ -361,7 +361,7 @@ public class HeaderGenerator {
      * one folder per org, and one row per module. A module's name opens its page, the reference
      * framed under the site header ({@link ModulePageGenerator}), or its source when it has no html
      * reference yet. Its pills open the module's files as they are, one pill per file it has:
-     * {@code mtron} (its source), {@code md} and {@code html} (its reference). Nothing is emitted
+     * {@code isa} (its source), {@code test} (its test suite), {@code html} and {@code md} (its reference). Nothing is emitted
      * when {@code lib/} holds no module.
      */
     private static void renderModules(final StringBuilder sb, final List<ModulePageGenerator.Module> modules) {
@@ -382,9 +382,10 @@ public class HeaderGenerator {
                     .append("\"><i class=\"bi bi-box icon-color me-2 isa-row\"></i>").append(DocsUtil.esc(module.name()))
                     .append("</a>\n");
             sb.append("                        <span class=\"article-formats\">");
-            appendPill(sb, "mtron", module.source());
-            if (module.markdown()) appendPill(sb, "md", module.markdownDoc());
+            appendPill(sb, "isa", module.source());
+            if (module.test()) appendPill(sb, "test", module.testSource());
             if (module.html()) appendPill(sb, "html", module.htmlDoc());
+            if (module.markdown()) appendPill(sb, "md", module.markdownDoc());
             sb.append("</span>\n");
             sb.append("                    </li>\n");
         }
