@@ -256,15 +256,15 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
     }
 
     /**
-     * A REFUSED ?incrq WRITE NAMES NO ENTRY: a rec given {@code <x/_?incrq>} whose write a guard refuses (?typeq) keeps
-     * the address it was given, since nothing holds the id, and nothing is written. The declaration is made first, apart
-     * from the rec: a rec given a vid is written as the code holding it is parsed.
+     * A REFUSED ?incrq WRITE NAMES NOTHING: a rec given {@code <x/_?incrq>} whose write a guard refuses (?typeq) has no
+     * vid after it, since nothing holds an id for it, and nothing is written. ?incrq must never be given back on a vid
+     * (Marko, 2026-12-24: "_?incrq is client -write->space qparam. never the other way around"). The declaration is
+     * made first, apart from the rec: a rec given a vid is written as the code holding it is parsed.
      */
     @Test
-    void testARefusedIncrQWriteKeepsTheAddressItWasGiven() {
+    void testARefusedIncrQWriteNamesNothing() {
         ObjmtronSerializer.parse("/t/qc/typed/+?typeq -> int::T").apply();
-        final Obj rec = ObjmtronSerializer.parse("[n=>7]@</t/qc/typed/_?incrq>").apply();
-        assertEquals(f("/t/qc/typed/_?incrq"), rec.vid());
+        checkCodeParseApply(LOG, "[n=>7]@</t/qc/typed/_?incrq>", "[n=>7]");
         checkCodeParseApply(LOG, "*/t/qc/typed/+", "noobj");
     }
 

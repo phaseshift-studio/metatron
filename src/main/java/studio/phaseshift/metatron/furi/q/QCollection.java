@@ -1861,12 +1861,13 @@ public final class QCollection {
                     final fURI cleaned = vid.removeQ(INCRQ_PATTERN).path(newPath);
                     // the id is attached by selfVID (stamped), and the entry is written once at it through the machine,
                     // which broadcasts it there: cleaned has no ?incrq, so that write never comes back here. A write a
-                    // guard refuses answers its fail, and an obj stamped in place takes back the address it was given,
-                    // since nothing holds the id
+                    // guard refuses answers its fail (a fail each, when guards refuse it together), and an obj stamped
+                    // in place names nothing, since nothing holds the id: ?incrq must never be given back on a vid
+                    // (Marko, 2026-12-24: "_?incrq is client -write->space qparam. never the other way around")
                     final Obj stamped = stamped(vid, obj, cleaned);
                     final Obj answer = Machine.write(cleaned, stamped);
-                    if (answer.isFail() && stamped == obj)
-                        obj.selfVID(vid);
+                    if (stamped == obj && answer.stream().anyMatch(Obj::isFail))
+                        obj.selfVID(null);
                     return answer;
                 })
                 .create();
