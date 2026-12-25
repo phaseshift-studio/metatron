@@ -920,12 +920,12 @@ public abstract class AbstractfURI implements fURI {
         if (this.isEmpty() && this.s().isOne())
             return other.p(this.p().mult(other.p()));
         if (other.hasBranches()) {
-            // a term that branches() returns whole, a coefficient that ends an element (//h/{x{2},y} holds //h/x{2}), is
-            // a single term, its text extended as written, where taken term by term it would be multiplied again without
-            // end
+            // a term that branches() returns whole, one a coefficient ends (//h/{x{2},y} holds //h/x{2}) or a host a point
+            // leads (//{2}east/data), is a single term, its text extended as written, where taken term by term it would be
+            // multiplied again without end
             final List<fURI> terms = other.branches().toList();
-            if (!List.of(other).equals(terms) && terms.stream().anyMatch(term -> term.isAbsolute() || null != term.host()
-                    || (term.hasMachine() && !other.hasMachine())))
+            if (!(1 == terms.size() && other.equals(terms.getFirst())) && terms.stream().anyMatch(term ->
+                    term.isAbsolute() || null != term.host() || (term.hasMachine() && !other.hasMachine())))
                 return fURI.Helper.sum(terms.stream().map(this::mult));
         }
         // and so is a sum on the left whose terms name authorities of their own: such terms share no path to extend,
@@ -941,8 +941,8 @@ public abstract class AbstractfURI implements fURI {
         if (this.hasBranches()) {
             // a term that branches() returns whole is a single term here too
             final List<fURI> terms = this.branches().toList();
-            if (!List.of(this).equals(terms) && (hosted || terms.stream().anyMatch(term -> null != term.host()
-                    || (term.hasMachine() && !this.hasMachine())
+            if (!(1 == terms.size() && this.equals(terms.getFirst())) && (hosted || terms.stream().anyMatch(term ->
+                    null != term.host() || (term.hasMachine() && !this.hasMachine())
                     || (other.hasMachine() && !term.path().isEmpty() && term.path().getFirst().isEmpty()))))
                 return fURI.Helper.sum(terms.stream().map(term -> term.mult(other)));
         }
