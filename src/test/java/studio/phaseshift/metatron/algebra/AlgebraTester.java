@@ -234,11 +234,6 @@ public final class AlgebraTester {
     private static final String ROLE_NEED = "role:";
 
     /**
-     * Whether one of the type's declared instances holds this ROLE — the need of a row about a role the analyzer reads
-     * apart from its operations: a converse is in no {@code AlgebraTool} operation list (its laws are read from the
-     * graph or tensor instance beside the product), so {@code binds} never answers it (2026-12-09).
-     */
-    /**
      * A DECLARED ORDER IS JUDGED (Marko, 2026-12-24): an uncheckable verdict leaves a report ok, so an order whose
      * projection could not be probed would pass unseen beside the laws that held. Whether the type declares an order,
      * its poset was claimed, and no verdict that holds is the order's.
@@ -248,6 +243,11 @@ public final class AlgebraTester {
                 .noneMatch(row -> uri(ORDER).equals(row.asRec().atDirect(uri(ROLE))));
     }
 
+    /**
+     * Whether one of the type's declared instances holds this ROLE — the need of a row about a role the analyzer reads
+     * apart from its operations: a converse is in no {@code AlgebraTool} operation list (its laws are read from the
+     * graph or tensor instance beside the product), so {@code binds} never answers it (2026-12-09).
+     */
     private static boolean holdsRole(final Algebra instances, final String role) {
         return instances.theories().stream().anyMatch(form -> !instances.theory(form).at(f(role)).isNoObj());
     }

@@ -34,6 +34,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -69,6 +72,10 @@ public class NetworkListenerTest extends AbstractMetatronTest {
      */
     private static final class Recorder extends Listener {
         private final AtomicInteger unbinds = new AtomicInteger(0);
+        /**
+         * the order route meets the sharers in: the identity set's own, unless a test fixes it
+         */
+        private Comparator<Network> order = (a, b) -> 0;
 
         private Recorder(final fURI authority, final Network owner) {
             super(mutableMap(uri(ORIGIN), uri(authority)), LISTENER_TID, owner);
@@ -82,6 +89,13 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         @Override
         public fURI protocol() {
             return f("test");
+        }
+
+        @Override
+        public List<Network> sharers() {
+            final List<Network> sharers = new ArrayList<>(super.sharers());
+            sharers.sort(this.order);
+            return sharers;
         }
     }
 
@@ -321,9 +335,13 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         final Machine child = root.push(f("~::listener_child::"));
         try {
             Network.Helper.listen(child.network(), Network.Helper.listenerFor(SOCKET), rec(uri("/mcp/#"), uri("child:")));
-            final Listener.Route route = server.route(f("/mcp/sse")).orElseThrow();
-            assertSame(root, route.machine(), "the root's /mcp answers /mcp/sse");
-            assertEquals(f("/mcp"), route.key(), "the plain key ranks first");
+            // each order the sharers can be met in: the child's level first, then the root's
+            for (final boolean childFirst : List.of(true, false)) {
+                server.order = Comparator.comparing((Network level) -> childFirst == (level == root.network()));
+                final Listener.Route route = server.route(f("/mcp/sse")).orElseThrow();
+                assertSame(root, route.machine(), "the root's /mcp answers /mcp/sse, the child's level first: " + childFirst);
+                assertEquals(f("/mcp"), route.key(), "the plain key ranks first, the child's level first: " + childFirst);
+            }
         } finally {
             child.pop();
         }

@@ -1123,8 +1123,8 @@ public final class CommonUtil {
             if (ownOrder(o1, t1, o2, t2) || ownOrder(o2, t2, o1, t1))
                 throw MTronException.of("%s and %s share no order", T(t1), T(t2));
             // ...BUT TWO TYPES OF ONE CARRIER MEET IN ONE (Marko, 2026-12-13: an hour and a minute normalize to one time
-            // and order): one side is cast into the other's type, as gt and its kin cast their lhs
-            // (Inst.Helper.alignLHSType), so 90 minutes is an hour and a half, before 26 hours. A pair is cast the same
+            // and order): one side is cast into the other's type (Inst.Helper.alignLHSType), here, where gt and its kin
+            // hand both sides, so 90 minutes is an hour and a half, before 26 hours. A pair is cast the same
             // way whichever end hands it in, into the type whose path sorts first, else into the other, so a sort reads
             // one order, and a refinement that refuses the cast (nat::130 is no /farm/age) is met in the other
             final boolean flip = t1.toString().compareTo(t2.toString()) > 0;
