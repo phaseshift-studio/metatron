@@ -112,8 +112,13 @@ public class BaseQ extends MRec implements QProc {
 
 
     public static class BaseOnRead extends MRec implements QProc.OnRead {
+        // WHETHER A QLESS READ IS HANDLED, asked on every read through the source and fixed at construction (a handler's
+        // rec takes no write), so it is decided once rather than looked up in the rec per read
+        private final boolean qlessHandled;
+
         public BaseOnRead(final Inst preRead, final Inst postRead, final Inst qlessRead) {
             super(mutableMap(uri(PRE_READ), preRead, uri(POST_READ), postRead, uri(QLESS_READ), qlessRead), REC_TID, null);
+            this.qlessHandled = !qlessRead.isNoObj();
         }
 
         public Optional<Obj> preRead(final fURI vid) {
@@ -144,13 +149,15 @@ public class BaseQ extends MRec implements QProc {
 
         @Override
         public boolean hasQlessReadHandler() {
-            return !this.at(QLESS_READ).isNoObj();
+            return this.qlessHandled;
         }
     }
 
     public static class BaseOnWrite extends MRec implements QProc.OnWrite {
 
         private final boolean broadcasts;
+        // whether a qless write is handled, asked on every write through the source: decided once, as a read's is
+        private final boolean qlessHandled;
 
         public BaseOnWrite(final Inst preWrite, final Inst postWrite, final Inst qlessWrite) {
             this(preWrite, postWrite, qlessWrite, false);
@@ -159,6 +166,7 @@ public class BaseQ extends MRec implements QProc {
         public BaseOnWrite(final Inst preWrite, final Inst postWrite, final Inst qlessWrite, final boolean broadcasts) {
             super(mutableMap(uri(PRE_WRITE), preWrite, uri(POST_WRITE), postWrite, uri(QLESS_WRITE), qlessWrite), REC_TID, null);
             this.broadcasts = broadcasts;
+            this.qlessHandled = !qlessWrite.isNoObj();
         }
 
         public Optional<Obj> preWrite(final fURI vid, final Obj obj) {
@@ -189,7 +197,7 @@ public class BaseQ extends MRec implements QProc {
 
         @Override
         public boolean hasQlessHandler() {
-            return !this.at(QLESS_WRITE).isNoObj();
+            return this.qlessHandled;
         }
 
         @Override

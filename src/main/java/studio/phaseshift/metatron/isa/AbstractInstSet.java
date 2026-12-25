@@ -38,6 +38,7 @@ import java.util.*;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -498,7 +499,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     @Override
     public Obj read(final fURI pattern) {
-        return this.readTables(pattern);
+        return this.readTables(pattern, true);
     }
 
     /**
@@ -510,7 +511,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * into that instset's catalog walk and hit a database connection that was not open yet.
      */
     public Obj readDeclared(final fURI pattern) {
-        return this.readTables(pattern);
+        return this.readTables(pattern, false);
     }
 
     /**
@@ -518,12 +519,17 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * a virtual delegation from {@code read} to {@code readDeclared} let a {@code BasicInstSet} (which
      * overrides the declared form with its union walk) re-enter the walk from its own own-level read, and the
      * stack died. Both forms reach the tables through this, so an override of either cannot do that.
+     * <p>
+     * {@code measured}: a deliberate read is an access, run through the q-proc pipeline as any space's is (an analq on
+     * the set counts and times it). The declared read is the machine's second ask of what memory, where the set is
+     * mounted, already asked it, so its q-procs answer their queries but it is no access of its own: a miss is counted
+     * once.
      */
-    private Obj readTables(final fURI pattern) {
+    private Obj readTables(final fURI pattern, final boolean measured) {
         if (Objects.equals(this.vid, pattern)) return this;
         // a trailing / reads the arrows below its head, as u/+/ does (Space.Helper.resolveRead)
         if (pattern.isBranch() && !pattern.hasPattern())
-            return this.readTables(pattern.asNode().extend("+").asBranch());
+            return this.readTables(pattern.asNode().extend("+").asBranch(), measured);
         // dom admission: a contract's dom is admitted for a queried dom iff it lies
         // on the queried type's single path to the root (eg nat -> int -> # admits
         // the int-dom plus, not the real-dom one), or the dom is generic (binds to
@@ -531,7 +537,9 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         // no query. results are ranked closest-to-the-token first.
         final Type queriedDom = !pattern.hasDom() ? null : T(pattern.dom());
         final Type queriedRng = !pattern.hasRng() ? null : T(pattern.rng());
-        return QProc.Helper.processPreRead(this.qs(), pattern).orElseGet(() -> {
+        // THE Q-PROC PIPELINE IS EVERY SPACE'S (Marko, 2026-12-24): an instset that declares a q-proc runs it as any
+        // space does, so an analq on it counts and times each read, the instruction or type it looked up
+        final Supplier<Obj> tables = () -> {
             // a branch read keys each arrow by its path below the pattern's head (Space.Helper.rest)
             final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
             final Function<fURI, Uri> key = at -> uri(Space.Helper.rest(head, at));
@@ -558,8 +566,15 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                     && below.size() > depth
                     ? this.at(uri(String.join("/", below.subList(depth, below.size()))))
                     : result;
-            return QProc.Helper.processPostRead(this.qs(), pattern, walked);
-        });
+            return walked;
+        };
+        // the layer's own gate tests each declared pattern on every read, a cost an instset read thousands of times a
+        // compile does not pay for q-procs that only answer their own queries (docq, decq): the layer is taken where a
+        // q-proc handles the read itself (an analq a user attached), and answers as the hooks below where none does
+        final Lst qs = this.qs();
+        return measured && QProc.Helper.readsQless(qs)
+                ? QProc.Layer.read(this, pattern, tables)
+                : QProc.Helper.processPreRead(qs, pattern).orElseGet(() -> QProc.Helper.processPostRead(qs, pattern, tables.get()));
     }
 
     private static Obj readTable(final Map<fURI, ? extends Obj> table, final fURI pattern, final Function<fURI, Uri> key) {
@@ -625,88 +640,87 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      */
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        return QProc.Helper.processPreWrite(this.qs(), vid, obj)
-                .orElseGet(() -> QProc.Helper.processQlessWrite(this.qs(), vid, obj)
-                        .orElseGet(() -> {
-                            // EVERY BRANCH BELOW LANDS IN A TABLE, so the version advances here, where the mutation
-                            // begins, and once more where it ends — a version bumped per branch is a version a new
-                            // branch can forget.
-                            this.isaChanged();
-                            // noobj is the zero inst, so an actual instruction is told by isObjInst: an isInst() here
-                            // took
-                            // every noobj write for an instruction, filed noobj in INST_TABLE, and never reached the
-                            // delete
-                            if (obj.isObjInst()) {
-                                final Inst inst = obj.as();
-                                // AN INSTRUCTION WRITTEN UNDER A REWRITE'S TID IS THAT REWRITE (Marko, 2026-11-10): a
-                                // rewrite's identity is its tid, so what is written there replaces it here, or shadows
-                                // what this set imports, as any re-declared identity does (its inactive shadow, or the
-                                // rewrite itself). A code dom alone makes no rewrite: code's own operations are insts
-                                if (this.rewrites().stream()
-                                        .anyMatch(rewrite -> rewrite.tid().equals(inst.tid()))) {
-                                    REWRITE_TABLE.put(inst.tid(), inst);
-                                } else {
-                                    Machine.current().memory().registerRedirect(f(vid.name()), vid);
-                                    this.addInstruction(inst);
+        // the q-proc pipeline is every space's: its guards judge the write before it lands, and its broadcasts tell of
+        // it after (QProc.Layer.write)
+        return QProc.Layer.write(this, vid, obj, () -> {
+            // EVERY BRANCH BELOW LANDS IN A TABLE, so the version advances here, where the mutation
+            // begins, and once more where it ends — a version bumped per branch is a version a new
+            // branch can forget.
+            this.isaChanged();
+            // noobj is the zero inst, so an actual instruction is told by isObjInst: an isInst() here
+            // took
+            // every noobj write for an instruction, filed noobj in INST_TABLE, and never reached the
+            // delete
+            if (obj.isObjInst()) {
+                final Inst inst = obj.as();
+                // AN INSTRUCTION WRITTEN UNDER A REWRITE'S TID IS THAT REWRITE (Marko, 2026-11-10): a
+                // rewrite's identity is its tid, so what is written there replaces it here, or shadows
+                // what this set imports, as any re-declared identity does (its inactive shadow, or the
+                // rewrite itself). A code dom alone makes no rewrite: code's own operations are insts
+                if (this.rewrites().stream()
+                        .anyMatch(rewrite -> rewrite.tid().equals(inst.tid()))) {
+                    REWRITE_TABLE.put(inst.tid(), inst);
+                } else {
+                    Machine.current().memory().registerRedirect(f(vid.name()), vid);
+                    this.addInstruction(inst);
+                }
+            } else if (obj.isType()) {
+                TYPE_TABLE.put(vid, obj.as());
+            } else if (obj.isNoObj()) {
+                // A NOOBJ WRITE IS A DELETE: every instruction at the address goes, and every rewrite,
+                // which is keyed by its tid (Marko, 2026-11-10: a rewrite is switched off and on in the
+                // pool). An address that holds no instruction holds none to remove. A write the q-procs
+                // speak (?decq resets a declaration with noobj) is theirs, and deletes no entry here:
+                // the
+                // contract's own tid tests that address, so it would delete the instruction it declares
+                if (!vid.hasNonDomRngQ()) {
+                    final Set<Inst> insts = INST_TABLE.get(vid.basePath());
+                    if (null != insts)
+                        insts.removeIf(i -> i.tid().test(vid));
+                    REWRITE_TABLE.keySet().removeIf(tid -> tid.test(vid));
+                    // a type or const is keyed by its vid, as a rewrite is by its tid, so a
+                    // noobj at that vid clears it too — without this, deleting a type an
+                    // instruction set declared left its table entry behind and every read
+                    // answered it again
+                    final boolean cleared = TYPE_TABLE.entrySet().removeIf(entry ->
+                            entry.getKey().test(vid)
+                                    || (null != entry.getValue().vid() && entry.getValue().vid().test(vid)))
+                            || CONST_TABLE.entrySet().removeIf(entry ->
+                                    entry.getKey().test(vid)
+                                            || (null != entry.getValue().vid()
+                                                    && entry.getValue().vid().test(vid)));
+                    // A COPY IN A DATA SPACE BELOW RESURFACES — only when a type or const was
+                    // actually cleared: a type's auto-register writes it through memory before its
+                    // instruction set mounts, so it sits in a data space too, and the union's read
+                    // falls through to that copy when this set answers noobj. An instruction-only
+                    // delete clears no such entry and reaches no data space. The delete goes through
+                    // each memory level's through() (its q-procs), never a bare space write, and a
+                    // refused delete answers as a fail instead of silently leaving the copy
+                    if (cleared) {
+                        final List<Obj> failed = new ArrayList<>();
+                        for (Memory memory = Machine.current().memory(); null != memory;
+                                memory = memory.previous())
+                            for (final Space space : Memory.spaces(memory.spaces()))
+                                if (!(space instanceof InstSet) && vid.test(space.pattern())) {
+                                    final Obj propagated = memory.through(space, vid, obj);
+                                    if (propagated.isFail()) failed.add(propagated);
                                 }
-                            } else if (obj.isType()) {
-                                TYPE_TABLE.put(vid, obj.as());
-                            } else if (obj.isNoObj()) {
-                                // A NOOBJ WRITE IS A DELETE: every instruction at the address goes, and every rewrite,
-                                // which is keyed by its tid (Marko, 2026-11-10: a rewrite is switched off and on in the
-                                // pool). An address that holds no instruction holds none to remove. A write the q-procs
-                                // speak (?decq resets a declaration with noobj) is theirs, and deletes no entry here:
-                                // the
-                                // contract's own tid tests that address, so it would delete the instruction it declares
-                                if (!vid.hasNonDomRngQ()) {
-                                    final Set<Inst> insts = INST_TABLE.get(vid.basePath());
-                                    if (null != insts)
-                                        insts.removeIf(i -> i.tid().test(vid));
-                                    REWRITE_TABLE.keySet().removeIf(tid -> tid.test(vid));
-                                    // a type or const is keyed by its vid, as a rewrite is by its tid, so a
-                                    // noobj at that vid clears it too — without this, deleting a type an
-                                    // instruction set declared left its table entry behind and every read
-                                    // answered it again
-                                    final boolean cleared = TYPE_TABLE.entrySet().removeIf(entry ->
-                                            entry.getKey().test(vid)
-                                                    || (null != entry.getValue().vid() && entry.getValue().vid().test(vid)))
-                                            || CONST_TABLE.entrySet().removeIf(entry ->
-                                                    entry.getKey().test(vid)
-                                                            || (null != entry.getValue().vid()
-                                                                    && entry.getValue().vid().test(vid)));
-                                    // A COPY IN A DATA SPACE BELOW RESURFACES — only when a type or const was
-                                    // actually cleared: a type's auto-register writes it through memory before its
-                                    // instruction set mounts, so it sits in a data space too, and the union's read
-                                    // falls through to that copy when this set answers noobj. An instruction-only
-                                    // delete clears no such entry and reaches no data space. The delete goes through
-                                    // each memory level's through() (its q-procs), never a bare space write, and a
-                                    // refused delete answers as a fail instead of silently leaving the copy
-                                    if (cleared) {
-                                        final List<Obj> failed = new ArrayList<>();
-                                        for (Memory memory = Machine.current().memory(); null != memory;
-                                                memory = memory.previous())
-                                            for (final Space space : Memory.spaces(memory.spaces()))
-                                                if (!(space instanceof InstSet) && vid.test(space.pattern())) {
-                                                    final Obj propagated = memory.through(space, vid, obj);
-                                                    if (propagated.isFail()) failed.add(propagated);
-                                                }
-                                        if (!failed.isEmpty()) {
-                                            this.isaChanged();
-                                            return objs(failed.toArray(new Obj[0]));
-                                        }
-                                    }
-                                }
-                            } else if (!Objects.isNull(vid)) {
-                                CONST_TABLE.put(vid, obj);
-                                // throw MTronException.of("inst set %s can only store insts, types, and rewrites:
-                                // {{r}}!{{/r}} %s", this.simpeToString(), obj);
-                            }
-                            // ... and once more where it ends: a view a reader memoized while the table changed was
-                            // stamped with the first bump, so this one retakes it
+                        if (!failed.isEmpty()) {
                             this.isaChanged();
-                            return QProc.Helper.processPostWrite(this.qs(), vid, obj)
-                                    .orElse(obj);
-                        }));
+                            return objs(failed.toArray(new Obj[0]));
+                        }
+                    }
+                }
+            } else if (!Objects.isNull(vid)) {
+                CONST_TABLE.put(vid, obj);
+                // throw MTronException.of("inst set %s can only store insts, types, and rewrites:
+                // {{r}}!{{/r}} %s", this.simpeToString(), obj);
+            }
+            // ... and once more where it ends: a view a reader memoized while the table changed was
+            // stamped with the first bump, so this one retakes it
+            this.isaChanged();
+            return obj;
+        });
     }
 
     public Set<Sugar> sugars() {

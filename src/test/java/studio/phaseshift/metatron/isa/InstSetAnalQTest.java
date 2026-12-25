@@ -1,0 +1,88 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa;
+
+import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.SkipRegexTest;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.AnalQTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.math.mathInstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+/**
+ * THE ANALQ CONTRACT ON AN INSTRUCTION SET (Marko, 2026-12-24): an instset declares no analq of its own, but one a user
+ * attaches measures it as it measures any space, so a run's statistics show which of its instructions and types the run
+ * looked up. The math set is the fixture, and a value written below it is a const, read back as any space's value.
+ *
+ * @author Marko A. Rodriguez (http://markorodriguez.com)
+ */
+@SkipRegexTest({
+        // the set is mounted at /m/math, outside ::mem/space, so memory indexes it under its whole vid and no address
+        // reaches its analyzer: a row reading $space/analyzer has nothing to read
+        @SkipRegexTest.Skip(method = "testAnalQ(Analysis|Readings|Requests|Declaration)", params = {"\\$space"})
+})
+public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
+
+    public InstSetAnalQTest() {
+        super(mathInstSet::new);
+    }
+
+    @Override
+    public Space getSpace() {
+        return this.space;
+    }
+
+    @Override
+    public String make(final String expression) {
+        return expression;
+    }
+
+    /**
+     * a path below the set, where a write is a const
+     */
+    @Override
+    public fURI analQBaseURI() {
+        return MATH_ISA_TID.extend("analq");
+    }
+
+    /**
+     * A RUN'S LOOKUPS ARE COUNTED WHERE THEY ARE MADE: a request at the set's pattern measures each address of it a run
+     * reads, so after {@code 4.0.sqrt()} the set's {@code sqrt} counts the reads that found it, and the set's own analysis
+     * counts every read it answered. The request is taken before the run, whose lookups are made as it compiles.
+     */
+    @Test
+    void testAnInstSetCountsWhatARunLooksUp() {
+        this.analQSpace();
+        Machine.evaluate("/m/math/#?analq -> analysis::[read=>counter::T]");
+        Machine.evaluate("4.0.sqrt()");
+        checkCodeParseApply(LOG, "*/m/math/inst/sqrt?analq.>>read.gt(0)", "true");
+        final Obj collated = Machine.read(f("/m/math/#?analq"));
+        assertTrue(collated.asRec().jvm().containsKey(uri(f("/m/math/inst/sqrt"))),
+                "the run's instruction is among the set's addresses a run read: " + collated);
+        assertTrue(Analyzer.Helper.analysis(this.space.analq()).at(uri("read")).asRec().at(uri("count")).intValue() > 0L,
+                "and the set's own analysis counts the reads it answered");
+    }
+}

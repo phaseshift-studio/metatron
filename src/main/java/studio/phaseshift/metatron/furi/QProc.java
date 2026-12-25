@@ -362,6 +362,19 @@ public interface QProc extends Rec {
         }
 
         /**
+         * Does any q-proc in {@code qs} handle a qless read? The question the layer asks before it times a read, as the
+         * time goes to those handlers alone: a source whose q-procs only answer their own queries (an instset's docq
+         * and decq) pays no clock on the reads it answers by the thousand.
+         */
+        public static boolean readsQless(final Lst qs) {
+            for (final Obj q : qs.lstValue()) {
+                if (q instanceof QProc proc && proc.onRead().filter(QProc.OnRead::hasQlessReadHandler).isPresent())
+                    return true;
+            }
+            return false;
+        }
+
+        /**
          * The qless GUARDS, before the access: an answer stands in for the write, which then never happens.
          */
         public static Optional<Obj> processQlessGuards(final Lst qs, final fURI vid, final Obj obj) {
@@ -564,6 +577,8 @@ public interface QProc extends Rec {
                 return read.get();             // the hot path: one map lookup, no list, straight to the source
             final Lst qs = source.qs();
             return Helper.processPreRead(qs, vid).orElseGet(() -> {
+                // no qless read handler, no one to hand the time to
+                if (!Helper.readsQless(qs)) return Helper.processPostRead(qs, vid, read.get());
                 final long t0 = System.nanoTime();
                 final Obj result = read.get();
                 final long nanos = System.nanoTime() - t0;
