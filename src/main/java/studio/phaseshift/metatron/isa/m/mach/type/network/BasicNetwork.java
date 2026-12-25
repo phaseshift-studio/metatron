@@ -370,7 +370,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                             .anyMatch(key -> root.extend(key.uriValue()).equals(at));
                     if (kept.entrySet().removeIf(row -> {
                         final fURI member = root.extend(row.getKey().uriValue());
-                        return (whole || (exact ? member.equals(at) : member.test(at)))
+                        // a member's key is stored literally (the gateway's http/# is the segment #): the literal matcher
+                        return (whole || (exact ? member.equals(at) : member.matches(at)))
                                 && retracted.add(row.getValue());
                     })) {
                         // AN EMPTY MAP IS AN ABSENT FIELD

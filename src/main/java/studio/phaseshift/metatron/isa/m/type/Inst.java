@@ -1664,7 +1664,7 @@ public interface Inst extends Call {
                 // signature's
                 // other slots, or by an earlier candidate of a sequence) must be what it bound
                 final fURI prior = generics.putIfAbsent(apiInstTemp.dom().typeId().one(), lhs.type().typeId().one());
-                if (null != prior && !lhs.type().typeId().one().test(prior)) return null;
+                if (null != prior && !prior.generalizes(lhs.type().typeId().one())) return null;
                 apiInstTemp = apiInstTemp.dom(lhs.type().c(apiInstTemp.dom().c()).as());
             }
             // A VARIABLE A LST BRACKET NAMES binds to the type of the lhs's indices its run claims, read the way the

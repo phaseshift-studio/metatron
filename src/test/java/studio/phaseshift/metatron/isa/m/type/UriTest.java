@@ -1444,6 +1444,8 @@ public class UriTest extends AbstractObjTest {
             // patterns and dots
             "</bodies/+/moons/+> ==[_,?(jupiter),_,_]               % </bodies/jupiter/moons/+>",           // 36
             "<a/#/c> ==[_,?(b),_]                                   % a/b/c",                               // 37
+            // a # met by a + match narrows to the +, the meet's (Marko, 2026-12-24: wildcards are never literals)
+            "<a/#/c> ==[_,?(<+>),_]                                 % <a/+/c>",                             // 37
             "a/b/c ==[_,+,_]                                        % <a/+/c>",                             // 38
             "<a/b/..> ==[x]                                         % x",                                   // 39
             // the laws

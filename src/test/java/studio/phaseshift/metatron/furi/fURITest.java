@@ -172,7 +172,10 @@ public class fURITest extends AbstractMetatronTest {
      * A URI GENERALIZES ANOTHER (Marko, 2026-12-24) when every uri the other matches, it matches too: # generalizes every
      * uri, + a segment and +, and a segment only itself. A + never generalizes a #, which stands for any number of
      * segments, though the test of # by + passes, # read there as one segment: not as a scheme, a host or a machine's
-     * label either. Two patterns may generalize neither other, a/# and +/+, whose uris in common are a/+'s.
+     * label either. Two patterns may generalize neither other, a/# and +/+, whose uris in common are a/+'s. It is the
+     * meet's order between patterns, and test's reading of a datum: a read mode is no part of the walks a pattern holds,
+     * a query narrows them, a lone # holds every path at its place, and a written path keeps its root; the bracket reads
+     * by test's rule (Marko, 2026-12-24), so a bracketed pattern holds the bare uri and a bare one no bracketed uri.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -197,6 +200,24 @@ public class fURITest extends AbstractMetatronTest {
             "+://h/a % #://h/a % false",
             "::a::#::/x % ::a::+::/x % true",
             "::a::+::/x % ::a::#::/x % false",
+            "a/#/   % a/+            % true",
+            "a/+    % a/#/           % false",
+            "a/+    % a/b?x=1        % true",
+            "a/+?x=1 % a/b           % false",
+            "fs:#   % fs:///etc/hosts % true",
+            "a/#    % /a/b           % false",
+            "person[A]     % person[ninja] % true",
+            "person        % person[ninja] % false",
+            "person[ninja] % person        % true",
+            // two patterns, by the meet's order
+            "a/#        % a/+?x=1     % true",
+            "a/+?x=1    % a/+         % false",
+            "fs:#       % fs:/a/+     % true",
+            "file:/#    % file:///a/+ % true",
+            "#/         % a/+         % true",
+            "a/+[A]     % a/+[ninja]  % true",
+            "a/+        % a/+[ninja]  % false",
+            "a/+[ninja] % a/+         % true",
     })
     void testGeneralizes(final String general, final String specific, final boolean generalizes) {
         assertEquals(generalizes, f(general.strip()).generalizes(f(specific.strip())));

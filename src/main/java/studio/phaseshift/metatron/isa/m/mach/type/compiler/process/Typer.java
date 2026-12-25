@@ -331,13 +331,13 @@ public interface Typer extends Component, Compiler.Stage<Code> {
                     .filter(i -> genericRng
                             || (null == queriedRng
                             ? (!pattern.hasRng()
-                            || i.rng().vidOrTid().test(pattern.rng()))
+                            || pattern.rng().generalizes(i.rng().vidOrTid()))
                             : (queriedRng.pathIncludes(i.rng())
                             || i.rng().isGeneric())))
                     : contracts
                     .filter(i -> null == queriedDom || queriedDom.pathIncludes(i.dom()))
                     .filter(i -> null == queriedRng
-                            ? (!pattern.hasRng() || i.rng().vidOrTid().test(pattern.rng()))
+                            ? (!pattern.hasRng() || pattern.rng().generalizes(i.rng().vidOrTid()))
                             : (queriedRng.pathIncludes(i.rng())
                             && !i.rng().isRootType()
                             && !i.rng().isGeneric()));
@@ -387,7 +387,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
             final List<fURI> requestedArgs = pattern.hasArgs() ? pattern.args() : null;
             final Comparator<Inst> arguments = null == requestedArgs ? (a, b) -> 0
                     : Comparator.comparingInt(i -> argumentRank(requestedArgs, i));
-            return arguments.thenComparingInt(i -> pattern.hasRng() && i.rng().vidOrTid().test(pattern.rng()) ? 0 : 1)
+            return arguments.thenComparingInt(i -> pattern.hasRng() && pattern.rng().generalizes(i.rng().vidOrTid()) ? 0 : 1)
                     .thenComparingInt(i -> queriedDom.pathTo(i.dom()))
                     .thenComparingInt(i -> null == queriedRng ? 0 : queriedRng.pathTo(i.rng()));
         }

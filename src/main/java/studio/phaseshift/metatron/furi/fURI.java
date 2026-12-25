@@ -329,26 +329,23 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
-     * WHETHER THIS URI GENERALIZES THE OTHER (Marko, 2026-12-24): every uri the other matches, this one matches too, so
-     * the other is the more specific of the two. # generalizes every uri, + generalizes a segment and +, and a segment
-     * generalizes only itself. It is the other's literal match of this one ({@link #matches}), where the other's
-     * wildcards are its own: a + of this one takes one segment or label, so it never takes a # of the other, which stands
-     * for any number of them.
+     * WHETHER THIS URI GENERALIZES THE OTHER (Marko, 2026-12-24): every walk the other holds, this one holds too, so the
+     * other is the more specific of the two. It is the meet's order ({@link Helper#meet}), this one met with the other
+     * being the other, a read mode no part of the walks either holds and a span erased, as test erases it: # generalizes
+     * every uri, + a segment and +, a + never a # (which stands for any number of letters), {@code a/+?x=+} generalizes
+     * {@code a/b?x=1}, which its query narrows, and {@code fs:#} every path at its place. The bracket is read by test's
+     * rule ({@link Helper#accepts}; Marko, 2026-12-24): the other's entries are
+     * claims this one's must accept, so a bracketed pattern holds the bare uri, which claims nothing, and
+     * {@code person[A]} holds {@code person[ninja]}, while a bare {@code person} does not, erasure being explicit. Points
+     * are read as test reads them. A DATUM, a uri with no wildcard, a sum of them too, is held as test holds it, by its
+     * fast matcher, test's reading of data, which item 3 makes the meet's (until then {@code //1//#} holds the pattern
+     * {@code //1/x/+} and not the datum {@code //1/x}): a sum is held where any of its terms is, as a union type's member
+     * pins a generic. Between patterns, a sum generalizes a sum whose every term some term of it does. A term the meet
+     * does not take yet ({@link Helper#refusal}) is read by the literal matcher ({@link #matches}), the other's match of
+     * this one, a + of this one still never taking a # of the other.
      */
     default boolean generalizes(final fURI other) {
-        if (!other.matches(this))
-            return false;
-        if (("+".equals(this.scheme()) && "#".equals(other.scheme())) || ("+".equals(this.host()) && "#".equals(other.host())))
-            return false;
-        final List<String> machine = this.machine();
-        final List<String> path = this.path();
-        for (int i = 0; i < machine.size() && i < other.machine().size() && !"#".equals(machine.get(i)); i++)
-            if ("+".equals(machine.get(i)) && "#".equals(other.machine().get(i)))
-                return false;
-        for (int i = 0; i < path.size() && i < other.path().size() && !"#".equals(path.get(i)); i++)
-            if ("+".equals(path.get(i)) && "#".equals(other.path().get(i)))
-                return false;
-        return true;
+        return Helper.generalizes(this, other);
     }
 
     /**
@@ -1892,29 +1889,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         public static fURI meet(final fURI x, final fURI y) {
             final fURI first = x.resolve();
             final fURI second = y.resolve();
-            final List<String> u = positions(first);
-            final List<String> v = positions(second);
+            final Optional<String> refused = refusal(first, second);
+            if (refused.isPresent())
+                throw MTronException.of("%s", refused.get());
+            return met(first, second);
+        }
+
+        /**
+         * The meet of two folded terms it takes ({@link #meet}, past {@link #refusal}).
+         */
+        private static fURI met(final fURI first, final fURI second) {
             final List<String> a = letters(first);
             final List<String> b = letters(second);
-            final Function<List<String>, List<String>> unclosed = machine -> 1 < machine.size() && machine.getLast().isEmpty()
-                    ? machine.subList(0, machine.size() - 1) : machine;
-            if (first.hasDotSegments() || second.hasDotSegments()
-                    || Stream.of(u, v, unclosed.apply(first.machine()), unclosed.apply(second.machine()))
-                    .anyMatch(word -> word.contains("#") && word.indexOf("#") != word.size() - 1)
-                    || a.contains("#") && (a.indexOf("#") != a.size() - 1 || !u.isEmpty())
-                    || b.contains("#") && (b.indexOf("#") != b.size() - 1 || !v.isEmpty()))
-                throw MTronException.of("a meet compares walks, and %s or %s holds a dot or a segment after a #", first,
-                                        second);
-            for (final fURI term : List.of(first, second)) {
-                if (term.hasTemplates())
-                    throw MTronException.of("a meet does not take a template yet: %s", term);
-                if (term.path().stream().anyMatch(Singleton::openSpan))
-                    throw MTronException.of("a meet does not take an open span yet: %s", term);
-                if (term.splitByAuthority().stream().skip(1).anyMatch(stop -> stop.machine().stream().anyMatch(fURI::isPattern)))
-                    throw MTronException.of("a meet does not take a wildcard machine past the first stop yet: %s", term);
-                if (term.qMap().keySet().stream().anyMatch(fURI::isPattern))
-                    throw MTronException.of("a meet does not take a wildcard query key yet: %s", term);
-            }
             final fURI one = first.p(cInt.ONE());
             final fURI other = second.p(cInt.ONE());
             final boolean every = Singleton.ALL.equals(one) || "#".equals(one.scheme());
@@ -1980,6 +1966,87 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return none;
             final Optional<List<String>> data = letterwise(data(first), data(second));
             return data.isEmpty() ? none : located(first, scheme, location, port, machine.get(), data.get(), read, query.get());
+        }
+
+        /**
+         * WHAT A MEET DOES NOT TAKE YET, named ({@link #meet}), in either of two folded terms: a dot the fold keeps, a
+         * letter after a # (a segment, a hop, or a machine label other than a machine's closing), a template, an open
+         * span, a wildcard machine past the first stop or a wildcard query key. {@link fURI#generalizes} reads such a
+         * term by the literal matcher instead.
+         */
+        static Optional<String> refusal(final fURI first, final fURI second) {
+            final List<String> u = positions(first);
+            final List<String> v = positions(second);
+            final List<String> a = letters(first);
+            final List<String> b = letters(second);
+            final Function<List<String>, List<String>> unclosed = machine -> 1 < machine.size() && machine.getLast().isEmpty()
+                    ? machine.subList(0, machine.size() - 1) : machine;
+            if (first.hasDotSegments() || second.hasDotSegments()
+                    || Stream.of(u, v, unclosed.apply(first.machine()), unclosed.apply(second.machine()))
+                    .anyMatch(word -> word.contains("#") && word.indexOf("#") != word.size() - 1)
+                    || a.contains("#") && (a.indexOf("#") != a.size() - 1 || !u.isEmpty())
+                    || b.contains("#") && (b.indexOf("#") != b.size() - 1 || !v.isEmpty()))
+                return Optional.of(String.format("a meet compares walks, and %s or %s holds a dot or a segment after a #",
+                                                 first, second));
+            for (final fURI term : List.of(first, second)) {
+                if (term.hasTemplates())
+                    return Optional.of(String.format("a meet does not take a template yet: %s", term));
+                if (term.path().stream().anyMatch(Singleton::openSpan))
+                    return Optional.of(String.format("a meet does not take an open span yet: %s", term));
+                if (term.splitByAuthority().stream().skip(1).anyMatch(stop -> stop.machine().stream().anyMatch(fURI::isPattern)))
+                    return Optional.of(String.format("a meet does not take a wildcard machine past the first stop yet: %s", term));
+                if (term.qMap().keySet().stream().anyMatch(fURI::isPattern))
+                    return Optional.of(String.format("a meet does not take a wildcard query key yet: %s", term));
+            }
+            return Optional.empty();
+        }
+
+        /**
+         * A term without its read mode ({@link #isRead}), spelling the walks it holds alone ({@link fURI#generalizes}).
+         */
+        static fURI unread(final fURI term) {
+            return isRead(term) ? term.asNode() : term;
+        }
+
+        /**
+         * WHETHER THE GENERAL URI GENERALIZES THE SPECIFIC ONE ({@link fURI#generalizes}): a datum by test, two patterns
+         * by the meet's order on their terms, their points and brackets as test reads them, and a term the meet does not
+         * take by the literal matcher.
+         */
+        static boolean generalizes(final fURI general, final fURI specific) {
+            if (!specific.hasPattern())
+                return specific.test(general);
+            if (general.hasBranches() || specific.hasBranches()) {
+                final List<fURI> terms = general.branches().toList();
+                final List<fURI> held = specific.branches().toList();
+                if (1 < terms.size() || 1 < held.size())
+                    return held.stream().allMatch(term -> terms.stream().anyMatch(each -> generalizes(each, term)));
+            }
+            if (specific.p().isZero() && general.p().isZero())
+                return true;
+            if (!specific.p().within(general.p()))
+                return false;
+            if (specific.p().isZero())
+                return true;
+            if (!accepts(specific.poly(), general.poly()))
+                return false;
+            final fURI walks = unread(general.polyLess().s(null).resolve());
+            final fURI under = unread(specific.polyLess().s(null).resolve());
+            if (refusal(walks, under).isEmpty())
+                return under.p(cInt.ONE()).equals(met(walks, under));
+            if (!specific.matches(general))
+                return false;
+            if (("+".equals(general.scheme()) && "#".equals(specific.scheme())) || ("+".equals(general.host()) && "#".equals(specific.host())))
+                return false;
+            final List<String> machine = general.machine();
+            final List<String> path = general.path();
+            for (int i = 0; i < machine.size() && i < specific.machine().size() && !"#".equals(machine.get(i)); i++)
+                if ("+".equals(machine.get(i)) && "#".equals(specific.machine().get(i)))
+                    return false;
+            for (int i = 0; i < path.size() && i < specific.path().size() && !"#".equals(path.get(i)); i++)
+                if ("+".equals(path.get(i)) && "#".equals(specific.path().get(i)))
+                    return false;
+            return true;
         }
 
         /**

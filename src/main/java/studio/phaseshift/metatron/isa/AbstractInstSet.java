@@ -460,7 +460,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         final Type type = TYPE_TABLE.get(vid);
         if (null != type) {
             final fURI tid = type.tid();
-            return (null == tid || tid.test(type.vid())) ? null : tid;
+            return (null == tid || type.vid().generalizes(tid)) ? null : tid;
         }
         // constants — keyed by vid
         final Obj constant = CONST_TABLE.get(vid);

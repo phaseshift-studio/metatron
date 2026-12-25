@@ -954,7 +954,7 @@ public interface Uri extends Mono, Comparable<Uri> {
         private static fURI shared(final fURI segment, final Obj pattern) {
             final fURI shared = sum(pattern.uriValue().resolve().branches().map(term -> {
                 final fURI each = term.p(cInt.ONE());
-                final fURI narrower = segment.test(each) ? segment : each.test(segment) ? each : null;
+                final fURI narrower = each.generalizes(segment) ? segment : segment.generalizes(each) ? each : null;
                 return null == narrower ? ZERO.uriValue() : narrower.p(term.p().mult(pattern.c()));
             }));
             return isHole(shared) ? null : shared;

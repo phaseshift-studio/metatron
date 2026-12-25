@@ -1235,8 +1235,9 @@ public interface Type extends Obj {
         public static boolean testByIdentity(final fURI lhs, final fURI rhs) {
             if (null == lhs || null == rhs)
                 return false;
-            // identity, not a claim: erasure is explicit here
-            return (rhs.poly().isEmpty() ? lhs.polyLess() : lhs).test(rhs);
+            // identity, not a claim: erasure is explicit here. The rhs must hold the lhs whole (Marko, 2026-12-24): the
+            // root # passes no type that names less
+            return rhs.generalizes(rhs.poly().isEmpty() ? lhs.polyLess() : lhs);
         }
 
         public static Obj typePredicateObj(final Type type) {
@@ -1326,7 +1327,7 @@ public interface Type extends Obj {
                     return false;
                 if (lhs.isObjs() && lhs.c().within(rhs.c()) && lhs.stream().allMatch(o -> o.test(rhs.c(o.c()))))
                     return true;
-                if (rhs.asType().isBaseType() && !lhs.baseTypeID().test(rhs.vid()))
+                if (rhs.asType().isBaseType() && !rhs.vid().generalizes(lhs.baseTypeID()))
                     return false;
                 final fURI lhsTID = lhs.tid();
                 boolean accepted = true;
