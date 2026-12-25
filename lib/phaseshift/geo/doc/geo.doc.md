@@ -2,7 +2,7 @@
 
 Instruction set `/phaseshift/geo`
 
-The GeoJSON (RFC 7946) data model as mtron types, ported from the Java `geoInstSet` at `/m/math/geo`. A point is a coordinate pair or triple, a line is an ordered list of points, and a polygon is a list of lines. The kind is the type, so a value carries no `type` or `coordinates` key. The Java set's instructions (`distance`, `length`, `area`, `coordinates`, `wkt`, `has`, `inside`, and the `as` doors) are not ported yet; this module declares the types only.
+The GeoJSON (RFC 7946) data model as mtron types, ported from the Java `geoInstSet` at `/m/math/geo`. A point is a coordinate pair or triple, a line is an ordered list of points, and a polygon is a list of lines. The kind is the type, so a value carries no `type` or `coordinates` key. The geodesic and planar measures `distance`, `length`, and `area` are ported. The Java set's remaining instructions (`coordinates`, `wkt`, `has`, `inside`, and the `as` doors) are not ported yet.
 
 ## Types
 

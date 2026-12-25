@@ -12,7 +12,7 @@
 <main class="container markdown-body py-4">
 <h1 id="geo">geo</h1>
 <p>Instruction set <code>/phaseshift/geo</code></p>
-<p>The GeoJSON (RFC 7946) data model as mtron types, ported from the Java <code>geoInstSet</code> at <code>/m/math/geo</code>. A point is a coordinate pair or triple, a line is an ordered list of points, and a polygon is a list of lines. The kind is the type, so a value carries no <code>type</code> or <code>coordinates</code> key. The Java set's instructions (<code>distance</code>, <code>length</code>, <code>area</code>, <code>coordinates</code>, <code>wkt</code>, <code>has</code>, <code>inside</code>, and the <code>as</code> doors) are not ported yet; this module declares the types only.</p>
+<p>The GeoJSON (RFC 7946) data model as mtron types, ported from the Java <code>geoInstSet</code> at <code>/m/math/geo</code>. A point is a coordinate pair or triple, a line is an ordered list of points, and a polygon is a list of lines. The kind is the type, so a value carries no <code>type</code> or <code>coordinates</code> key. The geodesic and planar measures <code>distance</code>, <code>length</code>, and <code>area</code> are ported. The Java set's remaining instructions (<code>coordinates</code>, <code>wkt</code>, <code>has</code>, <code>inside</code>, and the <code>as</code> doors) are not ported yet.</p>
 <h2 id="types">Types</h2>
 <table>
 <thead>
