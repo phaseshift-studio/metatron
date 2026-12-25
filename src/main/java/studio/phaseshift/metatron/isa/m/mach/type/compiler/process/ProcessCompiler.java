@@ -48,7 +48,6 @@ import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 
 import static studio.phaseshift.metatron.isa.m.mInstSet.BLOCK_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
