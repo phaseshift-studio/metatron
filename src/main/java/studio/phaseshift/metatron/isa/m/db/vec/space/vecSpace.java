@@ -41,6 +41,7 @@ import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpace;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -83,6 +84,8 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
             .isaPredicate(rec(
                     uri(HOST), URI_TYPE,
                     uri(DRIVER), URI_TYPE,
+                    // the location of the types its collections are, read at <its pattern's head>/schema
+                    uri(SCHEMA).maybe(), URI_TYPE,
                     // a space whose embedq names its model needs no embedding function
                     uri(CONFIG).maybe(),
                             rec(uri(EMBED), rec(URI_TYPE, ALL_TYPE)).maybe()))
@@ -174,6 +177,9 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
      */
     @Override
     public Obj read(final fURI vid) {
+        // the space's schema is read where its schema field names it (SchemaSpace.Helper.mount)
+        final fURI schema = SchemaSpace.Helper.schemaAddress(this, vid);
+        if (null != schema) return Machine.read(schema);
         if (vid.hasQ(QCollection.TYPEQ)) {
             final DataPath dp = DataPath.withoutDB(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
             if (dp.hasCollection() ? dp.collectionIsWildcard() : vid.qLess().isBranch())
@@ -436,18 +442,5 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
             final String collectionName, final List<Lst> queryEmbeddings, final int nResults) throws Exception {
         final fURI collId = resolveCollectionId(collectionName, false);
         return this.sjvm().query(collId, queryEmbeddings, nResults);
-    }
-
-    // =========================================================================
-    //  Lifecycle
-    // =========================================================================
-
-    @Override
-    public void close() {
-        try {
-            SchemaSpace.super.close();
-        } finally {
-            super.close();
-        }
     }
 }

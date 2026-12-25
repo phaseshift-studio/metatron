@@ -80,10 +80,10 @@ public class JanusGrphSpaceTest extends AbstractGrphSpaceTest {
                 uri(PATTERN), uri("/g/#"),
                 uri(QPROC), lst(QCollection.incrQ()),
                 uri(HOST), uri(f(hostPort)),
+                uri(SCHEMA), uri(MODERN_SCHEMA_TID),
                 uri(ROUTE), rec(
                         uri("/g/V"), uri("V"),
-                        uri("/g/E"), uri("E"),
-                        uri("/g/S"), uri(MODERN_SCHEMA_TID)),
+                        uri("/g/E"), uri("E")),
                 uri(CONFIG), rec(
                         uri("serializer.className"), uri("org.apache.tinkerpop.gremlin.util.ser.GraphBinaryMessageSerializerV1"),
                         uri("serializer.config.ioRegistries"), uri("org.janusgraph.graphdb.tinkerpop.JanusGraphIoRegistry"),
@@ -95,9 +95,9 @@ public class JanusGrphSpaceTest extends AbstractGrphSpaceTest {
         // graph and its GraphLoader wipe would otherwise destroy the seeded rows.
         rewriteTestConfigRec = rec(
                 uri(PATTERN), uri("/grt/#"),
+                uri(SCHEMA), uri(MODERN_SCHEMA_TID),
                 uri(ROUTE), rec(
                         uri("/grt/V"), uri("V"),
-                        uri("/grt/E"), uri("E"),
-                        uri("/grt/S"), uri(MODERN_SCHEMA_TID)));
+                        uri("/grt/E"), uri("E")));
     }
 }

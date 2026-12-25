@@ -37,6 +37,7 @@ import studio.phaseshift.metatron.isa.AbstractDataPathSpace;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.schema.storage.ObjBSONSerializer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -328,6 +329,9 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      */
     @Override
     public Obj read(final fURI vid) {
+        // the space's schema is read where its schema field names it (SchemaSpace.Helper.mount)
+        final fURI schema = SchemaSpace.Helper.schemaAddress(this, vid);
+        if (null != schema) return Machine.read(schema);
         if (vid.hasQ(QCollection.TYPEQ)) {
             final DataPath dp = this.resolveDataPath(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
             if (null == dp.collection() ? vid.qLess().isBranch() : dp.collectionIsWildcard())
@@ -669,7 +673,6 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                 this.sjvm().close();
                 LOG.info("closed document store connection at {{b}}%s{{X}}", this.databaseName);
             }
-            SchemaSpace.super.close();
         } finally {
             super.close();
         }

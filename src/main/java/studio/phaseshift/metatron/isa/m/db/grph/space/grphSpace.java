@@ -61,7 +61,7 @@
  import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
  import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ_PATTERN;
- import static studio.phaseshift.metatron.isa.m.mInstSet.INSTSET_TYPE;
+ import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
  import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
  import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
  import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.union_;
@@ -128,7 +128,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              .tid(SPACE_TID)
              .vid(GRPH_SPACE_TID)
              .isaPredicate(rec(
-                     uri(SCHEMA).maybe().asUri(), INSTSET_TYPE,
+                     uri(SCHEMA).maybe().asUri(), URI_TYPE,
                      uri(CONFIG).maybe(), REC_TYPE))
              .constructor(
                      instC(INST_CTOR_TID.dom(ALL.maybe()).rng(GRPH_SPACE_TID),
@@ -719,6 +719,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       */
      @Override
      public Obj read(final fURI vid) {
+         // the space's schema is read where its schema field names it (SchemaSpace.Helper.mount)
+         final fURI schema = SchemaSpace.Helper.schemaAddress(this, vid);
+         if (null != schema) return Machine.read(schema);
          return ScopedValue.where(TIDS, new Tids(this, new HashMap<>())).call(() -> {
              if (vid.hasQ(QCollection.TYPEQ)) {
                  // A ?TYPEQ READ IS TYPEQ'S, THE SPACE ONLY DECLARES (Marko, 2026-12-24: "Don't roll your own typeQ
@@ -842,11 +845,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          } catch (final Exception e) {
              LOG.error("error closing DriverRemoteConnection", e);
          }
-         try {
-             SchemaSpace.super.close();
-         } finally {
-             super.close();
-         }
+         super.close();
      }
 
      // =======================================================================

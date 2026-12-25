@@ -24,6 +24,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.WILD_ONE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
+import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -45,7 +46,6 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.NoObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -54,8 +54,8 @@ import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * A space over a database whose collections (tables, document collections, graph labels) have types. A collection's
- * type is DECLARED (by the space's schema route, or at the collection's {@code ?typeq}) or INFERRED from the records
- * the store holds. One algorithm infers them all: {@link Helper}. A space supplies only what its store knows.
+ * type is DECLARED (by the space's schema, or at the collection's {@code ?typeq}) or INFERRED from the records the
+ * store holds. One algorithm infers them all: {@link Helper}. A space supplies only what its store knows.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -90,11 +90,6 @@ public interface SchemaSpace extends Space {
                 .iterator();
     }
 
-    @Override
-    default void close() {
-        this.at(uri(SCHEMA)).<InstSet>ifPresent(InstSet::close);
-    }
-
     /**
      * ONE SCHEMA-INFERENCE ALGORITHM FOR EVERY DATABASE SPACE (Marko, 2026-11-16), ITS TYPES HELD IN {@code ?typeq}
      * (Marko, 2026-12-06).
@@ -106,7 +101,7 @@ public interface SchemaSpace extends Space {
      *   by; a declared type keeps its own name and typeq's guard judges every write by it.</li>
      *   <li>A FIELD IS REQUIRED WHEN EVERY RECORD HOLDS IT, counted over every record, not a sample (a SQL NULL is an
      *   absent field); a field's type is the LCD of its values' types ({@code Type.Helper.findLCD}).</li>
-     *   <li>A DECLARED TYPE IS DECLARED: a type the schema route holds for the collection, or one declared at the
+     *   <li>A DECLARED TYPE IS DECLARED: a type the space's schema holds for the collection, or one declared at the
      *   collection's {@code ?typeq}, is never inferred, and a write that breaks it is refused.</li>
      *   <li>A WRITE TO AN UNDECLARED COLLECTION WIDENS ITS TYPE, so the type holds every record: a new field is
      *   {@code {?}}, a field the record leaves out becomes {@code {?}}, a value of another type widens the field to
@@ -125,6 +120,9 @@ public interface SchemaSpace extends Space {
      * infers every collection when the space mounts.
      */
     class Helper {
+
+        // every read of a space with a schema asks for it (schemaAddress)
+        private static final Obj SCHEMA_KEY = uri(SCHEMA);
 
         /**
          * THE ADDRESS A COLLECTION'S TYPE IS DECLARED AT: the collection's own, where the space's reads put it
@@ -159,9 +157,9 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * The declared type of a collection: the type the space's schema route ({@code route=>[…/S=>schema]}) holds
-         * for it, or a type declared at the collection's {@code ?typeq} under its own vid; null when the collection's
-         * type is inferred.
+         * The declared type of a collection: the type the space's schema ({@code schema => /tp3/modern}) holds for it,
+         * or a type declared at the collection's {@code ?typeq} under its own vid; null when the collection's type is
+         * inferred.
          */
         public static Type declared(final SchemaSpace space, final String collection) {
             final Type routed = routed(space, collection);
@@ -176,18 +174,24 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * The schema the space's route declares its collections in: the value of the route whose key names
-         * {@code S} ({@code /g/S => /m/db/grph/schema/modern}); null when the space routes no schema.
+         * The schema the space declares its collections in: the location its {@code schema} field names
+         * ({@code schema => /tp3/modern}), which {@link #mount} routes at the pattern's head; null when it names none.
          */
         public static fURI schemaRoute(final SchemaSpace space) {
-            return space.at(ROUTE)
-                    .orElse(rec0())
-                    .asRec()
-                    .elements()
-                    .filter(entry -> "S".equals(entry.first().uriValue().name()))
-                    .findFirst()
-                    .map(entry -> entry.second().uriValue())
-                    .orElse(null);
+            final Obj schema = space.at(SCHEMA_KEY);
+            return schema.isUri() ? schema.uriValue() : null;
+        }
+
+        /**
+         * WHERE A READ OF THE SPACE'S SCHEMA GOES (Marko, 2026-12-24): an address the space routes into its schema
+         * ({@link #mount}) is read there, {@code g:schema/person} at {@code /tp3/modern/person}, so a space reads it
+         * before its own store; null for any other address.
+         */
+        public static fURI schemaAddress(final SchemaSpace space, final fURI vid) {
+            final fURI schema = schemaRoute(space);
+            if (null == schema) return null;
+            final fURI routed = Space.Helper.routeFromSpace(vid, space.routes());
+            return routed.hasPrefix(schema) ? routed : null;
         }
 
         /**
@@ -252,8 +256,25 @@ public interface SchemaSpace extends Space {
         /**
          * The space has mounted: its own {@code ?typeq} holds its collections' types from now on (a space that declares
          * one keeps it), and with {@code infer=>[discover=>eager]} every collection the store holds is inferred now.
+         * <p>
+         * ITS SCHEMA IS ROUTED AT ITS PATTERN'S HEAD (Marko, 2026-12-24): {@code schema => /tp3/modern} on a space at
+         * {@code g:#} adds {@code g:schema => /tp3/modern} to its routes, a key at each head of a branched pattern, so
+         * {@code *g:schema/person} reads {@code /tp3/modern/person} and several spaces share one schema. The field is the
+         * space's schema: a route that names the key elsewhere is refused.
          */
         public static void mount(final SchemaSpace space) {
+            final fURI schema = schemaRoute(space);
+            if (null != schema) {
+                final Map<Obj, Obj> routes = new LinkedHashMap<>(space.at(ROUTE).orElse(rec0()).asRec().jvm());
+                (space.pattern().hasBranches() ? space.pattern().branches() : Stream.of(space.pattern()))
+                        .map(term -> uri(term.retractPattern().extend(SCHEMA)))
+                        .forEach(key -> {
+                            final Obj routed = routes.putIfAbsent(key, uri(schema));
+                            if (null != routed && !uri(schema).equals(routed))
+                                throw MTronException.of("%s routes %s, not its schema %s", key, routed, schema);
+                        });
+                space.at(uri(ROUTE), rec(routes), MUTABLE);
+            }
             if (!space.hasQ(QCollection.TYPEQ_PATTERN)) space.addQ(QCollection.typeQ());
             if (setting(space, DISCOVER).isUri()
                     && EAGER.equals(setting(space, DISCOVER).uriValue().toString()))
@@ -261,7 +282,7 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * The type the schema route holds for a collection, null when it routes none or no type there.
+         * The type the space's schema holds for a collection, null when it names none or no type there.
          */
         private static Type routed(final SchemaSpace space, final String collection) {
             final fURI route = schemaRoute(space);

@@ -1022,13 +1022,12 @@ public class mInstSet extends AbstractInstSet {
 
     public static final Type SPACE_TYPE = TypeBuilder.build().tid(REC_TID).vid(SPACE_TID).isaPredicate(
                     rec(uri(PATTERN), URI_TYPE, uri(QPROC).maybe(), lst(QPROC_TYPE.maybe().asType()), uri(ROUTE).maybe(),
-                        rec(T(URI_TID.maybe()), URI_TYPE), uri(SCHEMA).maybe(),
-                        T(INSTSET_TID), // nominal-only: avoids structural recursion in InstSet
+                        rec(T(URI_TID.maybe()), URI_TYPE), uri(SCHEMA).maybe(), URI_TYPE,
                         uri(ON_CLOSE).maybe(), ALL_TYPE))
             .slots(Map.of(uri(PATTERN), "the uri address region the space will manage", uri(QPROC).maybe(),
                           "query processors (qproc) that augment space capabilities", uri(ROUTE).maybe(),
                           "a secondary router after global router for inter and intra-space redirects, mapping a prefix to new prefixes: an address substitutes its prefix, an address naming places keeps a copy at each (/data/a=><//{0,1}/data/a>), and a call places each key below it at the new prefix it answers (/data/+=>hash(<//{0,1}/data/+>))",
-                          uri(SCHEME).maybe(), "an instset defining the type structure of the space objs",
+                          uri(SCHEMA).maybe(), "the location of the types a schema space's collections are, read at <its pattern's head>/schema",
                           uri(ON_CLOSE).maybe(), "an optional shutdown down hook"))
             .desc("storage systems structured as uri addressed objs")
             .example("memspace::[pattern=>/usr/marko/#,q=>[mimeq::[=>]]]@~::mem/space/usr/marko").create();

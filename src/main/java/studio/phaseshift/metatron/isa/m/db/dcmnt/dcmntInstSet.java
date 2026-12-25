@@ -54,7 +54,6 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -118,7 +117,7 @@ public class dcmntInstSet extends AbstractInstSet {
                                         uri(SERIALIZER).maybe(), URI_TYPE,
                                         uri(ROUTE), rec(URI_TYPE, URI_TYPE),
                                         uri(ROOT).maybe(), ALL_TYPE,
-                                        uri(SCHEMA).maybe(), T(INSTSET_TID)
+                                        uri(SCHEMA).maybe(), URI_TYPE
                                 ))
                                 .constructor(instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(DCMNT_SPACE_TID),
                                         lst(REC_TYPE),
@@ -129,7 +128,7 @@ public class dcmntInstSet extends AbstractInstSet {
                                         uri(SERIALIZER).maybe(), "the serializer for BSON documents",
                                         uri(ROUTE), "the route for accessing documents",
                                         uri(ROOT).maybe(), "the root type constraint — writes at document root must satisfy this type; defaults to rec::T",
-                                        uri(SCHEMA).maybe(), "an instset of the types the documents are, the root's among them (a collection's own type is at its ?typeq)"
+                                        uri(SCHEMA).maybe(), "the location of the types its collections are, read at <its pattern's head>/schema"
                                 ))
                                 .desc("an interface to document-oriented databases (MongoDB wire protocol)")
                                 .example("""

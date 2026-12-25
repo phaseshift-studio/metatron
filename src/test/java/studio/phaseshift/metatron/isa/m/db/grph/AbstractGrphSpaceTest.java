@@ -712,6 +712,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final fURI person = MODERN_SCHEMA_TID.extend("person");
         final fURI canonical = person.addQ(QCollection.DECQ);
         final fURI local = root.extend("person").addQ(QCollection.DECQ);
+        // the graph's schema is read at its root's schema, where its schema field routes it (SchemaSpace.Helper.mount)
+        assertEquals(Machine.read(person), Machine.read(root.extend(SCHEMA).extend("person")));
         try {
             final Obj records = ObjmtronSerializer.eval("*rec?decq");
             final Rec declared = records.asRec().at(uri("obj"), Machine.read(person));

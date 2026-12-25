@@ -44,6 +44,7 @@ import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.math.BigInteger;
 import java.util.*;
@@ -126,21 +127,21 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         perTestConfigRec = rec(
                 uri(PATTERN), uri("/g/#"),
                 uri(QPROC), lst(QCollection.incrQ()),
+                uri(SCHEMA), uri(MODERN_SCHEMA_TID),
                 uri(ROUTE),
                 rec(
                         uri("/g/V"), uri("V"),
-                        uri("/g/E"), uri("E"),
-                        uri("/g/S"), uri(MODERN_SCHEMA_TID)));
+                        uri("/g/E"), uri("E")));
 
         // ── rewrite test space config (pattern /grt/#) ──
         rewriteTestConfigRec = rec(
                 uri(PATTERN), uri("/grt/#"),
                 uri(QPROC), lst(QCollection.incrQ()),
+                uri(SCHEMA), uri(MODERN_SCHEMA_TID),
                 uri(ROUTE),
                 rec(
                         uri("/grt/V"), uri("V"),
-                        uri("/grt/E"), uri("E"),
-                        uri("/grt/S"), uri(MODERN_SCHEMA_TID)));
+                        uri("/grt/E"), uri("E")));
     }
 
     // ========================================================================
@@ -201,9 +202,14 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     void testGraphLabelDeclarations(final boolean configured) {
         final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("g:#"),
                 uri(QPROC), configured ? lst(QCollection.decQ()) : lst(),
-                uri(ROUTE), rec(uri("g:"), uri(""), uri("g:S"), uri(MODERN_SCHEMA_TID))), f("/sys/space/grph/declarations"));
+                uri(SCHEMA), uri(MODERN_SCHEMA_TID),
+                uri(ROUTE), rec(uri("g:"), uri(""))), f("/sys/space/grph/declarations"));
         try {
             checkGraphLabelDeclarations(f("g:"));
+            // the schema field is the graph's schema: a route that names g:schema elsewhere is refused
+            assertThrows(MTronException.class, () -> grphSpace.of(rec(uri(PATTERN), uri("h:#"),
+                    uri(SCHEMA), uri(MODERN_SCHEMA_TID),
+                    uri(ROUTE), rec(uri("h:"), uri(""), uri("h:schema"), uri("/elsewhere"))), f("/sys/space/grph/elsewhere")));
         } finally {
             Machine.current().memory().removeSpace(graph.vid());
         }

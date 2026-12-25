@@ -172,7 +172,8 @@ public class tbleInstSet extends AbstractInstSet {
                                 .tid(SPACE_TID)
                                 .vid(TBLE_SPACE_TID, "a metatron realization of a relational database")
                                 .isaPredicate(new TypeBuilder.DocArg(uri(HOST), URI_TYPE, "the location of the backing database"),
-                                        new TypeBuilder.DocArg(uri(DRIVER), URI_TYPE, "the provider-specific uri reference for the connecting to the database"))
+                                        new TypeBuilder.DocArg(uri(DRIVER), URI_TYPE, "the provider-specific uri reference for the connecting to the database"),
+                                        new TypeBuilder.DocArg(uri(SCHEMA).maybe(), URI_TYPE, "the location of the types its tables are, read at <its pattern's head>/schema"))
                                 .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(TBLE_SPACE_TID),
                                         lst(mInstSet.REC_TYPE),
                                         (_, inst) -> tbleSpace.of(inst.arg(0).asRec().jvm(), inst.arg(0).vid())))

@@ -212,7 +212,6 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
         try {
             if (null != this.sjvm() && !this.sjvm().isClosed())
                 this.sjvm().close();
-            SchemaSpace.super.close();
         } catch (final Exception e) {
             LOG.error(e);
         } finally {
@@ -509,6 +508,9 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
      */
     @Override
     public Obj read(final fURI vid) {
+        // the space's schema is read where its schema field names it (SchemaSpace.Helper.mount)
+        final fURI schema = SchemaSpace.Helper.schemaAddress(this, vid);
+        if (null != schema) return Machine.read(schema);
         if (vid.hasQ(QCollection.TYPEQ)) {
             final DataPath dp = DataPath.of(f(this.databaseName).extend(Space.Helper.routeFromSpace(vid.qLess(), this.routes())));
             if (dp.hasCollection() ? dp.collectionIsWildcard() : vid.qLess().isBranch()) {
