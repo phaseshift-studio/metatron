@@ -62,9 +62,11 @@ public tbleSpace(final Connection sjvm, final Map<Obj, Obj> config,
    and `TypedKeyValueSchema` for KV paths
 4. **Initialize table mapping**: creates the `ExistingTableSchema`; its catalog walk (`ensureTables()`) runs on the first
    table-mapped access
-5. **Attach the space's `?typeq`**: `SchemaSpace.Helper.mount(this)` adds a typeq q-proc to the space (unless it
-   declares one), whose store holds each table's type. It holds no types yet: a table's type is inferred when it is
-   first asked for (see *A table's type* below), or at mount with `infer=>[discover=>eager]`
+5. **Attach the space's `?typeq` and route its schema**: `SchemaSpace.Helper.mount(this)` adds a typeq q-proc to the
+   space (unless it declares one), whose store holds each table's type. It holds no types yet: a table's type is
+   inferred when it is first asked for (see *A table's type* below), or at mount with `infer=>[discover=>eager]`. A
+   space whose `schema` field names a location (`schema => /sql/people`) has `<its pattern's head>/schema` routed
+   there, so `*db:schema/person` reads `/sql/people/person`, the type every row of `person` is declared by
 
 ```java
 // Backend detection
@@ -126,6 +128,14 @@ Manages table metadata discovered at construction time. Key capabilities:
 - **`coerceRow(tableName, rawRow)`** — apply column types to a raw JDBC row
 - **`addColumnOnTheFly(tableName, columnName, value)`** — `ALTER TABLE ADD COLUMN` when a write introduces a new field
   (race-safe: falls back to `DatabaseMetaData` re-read on concurrent column add)
+- **`widen(conn, metadata, column, value)`** — every write path, `?incrq`'s insert included, widens a column too narrow
+  for the value before writing it: to `TEXT` for a value of another shape (a uri or a poly in a numeric column), to
+  `BIGINT` for an int (or a numeric str, or an int reference's key) past a narrower integer column of an existing table.
+  An mtron int is a long, so `INTEGER`, `SMALLINT`, `TINYINT` and `MEDIUMINT` columns, signed or `UNSIGNED` (read from
+  the type name, as the MySQL driver reports them as `INTEGER`, `SMALLINT` or `TINYINT`), become `BIGINT` when an int
+  does not fit them. The column keeps its `NOT NULL`, and an integer column its default. A key column is never widened
+  to `BIGINT`: a key past it is refused. SQLite is dynamically typed and its `INTEGER` is 64-bit, so nothing is altered
+  there. Without the widening, MySQL and MariaDB would clip the value silently, as tble's session is not strict.
 
 Column types are stored in `_mtron_meta` (with a `$table` sentinel row for the first record's tid), and a read gives a
 value back its recorded type. **`fields(conn, table)`** is the table's side of `SchemaSpace.fields`: it folds every row
@@ -157,6 +167,10 @@ native pushdown).
 | `sql_select`             | `from(uri)>>{cols}`            | `SELECT col1, col2 FROM table`                               |
 | `kv_count`               | `from(kvPattern).count()`      | `SELECT COUNT(*) FROM kv_store WHERE furi LIKE ...`          |
 | `kv_limit`               | `from(kvPattern).take(n)`      | `SELECT furi, obj FROM kv_store WHERE furi LIKE ... LIMIT n` |
+
+`sql_order` sorts a uri column as `uri::T` orders it, by `fURI.compareTo`: on sqlite the space registers the
+`mtron_uri` collation (`ORDER BY col COLLATE mtron_uri`), and on PostgreSQL, MySQL and MariaDB the plan declines an
+order by a uri column, which `order()` then sorts.
 
 A table plan stands in only for a source that reads every row of one table, routed to a relative path: `table/+`
 (`table/+/col` for `sql_sum` and `sql_mean`, `table/+>>col` for `sql_sum_column`, where `col` is one numeric column of
@@ -263,20 +277,26 @@ tble infers a table's type with the algorithm every database space shares, `Sche
 
 - the type is declared at the table's own address in the space's `?typeq` (Marko, 2026-12-06), its rows the level below
   the table, any number of them: `*db:<table>?typeq` reads `{2}T{*}`, `*db:<table>/<id>?typeq` a row's type, and the
-  type's vid is that address (`<db:<table>?typeq>::T`); `*db:<table>` reads the table as data. The first read of a
+  inferred type is named by the table's address (`db:<table>`, no query in it, Marko 2026-12-25). The name reads as the
+  table's rows, never as its type, so the type is reached at the table's `?typeq` (`<db:<table>?typeq>::T`), and no row
+  carries it as its tid: the SQL plans stamp a row with its table's DECLARED type alone (`SchemaSpace.Helper.declared`,
+  which infers nothing), so a row copied into another table never names this one. `*db:<table>` reads the table as
+  data. The first read of a
   table's `?typeq` infers it (tbleSpace.read). A branch read of the space's `?typeq` (`*db:+/?typeq`, or
   `*/usr/dr/?typeq` on a space mounted at a path) lists every table's type, keyed by its table: tbleSpace.read infers
   every table the catalog holds first (`SchemaSpace.Helper.types`), and typeq answers each declaration below the head
 - a column is required when every row holds a value in it (a NULL is an absent field), counted over every row, and
   `{?}` otherwise; its type is the LCD of its values' types (`Type.Helper.findLCD`); the type is open
   (`{?}uri::T=>_`)
-- a write to an undeclared table widens the type (the directWriter admits the row, `SchemaSpace.Helper.admit`, after
-  typeq's guard): a new column is `{?}`, a column the row leaves out becomes `{?}`, a value of another type widens the
-  column to the LCD. The inferred type is named by the table's own `?typeq`, so it describes: typeq's guard judges no
-  write by it, and it shadows no declaration above the table
-- a type declared at the table's `?typeq` (`db:people?typeq -> {2}person{*}::T`) declares the table: it keeps its own
-  vid, is never inferred over, and refuses a row it does not hold (typeq's guard answers a fail). A type written to the
-  table's path (`db:people -> person::T`) is refused, naming the `?typeq` it is declared at
+- a write to a table whose type is inferred widens the type (the directWriter admits the row once the write has passed
+  the space's q-procs, `SchemaSpace.Helper.admit`, so a refused write declares nothing): a new column is `{?}`, a column
+  the row leaves out becomes `{?}`, a value of another type widens the column to the LCD. The inferred type is named by
+  the table's address, its declaration's own, so it describes: typeq's guard judges no write by it, and it shadows no
+  declaration above the table
+- a type declared at the table's `?typeq` under another name (`db:people?typeq -> {2}person{*}::T`) declares the table:
+  it keeps its own vid, is never widened, and refuses a row it does not hold (the write answers a fail). A type named
+  by its table's address is the table's inferred type, which widens. A type written to the table's path
+  (`db:people -> person::T`) is refused, naming the `?typeq` it is declared at
 - the store still refuses what it cannot hold: `validateColumnWrite` refuses a non-numeric str in a numeric column
 
 ## KVStoreUtil
@@ -338,7 +358,8 @@ public Space addQ(final QProc qProc) {
 ```
 
 Uses `RETURN_GENERATED_KEYS` for auto-increment — the database assigns the VID, which propagates back through the
-`?incrq` instruction.
+`?incrq` instruction. A table an `?incrq` creates keys its rows with a 64-bit id (`BIGSERIAL` on PostgreSQL,
+`BIGINT AUTO_INCREMENT` on MySQL and MariaDB, SQLite's `INTEGER PRIMARY KEY` rowid), and the key is read as a long.
 
 ## Close lifecycle
 
@@ -348,7 +369,6 @@ Uses `RETURN_GENERATED_KEYS` for auto-increment — the database assigns the VID
 public void close() {
     try {
         this.sjvm().close();     // close JDBC connection
-        SchemaSpace.super.close(); // close an instset held at uri(SCHEMA)
     } catch (final Exception e) {
         LOG.error(e);
     } finally {
@@ -357,8 +377,8 @@ public void close() {
 }
 ```
 
-`SchemaSpace.super.close()` closes an instset a space's config holds at `uri(SCHEMA)`; a table's type leaves with
-the space's `?typeq`.
+A table's type leaves with the space's `?typeq`. The schema a space names is not closed with it: spaces share a
+schema, and it lives at its own address.
 
 ## Test infrastructure
 
@@ -445,8 +465,9 @@ Without these guards, three bugs occur:
 `registerFK()`, which records the key in the foreign keys `ExistingTableSchema` keeps. For a reference to a row of the
 space's own tables the `ref_table` column stores the bare table name (e.g. `"session"`); any other reference (another
 space's, an absolute path, one below a row) keeps the address before its key (`g:V`, `/other/x`, `/` for `/ollama`).
-`buildFKReferencePath()` reconstructs the path at read time. The cell holds the key, in a column typed as the referenced
-key column is (INTEGER for an int key, text otherwise), so SQL joins the two like with like.
+`buildFKReferencePath()` reconstructs the path at read time. The cell holds the key, in a column of the referenced key
+column's kind (BIGINT for any integer key, an int being a long; text otherwise), so SQL joins integers with integers and
+text with text.
 
 ### When to avoid FK columns
 

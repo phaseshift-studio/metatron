@@ -73,6 +73,9 @@ Key builder methods:
 - `.vid(fURI)` — type name VID
 - `.predicate(Call)` — raw predicate
 - `.isaPredicate(Obj)` — shorthand for `?[...]` structural predicates
+- `.unionPredicate(Obj...)` — a union of types, a coproduct: `#::T[union(int::T,real::T)]` admits a value that is any
+  member. `.unionPredicate(List, Map)` and `.unionPredicate(DocArg...)` also document each member, as `.isaPredicate`'s
+  forms document each slot
 - `.constructor(Call)` — value constructor (for value types)
 - `.zero(Obj)` / `.one(Obj)` / `.add(Inst)` / `.mul(Inst)` / `.inv(Inst)` — ring operations
 - `.poset(Inst)` — the type's order: a `poset` instance whose `order` role is the projection the comparator reads
@@ -170,7 +173,17 @@ if (type.isIsaPredicate()) {
 
 // Check if top-level predicate has poly bindings
 Poly<?,?> poly = Type.Helper.polyTypePredicateObj(type);
+
+// Check if top-level predicate is a union of types: #::T[union(int::T,real::T)]
+if (type.isUnionPredicate()) {
+    // its members, in order: [int::T, real::T]
+    List<Type> members = type.getUnionPredicate();
+}
+// any other type is the union of itself alone: getUnionPredicate() is List.of(type)
 ```
+
+`?typeq` returns a declared union as its members, each with the union's span and point, and judges a write by the
+union, one type: a value is admitted when it is any member.
 
 ### Building predicates directly (bypassing Fluent)
 
@@ -357,11 +370,19 @@ can later become a finer realization than true/false):
 
 ```
 typer::[check=>[code_resolve=>false, inst_rng=>true, inst_dom=>true, type_pred=>true, obj_write=>true],
-        unfold=>[uri=>100, lst=>100, rec=>100], verify=>…, audit=>…]
+        unfold=>[uri=>100, lst=>100, rec=>100], verify=>…, audit=>…, analyzer=>…]
 ```
 
 The boot default is every point on except `code_resolve`; a boot profile names only the points it overrides
 (`typer/check => [code_resolve => true]`).
+
+`Typer.type(address)` answers the type at an address as the address's `?typeq` declares it, read up its path to the
+nearest declaration, a union as its members, without reading the data or inferring a type (`QCollection.held`), and
+`#{*}::T` where nothing is declared. The selector types a read (`*x`) by it where one type is declared at the address
+itself, so that compile reads no data; it reads the data, as before, where several types may hold (a union), where the
+declaration holds only below the address, for a read through a q-proc, of a branch, of a sum or a named path, and for a
+read a route places elsewhere. The typer's `analyzer` counts whether a declaration answered each ask (`type/known`) or
+none did (`type/unknown`), read at `::compiler/process/typer/analyzer/analysis`.
 
 ```java
 Typer.Helper.asserts(Typer.INST_DOM);   // is a point on?

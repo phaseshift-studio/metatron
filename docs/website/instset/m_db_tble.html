@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -548,7 +552,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">consts</span></div><div class="instset-stat"><span class="instset-stat-n">19</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/tble-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/tble-instset-mtron.md">md</a></div>
-            <span class="instset-built">built December 24, 2026</span>
+            <span class="instset-built">built December 25, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -583,7 +587,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                obj=&gt;/m/instset::[q=&gt;[,]]]],
              const=&gt;[[llm_chat_schema=&gt;inst?&lt;=#{*}(){&lt;j&gt;}]@/m/web/helper],
-             type=&gt;[/m/space::T[?[host=&gt;uri::T,driver=&gt;uri::T]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace],
+             type=&gt;[/m/space::T[?[host=&gt;uri::T,
+                                  driver=&gt;uri::T,
+                                  {?}schema=&gt;uri::T]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace],
              inst=&gt;[sql?rec{*}&lt;=tblespace(str::T){&lt;j&gt;}],
              rewrite=&gt;[
               /m/db/tble/inst/rewrite/sql_count?code{?}&lt;=code(){&lt;j&gt;},
@@ -712,7 +718,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <a href="m_db_tble_space_tblespace.html" class="code text-primary fw-bold text-decoration-none">tblespace</a>
         <small class="text-muted code">/m/db/tble/space/tblespace</small>
     </div>
-    <div class="mt-2"><pre class="mb-0"><code class="language-mtron">/m/space::T[?[host=&gt;uri::T,driver=&gt;uri::T]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace</code></pre></div>
+    <div class="mt-2"><pre class="mb-0"><code class="language-mtron">/m/space::T[?[host=&gt;uri::T,
+              driver=&gt;uri::T,
+              {?}schema=&gt;uri::T]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace</code></pre></div>
     <div class="card-body p-2 inherited-fields"><hr class="my-1" style="opacity:0.3;"><div class="mb-1 inherited-row"><span class="text-muted instset-doc-small-code me-1">↳</span><a href="m.html#__m__space" class="code inherited-link">space::T</a> <code class="language-mtron inherited-code" style="white-space:pre-wrap">?[pattern=&gt;uri::T,
  {?}q=&gt;[rec{?}::T[?[pattern=&gt;uri::T,
                     {?}pre_write=&gt;inst::T,
@@ -722,7 +730,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     {?}pre_read=&gt;inst::T,
                     {?}post_read=&gt;inst::T]][inst?qproc&lt;=(qproc::T){&lt;j&gt;}]@/m/qproc],
  {?}route=&gt;[uri{?}::T=&gt;uri::T],
- {?}schema=&gt;/m/instset::T,
+ {?}schema=&gt;uri::T,
  {?}on_close=&gt;#::T]</code></div></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> a metatron realization of a relational database</p>
@@ -730,6 +738,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <small class="text-muted fw-bold">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'the location of the backing database'" class="text-info">&#39;the location of the backing database&#39;</a>
   <a href="#driver" class="text-light">driver</a> <span class="text-light">=&gt;</span> <a href="#'the provider-specific uri reference for the connecting to the database'" class="text-info">&#39;the provider-specific uri reference for the connecting to the database&#39;</a>
+  <a href="#{?}schema" class="text-light">{?}schema</a> <span class="text-light">=&gt;</span> <a href="#"the location of the types its tables are, read at <its pattern's head>__schema"" class="text-info">schema&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>

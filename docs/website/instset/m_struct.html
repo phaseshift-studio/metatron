@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -545,15 +549,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="instset-desc">a collection of poly refinement structures and instructions that leverage the constraints</p>
     </div>
     <div class="instset-masthead-meta">
-        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">types</span></div></div>
+        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">5</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">2</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             
-            <span class="instset-built">built December 24, 2026</span>
+            <span class="instset-built">built December 25, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
     <div class="container-xxl">
-        <nav class="instset-subnav-inner" aria-label="sections"><a class="instset-subnav-link" href="#types" data-target="types">types</a></nav>
+        <nav class="instset-subnav-inner" aria-label="sections"><a class="instset-subnav-link" href="#types" data-target="types">types</a><a class="instset-subnav-link" href="#defined" data-target="defined">external definition</a></nav>
     </div>
 </div><div class="container-xxl">
     <div class="instset-accordion-wrapper">
@@ -583,9 +587,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                obj=&gt;/m/instset::[q=&gt;[,]]]],
              type=&gt;[
+              str::T@/m/struct/mtrx_str,
+              str::T@/m/struct/pipe_str,
               rec::T[?[&lt;#{*}&gt;::T=&gt;#{+}::T]][ctor?adj_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/struct/adj_rec,
               rec[{*}#]::T[?[&lt;#{*}&gt;::T=&gt;tree_rec::T]][ctor?tree_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/struct/tree_rec,
-              rec[{*}#]::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)][ctor?binary_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/struct/binary_rec]]@/m/struct</code></pre>
+              rec[{*}#]::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)][ctor?binary_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/struct/binary_rec],
+             inst=&gt;[
+              as?pipe_str&lt;=adj_rec(pipe_str::T){&lt;j&gt;},
+              as?mtrx_str&lt;=adj_rec(mtrx_str::T){&lt;j&gt;}]]@/m/struct</code></pre>
                     </div>
                 </div>
             </div>
@@ -602,14 +611,26 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </a><a href="#__m__struct__binary_rec" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">binary_rec</span>
     <span class="pill-label badge bg-primary ms-2">T</span>
+</a><a href="#__m__struct__mtrx_str" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
+    <span class="code" style="font-size:1.2rem;">mtrx_str</span>
+    <span class="pill-label badge bg-primary ms-2">T</span>
+</a><a href="#__m__struct__pipe_str" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
+    <span class="code" style="font-size:1.2rem;">pipe_str</span>
+    <span class="pill-label badge bg-primary ms-2">T</span>
 </a><a href="#__m__struct__tree_rec" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">tree_rec</span>
     <span class="pill-label badge bg-primary ms-2">T</span>
 </a></div>
+</div><div class="mb-3">
+    <h6 class="text-primary mb-2">external definition</h6>
+    <div class="d-flex flex-wrap"><a href="#defined-__m__inst__as" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
+    <span class="code" style="font-size:1.2rem;">as</span>
+    <span class="pill-label badge bg-info ms-2">D</span>
+</a></div>
 </div></div>
     </div>
 </div><div class="container-xxl mb-4" id="types">
-    <h3 class="text-primary mb-3">types <span class="pill-label badge bg-primary">3</span></h3>
+    <h3 class="text-primary mb-3">types <span class="pill-label badge bg-primary">5</span></h3>
     <div class="card mb-3" id="__m__struct__adj_rec">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
@@ -774,6 +795,92 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> a tree with at most two child keys per node</p>
 </div>
+</div><div class="card mb-3" id="__m__struct__mtrx_str">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <span>
+            <span class="code text-primary fw-bold">mtrx_str::T</span>
+            <span class="ms-2">refines <a href="m.html#__m__str" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/str::T</code></pre></a></span><span class="theory-chip theory-monoid">monoid<span class="chip-tip"><span class="chip-tip-name">monoid</span><span class="chip-tip-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span><span class="chip-tip-roles">op = plus, id = &#39;&#39;</span></span></span><span class="theory-chip theory-poset">poset<span class="chip-tip"><span class="chip-tip-name">poset</span><span class="chip-tip-desc">a partial order given by binary leq or geq predicates, or by a unary order projection for the comparator</span><span class="chip-tip-roles">order = id</span></span></span>
+        </span>
+        <small class="text-muted code">/m/struct/mtrx_str</small>
+    </div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">str::T@/m/struct/mtrx_str</code></pre></div>
+    <div class="card-body py-2">
+    <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__struct__mtrx_str').showModal();" title="show the whole algebra">algebra</button>
+</div>
+<dialog class="algebra-dialog" id="algebra-__m__struct__mtrx_str" aria-label="mtrx_str::T algebra" onclick="if (event.target === this) this.close();">
+    <div class="algebra-dialog-head">
+        <span class="code text-primary">mtrx_str::T algebra</span>
+        <button type="button" class="btn-close btn-close-white" onclick="this.closest('dialog').close();" aria-label="close"></button>
+    </div>
+    <div class="algebra-tabs">
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="algebra-__m__struct__mtrx_str-theories-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__struct__mtrx_str-theories" type="button" role="tab" aria-controls="algebra-__m__struct__mtrx_str-theories" aria-selected="true">theory</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="algebra-__m__struct__mtrx_str-mtron-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__struct__mtrx_str-mtron" type="button" role="tab" aria-controls="algebra-__m__struct__mtrx_str-mtron" aria-selected="false">mtron</button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="algebra-__m__struct__mtrx_str-theories" role="tabpanel" aria-labelledby="algebra-__m__struct__mtrx_str-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">&#39;&#39;</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__poset_theory"><span class="theory-chip theory-poset">poset</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__poset_theory">poset_theory</a><span class="algebra-theory-desc">a partial order given by binary leq or geq predicates, or by a unary order projection for the comparator</span></div><table class="algebra-roles"><tr><th class="algebra-role">order</th><td><a class="text-decoration-none" href="m.html#__m__inst__id"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">id()</code></pre></a></td></tr></table></div></div></div>
+        <div class="tab-pane fade" id="algebra-__m__struct__mtrx_str-mtron" role="tabpanel" aria-labelledby="algebra-__m__struct__mtrx_str-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[mtrx_str]::[obj=&gt;mtrx_str::T,
+                   theory=&gt;[
+                    add_monoid=&gt;monoid_theory::[
+                     op=&gt;!*&lt;/m/inst/plus?rng=/m/str&amp;dom=/m/str&gt;,
+                     id=&gt;&#39;&#39;],
+                    poset=&gt;poset_theory::[order=&gt;id()]],
+                   morphed_to=&gt;!λ(){&lt;j&gt;},
+                   morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
+    </div>
+</div>
+</dialog>
+    
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> an adjacency matrix rendered as a string</p>
+</div>
+</div><div class="card mb-3" id="__m__struct__pipe_str">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <span>
+            <span class="code text-primary fw-bold">pipe_str::T</span>
+            <span class="ms-2">refines <a href="m.html#__m__str" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/str::T</code></pre></a></span><span class="theory-chip theory-monoid">monoid<span class="chip-tip"><span class="chip-tip-name">monoid</span><span class="chip-tip-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span><span class="chip-tip-roles">op = plus, id = &#39;&#39;</span></span></span><span class="theory-chip theory-poset">poset<span class="chip-tip"><span class="chip-tip-name">poset</span><span class="chip-tip-desc">a partial order given by binary leq or geq predicates, or by a unary order projection for the comparator</span><span class="chip-tip-roles">order = id</span></span></span>
+        </span>
+        <small class="text-muted code">/m/struct/pipe_str</small>
+    </div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">str::T@/m/struct/pipe_str</code></pre></div>
+    <div class="card-body py-2">
+    <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__struct__pipe_str').showModal();" title="show the whole algebra">algebra</button>
+</div>
+<dialog class="algebra-dialog" id="algebra-__m__struct__pipe_str" aria-label="pipe_str::T algebra" onclick="if (event.target === this) this.close();">
+    <div class="algebra-dialog-head">
+        <span class="code text-primary">pipe_str::T algebra</span>
+        <button type="button" class="btn-close btn-close-white" onclick="this.closest('dialog').close();" aria-label="close"></button>
+    </div>
+    <div class="algebra-tabs">
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="algebra-__m__struct__pipe_str-theories-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__struct__pipe_str-theories" type="button" role="tab" aria-controls="algebra-__m__struct__pipe_str-theories" aria-selected="true">theory</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="algebra-__m__struct__pipe_str-mtron-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__struct__pipe_str-mtron" type="button" role="tab" aria-controls="algebra-__m__struct__pipe_str-mtron" aria-selected="false">mtron</button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="algebra-__m__struct__pipe_str-theories" role="tabpanel" aria-labelledby="algebra-__m__struct__pipe_str-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">&#39;&#39;</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__poset_theory"><span class="theory-chip theory-poset">poset</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__poset_theory">poset_theory</a><span class="algebra-theory-desc">a partial order given by binary leq or geq predicates, or by a unary order projection for the comparator</span></div><table class="algebra-roles"><tr><th class="algebra-role">order</th><td><a class="text-decoration-none" href="m.html#__m__inst__id"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">id()</code></pre></a></td></tr></table></div></div></div>
+        <div class="tab-pane fade" id="algebra-__m__struct__pipe_str-mtron" role="tabpanel" aria-labelledby="algebra-__m__struct__pipe_str-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[pipe_str]::[obj=&gt;pipe_str::T,
+                   theory=&gt;[
+                    add_monoid=&gt;monoid_theory::[
+                     op=&gt;!*&lt;/m/inst/plus?rng=/m/str&amp;dom=/m/str&gt;,
+                     id=&gt;&#39;&#39;],
+                    poset=&gt;poset_theory::[order=&gt;id()]],
+                   morphed_to=&gt;!λ(){&lt;j&gt;},
+                   morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
+    </div>
+</div>
+</dialog>
+    
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> a directed graph drawn with Unicode pipes</p>
+</div>
 </div><div class="card mb-3" id="__m__struct__tree_rec">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
@@ -857,6 +964,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> a tree of vertex-keyed child records</p>
 </div>
 </div>
+</div><div class="container-xxl mb-4" id="defined">
+    <h3 class="text-primary mb-3">external definition <span class="pill-label badge bg-info">2</span></h3>
+    <p class="text-muted instset-doc-small-code" style="max-width:1100px;">
+        inst definitions that override an external instruction set's definition
+        are stored in the corresponding instruction set.
+    </p>
+    /m/struct
 </div><div class="container-xxl py-3 text-center">
     <hr class="border-secondary">
     <small class="text-muted">

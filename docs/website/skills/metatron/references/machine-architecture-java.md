@@ -23,7 +23,8 @@ memory, then instruction memory, and memory's ordinary routing reaches the machi
 itself and its components live, and keeps `~/sys` and the machine's data in its own store. A part is a mount: the
 machine mounts its components and its pattern in its rec, a write at another label mounts its obj in the space's mount
 table (never the rec, which a bare name falls back to), a write below a label goes to what is mounted there (a
-component takes only what it models: the instset its table doors, `~::instset/<table>/<name>`), and below a label where
+component takes only what it models: the instset its table doors, `~::instset/<table>/<name>`, and its members'
+analyzers, `~::instset/<set path>/analyzer`), and below a label where
 nothing is mounted it fails ("machine %s has nothing mounted at %s"). The space's raw reader and writer answer a part
 where it is mounted, so the store holds the data alone. Of the five:
 
@@ -472,7 +473,8 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   it from one of its own threads waits on itself forever (memory's `removeSpace` only logs "closed space"). Code that
   re-reads an obj at its own vid reads `Machine.current().memory()` directly: `Machine.read` would ask the network and
   scan instruction memory on a miss. The space hands a write below the network to it and folds writes to the memory,
-  the compiler and the processor into those components; the instset takes its table doors. A part is read and written
+  the compiler and the processor into those components; the instset takes its table doors, and reaches a member
+  instruction set's analyzer at that set's path (`~::instset/m/math/analyzer`, `MachineSpace.holder`). A part is read and written
   where it is mounted, never in the store, which holds the machine's data alone. The machine itself answers live at its
   vid: a stored copy goes stale (a pushed child's kept its parent's processor). `push` routes each child in its parent's
   space: the `route`

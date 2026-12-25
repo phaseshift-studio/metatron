@@ -1255,7 +1255,7 @@ mtron&gt; /farm/grams::61.5 + /farm/grams::57.25     ​4​
 mtron&gt; */m/math/time/hour?decq.eq(*/m/real?decq)     ​5​
 ==&gt;true
 mtron&gt; {hour::27.0,hour::26.0}.order()     ​6​
-==&gt;fail::[lhs range does not match inst domain: fail::T =&gt; lst[{*}A{*}]{*}::T [/m/inst/kmerge?/m/lst[{*}/m/math/time{*}]&lt;=/m/lst[{*}A{*}]{*}(noobj)@&lt;1&gt;]]
+==&gt;fail::[inst apply failure: hour::T declares no order (at /m/inst/order@1)]@::proc/fail/10
 mtron&gt; {hour::26.0,minute::90.0}.order()     ​7​
 ==&gt;fail::[inst apply failure: fail::T declares no order (at /m/inst/kmerge@1)]
 mtron&gt; hour::26.0.gt(minute::90.0)     ​8​
