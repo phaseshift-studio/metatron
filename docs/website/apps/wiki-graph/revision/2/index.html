@@ -619,7 +619,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p>It uses the fixes for <a href="../../../wiki-graph.html#gap-1">gap 1</a>, a uri holding Unicode punctuation does not round-trip as text; <a href="../../../wiki-graph.html#gap-2">gap 2</a>, order() over hash-placed data fails in kmerge.</p>
 
         <h2>verification</h2>
-        <p>Not verified yet: <code>bin/metatron-apps verify wiki-graph</code> runs the application's checks and records the result here.</p>
+        <p>The application passed 10 checks on commit <code>3d3f79582</code>, 2026-12-25.</p>
 
         <h2>the app</h2>
         <pre><code class="language-mtron">[== ============================================================================================ ==]
