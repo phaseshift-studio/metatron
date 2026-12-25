@@ -623,15 +623,16 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     }
 
     /**
-     * THE CLIENT TYPE DECLARES ITS RESOURCE FIELD: the client's `resource` rec is populated on
-     * construction, so the type's isa predicate must accept the field (else a typed client would
-     * no longer answer mcp_client::T).
+     * THE CLIENT TYPE DECLARES ITS FIELDS: the client's `resource` rec is populated on construction, so the type's isa
+     * predicate must accept the field (else a typed client would no longer answer mcp_client::T), and every key the
+     * constructor reads from its spec is declared too, under the name an mcp client config gives it, so the type (and
+     * its ?docq) says what a client takes.
      */
     @Test
-    public void testClientTypeDeclaresResource() {
+    public void testClientTypeDeclaresItsFields() {
         final Rec predicate = MCP_CLIENT_TYPE.predicate().asInst().arg(0).asRec();
-        checkEquality(LOG, predicate.at(uri(RESOURCE)), noobj(), false);
-        checkEquality(LOG, predicate.at(uri("resources")), noobj(), false);
+        for (final String field : List.of(RESOURCE, "resources", PATTERN, URL, TYPE, HEADERS, "version", "inst_map"))
+            checkEquality(LOG, predicate.at(uri(field)), noobj(), false);
     }
 
     /**

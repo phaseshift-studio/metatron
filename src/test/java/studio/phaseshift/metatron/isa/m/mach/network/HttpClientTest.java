@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -69,7 +70,7 @@ public class HttpClientTest extends AbstractClientTest {
 
     @Override
     protected Client newClient() {
-        return new HttpClient(uri("http://localhost:" + port + "/mtron"));
+        return new HttpClient(uri("http://localhost:" + port + "/mtron"), noobj());
     }
 
     @Override
@@ -106,7 +107,7 @@ public class HttpClientTest extends AbstractClientTest {
         });
         far.start();
         try {
-            new HttpClient(uri("http://localhost:" + at))
+            new HttpClient(uri("http://localhost:" + at), noobj())
                     .to(jnt(42).selfVID(f("~/x")), f("http://localhost:" + at + "/y?mimeq=application/x-mtron"));
             final String host = Machine.current().network().read(f(HOST)).uriValue().toString();
             checkEquality(LOG, bool(true), bool(body.get().contains("http://" + host + ":" + port + "/x")), true);

@@ -597,7 +597,8 @@ public class webInstSet extends AbstractInstSet {
                                                 + "write a session record to /portal/snapshot/<name>, then reconnect with ?snapshot=<name> to restore it"),
                                 docWrap(WS_WEBSOCKET_TYPE, "a generic websocket obj which can be refined with useful behaviors"),
                                 docWrap(WS_HANDLER_TYPE, "a websocket server which should be refined to implement protocol specs"),
-                                docWrap(WS_CLIENT_TYPE, "an websocket client which should be refined to implement protocol specs"),
+                                // documented by its builder, beside the predicate its fields are declared in
+                                WS_CLIENT_TYPE,
                                 docWrap(WS_SERVER_TYPE,
                                         """
                                                 a websocket server as this machine's presence: it serves this machine's routes through a ws://host:port socket.
@@ -611,16 +612,8 @@ public class webInstSet extends AbstractInstSet {
                                 /// //////////////////////////////
                                 docWrap(HTTP_SOCKET_TYPE, "a generic http obj which can be refined with useful behaviors"),
                                 docWrap(HTTP_HANDLER_TYPE, "a http server which should be refined to implement protocol specs"),
-                                docWrap(HTTP_CLIENT_TYPE,
-                                        """
-                                                an http client: a peer the network reads through with an http GET (from) and writes through with an http POST (to); it serves no eval.
-                                                a read never dials: an http(s) address answers only through a client someone constructed, and a wildcard host is the web gateway.
-                                                a document is reified by its content type (html::T, json::T, ... < str::T), and is a str until it is parsed: .as(rec::T) gives it a structure to walk.
-                                                """,
-                                        "http_client::[host=><http://#>]                         [-- the whole web, as one peer: the gateway   --]",
-                                        "http_client::[host=><https://#>]                        [-- the whole web over tls                    --]",
-                                        "*<http://phaseshift.studio>                             [-- a html::T < str::T, read through the gateway --]",
-                                        "*<http://phaseshift.studio>.as(rec::T)>>html/head/title [-- parse the document, then walk it to the title --]"),
+                                // documented by its builder, beside the predicate its fields are declared in
+                                HTTP_CLIENT_TYPE,
                                 docWrap(HTTP_MCP_EMULTATOR_TYPE,
                                         "an http mcp emulator server that provides an agent a stateful environment of mcp server access"),
                                 docWrap(HTTP_MTRON_HANDLER_TYPE,
@@ -743,11 +736,20 @@ public class webInstSet extends AbstractInstSet {
                                 MCP_CLIENT_TYPE = TypeBuilder.build()
                                         .tid(MCP_TID)
                                         .vid(MCP_CLIENT_TID)
+                                        // the keys an mcp client config spells (mcp.json: url, type, headers, command,
+                                        // env) keep the protocol's names; tool, resource, resources and status are
+                                        // installed by the constructor
                                         .isaPredicate(rec(
                                                 uri(HOST).maybe().asUri(), URI_TYPE,
+                                                uri(PATTERN).maybe(), URI_TYPE,
+                                                uri(URL).maybe(), URI_TYPE,
                                                 uri(TRANSPORT).maybe(), URI_TYPE,
+                                                uri(TYPE).maybe(), URI_TYPE,
+                                                uri(HEADERS).maybe(), REC_TYPE,
                                                 uri(COMMAND).maybe(), LST_TYPE,
                                                 uri(ENV).maybe(), rec(URI_TYPE, ALL_TYPE),
+                                                uri("version").maybe(), STR_TYPE,
+                                                uri("inst_map").maybe(), rec(URI_TYPE, STR_TYPE),
                                                 uri(TOOL).maybe(), rec(URI_TYPE, T(LLM_TOOL_TID)),
                                                 uri(RESOURCE).maybe(), T(ALL),
                                                 uri("resources").maybe(), T(ALL),
@@ -771,15 +773,27 @@ public class webInstSet extends AbstractInstSet {
                                         .refinement(
                                                 "an mcp client type specification",
                                                 "a connection to an existing mcp server",
-                                                Map.of(
+                                                mutableMap(
                                                         uri(HOST).maybe(),
                                                         "the mcp server endpoint (optional for stdio)",
+                                                        uri(PATTERN).maybe(),
+                                                        "the client's claim, the remote address space it reaches (ws://localhost:8555/mcp/#): the endpoint is the pattern retracted, ahead of url and host",
+                                                        uri(URL).maybe(),
+                                                        "the mcp server endpoint as an mcp.json spells it; it wins over host",
                                                         uri(TRANSPORT).maybe(),
-                                                        "specify the transport if host schema resolution isn't sufficient",
+                                                        "specify the transport if host schema resolution isn't sufficient (streamable-http)",
+                                                        uri(TYPE).maybe(),
+                                                        "the transport as an mcp.json spells it; transport wins over it",
+                                                        uri(HEADERS).maybe(),
+                                                        "the http headers sent with every request to the server (Authorization => 'Bearer <token>'); for a stdio server (command), the environment its process runs with",
                                                         uri(COMMAND).maybe(),
                                                         "only necessary for stdio mcp servers, where the client is the server",
                                                         uri(ENV).maybe(),
                                                         "environment variables for the stdio server process",
+                                                        uri("version").maybe(),
+                                                        "the mcp protocol version the client asks for (" + mcpServer.PROTOCOL_VERSION + " when absent)",
+                                                        uri("inst_map").maybe(),
+                                                        "{instruction tid => tool name}: the server's tools that stand in for the primitive instructions (eval, from, to); an entry wins over the eval_mtron derivation",
                                                         uri(TOOL).maybe(),
                                                         "the tools/functions available for use on the mcp server",
                                                         uri(RESOURCE).maybe(),

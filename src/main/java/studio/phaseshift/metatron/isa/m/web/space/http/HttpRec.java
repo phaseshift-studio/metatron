@@ -298,7 +298,7 @@ public class HttpRec extends MRec {
 
     /**
      * Build a request rec from the HttpExchange for mtron handler consumption.
-     * Includes method, uri, headers, and body (for methods that carry one).
+     * Includes method, uri, header (name => value), and body (for methods that carry one).
      */
     protected Obj buildRequest(final HttpExchange exchange) throws IOException {
         final Map<Obj, Obj> map = new LinkedHashMap<>();
@@ -313,7 +313,7 @@ public class HttpRec extends MRec {
         final Map<Obj, Obj> headerMap = new LinkedHashMap<>();
         exchange.getRequestHeaders().forEach((k, v) ->
                 headerMap.put(str(k), str(String.join(",", v))));
-        map.put(uri(HEADERS), rec(headerMap));
+        map.put(uri(HEADER), rec(headerMap));
         // Body for methods that carry one (not GET, HEAD, DELETE, OPTIONS)
         final String reqMethod = exchange.getRequestMethod().toUpperCase();
         if (!"GET".equals(reqMethod) && !"HEAD".equals(reqMethod)

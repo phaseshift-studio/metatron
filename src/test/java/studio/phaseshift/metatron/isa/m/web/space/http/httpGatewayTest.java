@@ -39,6 +39,7 @@ import javax.net.ssl.SSLContext;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -66,6 +67,11 @@ public class httpGatewayTest extends AbstractMetatronTest {
     private static final String GATEWAY = "https://#";
     private static final String MOTTO = "address first, then tls";
     private static final AtomicReference<String> POSTED = new AtomicReference<>();
+    /**
+     * the header a site's client declares, and what the far side heard of it on the last write to {@code /heard}
+     */
+    private static final String HEARD_NAME = "X-Metatron";
+    private static final AtomicReference<String> HEARD = new AtomicReference<>();
 
     private static HttpsServer far;
     private static SSLContext jdkDefault;
@@ -83,6 +89,14 @@ public class httpGatewayTest extends AbstractMetatronTest {
         far.createContext("/decide", exchange -> {
             POSTED.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             respond(exchange, MIME.MIMEType.APPLICATION_JSON.value, "{\"ok\":true}");
+        });
+        // what a request said in its X-Metatron header ('none' when it sent none): a read is answered it, a write records it
+        far.createContext("/heard", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            final String heard = Optional.ofNullable(exchange.getRequestHeaders().getFirst(HEARD_NAME)).orElse("none");
+            if ("POST".equals(exchange.getRequestMethod()))
+                HEARD.set(heard);
+            respond(exchange, MIME.MIMEType.TEXT_PLAIN.value, heard);
         });
         far.start();
     }
@@ -183,19 +197,30 @@ public class httpGatewayTest extends AbstractMetatronTest {
         assertEquals("{\"verdict\":\"tls\"}", POSTED.get());
     }
 
+    /**
+     * A SITE'S CLIENT ANSWERS BEFORE THE GATEWAY, WITH ITS HEADERS: built for one site from the mtron spelling, the client
+     * sends the headers that site needs with its every request (the read's GET and the write's POST), and the gateway,
+     * once the site's client is gone, sends none of them.
+     */
     @Test
     public void testASiteClientAnswersBeforeTheGateway() {
         Network.Helper.connect(network(), f(GATEWAY));
         final fURI site = f(far());
-        Network.Helper.connect(network(), site);
+        ObjmtronSerializer.parse("http_client::[host=><" + far() + ">,header=>['" + HEARD_NAME + "'=>'site']]").apply();
         try {
             final Obj member = network().peerOf(site);
             checkEquality(LOG, uri(Network.Helper.originOf(member)), uri(Network.Helper.serviceOf(site)), true);
             assertEquals(MOTTO, Machine.read(far() + "/motto").strValue(), "the site's own client should answer the read");
+            assertEquals("site", Machine.read(far() + "/heard").strValue(), "the site's client should send its header with a read");
+            HEARD.set(null);
+            final Obj written = ObjmtronSerializer.parse("<" + far() + "/heard?mimeq=" + MIME.MIMEType.APPLICATION_JSON.value + "> -> [verdict=>'tls']").apply();
+            assertFalse(written.isFail(), "the post should reach the site through its client, got: " + written);
+            assertEquals("site", HEARD.get(), "the site's client should send its header with a write");
         } finally {
             network().drop(site);
         }
-        // the gateway answers again once the site's client is gone
+        // the gateway answers again once the site's client is gone, and it sends none of the site's headers
         checkEquality(LOG, uri(Network.Helper.originOf(network().peerOf(site))), uri(f(GATEWAY)), true);
+        assertEquals("none", Machine.read(far() + "/heard").strValue(), "the gateway should send none of the site's headers");
     }
 }

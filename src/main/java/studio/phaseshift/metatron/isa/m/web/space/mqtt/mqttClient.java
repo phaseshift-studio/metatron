@@ -56,11 +56,14 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer.MQTT_CLIENT_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.MIME_OBJ_TYPE;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.MQTT_TID;
 
 /**
@@ -90,11 +93,30 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
     public static final Type MQTT_CLIENT_TYPE = TypeBuilder.build()
             .tid(MQTT_TID)
             .vid(MQTT_CLIENT_TID)
+            .isaPredicate(rec(
+                            uri(HOST), URI_TYPE,
+                            uri(CLIENT).maybe().asUri(), URI_TYPE,
+                            uri(OUT).maybe().asUri(), MIME_OBJ_TYPE,
+                            uri(SERIALIZER).maybe().asUri(), T(ALL),
+                            uri(INST).maybe().asUri(), REC_TYPE,
+                            uri(STATUS).maybe().asUri(), BOOL_TYPE),
+                    CommonUtil.mutableMap(
+                            uri(HOST), "the broker the client connects to (mqtt://host:port, port 1883 when absent)",
+                            uri(CLIENT).maybe(), "the client identifier the broker knows this session by (mtron-<uuid> when absent)",
+                            uri(OUT).maybe(), "the mime the client's payloads are written and read as (application/x-mtron, application/json, ...)",
+                            uri(SERIALIZER).maybe(), "the serializer the payloads are written and read with when out names no mime (the simple json serializer when absent)",
+                            uri(INST).maybe(), "the mini-instset {instruction tid => override} the network reaches the client with; installed when absent",
+                            uri(STATUS).maybe(), "true while the client is connected to its broker; installed when absent and derived on read"))
             .constructor(config -> {
                 final mqttClient client = new mqttClient(new LinkedHashMap<>(config.asRec().jvm()), MQTT_CLIENT_TID, config.vid());
                 Network.Helper.index(client);
                 return client;
-            }).create();
+            })
+            .desc("an mqtt client: a peer the network reaches through its broker. eval publishes the expression to $eval and from the address to $from, each answered on the topic its request went out on, and to publishes the obj, retained, at the topic its address names. its constructor connects and indexes it, and a broker lost after that is redialed with backoff, the client's subscriptions restored")
+            .example(
+                    "mqtt_client::[host=><mqtt://localhost:1883>]                            [-- a peer through the broker, json payloads   --]",
+                    "mqtt_client::[host=><mqtt://localhost:1883>,out=><application/x-mtron>] [-- the same broker, payloads written as mtron --]")
+            .create();
 
     private final ObjSerializer<?> serializer;
     private final GraphittyLogger LOG = Graphitty.log(this);

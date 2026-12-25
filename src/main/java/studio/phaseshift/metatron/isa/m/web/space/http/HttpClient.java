@@ -41,14 +41,22 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public final class HttpClient extends MRec implements Client {
 
-    public HttpClient(final Obj host) {
+    /**
+     * the headers every request of this client sends ({@code header=>[name=>value]}), read at construction and kept by
+     * no rec, as an http server keeps no pass: the overrides close over them, and this client's Java surface reads them
+     * here
+     */
+    private final Obj header;
+
+    public HttpClient(final Obj host, final Obj header) {
         super(mutableMap(
                         uri(HOST), host,
                         uri(INST), rec(
-                                uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> httpClient.get(inst.arg(0).uriValue())),
-                                uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> httpClient.post(lhs, inst.arg(0).uriValue()))),
-                        uri(STATUS), Network.Helper.statusOf(() -> host.isUri() && (host.uriValue().hasPattern() || httpClient.head(host.uriValue())))),
+                                uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> httpClient.get(inst.arg(0).uriValue(), header)),
+                                uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> httpClient.post(lhs, inst.arg(0).uriValue(), header))),
+                        uri(STATUS), Network.Helper.statusOf(() -> host.isUri() && (host.uriValue().hasPattern() || httpClient.head(host.uriValue(), header)))),
                 REC_TID, null);
+        this.header = header;
     }
 
     @Override
@@ -58,18 +66,18 @@ public final class HttpClient extends MRec implements Client {
 
     @Override
     public Obj to(final Obj obj, final fURI address) {
-        return httpClient.post(obj, this.resolve(address));
+        return httpClient.post(obj, this.resolve(address), this.header);
     }
 
     @Override
     public Obj from(final fURI address) {
-        return httpClient.get(this.resolve(address));
+        return httpClient.get(this.resolve(address), this.header);
     }
 
     @Override
     public boolean isConnected() {
         final Obj host = this.at(uri(HOST));
-        return host.isUri() && httpClient.head(host.uriValue());
+        return host.isUri() && httpClient.head(host.uriValue(), this.header);
     }
 
     private fURI resolve(final fURI address) {

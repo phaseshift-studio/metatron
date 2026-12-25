@@ -112,7 +112,7 @@ public final class PeerCluster implements AutoCloseable {
                 a -> new MRec(mutableMap(uri(HOST), uri(a), uri(OUT), uri(APPLICATION_MTRON.value)), MQTT_CLIENT_TID, null)),
         MCP("ws", "/mcp", a -> new mcpClient(mutableMap(uri(HOST), uri(a)), MCP_CLIENT_TID, null),
                 a -> new MRec(mutableMap(uri(HOST), uri(a)), MCP_CLIENT_TID, null)),
-        HTTP("http", "/mtron", a -> new HttpClient(uri(a)),
+        HTTP("http", "/mtron", a -> new HttpClient(uri(a), noobj()),
                 a -> new MRec(mutableMap(uri(HOST), uri(a)), httpClient.HTTP_CLIENT_TID, null));
 
         private final String scheme;

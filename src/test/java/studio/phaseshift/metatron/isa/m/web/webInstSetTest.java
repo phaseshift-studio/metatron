@@ -218,26 +218,40 @@ class webInstSetTest extends AbstractMetatronTest {
     }
 
     /**
-     * The serializer singletons in the instset's CONST list are documented where a reader asks for them: a
-     * serializer's vid is its address, and {@code xml}/{@code html}/{@code markdown}/{@code text} carry no type
-     * of their own, so {@code docWrap(const)} is the only documentation they have. {@code obj_json} is
-     * documented through its simple configuration (both JSON instances share the vid). Not rows here:
-     * {@code bson}/{@code xsv} resolve to their serializer types at the same vid, while {@code mtron} and
-     * {@code bytebuffer} are registered from this instset and vidded under {@code /m/web/serializer}, so which
-     * doc-space their {@code docWrap} lands in depends on import order.
+     * What a reader asks {@code ?docq} for is documented there. The serializer singletons in the instset's CONST list:
+     * a serializer's vid is its address, and {@code xml}/{@code html}/{@code markdown}/{@code text} carry no type of
+     * their own, so {@code docWrap(const)} is the only documentation they have. {@code obj_json} is documented through
+     * its simple configuration (both JSON instances share the vid). Not rows here: {@code bson}/{@code xsv} resolve to
+     * their serializer types at the same vid, while {@code mtron} and {@code bytebuffer} are registered from this
+     * instset and vidded under {@code /m/web/serializer}, so which doc-space their {@code docWrap} lands in depends on
+     * import order.
+     * <p>
+     * AND THE FIELDS OF THE PROTOCOL CLIENTS: each key a client's spec may carry is documented in the doc's {@code args}
+     * slot, so a reader learns what a client takes (an agent once found no {@code header} there and took an http
+     * client for one that sends none). Each row is a vid, the slot ({@code desc} or a field's key) and a phrase of it.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "/m/web/serializer/obj_xml       % xml serializer",
-            "/m/web/serializer/obj_html      % html serializer",
-            "/m/web/serializer/obj_json      % json serializer",
-            "/m/web/serializer/obj_markdown  % markdown serializer",
-            "/m/web/serializer/obj_text      % plain text serializer",
+            "/m/web/serializer/obj_xml       % desc       % xml serializer",
+            "/m/web/serializer/obj_html      % desc       % html serializer",
+            "/m/web/serializer/obj_json      % desc       % json serializer",
+            "/m/web/serializer/obj_markdown  % desc       % markdown serializer",
+            "/m/web/serializer/obj_text      % desc       % plain text serializer",
+            "/m/web/http/http_client         % host       % the authority the client serves",
+            "/m/web/http/http_client         % header     % the http headers the client sends with every request",
+            "/m/web/ws/ws_client             % pattern    % the remote address space it reaches",
+            "/m/web/ws/ws_client             % protocol   % mtron_ws installs the mtron handler",
+            "/m/web/ws/ws_client             % on_message % applied to every frame the client reads",
+            "/m/web/mcp/mcp_client           % headers    % the http headers sent with every request",
+            "/m/web/mcp/mcp_client           % inst_map   % instruction tid => tool name",
+            "/m/iot/mqtt/mqtt_client         % host       % the broker the client connects to",
+            "/m/iot/mqtt/mqtt_client         % out        % payloads are written and read as",
     }, delimiter = '%')
-    void testSerializerDocumentation(final String vid, final String expected) {
+    void testDocumentation(final String vid, final String slot, final String expected) {
         final Docs doc = new Docs(Machine.read(f(vid).addQ(DOCQ)).asRec());
-        LOG.info("%s => %s", vid, doc.description());
-        assertTrue(doc.description().contains(expected), vid + " should be documented: " + doc.description());
+        final Obj documented = "desc".equals(slot) ? str(doc.description()) : doc.args().asRec().<Obj>at(uri(slot));
+        LOG.info("%s %s => %s", vid, slot, documented);
+        assertTrue(documented.isStr() && documented.strValue().contains(expected), vid + " should document " + slot + ": " + doc);
     }
 
     /**

@@ -23,6 +23,7 @@ import org.jsoup.Jsoup;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Str;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
@@ -31,17 +32,24 @@ import java.io.IOException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
+import static studio.phaseshift.metatron.Tokens.HEADER;
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
+import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTTP_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * HTTP_CLIENT — a connectionless reader and writer of the web, and a PEER once constructed: like every client, its
@@ -61,6 +69,10 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * Each override is the native itself with an http body, so a call arrives as it was written — the FULL address (with
  * authority) in arg(0), sent verbatim, its {@code ?mimeq} included: the far side renders it, which is how an mtron
  * server serves a read {@code ?mimeq=application/json}.
+ * <p>
+ * A CLIENT'S HEADERS GO WITH EVERY REQUEST IT MAKES — its GET, its POST and the HEAD its status asks — and a client is
+ * one peer, so the headers a site needs ride on that site's own client:
+ * {@code http_client::[host=><https://api.github.com>,header=>['Authorization'=>'Bearer <token>']]}.
  */
 public final class httpClient {
 
@@ -75,29 +87,61 @@ public final class httpClient {
     public static final Type HTTP_CLIENT_TYPE = TypeBuilder.build()
             .tid(HTTP_TID)
             .vid(HTTP_CLIENT_TID)
+            // what a user writes; inst (from/to) and status are the constructor's own, so neither is declared here
+            .isaPredicate(rec(
+                            uri(HOST), URI_TYPE,
+                            uri(HEADER).maybe().asUri(), REC_TYPE),
+                    mutableMap(
+                            uri(HOST), "the authority the client serves, and its claim: the network indexes the client under it and sends every read and write of an address it covers through the client. one site (http://markorodriguez.com) or a wildcard (http://#, https://#: the web gateway), and an exact authority answers before a wildcard",
+                            uri(HEADER).maybe(), "the http headers the client sends with every request it makes (its GET, its POST, the HEAD its status asks), name => value: ['Authorization'=>'Bearer <token>','Accept'=>'application/json']. read at construction and kept by no rec"))
             .constructor(socket -> {
-                final HttpClient client = new HttpClient(socket.asRec().at(uri(HOST)));
+                final HttpClient client = new HttpClient(socket.asRec().at(uri(HOST)), socket.asRec().at(uri(HEADER)));
                 Network.Helper.index(client);
                 return client;
-            }).create();
+            })
+            .desc("""
+                    an http client: a peer the network reads through with an http GET (from) and writes through with an http POST (to); it serves no eval.
+                    a read never dials: an http(s) address answers only through a client someone constructed, and a wildcard host is the web gateway.
+                    a document is reified by its content type (html::T, json::T, ... < str::T), and is a str until it is parsed: .as(rec::T) gives it a structure to walk.
+                    """)
+            .example(
+                    "http_client::[host=><http://#>]                                                           [-- the whole web, as one peer: the gateway       --]",
+                    "http_client::[host=><https://#>]                                                          [-- the whole web over tls                        --]",
+                    "http_client::[host=><https://api.github.com>,header=>['Authorization'=>'Bearer <token>']] [-- one site, its every request authorized        --]",
+                    "*<http://phaseshift.studio>                                                               [-- a html::T < str::T, read through the gateway  --]",
+                    "*<http://phaseshift.studio>.as(rec::T)>>html/head/title                                   [-- parse the document, then walk it to the title --]")
+            .create();
 
     private httpClient() {
         // static only
     }
 
     /**
-     * GET — the web gateway's read. The document is reified by its content type ({@code html::"..."}, {@code json::...};
-     * a text/plain body takes its file extension's type when it has one). A 404 walks up the path to a containing
-     * document and answers the part of it the rest of the path names, when the document is a structure.
+     * A CLIENT'S HEADERS AS A REQUEST SENDS THEM — its {@code header} rec, each name and each value as its text
+     * ({@link Str.Helper#cleanString}: a uri without its brackets, a str as it reads). Anything but a rec sends none.
      */
-    static Obj get(final fURI address) {
+    static Map<String, String> headerOf(final Obj header) {
+        final Map<String, String> sent = new LinkedHashMap<>();
+        if (header.isRec())
+            header.asRec().jvm().forEach((name, value) -> sent.put(Str.Helper.cleanString(name), Str.Helper.cleanString(value)));
+        return sent;
+    }
+
+    /**
+     * GET — the web gateway's read, with the client's headers. The document is reified by its content type
+     * ({@code html::"..."}, {@code json::...}; a text/plain body takes its file extension's type when it has one). A 404
+     * walks up the path to a containing document and answers the part of it the rest of the path names, when the
+     * document is a structure.
+     */
+    static Obj get(final fURI address, final Obj header) {
         // a bare host reads its root: http://host is http://host/
         final fURI target = 0 == address.segmentLength() && address.hasHost() ? address.asBranch() : address;
         try {
+            final Map<String, String> sent = headerOf(header);
             fURI running = target;
             int steps = 0;
             while (true) {
-                final Connection.Response response = Jsoup.connect(running.toString()).ignoreContentType(true).ignoreHttpErrors(true).execute();
+                final Connection.Response response = Jsoup.connect(running.toString()).headers(sent).ignoreContentType(true).ignoreHttpErrors(true).execute();
                 if (404 == response.statusCode()) {
                     if (0 == running.segmentLength())
                         return noobj();
@@ -145,22 +189,22 @@ public final class httpClient {
 
     /**
      * POST — {@code obj.to(<uri>)} writes the obj, the lhs, as the native's: the mime is the address's {@code ?mimeq} or
-     * json, the body that mime's bytes. The answer is the native {@code to}'s, the obj written (its range is the lhs's —
-     * the type system checks it), so a reply the far side sends back is not the write's answer; a refusal (no 2xx) is a
-     * fail.
+     * json, the body that mime's bytes, sent with the client's headers (the body's mime names its content type over
+     * theirs). The answer is the native {@code to}'s, the obj written (its range is the lhs's — the type system checks
+     * it), so a reply the far side sends back is not the write's answer; a refusal (no 2xx) is a fail.
      */
-    static Obj post(final Obj obj, final fURI address) {
+    static Obj post(final Obj obj, final fURI address, final Obj header) {
         try {
             final MIME.MIMEType mime = Optional.ofNullable(MIME.MIMEType.of(address.q(MIMEQ_PATTERN))).orElse(MIME.MIMEType.APPLICATION_JSON);
-            final HttpRequest request = HttpRequest.newBuilder()
-                    .header(MIME.MIMEType.VALUE, mime.value)
+            final HttpRequest.Builder request = HttpRequest.newBuilder()
                     .uri(java.net.URI.create(address.removeQ(MIMEQ_PATTERN).toString()))
                     .POST(HttpRequest.BodyPublishers.ofByteArray(
-                            mime.toBytes(Network.Helper.networkNormalize(obj, address))))
-                    .build();
+                            mime.toBytes(Network.Helper.networkNormalize(obj, address))));
+            headerOf(header).forEach(request::header);
+            request.setHeader(MIME.MIMEType.VALUE, mime.value);
             final HttpResponse<byte[]> response;
             try (final java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient()) {
-                response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+                response = client.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
             }
             return 2 == response.statusCode() / 100
                     ? obj
@@ -171,17 +215,17 @@ public final class httpClient {
     }
 
     /**
-     * Is a server answering at {@code host}? ANY response is a live server (a 404 still answers); a refused or timed-out
-     * connection is not.
+     * Is a server answering at {@code host}, asked with the client's headers? ANY response is a live server (a 404 still
+     * answers); a refused or timed-out connection is not.
      */
-    static boolean head(final fURI host) {
+    static boolean head(final fURI host, final Obj header) {
         try (final java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder().connectTimeout(STATUS_TIMEOUT).build()) {
-            client.send(HttpRequest.newBuilder()
-                            .uri(java.net.URI.create(host.toString()))
-                            .method("HEAD", HttpRequest.BodyPublishers.noBody())
-                            .timeout(STATUS_TIMEOUT)
-                            .build(),
-                    HttpResponse.BodyHandlers.discarding());
+            final HttpRequest.Builder request = HttpRequest.newBuilder()
+                    .uri(java.net.URI.create(host.toString()))
+                    .method("HEAD", HttpRequest.BodyPublishers.noBody())
+                    .timeout(STATUS_TIMEOUT);
+            headerOf(header).forEach(request::header);
+            client.send(request.build(), HttpResponse.BodyHandlers.discarding());
             return true;
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
