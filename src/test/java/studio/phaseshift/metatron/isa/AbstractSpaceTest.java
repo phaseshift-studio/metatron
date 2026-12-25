@@ -337,6 +337,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {
             "$$/ka/x -> 1                              % $$/ka/x?k=v      % 1",
             "$$/kb/x/y?j=w -> 2                        % $$/kb/x/y?k=v&j=w % 2",
+            // no query is part of a name but an instruction's dom, rng and args (Marko, 2026-12-24): ?typeq neither
+            "$$/kc/x -> 3                              % $$/kc/x?typeq    % 3",
     })
     public void testAReadLooksUpTheKeyAWriteStoresAt(final String write, final String read, final String value) {
         final fURI address = f(this.make(read));

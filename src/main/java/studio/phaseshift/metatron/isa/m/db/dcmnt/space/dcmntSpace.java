@@ -303,44 +303,17 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
     }
 
     /**
-     * THE TYPES OF THE VALUES A COLLECTION HOLDS BESIDE ITS DOCUMENTS: a value that is no rec waits in the flat namespace
-     * until a document makes its prefix a collection and moves it in (migrateFlatToStructured), wrapped
+     * THE TYPES OF THE VALUES A COLLECTION HOLDS BESIDE ITS DOCUMENTS, each kept wrapped: a value that is no rec waits in
+     * the flat namespace until a document makes its prefix a collection and moves it in (migrateFlatToStructured), as the
+     * collection's root type, rec, refuses one written at its entry
      */
     @Override
-    public Stream<Type> values(final String collection) {
+    public Stream<Type> valueTypes(final String collection) {
         return IteratorUtil.stream(this.database.getCollection(collection).find().iterator())
                 .map(this::processDocument)
                 .filter(document -> !document.isRec() && !document.isNoObj())
                 .map(Obj::type)
                 .distinct();
-    }
-
-    /**
-     * WHAT A WRITE ASKS A COLLECTION TO HOLD, ADMITTED BEFORE TYPEQ JUDGES THE WRITE (SchemaSpace.admit): the document a
-     * rec write replaces, or the document a field write leaves. A pattern's matches are admitted one by one, and a type,
-     * a flat write or a write that names no collection asks no collection to hold anything.
-     */
-    @Override
-    public void admit(final fURI vid, final Obj obj) {
-        final fURI pattern = Space.Helper.key(vid, obj);
-        if (pattern.hasPattern() || obj.isType())
-            return;
-        final fURI relativePath = Space.Helper.routeFromSpace(pattern, this.routes());
-        if (this.isFlatWrite(relativePath, obj))
-            return;
-        final DataPath dp = this.resolveDataPath(relativePath);
-        if (null == dp.collection())
-            return;
-        if (obj.isRec() && !dp.hasField())
-            SchemaSpace.Helper.admit(this, dp.collection(), obj);
-        else if (dp.hasField() && dp.hasEntry() && !dp.entryIsWildcard()) {
-            final Document current = this.database.getCollection(dp.collection())
-                    .find(Filters.eq(ID_FIELD, parseObjectId(dp.entry()))).first();
-            final Obj document = null == current ? rec() : this.processDocument(current);
-            if (document.isRec())
-                SchemaSpace.Helper.admit(this, dp.collection(),
-                        document.asRec().at(uri(f(dp.fieldPathStr().replace('.', '/'))), obj, IMMUTABLE));
-        }
     }
 
     // =======================================================================
@@ -428,7 +401,17 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
             if (obj.isRec() && !this.isStructuredCollection(relativePath))
                 this.migrateFlatToStructured(dp.collection());
 
-            // what the collection is asked to hold was admitted to its type before typeq judged the write (admit)
+            // WHAT THE COLLECTION IS ASKED TO HOLD: the document a rec write replaces, or the document a field write leaves
+            if (obj.isRec() && !dp.hasField())
+                SchemaSpace.Helper.admit(this, dp.collection(), obj);
+            else if (dp.hasField() && dp.hasEntry() && !dp.entryIsWildcard()) {
+                final Document current = this.database.getCollection(dp.collection())
+                        .find(Filters.eq(ID_FIELD, parseObjectId(dp.entry()))).first();
+                final Obj document = null == current ? rec() : this.processDocument(current);
+                if (document.isRec())
+                    SchemaSpace.Helper.admit(this, dp.collection(),
+                            document.asRec().at(uri(f(dp.fieldPathStr().replace('.', '/'))), obj, IMMUTABLE));
+            }
             resolveCollectionStream(dp.collection()).findFirst().ifPresent(collection -> {
                 LOG.debug("WRITING: %s %s", dp.collection(), dp.entry());
                 if (!dp.hasField()) {
@@ -735,16 +718,16 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      * <p>
      * Each document gets the vid the walk gives it (space pattern, then collection, then id), so its {@code _id} is the
      * vid's name: the scheme-less {@code DataPath.spaceURI()} made one like {@code users/user1}, which routes to the root
-     * memSpace rather than back to this space. And each is stamped with its collection's type, since a bare
-     * {@code rec::T} is no refinement of it, read with {@link SchemaSpace.Helper#type} as the SQL plans read theirs: the
-     * declared type, else the inferred one, inferred now on a miss. A scan of the types inferred so far found only what
-     * a read had inferred before, so a first query's documents went untyped (2026-11-25). Only a document the type
-     * accepts is stamped: a value stored at an entry is no document, a projection holds part of one, and a document
-     * another client wrote need not fit the type, and stamping a non-instance would make the plans fail their
-     * result-type check.
+     * memSpace rather than back to this space. And each is stamped with its collection's declared type, since a bare
+     * {@code rec::T} is no refinement of it, read with {@link SchemaSpace.Helper#declared} as the SQL plans read theirs,
+     * which infers nothing. A collection's inferred type is no document's tid: it is named by the collection's address,
+     * so a document carrying it, copied into another collection, would be read by reading this one (2026-12-25). Only a
+     * document the type accepts is stamped: a value stored at an entry is no document, a projection holds part of one,
+     * and a document another client wrote need not fit the type, and stamping a non-instance would make the plans fail
+     * their result-type check.
      */
     public Obj documents(final String collection, final FindIterable<Document> found) {
-        final Type collectionType = SchemaSpace.Helper.type(this, collection);
+        final Type collectionType = SchemaSpace.Helper.declared(this, collection);
         return objs(IteratorUtil.stream(found.iterator())
                 .filter(doc -> null != doc.get(ID_FIELD))
                 .map(doc -> {

@@ -206,7 +206,7 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
         final List<Obj> members = Machine.read(f("vctr:pile").addQ(QCollection.TYPEQ)).stream().toList();
         assertEquals(Set.of(REC_TID, INT_TID), Set.copyOf(members.stream().map(member -> member.tid().basePath()).toList()),
                 "pile's ?typeq is the union of its records' type and int: " + members);
-        assertTrue(members.stream().allMatch(member -> cInt.of(2L, 2L).equals(member.tid().s())),
+        assertEquals(Set.of(cInt.of(2L, 2L)), Set.copyOf(members.stream().map(member -> member.tid().s()).toList()),
                 "its records are the level below the collection: " + members);
         final Type pile = SchemaSpace.Helper.type((SchemaSpace) this.space, "pile");
         assertEquals(f("vctr:pile"), pile.vid(), "pile's type is named by its address");

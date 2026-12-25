@@ -67,6 +67,7 @@ import org.testcontainers.utility.DockerImageName;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client;
 import studio.phaseshift.metatron.isa.m.db.vec.space.VectorDBClient;
 import studio.phaseshift.metatron.isa.m.db.vec.space.vecEmbedQ;
@@ -222,6 +223,9 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
             assertTrue(
                     written.isFail() && written.toString().contains(refusal),
                     document + " under a function answering " + answer + " fails naming its source: " + written);
+            // and declares nothing: the document is admitted to its collection's type once its embedding holds
+            assertEquals(noobj(), QCollection.held(Machine.current().memory().getSpaceFor(f("flatembed:pile")),
+                    f("flatembed:pile")), "a write refused for its embedding declares no type for pile");
         } finally {
             unmount(f("::mem/space/vec/flatembed"));
         }

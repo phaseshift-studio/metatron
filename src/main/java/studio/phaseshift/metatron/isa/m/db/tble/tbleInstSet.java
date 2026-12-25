@@ -256,11 +256,14 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " LIMIT " + limit;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-                                        // Read rows, stamping each with the table's type and a routable VID, keyed as
-                                        // the walk keys a row (ExistingTableSchema.rowId): readRow() omits the key
-                                        // columns from the row body by design (the key lives in the URI), and reading
-                                        // them from the row produced "db:users/noobj".
-                                        final Type tableType = SchemaSpace.Helper.type(space, tableName.toLowerCase());
+                                        // Read rows, stamping each with the table's declared type and a routable VID,
+                                        // keyed as the walk keys a row (ExistingTableSchema.rowId): readRow() omits the
+                                        // key columns from the row body by design (the key lives in the URI), and
+                                        // reading them from the row produced "db:users/noobj". An inferred type is no
+                                        // row's tid: named by the table's address, a row carrying it into another table
+                                        // would be read by reading this one, and asking for it here inferred the table,
+                                        // a read of every row to answer the first take(n) (2026-12-25).
+                                        final Type tableType = SchemaSpace.Helper.declared(space, tableName.toLowerCase());
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
@@ -300,9 +303,9 @@ public class tbleInstSet extends AbstractInstSet {
                                     }
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-                                        // Rows carry the table type + a routable VID — see
+                                        // Rows carry the table's declared type + a routable VID — see
                                         // the LIMIT rewrite above.
-                                        final Type tableType = SchemaSpace.Helper.type(space, tableName.toLowerCase());
+                                        final Type tableType = SchemaSpace.Helper.declared(space, tableName.toLowerCase());
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);

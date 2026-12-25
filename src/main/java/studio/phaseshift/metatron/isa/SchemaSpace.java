@@ -83,18 +83,9 @@ public interface SchemaSpace extends Space {
      * collection's type is their union with its records' type (Marko, 2026-12-24). None for a store whose collections
      * hold records alone.
      */
-    default Stream<Type> values(final String collection) {
+    default Stream<Type> valueTypes(final String collection) {
         return Stream.empty();
     }
-
-    /**
-     * A WRITE'S RECORD IS ADMITTED BEFORE TYPEQ JUDGES THE WRITE (Marko, 2026-12-24: a widening is "likes -> noobj;
-     * likes -> [....larger of the previous...]"): what a write asks a collection to hold, a value written at an entry or
-     * the record a field write leaves, is admitted to the collection's type ({@link Helper#admit}) before typeq's guard
-     * sees the write (AbstractSpace.write): the space's own type widens to hold it, and a declared type refuses what it
-     * does not hold. A write that asks no collection to hold anything admits nothing.
-     */
-    void admit(final fURI vid, final Obj obj);
 
     /**
      * The type of a collection — declared, or inferred — for a collection-level read of types, each at its collection's
@@ -117,28 +108,29 @@ public interface SchemaSpace extends Space {
      * <ul>
      *   <li>A COLLECTION'S TYPE IS DECLARED AT THE COLLECTION'S OWN ADDRESS, in the space's own {@code ?typeq}: its
      *   records are the level below it, any number of them ({@code db:person?typeq} holds {@code {2}T{*}}), so
-     *   {@code *db:person?typeq} reads the declaration and {@code *db:person/1?typeq} a record's type. The space's own type
-     *   of a collection is named by the collection's address ({@code db:person}), no query in it (Marko, 2026-12-25: "No
-     *   more ?typeq in the type uri"), which makes it a description typeq's guard judges nothing by
-     *   (QCollection.typeQ); a declared type keeps its own name and typeq's guard judges every write by it.</li>
+     *   {@code *db:person?typeq} reads the declaration and {@code *db:person/1?typeq} a record's type. An inferred type is
+     *   named by the collection's address ({@code db:person}), no query in it (Marko, 2026-12-25: "No more ?typeq in the
+     *   type uri"), which makes it a description typeq's guard judges nothing by (QCollection.typeQ); a type declared
+     *   there keeps its own name, and typeq's guard judges every write by it.</li>
      *   <li>A FIELD IS REQUIRED WHEN EVERY RECORD HOLDS IT, counted over every record, not a sample (a SQL NULL is an
      *   absent field); a field's type is the LCD of its values' types ({@code Type.Helper.findLCD}).</li>
      *   <li>A DECLARED TYPE IS DECLARED: a type the space's schema holds for the collection, or one declared at the
-     *   collection's {@code ?typeq}, is never inferred, and a write that breaks it is refused.</li>
+     *   collection's {@code ?typeq}, is never inferred, and a write that breaks it is refused: by typeq's guard for one
+     *   declared at the {@code ?typeq}, by the space's own writer ({@link #admit}) for the schema's, which typeq does not
+     *   hold.</li>
      *   <li>A WRITE TO AN UNDECLARED COLLECTION WIDENS ITS TYPE, so the type holds every record: a new field is
      *   {@code {?}}, a field the record leaves out becomes {@code {?}}, a value of another type widens the field to
-     *   the LCD, and a value that is no record joins the type's union ({@link #admit}), before typeq's guard sees the
-     *   write (AbstractSpace.write).</li>
+     *   the LCD, and a value that is no record joins the type's union ({@link #admit}, by the space's writer).</li>
      *   <li>DISCOVERY IS LAZY: a collection is inferred when its type is first asked for, a read of its
      *   {@code ?typeq} among them; a branch read of the space's {@code ?typeq} ({@code *db:/?typeq}), or a read of a
      *   wildcard collection's, infers every collection the store holds, so it answers each one's type, keyed by its
      *   collection.</li>
      * </ul>
-     * A type named by its collection's address is the space's own, a description it widens; any other name, the schema's
-     * or a user's, is declared, which it never widens and typeq's guard judges every write by. An address is never one of
-     * the registry's short names, so no type of the machine takes the name over, as it would a bare {@code incrq} or
-     * {@code person}. The space's type is reached at its collection's {@code ?typeq}, not by its name, which reads as the
-     * collection's data.
+     * A type named by its collection's address is the collection's inferred type, a description the space widens; any
+     * other name, the schema's or a user's, is declared, which it never widens. An address is never one of the registry's
+     * short names, so no type of the machine takes the name over, as it would a bare {@code incrq} or {@code person}. The
+     * inferred type is reached at its collection's {@code ?typeq}, not by its name, which reads as the collection's data,
+     * so no record carries it as its tid: a record copied elsewhere would be read by reading the collection.
      * <p>
      * The space's {@code infer} rec switches the defaults: {@code infer=>[required=>false]} makes every field
      * {@code {?}}, {@code widen=>false} refuses a write an inferred type does not hold, and {@code discover=>eager}
@@ -152,10 +144,11 @@ public interface SchemaSpace extends Space {
         /**
          * THE ADDRESS A COLLECTION'S TYPE IS DECLARED AT: the collection's own, where the space's reads put it
          * ({@link Space.Helper#routeToSpace(Space, fURI)}), so a table of a space mounted at {@code /{bodies,laplace}/#} routed
-         * {@code [/ => <>]} has its type at {@code /laplace?typeq}, not at a branch below the pattern's head.
+         * {@code [/ => <>]} has its type at {@code /laplace?typeq}, not at a branch below the pattern's head. The name is one
+         * segment, as the store names it: read as a uri, a namespaced label ({@code te:hot}) was a scheme and a path.
          */
         public static fURI address(final SchemaSpace space, final String collection) {
-            return Space.Helper.routeToSpace(space, f(collection));
+            return Space.Helper.routeToSpace(space, f().extend(collection));
         }
 
         /**
@@ -184,20 +177,20 @@ public interface SchemaSpace extends Space {
         /**
          * The declared type of a collection: the type the space's schema ({@code schema => /tp3/modern}) holds for it,
          * or a type declared at the collection's {@code ?typeq} under a name other than the collection's address; null
-         * when the collection's type is the space's own.
+         * when the collection's type is inferred. It infers nothing.
          */
         public static Type declared(final SchemaSpace space, final String collection) {
             final Type schemaType = schemaType(space, collection);
             if (null != schemaType) return schemaType;
             final Type held = held(space, collection);
-            return null == held || isOwn(space, collection, held) ? null : held;
+            return null == held || isInferred(space, collection, held) ? null : held;
         }
 
         /**
-         * WHETHER A TYPE IS THE SPACE'S OWN OF A COLLECTION: named by the collection's address (Marko, 2026-12-25), which
-         * the space widens as values come; a schema's type or a user's is named otherwise.
+         * WHETHER A TYPE IS A COLLECTION'S INFERRED TYPE: named by the collection's address (Marko, 2026-12-25), which the
+         * space widens as values come; a schema's type or a user's is named otherwise.
          */
-        private static boolean isOwn(final SchemaSpace space, final String collection, final Type type) {
+        private static boolean isInferred(final SchemaSpace space, final String collection, final Type type) {
             return address(space, collection).equals(type.vid());
         }
 
@@ -225,20 +218,24 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * A VALUE IS ABOUT TO BE WRITTEN TO A COLLECTION, as the whole record, or value, the collection will hold. A
-         * declared type refuses a value it does not hold; the space's own type widens to hold it (or, with
-         * {@code widen=>false}, refuses it), a record widening the type's record type and any other value joining its
-         * union; a collection's first value is its type, with what its level already holds ({@link #first}).
+         * A VALUE IS ABOUT TO BE WRITTEN TO A COLLECTION, as the whole record, or value, the collection will hold: the
+         * space's writer asks, once the write has passed the space's q-procs and before it stores the value, so a write
+         * refused anywhere on the way declares nothing. A declared type refuses a value it does not hold; the inferred type
+         * widens to hold it (or, with {@code widen=>false}, refuses it), a record widening the type's record type and any
+         * other value joining its union; a collection's first value is its type.
          */
         public static void admit(final SchemaSpace space, final String collection, final Obj value) {
-            // ONE VALUE AT A TIME: the type is read, widened and declared back in one step, so neither a second writer's
-            // widening nor a declaration landing in between is lost
+            // ONE VALUE AT A TIME: the type is read, widened and declared back under the space's monitor, so two writers'
+            // widenings are never lost to each other. A ?typeq declaration takes typeq's own monitor, not this one: one
+            // landing between the read and the declaration back is replaced, as a later declaration replaces an earlier
             synchronized (space) {
                 final Type type =
                         type(space, collection); // declared, else inferred from what the store holds on a miss
                 if (null == type)
-                    publish(space, collection, first(space, collection, value));
-                else if (!isOwn(space, collection, type)) {
+                    publish(space, collection, value.isRec()
+                            ? recordType(space, collection, fields(Stream.of(value)))
+                            : value.type());
+                else if (!isInferred(space, collection, type)) {
                     if (!value.test(type))
                         throw MTronException.of(
                                 "collection %s is declared %s: %s is not one", collection, type.vid(), value);
@@ -348,48 +345,23 @@ public interface SchemaSpace extends Space {
 
         /**
          * Infer a collection the store holds, unless its type is declared or already held: its records' type, as the
-         * union with the types of the values it holds beside them ({@link SchemaSpace#values}).
+         * union with the types of the values it holds beside them ({@link SchemaSpace#valueTypes}).
          */
         private static void infer(final SchemaSpace space, final String collection) {
             if (null != schemaType(space, collection) || null != held(space, collection)) return;
             final Rec fields = space.fields(collection);
-            final List<Obj> values = space.values(collection).<Obj>map(type -> type).toList();
+            final List<Obj> values = space.valueTypes(collection).<Obj>map(type -> type).toList();
             if (!fields.isEmpty() || !values.isEmpty() || space.collections().anyMatch(collection::equals))
-                publish(space, collection, own(space, collection, fields, !fields.isEmpty() || values.isEmpty(), values));
+                publish(space, collection, TypeHelper.union(Stream.concat(
+                                fields.isEmpty() && !values.isEmpty()
+                                        ? Stream.<Obj>empty()
+                                        : Stream.<Obj>of(recordType(space, collection, fields)),
+                                values.stream())
+                        .toList()).as());
         }
 
         /**
-         * A COLLECTION'S FIRST TYPE: of the value written and of what the collection's level holds beside it, as typeq
-         * reads the level. A value parked in the flat namespace under the collection's prefix, which the write that makes
-         * the collection moves in (AbstractDataPathSpace.migrateFlatToStructured), is the collection's too.
-         */
-        private static Type first(final SchemaSpace space, final String collection, final Obj value) {
-            final List<Obj> held = Stream.concat(
-                            Machine.read(address(space, collection).extend("+").asBranch()).stream()
-                                    .filter(Obj::isRel)
-                                    .map(entry -> entry.asRel().second()),
-                            Stream.of(value))
-                    .filter(each -> !each.isNoObj())
-                    .toList();
-            final List<Obj> records = held.stream().filter(Obj::isRec).toList();
-            return own(space, collection, fields(records.stream()), !records.isEmpty(),
-                    held.stream().filter(each -> !each.isRec()).<Obj>map(Obj::type).distinct().toList());
-        }
-
-        /**
-         * THE SPACE'S OWN TYPE OF WHAT A COLLECTION HOLDS: its records' type, of their fields, in union with the types of
-         * the values it holds beside them.
-         */
-        private static Type own(final SchemaSpace space, final String collection, final Rec fields,
-                                final boolean records, final List<Obj> values) {
-            return TypeHelper.union(Stream.concat(
-                            records ? Stream.<Obj>of(recordType(space, collection, fields)) : Stream.<Obj>empty(),
-                            values.stream())
-                    .toList()).as();
-        }
-
-        /**
-         * The value widens the space's own type: a record widens the type's record type, or is its first, and any other
+         * The value widens the inferred type: a record widens the type's record type, or is its first, and any other
          * value the type does not hold joins its union.
          */
         private static Type widen(final SchemaSpace space, final String collection, final Type type, final Obj value) {
@@ -442,8 +414,8 @@ public interface SchemaSpace extends Space {
 
         /**
          * A COLLECTION'S RECORD TYPE, of the fields its records hold: open, as tble's types always were, so a field yet
-         * to come is admitted, and given the records' tid. A record the space reads back carries its own type's name, the
-         * collection's address, which the type does not refine, so its type is then a rec.
+         * to come is admitted, and given the records' tid. A record that carries the collection's address as its tid (one
+         * written so by hand) is no refinement of the type named by it, so its type is then a rec.
          */
         private static Type recordType(final SchemaSpace space, final String collection, final Rec fields) {
             final boolean required = !(setting(space, REQUIRED).isBool()
@@ -459,19 +431,20 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * DECLARE THE SPACE'S OWN TYPE OF A COLLECTION ({@link #declare}), named by its address (Marko, 2026-12-25),
-         * when it differs from the one held: a widening replaces it, its withdrawal and its declaration one write. The
-         * name is given to a type of its own: a value's type alone ({@code int::T}) is the registry's, so the collection's
-         * type is then the union of it alone.
+         * DECLARE A COLLECTION'S INFERRED TYPE ({@link #declare}), named by its address (Marko, 2026-12-25), when it
+         * differs from the one held: a widening replaces it, its withdrawal and its declaration one write. The name is
+         * given to a copy ({@code vid}): a type a value carries may be the registry's own ({@code person::[...]}'s), which
+         * a name set in place would rename for every reader. A value's type alone ({@code int::T}) is no collection's type,
+         * so the collection's type is then the union of it alone.
          */
         private static void publish(final SchemaSpace space, final String collection, final Type type) {
-            final Type own = (TypeHelper.isRecType(type) || type.isUnionPredicate()
+            final Type inferred = (TypeHelper.isRecType(type) || type.isUnionPredicate()
                     ? type
                     : T(ALL, null, union_(List.<Obj>of(type)).tryToInst(), null))
-                    .selfVID(address(space, collection))
+                    .vid(address(space, collection))
                     .as();
             final Type held = held(space, collection);
-            if (null == held || !states(held, own)) declare(space, collection, own);
+            if (null == held || !states(held, inferred)) declare(space, collection, inferred);
         }
 
         /**

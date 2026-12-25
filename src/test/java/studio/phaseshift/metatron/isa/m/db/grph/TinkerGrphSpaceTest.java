@@ -1197,6 +1197,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "@/g/V/1>>=[name=>-<[_,*/g/V/1/age.as(str::T)]>-.sum?str<=str{*}()]   % */g/V/1>>name                    % \"marko29\"",
                     "@/g/V/1>>=[age=>*/g/V/1/name]                                         % */g/V/1>>age                     % <ERROR>",
                     "@/g/V/1>>=[age=>'hello']                                          % */g/V/1>>age                     % <ERROR>",
+                    // a branch write merges: person's age is kept, so the schema's person still holds marko
+                    "/g/V/1/ -> [name=>'marko']                                        % */g/V/1>>age                     % 29",
                     "@/g/V/1>>=+[likes=>food]                                          % */g/V/1>>likes                   % food",
                     "@/g/V/1>>=+[likes=>[!(*/g/V/+.?[name=>'vadas']),!*/g/V/3]]                           % */g/V/1>>likes>-                 % 1-<[*/g/V/2,*/g/V/3]>-",
             },

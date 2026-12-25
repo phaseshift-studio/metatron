@@ -177,13 +177,11 @@ anchored form is the one to keep when the rows might be written back:
 
 ```mtron
 mtron> *tbledoc:person/+.take(2)     [-- clone path --]
-==>tbledoc:person::[name=>'marko',age=>29]
-==>tbledoc:person::[name=>'grant',age=>25]
+==>[name=>'marko',age=>29]
+==>[name=>'grant',age=>25]
 mtron> @tbledoc:person/+.take(2)     [-- anchor path --]
-==>tbledoc:person::[name=>'marko',
-                    age=>29]@tbledoc:person/1
-==>tbledoc:person::[name=>'grant',
-                    age=>25]@tbledoc:person/2
+==>[name=>'marko',age=>29]@tbledoc:person/1
+==>[name=>'grant',age=>25]@tbledoc:person/2
 ```
 ## the rewrites — reads that become SQL
 
@@ -217,14 +215,12 @@ mtron> *tbledoc:person/+.dedup(select(name))   [-- SELECT DISTINCT name FROM per
 ==>'metis'
 ==>'xilo'
 mtron> *tbledoc:person/+.take(2)               [-- ... LIMIT 2 --]
-==>tbledoc:person::[name=>'marko',age=>29]
-==>tbledoc:person::[name=>'grant',age=>25]
+==>[name=>'marko',age=>29]
+==>[name=>'grant',age=>25]
 mtron> *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
-==>tbledoc:person::[name=>'grant',age=>25]
-==>tbledoc:person::[name=>'metis',age=>41]
-==>tbledoc:person::[name=>'xilo',
-                    age=>33,
-                    skill=>'graph']
+==>[name=>'grant',age=>25]
+==>[name=>'metis',age=>41]
+==>[name=>'xilo',age=>33,skill=>'graph']
 ```
 | rewrite                  | mtron                                 | sql                                                 |
 |--------------------------|---------------------------------------|-----------------------------------------------------|
@@ -361,8 +357,8 @@ graph. Both kinds may sit in one row.
 ## the schema of what you are querying
 
 ```mtron
-mtron> *tbledoc:person/+.take(1)    [-- a row the sql reads is typed tbledoc:person, its table's type --]
-==>tbledoc:person::[name=>'marko',age=>29]
+mtron> *tbledoc:person/+.take(1)    [-- a row the sql reads: its table's type is at the table's ?typeq --]
+==>[name=>'marko',age=>29]
 ```
 A type is applicable, so this page cannot print one as a result; read it at a console. `*tbledoc:person?typeq` answers
 `{2}rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>str::T,uri{?}::T=><#>::T]]@tbledoc:person`, the rows the level
@@ -474,7 +470,7 @@ mtron> tblespace::[pattern => tbledoc:#,
 mtron> *tbledoc:person/+.count()                   [-- the first read walks the catalog: the rows were in the file all along --]
 ==>5
 mtron> *tbledoc:person/+.take(1)                   [-- and its type is inferred again, from the rows --]
-==>tbledoc:person::[name=>'marko',age=>29]
+==>[name=>'marko',age=>29]
 mtron> ~::mem/space/tbledoc -> noobj                 [-- leave the graph as we found it --]
 ```
 Unmount before re-mounting the same scheme under a different configuration: while a space is mounted it owns its

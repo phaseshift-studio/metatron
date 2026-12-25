@@ -202,7 +202,7 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/ub/a -> 'x'").isFail());
         assertTrue(this.apply("$$/ub?typeq -> {2}#{*}::T[union(int::T,real::T)]@int_or_real").isFail());
         assertFalse(this.apply("$$/ud?typeq -> {2}#{*}::T[union(rec::T[?[name=>str::T]],int::T)]@rec_or_int").isFail());
-        assertTrue(this.apply("$$/ud/a -> 'anything'").isFail());
+        assertTrue(this.apply("$$/ud/a -> 'anything'").isFail(), "a str is neither member of rec_or_int");
         assertEquals(2L, this.apply("*$$/ud/a?typeq").stream().count());
         assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/ud/a/name?typeq"));
         // a member's own point stays its own, the union's multiplying it: two ints, or a str
@@ -910,7 +910,16 @@ public interface TypeQTest extends QProcTest {
                             .isFail(),
                     "a constraining type refuses one");
             assertEquals(described, Machine.read(described.addQ(TYPEQ_PATTERN.toString())).vid(), "it reads back as written");
+            // a union named so describes too, as a document store declares a collection holding values beside its records
+            final fURI union = this.typeQBaseURI().extend("described_union");
+            assertFalse(Machine.write(union.addQ(TYPEQ_PATTERN.toString()),
+                            ObjmtronSerializer.parse("{2}#{*}::T[union(rec::T[?[name=>str::T]],int::T)]").vid(union))
+                                .isFail(), "a describing union is declared");
+            assertFalse(Machine.write(union.extend("a"), ObjmtronSerializer.parse("'anything'")).isFail(),
+                    "a union named by its declaration's address judges no write");
         } finally {
+            Machine.write(this.typeQBaseURI().extend("described_union").addQ(TYPEQ_PATTERN.toString()), noobj());
+            Machine.write(this.typeQBaseURI().extend("described_union").extend("a"), noobj());
             Machine.write(described.addQ(TYPEQ_PATTERN.toString()), noobj());
             Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), noobj());
             Machine.write(described.extend("old"), noobj());

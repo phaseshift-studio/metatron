@@ -226,7 +226,7 @@ graph. Both kinds may sit in one row.
 ## the schema of what you are querying
 
 ```mtron_pre
-*tbledoc:person/+.take(1)    [-- a row the sql reads is typed tbledoc:person, its table's type --]
+*tbledoc:person/+.take(1)    [-- a row the sql reads: its table's type is at the table's ?typeq --]
 ```
 
 A type is applicable, so this page cannot print one as a result; read it at a console. `*tbledoc:person?typeq` answers

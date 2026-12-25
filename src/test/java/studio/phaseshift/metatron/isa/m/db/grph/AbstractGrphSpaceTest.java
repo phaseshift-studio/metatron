@@ -999,6 +999,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         assertEquals(typesBelow(gs, 0, "knows", "created"), listing.get(f("E")), listing::toString);
         assertEquals(f("/g/V"), SchemaSpace.Helper.type(gs, "V").vid(), "V's type is named by V's address");
         assertEquals(f("/g/E"), SchemaSpace.Helper.type(gs, "E").vid(), "E's type is named by E's address");
+        // a label's name is one segment of its address, so a namespaced label is no scheme and path
+        assertEquals(f("/g").extend("te:hot"), SchemaSpace.Helper.address(gs, "te:hot"), "te:hot is one segment below /g");
     }
 
     /** each label's type {@code depth} levels below the label, as an address there reads it */

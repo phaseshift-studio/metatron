@@ -61,7 +61,7 @@ The collection's type is at its `?typeq`, its rows the level below it (`{2}`), a
 [source,mtron]
 ----
 mtron> *lite:person?typeq
-==>{2}rec{*}::T[?[name=>str::T,age=>int::T,uri{?}::T=><#>::T]]@<lite:person?typeq>
+==>{2}rec{*}::T[?[name=>str::T,age=>int::T,uri{?}::T=><#>::T]]@lite:person
 ----
 
 When a new row is inserted that has more fields than the first row, the `tblespace` will perform an `ALTER TABLE` to accommodate the extending data. This, in turn, updates the collection's type.
@@ -74,7 +74,7 @@ lite:person/3 -> [name=>'alex', age=>25, skill=>graph]
 [source,mtron]
 ----
 mtron> *lite:person?typeq
-==>{2}rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>uri::T,uri{?}::T=><#>::T]]@<lite:person?typeq>
+==>{2}rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>uri::T,uri{?}::T=><#>::T]]@lite:person
 ----
 
 --
@@ -91,7 +91,7 @@ mtron> *lite:person?typeq
 [source,mtron]
 ----
 mtron> *lite:person/1?typeq
-==>rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>uri::T,uri{?}::T=><#>::T]]@<lite:person?typeq>
+==>rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>uri::T,uri{?}::T=><#>::T]]@lite:person
 ----
 
 🧱

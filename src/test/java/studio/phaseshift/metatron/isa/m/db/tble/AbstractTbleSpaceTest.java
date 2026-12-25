@@ -2186,6 +2186,9 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         assertEquals(cInt.MAYBESOME(), declared.tid().p(), "any number of rows: " + declared);
         final Obj row = Machine.read(users.extend("1").addQ(QCollection.TYPEQ));
         assertEquals(users, row.vid(), "a row's type is named by its table's address: " + row);
+        // which no row carries as its tid: a row copied into another table would be read by reading this one
+        final Obj planned = ObjmtronSerializer.parse("*db:users/+.take(1)").apply().stream().findFirst().orElseThrow();
+        assertEquals(REC_TID, planned.tid().basePath(), "a plan's row of an inferred table is a rec: " + planned);
         assertTrue(Machine.read(users.extend("1")).test(Type.Helper.unit(row).as()), "a stored row is its table's type");
         assertFalse(Machine.read(users).isType(), "a table reads as data, never as its type");
     }

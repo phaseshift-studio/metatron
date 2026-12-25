@@ -699,13 +699,11 @@ mtron&gt; @tbledoc:person/+/+      [-- anchor: the same fields, each still addre
 <code>@</code> becomes keeps each whole row's address (a projection's SQL answers its columns as values), which is why the
 anchored form is the one to keep when the rows might be written back:</p>
 <pre><code class="language-mtron">mtron&gt; *tbledoc:person/+.take(2)     [-- clone path --]
-==&gt;tbledoc:person::[name=&gt;'marko',age=&gt;29]
-==&gt;tbledoc:person::[name=&gt;'grant',age=&gt;25]
+==&gt;[name=&gt;'marko',age=&gt;29]
+==&gt;[name=&gt;'grant',age=&gt;25]
 mtron&gt; @tbledoc:person/+.take(2)     [-- anchor path --]
-==&gt;tbledoc:person::[name=&gt;'marko',
-                    age=&gt;29]@tbledoc:person/1
-==&gt;tbledoc:person::[name=&gt;'grant',
-                    age=&gt;25]@tbledoc:person/2
+==&gt;[name=&gt;'marko',age=&gt;29]@tbledoc:person/1
+==&gt;[name=&gt;'grant',age=&gt;25]@tbledoc:person/2
 </code></pre>
 <h3>the rewrites — reads that become SQL</h3>
 <p>The interesting half of <code>/m/db/tble</code>: a read that matches a table is rewritten to SQL before it runs, so <code>count()</code> is
@@ -736,14 +734,12 @@ mtron&gt; *tbledoc:person/+.dedup(select(name))   [-- SELECT DISTINCT name FROM 
 ==&gt;'metis'
 ==&gt;'xilo'
 mtron&gt; *tbledoc:person/+.take(2)               [-- ... LIMIT 2 --]
-==&gt;tbledoc:person::[name=&gt;'marko',age=&gt;29]
-==&gt;tbledoc:person::[name=&gt;'grant',age=&gt;25]
+==&gt;[name=&gt;'marko',age=&gt;29]
+==&gt;[name=&gt;'grant',age=&gt;25]
 mtron&gt; *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
-==&gt;tbledoc:person::[name=&gt;'grant',age=&gt;25]
-==&gt;tbledoc:person::[name=&gt;'metis',age=&gt;41]
-==&gt;tbledoc:person::[name=&gt;'xilo',
-                    age=&gt;33,
-                    skill=&gt;'graph']
+==&gt;[name=&gt;'grant',age=&gt;25]
+==&gt;[name=&gt;'metis',age=&gt;41]
+==&gt;[name=&gt;'xilo',age=&gt;33,skill=&gt;'graph']
 </code></pre>
 <table>
 <thead>
@@ -869,8 +865,8 @@ intra-space pointer stores the bare table name; an inter-space pointer (<code>!*
 <code>grphspace</code>, an fsSpace…) keeps its scheme and routes through the router, so a row can point anywhere in the metatron
 graph. Both kinds may sit in one row.</p>
 <h3>the schema of what you are querying</h3>
-<pre><code class="language-mtron">mtron&gt; *tbledoc:person/+.take(1)    [-- a row the sql reads is typed tbledoc:person, its table's type --]
-==&gt;tbledoc:person::[name=&gt;'marko',age=&gt;29]
+<pre><code class="language-mtron">mtron&gt; *tbledoc:person/+.take(1)    [-- a row the sql reads: its table's type is at the table's ?typeq --]
+==&gt;[name=&gt;'marko',age=&gt;29]
 </code></pre>
 <p>A type is applicable, so this page cannot print one as a result; read it at a console. <code>*tbledoc:person?typeq</code> answers
 <code>{2}rec{*}::T[?[name=&gt;str::T,age=&gt;int::T,{?}skill=&gt;str::T,uri{?}::T=&gt;&lt;#&gt;::T]]@tbledoc:person</code>, the rows the level
@@ -961,7 +957,7 @@ mtron&gt; tblespace::[pattern =&gt; tbledoc:#,
 mtron&gt; *tbledoc:person/+.count()                   [-- the first read walks the catalog: the rows were in the file all along --]
 ==&gt;5
 mtron&gt; *tbledoc:person/+.take(1)                   [-- and its type is inferred again, from the rows --]
-==&gt;tbledoc:person::[name=&gt;'marko',age=&gt;29]
+==&gt;[name=&gt;'marko',age=&gt;29]
 mtron&gt; ~::mem/space/tbledoc -&gt; noobj                 [-- leave the graph as we found it --]
 </code></pre>
 <p>Unmount before re-mounting the same scheme under a different configuration: while a space is mounted it owns its

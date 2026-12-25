@@ -277,23 +277,25 @@ tble infers a table's type with the algorithm every database space shares, `Sche
 
 - the type is declared at the table's own address in the space's `?typeq` (Marko, 2026-12-06), its rows the level below
   the table, any number of them: `*db:<table>?typeq` reads `{2}T{*}`, `*db:<table>/<id>?typeq` a row's type, and the
-  type is named by the table's address (`db:<table>`, no query in it, Marko 2026-12-25), as are the rows it reads back
-  (their tid). The name reads as the table's rows, never as its type, so the type is reached at the table's `?typeq`
-  (`<db:<table>?typeq>::T`); `*db:<table>` reads the table as data. The first read of a
+  inferred type is named by the table's address (`db:<table>`, no query in it, Marko 2026-12-25). The name reads as the
+  table's rows, never as its type, so the type is reached at the table's `?typeq` (`<db:<table>?typeq>::T`), and no row
+  carries it as its tid: the SQL plans stamp a row with its table's DECLARED type alone (`SchemaSpace.Helper.declared`,
+  which infers nothing), so a row copied into another table never names this one. `*db:<table>` reads the table as
+  data. The first read of a
   table's `?typeq` infers it (tbleSpace.read). A branch read of the space's `?typeq` (`*db:+/?typeq`, or
   `*/usr/dr/?typeq` on a space mounted at a path) lists every table's type, keyed by its table: tbleSpace.read infers
   every table the catalog holds first (`SchemaSpace.Helper.types`), and typeq answers each declaration below the head
 - a column is required when every row holds a value in it (a NULL is an absent field), counted over every row, and
   `{?}` otherwise; its type is the LCD of its values' types (`Type.Helper.findLCD`); the type is open
   (`{?}uri::T=>_`)
-- a write to a table whose type is the space's own widens the type (`tbleSpace.admit`, which AbstractSpace.write calls
-  ahead of the q-procs, then `SchemaSpace.Helper.admit`): a new column is `{?}`, a column the row leaves out becomes
-  `{?}`, a value of another type widens the column to the LCD. The inferred type is named by the table's address, its
-  declaration's own, so it describes: typeq's guard judges no write by it, and it shadows no declaration above the
-  table
+- a write to a table whose type is inferred widens the type (the directWriter admits the row once the write has passed
+  the space's q-procs, `SchemaSpace.Helper.admit`, so a refused write declares nothing): a new column is `{?}`, a column
+  the row leaves out becomes `{?}`, a value of another type widens the column to the LCD. The inferred type is named by
+  the table's address, its declaration's own, so it describes: typeq's guard judges no write by it, and it shadows no
+  declaration above the table
 - a type declared at the table's `?typeq` under another name (`db:people?typeq -> {2}person{*}::T`) declares the table:
   it keeps its own vid, is never widened, and refuses a row it does not hold (the write answers a fail). A type named
-  by its table's address is the space's own, which widens. A type written to the table's path
+  by its table's address is the table's inferred type, which widens. A type written to the table's path
   (`db:people -> person::T`) is refused, naming the `?typeq` it is declared at
 - the store still refuses what it cannot hold: `validateColumnWrite` refuses a non-numeric str in a numeric column
 
