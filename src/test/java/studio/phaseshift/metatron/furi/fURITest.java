@@ -3487,6 +3487,10 @@ public class fURITest extends AbstractMetatronTest {
             "test:/a/b/c     | test:/+/+/      | c",
             "test:/a/b/c?x=1 | test:/+/+/+?x=1 | ",
             "test:/a/b/c?x=1 | #               | ",
+            // a pattern head is stripped as written, where removing it as a prefix recursed on itself without end
+            "/i/w2/+         | /i/+/+          | ",
+            "/i/w2/+/y       | /i/+/+          | y",
+            "/a/+/x          | /a/b/#          | /a/+/x",
             // TODO: query params "test:/a/b/c?x=1 | #?+=+           | "
     }, delimiter = '|')
     public void testRemovePrefix(final String vid, final String base, final String expected) {

@@ -651,6 +651,11 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public boolean test(final fURI rhs) {
+        return this.matches(rhs);
+    }
+
+    @Override
+    public boolean matches(final fURI rhs) {
         if (null == rhs)
             return false;
         if (rhs.hasBranches()) {
@@ -684,48 +689,9 @@ public abstract class AbstractfURI implements fURI {
             if (!this.name().equals(rhs.name()))
                 return false;
         }
-        /* THE BRACKET RULE. A uri's bracket is its TYPE ARGUMENT list: `person[role]::T` declares a type
-         * parameterized by `role`, and `person[ninja]` instantiates it, where `ninja` refines `role`. So the LHS's
-         * entries are CLAIMS that the RHS entry at the same position must ACCEPT, and `test` walks the LHS. The
-         * three cases:
-         *
-         *   1. a bare LHS claims nothing, so it passes a bracketed RHS       person.test(person[ninja])    -> true
-         *   2. a bracketed LHS tested against a bare RHS has no acceptor     person[ninja].test(person)    -> false
-         *   3. a generic RHS entry accepts any claim within its coefficient  person[ninja].test(person[A]) -> true
-         *
-         * The direction is ASYMMETRIC because an instantiation is a SPECIALIZATION: it passes where the parameter
-         * is expected, never the reverse. Erasure ("person[ninja] is a person::T") is therefore explicit at the type
-         * level -- vid().polyLess() -- while covariance (ninja refines role) stays Obj.test's: this method compares
-         * names, never types. # (ALL) accepts this and every remaining claim, + (WILD_ONE) accepts exactly one.
-         */
-        final List<String> lhsPoly = this.poly();
-        final List<String> rhsPoly = rhs.poly();
-        if (!lhsPoly.isEmpty()) { // case 1: a bare lhs claims nothing, so there is nothing to check
-            if (rhsPoly.isEmpty()) // case 2: a specialization tested where the erased parameter is expected
-                return false;
-            for (int i = 0, n = Math.max(lhsPoly.size(), rhsPoly.size()); i < n; i++) { // walk the CLAIMS
-                // the acceptor at a claim's position; past the last one, the last one if its span is unbounded: a {*}
-                // tail claims the rest, as it does a lst's indices
-                final fURI rp = f(rhsPoly.get(Math.min(i, rhsPoly.size() - 1)));
-                if (i >= rhsPoly.size() && null != rp.s().max()) // a claim with no acceptor at its position
-                    return false;
-                if (rp.equals(ALL)) // # accepts this and every remaining claim
-                    break;
-                if (i >= lhsPoly.size()) { // an argument the lhs supplies no claim for, unless its span admits none
-                    if (!rp.s().isZeroable())
-                        return false;
-                    continue;
-                }
-                if (rp.equals(WILD_ONE)) // + accepts exactly one
-                    continue;
-                final fURI lp = f(lhsPoly.get(i));
-                // case 3: a generic rhs entry (A, B, ...) accepts any NAME within its coefficient; two generics
-                // still compare names, as a parameter claim is a specific variable, not any variable. Either way a
-                // claim's span (how many in a row) is within its acceptor's, as its point is.
-                if (!lp.s().within(rp.s()) || !(rp.isGeneric() && !lp.isGeneric() ? lp.p().within(rp.p()) : lp.test(rp)))
-                    return false;
-            }
-        }
+        // THE BRACKET RULE (fURI.Helper.accepts): this uri's bracket entries are claims the pattern's must accept
+        if (!fURI.Helper.accepts(this.poly(), rhs.poly()))
+            return false;
         if (Objects.equals(rhs.scheme(), "#"))
             return true;
         if (!Objects.equals(this.scheme(), rhs.scheme()) && !Objects.equals(rhs.scheme(), "+"))
@@ -776,7 +742,7 @@ public abstract class AbstractfURI implements fURI {
         // currently this behavior is handled specially for inst sets (dom/rng-selection).
         // by having it here, this allows any space to leverage query pattern matching.
         for (final Map.Entry<String, String> kv : rhs.qMap().entrySet()) {
-            if (this.qMap().entrySet().stream().noneMatch(xy -> f(xy.getKey()).test(f(kv.getKey())) &&
+            if (this.qMap().entrySet().stream().noneMatch(xy -> f(xy.getKey()).matches(f(kv.getKey())) &&
                     (kv.getValue().isEmpty() || kv.getValue().equals("+") || Objects.equals(xy.getValue(), kv.getValue()))))
                 return false;
         }

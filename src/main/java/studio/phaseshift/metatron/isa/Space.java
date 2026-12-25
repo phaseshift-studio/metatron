@@ -852,7 +852,7 @@ public interface Space extends Addressable, Rec, Closeable {
                         .forEach(r -> {
                             final fURI slot = keyPath(r.jvm().get0());
                             final fURI key = slot.hasScheme() ? polyvid.extend(slot.toString()) : polyvid.extend(slot);
-                            if (key.test(pattern))
+                            if (key.matches(pattern))
                                 results.add(IdObj.of(key, r.jvm().get1()));
                             // A key is data below the holder, even when its spelling is itself a schemed uri.
                             else if (r.jvm().get1().isPoly() && reachesBelow(key, pattern))
@@ -870,7 +870,7 @@ public interface Space extends Addressable, Rec, Closeable {
          */
         public static boolean reachesBelow(final fURI address, final fURI pattern) {
             return pattern.hasPattern("#") || (address.segmentLength() < pattern.segmentLength()
-                    && address.test(pattern.asNode().head(address.segmentLength())));
+                    && address.matches(pattern.asNode().head(address.segmentLength())));
         }
 
         /**

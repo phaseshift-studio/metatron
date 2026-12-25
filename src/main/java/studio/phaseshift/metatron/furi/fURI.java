@@ -315,6 +315,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         return this.hasAnchor() ? this : f("@" + this.toString());
     }
 
+    /**
+     * THE LITERAL MATCHER (Marko, 2026-12-24: "keep a literal matcher"): this uri read as an address against a pattern,
+     * each wildcard this one spells a literal letter of it, as a stored key that spells # is the segment # (Space's keys,
+     * the peer map's http/# gateway), while the pattern's wildcards match: + one segment, label or hop, # every one after
+     * it, a + or # scheme or host any, and the pattern's bracket entries accept this one's claims ({@link Helper#accepts}).
+     * It is the matcher {@link #test} reads with, and the one the Python port names {@code matches}.
+     */
+    boolean matches(final fURI pattern);
+
     default boolean bimatches(final fURI other) {
         return this.test(other) || other.test(this);
     }
@@ -322,11 +331,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     /**
      * WHETHER THIS URI GENERALIZES THE OTHER (Marko, 2026-12-24): every uri the other matches, this one matches too, so
      * the other is the more specific of the two. # generalizes every uri, + generalizes a segment and +, and a segment
-     * generalizes only itself. It is the other's test of this one, where the other's wildcards are its own: a + of this
-     * one takes one segment or label, so it never takes a # of the other, which stands for any number of them.
+     * generalizes only itself. It is the other's literal match of this one ({@link #matches}), where the other's
+     * wildcards are its own: a + of this one takes one segment or label, so it never takes a # of the other, which stands
+     * for any number of them.
      */
     default boolean generalizes(final fURI other) {
-        if (!other.test(this))
+        if (!other.matches(this))
             return false;
         if (("+".equals(this.scheme()) && "#".equals(other.scheme())) || ("+".equals(this.host()) && "#".equals(other.host())))
             return false;
@@ -802,25 +812,17 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI removePrefix(final fURI prefix) {
         if (null == prefix) return this;
-        if (prefix.hasPattern()) {
-            fURI running = this;
-            while (!running.isEmpty() && running.segmentLength() > 0) {
-                if (running.bimatches(prefix)) return this.removePrefix(running);
-                running = running.isBranch() ? running.asNode() : running.retract(1).asBranch();
-            }
-            return this;
-        } else {
-            final String newPath = this.toString();
-            final String pre = prefix.toString();
-            // return new fURI(newPath.startsWith(prefix.toString()) ? newPath.substring(prefix.send ?
-            // prefix.toString().length() +1 : prefix.toString().length()) : newPath);
-            if (!newPath.startsWith(pre)) return this;
-            if (f(pre).equals(this)) return f("");
-            final fURI newURI =
-                    Singleton.of(newPath.substring(pre.length() + (newPath.charAt(pre.length()) == '/' ? 1 : 0)));
-            // final fURI newURI = f(newPath.substring(pre.length()));
-            return newURI;
+        if (!prefix.hasPattern())
+            return Helper.stripped(this, prefix);
+        // THE LONGEST HEAD THE PATTERN HOLDS, matched literally and stripped as written: a pattern head (this uri a
+        // pattern, /i/w2/+ under /i/+/+) is stripped by its spelling too, where removing it as a prefix asked the same
+        // question of itself without end
+        fURI running = this;
+        while (!running.isEmpty() && running.segmentLength() > 0) {
+            if (running.matches(prefix)) return Helper.stripped(this, running);
+            running = running.isBranch() ? running.asNode() : running.retract(1).asBranch();
         }
+        return this;
     }
 
     default boolean hasPoly() {
@@ -1792,6 +1794,64 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return term;
             Collections.rotate(letters, Math.floorMod(k, letters.size()));
             return word.spelled(letters);
+        }
+
+        /**
+         * A term with a head stripped as written ({@link fURI#removePrefix}): what its spelling holds past the head's, the
+         * empty uri where the two are one, and the term itself where its spelling does not start with the head's.
+         */
+        static fURI stripped(final fURI term, final fURI head) {
+            final String spelled = term.toString();
+            final String pre = head.toString();
+            if (!spelled.startsWith(pre)) return term;
+            if (f(pre).equals(term)) return f("");
+            return Singleton.of(spelled.substring(pre.length() + (spelled.charAt(pre.length()) == '/' ? 1 : 0)));
+        }
+
+        /**
+         * THE BRACKET RULE ({@link fURI#matches}; Marko, 2026-12-24, for {@link fURI#generalizes} too). A uri's bracket
+         * is its TYPE ARGUMENT list: `person[role]::T` declares a type parameterized by `role`, and `person[ninja]`
+         * instantiates it, where `ninja` refines `role`. So the matched uri's entries are CLAIMS that the pattern's entry
+         * at the same position must ACCEPT, walked claim by claim. The three cases:
+         * <pre>
+         *   1. a bare uri claims nothing, so it passes a bracketed pattern     person.test(person[ninja])    -> true
+         *   2. a bracketed uri matched against a bare pattern has no acceptor  person[ninja].test(person)    -> false
+         *   3. a generic pattern entry accepts any claim within its coefficient person[ninja].test(person[A]) -> true
+         * </pre>
+         * The direction is ASYMMETRIC because an instantiation is a SPECIALIZATION: it passes where the parameter is
+         * expected, never the reverse. Erasure ("person[ninja] is a person::T") is therefore explicit at the type level --
+         * vid().polyLess() -- while covariance (ninja refines role) stays Obj.test's: this compares names, never types. #
+         * (ALL) accepts this and every remaining claim, + (WILD_ONE) accepts exactly one, and an entry is matched
+         * literally ({@link fURI#matches}).
+         */
+        public static boolean accepts(final List<String> claims, final List<String> acceptors) {
+            if (claims.isEmpty()) // case 1: a bare uri claims nothing, so there is nothing to check
+                return true;
+            if (acceptors.isEmpty()) // case 2: a specialization matched where the erased parameter is expected
+                return false;
+            for (int i = 0, n = Math.max(claims.size(), acceptors.size()); i < n; i++) { // walk the CLAIMS
+                // the acceptor at a claim's position; past the last one, the last one if its span is unbounded: a {*}
+                // tail claims the rest, as it does a lst's indices
+                final fURI rp = f(acceptors.get(Math.min(i, acceptors.size() - 1)));
+                if (i >= acceptors.size() && null != rp.s().max()) // a claim with no acceptor at its position
+                    return false;
+                if (rp.equals(Singleton.ALL)) // # accepts this and every remaining claim
+                    return true;
+                if (i >= claims.size()) { // an argument the uri supplies no claim for, unless its span admits none
+                    if (!rp.s().isZeroable())
+                        return false;
+                    continue;
+                }
+                if (rp.equals(Singleton.WILD_ONE)) // + accepts exactly one
+                    continue;
+                final fURI lp = f(claims.get(i));
+                // case 3: a generic pattern entry (A, B, ...) accepts any NAME within its coefficient; two generics still
+                // compare names, as a parameter claim is a specific variable, not any variable. Either way a claim's span
+                // (how many in a row) is within its acceptor's, as its point is.
+                if (!lp.s().within(rp.s()) || !(rp.isGeneric() && !lp.isGeneric() ? lp.p().within(rp.p()) : lp.matches(rp)))
+                    return false;
+            }
+            return true;
         }
 
         /**
