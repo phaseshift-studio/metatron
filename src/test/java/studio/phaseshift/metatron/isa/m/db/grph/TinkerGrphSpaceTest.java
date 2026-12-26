@@ -65,6 +65,7 @@ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -169,6 +170,27 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
             checkEquality(LOG, jnt(0), ObjmtronSerializer.eval("*t:V/1.outE().count()"), true);
         } finally {
             Machine.current().memory().removeSpace(other.vid());
+        }
+    }
+
+    /**
+     * A GRAPH THAT DECLARES NO KIND KEEPS ITS KINDS LAZY (review, 2026-12-26): a write through a graph that names no schema
+     * declares its label's type, and no V or E, which are inferred from the store when they are asked for, as a table
+     * space's collections are. Declared from the one label written, V would hold no other label the store holds.
+     */
+    @Test
+    public void testAGraphThatDeclaresNoKindKeepsItsKindsLazy() {
+        final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("tl:#"), uri(ROUTE), rec(uri("tl:"), uri(""))),
+                f("/sys/space/grph/lazy"));
+        try {
+            Machine.write(f("tl:marmot/1"), rec(uri("name"), str("fizz")));
+            checkEquality(LOG, bool(false),
+                    bool(QCollection.held(graph, SchemaSpace.Helper.address(graph, "marmot").addQ(QCollection.TYPEQ)).isNoObj()), true);
+            for (final String kind : List.of("V", "E"))
+                checkEquality(LOG, bool(true),
+                        bool(QCollection.held(graph, SchemaSpace.Helper.address(graph, kind).addQ(QCollection.TYPEQ)).isNoObj()), true);
+        } finally {
+            Machine.current().memory().removeSpace(graph.vid());
         }
     }
 

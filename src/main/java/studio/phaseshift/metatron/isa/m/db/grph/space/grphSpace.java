@@ -261,9 +261,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          if (!stored.stream().allMatch(term -> address.equals(Type.Helper.unit(term).vid())))
              return;
          final List<Type> types = labels.get();
-         final List<Type> members = stored.stream()
-                 .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
-                 .toList();
+         final List<Type> members = members(stored);
          if (types.size() == members.size() && IntStream.range(0, types.size()).allMatch(i -> types.get(i).equals(members.get(i))
                  && Objects.equals(types.get(i).isPredicateObj(), members.get(i).isPredicateObj())))
              return;
@@ -296,9 +294,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              if (null == type || stored.isNoObj())
                  return;
              this.declareElements(collection, () -> {
-                 final List<Type> members = new ArrayList<>(stored.stream()
-                         .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
-                         .toList());
+                 final List<Type> members = new ArrayList<>(members(stored));
                  final int held = IntStream.range(0, members.size())
                          .filter(member -> Objects.equals(type.vid(), members.get(member).vid()))
                          .findFirst()
@@ -308,6 +304,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  return members;
              });
          }
+     }
+
+     /** the label types a declaration of V or E holds, its union's members in order */
+     private static List<Type> members(final Obj declared) {
+         return declared.stream()
+                 .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
+                 .toList();
      }
 
      /** The address of the vertex with this id, as the space's routes spell it ({@code /g/V/1}, {@code g:V/1}). */

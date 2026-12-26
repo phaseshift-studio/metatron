@@ -33,6 +33,7 @@ import java.util.Set;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.NOOBJ_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.UNION_INST_TID;
 
 
 public class MType extends MObj implements Type {
@@ -91,6 +92,12 @@ public class MType extends MObj implements Type {
         // the ordinary path.
         if (null != NOOBJ_TYPE && ((null != tid && tid.p().isZero()) || (null != vid && vid.p().isZero())))
             return NOOBJ_TYPE;
+        // A UNION OF TYPES IS RESOLVED DIRECTLY (review, 2026-12-26): the memo's key compares the union's members as
+        // types compare, by name (MType.equals), so a union a member of which a declaration widened since answered the
+        // member as it was (a graph's V re-declared with a widened label kept the label's old type)
+        if (null != predicate && predicate.isObjCall() && 1 == predicate.asCall().insts().size()
+                && predicate.asCall().insts().getFirst().tid().basePath().equals(UNION_INST_TID))
+            return T0(tid, vid, predicate, constructor);
         final TypeGraph.Key key = new TypeGraph.Key(tid, vid, predicate, constructor);
         return Machine.current().memory().typeGraph().memo(key, () -> T0(tid, vid, predicate, constructor));
     }

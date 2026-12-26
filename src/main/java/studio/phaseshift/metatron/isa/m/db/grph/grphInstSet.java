@@ -174,9 +174,14 @@ public class grphInstSet extends AbstractInstSet {
         final fURI edgeLabel = inst.arg(0).uriValue().big();
         final String label = edgeLabel.small().toString();
         final Map<String, Object> properties = new LinkedHashMap<>();
+        // ... and the record the edge's label's type is asked to hold (Marko, 2026-12-26: a write updates the schema)
+        final Map<Obj, Obj> record = new LinkedHashMap<>();
         if (inst.arg(2).isRec())
-            inst.arg(2).asRec().jvm().forEach((key, value) -> properties.put(
-                    (value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value)));
+            inst.arg(2).asRec().jvm().forEach((key, value) -> {
+                properties.put((value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value));
+                if (!value.isNoObj() && !value.isNone() && !value.isAuto())
+                    record.put(key, value);
+            });
         final List<GraphTraversal<?, Vertex>> heads = new ArrayList<>();
         final Set<Object> localIds = new LinkedHashSet<>();
         for (final Obj obj : inst.arg(1).stream().toList()) {
@@ -192,17 +197,15 @@ public class grphInstSet extends AbstractInstSet {
                 heads.add(__.V(head.id()));
             }
         }
-        if (heads.size() > 1 && !localIds.isEmpty() && g.V(localIds.toArray()).count().next() != localIds.size())
-            throw MTronException.of("addE target vertex missing from %s", localIds);
+        // THE ENDS THE GRAPH HOLDS ARE THERE BEFORE THE EDGE IS ADMITTED (review, 2026-12-26), as a write refused anywhere
+        // on its way declares nothing (SchemaSpace.Helper.admit): the tail and every head the call names by its address
+        final Set<Object> ends = new LinkedHashSet<>(localIds);
+        ends.add(tail.id());
+        if (g.V(ends.toArray()).count().next() != ends.size())
+            throw MTronException.of("addE vertex missing from %s", ends);
         // the edge's properties are admitted to its label's type, and the label joins E's union, as a write through the
-        // space admits them (Marko, 2026-12-26: a write updates the schema)
-        final Map<Obj, Obj> record = new LinkedHashMap<>();
-        if (inst.arg(2).isRec())
-            inst.arg(2).asRec().jvm().forEach((key, value) -> {
-                if (!value.isNoObj() && !value.isNone() && !value.isAuto())
-                    record.put(key, value);
-            });
-        tail.space().admit(label, studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(record), true);
+        // space admits them
+        tail.space().admit(label, rec(record), true);
         return objs(heads.stream().map(head -> {
             final GraphTraversal<Vertex, Edge> insert = g.V(tail.id()).addE(label).to(head);
             properties.forEach(insert::property);

@@ -69,6 +69,7 @@ import studio.phaseshift.metatron.util.Tuple;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
@@ -85,6 +86,7 @@ import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader.MODERN;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -359,9 +361,10 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A WRITE OF A NEW LABEL UPDATES THE SCHEMA (Marko, 2026-12-26: "if you write a likes, then the schema gets updated",
      * as a table space's novel column alters its table): an edge written through the space, by ?incrq or addE, declares
-     * its label's type as a vertex does, and each label joins its kind's union, so a read of its element is typed by a
-     * union that holds it. A type the graph infers is named by its label's address, which a compile cannot resolve without
-     * reading the label's elements, so a read under such a union reads its element, and answers as it did.
+     * its label's type as a vertex does, each label joins its kind's union, and a write that widens a label's type
+     * replaces its member. An edge's record is judged by its label's declared type as a vertex's is, a refused edge is
+     * not added, and an edge whose ends the graph does not hold declares nothing. The elements written are read, and
+     * answer.
      */
     @Test
     public void testAWriteOfANewLabelUpdatesTheSchema() {
@@ -375,25 +378,38 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             final Obj edge = ObjmtronSerializer.parse(ids("/g/E/_?incrq -> [LABEL=>shares,outV=>{marko},inV=>{lop},stars=>5]")).apply();
             final Obj vertex = ObjmtronSerializer.parse("/g/V/_?incrq -> [LABEL=>marmot,name=>'fizz']").apply();
             ObjmtronSerializer.eval("<" + vertexVid("marko") + ">.addE(cheers,<" + vertexVid("lop") + ">,[loud=>true])");
-            for (final List<String> written : List.of(List.of("E", "shares"), List.of("V", "marmot"), List.of("E", "cheers"))) {
-                final List<fURI> members = QCollection.held(gs, SchemaSpace.Helper.address(gs, written.getFirst()).addQ(QCollection.TYPEQ))
-                        .stream()
-                        .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
-                        .map(Obj::vid)
-                        .toList();
-                assertTrue(members.contains(SchemaSpace.Helper.address(gs, written.getLast())),
-                           () -> written.getLast() + " joins " + written.getFirst() + "'s union: " + members);
-            }
+            for (final List<String> written : List.of(List.of("E", "shares"), List.of("V", "marmot"), List.of("E", "cheers")))
+                checkEquality(LOG, bool(true), bool(kind(gs, written.getFirst()).stream().map(Obj::vid)
+                        .anyMatch(SchemaSpace.Helper.address(gs, written.getLast())::equals)), true);
+            // ... and a write that widens a label's type replaces its member: a second marmot with an age
+            ObjmtronSerializer.parse("/g/V/_?incrq -> [LABEL=>marmot,name=>'kit',age=>2]").apply();
+            final Type marmot = SchemaSpace.Helper.type(gs, "marmot");
+            checkEquality(LOG, bool(true), bool(kind(gs, "V").stream().anyMatch(member -> marmot.vid().equals(member.vid())
+                    && Objects.equals(marmot.isPredicateObj(), member.isPredicateObj()))), true);
             AbstractMetatronTest.checkCodeParseApply(LOG, "*" + edge.vid() + ">>stars", "5");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*" + vertex.vid() + ">>name", "'fizz'");
+            // an edge's record is judged by its label's declared type, as a vertex's is: person names a name and an age
+            AbstractMetatronTest.checkCodeParseApply(LOG, "<" + vertexVid("marko") + ">.addE(person,<" + vertexVid("lop") + ">)", "<ERROR>");
+            checkEquality(LOG, bool(false), bool(gs.sjvm().E().hasLabel("person").hasNext()), true);
+            // ... and an edge to a vertex the graph does not hold is refused before its label's type is declared
+            AbstractMetatronTest.checkCodeParseApply(LOG, "<" + vertexVid("marko") + ">.addE(phantom,<" + gs.vertexVID(999999999L) + ">)", "<ERROR>");
+            checkEquality(LOG, bool(true),
+                    bool(QCollection.held(gs, SchemaSpace.Helper.address(gs, "phantom").addQ(QCollection.TYPEQ)).isNoObj()), true);
         } finally {
             // toList(), not iterate(): a 3.8 client's iterate() sends a discard() step a 3.7 server (JanusGraph 1.1) rejects
-            gs.sjvm().E().hasLabel("shares", "cheers").drop().toList();
+            gs.sjvm().E().hasLabel("shares", "cheers", "person").drop().toList();
             gs.sjvm().V().hasLabel("marmot").drop().toList();
             held.forEach(Machine::write);
-            for (final String label : List.of("shares", "marmot", "cheers"))
-                Machine.write(f("/g").extend(label).addQ(QCollection.TYPEQ), noobj());
+            for (final String label : List.of("shares", "marmot", "cheers", "phantom"))
+                Machine.write(SchemaSpace.Helper.address(gs, label).addQ(QCollection.TYPEQ), noobj());
         }
+    }
+
+    /** the label types the graph's V or E declares, its union's members in order */
+    private static List<Type> kind(final grphSpace gs, final String kind) {
+        return QCollection.held(gs, SchemaSpace.Helper.address(gs, kind).addQ(QCollection.TYPEQ)).stream()
+                .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
+                .toList();
     }
 
     /**
