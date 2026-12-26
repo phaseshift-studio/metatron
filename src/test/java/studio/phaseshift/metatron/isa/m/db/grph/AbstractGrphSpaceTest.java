@@ -317,6 +317,27 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * A LABEL'S KIND IS WHAT THE GRAPH DECLARES (Marko, 2026-12-26: the label guards from ?typeq): a schema's labels are
+     * declared when the graph mounts, each in V's union or E's as the graph carries it, so a plan's guard asks a label's
+     * kind of the declarations, never of the graph, and its compile is kept for its text (Cache). A collection no
+     * schema declares is still asked of the graph ({@link #testAFlatCollectionAnswersAsTheWalk}).
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/g/person/+.count()",
+            "*/g/knows/+.count()",
+            "*/g/person/+.skip(1).count()",
+            "*/g/person/+.isa([name=>'marko']).count()",
+            "*/g/knows.mult(*/g/created).rng()",
+    })
+    public void testALabelsKindIsWhatTheGraphDeclares(final String code) {
+        final ProcessCompiler process = Machine.current().compiler().process();
+        process.apply(str(code));
+        assertSame(process.apply(str(code)), process.apply(str(code)),
+                   code + " asked the declarations, not the graph, so it is compiled once");
+    }
+
+    /**
      * A PLAN THAT ANSWERS ELEMENTS STANDS IN ONLY FOR A SOURCE THAT ANSWERS THEM (2026-11-26), as on tble
      * ({@code AbstractTbleSpaceTest}, which explains it): a source with a property answers its values, and the limit,
      * skip, where, order and dedup plans answered elements for it: {@code person/+/age.take(4)} summed four persons into
@@ -1041,8 +1062,16 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                 .forEach(arrow -> listing.put(arrow.asRel().first().uriValue(), arrow.asRel().second().stream().collect(Collectors.toSet())));
         assertEquals(typesBelow(gs, 0, "person", "software"), listing.get(f("V")), listing::toString);
         assertEquals(typesBelow(gs, 0, "knows", "created"), listing.get(f("E")), listing::toString);
-        assertEquals(f("/g/V"), SchemaSpace.Helper.type(gs, "V").vid(), "V's type is named by V's address");
-        assertEquals(f("/g/E"), SchemaSpace.Helper.type(gs, "E").vid(), "E's type is named by E's address");
+        // V'S AND E'S TYPES ARE THE SCHEMA'S, which states each as the union of the types of its labels (Marko, 2026-12-26),
+        // and the graph declares each at its ?typeq named by its address, as a type it infers, so it judges no write: a
+        // vertex or an edge of a label the schema does not name is written as before
+        assertEquals(MODERN_SCHEMA.extend("V"), SchemaSpace.Helper.type(gs, "V").vid(), "V's type is the schema's");
+        assertEquals(MODERN_SCHEMA.extend("E"), SchemaSpace.Helper.type(gs, "E").vid(), "E's type is the schema's");
+        for (final String collection : List.of("V", "E")) {
+            final fURI address = SchemaSpace.Helper.address(gs, collection);
+            assertEquals(List.of(address), QCollection.held(gs, address).stream().map(term -> Type.Helper.unit(term).vid()).toList(),
+                         collection + "'s declaration is named by its address");
+        }
         // a label's name is one segment of its address, so a namespaced label is no scheme and path
         assertEquals(f("/g").extend("te:hot"), SchemaSpace.Helper.address(gs, "te:hot"), "te:hot is one segment below /g");
     }

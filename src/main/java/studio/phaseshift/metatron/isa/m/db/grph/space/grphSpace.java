@@ -235,16 +235,31 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * label of its kind remains.
       */
      private void declareElements(final String collection) {
+         this.declareElements(collection, () -> Stream.concat(
+                         this.schemaElements.getOrDefault(collection, List.of()).stream(),
+                         IteratorUtil.stream("V".equals(collection) ? this.sjvm.V().label().dedup() : this.sjvm.E().label().dedup())
+                                 .filter(label -> !KV_STORE.equals(label))
+                                 .map(label -> SchemaSpace.Helper.type(this, label))
+                                 .filter(Objects::nonNull))
+                 .distinct()
+                 .toList());
+     }
+
+     // the label types the schema's V and E name, each the union of the labels of its kind, read when the graph mounts
+     // (declareSchema): V and E hold them whatever the store holds
+     private volatile Map<String, List<Type>> schemaElements = Map.of();
+
+     /**
+      * Declare V or E as the union of the types {@code labels} answers, where an inferred type is declared there or
+      * nothing is (asking {@code labels} only then), and only when its members change; withdrawn when it answers none.
+      */
+     private void declareElements(final String collection, final Supplier<List<Type>> labels) {
          final fURI address = SchemaSpace.Helper.address(this, collection);
          final fURI typeq = address.addQ(QCollection.TYPEQ);
          final Obj stored = QCollection.held(this, typeq);
          if (!stored.stream().allMatch(term -> address.equals(Type.Helper.unit(term).vid())))
              return;
-         final List<Type> types = IteratorUtil.stream("V".equals(collection) ? this.sjvm.V().label().dedup() : this.sjvm.E().label().dedup())
-                 .filter(label -> !KV_STORE.equals(label))
-                 .map(label -> SchemaSpace.Helper.type(this, label))
-                 .filter(Objects::nonNull)
-                 .toList();
+         final List<Type> types = labels.get();
          final List<Type> members = stored.stream()
                  .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
                  .toList();
@@ -311,20 +326,55 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      private static final ScopedValue<Tids> TIDS = ScopedValue.newInstance();
 
      /**
-      * Whether a label names vertices, asked of the graph itself.
+      * WHETHER A LABEL NAMES VERTICES, ASKED OF WHAT THE GRAPH DECLARES (Marko, 2026-12-26: the label guards from
+      * ?typeq): a label whose type V's union declares names vertices, and only a label neither V's nor E's union declares
+      * is asked of the graph itself ({@link #declaredKind}).
       */
      boolean isVertexLabel(final String label) {
+         final Boolean declared = this.declaredKind(label, "V");
+         if (null != declared) return declared;
          // the graph's answer is its data: a compile that asks it (a rewrite's guard) is never kept for its text
          Cache.touch();
          return this.sjvm.V().hasLabel(label).hasNext();
      }
 
      /**
-      * Whether a label names edges, asked of the graph itself.
+      * Whether a label names edges: a label whose type E's union declares, as {@link #isVertexLabel} asks V's.
       */
      boolean isEdgeLabel(final String label) {
+         final Boolean declared = this.declaredKind(label, "E");
+         if (null != declared) return declared;
          Cache.touch();
          return this.sjvm.E().hasLabel(label).hasNext();
+     }
+
+     /**
+      * WHETHER A LABEL'S ELEMENTS ARE OF A KIND, as the graph declares it: the type its own {@code ?typeq} declares a
+      * member of V's union for vertices, of E's for edges, which the graph declares from its schema when it mounts
+      * ({@link #declareSchema}). Read from the declarations alone, never through a read of the schema, which a graph that
+      * holds its schema in its own pattern would answer by asking this again. Null when the label declares no type or
+      * neither union holds it, so the graph is asked: a compile that reads only declarations reads no data and is kept for
+      * its text (Cache), and a declaration that changes moves the memory's version, so a code kept under it is compiled
+      * again.
+      */
+     private Boolean declaredKind(final String label, final String kind) {
+         final Type type = SchemaSpace.Helper.held(this, label);
+         if (null == type) return null;
+         final boolean vertices = this.declaredElements("V").stream().anyMatch(member -> type.vid().equals(member.vid()));
+         final boolean edges = this.declaredElements("E").stream().anyMatch(member -> type.vid().equals(member.vid()));
+         return vertices || edges ? ("V".equals(kind) ? vertices : edges) : null;
+     }
+
+     /**
+      * The types V or E declares as its union's members, where its declared type is the inferred union
+      * ({@link #declareElements}), else none: a declaration made at V or E is no kind's list of labels.
+      */
+     private List<Type> declaredElements(final String collection) {
+         final fURI address = SchemaSpace.Helper.address(this, collection);
+         final Obj stored = QCollection.held(this, address.addQ(QCollection.TYPEQ));
+         return stored.stream().allMatch(term -> address.equals(Type.Helper.unit(term).vid()))
+                 ? stored.stream().flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream()).toList()
+                 : List.of();
      }
 
      /**
@@ -360,12 +410,35 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       */
      private void declareSchema() {
          final fURI schema = SchemaSpace.Helper.schema(this);
-         if (null != schema && !QCollection.verifies(this))
-             Machine.read(schema.extend("+").asBranch()).stream()
-                     .filter(Obj::isRel)
-                     .map(Obj::asRel)
-                     .filter(entry -> entry.second().isType())
-                     .forEach(entry -> SchemaSpace.Helper.declare(this, entry.first().uriValue().toString(), entry.second().asType()));
+         if (null == schema || QCollection.verifies(this)) return;
+         final Map<fURI, Type> labels = new LinkedHashMap<>();
+         final Map<String, Type> kinds = new HashMap<>();
+         Machine.read(schema.extend("+").asBranch()).stream()
+                 .filter(Obj::isRel)
+                 .map(Obj::asRel)
+                 .filter(entry -> entry.second().isType())
+                 .forEach(entry -> {
+                     final String label = entry.first().uriValue().toString();
+                     final Type type = entry.second().asType();
+                     // V and E are no labels: each says which labels are of its kind (below)
+                     if ("V".equals(label) || "E".equals(label)) kinds.put(label, type);
+                     else {
+                         SchemaSpace.Helper.declare(this, label, type);
+                         labels.put(type.vid(), type);
+                     }
+                 });
+         // ... AND V AND E AS THE SCHEMA STATES THEM (Marko, 2026-12-26: "what you are doing with V and E is good"): each
+         // the union of the types of the labels of its kind, declared as the graph declares them from its store
+         // (declareElements), so a compile that asks a label's kind reads declarations, and the mount reads no element
+         final Map<String, List<Type>> elements = new HashMap<>();
+         for (final String collection : List.of("V", "E"))
+             elements.put(collection, null == kinds.get(collection) ? List.of()
+                     : kinds.get(collection).getUnionPredicate().stream()
+                             .map(member -> labels.get(null == member.vid() ? member.tid() : member.vid()))
+                             .filter(Objects::nonNull)
+                             .toList());
+         this.schemaElements = Map.copyOf(elements);
+         elements.forEach((collection, members) -> this.declareElements(collection, () -> members));
      }
 
      /**

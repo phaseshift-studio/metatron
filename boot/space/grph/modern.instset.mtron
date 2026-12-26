@@ -1,5 +1,6 @@
-[== the TinkerPop modern graph's schema: its vertex labels person and software, its edge labels knows and created.
-     A graph that loads the MODERN dataset names it as its schema (schema => /tp3/modern), so g:schema/person reads
+[== the TinkerPop modern graph's schema: its vertex labels person and software, its edge labels knows and created,
+     which its V and E state as the unions of their labels' types, so a graph that names it knows each label's kind
+     from its declarations, before it reads an element. A graph that loads the MODERN dataset names it as its schema (schema => /tp3/modern), so g:schema/person reads
      /tp3/modern/person, and every graph that names it shares it. A graph that wants another schema names one at an
      address of its own (schema => /tp3/custom); a graph never writes the schema it names. ==]
 [== |
@@ -12,6 +13,8 @@
     rec::T[?[name=>str::T,age=>int::T]]@/tp3/modern/person,
     rec::T[?[name=>str::T,lang=>str::T]]@/tp3/modern/software,
     rec::T@/tp3/modern/knows,
-    rec::T@/tp3/modern/created
+    rec::T@/tp3/modern/created,
+    #::T[union(/tp3/modern/person::T,/tp3/modern/software::T)]@/tp3/modern/V,
+    #::T[union(/tp3/modern/knows::T,/tp3/modern/created::T)]@/tp3/modern/E
   ]
 ]@/tp3/modern

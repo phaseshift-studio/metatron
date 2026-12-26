@@ -349,7 +349,7 @@ public interface SchemaSpace extends Space {
          * does. It is read as the space's typeq stores it (QCollection.held), so a union is one term, the type a record
          * is judged by, where a read of the {@code ?typeq} returns its members.
          */
-        private static Type held(final SchemaSpace space, final String collection) {
+        public static Type held(final SchemaSpace space, final String collection) {
             return TypeHelper.below(QCollection.held(space, address(space, collection)), 1)
                     .stream()
                     .filter(term ->
