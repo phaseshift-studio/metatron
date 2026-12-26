@@ -214,14 +214,15 @@ function bytes(v) {
 const BARE_URI_CHAR = /^[\p{L}\p{Nd}~/%$!#_+:*-]$/u;
 
 /* whether the text holds a character the bare reader refuses outside its braces and square brackets, the uri's own
-   syntax: an en dash, a parenthesis, a semicolon (<Robertson–Seymour_theorem>, which the brackets read) */
+   syntax: an en dash, a parenthesis, a semicolon (<Robertson–Seymour_theorem>, which the brackets read). A leading = is
+   written as it stands: the reader opens no bracket on = (<= is the typing arrow), so <=> would read as nothing */
 function refusesBare(s) {
     let depth = 0;
     for (let i = 0; i < s.length; i++) {
         const c = s[i];
         if (c === '{' || c === '[') depth += 1;
         else if ((c === '}' || c === ']') && depth > 0) depth -= 1;
-        else if (depth === 0 && !BARE_URI_CHAR.test(c)) return true;
+        else if (depth === 0 && !BARE_URI_CHAR.test(c) && !(i === 0 && c === '=')) return true;
     }
     return false;
 }

@@ -419,6 +419,7 @@ eq(write(new Real(704, f('mB'), null)), 'mB::704.0', 'write Real keeps .0');
 eq(write(new Str("a'b", f('str'), null)), '"a\'b"', 'write Str');
 eq(write(new Uri(f('/a/b'), f('uri'), null)), '/a/b', 'write Uri (plain path stays bare)');
 eq(write(new Uri(f('a.b.c'), f('uri'), null)), '<a.b.c>', 'write Uri (a dot forces the wrap)');
+eq(write(new Uri(f('='), f('uri'), null)), '=', 'write Uri (a leading = stays bare: no bracket opens on =)');
 eq(write(new Lst([], f('lst'), null)), '[,]', 'write empty Lst');
 eq(write(new Rec(new Map(), f('rec'), null)), '[=>]', 'write empty Rec');
 {

@@ -327,13 +327,14 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // digits and the bare-uri characters (mParser.bareUriChar), and the brackets any character but a control and the
         // uri's own delimiters, so an en dash is written <Robertson–Seymour_theorem>. Bare, it failed to parse, or read as
         // other mtron: a(b) a call, a;b two statements. A brace or a square bracket is the uri's own syntax (a branch, a
-        // coefficient, a poly), weighed by the rules below
+        // coefficient, a poly), weighed by the rules below. A LEADING = IS WRITTEN AS IT STANDS: the reader opens no bracket
+        // on = (<= is the typing arrow), so <=> reads as nothing, and a type report's match marker (=) prints bare
         boolean refused = false;
         for (int i = 0, depth = 0; !refused && i < uriString.length(); i++) {
             final char c = uriString.charAt(i);
             if ('{' == c || '[' == c) depth++;
             else if (('}' == c || ']' == c) && 0 < depth) depth--;
-            else refused = 0 == depth && !mParser.bareUriChar(c);
+            else refused = 0 == depth && !mParser.bareUriChar(c) && !(0 == i && '=' == c);
         }
         final char startChar = uriString.charAt(0);
         return furi.hasTemplates() || furi.hasBranches() ||
