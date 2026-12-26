@@ -927,16 +927,20 @@ public interface Machine extends Rec, AutoCloseable {
             final List<String> lines = source.lines().toList();
             final String normalized = String.join("\n", lines);
             return mParser.endParser().parse(normalized).<List<Token>>get().stream().map(statement -> {
-                final Obj parsed = mParser.parse(statement.getInput());
+                // A STATEMENT IS READ WHERE IT STANDS IN THE FILE: the lines and columns before it are read as blank, so
+                // a fault or a refused construction states the file's line and column, not the statement's own
+                final String before = "\n".repeat(statement.getLine() - 1) + " ".repeat(statement.getColumn() - 1);
+                final Obj parsed = mParser.parse(before + statement.getInput());
                 if (parsed.stream().anyMatch(Obj::isFail)) {
                     // the statement did not parse: report it and take the next statement
                     final mParser.ParseFault fault = mParser.faultOf(parsed);
-                    final int line = statement.getLine() - 1 + (null == fault ? 0 : fault.line() - 1);
+                    final int line = null == fault ? statement.getLine() - 1 : fault.line() - 1;
                     exhandler.accept(new FileParseError(line, lines.get(line), parsed.asFail().asException()));
                     return noobj();
                 }
                 try {
-                    return parsed.apply();
+                    // a statement applied by itself constructs its literals, as an instruction constructs its arguments
+                    return Obj.Helper.constructed(parsed).apply();
                 } catch (final Exception e) {
                     final int line = statement.getLine() - 1;
                     exhandler.accept(new FileParseError(line, lines.get(line), e));

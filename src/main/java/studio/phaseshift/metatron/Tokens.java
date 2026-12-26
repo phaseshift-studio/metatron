@@ -147,7 +147,9 @@ public final class Tokens {
      * not run, its predicate has not judged it and nothing is written at its vid, until the instruction it is an
      * argument of, or is inside an argument of, constructs it. It is no part of the uri: equality, hashing and matching
      * never see it, and it is never written. Its value is where the literal was read, {@code line,col}, for a refused
-     * construction to report. A rec, a lst, a rel or a bag with a marked literal in it is not marked itself.
+     * construction to report. A rec, a lst, a rel or a bag with a marked literal in it is not marked itself. The key is
+     * reserved on every uri, not only on a tid: a uri's own {@code ?proto=…} query (a web address's) is not written and
+     * not compared either.
      */
     public static final String PROTO = "proto";
     public static final String AI = "ai";

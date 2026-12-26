@@ -18,11 +18,11 @@
 
 package studio.phaseshift.metatron.docs;
 
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 
 import java.util.ArrayList;
@@ -515,11 +515,13 @@ public final class MtronPreprocessor {
             try {
                 Typer.Helper.set(Typer.CODE_RESOLVE, false);
                 Typer.Helper.set(Typer.INST_RNG, false);
-                // ONE RUN, AS THE CONSOLE RUNS A LINE (Executor.submit): the statement is parsed, then applied once.
-                // SER.read evaluates what it reads, and applying that answer again ran an applicable answer (a type, an
-                // instruction) on noobj, so *monoid_theory and *$op showed nothing
-                final Obj input = ObjmtronSerializer.parse(expr);
-                final Obj result = input.apply();
+                // ONE RUN, AS THE CONSOLE RUNS A LINE (Executor.submit): the statement is read as a program, then applied
+                // once. SER.read evaluates what it reads, and applying that answer again ran an applicable answer (a type,
+                // an instruction) on noobj, so *monoid_theory and *$op showed nothing. A program's literals are
+                // constructed when it runs (?proto, Marko 2026-12-26), and a statement with no instruction around it
+                // constructs its own (Obj.Helper.constructed), as the console's start() does
+                final Obj input = Machine.parse(expr);
+                final Obj result = Obj.Helper.constructed(input).apply();
                 if (result.isFail() && !error) {
                     LOG.error("no [ERROR] modifier in code block (docs are buggy): %s\n\t[{{r}}bad expression{{X}}]: %s\n", result, expr);
                     //System.exit(1);

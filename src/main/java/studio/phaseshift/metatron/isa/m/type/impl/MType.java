@@ -79,6 +79,11 @@ public class MType extends MObj implements Type {
      * written or the router rebinds -- see {@link TypeGraph}.
      */
     public static Type T(final fURI tid, final fURI vid, final Call predicate, final Call constructor) {
+        // A TYPE IS NO LITERAL NOT YET CONSTRUCTED (Tokens.PROTO): a literal's type is read off its tid, mark and all
+        // (Obj.type()), and the memo's key ignores the mark, so a type kept with it would give the mark to every later
+        // read of that type
+        if (null != tid && tid.isProto() || null != vid && vid.isProto())
+            return T(null == tid ? null : tid.removeQ(PROTO), null == vid ? null : vid.removeQ(PROTO), predicate, constructor);
         if (null == BootLoader.ROOT_MACHINE)
             // class-init phase, before a machine exists to hold a graph: resolve directly (no memo)
             return T0(tid, vid, predicate, constructor);

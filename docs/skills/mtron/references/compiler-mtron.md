@@ -76,40 +76,48 @@ The slots below belong to the compiler in the current frame.
 Reading a program runs none of it. A value literal with a type other than a base type, or with a
 `@vid` (`nat::5`, `[a=>1]@x`, `memspace::[pattern=>a/#]@x`), is read as written, and its tid is
 marked `?proto`: its type's constructor has not run, its type's predicate has not judged it, and
-nothing is written at its vid. The mark is no part of the tid. Equality, hashing and matching never
-see it, and it is never written, so `nat::5` prints as `nat::5` before and after its construction.
+nothing is written at its vid. A rec, lst or rel is marked by its own type or vid in the same way,
+never because a literal inside it is. The mark is no part of the tid. Equality, hashing and matching
+never see it, and it is never written, so `nat::5` prints as `nat::5` before and after its
+construction. The key `proto` is reserved on every uri, so a web address's own `?proto=…` is
+neither written nor compared.
 
 - **An instruction constructs the literals it takes.** Right before an instruction applies, it
-  constructs each marked literal in its arguments, an argument itself or one inside a rec, lst, rel
-  or bag argument at any depth: the constructor runs, the predicate judges what it returns, and that
-  is written at the vid. `{1,2,3}.plus(nat::5)` constructs `nat::5` once, not once per obj, and
-  `1.move(//0)..memspace::[pattern=>a/#]@x` mounts the space on `//0` alone. A rec, lst, rel or bag
-  is never marked itself, though a literal inside it is.
-- **A literal's parts are constructed first.** Constructing a literal constructs the literals inside
-  it, inside out: `fsspace::[q=>[mimeq::[=>]]]@x` hands its constructor a constructed `mimeq`.
-- **The literal itself, or a new obj in the instruction's arguments.** When the literal's type has
-  no constructor and nothing inside it was replaced, construction returns the literal itself: its
-  mark is removed, and everything that refers to it sees it constructed, a program compiled again
-  too. Otherwise construction returns another obj (a space, a client, a value a constructor
-  computes, or a rec with a constructed space inside), and that obj replaces the literal in the
-  instruction's arguments. Another instruction with the same literal as an argument constructs its
-  own.
-- **Concurrency.** An instruction replaces its arguments under its own lock, and a literal itself
-  is constructed under its own, so threads that apply one instruction at once construct each of its
-  literals once.
+  searches its arguments for marked literals, an argument itself or one inside a rec, lst, rel or
+  bag argument at any depth, and constructs each. It never looks into a code, whose own
+  instructions construct theirs when they apply. `{1,2,3}.plus(nat::5)` constructs `nat::5` once,
+  not once per obj, and `1.move(//0)..memspace::[pattern=>a/#]@x` constructs the space on `//0`
+  alone, where the instruction that takes it runs.
+- **Construction does what reading did.** A literal's parts are constructed first, inside out:
+  `fsspace::[q=>[mimeq::[=>]]]@x` hands its constructor a constructed `mimeq`. Then an int, a bool or
+  a rec runs its type's constructor; a str, real, uri, bytes, lst or rel runs none, as none ever did
+  when it was read. The predicate judges the result, and it is written at the vid.
+- **The literal itself, or a new obj in the instruction's arguments.** When no constructor ran and
+  nothing inside the literal was replaced, construction returns the literal itself: it is judged
+  and written first, then its mark is removed, and everything that refers to it sees it
+  constructed, a program compiled again too. Otherwise construction returns another obj (a space, a
+  client, a value a constructor computes, or a rec with a constructed space inside), and that obj
+  replaces the literal in the instruction's arguments. Another instruction with the same literal as
+  an argument constructs its own, and so does each compile of a code: a code that `map` applies is
+  compiled for each obj, so in `{1,2,3}.map(plus(1).mult(c::5))` a type `c` with a constructor
+  constructs three times, while a type with none constructs its literal in place, once.
+- **Concurrency.** An instruction searches and replaces its arguments under its own lock, and a
+  literal constructed in place is constructed under its own, its mark removed only after it is
+  judged and written. Threads that apply one instruction at once construct each of its literals
+  once, and a thread that finds a literal unmarked finds it constructed.
 - **A block constructs its argument.** `|` keeps its argument from being applied, not from being
   constructed: `|memspace::[pattern=>a/#]@x` returns the mounted space.
-- **A literal applied by itself is constructed by its own apply,** as a statement that is the
-  literal alone is: `memspace::[pattern=>a/#]@x` in a boot file mounts the space when the statement
-  runs.
+- **A statement applied by itself constructs its literals.** A statement with no instruction around
+  it, in a boot file, a `-e` expression or a redirected console line, constructs its literals at
+  any depth as an instruction does: `memspace::[pattern=>a/#]@x` in a boot file mounts the space
+  when the statement runs.
 - **What is not constructed:**
   - a literal in a code that a block returns: `|plus(nat::5)` constructs nothing until the code runs;
-  - a literal of an instruction that no obj reaches: `1.is(false).plus(nat::5)` never applies `plus`.
-- **A rewrite that applies a literal constructs it,** at compile time.
-- **A span inside a lst is laid as it is read,** so `[nat::5{3}]` holds three literals, and each one
-  is constructed by itself.
+  - a literal of an instruction that no obj flows to: `1.is(false).plus(nat::5)` never applies `plus`.
+- **A span inside a lst is laid as it is read,** so `[nat::5{3}]` is three literals, and each one is
+  constructed by itself, while `[[nat::5]{3}]` repeats one literal, constructed once.
 - **A refused construction is the instruction's fail,** which a `catch()` after it takes, and its
-  message gives the location of the literal in the source:
+  message gives the location of the literal in the source, a boot statement's in its file:
 
   ```
   error at line 3, col 12: 2 is not a time::T[…]@day
@@ -119,7 +127,8 @@ see it, and it is never written, so `nat::5` prints as `nat::5` before and after
 - **A type literal is constructed as it is read.** `int::T[?>0]@nat` declares `nat` when it is
   read, and in a pattern the same text binds a variable.
 - **A value read constructs as it reads.** A value that arrives as text (a file, an HTTP body, a
-  page, a test file) is read with every literal constructed, as is a reply a client reads.
+  page, a test file, piped stdin) is read with every literal constructed. A reply a client reads is
+  not constructed here: it keeps what the machine that sent it constructed.
 
 ## structure — from a logical read to its placed parts
 

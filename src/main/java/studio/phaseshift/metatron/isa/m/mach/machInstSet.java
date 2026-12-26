@@ -729,7 +729,7 @@ public class machInstSet extends AbstractInstSet {
                                 .create(),
                         MACH_MTRON_PARSER_TYPE = TypeBuilder.build()
                                 .tid(MACH_PARSER_TID)
-                                .vid(MACH_MTRON_PARSER_TID, "at the parse stage of compiler::T, mtron_parser::T reads metatron's own language through the mtron serializer, so what it accepts is exactly what a console line, a source file and a test row accept — the one parser metatron ships, and the compiler's default")
+                                .vid(MACH_MTRON_PARSER_TID, "at the parse stage of compiler::T, mtron_parser::T reads metatron's own language as a program, its typed or anchored literals marked ?proto and constructed by the instructions that take them, so what it accepts is exactly what a console line, a source file and a test row accept — the one parser metatron ships, and the compiler's default")
                                 .constructor(arg -> new mtronParser(arg.asRec().jvm(), MACH_MTRON_PARSER_TID, arg.vid()))
                                 .example("mtron_parser::[=>]   [-- the default parse stage of compiler::T --]")
                                 .create(),

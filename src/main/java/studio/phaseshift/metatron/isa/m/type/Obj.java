@@ -1319,15 +1319,17 @@ public interface Obj
          * THE OBJ A LITERAL NOT YET CONSTRUCTED CONSTRUCTS TO (Marko, 2026-12-26), and any other obj itself. A program read
          * builds a value literal with a type other than a base type, or a {@code @vid}, with its tid marked
          * {@code ?proto} ({@link studio.phaseshift.metatron.Tokens#PROTO}): its type's constructor has not run, its type's
-         * predicate has not judged it and nothing is written at its vid. Construction does what reading it did before:
-         * the literals in it are constructed first ({@link #constructInside}), then its constructor runs, its predicate
-         * judges what that returns, and that is written at its vid. When that is the literal itself (a type with no
-         * constructor, and no literal in it that construction replaced), the literal is constructed in place: its mark
-         * is removed, under its own lock, so two threads construct it once, and everything that refers to it sees it
-         * constructed. Otherwise construction returns another obj (a space, a client, a value a constructor computed),
-         * the literal keeps its mark, and the instruction that took it replaces it with that obj
-         * ({@link Inst.Helper#construct(Inst)}). A type that refuses the literal fails its construction, located where
-         * the literal was read: {@code error at line 3, col 12: 2 is not a time::T[…]@day}, then
+         * predicate has not judged it and nothing is written at its vid. Construction does what reading it did before. The
+         * literals in it are constructed first ({@link #constructInside}). An int, a bool or a rec runs its type's
+         * constructor, as the reader built those through {@link #construct(Class, Object, fURI, fURI)}; a str, a real, a
+         * uri, a bytes, a lst or a rel runs none, as the reader built them directly. The predicate judges what results,
+         * and it is written at the vid. When that is the literal itself (no constructor ran and nothing in it was
+         * replaced), the literal is constructed in place under its own lock, so two threads construct it once: a copy is
+         * judged and written first, and only then is its mark removed, so whatever finds it unmarked finds it judged and
+         * written. Otherwise construction returns another obj (a space, a client, a value a constructor computed, a rec
+         * whose inside changed), the literal keeps its mark, and the instruction that took it replaces it with that obj
+         * ({@link Inst.Helper#construct(Inst)}). A type that refuses the literal fails its construction, located where the
+         * literal was read: {@code error at line 3, col 12: 2 is not a time::T[…]@day}, then
          * {@code while constructing: day::2}.
          */
         public static Obj construct(final Obj obj) {
@@ -1337,40 +1339,40 @@ public interface Obj
             final fURI constructed = tid.removeQ(PROTO);
             final fURI big = constructed.big();
             final Obj type = BASE_TYPES.contains(big.basePath()) || !Machine.loaded() ? noobj() : Machine.read(big);
+            // the kinds the reader built through construct(Class, ...), so their types' constructors ran as they were read
+            final boolean constructs = obj.isInt() || obj.isBool() || obj.isRec();
             final Object jvm = obj.jvm();
             final Object parts = constructInside(obj).jvm();
-            if (parts != jvm || type.isType() && type.<Type>as().hasConstructor())
-                return located(obj, tid, () -> construct(obj.getClass(), parts, constructed, obj.vid()));
+            if (constructs && (parts != jvm || type.isType() && type.<Type>as().hasConstructor()))
+                return located(obj, () -> construct(obj.getClass(), parts, constructed, obj.vid()));
+            if (parts != jvm)
+                return located(obj, () -> MObjFactory.of().toObj(parts, constructed, obj.vid(), obj.getClass()));
             synchronized (obj) {
                 if (!obj.tid().isProto())
                     return obj;
-                return located(obj, tid, () -> {
-                    if (type.isType() && !obj.baseTypeID().one().test(type.baseTypeID()))
+                return located(obj, () -> {
+                    if (constructs && type.isType() && !obj.baseTypeID().one().test(type.baseTypeID()))
                         throw MTronException.of("%s is not a %s".formatted(obj.clone().self(jvm, obj.baseTypeID(), obj.vid()), type));
-                    obj.self(jvm, constructed, obj.vid());
-                    try {
-                        objCheckAndSave(obj);
-                    } catch (final RuntimeException refusal) {
-                        obj.self(jvm, tid, obj.vid());
-                        throw refusal;
-                    }
-                    return obj;
+                    objCheckAndSave(obj.clone().self(jvm, constructed, obj.vid()));
+                    return obj.self(jvm, constructed, obj.vid());
                 });
             }
         }
 
         /**
-         * The construction of {@code literal}, read with {@code tid}, and a refusal of it located where the literal was
-         * read: the line and column that are its mark's value ({@link studio.phaseshift.metatron.Tokens#PROTO}), the
-         * refusal, and the literal as written.
+         * The construction of {@code literal}, and a refusal of it located where the literal was read: the line and
+         * column that are its mark's value ({@link studio.phaseshift.metatron.Tokens#PROTO}), the refusal, and the
+         * literal as written. A refused construction leaves the literal marked, so its mark still states where. An
+         * interrupt keeps its thread interrupted, as a write's does ({@link Machine#write}).
          */
-        private static Obj located(final Obj literal, final fURI tid, final Supplier<Obj> construction) {
+        private static Obj located(final Obj literal, final Supplier<Obj> construction) {
             try {
                 return construction.get();
             } catch (final RuntimeException refusal) {
-                final String[] read = tid.qMap().get(PROTO).split(",");
+                final String[] read = literal.tid().qMap().getOrDefault(PROTO, "").split(",");
                 final String location = 2 == read.length ? "error at line %s, col %s: ".formatted(read[0], read[1]) : "";
-                throw MTronException.of(refusal, "%s%s%n\twhile constructing: %s", location, refusal.getMessage(), literal);
+                throw MTronException.keepInterrupt(MTronException.of(refusal, "%s%s%n\twhile constructing: %s", location,
+                                                                     refusal.getMessage(), literal));
             }
         }
 
@@ -1379,56 +1381,83 @@ public interface Obj
          * literals in it ({@link #construct(Obj)}). A rec, a lst, a rel or a bag is no literal marked itself
          * ({@code ?proto}), but the literals in it are. Only a plain one is looked into ({@link #isPlain}): a code, an
          * instruction or a type never is, since an instruction constructs its own arguments when it applies, nor is an
-         * obj a constructor made (a space, a plan, a cut).
+         * obj a constructor made (a space, a plan, a cut). A lst or a rec whose parts are no polys, as an instruction's
+         * arguments usually are, is searched making nothing.
          */
         public static boolean isConstructed(final Obj obj) {
-            return isConstructed(obj, null);
+            if (isMarked(obj))
+                return false;
+            if (!isPlain(obj))
+                return true;
+            if (obj.isLst()) {
+                boolean nested = false;
+                for (final Obj part : obj.<List<Obj>>jvm()) {
+                    if (isPlain(part))
+                        nested = true;
+                    else if (isMarked(part))
+                        return false;
+                }
+                if (!nested)
+                    return true;
+            } else if (obj.isRec()) {
+                boolean nested = false;
+                for (final Map.Entry<Obj, Obj> entry : obj.<Map<Obj, Obj>>jvm().entrySet()) {
+                    final Obj key = entry.getKey();
+                    final Obj value = entry.getValue();
+                    if (isPlain(key) || isPlain(value))
+                        nested = true;
+                    if (!isPlain(key) && isMarked(key) || !isPlain(value) && isMarked(value))
+                        return false;
+                }
+                if (!nested)
+                    return true;
+            }
+            return new Search().constructed(obj);
         }
 
         /**
-         * {@link #isConstructed(Obj)}, each poly looked into once, by identity ({@code seen}): a word holds a sub-word it
-         * repeats as one obj (a power, Lst.Helper.power), so a search of {@code [[x,y]{100}]{100}} looks into its two
-         * words, never its 20,000 letters. {@code seen} is made when a poly first holds a poly, so an instruction whose
-         * arguments hold none makes nothing.
+         * Whether {@code obj} is a literal not yet constructed. A bag never is: its tid is derived from its members
+         * (MObjs.tid), so it is not read to ask.
          */
-        private static boolean isConstructed(final Obj obj, final Set<Obj> seen) {
-            // a bag is never marked itself: its tid is derived from its members (MObjs.tid)
-            if (!obj.isObjs()) {
-                final fURI tid = obj.tid();
-                if (null != tid && tid.isProto())
-                    return false;
-            }
-            if (!isPlain(obj) || (null != seen && !seen.add(obj)))
-                return true;
-            boolean nested = false;
-            for (final Obj part : parts(obj)) {
-                if (isPlain(part))
-                    nested = true;
-                else if (!isConstructed(part, null))
-                    return false;
-            }
-            if (!nested)
-                return true;
-            final Set<Obj> inside = null == seen ? Collections.newSetFromMap(new IdentityHashMap<>()) : seen;
-            for (final Obj part : parts(obj))
-                if (isPlain(part) && !isConstructed(part, inside))
-                    return false;
-            return true;
+        private static boolean isMarked(final Obj obj) {
+            if (obj.isObjs())
+                return false;
+            final fURI tid = obj.tid();
+            return null != tid && tid.isProto();
         }
 
         /**
-         * The objs a plain poly holds: a lst's members, a rec's keys and values, a rel's two ends, a bag's members.
+         * ONE SEARCH FOR LITERALS NOT YET CONSTRUCTED ({@link #isConstructed}), each poly looked into once, by identity: a
+         * word repeats a sub-word as one obj (a power, Lst.Helper.power), so a search of {@code [[x,y]{100}]{100}} looks
+         * into its two words, never its 20,000 letters.
          */
-        private static Iterable<Obj> parts(final Obj poly) {
-            if (poly.isLst())
-                return poly.<List<Obj>>jvm();
-            if (poly.isRec()) {
-                final Map<Obj, Obj> entries = poly.jvm();
-                return () -> Stream.concat(entries.keySet().stream(), entries.values().stream()).iterator();
+        private static final class Search {
+            private final Set<Obj> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+
+            private boolean constructed(final Obj obj) {
+                if (isMarked(obj))
+                    return false;
+                if (!isPlain(obj) || !this.seen.add(obj))
+                    return true;
+                if (obj.isLst()) {
+                    for (final Obj part : obj.<List<Obj>>jvm())
+                        if (!this.constructed(part))
+                            return false;
+                    return true;
+                }
+                if (obj.isRec()) {
+                    for (final Map.Entry<Obj, Obj> entry : obj.<Map<Obj, Obj>>jvm().entrySet())
+                        if (!this.constructed(entry.getKey()) || !this.constructed(entry.getValue()))
+                            return false;
+                    return true;
+                }
+                if (obj.isRel())
+                    return this.constructed(obj.relValue().get0()) && this.constructed(obj.relValue().get1());
+                for (final Obj part : obj.stream().toList())
+                    if (!this.constructed(part))
+                        return false;
+                return true;
             }
-            if (poly.isRel())
-                return List.of(poly.relValue().get0(), poly.relValue().get1());
-            return poly.stream().toList();
         }
 
         /**
@@ -1437,10 +1466,20 @@ public interface Obj
          * literals in it first, as reading them once constructed them first, so {@code fsspace::[q=>[mimeq::[=>]]]@x}
          * hands its constructor a mimeq that is one, and an instruction constructs the literals in its arguments
          * ({@link Inst.Helper#construct(Inst)}). A rec, a lst, a rel or a bag that a literal in it changed is a new one.
-         * A sub-word held many times is constructed once, by identity, and the same obj stands at each of its places.
+         * A sub-word a word repeats is constructed once, by identity, and the same obj stands in each of its slots.
          */
         public static Obj constructInside(final Obj obj) {
             return constructInside(obj, new IdentityHashMap<>());
+        }
+
+        /**
+         * A STATEMENT APPLIED BY ITSELF CONSTRUCTS ITS LITERALS: {@code obj} constructed, and the literals in it at any
+         * depth of rec, lst, rel or bag, as an instruction constructs its arguments ({@link Inst.Helper#construct(Inst)}).
+         * The boot runner, a {@code -e} expression and a redirected console line apply a statement with no instruction
+         * around it, and a code or an instruction is itself.
+         */
+        public static Obj constructed(final Obj obj) {
+            return constructAll(obj, new IdentityHashMap<>());
         }
 
         private static Obj constructInside(final Obj obj, final Map<Obj, Obj> constructed) {
@@ -1503,10 +1542,7 @@ public interface Obj
          * obj in one search ({@code constructed}).
          */
         private static Obj constructAll(final Obj obj, final Map<Obj, Obj> constructed) {
-            if (obj.isObjs())
-                return constructInside(obj, constructed);
-            final fURI tid = obj.tid();
-            if (null == tid || !tid.isProto())
+            if (!isMarked(obj))
                 return constructInside(obj, constructed);
             final Obj known = constructed.get(obj);
             if (null != known)

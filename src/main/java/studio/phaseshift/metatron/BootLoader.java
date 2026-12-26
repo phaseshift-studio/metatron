@@ -385,14 +385,15 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 Obj stdinObj = noobj();
                 if (pipeMode) {
                     final String stdinStr = new String(System.in.readAllBytes()).trim();
-                    if (!stdinStr.isEmpty()) stdinObj = mParser.parse(stdinStr).apply();
+                    // piped stdin is a value, read as one: its literals constructed (mParser.parseValue)
+                    if (!stdinStr.isEmpty()) stdinObj = mParser.parseValue(stdinStr).apply();
                 }
                 // Evaluate expression
                 final Obj result;
                 if (!stdinObj.isNoObj()) {
                     // Piped: parsed expression applied with stdin as lhs
                     // e.g. "_ + 5" with stdin "3" → plus(_, 5).apply(3) → 8
-                    result = mParser.parse(evalExpr).apply(stdinObj);
+                    result = Obj.Helper.constructed(mParser.parse(evalExpr)).apply(stdinObj);
                 } else if (evalExpr != null) {
                     result = Machine.evaluate(evalExpr);
                 } else {

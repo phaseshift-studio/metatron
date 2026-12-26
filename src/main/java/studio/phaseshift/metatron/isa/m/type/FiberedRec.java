@@ -504,8 +504,12 @@ public interface FiberedRec extends Rec {
         private static Inst lift(final Inst inst) {
             final fURI called = inst.tid();
             final Inst step = inst.tid(called.cLess());
-            return instC(called.basePath().dom(ALL).rng(ALL_STAR).p(called.p()), lst(), (lhs, lifted) ->
-                    isBundle(lhs) ? fiberedRec(lhs.asRec()).lift(step) : Processor.Helper.apply(lhs, step));
+            return instC(called.basePath().dom(ALL).rng(ALL_STAR).p(called.p()), lst(), (lhs, lifted) -> {
+                // the call constructs its literals once, before any fiber takes it, as an instruction applied does
+                // (Inst.Helper.construct): the lift runs it through the processor, past Inst.apply
+                Inst.Helper.construct(step);
+                return isBundle(lhs) ? fiberedRec(lhs.asRec()).lift(step) : Processor.Helper.apply(lhs, step);
+            });
         }
 
         /**

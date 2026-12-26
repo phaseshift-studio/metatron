@@ -178,8 +178,6 @@ public class MObjFactory extends MRec implements ObjFactory {
             return (OBJ) new MStr(value.toString(), null == tid ? Tokens.STR_TID : tid, vid);
         else if (Uri.class.isAssignableFrom(objClass))
             return (OBJ) new MUri((fURI) value, null == tid ? Tokens.URI_TID : tid, vid);
-        else if (Bytes.class.isAssignableFrom(objClass))
-            return (OBJ) new MBytes((ByteBuffer) value, null == tid ? Tokens.BYTES_TID : tid, vid);
         else if (Lst.class.isAssignableFrom(objClass))
             return (OBJ) new MLst((List<Obj>) value, null == tid ? Tokens.LST_TID : tid, vid);
         else if (Rel.class.isAssignableFrom(objClass))

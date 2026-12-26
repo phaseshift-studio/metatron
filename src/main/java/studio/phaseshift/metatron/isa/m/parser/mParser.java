@@ -165,7 +165,7 @@ public class mParser {
     /**
      * THE READ IN PROGRESS: the source a literal's location is read from, and whether the read constructs what it reads
      * ({@link #parseValue}) or leaves a literal for the instruction that takes it ({@link #parse}). A rule run outside
-     * either reads a program, and its literals have no location.
+     * either (a source header, {@link #m_source_header()}) reads a value, as every read did before.
      */
     private static final ScopedValue<Read> READ = ScopedValue.newInstance();
 
@@ -2072,18 +2072,19 @@ public class mParser {
      * (Marko, 2026-12-26): a program read marks a literal with a type other than a base type, or a {@code @vid},
      * {@code ?proto} (Tokens.PROTO), valued where the literal starts in the source ({@code line,col}), and building a
      * marked literal runs nothing: its type's constructor, its predicate and its write wait for its construction
-     * ({@link Obj.Helper#construct(Obj)}). A value read ({@link #parseValue}) constructs as it reads, as does a reply a
-     * client reads ({@link Obj.Helper#SELF_VID} bound), whose values the machine that sent it constructed. A poly with
-     * a marked literal in it is not marked itself: only its own type or vid marks it.
+     * ({@link Obj.Helper#construct(Obj)}). A value read ({@link #parseValue}) and a rule run outside a read leave a
+     * literal unmarked, to be built as it is read, as is a reply a client reads ({@link Obj.Helper#SELF_VID} bound),
+     * whose values the machine that sent it constructed. A poly with a marked literal in it is not marked itself: only
+     * its own type or vid marks it.
      */
     private static fURI proto(final fURI tid, final fURI vid, final Token token) {
         final Read read = READ.isBound() ? READ.get() : null;
-        if ((null != read && read.value()) || Obj.Helper.SELF_VID.isBound()
+        if (null == read || read.value() || Obj.Helper.SELF_VID.isBound()
                 || (null == vid && Tokens.BASE_TYPES.contains(tid.big().basePath())))
             return tid;
         // a rule run on a text of its own (not the read's) gives no location
         final String text = token.getBuffer();
-        if (null == read || text != read.source().text())
+        if (text != read.source().text())
             return tid.q(Tokens.PROTO, "");
         // the literal starts at its first character, past the whitespace a rule's trim read before it
         int start = token.getStart();

@@ -1625,10 +1625,12 @@ public abstract class AbstractfURI implements fURI {
      * obj keeps its equality and its hash when it is constructed.
      */
     private static boolean sameQ(final SortedMap<String, String> query, final SortedMap<String, String> other) {
-        if (query.isEmpty() && other.isEmpty())
+        // the maps as they are first, as before the mark: the resolver's inner loop compares instruction tids, which
+        // are never marked, so the mark is looked for only where they differ
+        if (query.equals(other))
             return true;
         if (!query.containsKey(PROTO) && !other.containsKey(PROTO))
-            return query.equals(other);
+            return false;
         final SortedMap<String, String> read = mutableQ(query);
         final SortedMap<String, String> otherRead = mutableQ(other);
         read.remove(PROTO);
