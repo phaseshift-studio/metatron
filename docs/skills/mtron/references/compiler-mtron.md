@@ -85,9 +85,10 @@ neither written nor compared.
 - **An instruction constructs the literals it takes.** Right before an instruction applies, it
   searches its arguments for marked literals, an argument itself or one inside a rec, lst, rel or
   bag argument at any depth, and constructs each. It never looks into a code, whose own
-  instructions construct theirs when they apply. `{1,2,3}.plus(nat::5)` constructs `nat::5` once,
-  not once per obj, and `1.move(//0)..memspace::[pattern=>a/#]@x` constructs the space on `//0`
-  alone, where the instruction that takes it runs.
+  instructions construct theirs when they apply. Once its arguments are found constructed, the
+  instruction records it, and its later applies do not search them again. `{1,2,3}.plus(nat::5)`
+  constructs `nat::5` once, not once per obj, and `1.move(//0)..memspace::[pattern=>a/#]@x`
+  constructs the space on `//0` alone, where the instruction that takes it runs.
 - **Construction does what reading did.** A literal's parts are constructed first, inside out:
   `fsspace::[q=>[mimeq::[=>]]]@x` hands its constructor a constructed `mimeq`. Then an int, a bool or
   a rec runs its type's constructor; a str, real, uri, bytes, lst or rel runs none, as none ever did

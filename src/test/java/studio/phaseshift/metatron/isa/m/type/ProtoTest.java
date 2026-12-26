@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.StatefulParametrizedTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -245,8 +246,7 @@ public class ProtoTest extends AbstractMetatronTest {
             linger(200);
             return obj;
         }).create();
-        final Obj read = Machine.parse("plus(/proto/slow::5)");
-        final Inst plus = read.isInst() ? read.asInst() : read.asCode().codeValue().getFirst();
+        final Inst plus = inst(Machine.parse("plus(/proto/slow::5)"));
         final Machine machine = Machine.current();
         final int threads = 8;
         final CountDownLatch go = new CountDownLatch(1);
@@ -268,6 +268,27 @@ public class ProtoTest extends AbstractMetatronTest {
             Machine.current(machine);
         }
         checkEquality(LOG, jnt(1), jnt(constructions.get()), true);
+    }
+
+    /**
+     * AN INSTRUCTION GIVEN OTHER ARGUMENTS SEARCHES THEM AGAIN: once its arguments are found constructed, an instruction
+     * records it ({@link MInst#constructed()}), and its later applies do not search them again. A copy of it with other
+     * arguments ({@link Inst#args(Poly)}) has not had them searched, so it constructs the literal it was given.
+     * tally's constructor counts its runs at /proto/count.
+     */
+    @Test
+    void testAnInstructionGivenOtherArgumentsSearchesThemAgain() {
+        Machine.evaluate("/proto/count -> 0");
+        Machine.evaluate("int::T[][print(/proto/count -> (*/proto/count.plus(1)))]@tally");
+        final Inst plus = inst(Machine.parse("plus(tally::5)"));
+        checkEquality(LOG, jnt(6), plus.apply(jnt(1)), true);
+        checkEquality(LOG, bool(true), bool(plus instanceof MInst minst && minst.constructed()), true);
+        checkEquality(LOG, jnt(7), plus.apply(jnt(2)), true);
+        checkCodeParseApply(LOG, "*/proto/count", "1");
+        final Inst given = plus.args(inst(Machine.parse("plus(tally::6)")).args());
+        checkEquality(LOG, bool(false), bool(given instanceof MInst minst && minst.constructed()), true);
+        checkEquality(LOG, jnt(7), given.apply(jnt(1)), true);
+        checkCodeParseApply(LOG, "*/proto/count", "2");
     }
 
     /**
@@ -320,6 +341,10 @@ public class ProtoTest extends AbstractMetatronTest {
             "*/proto/count                                  % 1",
     })
     void testALiteralAMoveShipsIsConstructedOnTheMachineThatRunsIt() {
+    }
+
+    private static Inst inst(final Obj read) {
+        return read.isInst() ? read.asInst() : read.asCode().codeValue().getFirst();
     }
 
     private static void linger(final long millis) {

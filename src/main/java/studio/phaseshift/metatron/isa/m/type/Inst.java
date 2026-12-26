@@ -667,16 +667,25 @@ public interface Inst extends Call {
          * own. A block ({@code |}) constructs its argument as every instruction does, and returns it unapplied. A
          * code in an argument is not looked into: its instructions construct their own arguments when they apply. The
          * arguments are replaced under the instruction's lock, so two threads applying it at once construct each
-         * literal once, and the second finds what the first constructed.
+         * literal once, and the second finds what the first constructed. Once its arguments are found constructed, an
+         * instruction records it ({@link MInst#constructed()}), and its later applies do not search them again.
          */
         public static void construct(final Inst inst) {
-            if (Obj.Helper.isConstructed(inst.args()))
+            final MInst flagged = inst instanceof MInst minst ? minst : null;
+            if (null != flagged && flagged.constructed())
                 return;
+            if (Obj.Helper.isConstructed(inst.args())) {
+                if (null != flagged)
+                    flagged.constructed(true);
+                return;
+            }
             synchronized (inst) {
                 final Poly<?, ?> args = inst.args();
                 final Obj constructed = Obj.Helper.constructInside(args);
                 if (constructed != args)
                     inst.self(Triplet.with(constructed, inst.f(), inst.seed()), inst.tid(), inst.vid());
+                if (null != flagged)
+                    flagged.constructed(true);
             }
         }
 

@@ -63,6 +63,15 @@ public class MInst extends MObj implements Inst {
      */
     public static final String ARGS_KEY = ARGS;
 
+    /**
+     * WHETHER EVERY LITERAL IN THIS INSTRUCTION'S ARGUMENTS IS CONSTRUCTED ({@link Inst.Helper#construct(Inst)}), so an
+     * apply does not search them again. The one field on an instruction for it (Marko, 2026-12-26: performance over
+     * taste): the search goes through every entry of a rec or lst argument, and an instruction is applied once per obj.
+     * A change of the arguments clears it ({@link #self}), and it is volatile, so a thread that reads it set reads the
+     * arguments it was set for.
+     */
+    private volatile boolean constructed;
+
     public MInst(final Triplet<Poly, Inst.f, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, null == tid ? Tokens.M_ISA_INST_TID : tid, vid);
         // T(INST_TID, this.tid(), null, null);
@@ -79,6 +88,31 @@ public class MInst extends MObj implements Inst {
     @Override
     public Triplet<Poly, Inst.f, Obj> jvm() {
         return (Triplet<Poly, Inst.f, Obj>) this.jvm;
+    }
+
+    /**
+     * Whether every literal in this instruction's arguments is constructed ({@link #constructed}).
+     */
+    public boolean constructed() {
+        return this.constructed;
+    }
+
+    /**
+     * State that every literal in this instruction's arguments is constructed ({@link Inst.Helper#construct(Inst)}).
+     */
+    public void constructed(final boolean constructed) {
+        this.constructed = constructed;
+    }
+
+    /**
+     * New arguments are searched anew: an instruction copied with other arguments (Processor.Helper.applyArgs puts the
+     * arguments computed against an lhs on a copy) has not had them searched.
+     */
+    @Override
+    public <O extends Obj> O self(final Object jvm, final fURI tid, final fURI vid) {
+        if (jvm != this.jvm)
+            this.constructed = false;
+        return super.self(jvm, tid, vid);
     }
 
     @Override
