@@ -211,10 +211,12 @@ public class machInstSet extends AbstractInstSet {
             .isaPredicate(
                     rec(uri(CODE), T(ALL),
                             uri(SOURCE).maybe(), URI_TYPE,
-                            uri(TIME).maybe(), DATETIME_TYPE,
+                            // by reference: DATETIME_TYPE is null until the math set mounts, after this class initializes
+                            uri(TIME).maybe(), T(MATH_DATETIME_TID),
                             uri(LOOP).maybe(), TIME_TYPE,
                             uri(RHS).maybe(), T(ALL.maybeSome())), Map.of(
                             uri(CODE), "the thread's executing code",
+                            uri(SOURCE).maybe(), "the thread that spawned this one, by its vid",
                             uri(TIME).maybe(), "the datetime::T when the thread was started",
                             uri(LOOP).maybe(), "delay to repeat code evaluation (default is evaluate once)",
                             uri(RHS).maybe(), "the right-hand side: the last result the thread produced, projected as thread>>rhs"))
@@ -473,14 +475,16 @@ public class machInstSet extends AbstractInstSet {
                                 .tid(MACH_MACHINE_COMPONENT_TID)
                                 .vid(MACH_PROCESSOR_TID, "the processor contract of machine::T — a machine's execution axis and the sibling of its compiler: the compiler decides what a program means, the processor runs the code::T the compiler produced. Each evaluation runs in a computer the processor mints, and the processor files every fail no evaluation caught. A pushed machine gets a fresh processor of its parent's architecture, so its computers and fail stacks are its own.")
                                 .isaPredicate(
-                                        rec(uri(TRACER).maybe().asUri(), T(MACH_TRACER_TID), uri(ANALYZER).maybe().asUri(), T(MACH_ANALYZER_TID)),
+                                        rec(uri(TRACER).maybe().asUri(), T(MACH_TRACER_TID), uri(ANALYZER).maybe().asUri(), T(MACH_ANALYZER_TID),
+                                                // what a processor files as it runs: a template holds neither
+                                                uri(COMP).maybe().asUri(), REC_TYPE, uri("fail").maybe().asUri(), REC_TYPE),
                                         Map.of(
                                                 uri(TRACER).maybe(), "the processor's diagnostics (tracer::T), as the compiler's typer is its type checking: a pushed machine's processor carries a copy of its parent's",
                                                 uri(ANALYZER).maybe(), "the processor's statistics (analyzer::T), the machine's evaluations at ~::proc/analyzer/analysis: eval counts each run as it starts, time times it to its end, fail counts each fail filed. With profile=><uri> each evaluation minted from then on is profiled into the one analyzer kept at that uri (apply, flow, per_inst, resolve, rewrite, repeat, cache). Written noobj, it is switched off"))
                                 .slots(
                                         mutableMap(
-                                                uri(COMP), "the computers this processor minted, one per evaluation, by number: comp/<n>, every running one and the newest " + BasicSwarmProcessor.HISTORY + " of the rest; an evaluation's uncaught fails are filed in its computer's stack, comp/<n>/fail, and a profile()'s statistics are the analyzer of the first computer its runs mint, comp/<n>/analyzer",
-                                                uri("fail"), "the machine's fail stack: an uncaught fail raised outside any evaluation, keyed by ?incrq; read with @ to keep each fail's address, so that catching it removes it"))
+                                                uri(COMP).maybe(), "the computers this processor minted, one per evaluation, by number: comp/<n>, every running one and the newest " + BasicSwarmProcessor.HISTORY + " of the rest; an evaluation's uncaught fails are filed in its computer's stack, comp/<n>/fail, and a profile()'s statistics are the analyzer of the first computer its runs mint, comp/<n>/analyzer",
+                                                uri("fail").maybe(), "the machine's fail stack: an uncaught fail raised outside any evaluation, keyed by ?incrq; read with @ to keep each fail's address, so that catching it removes it"))
                                 .create(),
                         MACH_SWARM_PROCESSOR_TYPE = TypeBuilder.build()
                                 .tid(MACH_PROCESSOR_TID)
@@ -530,10 +534,12 @@ public class machInstSet extends AbstractInstSet {
                                                 rec(
                                                         uri(Tracer.MTRON_STACK.name()).maybe().asUri(), BOOL_TYPE,
                                                         uri(Tracer.JAVA_STACK.name()).maybe(), BOOL_TYPE),
-                                                T(f(TIMEOUT).maybe()), rec(uri("future").maybe().asUri(), TIME_TYPE),
-                                                T(Tracer.FAIL.maybe()), rec(uri(HALT).maybe().asUri(), NAT_TYPE)),
+                                                // what Tracer reads: a real, its unit read off its tid and millis by
+                                                // default, so a millis:: written where /m/math is not imported still counts
+                                                uri(TIMEOUT).maybe().asUri(), rec(uri("future").maybe().asUri(), REAL_TYPE),
+                                                uri(Tracer.FAIL).maybe().asUri(), rec(uri(HALT).maybe().asUri(), NAT_TYPE)),
                                         Map.of(
-                                                uri("timeout").maybe(), "various processor timeout checkpoints",
+                                                uri(TIMEOUT).maybe(), "various processor timeout checkpoints",
                                                 uri(Tracer.FAIL).maybe(), "halt: how many fails a run counts before the processor halts it, 10 at boot",
                                                 uri(Tracer.STACK).maybe(), "the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)"))
                                 // the tracer fills in its rec, so it gets a copy, never the caller's
@@ -880,9 +886,9 @@ public class machInstSet extends AbstractInstSet {
                                                         uri(Typer.UNFOLD_LST.name()).maybe(), INT_TYPE,
                                                         uri(Typer.UNFOLD_REC.name()).maybe(), INT_TYPE),
                                                 uri(ANALYZER).maybe(), T(MACH_ANALYZER_TID)), mutableMap(
-                                                uri(Typer.CHECK), "the type-check points: inst_dom (lhs matches the instruction domain), inst_rng (rhs matches its range), type_pred (a value matches its type predicate), obj_write (a value matches its type on a space write), code_resolve (only fully resolved code executes)",
-                                                uri(Typer.UNFOLD), "the most copies a span unfolds into, 100 each by default, and a span past its bound fails: uri (a uri's path: <a>{n}, pow(n), a span a uri takes from its lhs), lst (the copies laid along a lst axis: [5{n}], an argument list, a lst's power: [1,2]{n}, pow(n), {n}[a].prod(), and the copies of a lst's own letters it holds that the words a sum or as(uri::T) expands it into come to, a range's powers together), rec (the powers a rec's span joins, and the copies of its walks a power, or a range's sum, holds: [a=>b]{n}, a range's powers, {+}'s closure)",
-                                                uri(ANALYZER), "the typer's statistics: how often a ?typeq declaration answered the type at an address (type/known), and how often none did (type/unknown)"))
+                                                uri(Typer.CHECK).maybe(), "the type-check points: inst_dom (lhs matches the instruction domain), inst_rng (rhs matches its range), type_pred (a value matches its type predicate), obj_write (a value matches its type on a space write), code_resolve (only fully resolved code executes)",
+                                                uri(Typer.UNFOLD).maybe(), "the most copies a span unfolds into, 100 each by default, and a span past its bound fails: uri (a uri's path: <a>{n}, pow(n), a span a uri takes from its lhs), lst (the copies laid along a lst axis: [5{n}], an argument list, a lst's power: [1,2]{n}, pow(n), {n}[a].prod(), and the copies of a lst's own letters it holds that the words a sum or as(uri::T) expands it into come to, a range's powers together), rec (the powers a rec's span joins, and the copies of its walks a power, or a range's sum, holds: [a=>b]{n}, a range's powers, {+}'s closure)",
+                                                uri(ANALYZER).maybe(), "the typer's statistics: how often a ?typeq declaration answered the type at an address (type/known), and how often none did (type/unknown)"))
 
                                 // the typer fills in its rec (check, unfold, verify, audit), so it gets a copy, never the caller's
                                 .constructor(arg -> new BasicTyper(mutableMap(arg.asRec().jvm()), MACH_TYPER_TID, arg.vid()))
@@ -921,10 +927,10 @@ public class machInstSet extends AbstractInstSet {
                                                 uri(INST).maybe().asUri(), REC_TYPE,
                                                 // optional here, installed by the constructor (mdns_discovery's rule)
                                                 uri(STATUS).maybe().asUri(), BOOL_TYPE,
-                                                uri(CLOSE).maybe().asUri(), INST_TYPE), Map.of(uri(HOST), "the dialed uri (identity: the local machine answers)",
-                                                uri(INST), "the identity mini-instset: { eval, from, to } — the instructions a wire client serves; eval runs the shipped program at the RECEIVER's root and leaves the caller where it stood, from/to answer as the local read/write",
-                                                uri(STATUS), "true: the far side is this machine, live as long as the client exists",
-                                                uri(CLOSE), "nothing to hang up"))
+                                                uri(CLOSE).maybe().asUri(), INST_TYPE), Map.of(uri(HOST).maybe(), "the dialed uri (identity: the local machine answers)",
+                                                uri(INST).maybe(), "the identity mini-instset: { eval, from, to } — the instructions a wire client serves; eval runs the shipped program at the RECEIVER's root and leaves the caller where it stood, from/to answer as the local read/write",
+                                                uri(STATUS).maybe(), "true: the far side is this machine, live as long as the client exists",
+                                                uri(CLOSE).maybe(), "nothing to hang up"))
                                 .constructor(arg -> {
                                     // THE IDENTITY MINI-INSTSET — the ws client's instructions with "the far
                                     // side" being this machine, each the native with the identity body:
@@ -1010,8 +1016,8 @@ public class machInstSet extends AbstractInstSet {
                                                 // `status` whether it is live, and drop hangs it up. absent only for
                                                 // a peer reference that crossed a wire.
                                                 uri(CLIENT).maybe(), T(ALL)), Map.of(uri(ORIGIN), "the service this peer reaches, scheme://host:port — the map key is the dial's path encoding, this is the service, and the one field a peer cannot do without",
-                                                uri(HOST), "where to dial it from here, route included: ws://host:port/mtron",
-                                                uri(CLIENT), "the protocol client the dial constructed: its inst is what the peer is talked to with, its status whether it is live — held so drop can hang it up"))
+                                                uri(HOST).maybe(), "where to dial it from here, route included: ws://host:port/mtron",
+                                                uri(CLIENT).maybe(), "the protocol client the dial constructed: its inst is what the peer is talked to with, its status whether it is live — held so drop can hang it up"))
                                 .example("peer::[origin=><ws://192.168.1.42:8555>,host=><ws://192.168.1.42:8555/mtron>] [-- a peer the current machine can ship to --]", "peer::[origin=><ws://192.168.1.42:8555>] [-- known, and not reachable from here --]")
                                 .create(),
                         // network — a machine's PRESENCE: the sockets it answers on. A port binds once per physical
@@ -1044,9 +1050,9 @@ public class machInstSet extends AbstractInstSet {
                                                 // live until the socket is released
                                                 uri(STATUS).maybe().asUri(), BOOL_TYPE),
                                         Map.of(uri(ORIGIN), "the socket's service uri as spelled, scheme://host:port — the map key is its path encoding (`ws/localhost/8555`): one socket per authority on a physical machine",
-                                               uri(ROUTE), "the one flat routing table on the socket, <path> => target; the union of every sharing machine's routes, answered by the most specific key across every machine sharing the socket",
-                                               uri(MACHINE), "each serving level's own routing table on the socket, <level> => <path> => target; a connection is answered as the machine whose row holds the matched route",
-                                               uri(STATUS), "whether the socket is still served — live until it is released"))
+                                               uri(ROUTE).maybe(), "the one flat routing table on the socket, <path> => target; the union of every sharing machine's routes, answered by the most specific key across every machine sharing the socket",
+                                               uri(MACHINE).maybe(), "each serving level's own routing table on the socket, <level> => <path> => target; a connection is answered as the machine whose row holds the matched route",
+                                               uri(STATUS).maybe(), "whether the socket is still served — live until it is released"))
                                 .example("listener::[origin=><ws://0.0.0.0:8555>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron],machine=>[::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]] [-- a machine's routes on its socket --]")
                                 .create(),
                         NETWORK_SUPERVISOR_TYPE = TypeBuilder.build()
@@ -1070,7 +1076,7 @@ public class machInstSet extends AbstractInstSet {
                                         Map.of(uri(STATUS), "the supervisor thread's state: run, pause, or stop",
                                                 uri(RETRY), "maximum consecutive failed redials per peer (default 5, zero drops a down peer immediately)",
                                                 uri(LAST), "check: time the latest check began; failure: peer and time of the last failed redial; drop: peer, time and failed attempts at retry exhaustion",
-                                                uri(RETRYING), "active redials by peer key: failures completed, status waiting or dialing, and next_retry when another attempt is scheduled"))
+                                                uri(RETRYING).maybe(), "active redials by peer key: failures completed, status waiting or dialing, and next_retry when another attempt is scheduled"))
                                 // construction is connection, destruction is disconnect: minting starts the
                                 // supervisor (and files it in ~::net/supervisor); writing noobj there
                                 // closes it.
@@ -1167,11 +1173,14 @@ public class machInstSet extends AbstractInstSet {
                                         uri(TOPOLOGY).maybe().asUri(), INST_TYPE,
                                         // the WIRE'S METERS, kept in the rec rather than the cache: the taps count into
                                         // them per frame, and the machine's space answers ~::net/analyzer
-                                        uri(ANALYZER).maybe().asUri(), T(MACH_ANALYZER_TID)), Map.of(uri(PATTERN).maybe().asUri(), "the branch this network answers as a space: <location>net/#, every field at its own address and every member at its key's path",
+                                        uri(ANALYZER).maybe().asUri(), T(MACH_ANALYZER_TID)), mutableMap(uri(PATTERN).maybe().asUri(), "the branch this network answers as a space: <location>net/#, every field at its own address and every member at its key's path",
+                                        uri(HOST).maybe(), "the host this machine runs on, its canonical hostname by default",
                                         uri(ANALYZER).maybe(), "the network's statistics (analyzer::T): wire/sent and wire/recv count the frames each way on its sockets, and peer gauges the peers it holds, sampled when read",
                                         uri(ROSTER).maybe(), "what the system knows, connectionless, one listing at the root: discover => where the discovery protocols that fill it are mounted (mdns_discovery::T, each a discovery::T with its status); machine => <host> => [<protocol> => [<transport> => uri{+}]], every address a machine answers at by the dialect it speaks (mtron) and the client that carries it (ws, http, mcp). knowledge, not reach — a machine is reached by dialing one of its addresses with the client its transport names",
                                         uri(PEER).maybe(), "machine's own connections, one per surface: <dial as a path> => peer::T (ws/localhost/8555/mtron), each addressable at ~::net/peer/<key> and hung up by writing noobj there",
                                         uri(LISTENER).maybe(), "the sockets this machine serves through, one per authority: <authority as a path> => listener::T (ws/localhost/8555) carrying this machine's own routes — a socket it opened, or one inherited from above",
+                                        uri(SUPERVISOR).maybe(), "the network_supervisor::T that keeps this level's index true, minted on the first link it indexes and closed with the level, or by writing noobj here",
+                                        uri(PREFIX).maybe(), "what this machine calls a peer: <label> => <full origin>, a name rather than an address, so it is read at the root",
                                         uri(SESSION).maybe(), "the sessions this machine's routes serve, one per live connection: <id> => [location => <machine>], where the connection's frames stand (a move lasts); the connection references its record (session => !*<address>), and the record ends with the connection",
                                         uri(STATUS).maybe(), "the health method — an auto inst closing over this network, one peer::T report per declared peer",
                                         uri(TOPOLOGY).maybe(), "the directed topology visible from this frame, read at ~::net/topology as one row for this frame and each live named peer observed on the same stack"))
