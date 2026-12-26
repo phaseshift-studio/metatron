@@ -3346,7 +3346,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         // A PLAN STANDS IN ONCE ITS GUARD ASKED THE STORE (the tables it holds), an answer a write changes, so
-        // its text is compiled each time (ProcessCompiler.Cache)
+        // its text is compiled each time (Cache)
         if (!"from".equals(reads.trim())) {
             final ProcessCompiler process = Machine.current().compiler().process();
             assertNotSame(process.apply(str(code)), process.apply(str(code)), code + " asked the store, so it is compiled each time");

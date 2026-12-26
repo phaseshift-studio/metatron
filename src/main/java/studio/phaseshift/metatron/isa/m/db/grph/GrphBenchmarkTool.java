@@ -58,7 +58,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * element named by its vid, so the five compare with each other and with an expected result. Traversal to script is the
  * cost of parsing Gremlin, script to space the cost of the objs, and space to fused the cost of mtron. The compile side
  * times a parse and a compile of the expression's code, which the compile cache, keeping a text's code, never answers;
- * it answers the fused side's every run after its first where the compile read no data (ProcessCompiler.Cache).
+ * it answers the fused side's every run after its first where the compile read no data (Cache).
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -111,7 +111,7 @@ public final class GrphBenchmarkTool {
                     .reduce((a, b) -> a + "," + b)
                     .orElse("-");
             // ... the compile itself, its parse included: of the code the text parses to, as the compile cache keeps a
-            // text's code (ProcessCompiler.Cache), which the fused side is answered with when it runs again
+            // text's code (Cache), which the fused side is answered with when it runs again
             final Timed compile = time(() -> List.of(
                     Machine.current().compiler().process().apply(Parser.Helper.toCode(Machine.parse(mtron)))), runs);
             final Timed fused = time(() -> Machine.evaluate(mtron).stream().toList(), runs);

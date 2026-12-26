@@ -25,7 +25,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
@@ -115,7 +115,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
                 // Space.Helper.folded)
                 final Obj address = userInst.arg(0);
                 // none declared answers noobj, as a read of none did
-                final List<Obj> reads = ProcessCompiler.Cache.instructions(Inst.Helper.operationTid(userInst.tid()));
+                final List<Obj> reads = Cache.instructions(Inst.Helper.operationTid(userInst.tid()));
                 final Inst read = Inst.Helper.unaddressed((reads.isEmpty() ? noobj() : reads.getFirst()).asInst()).args(lst(address));
                 // A FAST PATH THAT FAILS DID NOT WORK, AND THAT IS ALL (Marko, 2026-12-04): a placed read is typed by
                 // reading it at its places, which a planner needs (whether its parts join, what reduces them), but a
@@ -175,7 +175,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
         }
         final Analyzer profile = Analyzer.PROFILE.get();
         final long t0 = Analyzer.Helper.start(profile);
-        final List<Obj> fetched = ProcessCompiler.Cache.instructions(basePath);
+        final List<Obj> fetched = Cache.instructions(basePath);
         Analyzer.Helper.stop(profile, INST_RESOLVE_PROBE, t0);
 
         // A GENERIC CAST TARGET NAMES NO RANGE. A cast's target IS its range, so as(A::T) asks for no particular

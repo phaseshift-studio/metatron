@@ -306,7 +306,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             ObjmtronSerializer.parse(write.trim()).apply();
         checkCodeParseApply(LOG, code, expected);
         // THE PLAN'S GUARD ASKS THE GRAPH whether the collection is a label, an answer a write changes, so the text is
-        // compiled each time (ProcessCompiler.Cache); kv_store is the flat namespace by its name, which asks nothing
+        // compiled each time (Cache); kv_store is the flat namespace by its name, which asks nothing
         if (!code.startsWith("*/g/kv_store/")) {
             final ProcessCompiler process = Machine.current().compiler().process();
             assertNotSame(process.apply(str(code)), process.apply(str(code)), code + " asked the graph, so it is compiled each time");

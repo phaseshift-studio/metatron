@@ -178,7 +178,7 @@ public class ReplyInstTest extends AbstractMetatronTest {
         checkEquality(LOG, jnt(5).selfVID(tagged), replyRead("5@</sys/anchor/stored/0xe2>"), true);
         checkEquality(LOG, noobj(), Machine.read(tagged), true);
         // THE SAME TEXT EVALUATED HERE IS NO REPLY: its literal is stored, as a reply's compile is never kept for its
-        // text (ProcessCompiler.Cache), where kept it was answered without the parse that stores it
+        // text (Cache), where kept it was answered without the parse that stores it
         try {
             Machine.evaluate("5@</sys/anchor/stored/0xe2>");
             checkEquality(LOG, jnt(5), Space.Helper.detach(Machine.read(tagged)), true);

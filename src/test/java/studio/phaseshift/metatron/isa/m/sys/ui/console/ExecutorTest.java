@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -124,12 +125,12 @@ public class ExecutorTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void aSubmittedLineAnswers(final String line, final String expected, final boolean kept) {
         // nothing compiled before this row is kept for its line
-        ProcessCompiler.Cache.retire();
+        Cache.retire();
         checkEquality(this.LOG, answerOf(line), ObjmtronSerializer.parse(expected).apply(noobj()), true);
         // THE LINE IS HANDED TO THE COMPILER AS TEXT, as Machine.evaluate(String) hands it: a compile that holds nothing
         // an edit changes is kept for its text, so the same line again is the code it compiled to
         final ProcessCompiler process = Machine.current().compiler().process();
-        final Code again = process.<ProcessCompiler.Cache>atDirect(CACHE).get(line, ProcessCompiler.Cache.Stamp.of(process));
+        final Code again = process.<Cache>atDirect(CACHE).get(line, Cache.Stamp.of(process));
         assertEquals(kept, null != again, line + " kept for its text");
     }
 

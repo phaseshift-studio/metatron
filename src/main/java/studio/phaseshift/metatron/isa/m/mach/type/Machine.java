@@ -31,7 +31,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.AbstractMachine;
@@ -188,8 +188,8 @@ public interface Machine extends Rec, AutoCloseable {
         // to coefficient one, which must not be imposed on an ordinary read, and a RELATIVE path (x) stays
         // relative -- "in the machine" is memory's contract to interpret.
         final fURI name = Helper.align(machine, vid);
-        // a peer's answer is data, so a compile that reads one is no compile to keep (ProcessCompiler.Cache)
-        if (name.hasHost()) ProcessCompiler.Cache.touch();
+        // a peer's answer is data, so a compile that reads one is no compile to keep (Cache)
+        if (name.hasHost()) Cache.touch();
         // A SUM OF NAMES ALIGNS TO A SUM OF ORIGINS (//{ginger,chibi}/a, //+/a: Network.alignPrefix), read term by term
         // as a written sum is
         if (name.hasBranches()) return Machine.read(name);
@@ -292,8 +292,8 @@ public interface Machine extends Rec, AutoCloseable {
 
     static Obj write(final fURI vid, final Obj obj) {
         if (null == ROOT_MACHINE) return noobj();
-        // a compile that writes is no compile to keep (ProcessCompiler.Cache)
-        ProcessCompiler.Cache.touch();
+        // a compile that writes is no compile to keep (Cache)
+        Cache.touch();
         // ~ IS RESOLVED BEFORE ANYTHING ELSE (Marko, 2026-12-05: "any ~ gets resolved to its absolute form and then
         // matters proceed from there...for all ~ uris"): the branch split, the alignment, the network and memory all
         // see

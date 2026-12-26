@@ -274,7 +274,7 @@ re-enter), which is what makes `/` the root with no space mounted inside itself.
 A bare `compiler::[=>]` constructs both. `compiler::[process=>process::[rewriter=>fixpoint_rewriter::[max=>3]]]`
 overrides the process rewriter.
 
-`ProcessCompiler.Cache`, the process compiler's `cache` slot, keeps the code each program text compiled to, so
+`Cache`, the process compiler's `cache` slot, keeps the code each program text compiled to, so
 `Machine.evaluate(String)` of a text it compiled before answers that code without parsing or rewriting it again. A door
 that receives a program's text hands the compiler that text, never a parse of its own: the console's executor, an mtron
 ws frame, an mqtt `$eval` request, `eval_mtron` and `console_submit`. A compile is kept only when it touched no state

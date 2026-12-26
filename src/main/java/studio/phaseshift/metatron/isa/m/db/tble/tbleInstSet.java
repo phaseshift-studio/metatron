@@ -29,7 +29,7 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.db.tble.schema.SQLRewriteUtils;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.util.MTronException;
@@ -93,7 +93,7 @@ public class tbleInstSet extends AbstractInstSet {
             final DataPath dp = DataPath.withoutDB(resolved);
             if (!dp.hasCollection() || dp.collectionIsWildcard()) return false;
             // THE TABLES A SPACE HOLDS ARE ITS DATA (a write creates one): a compile that asks is never kept for its text
-            ProcessCompiler.Cache.touch();
+            Cache.touch();
             // The existing-table schema is discovered lazily (ensureTables);
             // force it before consulting getTableNames() so the guard sees the
             // real tables instead of the empty pre-discovery schema.
@@ -153,7 +153,7 @@ public class tbleInstSet extends AbstractInstSet {
             final fURI resolved = space.redirect(ref.uriValue(), true);
             final DataPath dp = DataPath.withoutDB(resolved);
             if (!dp.hasCollection() || dp.collectionIsWildcard()) return false;
-            ProcessCompiler.Cache.touch();
+            Cache.touch();
             // The existing-table schema is discovered lazily, as tableGuard forces it before asking:
             // a table that has not been discovered yet must not be read as a kv_store pattern.
             try {

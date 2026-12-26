@@ -47,7 +47,7 @@ import java.util.function.DoubleSupplier;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.network.WireTrace;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -424,10 +424,10 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         // each
         // delivery marked, and whatever a delivery runs is the observer's work. What scheduling it reads (its thread's
         // id, minted at the machine space) is the observer's too: a compile that counted the change was compiled from
-        // none of it (ProcessCompiler.Cache)
+        // none of it (Cache)
         OBSERVING.set(true);
         try {
-            ScopedValue.where(ProcessCompiler.Cache.TOUCHED, new AtomicBoolean()).run(() -> QCollection.docWrap(
+            ScopedValue.where(Cache.TOUCHED, new AtomicBoolean()).run(() -> QCollection.docWrap(
                             new VirtualThread(
                                     mutableMap(
                                             uri(CODE),

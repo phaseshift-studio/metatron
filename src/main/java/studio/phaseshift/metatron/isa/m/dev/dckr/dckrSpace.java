@@ -46,7 +46,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import org.zeroturnaround.exec.ProcessExecutor;
 import org.zeroturnaround.exec.stream.LogOutputStream;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
@@ -183,7 +183,7 @@ public class dckrSpace extends AbstractMemorySpace {
 
     @Override
     public Obj read(final fURI vid) {
-        ProcessCompiler.Cache.touch();
+        Cache.touch();
         final fURI routed = Space.Helper.routeFromSpace(vid, this.routes());
         final DataPath dp = DataPath.withoutDB(routed);
         if ("container".equals(dp.collection()) || "+".equals(dp.collection())) {

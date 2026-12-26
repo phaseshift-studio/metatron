@@ -62,6 +62,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionRepo
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.TypeGraph;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import static studio.phaseshift.metatron.isa.m.mach.type.processor.monad.BasicStatefulMonad.statefulMonad;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
@@ -1419,11 +1420,11 @@ public class CompilerTest extends AbstractMetatronTest {
                     true);
             checkEquality(LOG, jnt("known".equals(asks) ? 1 : 0), jnt(asked(typer, Typer.TYPE_KNOWN_PROBE) - known), true);
             checkEquality(LOG, jnt("unknown".equals(asks) ? 1 : 0), jnt(asked(typer, Typer.TYPE_UNKNOWN_PROBE) - unknown), true);
-            // A READ COMPILED WITH NOTHING READ IS COMPILED ONCE (ProcessCompiler.Cache): its text compiled again is the
+            // A READ COMPILED WITH NOTHING READ IS COMPILED ONCE (Cache): its text compiled again is the
             // code it compiled to, run as it was kept, and a pushed machine compiles its own; a read that read data is
             // compiled each time
             // ... a peer an earlier row dropped hangs up on its own thread, and its retraction may retire the codes kept
-            // (ProcessCompiler.Cache.retire) between two compiles, so the last two of three are the pair compared
+            // (Cache.retire) between two compiles, so the last two of three are the pair compared
             final ProcessCompiler process = Machine.current().compiler().process();
             process.apply(str("*" + read));
             final Code first = process.apply(str("*" + read));
@@ -1436,7 +1437,7 @@ public class CompilerTest extends AbstractMetatronTest {
                 final Machine frame = Machine.current().push(f("~::cache_frame::"));
                 try {
                     final ProcessCompiler framed = frame.compiler().process();
-                    assertNull(framed.<ProcessCompiler.Cache>atDirect(CACHE).get("*" + read, ProcessCompiler.Cache.Stamp.of(framed)),
+                    assertNull(framed.<Cache>atDirect(CACHE).get("*" + read, Cache.Stamp.of(framed)),
                                "a pushed machine answers none of its parent's codes");
                 } finally {
                     frame.pop();
