@@ -22,17 +22,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * ONE VERSION, EVERY COMPONENT (Marko, 2026-12-25: "We should simply add a method to Components interface.
@@ -86,44 +92,48 @@ public class ComponentVersionTest extends AbstractMetatronTest {
 
     /**
      * A COMPONENT MOVES WHEN SOMETHING BIG HAPPENS TO IT, AND WHAT A FRAME HOLDS OF ITS PARENT'S MOVES WITH IT. The
-     * program runs in one of two frames pushed below the class's machine, the parent or the child below it: a use moves
-     * nothing; a change moves the component where it is made; a change in the parent's instruction set, memory or
-     * network names moves the child's, never the other way; a frame's compiler and processor are its own.
+     * program runs in one of two frames pushed below the class's machine, the parent or the child below it, after the
+     * setup runs there: a use moves nothing; a change moves the component where it is made; a change in the parent's
+     * instruction set, memory or network names moves the child's, never the other way; a frame's compiler and processor
+     * are its own.
      */
     @ParameterizedTest
     @CsvSource(value = {
             // used, a component keeps its version
-            "instset  % parent % 1.plus(2).mult(3)                                                         % false % false",
-            "mem      % parent % *~::mem/space                                                             % false % false",
-            "net      % parent % *~::net/prefix                                                            % false % false",
-            "compiler % parent % 1.plus(2).mult(3)                                                         % false % false",
+            "instset  % parent % none % 1.plus(2).mult(3)                                                  % false % false",
+            "mem      % parent % none % *~::mem/space                                                      % false % false",
+            "net      % parent % none % *~::net/prefix                                                     % false % false",
+            "compiler % parent % none % 1.plus(2).mult(3)                                                  % false % false",
             // ... and a processor's computers and fails are what it ran, not what it is
-            "proc     % parent % ~::proc/fail -> noobj                                                     % false % false",
+            "proc     % parent % none % ~::proc/fail -> noobj                                              % false % false",
             // an instruction set's door written
-            "instset  % parent % *~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float) % true  % true",
-            "instset  % child  % *~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float) % true  % false",
-            // a space mounted
-            "mem      % parent % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe                      % true  % true",
-            "mem      % child  % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe                      % true  % false",
+            "instset  % parent % none % *~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float) % true  % true",
+            "instset  % child  % none % *~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float) % true  % false",
+            // a space mounted, and one unmounted
+            "mem      % parent % none % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe               % true  % true",
+            "mem      % child  % none % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe               % true  % false",
+            "mem      % parent % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe % ~::mem/space/vprobe -> noobj % true  % true",
+            "mem      % child  % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe % ~::mem/space/vprobe -> noobj % true  % false",
             // a service named: a child inherits its parent's prefix table
-            "net      % parent % ~::net/prefix -> [//vprobe => <loop://vprobe>]                            % true  % true",
-            "net      % child  % ~::net/prefix -> [//vprobe => <loop://vprobe>]                            % true  % false",
+            "net      % parent % none % ~::net/prefix -> [//vprobe => <loop://vprobe>]                     % true  % true",
+            "net      % child  % none % ~::net/prefix -> [//vprobe => <loop://vprobe>]                     % true  % false",
             // a typer check written: the child's compiler is its own
-            "compiler % parent % ~::compiler/process/typer/check/inst_dom -> true                          % false % true",
-            "compiler % child  % ~::compiler/process/typer/check/inst_dom -> true                          % true  % false",
+            "compiler % parent % none % ~::compiler/process/typer/check/inst_dom -> true                   % false % true",
+            "compiler % child  % none % ~::compiler/process/typer/check/inst_dom -> true                   % true  % false",
             // a tracer point written: the child's processor is its own
-            "proc     % parent % @~::proc/tracer/stack >>= [java_stack => false]                           % false % true",
-            "proc     % child  % @~::proc/tracer/stack >>= [java_stack => false]                           % true  % false"
+            "proc     % parent % none % @~::proc/tracer/stack >>= [java_stack => false]                    % false % true",
+            "proc     % child  % none % @~::proc/tracer/stack >>= [java_stack => false]                    % true  % false"
     }, delimiter = '%')
-    void aComponentMovesWhenItChanges(final String component, final String where, final String program,
-                                      final boolean child, final boolean parent) {
+    void aComponentMovesWhenItChanges(final String component, final String where, final String setup,
+                                      final String program, final boolean child, final boolean parent) {
         final Machine root = Machine.current();
         final Machine above = root.push(f("~::versioned::"));
         final Machine below = above.push(f("~::frame::"));
         try {
+            Machine.current("parent".equals(where) ? above : below);
+            if (!"none".equals(setup)) Machine.evaluate(setup);
             final long aboveBefore = component(above, component).version();
             final long belowBefore = component(below, component).version();
-            Machine.current("parent".equals(where) ? above : below);
             checkEquality(LOG, bool(false), bool(Machine.evaluate(program).isFail()), true);
             checkEquality(LOG, bool(child), bool(belowBefore != component(below, component).version()), true);
             checkEquality(LOG, bool(parent), bool(aboveBefore != component(above, component).version()), true);
@@ -132,6 +142,58 @@ public class ComponentVersionTest extends AbstractMetatronTest {
             below.pop();
             Machine.current(above);
             above.pop();
+            Machine.current(root);
+        }
+    }
+
+    /**
+     * A SPACE CLOSED IS UNMOUNTED FROM THE MEMORY THAT HELD IT, WHICH MOVES
+     */
+    @Test
+    void aSpaceClosedMovesItsMemory() {
+        final Machine root = Machine.current();
+        final Machine frame = root.push(f("~::closed::"));
+        try {
+            final memSpace space = memSpace.of(
+                    new MRec(mutableMap(uri(PATTERN), uri(f("/vclose/#"))), MEM_SPACE_TID, f("~::mem/space/vclose")),
+                    f("~::mem/space/vclose"));
+            final long mounted = frame.memory().version();
+            space.close();
+            checkEquality(LOG, bool(true), bool(mounted != frame.memory().version()), true);
+        } finally {
+            Machine.current(frame);
+            frame.pop();
+            Machine.current(root);
+        }
+    }
+
+    /**
+     * THE NETWORK MOVES WITH ITS TOPOLOGY, NOT WITH EVERY CONNECTION (Marko, 2026-12-25: "what's important in ::net is
+     * peer-to-prefix"): a peer no name reaches joins and leaves and moves nothing, and once a prefix names its service,
+     * its joining and its leaving each move the network
+     */
+    @Test
+    void aNamedPeerMovesTheNetworkAndAnUnnamedOneDoesNot() {
+        final Machine root = Machine.current();
+        final Machine frame = root.push(f("~::linked::"));
+        final Network network = frame.network();
+        final fURI peer = f("loop://ginger:8555");
+        try {
+            final long unnamed = network.version();
+            Network.Helper.connect(network, peer);
+            network.drop(peer);
+            checkEquality(LOG, jnt(unnamed), jnt(network.version()), true);
+            network.registerPrefix(f("vlink"), peer);
+            final long named = network.version();
+            Network.Helper.connect(network, peer);
+            final long joined = network.version();
+            checkEquality(LOG, bool(true), bool(named != joined), true);
+            network.drop(peer);
+            checkEquality(LOG, bool(true), bool(joined != network.version()), true);
+        } finally {
+            network.drop(peer);
+            Machine.current(frame);
+            frame.pop();
             Machine.current(root);
         }
     }
