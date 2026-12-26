@@ -431,8 +431,8 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
     public GraphittyLogger none(final Object f, final Object... args) {
         final String msg = this.makeMessage(false, f, args);
         if (mSystem.Helper.bound()) mSystem.out().print(msg);
-        else if (hasTargetPane()) appendPaneWriter.accept(effectivePaneId(), msg);
-        else System.out.print(msg);
+        else if (this.targetPaneId >= 0) appendPaneWriter.accept(this.targetPaneId, msg);
+        else terminal(msg);
         return this;
     }
 

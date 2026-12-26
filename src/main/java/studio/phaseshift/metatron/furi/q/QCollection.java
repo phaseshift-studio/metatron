@@ -40,6 +40,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.util.*;
 
 import java.nio.ByteBuffer;
@@ -2054,8 +2055,10 @@ public final class QCollection {
     public static void publish(final Stream<Obj> subscriptions, final fURI vid, final Obj obj) {
         subscriptions.forEach(s -> {
             s.logger().debug("spawning virtual thread for subscription code: %s", s);
-            virtual(s.asRec().at(uri(CODE)))
-                    .applyAsync(lst(List.of(vid.basePath().toUri(), obj), SUBQ_PUB_TID, null));
+            // A DELIVERY IS THE SUBSCRIBER'S, NOT THE WRITER'S: it runs bound to no evaluation's stdout, so what the
+            // subscription prints goes where it always went (the terminal), never into the answer of whoever wrote
+            mSystem.Helper.unbound(() -> virtual(s.asRec().at(uri(CODE)))
+                    .applyAsync(lst(List.of(vid.basePath().toUri(), obj), SUBQ_PUB_TID, null)));
         });
     }
 

@@ -19,14 +19,19 @@
 package studio.phaseshift.metatron.isa.m.parser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.STD_OUT;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -97,7 +102,11 @@ class SourceHeaderTest extends AbstractMetatronTest {
                 "has \"\"\" in it",
                 "a \\ backslash and \\' an escape",
                 "${1.plus(1)}",
-                "[== | [nested=>1] | ==]"
+                "[== | [nested=>1] | ==]",
+                "a\nb\"",
+                "x\n\"\"\"y",
+                "\r\n",
+                "cut at the limit \u001b[3"
             })
     void anAnswerLeadsWithWhatItPrinted(final String printed) {
         final String answer = mSystem.Helper.header(printed) + "2+3";
@@ -108,5 +117,29 @@ class SourceHeaderTest extends AbstractMetatronTest {
         assertEquals("", mSystem.Helper.header(""), "an evaluation that printed nothing leads its answer with nothing");
         // the header as bin/wsplus shows it, and as the sys skill reference quotes it
         assertEquals("[== | [std:out=>'3'] | ==] ", mSystem.Helper.header("3"));
+    }
+
+    /**
+     * A HEADER FROM A PEER BUILDS NOTHING HERE. What a header-aware reader takes from it is read as an answer is: a vid
+     * in it names the far side's place and stores nothing here, and a pointer is no str, so it is not what was printed.
+     * A reader that is not header aware reads none of it, and keeps the answer as written: the header and the one space
+     * after it go, and nothing else.
+     */
+    @Test
+    void aHeaderIsReadWithoutWriting() {
+        assertEquals("x", mSystem.Helper.printed("[== | [std:out=>'x'@/test/header/printed] | ==] 1"));
+        assertTrue(Machine.read(f("/test/header/printed")).isNoObj(), "the header's vid stored its value here");
+        assertEquals("1", mSystem.Helper.body("[== | [std:out=>'x'@/test/header/body] | ==] 1"));
+        assertTrue(Machine.read(f("/test/header/body")).isNoObj(), "dropping the header built what it held");
+        Machine.write(f("/test/header/pointed"), str("never what was printed"));
+        try {
+            assertEquals("", mSystem.Helper.printed("[== | [std:out=>!*</test/header/pointed>] | ==] 1"));
+        } finally {
+            Machine.write(f("/test/header/pointed"), noobj());
+        }
+        assertEquals(" x \n", mSystem.Helper.body("[== | [std:out=>'3'] | ==]  x \n"));
+        assertEquals("  x \n", mSystem.Helper.body("  x \n"));
+        assertEquals("", mSystem.Helper.printed("  x \n"));
+        assertEquals("", mSystem.Helper.printed("[== | [std:out=>'x'] 1"), "an unclosed header is no header");
     }
 }

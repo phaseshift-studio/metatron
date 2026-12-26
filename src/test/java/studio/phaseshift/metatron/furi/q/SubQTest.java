@@ -25,17 +25,21 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.TestCategory;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -86,13 +90,26 @@ public interface SubQTest extends QProcTest {
      */
     @TestCategory.Write
     @Test
-    default void testSubQUnsubscribesOneByName() {
+    default void testSubQUnsubscribesOneByName() throws InterruptedException {
         this.attachQ(SUBQ_TID);
         final fURI doors = f(make("$$/xyz/named"));
+        final CountDownLatch heard = new CountDownLatch(1);
         for (final String name : List.of("kept", "named"))
             Machine.write(doors.addQ(SUBQ), rec(mutableMap(uri(TARGET), uri(doors),
-                    uri(CODE), instC(f("/test/subq/" + name).dom(LST_TID).rng(NOOBJ_TID), lst(), (lhs, inst) -> noobj())), SUBQ_SUB_TID, f("/test/subq/" + name)));
+                    uri(CODE), instC(f("/test/subq/" + name).dom(LST_TID).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
+                        if ("kept".equals(name)) {
+                            mSystem.out().print("heard");
+                            heard.countDown();
+                        }
+                        return noobj();
+                    })), SUBQ_SUB_TID, f("/test/subq/" + name)));
         assertEquals(List.of(f("/test/subq/kept"), f("/test/subq/named")), subscribers(doors), "both subscribed");
+        // A DELIVERY IS THE SUBSCRIBER'S: a write made inside an evaluation (its stdout bound, as an agent's tool call
+        // binds it) never hands that evaluation what the subscription prints
+        final mSystem.Capture writer = new mSystem.Capture();
+        writer.run(() -> Machine.write(doors, jnt(1)));
+        assertTrue(heard.await(5, TimeUnit.SECONDS), "the subscription heard the write");
+        assertEquals("", writer.text(), "the subscriber's print landed in the writer's stdout");
         Machine.write(doors.addQ(SUBQ, f("/test/subq/named")), noobj());
         assertEquals(List.of(f("/test/subq/kept")), subscribers(doors), "the named one alone left");
         Machine.write(doors.addQ(SUBQ, f("/test/subq/nobody")), noobj());

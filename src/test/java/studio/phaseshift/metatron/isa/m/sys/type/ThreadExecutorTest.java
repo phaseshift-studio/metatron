@@ -197,6 +197,8 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
     /**
      * A JOB'S STDOUT IS ITS SUBMITTER'S: a print on a worker the evaluation started lands in the capture its host
      * bound, carried across the hand-off as a timeout's deadline is, and a worker started outside it prints elsewhere.
+     * A CAPTURE LIVES AS LONG AS ITS ANSWER: a worker that outlives it (taken by its host) prints to the terminal, and
+     * work run unbound (a subscription's delivery) starts workers bound to no stdout.
      */
     @Test
     void testAWorkerPrintsToTheStdoutItsSubmitterBound() throws Exception {
@@ -209,6 +211,27 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         final FutureObj<Obj> outside = FutureObj.async(instLambda(_ -> bool(mSystem.Helper.bound())));
         assertEquals("from a worker", printed.text(), "the worker's print lands with whoever started it");
         assertEquals(bool(false), outside.get(), "a worker started outside the capture is bound to no stdout");
+        // a worker that outlives the answer
+        final mSystem.Capture answered = new mSystem.Capture();
+        final CountDownLatch taken = new CountDownLatch(1);
+        final FutureObj<Obj> outlives = answered.call(() -> FutureObj.async(instLambda(_ -> {
+            try {
+                taken.await(5, TimeUnit.SECONDS);
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            mSystem.out().print("after the answer");
+            return bool(mSystem.Helper.bound());
+        })));
+        assertEquals("", answered.take(), "nothing was printed before the answer");
+        taken.countDown();
+        assertEquals(bool(false), outlives.get(), "a worker that outlives the answer is bound to no stdout");
+        assertEquals("", answered.text(), "what it printed after the answer is no part of the answer");
+        // work that is no evaluation's
+        final mSystem.Capture writer = new mSystem.Capture();
+        final AtomicReference<FutureObj<Obj>> delivery = new AtomicReference<>();
+        writer.run(() -> mSystem.Helper.unbound(() -> delivery.set(FutureObj.async(instLambda(_ -> bool(mSystem.Helper.bound()))))));
+        assertEquals(bool(false), delivery.get().get(), "a worker started unbound is bound to no stdout, whoever ran it");
     }
 
     // =========================================================

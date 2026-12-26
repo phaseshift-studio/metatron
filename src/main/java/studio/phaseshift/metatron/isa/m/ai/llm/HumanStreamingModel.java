@@ -46,8 +46,10 @@ public class HumanStreamingModel implements StreamingChatModel {
 
     @Override
     public void doChat(final ChatRequest chatRequest, final StreamingChatResponseHandler handler) {
-        // Run on a separate thread so the caller isn't blocked
-        ThreadExecutor.instance().execute(() -> {
+        // Run on a separate thread so the caller isn't blocked. THE PROMPT IS THE TERMINAL'S: the person who answers it
+        // reads it there, so its thread prints to no evaluation's stdout (an agent's tool call, a ws frame), whichever
+        // asked
+        mSystem.Helper.unbound(() -> ThreadExecutor.instance().execute(() -> {
             try {
                 final List<ChatMessage> messages = chatRequest.messages();
                 final ChatMessage lastMessage = messages.getLast();
@@ -123,7 +125,7 @@ public class HumanStreamingModel implements StreamingChatModel {
             } catch (Exception e) {
                 handler.onError(e);
             }
-        });
+        }));
     }
 
     @Override

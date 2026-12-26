@@ -645,6 +645,18 @@ public class mParser {
     }
 
     /**
+     * WHERE THE SOURCE HEADER LEADING {@code text} ENDS (exclusive), only whitespace before it, or -1 when none does:
+     * found as the comment pre-pass finds it, its contents unread, so a header from a peer is skipped without building
+     * anything it holds. An answer that printed leads with one ({@code [== | [std:out=>'3'] | ==] 1}).
+     */
+    public static int sourceHeaderEnd(final String text) {
+        int start = 0;
+        while (start < text.length() && Character.isWhitespace(text.charAt(start))) start++;
+        final int marker = sourceHeaderMarker(text, start);
+        return marker < 0 ? -1 : sourceHeaderCommentEnd(text, marker + 1);
+    }
+
+    /**
      * A leading source header and the body with its original line positions.
      */
     public record SourceHeader(Rec metadata, String body, boolean present) {
