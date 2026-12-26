@@ -935,9 +935,18 @@ public interface Inst extends Call {
             return again.hasf() ? again.apply(obj) : noobj();
         }
 
+        /**
+         * WHAT AN INSTRUCTION IS UNIQUE UP TO, its body aside (Marko, 2026-12-26: tid?dom&rng&args): its tid with the
+         * argument types its args hold, which the tid states itself only while {@link MInst#ARGS_IN_TID} is on. An
+         * argument list no signature can state leaves the tid as written ({@link MInst#signature}).
+         */
+        public static fURI signature(final Inst inst) {
+            return MInst.signature(inst.tid(), inst.args());
+        }
+
         public static Inst fullSignature(final Inst inst) {
             if (null == inst || null == inst.tid() || inst.args().isNoObj()) return inst;
-            final fURI keyed = MInst.signature(inst.tid(), inst.args());
+            final fURI keyed = signature(inst);
             return keyed.equals(inst.tid()) ? inst : ((Inst) inst.clone()).selfTID(keyed).asInst();
         }
 

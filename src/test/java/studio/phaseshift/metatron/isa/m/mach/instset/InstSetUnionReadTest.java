@@ -54,6 +54,7 @@ import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -157,6 +158,34 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
             assertEquals(jnt(1), parentUnion.read(NAME).asInst().arg(0), "the enclosing level keeps its own");
         } finally {
             child.pop();
+        }
+    }
+
+    /**
+     * A SIGNATURE STATES THE ARGUMENT TYPES A TID DOES NOT (Marko, 2026-12-26: an instruction, its body aside, is
+     * unique up to tid?dom&rng&args): with {@link MInst#ARGS_IN_TID} off, a str argument and a rec argument share one
+     * tid and are still two instructions, while a second str argument takes the first's place. Filed by the tid alone,
+     * the rec argument took the str argument's place.
+     */
+    @Test
+    public void testASignatureStatesTheArgumentTypesATidDoesNot() {
+        final boolean argsInTid = MInst.ARGS_IN_TID;
+        MInst.ARGS_IN_TID = false;
+        try {
+            final fURI name = f("/m/inst/signatureArgs");
+            final fURI tid = name.dom(f("/m/str")).rng(f("/m/str"));
+            final Inst byStr = instC(tid, lst(T(f("/m/str"))), (lhs, inst) -> lhs);
+            final Inst byRec = instC(tid, lst(T(f("/m/rec"))), (lhs, inst) -> lhs);
+            assertEquals(byStr.tid(), byRec.tid(), "with the flag off, the tid states no argument types");
+            final InstSet level =
+                    new AbstractInstSet(mutableMap(uri(PATTERN), uri(ALL)), INSTSET_TID, f("/m/isoArgs")) {};
+            level.write(name, byStr);
+            level.write(name, byRec);
+            assertEquals(2, level.read(name).stream().count(), "a str and a rec argument are two: " + level.read(name));
+            level.write(name, instC(tid, lst(T(f("/m/str"))), (lhs, inst) -> lhs));
+            assertEquals(2, level.read(name).stream().count(), "a second str is the first's: " + level.read(name));
+        } finally {
+            MInst.ARGS_IN_TID = argsInTid;
         }
     }
 

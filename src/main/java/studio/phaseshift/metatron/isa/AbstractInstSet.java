@@ -412,33 +412,26 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     }
 
     /**
-     * AN INSTRUCTION, ITS BODY ASIDE, IS UNIQUE UP TO ITS SIGNATURE (Marko, 2026-12-26: tid?dom&rng&args), its
-     * {@link #identity}: an instruction whose signature is filed already replaces the filed one where it stands, so a
-     * read answers one instruction per signature and never two that tie on everything but their bodies.
+     * AN INSTRUCTION, ITS BODY ASIDE, IS UNIQUE UP TO ITS SIGNATURE (Marko, 2026-12-26: tid?dom&rng&args,
+     * {@link Inst.Helper#signature}): an instruction whose signature is filed already replaces the filed one where it
+     * stands, so a read answers one instruction per signature and never two that tie on everything but their bodies.
+     * The signature states the argument types even where the tid does not ({@link MInst#ARGS_IN_TID} off), so
+     * has?str{?}<=str's str and rec arguments are two instructions either way. Across levels and through the doors an
+     * entry is still its {@link #identity}, the tid, which a rewrite's shadow shares with the rewrite it switches off
      */
     protected final void addInstruction(final Inst inst) {
-        final fURI signature = signature(inst);
+        final fURI signature = Inst.Helper.signature(inst);
         INST_TABLE.compute(inst.tid().basePath(), (operation, insts) -> {
             if (null == insts) return new CopyOnWriteArraySet<>(List.of(inst));
-            if (insts.stream().noneMatch(filed -> signature.equals(signature(filed)))) {
+            if (insts.stream().noneMatch(filed -> signature.equals(Inst.Helper.signature(filed)))) {
                 insts.add(inst);
                 return insts;
             }
             return new CopyOnWriteArraySet<>(insts.stream()
-                                                     .map(filed -> signature.equals(signature(filed)) ? inst : filed)
+                                                     .map(filed -> signature.equals(Inst.Helper.signature(filed))
+                                                             ? inst : filed)
                                                      .toList());
         });
-    }
-
-    /**
-     * WHAT AN INSTRUCTION IS UNIQUE UP TO, its signature tid?dom&rng&args: the argument types its args poly holds, which
-     * the tid itself states only while {@link MInst#ARGS_IN_TID} is on (has?str{?}<=str's str and rec arguments share a
-     * tid with it off). An argument list no signature can state ({@link MInst#signature}) leaves the tid as written
-     */
-    private static fURI signature(final Inst inst) {
-        final fURI bare = inst.tid().removeQ(ARGS);
-        final fURI signed = MInst.signature(bare, inst.args());
-        return signed.equals(bare) ? inst.tid() : signed;
     }
 
     private void registerDeclarationName(final fURI address, final boolean keepDeclarations) {
