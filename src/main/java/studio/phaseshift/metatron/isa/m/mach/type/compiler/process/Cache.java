@@ -43,7 +43,10 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BLOCK_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * THE CODES A PROCESS COMPILER COMPILED FROM TEXT (Marko, 2026-12-24: "from() typing without access, caching
@@ -69,6 +72,9 @@ public final class Cache extends MRec {
     /** while a memo's read is made, the measured reads its instruction sets make ({@link #measured}) */
     private static final ScopedValue<List<Measured>> MEASURED = ScopedValue.newInstance();
     private static final int CAP = 1024;
+    // each program's text to its code: replaced whole under the cache's lock, never edited, so a reader iterates it
+    // unlocked
+    private Map<Obj, Obj> codes = new LinkedHashMap<>();
     private Stamp stamp;
     // the texts whose codes were typed where their machine stands, which a pushed machine's warm cache leaves behind
     private Set<Obj> placed = Set.of();
@@ -81,13 +87,21 @@ public final class Cache extends MRec {
     }
 
     /**
-     * the codes as they stand. A map handed out is never changed (get and put replace it under the cache's lock), so
-     * a reader iterates it unlocked: a pushed machine's deep clone of its compiler, a write of this rec
+     * THE CACHE AS IT IS READ (Marko, 2026-12-25: "memo is not at ::compiler/process/cache?"):
+     * {@code [code=>[<text>=><code>], inst=>[<name>=><insts>], stamp=>[instset=>..,mem=>..,net=>..,compiler=>..]]},
+     * the codes it keeps, the instructions its memo read, and the versions of the components both hold under, each as
+     * it stands when the cache is read. The compiler keeps them, so a write of this rec changes none of them.
      */
     @Override
     public Map<Obj, Obj> jvm() {
+        // MObj's constructor checks this rec before the cache's own fields are set: it is the empty rec it was built with
+        if (null == this.codes) return super.jvm();
         synchronized (this) {
-            return super.jvm();
+            final Map<Obj, Obj> cache = new LinkedHashMap<>();
+            cache.put(uri(CODE), rec(new LinkedHashMap<>(this.codes)));
+            cache.put(uri(INST), this.memo.read());
+            if (null != this.stamp) cache.put(uri(STAMP), this.stamp.read());
+            return cache;
         }
     }
 
@@ -123,12 +137,12 @@ public final class Cache extends MRec {
         final Obj key = str(text);
         synchronized (this) {
             if (null == this.stamp || !this.stamp.holds(stamp)) {
-                this.jvm = new LinkedHashMap<>();
+                this.codes = new LinkedHashMap<>();
                 this.placed = Set.of();
                 this.stamp = stamp;
                 return null;
             }
-            return this.jvm().get(key) instanceof Code code ? code : null;
+            return this.codes.get(key) instanceof Code code ? code : null;
         }
     }
 
@@ -141,14 +155,14 @@ public final class Cache extends MRec {
         final Obj key = str(text);
         synchronized (this) {
             if (null == this.stamp || !this.stamp.holds(before) || !before.holds(after)) return false;
-            final Map<Obj, Obj> codes = new LinkedHashMap<>(this.jvm());
+            final Map<Obj, Obj> codes = new LinkedHashMap<>(this.codes);
             if (codes.size() >= CAP && !codes.containsKey(key)) codes.remove(codes.keySet().iterator().next());
             codes.put(key, code);
             final Set<Obj> place = new HashSet<>(this.placed);
             place.retainAll(codes.keySet());
             if (placed) place.add(key);
             else place.remove(key);
-            this.jvm = codes;
+            this.codes = codes;
             this.placed = Set.copyOf(place);
             return true;
         }
@@ -170,7 +184,7 @@ public final class Cache extends MRec {
         final Map<Obj, Obj> codes = new LinkedHashMap<>();
         synchronized (held) {
             if (null != held.stamp && held.stamp.holds(from)) {
-                codes.putAll(held.jvm());
+                codes.putAll(held.codes);
                 codes.keySet().removeAll(held.placed);
             }
         }
@@ -179,7 +193,7 @@ public final class Cache extends MRec {
                 ? new Memo(child, to.types(), to.instset(), to.memory(), new ConcurrentHashMap<>(memo.reads()))
                 : new Memo(null, -1L, -1L, -1L);
         synchronized (warm) {
-            warm.jvm = codes;
+            warm.codes = codes;
             warm.placed = Set.of();
             warm.stamp = to;
             warm.memo = reads;
@@ -258,6 +272,13 @@ public final class Cache extends MRec {
         private boolean holds(final Machine machine, final long types, final long instset, final long memory) {
             return machine == this.machine && types == this.types && instset == this.instset && memory == this.memory;
         }
+
+        /** each name to the instructions it read, as the cache is read ({@link Cache#jvm()}) */
+        private Rec read() {
+            final Map<Obj, Obj> read = new LinkedHashMap<>();
+            this.reads.forEach((name, held) -> read.put(uri(name), lst(held.members())));
+            return rec(read);
+        }
     }
 
     /**
@@ -309,6 +330,16 @@ public final class Cache extends MRec {
                              process.resolver().binder(), typer, checks, machine.memory().typeGraph().generation(),
                              machine.instset().version(), machine.memory().version(), machine.network().version(),
                              compiler.version());
+        }
+
+        /** the versions of the components the codes hold under, keyed as the machine's parts are ({@link Cache#jvm()}) */
+        private Rec read() {
+            final Map<Obj, Obj> read = new LinkedHashMap<>();
+            read.put(uri(INSTSET), jnt(this.instset));
+            read.put(uri(MEM), jnt(this.memory));
+            read.put(uri(NET), jnt(this.network));
+            read.put(uri(COMPILER), jnt(this.compiler));
+            return rec(read);
         }
 
         boolean holds(final Stamp other) {

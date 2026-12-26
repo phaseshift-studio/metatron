@@ -22,19 +22,25 @@ import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static studio.phaseshift.metatron.Tokens.CACHE;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A PUSHED MACHINE'S COMPILE CACHE STARTS WARM (Marko, 2026-12-25: "it's possible to then create a new process/cache,
  * copy over the parent's existing cache so the child machine is "warmed" being a clone, it evolves separately from its
  * parent machine's cache."): the child answers the codes its parent kept, each machine keeps its own from then on, and
  * a parent whose codes no longer hold warms nothing. A code typed where its parent stands stays behind
- * ({@code CompilerTest#testAPlacedReadIsTypedWhereItsPlaceAnswers}, the {@code ~/qc/a} row).
+ * ({@code CompilerTest#testAPlacedReadIsTypedWhereItsPlaceAnswers}, the {@code ~/qc/a} row). A cache is read as its
+ * codes, its memo's instructions and its stamp.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -78,6 +84,31 @@ public class CacheTest extends AbstractMetatronTest {
         } finally {
             Machine.current(parent);
             parent.pop();
+            Machine.current(root);
+        }
+    }
+
+    /**
+     * THE CACHE IS READ AS ITS CODES, ITS MEMO'S INSTRUCTIONS AND ITS STAMP (Marko, 2026-12-25: "memo is not at
+     * ::compiler/process/cache?"): the code a text was kept as, each name a compile resolved to the instructions it read,
+     * and the versions of the components they hold under, which the version instruction answers as well
+     */
+    @Test
+    void theCacheIsReadAsItsCodesItsInstructionsAndItsStamp() {
+        final Machine root = Machine.current();
+        final Machine machine = root.push(f("~::read::"));
+        try {
+            final Code kept = keep("1.plus(2)");
+            final Rec cache = Machine.read(f("~::compiler/process/cache")).asRec();
+            assertSame(kept, cache.jvm().get(uri(CODE)).asRec().jvm().get(str("1.plus(2)")), "the code kept for its text");
+            checkEquality(LOG, bool(false), bool(cache.jvm().get(uri(INST)).asRec().jvm().isEmpty()), true);
+            for (final String component : List.of(INSTSET, MEM, NET, COMPILER))
+                checkEquality(LOG, Machine.evaluate("*~::" + component + ".version()"),
+                              cache.jvm().get(uri(STAMP)).asRec().jvm().get(uri(component)), true);
+            checkCodeParseApply(LOG, "*~::compiler/process/cache/stamp/mem.eq(*~::mem.version())", "true");
+        } finally {
+            Machine.current(machine);
+            machine.pop();
             Machine.current(root);
         }
     }
