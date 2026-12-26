@@ -1852,6 +1852,11 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[a,b].as(rec::T)                                                                                            % [0=>a,1=>b]",
             "[a,b].as(reck::T)                                                                                           % reck::[0=>a,1=>b]",
             "[a,b].as(rec::T).as(lst::T)                                                                                 % [(0=>(0=>a)),(1=>(1=>b))]",
+            // A STREAM OF SEVERAL TYPES CASTS MEMBER BY MEMBER (2026-12-26): a sum names no one member, so the cast waits
+            // for its members and each takes its own converter (one term's overload failed every member of the other)
+            "{1,'a',2,'b'}.as(str::T)                                                                                    % {'1','a','2','b'}",
+            "{'12',3}.as(int::T)                                                                                         % {12,3}",
+            "{1,'a',2}.as(str::T).count()                                                                                % 3",
     }, delimiter = '%')
     public void testAs(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

@@ -35,11 +35,14 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.ISA_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 
@@ -243,6 +246,25 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             return noobj();
         }
 
+        /**
+         * the forms that take a stream an obj at a time, never whole: by the form declared (as is a typer however its
+         * dom is bound) or by the contract's shape, so a reducer or a gather is no member of it
+         */
+        private static final Set<Inst.Form> PER_OBJ = EnumSet.of(Inst.Form.typer, Inst.Form.mapper, Inst.Form.filter,
+                                                                 Inst.Form.flatmapper, Inst.Form.scatter);
+
+        /**
+         * THE LCD OF A STREAM OF SEVERAL TYPES, at the stream's coefficient, or null when the token is one type: what a
+         * call that takes the stream an obj at a time meets (Marko, 2026-12-13: a mixed bag's element type is the lcd of
+         * its terms). Each term is read for its type alone, never for its spelled count, which the token's own carries
+         */
+        private static Obj lcd(final Obj token) {
+            if (!token.isType()) return null;
+            final fURI sum = Obj.Helper.specificTypeId(token);
+            if (!sum.hasBranches()) return null;
+            return Type.Helper.findLCD(sum.branches().map(term -> T(term.cLess())).toList()).c(token.c());
+        }
+
         /** A type can stand in for each receiver only if it cannot supply its own instruction. */
         private static boolean usesGlobalDispatch(final Obj input, final Call call) {
             Obj receiver = input;
@@ -315,14 +337,24 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             for (final Inst inst : code.insts()) {
                 final Obj before = token;
                 try {
-                    final Inst bound = inst.resolve(token, sel, binder);
+                    // A SUM NAMES NO ONE MEMBER (Marko, 2026-12-13): a stream of several types ({1,'a'} is int + str) meets
+                    // a call that takes it an obj at a time as the lcd of its terms, which is what a bound dom reads. Bound
+                    // against the sum, one term's overload was chosen for every member, and each member of another term
+                    // failed its domain ({1,2.5}.plus(1) answered 2 and a fail, 2026-12-26). Met as the lcd, a generic
+                    // overload binds, and an operation whose overloads each take one term is left to run time, where each
+                    // member takes its own. A reducer gathers the stream whole and is bound against the sum as before
+                    final Obj lcd = Helper.lcd(token);
+                    final Inst gathered = inst.resolve(token, sel, binder);
+                    final boolean perMember = null != lcd && Helper.PER_OBJ.contains(gathered.form());
+                    final Obj meets = perMember ? lcd : token;
+                    final Inst bound = perMember ? inst.resolve(lcd, sel, binder) : gathered;
                     // A RANGE THE CALLER WRITES IS FOR WHAT THE CALL MEETS TO READ (Marko, 2026-12-15): bound against
                     // a type the compiler cannot see (a step it could not bind before it, or #), an overload of a named
                     // or base domain is a guess whose own range would stand in for the written one, so the call stays
                     // for run time, where a bundle reads it as written (FiberedRec.Helper.written). A reducer gathers
                     // its stream here or never, and a domain of # or a generic binds as before (2026-12-09)
-                    final boolean unseen = unbound || token.isType()
-                            && (ALL.equals(Obj.Helper.specificTypeId(token).basePath()) || token.asType().isGeneric());
+                    final boolean unseen = unbound || meets.isType()
+                            && (ALL.equals(Obj.Helper.specificTypeId(meets).basePath()) || meets.asType().isGeneric());
                     if (unseen && bound.hasf() && !bound.isBatching() && null != FiberedRec.Helper.written(inst)
                             && !bound.dom().isGeneric()
                             && !ALL.equals(Obj.Helper.specificTypeId(bound.dom()).basePath())) {
@@ -344,12 +376,16 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     final Type lifted = liftedInst != bound && liftedInst.hasf()
                             ? FiberedRec.Helper.range(token.asType(), inst) : null;
                     // After an unbound step a base-domain overload is a guess. A cast with no written domain must
-                    // also wait: its generic fallback can hide the converter for the actual input, e.g. bytes to str.
-                    if (unbound && resolvedInst.hasf() && !resolvedInst.isBatching()
+                    // also wait: its generic fallback can hide the converter for the actual input, e.g. bytes to str,
+                    // and on a stream of several types each member needs its own ('12' and 3 to an int)
+                    final boolean cast = !inst.hasf() && !inst.hasDom() && AS_INST_TID.equals(inst.tid().basePath());
+                    if ((perMember && cast) || (unbound && resolvedInst.hasf() && !resolvedInst.isBatching()
                             && ((resolvedInst.dom().isBaseType() && !resolvedInst.dom().isRootType() && !resolvedInst.dom().isGeneric())
-                            || (!inst.hasf() && !inst.hasDom() && AS_INST_TID.equals(inst.tid().basePath())))) {
+                            || cast))) {
                         resolvedCode.add(inst.clone().selfVID(f(i++)).as());
                         fullResolution = false;
+                        // a cast left to its members types nothing after it, as a step left unbound does
+                        unbound = true;
                         continue;
                     }
                     // An overloaded map can acquire the provisional domain # from the preceding

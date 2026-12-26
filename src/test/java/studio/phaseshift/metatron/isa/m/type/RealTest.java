@@ -67,6 +67,8 @@ public class RealTest extends AbstractObjTest {
             "1.0.mult(0.0)                             % 0.0",
             "-5.5.plus(10.5)                           % 5.0",
             "-2.5.mult(-2.0)                           % 5.0",
+            // a stream of several types meets a mapper member by member (2026-12-26): int's neg bound for both failed 2.5
+            "{1,2.5}.neg()                             % {-1,-2.5}",
     }, delimiter = '%')
     public void testMath(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
