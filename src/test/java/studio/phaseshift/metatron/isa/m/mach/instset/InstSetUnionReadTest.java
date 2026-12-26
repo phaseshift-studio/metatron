@@ -25,6 +25,7 @@ import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ACTIVE_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INACTIVE_INST_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.NAT_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -38,6 +39,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -113,13 +115,27 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
                 admitted.stream().count(),
                 Machine.read(f("plus").dom(f("/m/math/nat"))).stream().count(),
                 "the short name and the full address ask the same question");
+
+        // ONE INSTRUCTION PER SIGNATURE, EACH HASHED APART (Marko, 2026-12-26): an instruction, its body aside, is unique
+        // up to tid?dom&rng&args, and a uri's query is hashed as equals reads it, so a bag of the largest family bulks by
+        // hash: as's overloads once hashed alike, two of them shared a signature, and each read compared every pair
+        final List<Obj> casts = Machine.read(AS_INST_TID).stream().toList();
+        assertEquals(casts.size(), casts.stream().map(Obj::tid).distinct().count(), "one instruction per signature: " + casts);
+        // a hash may collide now and then; what may not is a bucket the family shares
+        final List<List<fURI>> shared = casts.stream()
+                .collect(Collectors.groupingBy(Obj::hashCode, Collectors.mapping(Obj::tid, Collectors.toList())))
+                .values().stream().filter(tids -> tids.size() > 2).toList();
+        assertEquals(List.of(), shared, "no hash shared by more than two of " + casts.size() + " overloads");
     }
 
     @Test
     public void testTheSameIdentityIsShadowedByTheNearerLevel() {
         final Machine parent = Machine.current();
         final BasicInstSet parentUnion = (BasicInstSet) parent.instset();
+        // within one level the same identity is filed once, the later in the earlier's place (Marko, 2026-12-26)
+        parentUnion.write(NAME, contract(INT_CONTRACT, 0));
         parentUnion.write(NAME, contract(INT_CONTRACT, 1));
+        assertEquals(1, parentUnion.read(NAME).stream().count(), "one level, one identity: " + parentUnion.read(NAME));
 
         final Machine child = parent.push(f("~::xyz::"));
         try {

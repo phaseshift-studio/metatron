@@ -401,8 +401,23 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         }
     }
 
+    /**
+     * AN INSTRUCTION, ITS BODY ASIDE, IS UNIQUE UP TO ITS SIGNATURE (Marko, 2026-12-26: tid?dom&rng&args), its
+     * {@link #identity}: an instruction whose signature is filed already replaces the filed one where it stands, so a
+     * read answers one instruction per signature and never two that tie on everything but their bodies.
+     */
     protected final void addInstruction(final Inst inst) {
-        INST_TABLE.computeIfAbsent(inst.tid().basePath(), key -> new CopyOnWriteArraySet<>()).add(inst);
+        final fURI identity = identity(inst);
+        INST_TABLE.compute(inst.tid().basePath(), (operation, insts) -> {
+            if (null == insts) return new CopyOnWriteArraySet<>(List.of(inst));
+            if (insts.stream().noneMatch(filed -> identity.equals(identity(filed)))) {
+                insts.add(inst);
+                return insts;
+            }
+            return new CopyOnWriteArraySet<>(insts.stream()
+                                                     .map(filed -> identity.equals(identity(filed)) ? inst : filed)
+                                                     .toList());
+        });
     }
 
     private void registerDeclarationName(final fURI address, final boolean keepDeclarations) {
@@ -628,8 +643,9 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     }
 
     /**
-     * this set's registrations of one family — the table is keyed by the inst's base path, so the index answers
-     * {@link Typer.Helper#family} without a scan.
+     * this set's registrations of one family — the table is keyed by the inst's base path, and every key that meets the
+     * pattern's either way ({@link fURI#bimatches}, a test, not an equality) answers, so the keys are walked rather than
+     * looked up: a patterned name reads several families at once.
      */
     private Stream<Inst> family(final fURI pattern) {
         final fURI node = pattern.basePath().asNode();

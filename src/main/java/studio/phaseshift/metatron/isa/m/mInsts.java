@@ -775,14 +775,6 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(AS_INST_TID, "convert the lhs str type to a reified rec")
-                        .dom(STR_TID, "the str type to convert")
-                        .rng(REC_TID, "the str type deconstructed to its component parts")
-                        .argLst(REC_TYPE, "the rec type")
-                        .body((lhs, inst) -> Rec.Helper.typeToRec(lhs, () -> fail("a str value has no rec mapping")))
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
                         .tid(REVERSE_INST_TID, "reverse the characters of the lhs str")
                         .dom(STR_TID, "the str to reverse")
                         .rng(STR_TID, "the reversed str")
@@ -1397,15 +1389,6 @@ public final class mInsts {
                         .argLst(URI_TYPE)
                         .body((lhs, inst) -> uri(lhs.uriValue(), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                         .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(AS_INST_TID)
-                        .dom(URI_TID)
-                        .rng(REC_TID)
-                        .argLst(REC_TYPE)
-                        .body((lhs, _) -> Uri.Helper.uriToRec(lhs.asUri()))
-                        .law(Law.pure)
-                        .inverse(AS_INST_TID.dom(REC_TID).rng(URI_TID))
                         .create(),
                 InstBuilder.build()
                         .tid(HAS_INST_TID)
@@ -2294,7 +2277,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(AS_INST_TID, "convert a str into the rec the argument rec type constructs")
+                        .tid(AS_INST_TID, "convert a str into the rec the argument rec type constructs, and a str type into its reified rec")
                         .dom(STR_TID, "the str to convert")
                         .rng(REC_TID, "the lhs str as the argument's rec type")
                         .argLst(REC_TYPE, "the rec type whose constructor is applied to the lhs")
