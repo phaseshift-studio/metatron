@@ -19,10 +19,13 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -35,6 +38,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -218,6 +222,69 @@ public class CacheTest extends AbstractMetatronTest {
             keep("1.plus(2)");
             Machine.write(f("~::compiler/process/cache/note"), str("x"));
             assertNull(kept(machine, "1.plus(2)"), "a write below the cache moves the compiler's version");
+        } finally {
+            Machine.current(machine);
+            machine.pop();
+            Machine.current(root);
+        }
+    }
+
+    /**
+     * A PARENT WHOSE COMPILER CHANGED SINCE THE PUSH WARMS NOTHING (review, 2026-12-26): a pushed machine's compiler is a
+     * clone of its parent's as it stood at the push, so a code its parent compiled since its compiler changed, its
+     * version moved by a write below it or a check point its typer asserts, came from stages the child's clone does not
+     * hold, and a warm leaves it behind. Each row: the change to the parent's compiler % what it moves.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "version % a write below the compiler moves its version",
+            "checks  % a check point its typer asserts moves its checks"})
+    void aParentWhoseCompilerChangedSinceThePushWarmsNothing(final String change, final String moves) {
+        final Machine root = Machine.current();
+        final Machine parent = root.push(f("~::recompiled::"));
+        try {
+            final Machine child = parent.push(f("~::child::"));
+            Machine.current(parent);
+            final Typer typer = parent.compiler().process().typer();
+            final boolean checked = typer.asserts(Typer.INST_DOM);
+            try {
+                if ("version".equals(change))
+                    Machine.write(f("~::compiler/process/cache/note"), str("x"));
+                else
+                    typer.asserts(Typer.INST_DOM, !checked);
+                final Code code = keep("1.plus(2)");
+                assertSame(code, kept(parent, "1.plus(2)"), "the parent keeps the code its changed compiler compiled");
+                Cache.warm(parent, child);
+                assertNull(kept(child, "1.plus(2)"), moves + ", so the child holds no code compiled since");
+            } finally {
+                typer.asserts(Typer.INST_DOM, checked);
+                Machine.current(child);
+                child.pop();
+                Machine.current(parent);
+            }
+        } finally {
+            Machine.current(parent);
+            parent.pop();
+            Machine.current(root);
+        }
+    }
+
+    /**
+     * A COMPILER ITS TEMPLATE BUILDS IS ITS MACHINE'S (review, 2026-12-26), as one its slot holds is bound when the machine
+     * is made: its memo is that machine's to key, so the machine's lookups are answered by it. The template is written and
+     * first applied where another machine stands: where the machine itself stands, its slot's type check applies the
+     * template, which asks the machine for the very compiler it is building.
+     */
+    @Test
+    void aCompilerItsTemplateBuildsIsItsMachines() {
+        final Machine root = Machine.current();
+        final Machine machine = root.push(f("~::templated::"));
+        try {
+            Machine.current(root);
+            machine.compiler(instLambda((lhs, inst) -> BasicCompiler.defaults()));
+            assertSame(machine, machine.compiler().machine(), "the compiler its template built is the machine's");
+            Machine.current(machine);
+            assertSame(Cache.instructions(PLUS), Cache.instructions(PLUS), "so its lookups are answered by its memo");
         } finally {
             Machine.current(machine);
             machine.pop();

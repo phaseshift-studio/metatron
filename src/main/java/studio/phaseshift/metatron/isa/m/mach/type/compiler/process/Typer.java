@@ -614,9 +614,9 @@ public interface Typer extends Component, Compiler.Stage<Code> {
             final Machine machine = Machine.current();
             if (null == machine) return;
             final Obj stage = typer(machine);
-            final Obj point = uri(CHECK.name() + "/" + flag.name());
-            if (stage.isRec() && !bool(value).equals(stage.asRec().at(point))) {
-                stage.asRec().at(point, bool(value), MUTABLE);
+            // the point as the typer asserts it, its default where its check rec names none (BasicTyper.of)
+            if (stage.isRec() && value != asserts(flag)) {
+                stage.asRec().at(uri(CHECK.name() + "/" + flag.name()), bool(value), MUTABLE);
                 machine.compiler().changed();
             }
         }

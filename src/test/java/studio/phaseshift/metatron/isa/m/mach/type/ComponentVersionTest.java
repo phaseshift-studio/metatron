@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -41,6 +42,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -116,6 +118,8 @@ public class ComponentVersionTest extends AbstractMetatronTest {
             // a name bound to a set already mounted: a compile aligns its spellings through it (Marko, 2026-12-26)
             "instset  % parent % none % import(/m, vprobem)                                                % true  % true",
             "instset  % child  % none % import(/m, vprobem)                                                % true  % false",
+            // ... and the same name bound again to the set it names moves nothing
+            "instset  % parent % import(/m, vprobem) % import(/m, vprobem)                                 % false % false",
             // a space mounted, and one unmounted
             "mem      % parent % none % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe               % true  % true",
             "mem      % child  % none % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe               % true  % false",
@@ -242,6 +246,31 @@ public class ComponentVersionTest extends AbstractMetatronTest {
         }
     }
 
+    /**
+     * A NAME UNBOUND MOVES THE INSTRUCTION SET, AS ONE BOUND DOES (Marko, 2026-12-26: the prefix table counts in the
+     * version): after it the spelling aligns to nothing, so a compile that aligned it holds no longer. A name the set never
+     * bound unbinds nothing and moves nothing.
+     */
+    @Test
+    void aNameUnboundMovesTheInstructionSet() {
+        final Machine root = Machine.current();
+        final Machine frame = root.push(f("~::unbound::"));
+        final InstSet instset = frame.instset();
+        try {
+            instset.registerPrefix(f("vprobem"), f("/m"));
+            final long bound = instset.version();
+            instset.unregisterPrefix(f("vprobenever"));
+            checkEquality(LOG, jnt(bound), jnt(instset.version()), true);
+            instset.unregisterPrefix(f("vprobem"));
+            checkEquality(LOG, bool(true), bool(bound != instset.version()), true);
+        } finally {
+            instset.unregisterPrefix(f("vprobem"));
+            Machine.current(frame);
+            frame.pop();
+            Machine.current(root);
+        }
+    }
+
     /** a version field of its own, as a component's is */
     private static final class Held {
         private static final AtomicLongFieldUpdater<Held> VERSION_FIELD = AtomicLongFieldUpdater.newUpdater(Held.class, "version");
@@ -279,6 +308,11 @@ public class ComponentVersionTest extends AbstractMetatronTest {
             // ... and a point set to the value it holds changes nothing, so it moves nothing
             Typer.Helper.set(Typer.INST_DOM, Typer.Helper.instDom());
             checkEquality(LOG, jnt(set), jnt(frame.compiler().version()), true);
+            // ... as a point its check rec names not holds the default its typer asserts it at (review, 2026-12-26)
+            Machine.write(f("~::compiler/process/typer/check"), rec(uri(Typer.INST_DOM.name()), bool(Typer.Helper.instDom())));
+            final long partial = frame.compiler().version();
+            Typer.Helper.set(Typer.INST_RNG, Typer.Helper.instRng());
+            checkEquality(LOG, jnt(partial), jnt(frame.compiler().version()), true);
         } finally {
             Machine.current(frame);
             frame.pop();
