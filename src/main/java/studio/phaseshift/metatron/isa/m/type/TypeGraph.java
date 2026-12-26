@@ -79,6 +79,13 @@ public final class TypeGraph {
     private final Set<fURI> watchedBase = ConcurrentHashMap.newKeySet();
     private final AtomicLong generation = new AtomicLong(1);
     private volatile Object builtFor;
+    // THE GRAPH OF THE LEVEL THIS ONE IS PUSHED OVER (Memory#previous), or null at the root (Marko, 2026-12-26: "please
+    // fix the type graph cache"): each level of a machine's memory keeps its own graph, and a type a level resolved is
+    // one any level's write can change. So a path a graph watches is watched by every graph above it, a write tells the
+    // graph of its level and every graph above, and an entry holds under the generations of its graph and every graph
+    // above ({@link #generation}): a write above takes back what the levels below resolved, one below what the levels
+    // above did, and, through the graphs they share, one in a sibling's
+    private volatile TypeGraph previous;
 
     /**
      * diagnostics: when false, {@link #memo} bypasses the cache and re-resolves every
@@ -122,12 +129,12 @@ public final class TypeGraph {
             return resolve.get();
         final Analyzer profile = Analyzer.PROFILE.get();
         final Entry hit = this.resolved.get(key);
-        if (null != hit && hit.gen == this.generation.get()) {
+        if (null != hit && hit.gen == this.generation()) {
             Analyzer.Helper.incr(profile, CACHE_HITS, 1L);
             return hit.type;
         }
         Analyzer.Helper.incr(profile, CACHE_MISSES, 1L);
-        final long gen = this.generation.get();
+        final long gen = this.generation();
         // WATCH BEFORE RESOLVING: a registration that lands while resolve runs must not lose to it. with
         // the watch in place first, that write's onWrite finds the key watched and bumps the generation,
         // so the stale result -- an ephemeral husk for the very name just registered -- is returned to
@@ -135,7 +142,7 @@ public final class TypeGraph {
         // a husk costs every later check of the real type.
         this.watch(key);
         final Type type = resolve.get();
-        if (null != type && gen == this.generation.get()) {
+        if (null != type && gen == this.generation()) {
             this.resolved.put(key, new Entry(type, gen));
         }
         return type;
@@ -170,6 +177,10 @@ public final class TypeGraph {
             this.watchedBase.clear();
         }
         this.replaceEphemeralBy(vid);
+        // the write is every level's above this one too: a graph above resolved the type, or watches it for one below
+        final TypeGraph above = this.previous;
+        if (null != above)
+            above.onWrite(vid);
     }
 
     /**
@@ -211,8 +222,19 @@ public final class TypeGraph {
         return this.resolved.size();
     }
 
+    /**
+     * THE GENERATION AN ENTRY HOLDS UNDER: this graph's and every graph's above it ({@link #previous}), summed. Each only
+     * grows, so the sum moves whenever any of them does, and an entry a level below holds is taken back by a write above.
+     */
     public long generation() {
-        return this.generation.get();
+        final TypeGraph above = this.previous;
+        return this.generation.get() + (null == above ? 0L : above.generation());
+    }
+
+    /** the graph of the level this graph's level is pushed over, set when the level is made (MemoryUnion) */
+    public TypeGraph previous(final TypeGraph previous) {
+        this.previous = previous;
+        return this;
     }
 
     public void clear() {
@@ -230,6 +252,10 @@ public final class TypeGraph {
     private void watch(final Key key) {
         this.addWatched(key.tid());
         this.addWatched(key.vid());
+        // ... by every graph above as well, so a write in a level above, which tells that level's graph, takes it back
+        final TypeGraph above = this.previous;
+        if (null != above)
+            above.watch(key);
     }
 
     private void addWatched(final fURI f) {

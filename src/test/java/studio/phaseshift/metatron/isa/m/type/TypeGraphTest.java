@@ -143,6 +143,76 @@ public class TypeGraphTest extends AbstractMetatronTest {
         assertEquals(2, resolves.get(), "a write to the type path must force a re-resolution: resolves=" + resolves.get());
     }
 
+    /**
+     * a resolution of {@code type}, counted, that walks no graph itself: one that resolved by naming the type would be
+     * memoized in the graph of the machine the thread stands in, which would then watch the type for the graph asked
+     */
+    private static Supplier<Type> counted(final Type type, final AtomicInteger resolves) {
+        return () -> {
+            resolves.incrementAndGet();
+            return type;
+        };
+    }
+
+    /**
+     * THE TYPE GRAPHS OF A MACHINE'S LEVELS ARE ONE CACHE (Marko, 2026-12-26: "please fix the type graph cache"): each
+     * level keeps its own graph, and a write at an address takes back what any graph resolved there, whichever level
+     * writes. A pushed machine's own write to an address once told no graph (MemoryUnion.write), a parent's write told
+     * its own graph alone, and a child's told nothing above it.
+     */
+    @Test
+    public void testAWriteAtAnyLevelTakesBackWhatEveryLevelResolved() {
+        final Machine root = Machine.current();
+        final Obj type = ObjmtronSerializer.parse("int::T@/tgraph/chain");
+        final fURI address = type.vid();
+        final TypeGraph.Key key = new TypeGraph.Key(address.big(), null, null, null);
+        final Machine parent = root.push(f("~::chained::"));
+        final Machine child = parent.push(f("~::child::"));
+        try {
+            final AtomicInteger theirs = new AtomicInteger(0);
+            final AtomicInteger mine = new AtomicInteger(0);
+            final AtomicInteger above = new AtomicInteger(0);
+            child.memory().typeGraph().memo(key, counted(type.asType(), mine));
+            parent.memory().typeGraph().memo(key, counted(type.asType(), above));
+            // a pushed machine's own write takes back what it resolved, and what its parent did
+            Machine.current(child);
+            Machine.write(address, type);
+            child.memory().typeGraph().memo(key, counted(type.asType(), mine));
+            parent.memory().typeGraph().memo(key, counted(type.asType(), above));
+            assertEquals(2, mine.get(), "the child's write takes back its own resolution");
+            assertEquals(2, above.get(), "the child's write takes back its parent's");
+            // a parent's write takes back what its child resolved, though the parent resolved nothing there since
+            Machine.current(parent);
+            Machine.write(address, type);
+            child.memory().typeGraph().memo(key, counted(type.asType(), mine));
+            assertEquals(3, mine.get(), "the parent's write takes back its child's resolution");
+            // and a sibling's write takes it back too, through the parent both are pushed over
+            final Machine sibling = parent.push(f("~::sibling::"));
+            try {
+                child.memory().typeGraph().memo(key, counted(type.asType(), mine));
+                assertEquals(3, mine.get(), "nothing written since: the child's entry holds");
+                Machine.current(sibling);
+                Machine.write(address, type);
+                child.memory().typeGraph().memo(key, counted(type.asType(), mine));
+                assertEquals(4, mine.get(), "a sibling's write takes back the child's resolution");
+                sibling.memory().typeGraph().memo(key, counted(type.asType(), theirs));
+                assertEquals(1, theirs.get(), "the sibling resolves it once");
+            } finally {
+                Machine.current(sibling);
+                sibling.pop();
+                Machine.current(parent);
+            }
+        } finally {
+            Machine.current(root);
+            Machine.write(address, noobj());
+            Machine.current(child);
+            child.pop();
+            Machine.current(parent);
+            parent.pop();
+            Machine.current(root);
+        }
+    }
+
     @Test
     public void testNoSpuriousInvalidationOnUnrelatedWrite() {
         final TypeGraph graph = Machine.current().memory().typeGraph();

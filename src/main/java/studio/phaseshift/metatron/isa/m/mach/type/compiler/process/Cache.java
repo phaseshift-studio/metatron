@@ -31,7 +31,6 @@ import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.type.Bytes;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -216,19 +215,6 @@ public final class Cache extends MRec {
     }
 
     /**
-     * THE GENERATION OF THE TYPES A MACHINE READS (review, 2026-12-26): each level of its memory keeps its own type
-     * graph, and a type written standing in an enclosing machine moves only that machine's, so the codes and the memo a
-     * pushed machine holds, warm copies of its parent's among them, hold under the sum of its levels' generations. Each
-     * only grows, so the sum moves whenever any of them does.
-     */
-    private static long types(final Machine machine) {
-        long types = 0L;
-        for (Memory level = machine.memory(); null != level; level = level.previous())
-            types += level.typeGraph().generation();
-        return types;
-    }
-
-    /**
      * THE INSTRUCTIONS A NAME READS (Machine.read), each a member, from the process compiler's cache: a compile's
      * resolution reads an operation's declarations each time it selects one, and the carriers probe selects a chain's
      * every instruction again after each rewrite (2026-12-25 profile: the door's reads were 39% of a compile).
@@ -248,7 +234,7 @@ public final class Cache extends MRec {
      */
     private List<Obj> read(final fURI name) {
         final Machine machine = Machine.current();
-        final long types = types(machine);
+        final long types = machine.memory().typeGraph().generation();
         final long instset = machine.instset().version();
         final long memory = machine.memory().version();
         Memo memo = this.memo;
@@ -361,7 +347,7 @@ public final class Cache extends MRec {
             for (int point = 0; point < Typer.CHECKS.size(); point++)
                 if (typer.asserts(Typer.CHECKS.get(point))) checks |= 1 << point;
             return new Stamp(machine, process.parser(), process.rewriter(), process.resolver().selector(),
-                             process.resolver().binder(), typer, checks, Cache.types(machine),
+                             process.resolver().binder(), typer, checks, machine.memory().typeGraph().generation(),
                              machine.instset().version(), machine.memory().version(), machine.network().version(),
                              compiler.version());
         }

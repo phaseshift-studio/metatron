@@ -141,34 +141,36 @@ public class CacheTest extends AbstractMetatronTest {
     }
 
     /**
-     * A TYPE ITS PARENT REDEFINES TAKES BACK THE CODES A CHILD WARMED WITH (review, 2026-12-26): each level of a memory
-     * keeps its own type graph, so a pushed machine's codes hold under every level's generation, and a type redefined
-     * standing in the parent drops the child's copy of a code that holds it. The parent is the machine the class runs
-     * in: a pushed machine's write to an absolute address tells no type graph (MemoryUnion.write), the root's tells its
-     * own (Memory.write).
+     * A TYPE ITS PARENT REDEFINES TAKES BACK THE CODES A CHILD WARMED WITH (review, 2026-12-26): a pushed machine's codes
+     * hold under its type graph's generation, which is its own graph's and every graph's above it (TypeGraph#previous),
+     * so a type redefined standing in the parent, itself a pushed machine, drops the child's copy of a code that holds it
      */
     @Test
     void aTypeItsParentRedefinesTakesBackTheCodesAChildWarmedWith() {
         final Machine root = Machine.current();
+        final Machine parent = root.push(f("~::retyped::"));
         final String text = "5.?(/cachetest/pos::T).plus(1)";
         try {
             Machine.evaluate("int::T[?>0]@/cachetest/pos");
             final Code code = keep(text);
-            assertSame(code, kept(root, text), "the machine keeps a code that holds the type");
-            final Machine child = root.push(f("~::retyped::"));
+            assertSame(code, kept(parent, text), "the parent keeps a code that holds the type");
+            final Machine child = parent.push(f("~::child::"));
             try {
                 assertSame(code, kept(child, text), "the child starts with its parent's code");
-                Machine.current(root);
+                Machine.current(parent);
                 Machine.write(f("/cachetest/pos"), noobj());
                 Machine.evaluate("int::T[?>1]@/cachetest/pos");
                 assertNull(kept(child, text), "a type its parent redefined takes the child's copy back");
             } finally {
                 Machine.current(child);
                 child.pop();
-                Machine.current(root);
+                Machine.current(parent);
             }
         } finally {
             Machine.write(f("/cachetest/pos"), noobj());
+            Machine.current(parent);
+            parent.pop();
+            Machine.current(root);
         }
     }
 

@@ -63,6 +63,8 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
         // the own level routes the instruction sets ITS frame mounted, so it must know the frame: the union's machine
         // (the level itself stays unparented — its machine-key fallback is untouched)
         this.current = new BasicMemory().union(this);
+        // the level's type graph is pushed over the enclosing level's, as the level is (TypeGraph#previous)
+        this.current.typeGraph().previous(previous.typeGraph());
         // The space index is reflected into the union's OWN bindings, exactly as BasicMemory reflects its own
         // (`this.jvm().put(uri(SPACE), this.spaces)`). MachineSpace.read answers a mounted space by walking
         // owner.at("mem/space/<name>") through the memory rec's jvm, so without this entry a space mounted in a
@@ -191,6 +193,9 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
         // mirroring Memory.write: a write routes on the vid it was given.
         if (!isAddress(vid))
             return this.own().write(vid, obj);
+        // a write to an address tells the type graphs, as Memory.write does (a name's write is the own level's, which
+        // tells them there): this level's and every level's above it, where the address's type may have been resolved
+        this.typeGraph().onWrite(vid);
         final Space space = this.findSpace(vid);
         return null != space ? this.through(space, vid, obj) : this.own().write(vid, obj);
     }
