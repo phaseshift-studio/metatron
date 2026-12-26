@@ -113,6 +113,9 @@ public class ComponentVersionTest extends AbstractMetatronTest {
             // an instruction set's door written
             "instset  % parent % none % *~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float) % true  % true",
             "instset  % child  % none % *~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float) % true  % false",
+            // a name bound to a set already mounted: a compile aligns its spellings through it (Marko, 2026-12-26)
+            "instset  % parent % none % import(/m, vprobem)                                                % true  % true",
+            "instset  % child  % none % import(/m, vprobem)                                                % true  % false",
             // a space mounted, and one unmounted
             "mem      % parent % none % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe               % true  % true",
             "mem      % child  % none % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe               % true  % false",

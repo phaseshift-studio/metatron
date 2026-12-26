@@ -83,9 +83,10 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * {@link #setup()} together with the algebra it drains, and — on a level that is a UNION — a change of
      * membership, which {@code BasicInstSet} reports from {@code refer}, {@code unroute} and {@code previous}.
      * <p>
-     * The PREFIX table is deliberately not counted: a name is how an address is spelled, not what this level
-     * contributes to the union's insts, rewrites, types and consts, so binding {@code math:} cannot change an
-     * answer a versioned view is memoizing.
+     * The PREFIX table is counted too (Marko, 2026-12-26: "I think so"): a name is how an address is spelled, but a
+     * compile aligns a spelling through it (Component.Prefix.Helper.align, {@code math:cos} to
+     * {@code /m/math/inst/cos}), so a code kept after the name was bound must not outlive its unbinding or a
+     * rebinding. A name bound or unbound moves the version, as the network's prefix table moves the network's.
      */
     private volatile long runtimeVersion = 0L;
 
@@ -177,6 +178,10 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
             throw MTronException.of("%s prefix already bound: %s + %s", prefix, vid, existing);
         this.PREFIX_TABLE.putRaw(prefix, vid);
         this.at(uri(PREFIX), this.PREFIX_TABLE.toRec(), MUTABLE);
+        // a name newly bound changes how a compile aligns a spelling (the version's PREFIX paragraph); one bound again
+        // to the address it denotes changes nothing
+        if (null == existing)
+            this.isaChanged();
         LOG.info("prefix {{b}}%s {{g}}=> {{b}}%s{{X}} registered", prefix, vid);
         return uri(vid);
     }
@@ -187,9 +192,13 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      */
     @Override
     public Obj unregisterPrefix(final fURI prefix) {
+        final fURI bound = this.PREFIX_TABLE.getRaw(prefix);
         this.PREFIX_TABLE.computeRaw(prefix, (k, v) -> null);
         // THE FIELD GOES WHEN THE LAST NAME DOES, rather than standing as an empty rec that says "names were here"
         this.at(uri(PREFIX), this.PREFIX_TABLE.isEmpty() ? noobj() : this.PREFIX_TABLE.toRec(), MUTABLE);
+        // a name unbound changes how a compile aligns a spelling; one never bound here changes nothing
+        if (null != bound)
+            this.isaChanged();
         LOG.info("prefix {{b}}%s{{X}} unregistered", prefix);
         return noobj();
     }
