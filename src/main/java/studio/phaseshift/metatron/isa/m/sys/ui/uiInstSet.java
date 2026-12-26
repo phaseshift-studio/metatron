@@ -271,8 +271,8 @@ public class uiInstSet extends AbstractInstSet {
                                                 uri(BODY).maybe(), T(STR_TID.maybeSome())))
                                         .constructor(arg -> new PanelWidget(arg.asRec().jvm(), UI_PANEL_TID, arg.vid()))
                                         .refinement("rec", "panel", Map.of(
-                                        uri(TITLE), "the title of the panel",
-                                        uri(BODY), "the body content of the panel"))
+                                        uri(TITLE).maybe(), "the title of the panel",
+                                        uri(BODY).maybe(), "the body content of the panel"))
                                         .desc("a simple bordered UI panel widget")
                                         .create(),
                         UI_GRID_TYPE = TypeBuilder.build()
@@ -282,7 +282,7 @@ public class uiInstSet extends AbstractInstSet {
                                                 (Obj) uri("grid").maybe(), LST_TYPE))
                                         .constructor(arg -> new GridWidget(arg.asRec().jvm(), UI_GRID_TID, arg.vid()))
                                         .refinement("maybe an obj", "a grid of widgets", Map.of(
-                                        uri("grid"), "a lst of rows, each row a lst of cell widgets"))
+                                        uri("grid").maybe(), "a lst of rows, each row a lst of cell widgets"))
                                         .desc("a grid of rows x cols of embedded, runnable widgets")
                                         .create(),
                         UI_MATRIX_TYPE = TypeBuilder.build()
@@ -293,7 +293,7 @@ public class uiInstSet extends AbstractInstSet {
                                                 uri(TITLE).maybe().asUri(), STR_TYPE))
                                         .constructor(arg -> new MatrixWidget(arg.asRec().jvm(), UI_MATRIX_TID, arg.vid()))
                                         .refinement("maybe an obj", "a matrix of glyphs", Map.of(
-                                        uri("grid"), "a lst of rows, each row a lst of glyph strs — cell (row,col) draws in the col-th column of row-th line",
+                                        uri("grid").maybe(), "a lst of rows, each row a lst of glyph strs — cell (row,col) draws in the col-th column of row-th line",
                                         uri(TITLE).maybe(), "the title drawn in the top border"))
                                         .desc("a matrix of glyphs: a lst of lsts of characters drawn as a rectangular face (cell (row,col) is one-to-one with the drawn grid), styled like every other widget, plus a latched update(row,col,glyph) member that repaints one cell without a whole pass")
                                         .create(),
@@ -306,7 +306,9 @@ public class uiInstSet extends AbstractInstSet {
                                                 uri(ON_KEY).maybe(), ALL_TYPE))
                                         .constructor(arg -> new LabelLineWidget(arg.asRec().jvm(), UI_LABEL_LINE_TID, arg.vid()))
                                         .refinement("maybe an obj", "a label line widget", Map.of(
-                                        uri(BODY), "the text body displayed on the label"))
+                                        uri(BODY).maybe(), "the text body displayed on the label",
+                                        uri(KEY).maybe(), "the keyboard combo that triggers the line (alt_m)",
+                                        uri(ON_KEY).maybe(), "the instruction applied when its key is pressed"))
                                         .desc("a single-line text label widget")
                                         .create(),
                         UI_MENU_BAR_TYPE = TypeBuilder.build()
@@ -317,8 +319,8 @@ public class uiInstSet extends AbstractInstSet {
                                                 uri("lines").maybe(), LST_TYPE))
                                         .constructor(arg -> new MenuBarWidget(arg.asRec().jvm(), UI_MENU_BAR_TID, arg.vid()))
                                         .refinement("maybe an obj", "a menu bar widget", Map.of(
-                                        uri("height"), "the interior height of the menu bar in rows",
-                                        uri("lines"), "a lst of line widgets laid out across the bar"))
+                                        uri("height").maybe(), "the interior height of the menu bar in rows",
+                                        uri("lines").maybe(), "a lst of line widgets laid out across the bar"))
                                         .desc("a menu bar pinned to the top of the terminal")
                                         .create(),
                         UI_TREE_SELECT_TOOL_TYPE = TypeBuilder.build()
@@ -341,7 +343,7 @@ public class uiInstSet extends AbstractInstSet {
                                         .vid(UI_SWIPE_PANEL_TID)
                                         .isaPredicate(rec(uri(OBJ).maybe().asUri(), LST_TYPE))
                                         .constructor(arg -> new SwipePanelWidgetTool(arg.jvm(), UI_SWIPE_PANEL_TID, arg.vid()))
-                                        .refinement("lst of objs", "a swipe panel widget tool", Map.of(uri(OBJ), "the list of objs to swipe through"))
+                                        .refinement("lst of objs", "a swipe panel widget tool", Map.of(uri(OBJ).maybe(), "the list of objs to swipe through"))
                                         .desc("a left-right swipe panel: arrow keys navigate, pgup/pgdn jump ±5, ctrl-d quits; displays each obj in a PanelWidget with docq+Highlighter formatting")
                                         .create(),
                         UI_MODAL_TYPE = TypeBuilder.build()
@@ -352,8 +354,8 @@ public class uiInstSet extends AbstractInstSet {
                                                 uri(BODY).maybe(), T(STR_TID.maybeSome())))
                                         .constructor(arg -> new ModalTool(arg.jvm(), UI_MODAL_TID, arg.vid()))
                                         .refinement("rec", "modal", Map.of(
-                                        uri(TITLE), "the title of the modal",
-                                        uri(BODY), "the body content of the modal"))
+                                        uri(TITLE).maybe(), "the title of the modal",
+                                        uri(BODY).maybe(), "the body content of the modal"))
                                         .desc("a modal popup panel: space/enter/ctrl-d dismisses")
                                         .create(),
                         UI_NETWORK_PANEL_TYPE = TypeBuilder.build()
@@ -367,9 +369,9 @@ public class uiInstSet extends AbstractInstSet {
                                                 uri(STYLE).maybe().asUri(), T(UI_STYLE_TID)))
                                         .constructor(arg -> new NetworkPanelTool(arg.jvm(), UI_NETWORK_PANEL_TID, arg.vid()))
                                         .refinement("maybe an obj", "a network panel tool", Map.of(
-                                        uri(MAX), "body rows drawn (default 12)",
-                                        uri(PAUSE), "freeze what the panel draws, without stopping the capture",
-                                        uri(PEER), "draw only the lanes whose name contains this",
+                                        uri(MAX).maybe(), "body rows drawn (default 12)",
+                                        uri(PAUSE).maybe(), "freeze what the panel draws, without stopping the capture",
+                                        uri(PEER).maybe(), "draw only the lanes whose name contains this",
                                         uri(TITLE).maybe(), "the accordion header's title (default \"net\")",
                                         uri(STYLE).maybe(), "the panel's style: anchor places it, width/height size it"))
                                         .desc("a live, foldable accordion view of the exchanges between this machine and its peers; `.display()` it to watch, `@<panel> >>= [paused=>true]` to hold it still, `@<panel> >>= [expanded=>false]` to fold it")
