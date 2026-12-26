@@ -664,22 +664,20 @@ public interface Inst extends Call {
          * space. A literal that construction returns as itself is constructed in place, so everything that refers to it
          * sees it constructed (a program compiled again among them). Any other obj construction returns replaces the
          * literal in this instruction's arguments: another instruction with the literal as an argument constructs its
-         * own. A block ({@code |}) constructs its argument as every instruction does, and returns it unapplied. A
-         * code in an argument is not looked into: its instructions construct their own arguments when they apply. The
+         * own. A block ({@code |}) constructs its argument as every instruction does, and returns it unapplied. A code
+         * in an argument is not looked into: its instructions construct their own arguments when they apply. The
          * arguments are replaced under the instruction's lock, so two threads applying it at once construct each
-         * literal once, and the second finds what the first constructed. Once its arguments are found constructed, an
-         * instruction records it ({@link MInst#constructed()}), and its later applies do not search them again.
+         * literal once, and the second finds what the first constructed. Once its arguments are constructed, an
+         * instruction records it ({@link MInst#constructed()}), under its lock, and its later applies do not search
+         * them again. A refusal records nothing, so each apply refuses as the first did.
          */
         public static void construct(final Inst inst) {
             final MInst flagged = inst instanceof MInst minst ? minst : null;
-            if (null != flagged && flagged.constructed())
+            if (null != flagged ? flagged.constructed() : Obj.Helper.isConstructed(inst.args()))
                 return;
-            if (Obj.Helper.isConstructed(inst.args())) {
-                if (null != flagged)
-                    flagged.constructed(true);
-                return;
-            }
             synchronized (inst) {
+                if (null != flagged && flagged.constructed())
+                    return;
                 final Poly<?, ?> args = inst.args();
                 final Obj constructed = Obj.Helper.constructInside(args);
                 if (constructed != args)

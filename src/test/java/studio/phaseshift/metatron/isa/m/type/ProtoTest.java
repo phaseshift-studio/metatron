@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.StatefulParametrizedTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -45,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.INT_TID;
+import static studio.phaseshift.metatron.Tokens.M_ISA_TID;
 import static studio.phaseshift.metatron.Tokens.PROTO;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -192,7 +194,8 @@ public class ProtoTest extends AbstractMetatronTest {
     /**
      * A REFUSED CONSTRUCTION IS LOCATED WHERE THE LITERAL WAS READ: its line and column, the type's refusal and the
      * literal, a literal inside an argument's too. In a program it is the fail of the instruction that took the
-     * literal, which a catch() after it takes.
+     * literal, which a catch() after it takes, for each obj it is applied to: a refusal records nothing
+     * ({@link MInst#constructed()}), so no later apply takes the literal unconstructed.
      */
     @Test
     void testARefusedConstructionIsLocatedWhereTheLiteralWasRead() {
@@ -201,6 +204,7 @@ public class ProtoTest extends AbstractMetatronTest {
         checkCodeRefusal(LOG, "1.plus(\n    proto_pos::-1)", "while constructing: proto_pos::-1");
         checkCodeRefusal(LOG, "1.plus([a=>proto_pos::-1])", "error at line 1, col 12: ");
         checkCodeParseApply(LOG, "proto_pos::-1.catch(0)", "0");
+        checkCodeParseApply(LOG, "{1,2,3}.plus(proto_pos::-1).catch(0)", "{0,0,0}");
     }
 
     /**
@@ -293,15 +297,16 @@ public class ProtoTest extends AbstractMetatronTest {
 
     /**
      * A LITERAL CONSTRUCTED IN PLACE IS UNMARKED ONLY ONCE IT IS JUDGED AND WRITTEN: while its predicate judges it, a
-     * search still finds it marked, so no thread takes it unjudged. The predicate lingers to keep the judging open.
+     * search still finds it marked, so no thread takes it unjudged. The predicate judges until the test has searched.
      */
     @Test
     void testALiteralIsUnmarkedOnlyOnceItIsJudged() throws Exception {
         final CountDownLatch judging = new CountDownLatch(1);
+        final CountDownLatch searched = new CountDownLatch(1);
         final AtomicBoolean judged = new AtomicBoolean();
         TypeBuilder.build().tid(INT_TID).vid(f("/proto/judged")).predicate((obj, inst) -> {
             judging.countDown();
-            linger(300);
+            await(searched);
             judged.set(true);
             return obj;
         }).create();
@@ -313,6 +318,7 @@ public class ProtoTest extends AbstractMetatronTest {
                     pool.submit(() -> Machine.Helper.evalAt(machine, () -> Obj.Helper.construct(literal)));
             assertTrue(judging.await(60, TimeUnit.SECONDS));
             checkEquality(LOG, bool(false), bool(Obj.Helper.isConstructed(literal)), true);
+            searched.countDown();
             checkEquality(LOG, literal, constructed.get(60, TimeUnit.SECONDS), true);
             checkEquality(LOG, bool(true), bool(judged.get()), true);
             checkEquality(LOG, bool(true), bool(Obj.Helper.isConstructed(literal)), true);
@@ -320,6 +326,85 @@ public class ProtoTest extends AbstractMetatronTest {
             pool.shutdownNow();
             Machine.current(machine);
         }
+    }
+
+    /**
+     * A CALL A FIBERED REC LIFTS ONTO ITS FIBERS CONSTRUCTS ITS LITERAL ONCE: the compiled call is its lift, which
+     * constructs the call's literals before any fiber takes the call, so a bundle of two fibers constructs tally once.
+     */
+    @Test
+    void testALiftedCallConstructsItsLiteralOnce() {
+        Machine.evaluate("/proto/count -> 0");
+        Machine.evaluate("int::T[][print(/proto/count -> (*/proto/count.plus(1)))]@tally");
+        Machine.evaluate("rec[a,b]::T[?[a=>int::T,b=>int::T]]@proto_pair");
+        final Obj lifted = Machine.evaluate("proto_pair[a,b]::[a=>1,b=>2].plus(tally::5)");
+        checkEquality(LOG, bool(false), bool(lifted.stream().anyMatch(Obj::isFail)), true);
+        checkCodeParseApply(LOG, "*/proto/count", "1");
+    }
+
+    /**
+     * A LITERAL JUDGED IN PLACE IS WHAT JUDGING MADE IT: judging binds a generic lst to the types of its elements, so
+     * {@code lst[A,A]::[1,2]@x} is a {@code lst[int,int]}, the literal as the obj written at x, as a value read makes
+     * it.
+     */
+    @Test
+    void testALiteralJudgedInPlaceIsWhatJudgingMadeIt() {
+        final boolean typePred = Typer.Helper.typePred();
+        Typer.Helper.set(Typer.TYPE_PRED, true);
+        try {
+            final String bound = ObjmtronSerializer.parse("lst[A,A]::[1,2]").tid().toString();
+            final Obj literal = Obj.Helper.construct(Machine.parse("lst[A,A]::[1,2]@/proto/bound"));
+            checkEquality(LOG, str(bound), str(literal.tid().toString()), true);
+            checkEquality(LOG, str(bound), str(Machine.evaluate("*/proto/bound").tid().toString()), true);
+        } finally {
+            Typer.Helper.set(Typer.TYPE_PRED, typePred);
+        }
+    }
+
+    /**
+     * CONSTRUCTION RUNS A TYPE'S CONSTRUCTOR WHERE THE READER RAN IT: an int, a bool or a rec runs it, once, as the
+     * reader built those through their type, and a str, a real, a uri, a lst or a rel runs none, as the reader built
+     * them directly. Each row: the kind % a value of it % the constructions its program read makes, applied.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "int  % 5      % 1",
+            "bool % true   % 1",
+            "rec  % [a=>1] % 1",
+            "str  % 's'    % 0",
+            "real % 1.5    % 0",
+            "uri  % <a/b>  % 0",
+            "lst  % [1,2]  % 0",
+            "rel  % (a=>1) % 0",
+    }, delimiter = '%', quoteCharacter = '~')
+    void testAKindRunsItsTypesConstructorAsTheReaderDid(final String kind, final String value,
+                                                        final int constructions) {
+        final AtomicInteger runs = counted(kind);
+        Machine.parse("/proto/kind_" + kind + "::" + value).apply();
+        checkEquality(LOG, jnt(constructions), jnt(runs.get()), true);
+    }
+
+    /**
+     * A VALUE READ RUNS NO CONSTRUCTOR THE READER NEVER RAN: a str, a real, a uri, a lst or a rel read as a value runs
+     * none, as its program read, constructed, runs none. Each row: the kind % a value of it.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"str % 's'", "real % 1.5", "uri % <a/b>", "lst % [1,2]", "rel % (a=>1)"}, delimiter = '%',
+            quoteCharacter = '~')
+    void testAValueReadRunsNoConstructorTheReaderNeverRan(final String kind, final String value) {
+        final AtomicInteger runs = counted(kind);
+        ObjmtronSerializer.parse("/proto/kind_" + kind + "::" + value);
+        checkEquality(LOG, jnt(0), jnt(runs.get()), true);
+    }
+
+    /**
+     * A TYPE IS NO LITERAL NOT YET CONSTRUCTED: the type read off a marked literal is unmarked, and so is the type a
+     * later read of that name finds where the first read left it ({@code MType.T}).
+     */
+    @Test
+    void testATypeReadOffALiteralIsUnmarked() {
+        checkEquality(LOG, bool(false), bool(Machine.parse("proto_typed::5").type().tid().isProto()), true);
+        checkEquality(LOG, bool(false), bool(Machine.parse("proto_typed::6").apply().type().tid().isProto()), true);
     }
 
     /**
@@ -341,6 +426,26 @@ public class ProtoTest extends AbstractMetatronTest {
             "*/proto/count                                  % 1",
     })
     void testALiteralAMoveShipsIsConstructedOnTheMachineThatRunsIt() {
+    }
+
+    /**
+     * A type of the kind at /proto/kind_&lt;kind&gt; whose constructor counts its runs.
+     */
+    private static AtomicInteger counted(final String kind) {
+        final AtomicInteger runs = new AtomicInteger();
+        TypeBuilder.build().tid(M_ISA_TID.extend(kind)).vid(f("/proto/kind_" + kind)).constructor(obj -> {
+            runs.incrementAndGet();
+            return obj;
+        }).create();
+        return runs;
+    }
+
+    private static void await(final CountDownLatch latch) {
+        try {
+            latch.await(60, TimeUnit.SECONDS);
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static Inst inst(final Obj read) {

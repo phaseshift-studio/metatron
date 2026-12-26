@@ -67,8 +67,9 @@ public class MInst extends MObj implements Inst {
      * WHETHER EVERY LITERAL IN THIS INSTRUCTION'S ARGUMENTS IS CONSTRUCTED ({@link Inst.Helper#construct(Inst)}), so an
      * apply does not search them again. The one field on an instruction for it (Marko, 2026-12-26: performance over
      * taste): the search goes through every entry of a rec or lst argument, and an instruction is applied once per obj.
-     * A change of the arguments clears it ({@link #self}), and it is volatile, so a thread that reads it set reads the
-     * arguments it was set for.
+     * A change of the arguments clears it ({@link #self}). It is set under the instruction's lock, after the arguments
+     * are read and constructed under it, and it is volatile, so a thread that reads it set reads the arguments it was
+     * set for.
      */
     private volatile boolean constructed;
 

@@ -278,7 +278,7 @@ public final class Executor extends MRec {
                 // answered here, at once: what it prints goes to the submitter's own stdout too (an agent's tool call)
                 final mSystem.Capture printed = this.capture(who, mSystem.Helper.bound() ? mSystem.out() : null);
                 return this.land(submit, who, printed.call(() -> read.isCode() || read.isInst() ? this.input.apply(read) :
-                        Obj.Helper.constructed(read).apply()), null, printed);
+                        Obj.Helper.construct(read).apply()), null, printed);
             }
             // WHERE THE THREAD STANDS.  Not a vid: that RESOLVES (to the root's machine), so
             // accessMachine returns it and any fallback is dead code -- which is why seeding the fallback

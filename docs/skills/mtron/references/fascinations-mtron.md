@@ -42,9 +42,9 @@ derived (`send`, `send_recv`, the `inst` overrides, `status`, `close`), their Ja
 computed from the socket on every read, so here it is `false`. The wire form is the data alone: the serializer leaves
 out every field whose value contains a Java function, which is exactly what the constructor derived, and keeps the
 rest. The machine that runs the text *constructs* it, because the instruction that takes a typed literal runs its
-type's constructor first. The constructor then runs again on that machine: it derives a status from that machine's socket, re-aligns `host` to
-that machine's view, dials, and indexes the far side into that machine's network. The connection is not moved; it is
-rebuilt where it lands.
+type's constructor first. The constructor then runs again on that machine: it derives a status from that machine's
+socket, re-aligns `host` to that machine's view, dials, and indexes the far side into that machine's network. The
+connection is not moved; it is rebuilt where it lands.
 
 Four rules, each true before this worked, make it work:
 

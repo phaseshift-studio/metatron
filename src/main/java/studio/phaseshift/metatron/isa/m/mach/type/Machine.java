@@ -940,7 +940,7 @@ public interface Machine extends Rec, AutoCloseable {
                 }
                 try {
                     // a statement applied by itself constructs its literals, as an instruction constructs its arguments
-                    return Obj.Helper.constructed(parsed).apply();
+                    return Obj.Helper.construct(parsed).apply();
                 } catch (final Exception e) {
                     final int line = statement.getLine() - 1;
                     exhandler.accept(new FileParseError(line, lines.get(line), e));

@@ -928,7 +928,9 @@ public abstract class AbstractMetatronTest {
             final Obj cd = Machine.parse(code);
             final Obj exParsed = idem(expected);
             final Obj ex = exParsed.isCall() ? exParsed.apply() : exParsed;
-            final Obj actual = cd.apply(noobj());
+            // the row is a statement applied by itself, so its literals are constructed as the boot runner's are, at
+            // any depth (Obj.Helper.construct): a rec it is, with a literal in it, is no instruction to construct them
+            final Obj actual = Obj.Helper.construct(cd).apply(noobj());
             LOG.debug("testing %s => %s => %s [expected:%s]", code, code, actual, ex);
             if (actual.isReal() && ex.isReal()) {
                 assertEquals(actual.realValue(), ex.realValue(), 0.00001d);

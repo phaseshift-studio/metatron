@@ -40,7 +40,8 @@ import java.util.regex.Pattern;
 /**
  * CLI tool that processes AsciiDoc files containing mtron code blocks.
  * Replaces the Python {@code docs-code-parser.py} with in-process mtron evaluation
- * via {@code mParser.parse(code).apply()}, and optionally generates HTML via AsciiDoctorJ.
+ * through the docs pass ({@link MtronPreprocessor}), which runs a statement as the console runs a line, and optionally
+ * generates HTML via AsciiDoctorJ.
  *
  * <h3>Usage</h3>
  * <pre>

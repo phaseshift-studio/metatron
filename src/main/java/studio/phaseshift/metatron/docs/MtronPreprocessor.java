@@ -521,16 +521,9 @@ public final class MtronPreprocessor {
                 // once. SER.read evaluates what it reads, and applying that answer again ran an applicable answer (a type,
                 // an instruction) on noobj, so *monoid_theory and *$op showed nothing. A program's literals are
                 // constructed when it runs (?proto, Marko 2026-12-26), and a statement with no instruction around it
-                // constructs its own (Obj.Helper.constructed), as the console's start() does
+                // constructs its own (Obj.Helper.construct), as the console's start() does
                 final Obj input = Machine.parse(expr);
-                // a refused construction is the statement's fail, as the console's start() returns it (Inst.apply)
-                Obj constructed;
-                try {
-                    constructed = Obj.Helper.constructed(input);
-                } catch (final MTronException refusal) {
-                    constructed = MFail.transientFail(refusal);
-                }
-                final Obj result = constructed.apply();
+                final Obj result = constructOrFail(input).apply();
                 if (result.isFail() && !error) {
                     LOG.error("no [ERROR] modifier in code block (docs are buggy): %s\n\t[{{r}}bad expression{{X}}]: %s\n", result, expr);
                     //System.exit(1);
@@ -593,6 +586,19 @@ public final class MtronPreprocessor {
      */
     private static String resultLine(final String written) {
         return "==>" + written.replace("\n", "\n" + " ".repeat(Graphitty.RESULT_PROMPT_WIDTH));
+    }
+
+    /**
+     * A statement with its literals constructed ({@link Obj.Helper#construct(Obj)}), or the fail a refusal is, as a
+     * refused construction is the fail of the instruction that took the literal (Inst.apply). The docs pass renders a
+     * statement's fail, and an exception as an error.
+     */
+    private static Obj constructOrFail(final Obj statement) {
+        try {
+            return Obj.Helper.construct(statement);
+        } catch (final MTronException refusal) {
+            return MFail.transientFail(refusal);
+        }
     }
 
     /**

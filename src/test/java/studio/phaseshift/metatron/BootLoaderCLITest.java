@@ -238,6 +238,22 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
     }
 
     @Test
+    void testPipeConstructsTheExpressionsLiterals(@TempDir final Path directory) throws Exception {
+        // the piped expression is a statement applied by itself: a literal its type refuses, inside a rec, fails it.
+        // The machine main boots declares the type, from its profile
+        final Path profile = directory.resolve("pos.boot.mtron");
+        Files.writeString(profile, """
+                [== | [pipe_probe=>1] | ==]
+                int::T[?>0]@cli_pos;
+                """);
+        System.setIn(new ByteArrayInputStream("3".getBytes()));
+        final TestExit ex = assertThrows(TestExit.class, () -> BootLoader.main(
+                new String[]{"-b", profile.toString(), "-p", "-e", "[a=>cli_pos::-1]"}));
+        assertEquals(1, ex.code, stdout());
+        assertTrue(stderr().contains("while constructing: cli_pos::-1"), stderr());
+    }
+
+    @Test
     void testPipeWithoutPFlagIgnoresStdin() {
         // Without -p, stdin is not read even if data is available (in test mode)
         System.setIn(new ByteArrayInputStream("3".getBytes()));

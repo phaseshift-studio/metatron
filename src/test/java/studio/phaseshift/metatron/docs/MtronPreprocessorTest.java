@@ -198,6 +198,17 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
         LOG.warn(Graphitty.sillyPrint("THE ABOVE ERROR IS EXPECTED -- TESTING DOC PROCESSOR LOGGING", true, true));
     }
 
+    /// A literal its type refuses is the statement's fail, as a refused construction is the fail of the instruction
+    /// that took the literal: the listing shows the fail, and without [ERROR] the "docs are buggy" warning is logged.
+    @Test
+    public void testARefusedLiteralIsTheStatementsFail() {
+        final String output = processWithErrorCapture("int::T[?>0]@doc_pos", "[a=>doc_pos::-1]");
+        assertTrue(output.contains("==>fail::"), output);
+        assertTrue(output.contains("while constructing: doc_pos::-1"), output);
+        assertTrue(hasDocsBuggyWarning(), "a refused literal without [ERROR] must log the docs-buggy warning");
+        LOG.warn(Graphitty.sillyPrint("THE ABOVE ERROR IS EXPECTED -- TESTING DOC PROCESSOR LOGGING", true, true));
+    }
+
     /// [ERROR] on the first line of a multi-line statement suppresses that warning
     /// while the fail result is still rendered and later statements still run.
     @Test

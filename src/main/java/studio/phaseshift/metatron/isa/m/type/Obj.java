@@ -1316,26 +1316,30 @@ public interface Obj
         }
 
         /**
-         * THE OBJ A LITERAL NOT YET CONSTRUCTED CONSTRUCTS TO (Marko, 2026-12-26), and any other obj itself. A program read
-         * builds a value literal with a type other than a base type, or a {@code @vid}, with its tid marked
-         * {@code ?proto} ({@link studio.phaseshift.metatron.Tokens#PROTO}): its type's constructor has not run, its type's
-         * predicate has not judged it and nothing is written at its vid. Construction does what reading it did before. The
-         * literals in it are constructed first ({@link #constructInside}). An int, a bool or a rec runs its type's
-         * constructor, as the reader built those through {@link #construct(Class, Object, fURI, fURI)}; a str, a real, a
-         * uri, a bytes, a lst or a rel runs none, as the reader built them directly. The predicate judges what results,
-         * and it is written at the vid. When that is the literal itself (no constructor ran and nothing in it was
-         * replaced), the literal is constructed in place under its own lock, so two threads construct it once: a copy is
-         * judged and written first, and only then is its mark removed, so whatever finds it unmarked finds it judged and
-         * written. Otherwise construction returns another obj (a space, a client, a value a constructor computed, a rec
-         * whose inside changed), the literal keeps its mark, and the instruction that took it replaces it with that obj
-         * ({@link Inst.Helper#construct(Inst)}). A type that refuses the literal fails its construction, located where the
-         * literal was read: {@code error at line 3, col 12: 2 is not a time::T[…]@day}, then
-         * {@code while constructing: day::2}.
+         * THE OBJ A LITERAL NOT YET CONSTRUCTED CONSTRUCTS TO (Marko, 2026-12-26), and any other obj with the literals
+         * in it constructed ({@link #constructInside}), which is what a statement applied by itself is: the boot
+         * runner, a piped {@code -p} expression, a redirected console line and the docs pass apply a statement with no
+         * instruction around it, and a code or an instruction in it is itself, its instructions constructing their own.
+         * A program read builds a value literal with a type other than a base type, or a {@code @vid}, with its tid
+         * marked {@code ?proto} ({@link studio.phaseshift.metatron.Tokens#PROTO}): its type's constructor has not run,
+         * its type's predicate has not judged it and nothing is written at its vid. Construction does what reading it
+         * did before. The literals in it are constructed first ({@link #constructInside}). An int, a bool or a rec runs
+         * its type's constructor, as the reader built those through {@link #construct(Class, Object, fURI, fURI)}; a
+         * str, a real, a uri, a bytes, a lst or a rel runs none, as the reader built them directly. The predicate
+         * judges what results, and it is written at the vid. When that is the literal itself (no constructor ran and
+         * nothing in it was replaced), the literal is constructed in place under its own lock, so two threads construct
+         * it once: a copy is judged and written first, and only then is its mark removed, so whatever finds it unmarked
+         * finds it judged and written, with the tid the judging gave the copy ({@code lst[A,A]::[1,2]@x} is {@code
+         * lst[int,int]::[1,2]}, as judging binds a generic lst). Otherwise construction returns another obj (a space, a
+         * client, a value a constructor computed, a rec whose inside changed), the literal keeps its mark, and the
+         * instruction that took it replaces it with that obj ({@link Inst.Helper#construct(Inst)}). A type that refuses
+         * the literal fails its construction, located where the literal was read: {@code error at line 3, col 12: 2 is
+         * not a time::T[…]@day}, then {@code while constructing: day::2}.
          */
         public static Obj construct(final Obj obj) {
             final fURI tid = obj.tid();
             if (null == tid || !tid.isProto())
-                return obj;
+                return constructInside(obj);
             final fURI constructed = tid.removeQ(PROTO);
             final fURI big = constructed.big();
             final Obj type = BASE_TYPES.contains(big.basePath()) || !Machine.loaded() ? noobj() : Machine.read(big);
@@ -1343,9 +1347,13 @@ public interface Obj
             final boolean constructs = obj.isInt() || obj.isBool() || obj.isRec();
             final Object jvm = obj.jvm();
             final Object parts = constructInside(obj).jvm();
-            // the type is named as written (small()) where a refusal names it, as the reader named it
-            if (constructs && (parts != jvm || type.isType() && type.<Type>as().hasConstructor()))
-                return located(obj, () -> construct(obj.getClass(), parts, constructed.small(), obj.vid()));
+            if (constructs && (parts != jvm || type.isType() && type.<Type>as().hasConstructor())) {
+                // a refusal names the type by its short name, as the reader named a type written short, when that name
+                // reads back as this type: a name with two homes reads back as the primary vocabulary's (redirect)
+                final fURI small = constructed.small();
+                final fURI named = constructed.equals(small.big()) ? small : constructed;
+                return located(obj, () -> construct(obj.getClass(), parts, named, obj.vid()));
+            }
             if (parts != jvm)
                 return located(obj, () -> MObjFactory.of().toObj(parts, constructed, obj.vid(), obj.getClass()));
             synchronized (obj) {
@@ -1354,8 +1362,9 @@ public interface Obj
                 return located(obj, () -> {
                     if (constructs && type.isType() && !obj.baseTypeID().one().test(type.baseTypeID()))
                         throw MTronException.of("%s is not a %s".formatted(obj.clone().self(jvm, obj.baseTypeID(), obj.vid()), type));
-                    objCheckAndSave(obj.clone().self(jvm, constructed, obj.vid()));
-                    return obj.self(jvm, constructed, obj.vid());
+                    final Obj judged = obj.clone().self(jvm, constructed, obj.vid());
+                    objCheckAndSave(judged);
+                    return obj.self(jvm, judged.tid(), obj.vid());
                 });
             }
         }
@@ -1471,16 +1480,6 @@ public interface Obj
          */
         public static Obj constructInside(final Obj obj) {
             return constructInside(obj, new IdentityHashMap<>());
-        }
-
-        /**
-         * A STATEMENT APPLIED BY ITSELF CONSTRUCTS ITS LITERALS: {@code obj} constructed, and the literals in it at any
-         * depth of rec, lst, rel or bag, as an instruction constructs its arguments ({@link Inst.Helper#construct(Inst)}).
-         * The boot runner, a {@code -e} expression and a redirected console line apply a statement with no instruction
-         * around it, and a code or an instruction is itself.
-         */
-        public static Obj constructed(final Obj obj) {
-            return constructAll(obj, new IdentityHashMap<>());
         }
 
         private static Obj constructInside(final Obj obj, final Map<Obj, Obj> constructed) {

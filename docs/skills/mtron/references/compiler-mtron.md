@@ -109,9 +109,9 @@ neither written nor compared.
 - **A block constructs its argument.** `|` keeps its argument from being applied, not from being
   constructed: `|memspace::[pattern=>a/#]@x` returns the mounted space.
 - **A statement applied by itself constructs its literals.** A statement with no instruction around
-  it, in a boot file, a `-e` expression or a redirected console line, constructs its literals at
-  any depth as an instruction does: `memspace::[pattern=>a/#]@x` in a boot file mounts the space
-  when the statement runs.
+  it, in a boot file, a piped `-p` expression, a redirected console line or a docs example,
+  constructs its literals at any depth as an instruction does: `memspace::[pattern=>a/#]@x` in a
+  boot file mounts the space when the statement runs.
 - **What is not constructed:**
   - a literal in a code that a block returns: `|plus(nat::5)` constructs nothing until the code runs;
   - a literal of an instruction that no obj flows to: `1.is(false).plus(nat::5)` never applies `plus`.

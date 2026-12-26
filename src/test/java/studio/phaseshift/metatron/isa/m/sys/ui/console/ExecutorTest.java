@@ -194,6 +194,18 @@ public class ExecutorTest extends AbstractMetatronTest {
     }
 
     @Test
+    void aRedirectedValueConstructsItsLiterals() {
+        // a bare value is answered here, not by the target, and constructs its literals as a statement does: a literal
+        // its type refuses, inside a rec, is the line's fail, never the rec with the literal unconstructed in it
+        Machine.evaluate("int::T[?>0]@exec_pos");
+        final Executor executor = new Executor();
+        executor.input = instLambda((lhs, inst) -> str("redirected"));
+        final Obj answer = executor.submit("[a=>exec_pos::-1]", uri_noobj());
+        assertTrue(answer.isFail(), "a refused literal is the line's fail: " + answer);
+        assertTrue(answer.toString().contains("while constructing: exec_pos::-1"), answer::toString);
+    }
+
+    @Test
     void aJobsAnswerLandsWhenItHaltsNeverTheMachine() {
         final Executor executor = new Executor();
         final Computer job = (Computer) executor.submit("1.sleep(millis::300.0).mult(42)", uri_noobj());
