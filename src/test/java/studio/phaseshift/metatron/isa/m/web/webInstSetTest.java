@@ -246,6 +246,8 @@ class webInstSetTest extends AbstractMetatronTest {
             "/m/web/ws/ws_client             % pattern    % the remote address space it reaches",
             "/m/web/ws/ws_client             % protocol   % mtron_ws installs the mtron handler",
             "/m/web/ws/ws_client             % on_message % applied to every frame the client reads",
+            "/m/web/ws/ws_client             % header_aware % acts on the source header leading an answer it reads",
+            "/m/web/mcp/mcp_client           % header_aware % acts on the source header leading a tool's answer",
             "/m/web/mcp/mcp_client           % headers    % the http headers sent with every request",
             "/m/web/mcp/mcp_client           % inst_map   % instruction tid => tool name",
             "/m/iot/mqtt/mqtt_client         % host       % the broker the client connects to",
