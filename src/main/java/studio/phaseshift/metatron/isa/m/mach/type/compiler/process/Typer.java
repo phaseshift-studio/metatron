@@ -603,15 +603,19 @@ public interface Typer extends Component, Compiler.Stage<Code> {
          * &#64;::compiler/process/typer/check >>= +[inst_dom => true]
          * </pre>
          * The console, the docs runner and the tests therefore all write the place the stages read, and a check point
-         * written either way is a stage written, so it moves the compiler's version ({@link Component#version()}).
+         * this sets to a new value is a stage written, so it moves the compiler's version ({@link Component#version()}),
+         * as the mtron write does. Setting a point to the value it holds changes nothing, so it moves nothing: the docs
+         * runner sets its points before every example. A stage's own {@link Typer#asserts(fURI, boolean)} moves no
+         * version; the compile cache's stamp reads the check points themselves.
          */
         public static void set(final fURI flag, final boolean value) {
             if (!Machine.loaded()) return;
             final Machine machine = Machine.current();
             if (null == machine) return;
             final Obj stage = typer(machine);
-            if (stage.isRec()) {
-                stage.asRec().at(uri(CHECK.name() + "/" + flag.name()), bool(value), MUTABLE);
+            final Obj point = uri(CHECK.name() + "/" + flag.name());
+            if (stage.isRec() && !bool(value).equals(stage.asRec().at(point))) {
+                stage.asRec().at(point, bool(value), MUTABLE);
                 machine.compiler().changed();
             }
         }

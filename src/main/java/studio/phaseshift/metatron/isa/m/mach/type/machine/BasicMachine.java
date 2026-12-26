@@ -156,7 +156,12 @@ public class BasicMachine extends AbstractMachine {
         final Obj proto = this.at(COMPILER);
         if (proto.isNoObj())
             throw MTronException.of("machine has no compiler: %s", this.type().vid());
-        return this.cachedCompiler = proto.isCall() ? proto.apply().as() : proto.as();
+        if (!proto.isCall())
+            return this.cachedCompiler = proto.as();
+        // a compiler its template constructs is this machine's, as one the slot holds is bound when the machine is made
+        final Compiler compiler = proto.apply().as();
+        compiler.machine(this);
+        return this.cachedCompiler = compiler;
     }
 
     /*@Override

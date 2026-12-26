@@ -57,8 +57,9 @@ Each component answers `version()`, a number that moves whenever the component c
 never while it is only used: the instruction set when a type, instruction or rewrite is declared or a set is imported,
 the memory when a space is mounted or a `?typeq` declared, the network when a prefix is written or a listener or a
 named peer joins or leaves, and the compiler when a stage or a check point is written. A pushed machine's instruction
-set, memory and network answer the larger of their own version and their parent's, so a change above moves them and a
-change below moves nothing above. A version is compared for equality: the compile cache keeps a code while the
+set and memory answer the larger of their own version and their parent's, and its network the larger of its own and its
+parent's prefix table's (its peers and listeners are its own), so a change above moves them and a change below moves
+nothing above. A version is compared for equality: the compile cache keeps a code while the
 versions it was compiled under hold ([compiler](compiler-mtron.md)).
 
 ```mtron_pre

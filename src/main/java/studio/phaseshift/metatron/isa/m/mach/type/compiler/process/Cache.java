@@ -58,11 +58,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * while the machine compiles as it did, which its {@link Stamp} says: the same machine and stages, the same check
  * points, the same types ({@link TypeGraph#generation}) and the same version of each component a compile reads
  * ({@link Component#version()}): its instruction set, its memory (what it mounts, routes and declares), its network
- * (the names a hosted address is aligned through) and its compiler. A pushed machine's instruction set, memory, network
- * and types hold its parent's, so a change above it moves them and a change in it moves nothing above; its compiler is
- * its own, a copy of its parent's at the push, and its cache starts as a warm copy of its parent's ({@link #warm}). A
- * code is run as it is kept, never edited (the processor runs a compiled code as it stands, as a branch runs its
- * compiled members).
+ * (the names a hosted address is aligned through) and its compiler. A pushed machine's instruction set, memory,
+ * prefix names and types hold its parent's, so a change above it moves them and a change in it moves nothing above;
+ * its compiler is its own, a copy of its parent's at the push, and its cache starts as a warm copy of its parent's
+ * ({@link #warm}). A code is run as it is kept, never edited (the processor runs a compiled code as it stands, as a
+ * branch runs its compiled members).
  */
 public final class Cache extends MRec {
 
@@ -191,13 +191,17 @@ public final class Cache extends MRec {
         if (!(parent.compiler().process().atDirect(CACHE) instanceof Cache held)
                 || !(child.compiler().process().atDirect(CACHE) instanceof Cache warm))
             return;
-        // the child's stamp is read first: a change the parent takes between the two reads is then in the parent's
-        // stamp, which its codes no longer hold, so none is held under a child's stamp that predates the change
+        // the child's stamp is read first: a change the parent takes between the two reads to what the child holds of
+        // the parent's (its instruction set, memory, prefix names, types) is then in the parent's stamp, which its codes
+        // no longer hold, so none is held under a child's stamp that predates the change. The child's compiler is its
+        // own, a clone taken before this, whose version and check points are the parent's as they stood then (a clone
+        // copies them): where the parent's now differ, the parent's compiler changed after the clone, and its codes are
+        // not the child's to hold (review, 2026-12-26)
         final Stamp to = Stamp.of(child, child.compiler());
         final Stamp from = Stamp.of(parent, parent.compiler());
         final Map<Obj, Obj> codes = new LinkedHashMap<>();
         synchronized (held) {
-            if (null != held.stamp && held.stamp.holds(from)) {
+            if (null != held.stamp && held.stamp.holds(from) && from.compiler() == to.compiler() && from.checks() == to.checks()) {
                 codes.putAll(held.codes);
                 codes.keySet().removeAll(held.placed);
             }
@@ -239,10 +243,11 @@ public final class Cache extends MRec {
         final long memory = machine.memory().version();
         Memo memo = this.memo;
         if (!memo.holds(machine, types, instset, memory)) {
-            // A MEMO IS ITS MACHINE'S (review, 2026-12-26): a machine reading through a cache whose memo another machine
-            // keyed, a pushed machine compiling with its parent's compiler while it bootstraps, reads past the memo, so
-            // the parent's survives the push for warm to copy, and the two never take the memo from each other
-            if (null != memo.machine() && machine != memo.machine())
+            // A MEMO IS ITS COMPILER'S MACHINE'S (review, 2026-12-26): only the machine whose compiler holds this cache
+            // keys its memo. Another machine reading through it, a pushed machine compiling with its parent's compiler
+            // while it bootstraps, reads past the memo, keyed or not: the parent's survives the push for warm to copy,
+            // and no machine that pops takes a memo its parent keeps reading
+            if (machine != Compiler.current().machine())
                 return Machine.read(name).stream().toList();
             this.memo = memo = new Memo(machine, types, instset, memory);
         }

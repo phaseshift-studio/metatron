@@ -20,8 +20,11 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
 import java.util.List;
@@ -46,6 +49,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class CacheTest extends AbstractMetatronTest {
+
+    /** the instruction name a compile of plus looks up */
+    private static final fURI PLUS = f("/m/inst/plus");
 
     /** the code {@code machine}'s cache answers {@code text} with, or null */
     private static Code kept(final Machine machine, final String text) {
@@ -124,10 +130,12 @@ public class CacheTest extends AbstractMetatronTest {
         final Machine parent = root.push(f("~::memo::"));
         try {
             keep("1.plus(2)");
+            final List<Obj> read = Cache.instructions(PLUS);
             final Machine child = parent.push(f("~::child::"));
             try {
                 checkEquality(LOG, bool(false), bool(Machine.read(f("~::compiler/process/cache")).asRec()
                         .jvm().get(uri(INST)).asRec().jvm().isEmpty()), true);
+                assertSame(read, Cache.instructions(PLUS), "the child's lookup is answered by the memo its parent read");
             } finally {
                 Machine.current(child);
                 child.pop();
@@ -170,6 +178,49 @@ public class CacheTest extends AbstractMetatronTest {
             Machine.write(f("/cachetest/pos"), noobj());
             Machine.current(parent);
             parent.pop();
+            Machine.current(root);
+        }
+    }
+
+    /**
+     * A MEMO IS ITS COMPILER'S MACHINE'S (review, 2026-12-26): only the machine whose compiler holds a cache keys its memo.
+     * Another machine reading through the cache first, as a pushed machine does while it bootstraps with its parent's
+     * compiler, reads past a memo no machine has keyed yet, so the cache's own machine keys it and its lookups are its
+     * memo's
+     */
+    @Test
+    void aMemoIsKeyedByItsCompilersMachineAlone() {
+        final Machine root = Machine.current();
+        final Machine owner = root.push(f("~::owner::"));
+        try {
+            // a cache whose memo no machine has keyed, which another machine reads through first
+            owner.compiler().process().jvm().put(uri(CACHE), new Cache());
+            Machine.current(root);
+            ScopedValue.where(Compiler.ACTIVE, owner.compiler()).run(() -> Cache.instructions(PLUS));
+            Machine.current(owner);
+            assertSame(Cache.instructions(PLUS), Cache.instructions(PLUS), "the owner's lookups are answered by its memo");
+        } finally {
+            Machine.current(owner);
+            owner.pop();
+            Machine.current(root);
+        }
+    }
+
+    /**
+     * A WRITE BELOW THE CACHE IS A WRITE OF THE COMPILER (review, 2026-12-26): it changes none of the cache's codes, but it
+     * moves the compiler's version, so every code the cache kept is compiled again
+     */
+    @Test
+    void aWriteBelowTheCacheCompilesItsCodesAgain() {
+        final Machine root = Machine.current();
+        final Machine machine = root.push(f("~::rewritten::"));
+        try {
+            keep("1.plus(2)");
+            Machine.write(f("~::compiler/process/cache/note"), str("x"));
+            assertNull(kept(machine, "1.plus(2)"), "a write below the cache moves the compiler's version");
+        } finally {
+            Machine.current(machine);
+            machine.pop();
             Machine.current(root);
         }
     }

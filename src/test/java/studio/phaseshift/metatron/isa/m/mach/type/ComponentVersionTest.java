@@ -31,6 +31,8 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.concurrent.atomic.AtomicLongFieldUpdater;
+
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -237,6 +239,27 @@ public class ComponentVersionTest extends AbstractMetatronTest {
         }
     }
 
+    /** a version field of its own, as a component's is */
+    private static final class Held {
+        private static final AtomicLongFieldUpdater<Held> VERSION_FIELD = AtomicLongFieldUpdater.newUpdater(Held.class, "version");
+        private volatile long version = 0L;
+    }
+
+    /**
+     * A COMPONENT'S VERSION ONLY GROWS (review, 2026-12-26): a change takes the next number into its version field, and
+     * a field that holds a larger one, which a change racing it took later and stored first, keeps the larger, so the
+     * largest of several components' versions never returns to a value a process kept
+     */
+    @Test
+    void aVersionKeepsTheLargerOfTheNextAndWhatItHolds() {
+        final Held held = new Held();
+        final long next = Component.Helper.advance(held, Held.VERSION_FIELD);
+        checkEquality(LOG, bool(true), bool(next > 0L && next == held.version), true);
+        held.version = Long.MAX_VALUE - 1L;
+        checkEquality(LOG, jnt(Long.MAX_VALUE - 1L), jnt(Component.Helper.advance(held, Held.VERSION_FIELD)), true);
+        checkEquality(LOG, jnt(Long.MAX_VALUE - 1L), jnt(held.version), true);
+    }
+
     /**
      * A CHECK POINT SET IS A STAGE WRITTEN (review, 2026-12-26): the console, the docs runner and the tests set a typer's
      * check points through Typer.Helper.set, which moves the compiler's version as the mtron write of the point does
@@ -248,7 +271,11 @@ public class ComponentVersionTest extends AbstractMetatronTest {
         try {
             final long before = frame.compiler().version();
             Typer.Helper.set(Typer.INST_DOM, !Typer.Helper.instDom());
-            checkEquality(LOG, bool(true), bool(before != frame.compiler().version()), true);
+            final long set = frame.compiler().version();
+            checkEquality(LOG, bool(true), bool(before != set), true);
+            // ... and a point set to the value it holds changes nothing, so it moves nothing
+            Typer.Helper.set(Typer.INST_DOM, Typer.Helper.instDom());
+            checkEquality(LOG, jnt(set), jnt(frame.compiler().version()), true);
         } finally {
             Machine.current(frame);
             frame.pop();
