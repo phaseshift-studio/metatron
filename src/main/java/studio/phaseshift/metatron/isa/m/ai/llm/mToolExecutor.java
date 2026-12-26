@@ -94,9 +94,9 @@ public class mToolExecutor implements ToolExecutor {
      */
     private Obj apply(final String rawJsonArgs) {
         try {
-            final ObjJSONSerializer serializer = new ObjJSONSerializer();
-            if (this.inst.args().isRec())
-                serializer.schema(this.inst.args().asRec());
+            final ObjJSONSerializer serializer = this.inst.args().isRec()
+                    ? ObjJSONSerializer.single().schema(this.inst.args().asRec())
+                    : ObjJSONSerializer.single();
             final Obj arguments = serializer.readString(rawJsonArgs);
             return mTool.applyArguments(this.inst, arguments);
         } catch (final Exception e) {

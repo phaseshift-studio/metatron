@@ -41,6 +41,7 @@ import java.io.StringReader;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -82,6 +83,13 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
 
     public static final fURI OBJ_JSON_SERIALIZER_TID = studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_JSON_SERIALIZER_TID;
     public static final fURI OBJ_JSON_SERIALIZER_VID = OBJ_JSON_SERIALIZER_TID;
+    // EACH CONFIGURATION IS ITS OWN SERIALIZER AT ITS OWN ADDRESS (Marko, 2026-12-26): built once and handed out. Built
+    // per call at the lossless one's address, every edit of its configuration was a write there, and every write
+    // cleared the machine's type memo (eight per rec => json cast), and a read of the address answered whichever
+    // configuration wrote last
+    public static final fURI OBJ_JSON_SIMPLE_VID = OBJ_JSON_SERIALIZER_VID.extend("simple");
+    public static final fURI OBJ_JSON_LITERAL_VID = OBJ_JSON_SERIALIZER_VID.extend("literal");
+    public static final fURI OBJ_JSON_WEB_VID = OBJ_JSON_SERIALIZER_VID.extend("web");
 
     private static final GraphittyLogger LOG = Graphitty.log(ObjJSONSerializer.class);
     private static final ObjmtronSerializer SERIALIZER = ObjmtronSerializer.single();
@@ -100,22 +108,45 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     private static final fURI KEY_SCHEMA = fURI.Singleton.f("schema");
 
     private static final ObjJSONSerializer INSTANCE = new ObjJSONSerializer();
+    private static final ObjJSONSerializer SIMPLE = placed(OBJ_JSON_SIMPLE_VID, s -> {
+        s.at(KEY_DENSITY, uri("TRANSPARENT"), Poly.MUTABLE);
+        s.at(KEY_BIAS_URI, BOOL_TRUE, Poly.MUTABLE);
+        s.at(KEY_BIAS_OBJS, BOOL_FALSE, Poly.MUTABLE);
+    });
+    private static final ObjJSONSerializer LITERAL = placed(OBJ_JSON_LITERAL_VID, s -> {
+        s.at(KEY_DENSITY, uri("TRANSPARENT"), Poly.MUTABLE);
+        s.at(KEY_BIAS_URI, BOOL_TRUE, Poly.MUTABLE);
+        s.at(KEY_BIAS_OBJS, BOOL_FALSE, Poly.MUTABLE);
+        s.at(KEY_LITERAL_STR, BOOL_TRUE, Poly.MUTABLE);
+    });
+    private static final ObjJSONSerializer WEB = placed(OBJ_JSON_WEB_VID, s -> {
+        s.at(KEY_DENSITY, uri("TRANSPARENT"), Poly.MUTABLE);
+        s.at(KEY_WRAP_URI, BOOL_FALSE, Poly.MUTABLE);
+        s.at(KEY_BIAS_URI, BOOL_FALSE, Poly.MUTABLE);
+        s.at(KEY_BIAS_OBJS, BOOL_FALSE, Poly.MUTABLE);
+    });
+
+    /**
+     * A configuration of the lossless serializer, edited while it is at no address (an edit there writes nothing), then
+     * given its address, where the web instruction set files it among its consts.
+     */
+    private static ObjJSONSerializer placed(final fURI vid, final Consumer<ObjJSONSerializer> configuration) {
+        final ObjJSONSerializer serializer = new ObjJSONSerializer((fURI) null);
+        configuration.accept(serializer);
+        return (ObjJSONSerializer) serializer.selfVID(vid);
+    }
 
     public static ObjJSONSerializer single() {
         return INSTANCE;
     }
 
     /**
-     * Returns a serializer configured with "Simple" defaults (URI-biased, lossy).
+     * Returns the serializer configured with "Simple" defaults (URI-biased, lossy), at {@link #OBJ_JSON_SIMPLE_VID}.
      * TRANSPARENT density means poly types (lst/objs/rec) are written as plain
      * JSON arrays/objects — no `_bid`/`_tid`/`_value` envelope.
      */
     public static ObjJSONSerializer simple() {
-        ObjJSONSerializer s = new ObjJSONSerializer();
-        s.at(KEY_DENSITY, uri("TRANSPARENT"), Poly.MUTABLE);
-        s.at(KEY_BIAS_URI, BOOL_TRUE, Poly.MUTABLE);
-        s.at(KEY_BIAS_OBJS, BOOL_FALSE, Poly.MUTABLE);
-        return s;
+        return SIMPLE;
     }
 
     /**
@@ -129,15 +160,10 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
      * from the JSON face. Use this reader for such documents; the other instances keep their behaviour.
      * <p>
      * The uri bias is kept (JSON has no uri type), so a bare address is still a uri — only the mtron parse is
-     * dropped.
+     * dropped. It is at {@link #OBJ_JSON_LITERAL_VID}.
      */
     public static ObjJSONSerializer literal() {
-        ObjJSONSerializer s = new ObjJSONSerializer();
-        s.at(KEY_DENSITY, uri("TRANSPARENT"), Poly.MUTABLE);
-        s.at(KEY_BIAS_URI, BOOL_TRUE, Poly.MUTABLE);
-        s.at(KEY_BIAS_OBJS, BOOL_FALSE, Poly.MUTABLE);
-        s.at(KEY_LITERAL_STR, BOOL_TRUE, Poly.MUTABLE);
-        return s;
+        return LITERAL;
     }
 
     /**
@@ -148,25 +174,26 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
         return this.at(KEY_LITERAL_STR).orElse(BOOL_FALSE).boolValue();
     }
 
+    /**
+     * The serializer for plain web json (transparent, no uri wrapping, no uri bias), at {@link #OBJ_JSON_WEB_VID}.
+     */
     public static ObjJSONSerializer web() {
-        ObjJSONSerializer s = new ObjJSONSerializer();
-        s.at(KEY_DENSITY, uri("TRANSPARENT"), Poly.MUTABLE);
-        s.at(KEY_WRAP_URI, BOOL_FALSE, Poly.MUTABLE);
-        s.at(KEY_BIAS_URI, BOOL_FALSE, Poly.MUTABLE);
-        s.at(KEY_BIAS_OBJS, BOOL_FALSE, Poly.MUTABLE);
-        return s;
+        return WEB;
     }
 
     /**
-     * Parameterize this serializer with the tool's argument schema — a rec mapping
+     * A copy of this serializer parameterized with the tool's argument schema — a rec mapping
      * argument name (uri) to its declared type (e.g. {@code code=>code::T}).  When
      * {@link #read(JsonElement)} hits a string under a schema'd key it disambiguates
      * to the declared type instead of guessing (str/uri/code/inst), so the tools
-     * above never have to "massage" a JSON string back into its mtron type.
+     * above never have to "massage" a JSON string back into its mtron type. The copy is the caller's own, at no
+     * address: a schema never edits a configuration the factories share, and the copy writes nothing.
      */
     public ObjJSONSerializer schema(final Rec schema) {
-        this.at(KEY_SCHEMA, schema, Poly.MUTABLE);
-        return this;
+        final ObjJSONSerializer parameterized = new ObjJSONSerializer((fURI) null);
+        parameterized.jvm().putAll(this.jvm());
+        parameterized.at(KEY_SCHEMA, schema, Poly.MUTABLE);
+        return parameterized;
     }
 
     /**
@@ -187,7 +214,14 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     }
 
     public ObjJSONSerializer() {
-        super(OBJ_JSON_SERIALIZER_TID, OBJ_JSON_SERIALIZER_VID);
+        this(OBJ_JSON_SERIALIZER_VID);
+    }
+
+    /**
+     * The lossless configuration at {@code vid}. At no address (null) it writes nothing as it is configured.
+     */
+    private ObjJSONSerializer(final fURI vid) {
+        super(OBJ_JSON_SERIALIZER_TID, vid);
         this.at(KEY_DENSITY, uri("OPAQUE"), Poly.MUTABLE);
         this.at(KEY_WRAP_URI, BOOL_TRUE, Poly.MUTABLE);
         this.at(KEY_BIAS_URI, BOOL_TRUE, Poly.MUTABLE);
@@ -748,10 +782,5 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
                 ? obj.strValue()
                 : this.write(obj).toString();
         return ByteBuffer.wrap(json.getBytes(StandardCharsets.UTF_8));
-    }
-
-    @Override
-    public fURI vid() {
-        return OBJ_JSON_SERIALIZER_VID;
     }
 }

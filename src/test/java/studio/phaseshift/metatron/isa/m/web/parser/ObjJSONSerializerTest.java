@@ -57,6 +57,8 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -167,9 +169,16 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
      * mcp server builds one for each tool result it writes, and the calls of parallel lanes run at once. Each writes
      * eval_mtron's answer, mtron text in a str, as a json string, where a resolution of their shared name reverted about
      * one in sixty to the lossless form, {"_bid":"/m/str",...}, which the calling client read as mtron and failed on.
+     * SINCE 2026-12-26 A CONFIGURATION IS ONE SERIALIZER AT ITS OWN ADDRESS, handed out and never built per call, and a
+     * schema parameterizes a copy of it at no address, never the configuration every caller shares.
      */
     @Test
     void testSimpleSerializersBuiltAtOnceWritePlainJson() throws Exception {
+        assertSame(ObjJSONSerializer.simple(), ObjJSONSerializer.simple(), "one serializer per configuration");
+        assertEquals(ObjJSONSerializer.OBJ_JSON_SIMPLE_VID, ObjJSONSerializer.simple().vid(), "at its own address");
+        final ObjJSONSerializer parameterized = ObjJSONSerializer.simple().schema(rec(uri("x"), INT_TYPE));
+        assertNull(parameterized.vid(), "a parameterized copy is at no address");
+        assertTrue(ObjJSONSerializer.simple().at(uri("schema")).isNoObj(), "and the shared configuration keeps no schema");
         final Machine machine = Machine.current();
         final Obj answer = str("3");
         final String plain = "\"3\"";

@@ -228,7 +228,7 @@ public class mcpServer extends MRec {
                 schemaJvm.putAll(toolInst.args().asRec().jvm());
             if (hasLhs)
                 schemaJvm.put(uri(LHS), toolInst.dom());
-            final Obj schemaAware = new ObjJSONSerializer()
+            final Obj schemaAware = ObjJSONSerializer.single()
                     .schema(rec(schemaJvm))
                     .readString(rawJson);
             return this.handleMessage(schemaAware);

@@ -313,6 +313,12 @@ public class webInstSet extends AbstractInstSet {
                                         ObjJSONSerializer.simple(),
                                         "the json serializer in its simple configuration — transparent output (plain json arrays and objects), uri-biased and lossy: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
                                 docWrap(
+                                        ObjJSONSerializer.literal(),
+                                        "the json serializer in its literal configuration — the simple configuration, with every json string read as the str it is written, never offered to the mtron parser: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
+                                docWrap(
+                                        ObjJSONSerializer.web(),
+                                        "the json serializer for plain web json — transparent output, a uri written as a bare str and a str never read as a uri: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
+                                docWrap(
                                         ObjBSONSerializer.single(),
                                         "the bson serializer — parses a bson document into a rec and writes a rec back as bson: \\(\\mathrm{bson} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{bson}\\)"),
                                 docWrap(
