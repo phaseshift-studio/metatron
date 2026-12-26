@@ -134,8 +134,11 @@ public class SpecificitySelector extends Component.Base implements Selector {
                         final fURI at = Machine.Helper.fromHere(aligned) ? Machine.Helper.locate(Machine.current().vid(), aligned) : aligned;
                         if (!at.hasQ() && !at.isBranch() && !at.hasBranches() && null == at.firstTag() && Space.Helper.places(at).isEmpty()) {
                             final Obj declared = typed(Machine.current().compiler().process().typer().type(at));
-                            if (!declared.isNoObj())
+                            if (!declared.isNoObj()) {
+                                // a read typed where this machine stands is typed for this machine alone (Cache.place)
+                                if (Machine.Helper.fromHere(aligned)) Cache.place();
                                 return Inst.Helper.bindQ(lhs, userInst, read.rng(declared.as()));
+                            }
                         }
                         fromOrAtObj = Machine.read(fromOrAt.get());
                     } catch (final Exception e) {

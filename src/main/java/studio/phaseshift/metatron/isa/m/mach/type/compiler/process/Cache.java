@@ -18,9 +18,11 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import studio.phaseshift.metatron.furi.QProc;
@@ -54,19 +56,24 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
  * points, the same types ({@link TypeGraph#generation}) and the same version of each component a compile reads
  * ({@link Component#version()}): its instruction set, its memory (what it mounts, routes and declares), its network
  * (the names a hosted address is aligned through) and its compiler. A pushed machine's components hold its parent's,
- * so a change above it moves them and a change in it moves nothing above. A code is run as it is kept, never edited
- * (the processor runs a compiled code as it stands, as a branch runs its compiled members).
+ * so a change above it moves them and a change in it moves nothing above, and its cache starts as a warm copy of its
+ * parent's ({@link #warm}). A code is run as it is kept, never edited (the processor runs a compiled code as it
+ * stands, as a branch runs its compiled members).
  */
 public final class Cache extends MRec {
 
     /** set when a compile that may be kept touches state outside its text ({@link #touch}) */
     public static final ScopedValue<AtomicBoolean> TOUCHED = ScopedValue.newInstance();
+    /** set when a compile that may be kept types a read where its machine stands ({@link #place}) */
+    public static final ScopedValue<AtomicBoolean> PLACED = ScopedValue.newInstance();
     /** while a memo's read is made, the measured reads its instruction sets make ({@link #measured}) */
     private static final ScopedValue<List<Measured>> MEASURED = ScopedValue.newInstance();
     private static final int CAP = 1024;
     private Stamp stamp;
+    // the texts whose codes were typed where their machine stands, which a pushed machine's warm cache leaves behind
+    private Set<Obj> placed = Set.of();
     // the instructions each name read, and what they were read from: replaced whole, never cleared, so a copy of this
-    // cache that holds the same memo (a pushed machine's, Machine.push deep-clones its compiler) reads none of it
+    // cache that holds the same memo reads none of it until it is keyed to its own machine (warm)
     private volatile Memo memo = new Memo(null, -1L, -1L, -1L);
 
     public Cache() {
@@ -101,6 +108,14 @@ public final class Cache extends MRec {
     }
 
     /**
+     * a compile typed a read by what is declared where its machine stands ({@code ~}): its code holds for that machine
+     * alone, so a pushed machine's warm cache leaves it behind ({@link #warm})
+     */
+    public static void place() {
+        if (PLACED.isBound()) PLACED.get().set(true);
+    }
+
+    /**
      * the code {@code text} compiled to under {@code stamp}, or null; a stamp that no longer holds drops them all. The
      * map is read and replaced under the cache's lock, which is held across nothing that can compile
      */
@@ -109,6 +124,7 @@ public final class Cache extends MRec {
         synchronized (this) {
             if (null == this.stamp || !this.stamp.holds(stamp)) {
                 this.jvm = new LinkedHashMap<>();
+                this.placed = Set.of();
                 this.stamp = stamp;
                 return null;
             }
@@ -118,17 +134,55 @@ public final class Cache extends MRec {
 
     /**
      * keep the code {@code text} compiled to, when the stamp it was compiled under held from {@code before} to
-     * {@code after} and is the cache's; the oldest code goes when the cache is full
+     * {@code after} and is the cache's; the oldest code goes when the cache is full. A code {@code placed} where its
+     * machine stands ({@link #place}) is kept for that machine alone
      */
-    public boolean put(final String text, final Code code, final Stamp before, final Stamp after) {
+    public boolean put(final String text, final Code code, final boolean placed, final Stamp before, final Stamp after) {
         final Obj key = str(text);
         synchronized (this) {
             if (null == this.stamp || !this.stamp.holds(before) || !before.holds(after)) return false;
             final Map<Obj, Obj> codes = new LinkedHashMap<>(this.jvm());
             if (codes.size() >= CAP && !codes.containsKey(key)) codes.remove(codes.keySet().iterator().next());
             codes.put(key, code);
+            final Set<Obj> place = new HashSet<>(this.placed);
+            place.retainAll(codes.keySet());
+            if (placed) place.add(key);
+            else place.remove(key);
             this.jvm = codes;
+            this.placed = Set.copyOf(place);
             return true;
+        }
+    }
+
+    /**
+     * A PUSHED MACHINE'S CACHE IS WARM (Marko, 2026-12-25: "it's possible to then create a new process/cache, copy over
+     * the parent's existing cache so the child machine is "warmed" being a clone, it evolves separately from its parent
+     * machine's cache."): {@code child}'s compiler is a deep clone of {@code parent}'s, its cache with it. Where the
+     * parent's codes and memo still hold for the parent, the child holds them under its own stamp, every code but those
+     * typed where the parent stands ({@link #place}); else it holds none. From then on each cache is its own.
+     */
+    public static void warm(final Machine parent, final Machine child) {
+        if (!(parent.compiler().process().atDirect(CACHE) instanceof Cache held)
+                || !(child.compiler().process().atDirect(CACHE) instanceof Cache warm))
+            return;
+        final Stamp from = Stamp.of(parent, parent.compiler());
+        final Stamp to = Stamp.of(child, child.compiler());
+        final Map<Obj, Obj> codes = new LinkedHashMap<>();
+        synchronized (held) {
+            if (null != held.stamp && held.stamp.holds(from)) {
+                codes.putAll(held.jvm());
+                codes.keySet().removeAll(held.placed);
+            }
+        }
+        final Memo memo = held.memo;
+        final Memo reads = memo.holds(parent, from.types(), from.instset(), from.memory())
+                ? new Memo(child, to.types(), to.instset(), to.memory(), new ConcurrentHashMap<>(memo.reads()))
+                : new Memo(null, -1L, -1L, -1L);
+        synchronized (warm) {
+            warm.jvm = codes;
+            warm.placed = Set.of();
+            warm.stamp = to;
+            warm.memo = reads;
         }
     }
 
@@ -238,7 +292,15 @@ public final class Cache extends MRec {
                         Typer typer, int checks, long types, long instset, long memory, long network, long compiler) {
 
         public static Stamp of(final ProcessCompiler process) {
-            final Machine machine = Machine.current();
+            return of(Machine.current(), Compiler.current(), process);
+        }
+
+        /** what {@code machine} compiles with through {@code compiler}, wherever the thread stands */
+        public static Stamp of(final Machine machine, final Compiler compiler) {
+            return of(machine, compiler, compiler.process());
+        }
+
+        private static Stamp of(final Machine machine, final Compiler compiler, final ProcessCompiler process) {
             final Typer typer = process.typer();
             int checks = 0;
             for (int point = 0; point < Typer.CHECKS.size(); point++)
@@ -246,7 +308,7 @@ public final class Cache extends MRec {
             return new Stamp(machine, process.parser(), process.rewriter(), process.resolver().selector(),
                              process.resolver().binder(), typer, checks, machine.memory().typeGraph().generation(),
                              machine.instset().version(), machine.memory().version(), machine.network().version(),
-                             Compiler.current().version());
+                             compiler.version());
         }
 
         boolean holds(final Stamp other) {

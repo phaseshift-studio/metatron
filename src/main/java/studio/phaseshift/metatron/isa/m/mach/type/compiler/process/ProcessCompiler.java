@@ -95,9 +95,11 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
                 return kept;
             }
         }
-        // a compile inside another touches state for it too, so either touching it counts against both
+        // a compile inside another touches state for it too, so either touching it counts against both, and so does
+        // typing a read where the machine stands
         final AtomicBoolean touched = Cache.TOUCHED.isBound() ? Cache.TOUCHED.get() : new AtomicBoolean();
-        return ScopedValue.where(Cache.TOUCHED, touched).call(() -> {
+        final AtomicBoolean placed = Cache.PLACED.isBound() ? Cache.PLACED.get() : new AtomicBoolean();
+        return ScopedValue.where(Cache.TOUCHED, touched).where(Cache.PLACED, placed).call(() -> {
             final Code parsed = Parser.Helper.toCode(stage(analyzer, "parse", () -> this.parser().apply(source, report)));
             final boolean sum = SumExecution.matches(parsed);
             if (sum && Compiler.current().decider().policy().isUri()) {
@@ -114,7 +116,7 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
             // a sum compiled with no decider policy is never kept: a policy set later (Decider.policy edits its rec in
             // place) decides it
             if (null != cache && !sum && !touched.get() && !compiled.isFail() && Cache.keepable(compiled)
-                    && cache.put(source.strValue(), compiled, before, Cache.Stamp.of(this)))
+                    && cache.put(source.strValue(), compiled, placed.get(), before, Cache.Stamp.of(this)))
                 Analyzer.Helper.incr(analyzer, CACHE_KEPT, 1L);
             return compiled;
         });

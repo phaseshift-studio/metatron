@@ -1421,8 +1421,8 @@ public class CompilerTest extends AbstractMetatronTest {
             checkEquality(LOG, jnt("known".equals(asks) ? 1 : 0), jnt(asked(typer, Typer.TYPE_KNOWN_PROBE) - known), true);
             checkEquality(LOG, jnt("unknown".equals(asks) ? 1 : 0), jnt(asked(typer, Typer.TYPE_UNKNOWN_PROBE) - unknown), true);
             // A READ COMPILED WITH NOTHING READ IS COMPILED ONCE (Cache): its text compiled again is the
-            // code it compiled to, run as it was kept, and a pushed machine compiles its own; a read that read data is
-            // compiled each time
+            // code it compiled to, run as it was kept, and a pushed machine answers it from its warm copy; a read that
+            // read data is compiled each time
             // ... a peer an earlier row dropped hangs up on its own thread, and its retraction may move the network's
             // version (Component#version) between two compiles, so the last two of three are the pair compared
             final ProcessCompiler process = Machine.current().compiler().process();
@@ -1437,8 +1437,11 @@ public class CompilerTest extends AbstractMetatronTest {
                 final Machine frame = Machine.current().push(f("~::cache_frame::"));
                 try {
                     final ProcessCompiler framed = frame.compiler().process();
-                    assertNull(framed.<Cache>atDirect(CACHE).get("*" + read, Cache.Stamp.of(framed)),
-                               "a pushed machine answers none of its parent's codes");
+                    // A PUSHED MACHINE'S CACHE STARTS WARM (Marko, 2026-12-25): it answers its parent's codes, all but
+                    // a read typed where its parent stands (~), which it compiles for itself
+                    final Code warm = framed.<Cache>atDirect(CACHE).get("*" + read, Cache.Stamp.of(framed));
+                    if (read.startsWith("~")) assertNull(warm, "*" + read + " is typed where its parent stands");
+                    else assertSame(first, warm, "a pushed machine answers its parent's codes");
                 } finally {
                     frame.pop();
                 }

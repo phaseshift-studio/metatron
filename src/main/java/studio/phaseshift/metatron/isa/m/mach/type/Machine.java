@@ -657,6 +657,9 @@ public interface Machine extends Rec, AutoCloseable {
         if (null != typed)
             typer.jvm().put(Analyzer.KEY, new BasicAnalyzer(new LinkedHashMap<>(typed.jvm()), typed.tid(), null));
         child.compiler(compiler);
+        // ... AND ITS COMPILE CACHE STARTS WARM (Marko, 2026-12-25): the codes this machine kept answer the child's
+        // texts, all but those typed where this machine stands, and from then on each machine keeps its own
+        Cache.warm(this, child);
         return child;
     }
 
