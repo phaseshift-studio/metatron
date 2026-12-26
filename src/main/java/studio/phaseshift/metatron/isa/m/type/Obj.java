@@ -1343,8 +1343,9 @@ public interface Obj
             final boolean constructs = obj.isInt() || obj.isBool() || obj.isRec();
             final Object jvm = obj.jvm();
             final Object parts = constructInside(obj).jvm();
+            // the type is named as written (small()) where a refusal names it, as the reader named it
             if (constructs && (parts != jvm || type.isType() && type.<Type>as().hasConstructor()))
-                return located(obj, () -> construct(obj.getClass(), parts, constructed, obj.vid()));
+                return located(obj, () -> construct(obj.getClass(), parts, constructed.small(), obj.vid()));
             if (parts != jvm)
                 return located(obj, () -> MObjFactory.of().toObj(parts, constructed, obj.vid(), obj.getClass()));
             synchronized (obj) {

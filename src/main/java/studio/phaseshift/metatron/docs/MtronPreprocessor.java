@@ -22,8 +22,10 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -521,7 +523,14 @@ public final class MtronPreprocessor {
                 // constructed when it runs (?proto, Marko 2026-12-26), and a statement with no instruction around it
                 // constructs its own (Obj.Helper.constructed), as the console's start() does
                 final Obj input = Machine.parse(expr);
-                final Obj result = Obj.Helper.constructed(input).apply();
+                // a refused construction is the statement's fail, as the console's start() returns it (Inst.apply)
+                Obj constructed;
+                try {
+                    constructed = Obj.Helper.constructed(input);
+                } catch (final MTronException refusal) {
+                    constructed = MFail.transientFail(refusal);
+                }
+                final Obj result = constructed.apply();
                 if (result.isFail() && !error) {
                     LOG.error("no [ERROR] modifier in code block (docs are buggy): %s\n\t[{{r}}bad expression{{X}}]: %s\n", result, expr);
                     //System.exit(1);
