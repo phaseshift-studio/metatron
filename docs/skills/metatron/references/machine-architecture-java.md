@@ -299,8 +299,10 @@ bound to the compile (`Report.current()`) and a reply read (`Obj.Helper.SELF_VID
 kept, so a decider policy set later decides it. A run is handed the kept code itself, so only a code whose arguments and
 seeds are bools, ints, reals, strs, uris, types, noobj or codes it runs is kept (`Cache.keepable`): a write stores the
 literal it is given, and an edit below it changes it in place. The cache also keeps each instruction name's declarations
-(`Cache.instructions`, which the selector reads in place of `Machine.read`) while the machine, its instruction sets, its
-types and its version counter are the ones read; a pushed machine reads none of its parent's.
+(`Cache.instructions`, which the selector reads in place of `Machine.read`) while the machine, its type graph's
+generation and the versions of its instruction set and memory are the ones they were read under. A pushed machine starts
+with its parent's codes and declarations where they still hold for the parent (`Cache.warm`), and from then on each
+machine keeps its own.
 
 `BasicStructureCompiler` supplies the partitioner, assigner, referencer, and validator for read placement. The stages
 pass ordered parts inside records. The partitioner produces logical read addresses, the assigner places them,

@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicLongFieldUpdater;
 import java.util.stream.Stream;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -55,8 +56,9 @@ public interface Component extends Analyzer.Aggregator {
      * instruction declared, a space mounted, a stage written, a named peer joining) and never while it is only used. A
      * component that holds an enclosing machine's (a frame's instruction set over its parent's, a memory union, the
      * network's inherited prefix table) answers the larger of its own and the one it holds, so it moves with its
-     * parent and never moves its parent. Each change takes the next number of one counter ({@link Helper#next()}), so
-     * the larger of two versions moves whenever either does. A version is compared for EQUALITY, never for order: a
+     * parent and never moves its parent. Each change takes the next number of one counter, kept only when it is larger
+     * ({@link Helper#advance}), so a component's version only grows and the larger of two versions moves whenever either
+     * does. A version is compared for EQUALITY, never for order: a
      * process that kept the version it read acts again when the number it reads is not the one it kept. A component
      * that never changes answers 0 forever.
      */
@@ -70,6 +72,7 @@ public interface Component extends Analyzer.Aggregator {
 
     /** Base for components that store their configuration in a rec. */
     abstract class Base extends MRec implements Component {
+        private static final AtomicLongFieldUpdater<Base> VERSION_FIELD = AtomicLongFieldUpdater.newUpdater(Base.class, "version");
         private Machine machine;
         private volatile long version = 0L;
 
@@ -94,7 +97,7 @@ public interface Component extends Analyzer.Aggregator {
 
         @Override
         public void changed() {
-            this.version = Component.Helper.next();
+            Component.Helper.advance(this, VERSION_FIELD);
         }
     }
 
@@ -118,6 +121,19 @@ public interface Component extends Analyzer.Aggregator {
          */
         public static long next() {
             return VERSION.incrementAndGet();
+        }
+
+        /**
+         * A CHANGED COMPONENT'S VERSION ONLY GROWS (review, 2026-12-26): the next version goes into the component's
+         * version field as the larger of it and what the field holds, in one step. Two changes racing on one component
+         * each take a number, and the field ends on the larger whichever is stored last, so the largest of several
+         * components' versions never returns to a value a process kept ({@link Component#version()}). The field stays a
+         * long of the component's own, so a clone of the component holds its own version, not its original's.
+         *
+         * @return the version the field holds after the change
+         */
+        public static <C> long advance(final C component, final AtomicLongFieldUpdater<C> version) {
+            return version.accumulateAndGet(component, next(), Math::max);
         }
 
         /**

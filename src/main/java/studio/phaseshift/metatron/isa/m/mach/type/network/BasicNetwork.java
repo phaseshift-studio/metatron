@@ -38,6 +38,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.net.InetAddress;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLongFieldUpdater;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -106,6 +107,10 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     // links it holds (its listeners and the peers a name reaches)
     private volatile long prefixVersion = 0L;
     private volatile long linkVersion = 0L;
+    private static final AtomicLongFieldUpdater<BasicNetwork> PREFIX_VERSION_FIELD =
+            AtomicLongFieldUpdater.newUpdater(BasicNetwork.class, "prefixVersion");
+    private static final AtomicLongFieldUpdater<BasicNetwork> LINK_VERSION_FIELD =
+            AtomicLongFieldUpdater.newUpdater(BasicNetwork.class, "linkVersion");
 
     /**
      * THE NETWORK'S VERSION (Marko, 2026-12-25: "What the code on a machine cares about is 'as the topology for this
@@ -122,7 +127,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     /** a change of this level's links, which no other level holds */
     @Override
     public void changed() {
-        this.linkVersion = Component.Helper.next();
+        Component.Helper.advance(this, LINK_VERSION_FIELD);
     }
 
     /** the version of the names this level sees: its own prefix table's, or an enclosing level's, which it inherits */
@@ -470,7 +475,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
             // AN EMPTY TABLE IS AN ABSENT FIELD. The answer is the caller's obj: `x -> y` reports y, markers and all.
             this.sjvm.write(at, own.isEmpty() ? noobj() : own);
             // a name a compile aligns means what this table says, here and in every frame below (version())
-            this.prefixVersion = Component.Helper.next();
+            Component.Helper.advance(this, PREFIX_VERSION_FIELD);
             return obj;
         }
         return this.sjvm.write(at, obj);

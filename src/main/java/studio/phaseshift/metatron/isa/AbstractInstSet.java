@@ -38,6 +38,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicLongFieldUpdater;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -88,6 +89,9 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      */
     private volatile long runtimeVersion = 0L;
 
+    private static final AtomicLongFieldUpdater<AbstractInstSet> RUNTIME_VERSION_FIELD =
+            AtomicLongFieldUpdater.newUpdater(AbstractInstSet.class, "runtimeVersion");
+
     /**
      * THE ISA VERSION — every level's {@link #isaChanged()} in this JVM, counted together. A union's view (the merge
      * {@code BasicInstSet} answers its kind accessors with) is a function of every level it walks, and a parent cannot
@@ -125,13 +129,13 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * SAY THAT THIS LEVEL'S INSTRUCTION SET CHANGED — the single bump, so the counter cannot advance without a caller
      * saying why, and a new mutating door has one call to add rather than a field to find.
      * <p>
-     * The level takes the next component version ({@link Component.Helper#next()}) and only then is the ISA version
+     * The level takes the next component version ({@link Component.Helper#advance}) and only then is the ISA version
      * moved, so a union that sees the ISA version move reads the level's new version when it folds its members'. Two
-     * racing bumps of one level each take their own number and the last written stands: a version is read for
-     * EQUALITY by a memo that stored an earlier value, and either number is one no memo stored.
+     * racing bumps of one level each take their own number and the level keeps the larger, so a union's fold, the
+     * largest of its levels', never returns to a number a memo stored.
      */
     protected void isaChanged() {
-        this.runtimeVersion = Component.Helper.next();
+        Component.Helper.advance(this, RUNTIME_VERSION_FIELD);
         ISA_VERSION.incrementAndGet();
     }
 

@@ -602,14 +602,18 @@ public interface Typer extends Component, Compiler.Stage<Code> {
          * <pre>
          * &#64;::compiler/process/typer/check >>= +[inst_dom => true]
          * </pre>
-         * The console, the docs runner and the tests therefore all write the place the stages read.
+         * The console, the docs runner and the tests therefore all write the place the stages read, and a check point
+         * written either way is a stage written, so it moves the compiler's version ({@link Component#version()}).
          */
         public static void set(final fURI flag, final boolean value) {
             if (!Machine.loaded()) return;
             final Machine machine = Machine.current();
             if (null == machine) return;
             final Obj stage = typer(machine);
-            if (stage.isRec()) stage.asRec().at(uri(CHECK.name() + "/" + flag.name()), bool(value), MUTABLE);
+            if (stage.isRec()) {
+                stage.asRec().at(uri(CHECK.name() + "/" + flag.name()), bool(value), MUTABLE);
+                machine.compiler().changed();
+            }
         }
 
         private static Obj typer(final Machine machine) {

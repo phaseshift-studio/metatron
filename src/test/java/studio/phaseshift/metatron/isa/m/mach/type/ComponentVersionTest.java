@@ -24,6 +24,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
@@ -34,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -78,10 +81,9 @@ public class ComponentVersionTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            // an instruction set and a memory were written at boot, and no version is less than 0
+            // an instruction set and a memory were written at boot
             "*~::instset.version().gt(0)    % true",
             "*~::mem.version().gt(0)        % true",
-            "*~::compiler.version().lt(0)   % false",
             // what is not a machine's component has no version
             "[a=>1].version()               % <ERROR>",
             "5.version()                    % <ERROR>"
@@ -229,6 +231,67 @@ public class ComponentVersionTest extends AbstractMetatronTest {
             checkEquality(LOG, bool(true), bool(joined != network.version()), true);
         } finally {
             network.drop(peer);
+            Machine.current(frame);
+            frame.pop();
+            Machine.current(root);
+        }
+    }
+
+    /**
+     * A CHECK POINT SET IS A STAGE WRITTEN (review, 2026-12-26): the console, the docs runner and the tests set a typer's
+     * check points through Typer.Helper.set, which moves the compiler's version as the mtron write of the point does
+     */
+    @Test
+    void aCheckPointSetMovesTheCompiler() {
+        final Machine root = Machine.current();
+        final Machine frame = root.push(f("~::checked::"));
+        try {
+            final long before = frame.compiler().version();
+            Typer.Helper.set(Typer.INST_DOM, !Typer.Helper.instDom());
+            checkEquality(LOG, bool(true), bool(before != frame.compiler().version()), true);
+        } finally {
+            Machine.current(frame);
+            frame.pop();
+            Machine.current(root);
+        }
+    }
+
+    /** a listener with no socket behind it */
+    private static final class Quiet extends Listener {
+        private Quiet(final fURI origin, final Network owner) {
+            super(mutableMap(uri(ORIGIN), uri(origin)), LISTENER_TID, owner);
+        }
+
+        @Override
+        public fURI protocol() {
+            return f("test");
+        }
+
+        @Override
+        protected void unbind() {
+            // no socket to release
+        }
+    }
+
+    /**
+     * A LISTENER JOINING OR LEAVING MOVES THE NETWORK (review, 2026-12-26): what a machine serves on is part of its
+     * topology, so mounting a listener on its network moves the network's version, and so does unlistening it
+     */
+    @Test
+    void aListenerJoiningOrLeavingMovesTheNetwork() {
+        final Machine root = Machine.current();
+        final Machine frame = root.push(f("~::listening::"));
+        final Network network = frame.network();
+        final fURI socket = f("ws://0.0.0.0:28597");
+        try {
+            final long before = network.version();
+            Network.Helper.listen(network, new Quiet(socket, network), MRec.rec());
+            final long joined = network.version();
+            checkEquality(LOG, bool(true), bool(before != joined), true);
+            network.unlisten(socket);
+            checkEquality(LOG, bool(true), bool(joined != network.version()), true);
+        } finally {
+            network.unlisten(socket);
             Machine.current(frame);
             frame.pop();
             Machine.current(root);

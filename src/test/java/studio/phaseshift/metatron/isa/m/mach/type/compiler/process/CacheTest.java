@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -110,6 +111,64 @@ public class CacheTest extends AbstractMetatronTest {
             Machine.current(machine);
             machine.pop();
             Machine.current(root);
+        }
+    }
+
+    /**
+     * A PUSHED MACHINE STARTS WITH ITS PARENT'S MEMO TOO (review, 2026-12-26): the instructions its parent's compiles read
+     * are read in the child from the push on, before the child compiles anything
+     */
+    @Test
+    void aPushedMachineStartsWithItsParentsInstructions() {
+        final Machine root = Machine.current();
+        final Machine parent = root.push(f("~::memo::"));
+        try {
+            keep("1.plus(2)");
+            final Machine child = parent.push(f("~::child::"));
+            try {
+                checkEquality(LOG, bool(false), bool(Machine.read(f("~::compiler/process/cache")).asRec()
+                        .jvm().get(uri(INST)).asRec().jvm().isEmpty()), true);
+            } finally {
+                Machine.current(child);
+                child.pop();
+                Machine.current(parent);
+            }
+        } finally {
+            Machine.current(parent);
+            parent.pop();
+            Machine.current(root);
+        }
+    }
+
+    /**
+     * A TYPE ITS PARENT REDEFINES TAKES BACK THE CODES A CHILD WARMED WITH (review, 2026-12-26): each level of a memory
+     * keeps its own type graph, so a pushed machine's codes hold under every level's generation, and a type redefined
+     * standing in the parent drops the child's copy of a code that holds it. The parent is the machine the class runs
+     * in: a pushed machine's write to an absolute address tells no type graph (MemoryUnion.write), the root's tells its
+     * own (Memory.write).
+     */
+    @Test
+    void aTypeItsParentRedefinesTakesBackTheCodesAChildWarmedWith() {
+        final Machine root = Machine.current();
+        final String text = "5.?(/cachetest/pos::T).plus(1)";
+        try {
+            Machine.evaluate("int::T[?>0]@/cachetest/pos");
+            final Code code = keep(text);
+            assertSame(code, kept(root, text), "the machine keeps a code that holds the type");
+            final Machine child = root.push(f("~::retyped::"));
+            try {
+                assertSame(code, kept(child, text), "the child starts with its parent's code");
+                Machine.current(root);
+                Machine.write(f("/cachetest/pos"), noobj());
+                Machine.evaluate("int::T[?>1]@/cachetest/pos");
+                assertNull(kept(child, text), "a type its parent redefined takes the child's copy back");
+            } finally {
+                Machine.current(child);
+                child.pop();
+                Machine.current(root);
+            }
+        } finally {
+            Machine.write(f("/cachetest/pos"), noobj());
         }
     }
 

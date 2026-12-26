@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.type.Bytes;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -58,10 +59,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * while the machine compiles as it did, which its {@link Stamp} says: the same machine and stages, the same check
  * points, the same types ({@link TypeGraph#generation}) and the same version of each component a compile reads
  * ({@link Component#version()}): its instruction set, its memory (what it mounts, routes and declares), its network
- * (the names a hosted address is aligned through) and its compiler. A pushed machine's components hold its parent's,
- * so a change above it moves them and a change in it moves nothing above, and its cache starts as a warm copy of its
- * parent's ({@link #warm}). A code is run as it is kept, never edited (the processor runs a compiled code as it
- * stands, as a branch runs its compiled members).
+ * (the names a hosted address is aligned through) and its compiler. A pushed machine's instruction set, memory, network
+ * and types hold its parent's, so a change above it moves them and a change in it moves nothing above; its compiler is
+ * its own, a copy of its parent's at the push, and its cache starts as a warm copy of its parent's ({@link #warm}). A
+ * code is run as it is kept, never edited (the processor runs a compiled code as it stands, as a branch runs its
+ * compiled members).
  */
 public final class Cache extends MRec {
 
@@ -89,8 +91,10 @@ public final class Cache extends MRec {
     /**
      * THE CACHE AS IT IS READ (Marko, 2026-12-25: "memo is not at ::compiler/process/cache?"):
      * {@code [code=>[<text>=><code>], inst=>[<name>=><insts>], stamp=>[instset=>..,mem=>..,net=>..,compiler=>..]]},
-     * the codes it keeps, the instructions its memo read, and the versions of the components both hold under, each as
-     * it stands when the cache is read. The compiler keeps them, so a write of this rec changes none of them.
+     * the codes it keeps, the instructions its memo read, and the versions of the components the codes hold under (the
+     * memo holds under the types and the versions of the instruction set and the memory), each as it stands when the
+     * cache is read. The compiler keeps them, so a write of this rec changes none of them, but a write below it is a
+     * write of the compiler, which moves the compiler's version, so every code is compiled again.
      */
     @Override
     public Map<Obj, Obj> jvm() {
@@ -110,6 +114,15 @@ public final class Cache extends MRec {
         synchronized (this) {
             return super.clone();
         }
+    }
+
+    /**
+     * A CACHE'S REC IS ITS VIEW ({@link #jvm()}), so what a copy of the cache is set to, a deep clone's copy of the view,
+     * is not kept: a pushed machine's cache holds no copy of its parent's codes beside its own ({@link #warm} fills it)
+     */
+    @Override
+    public Rec self(final Object jvm, final fURI tid, final fURI vid) {
+        return super.self(null == this.codes ? jvm : new LinkedHashMap<>(), tid, vid);
     }
 
     /**
@@ -179,8 +192,10 @@ public final class Cache extends MRec {
         if (!(parent.compiler().process().atDirect(CACHE) instanceof Cache held)
                 || !(child.compiler().process().atDirect(CACHE) instanceof Cache warm))
             return;
-        final Stamp from = Stamp.of(parent, parent.compiler());
+        // the child's stamp is read first: a change the parent takes between the two reads is then in the parent's
+        // stamp, which its codes no longer hold, so none is held under a child's stamp that predates the change
         final Stamp to = Stamp.of(child, child.compiler());
+        final Stamp from = Stamp.of(parent, parent.compiler());
         final Map<Obj, Obj> codes = new LinkedHashMap<>();
         synchronized (held) {
             if (null != held.stamp && held.stamp.holds(from)) {
@@ -198,6 +213,19 @@ public final class Cache extends MRec {
             warm.stamp = to;
             warm.memo = reads;
         }
+    }
+
+    /**
+     * THE GENERATION OF THE TYPES A MACHINE READS (review, 2026-12-26): each level of its memory keeps its own type
+     * graph, and a type written standing in an enclosing machine moves only that machine's, so the codes and the memo a
+     * pushed machine holds, warm copies of its parent's among them, hold under the sum of its levels' generations. Each
+     * only grows, so the sum moves whenever any of them does.
+     */
+    private static long types(final Machine machine) {
+        long types = 0L;
+        for (Memory level = machine.memory(); null != level; level = level.previous())
+            types += level.typeGraph().generation();
+        return types;
     }
 
     /**
@@ -220,12 +248,18 @@ public final class Cache extends MRec {
      */
     private List<Obj> read(final fURI name) {
         final Machine machine = Machine.current();
-        final long types = machine.memory().typeGraph().generation();
+        final long types = types(machine);
         final long instset = machine.instset().version();
         final long memory = machine.memory().version();
         Memo memo = this.memo;
-        if (!memo.holds(machine, types, instset, memory))
+        if (!memo.holds(machine, types, instset, memory)) {
+            // A MEMO IS ITS MACHINE'S (review, 2026-12-26): a machine reading through a cache whose memo another machine
+            // keyed, a pushed machine compiling with its parent's compiler while it bootstraps, reads past the memo, so
+            // the parent's survives the push for warm to copy, and the two never take the memo from each other
+            if (null != memo.machine() && machine != memo.machine())
+                return Machine.read(name).stream().toList();
             this.memo = memo = new Memo(machine, types, instset, memory);
+        }
         final Read held = memo.reads().get(name);
         if (null != held) {
             for (final Measured measured : held.measured())
@@ -327,7 +361,7 @@ public final class Cache extends MRec {
             for (int point = 0; point < Typer.CHECKS.size(); point++)
                 if (typer.asserts(Typer.CHECKS.get(point))) checks |= 1 << point;
             return new Stamp(machine, process.parser(), process.rewriter(), process.resolver().selector(),
-                             process.resolver().binder(), typer, checks, machine.memory().typeGraph().generation(),
+                             process.resolver().binder(), typer, checks, Cache.types(machine),
                              machine.instset().version(), machine.memory().version(), machine.network().version(),
                              compiler.version());
         }
