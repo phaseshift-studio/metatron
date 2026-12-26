@@ -114,6 +114,10 @@ public class ComponentVersionTest extends AbstractMetatronTest {
             "mem      % child  % none % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe               % true  % false",
             "mem      % parent % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe % ~::mem/space/vprobe -> noobj % true  % true",
             "mem      % child  % memspace::[pattern=></vprobe/#>]@~::mem/space/vprobe % ~::mem/space/vprobe -> noobj % true  % false",
+            // a declaration where a space holds it, and its withdrawal
+            "mem      % parent % memspace::[pattern=></vprobe/#>,q=>[typeq::[=>]]]@~::mem/space/vprobe % /vprobe/a?typeq -> int::T % true  % true",
+            "mem      % child  % memspace::[pattern=></vprobe/#>,q=>[typeq::[=>]]]@~::mem/space/vprobe % /vprobe/a?typeq -> int::T % true  % false",
+            "mem      % parent % memspace::[pattern=></vprobe/#>,q=>[typeq::[=>]]]@~::mem/space/vprobe ; /vprobe/a?typeq -> int::T % /vprobe/a?typeq -> noobj % true % true",
             // a service named: a child inherits its parent's prefix table
             "net      % parent % none % ~::net/prefix -> [//vprobe => <loop://vprobe>]                     % true  % true",
             "net      % child  % none % ~::net/prefix -> [//vprobe => <loop://vprobe>]                     % true  % false",
@@ -137,6 +141,39 @@ public class ComponentVersionTest extends AbstractMetatronTest {
             checkEquality(LOG, bool(false), bool(Machine.evaluate(program).isFail()), true);
             checkEquality(LOG, bool(child), bool(belowBefore != component(below, component).version()), true);
             checkEquality(LOG, bool(parent), bool(aboveBefore != component(above, component).version()), true);
+        } finally {
+            Machine.current(below);
+            below.pop();
+            Machine.current(above);
+            above.pop();
+            Machine.current(root);
+        }
+    }
+
+    /**
+     * A DECLARATION MOVES THE MEMORY THAT HOLDS ITS SPACE, wherever it is made: one made from a child for a space its
+     * parent mounted moves the parent, and the child with it, and one for a space the child mounted moves the child alone
+     */
+    @Test
+    void aDeclarationMovesTheMemoryThatHoldsItsSpace() {
+        final Machine root = Machine.current();
+        final Machine above = root.push(f("~::declared::"));
+        final Machine below = above.push(f("~::frame::"));
+        try {
+            Machine.current(above);
+            Machine.evaluate("memspace::[pattern=></vabove/#>,q=>[typeq::[=>]]]@~::mem/space/vabove");
+            Machine.current(below);
+            Machine.evaluate("memspace::[pattern=></vbelow/#>,q=>[typeq::[=>]]]@~::mem/space/vbelow");
+            final long aboveBefore = above.memory().version();
+            final long belowBefore = below.memory().version();
+            Machine.evaluate("/vabove/a?typeq -> int::T");
+            checkEquality(LOG, bool(true), bool(aboveBefore != above.memory().version()), true);
+            checkEquality(LOG, bool(true), bool(belowBefore != below.memory().version()), true);
+            final long aboveAfter = above.memory().version();
+            final long belowAfter = below.memory().version();
+            Machine.evaluate("/vbelow/a?typeq -> int::T");
+            checkEquality(LOG, jnt(aboveAfter), jnt(above.memory().version()), true);
+            checkEquality(LOG, bool(true), bool(belowAfter != below.memory().version()), true);
         } finally {
             Machine.current(below);
             below.pop();
