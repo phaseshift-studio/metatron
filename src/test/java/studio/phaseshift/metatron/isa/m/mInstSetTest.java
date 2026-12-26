@@ -1857,6 +1857,10 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,'a',2,'b'}.as(str::T)                                                                                    % {'1','a','2','b'}",
             "{'12',3}.as(int::T)                                                                                         % {12,3}",
             "{1,'a',2}.as(str::T).count()                                                                                % 3",
+            // the cast left to the members answers its target, which types the reducer after it: typed by the sum,
+            // int's sum took the strs the cast answered
+            "{1,'a',2}.as(str::T).sum()                                                                                  % \"1a2\"",
+            "{'12',3}.as(int::T).sum()                                                                                   % 15",
             // ONE CAST PER SIGNATURE (2026-12-26): as?rec<=str folds in the body that shared its signature, so a str value
             // makes no rec of a rec type that constructs none, as before, and a type still reifies
             "\"x\".as(rec::T)                                                                                              % <ERROR>",

@@ -375,17 +375,28 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // against that. A {?} answer drops its 0 wing for the next step as a filter's does
                     final Type lifted = liftedInst != bound && liftedInst.hasf()
                             ? FiberedRec.Helper.range(token.asType(), inst) : null;
-                    // After an unbound step a base-domain overload is a guess. A cast with no written domain must
-                    // also wait: its generic fallback can hide the converter for the actual input, e.g. bytes to str,
-                    // and on a stream of several types each member needs its own ('12' and 3 to an int)
                     final boolean cast = !inst.hasf() && !inst.hasDom() && AS_INST_TID.equals(inst.tid().basePath());
-                    if ((perMember && cast) || (unbound && resolvedInst.hasf() && !resolvedInst.isBatching()
-                            && ((resolvedInst.dom().isBaseType() && !resolvedInst.dom().isRootType() && !resolvedInst.dom().isGeneric())
-                            || cast))) {
+                    // A CAST ON A STREAM OF SEVERAL TYPES IS LEFT TO ITS MEMBERS AND ANSWERS ITS TARGET (2026-12-26):
+                    // each member needs its own converter ('12' and 3 to an int), and what comes out is the target at
+                    // the stream's count, which types the step after it. Typed by the sum instead, a reducer after it
+                    // bound one term's overload ({1,'a',2}.as(str::T).sum() took int's sum and failed on the cast's
+                    // strs). A target no type names types nothing after it, as a step left unbound does
+                    if (perMember && cast) {
                         resolvedCode.add(inst.clone().selfVID(f(i++)).as());
                         fullResolution = false;
-                        // a cast left to its members types nothing after it, as a step left unbound does
-                        unbound = true;
+                        final Obj target = inst.arg(0);
+                        final cInt count = token.c();
+                        token = target.isType() ? target.c(c -> c.mult(count)) : inst.rng();
+                        unbound = !target.isType();
+                        continue;
+                    }
+                    // After an unbound step a base-domain overload is a guess. A cast with no written domain must
+                    // also wait: its generic fallback can hide the converter for the actual input, e.g. bytes to str.
+                    if (unbound && resolvedInst.hasf() && !resolvedInst.isBatching()
+                            && ((resolvedInst.dom().isBaseType() && !resolvedInst.dom().isRootType() && !resolvedInst.dom().isGeneric())
+                            || cast)) {
+                        resolvedCode.add(inst.clone().selfVID(f(i++)).as());
+                        fullResolution = false;
                         continue;
                     }
                     // An overloaded map can acquire the provisional domain # from the preceding
