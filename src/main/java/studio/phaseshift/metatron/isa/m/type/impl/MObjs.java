@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.type.impl;
 
 import static studio.phaseshift.metatron.Tokens.ALL_STAR;
 import static studio.phaseshift.metatron.Tokens.ANY_TID;
+import static studio.phaseshift.metatron.Tokens.PROTO;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
 import java.util.*;
@@ -354,10 +355,12 @@ public class MObjs implements Objs, AutoCloseable {
             this.tid = lcd.vid();
         }*/
         // TODO: messes up at reduction instructions
+        // A BAG IS NO LITERAL NOT YET CONSTRUCTED (Marko, 2026-12-26): its tid sums its members', without the mark one
+        // of them may have (Tokens.PROTO), as a poly never takes its members' mark
         try {
-            return fURI.Helper.sum(this.jvm.stream().map(Obj::tid)).c(this.c());
+            return fURI.Helper.sum(this.jvm.stream().map(Obj::tid)).c(this.c()).removeQ(PROTO);
         } catch (final Exception e) {
-            return fURI.Helper.sum(this.jvm.stream().map(Obj::tid)).c(this.c());
+            return fURI.Helper.sum(this.jvm.stream().map(Obj::tid)).c(this.c()).removeQ(PROTO);
         }
         //  return this.tid;
     }

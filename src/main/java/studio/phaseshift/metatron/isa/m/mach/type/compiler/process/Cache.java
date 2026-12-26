@@ -328,7 +328,9 @@ public final class Cache extends MRec {
      * sweep's {@code x -> [a=>1,b=>2]} then {@code x/a -> 9} changed the rec every later parse of
      * {@code [a=>1,b=>2]} was answered), so a code is kept only when it holds no value an edit changes: each argument
      * and seed a bool, an int, a real, a str, a uri, a type or noobj, or a code it runs, never one it hands on
-     * ({@code |code}, block's)
+     * ({@code |code}, block's). Nor a literal not yet constructed ({@code nat::2}, {@code 5@x}): the run that applies
+     * its instruction constructs it there, so a kept code would hand the next run what the last one constructed, and
+     * {@code 5@x} would write x once
      */
     public static boolean keepable(final Call code) {
         for (final Inst inst : code.insts()) {
@@ -343,7 +345,7 @@ public final class Cache extends MRec {
 
     private static boolean held(final Obj value) {
         return null == value || value.isNoObj() || value.isType()
-                || (value.isCall() ? keepable(value.asCall()) : value.isMono() && !(value instanceof Bytes));
+                || (value.isCall() ? keepable(value.asCall()) : value.isMono() && !(value instanceof Bytes) && !value.tid().isProto());
     }
 
     /**

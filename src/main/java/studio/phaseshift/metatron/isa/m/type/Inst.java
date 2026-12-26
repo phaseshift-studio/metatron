@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
+import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -573,7 +574,14 @@ public interface Inst extends Call {
     default Obj apply(final Obj lhs) {
         // [Compiler] resolution + [Processor] computeArgs + f().apply + runtime check/coefficient
         // all live on the machine now (Processor.Helper); the type layer's apply is a handoff. A SPANNED instruction
-        // is the sum of its runs (Helper.runs), and each step of a run is that handoff
+        // is the sum of its runs (Helper.runs), and each step of a run is that handoff. FIRST, THE INSTRUCTION
+        // CONSTRUCTS THE LITERALS IT TAKES (Helper.construct), and a literal its type refuses is this instruction's
+        // fail, which a catch() after it takes
+        try {
+            Helper.construct(this);
+        } catch (final MTronException refusal) {
+            return MFail.transientFail(refusal);
+        }
         final cInt span = this.tid().s();
         return span.isOne() || null == span.min() ? Processor.Helper.apply(lhs, this) : Helper.runs(lhs, this);
     }
@@ -646,6 +654,31 @@ public interface Inst extends Call {
     }
 
     final class Helper {
+
+        /**
+         * AN INSTRUCTION CONSTRUCTS THE LITERALS IT TAKES, RIGHT BEFORE IT APPLIES (Marko, 2026-12-26). A program read
+         * builds a value literal with a type other than a base type, or a {@code @vid}, unconstructed, its tid marked
+         * {@code ?proto} (Tokens.PROTO). Every literal so marked in this instruction's arguments, an argument or one in
+         * a rec, lst, rel or bag argument at any depth, is constructed ({@link Obj.Helper#constructInside(Obj)}), once,
+         * however many objs the instruction is applied to: {@code {1,2,3}..memspace::[pattern=>a/#]@x} mounts one
+         * space. A literal that construction returns as itself is constructed in place, so everything that refers to it
+         * sees it constructed (a program compiled again among them). Any other obj construction returns replaces the
+         * literal in this instruction's arguments: another instruction with the literal as an argument constructs its
+         * own. A block ({@code |}) constructs its argument as every instruction does, and returns it unapplied. A
+         * code in an argument is not looked into: its instructions construct their own arguments when they apply. The
+         * arguments are replaced under the instruction's lock, so two threads applying it at once construct each
+         * literal once, and the second finds what the first constructed.
+         */
+        public static void construct(final Inst inst) {
+            if (Obj.Helper.isConstructed(inst.args()))
+                return;
+            synchronized (inst) {
+                final Poly<?, ?> args = inst.args();
+                final Obj constructed = Obj.Helper.constructInside(args);
+                if (constructed != args)
+                    inst.self(Triplet.with(constructed, inst.f(), inst.seed()), inst.tid(), inst.vid());
+            }
+        }
 
         /**
          * The elements as stored, before the container's coefficient or auto resolution is applied.

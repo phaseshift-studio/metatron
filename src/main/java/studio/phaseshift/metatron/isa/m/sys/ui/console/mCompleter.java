@@ -28,7 +28,6 @@ import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Rel;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
 
@@ -53,7 +52,7 @@ public class mCompleter implements Completer {
             if (!bufferString.isEmpty()) {
                 if (bufferString.trim().endsWith(".")) {
                     final String b = bufferString.substring(0, bufferString.length() - 1);
-                    final Obj o = ObjmtronSerializer.parse(b);
+                    final Obj o = Machine.parse(b);
                     if (o.isCode()) {
                         final Inst lastInst = o.resolve(noobj()).codeValue().getLast();
                         final Obj insts = Machine.read(f("/m/inst/#?dom=" + lastInst.tid().rng()));
@@ -64,7 +63,7 @@ public class mCompleter implements Completer {
                     final fURI head = Space.Helper.head(typed);
                     Machine.read(typed).forEach(r -> candidates.add(new Candidate("*" + head.extend(r.<Rel>as().first().uriValue()), Graphitty.string(r.toString()), null, null, "", null, false)));
                 } else {
-                    final Obj o = ObjmtronSerializer.parse(bufferString);
+                    final Obj o = Machine.parse(bufferString);
                     if (o.isCode())
                         candidates.add(new Candidate("", new ExplainTool(o.as()).format(), null, null, "", null, false));
                 }

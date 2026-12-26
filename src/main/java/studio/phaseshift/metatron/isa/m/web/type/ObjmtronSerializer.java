@@ -110,9 +110,14 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     // ── Parsing ──────────────────────────────────────────────────
 
+    /**
+     * The obj {@code code} reads as, a value read ({@link mParser#parseValue}): its literals constructed as they are
+     * read, as a value that arrives (a file, a body, a page) is. A program the compiler reads ({@link mParser#parse})
+     * leaves its literals to the instructions that take them (Marko, 2026-12-26), so reading it runs nothing.
+     */
     @SuppressWarnings("unchecked")
     public static <OBJ extends Obj> OBJ parse(final String code) {
-        return (OBJ) mParser.parse(code);
+        return (OBJ) mParser.parseValue(code);
     }
 
     public static List<Code> splitCodeAtEnd(final Code code) {
@@ -808,7 +813,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             return Machine.evaluate(data);
         } catch (final Exception e) {
             try {
-                return mParser.parse(data);
+                return ObjmtronSerializer.parse(data);
             } catch (final Exception e2) {
                 return fail(e2);
             }

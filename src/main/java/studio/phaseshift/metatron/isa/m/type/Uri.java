@@ -203,6 +203,9 @@ public interface Uri extends Mono, Comparable<Uri> {
 
     @Override
     default Obj apply(final Obj lhs) {
+        // a literal not yet constructed is constructed by its own apply where no instruction takes it (Obj#apply)
+        if (this.tid().isProto())
+            return Obj.Helper.construct(this).apply(lhs);
         if (!this.hasTemplates())
             return Mono.super.apply(lhs);
         // the expansion is this uri with its template filled, its count kept, as an untemplated uri answers itself

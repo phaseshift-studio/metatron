@@ -84,6 +84,9 @@ public interface Str extends Mono {
     */
     @Override
     default Obj apply(final Obj lhs) {
+        // a literal not yet constructed is constructed by its own apply where no instruction takes it (Obj#apply)
+        if (this.tid().isProto())
+            return Obj.Helper.construct(this).apply(lhs);
         if (!this.hasTemplates())
             return this;
         return this.jvm(expandTemplates(this.strValue(), lhs));

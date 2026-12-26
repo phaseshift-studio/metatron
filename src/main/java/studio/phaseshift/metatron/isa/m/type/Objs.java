@@ -40,6 +40,15 @@ public interface Objs extends Obj {
         return null != obj && obj.isObjs() && !(obj instanceof LazyObjs) ? objs(obj) : obj;
     }
 
+    /**
+     * A bag applied is itself: it is never a literal not yet constructed (Tokens.PROTO), whose own apply constructs it
+     * ({@link Obj#apply(Obj)}), and its tid is derived from its members, so it is not read to ask.
+     */
+    @Override
+    default Obj apply(final Obj other) {
+        return this;
+    }
+
     @Override
     default Type rng() {
         return Type.Helper.findLCD(IteratorUtil.stream(this.jvm()).map(Obj::rng).toList());

@@ -746,6 +746,9 @@ public abstract class AbstractfURI implements fURI {
         // currently this behavior is handled specially for inst sets (dom/rng-selection).
         // by having it here, this allows any space to leverage query pattern matching.
         for (final Map.Entry<String, String> kv : rhs.qMap().entrySet()) {
+            // the mark of a literal not yet constructed is no part of the uris a pattern matches (PROTO)
+            if (PROTO.equals(kv.getKey()))
+                continue;
             if (this.qMap().entrySet().stream().noneMatch(xy -> f(xy.getKey()).matches(f(kv.getKey())) &&
                     (kv.getValue().isEmpty() || kv.getValue().equals("+") || Objects.equals(xy.getValue(), kv.getValue()))))
                 return false;
@@ -1312,6 +1315,9 @@ public abstract class AbstractfURI implements fURI {
     public String qString() {
         final StringBuilder sb = new StringBuilder();
         for (final Map.Entry<String, String> kv : this.qMap().entrySet()) {
+            // the mark of a literal not yet constructed is never written (PROTO)
+            if (PROTO.equals(kv.getKey()))
+                continue;
             if (!sb.isEmpty())
                 sb.append('&');
             sb.append(kv.getKey());
@@ -1546,8 +1552,9 @@ public abstract class AbstractfURI implements fURI {
                 sb.append("[").append(String.join(",", this.poly())).append("]");
             if (!this.p().isOne())
                 sb.append("{").append(this.p().toString()).append("}");
-            if (!this.qMap().isEmpty())
-                sb.append("?").append(this.qString());
+            final String query = this.qString();
+            if (!query.isEmpty())
+                sb.append("?").append(query);
         }
         final String rendered = sb.toString();
         this.string = rendered;
@@ -1609,7 +1616,24 @@ public abstract class AbstractfURI implements fURI {
                 // Map with the same entries — the SAME semantics as before the order became part of the storage.
                 // The defensive copies that used to sit here were pure allocation: two maps per comparison, on the
                 // equality that runs in the resolver's inner loop.
-                && ((!thisResolved.hasQ() && !thatResolved.hasQ()) || thisResolved.qMap().equals(thatResolved.qMap()));
+                && sameQ(thisResolved.qMap(), thatResolved.qMap());
+    }
+
+    /**
+     * THE QUERIES AGREE, read without the mark of a literal not yet constructed ({@code proto}, Tokens.PROTO): it is no
+     * part of the uri, so {@code nat?proto} is {@code nat}, before the construction that removes it and after, and an
+     * obj keeps its equality and its hash when it is constructed.
+     */
+    private static boolean sameQ(final SortedMap<String, String> query, final SortedMap<String, String> other) {
+        if (query.isEmpty() && other.isEmpty())
+            return true;
+        if (!query.containsKey(PROTO) && !other.containsKey(PROTO))
+            return query.equals(other);
+        final SortedMap<String, String> read = mutableQ(query);
+        final SortedMap<String, String> otherRead = mutableQ(other);
+        read.remove(PROTO);
+        otherRead.remove(PROTO);
+        return read.equals(otherRead);
     }
 
 }

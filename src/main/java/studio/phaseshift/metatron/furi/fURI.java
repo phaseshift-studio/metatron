@@ -50,6 +50,7 @@ import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.Tokens.PATH;
 import static studio.phaseshift.metatron.Tokens.POLY;
 import static studio.phaseshift.metatron.Tokens.PORT;
+import static studio.phaseshift.metatron.Tokens.PROTO;
 import static studio.phaseshift.metatron.Tokens.QUERY;
 import static studio.phaseshift.metatron.Tokens.RNG;
 import static studio.phaseshift.metatron.Tokens.SCHEME;
@@ -270,6 +271,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return new SegmentTag(i, segment.substring(0, colon), f(segment.substring(colon + 1)));
         }
         return null;
+    }
+
+    /**
+     * Whether this is the tid of a literal not yet constructed ({@link studio.phaseshift.metatron.Tokens#PROTO}), a mark
+     * no equality, hash, match or written uri sees.
+     */
+    default boolean isProto() {
+        return this.hasQ(PROTO);
     }
 
     default boolean isGeneric() {

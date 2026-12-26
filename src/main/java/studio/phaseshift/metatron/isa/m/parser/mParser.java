@@ -161,6 +161,16 @@ public class mParser {
     // m_call_prefix has already consumed the left operand when it reaches a queried infix.
     private static final SettableParser queried_infix_tail = SettableParser.undefined();
     private static final ThreadLocal<Parser> declaredInfix = new ThreadLocal<>();
+
+    /**
+     * THE READ IN PROGRESS: the source a literal's location is read from, and whether the read constructs what it reads
+     * ({@link #parseValue}) or leaves a literal for the instruction that takes it ({@link #parse}). A rule run outside
+     * either reads a program, and its literals have no location.
+     */
+    private static final ScopedValue<Read> READ = ScopedValue.newInstance();
+
+    private record Read(Prepared source, boolean value) {
+    }
     private static final Parser declaredInfixTail = new Parser() {
         @Override
         public Result parseOn(final Context context) {
@@ -268,12 +278,13 @@ public class mParser {
         final Parser ends = seq(obj_rel_back_parser, of("=>").trim(), m_obj());
         final Parser relType = choice(m_type_prefix(null), m_type_prefix(Tokens.REL_TID));
         rel_parser.set(seq(relType, choice(seq(m_paren_wrap(ends, true), opt(m_furi_coefficient(), null),
-                                               choice(of('{'), of("=>")).not()), ends.map(pair -> Arrays.asList(pair, null)))).map(t -> {
+                                               choice(of('{'), of("=>")).not()), ends.map(pair -> Arrays.asList(pair, null)))).token().map((Token token) -> {
+            final List<?> t = token.getValue();
             final List<?> body = pick(t, 1);
             final List<?> pair = pick(body, 0);
             final fURI tid = pick(t, 0);
             return rel(pick(pair, 0), pick(pair, 2),
-                       null == pick(body, 1) ? tid : tid.s(coefficientOrOne(pick(body, 1))), null);
+                       proto(null == pick(body, 1) ? tid : tid.s(coefficientOrOne(pick(body, 1))), null, token), null);
         }));
         final Parser groupedRel = m_paren_wrap(m_rel(), true);
         obj_no_call_parser.set(
@@ -298,11 +309,13 @@ public class mParser {
         lst_parser.set(seq(m_type_prefix(Tokens.LST_TID), of('[').trim(),
                            labeled(lst_internal(), "an lst entry — a value, or an inst"),
                            labeledCloser(of(']').trim(), "']' to close the lst"), opt(m_furi_coefficient(), null),
-                           FuriRules.VID_POSTFIX).map(t -> {
+                           FuriRules.VID_POSTFIX).token().map((Token token) -> {
+            final List<?> t = token.getValue();
             final List<Obj> entries = Lst.Helper.laid(pick(t, 2));
-            if (null == pick(t, 4)) return new MLst(entries, pick(t, 0), pick(t, 5));
+            final fURI tid = proto(pick(t, 0), pick(t, 5), token);
+            if (null == pick(t, 4)) return new MLst(entries, tid, pick(t, 5));
             final Lst power = Lst.Helper.power(lst(entries), cInt.of(mParser.<String>pick(t, 4)));
-            return power.isNoObj() ? power : new MLst(power.lstValue(), pick(t, 0), pick(t, 5));
+            return power.isNoObj() ? power : new MLst(power.lstValue(), tid, pick(t, 5));
         }));
 
         // A SPAN AFTER A REC IS ITS POWER under the walk join (Marko, 2026-11-24, Rec.Helper.power), realized here as a
@@ -324,10 +337,12 @@ public class mParser {
                            labeled(rec_internal(obj_rel_back_parser, rec_value_parser),
                                    "a poly entry (a lst or a rec) — a value, key=>value, ',' or ']'"),
                            labeledCloser(of(']').trim(), "']' to close the rec"), opt(m_furi_coefficient(), null),
-                           FuriRules.VID_POSTFIX).trim().map(t -> {
-            if (null == pick(t, 4)) return rec((Map<Obj, Obj>) pick(t, 2), pick(t, 0), pick(t, 5));
+                           FuriRules.VID_POSTFIX).token().trim().map((Token token) -> {
+            final List<?> t = token.getValue();
+            final fURI tid = proto(pick(t, 0), pick(t, 5), token);
+            if (null == pick(t, 4)) return rec((Map<Obj, Obj>) pick(t, 2), tid, pick(t, 5));
             final Rec power = Rec.Helper.power(rec((Map<Obj, Obj>) pick(t, 2)), cInt.of(mParser.<String>pick(t, 4)))
-                    .tid(mParser.<fURI>pick(t, 0));
+                    .tid(tid);
             return null == pick(t, 5) ? power : power.vid(mParser.<fURI>pick(t, 5));
         }));
         inst_parser.set(choice(m_inst_b(), m_inst_c()));
@@ -734,9 +749,9 @@ public class mParser {
     /**
      * THE STATEMENTS OF A SOURCE, READ AS TEXT: the source cut at each {@code ;} that ends a statement (the end() its
      * sugar is), with no obj built. A caller that applies each statement before it reads the next reads them here
-     * ({@link Machine.Helper#evaluate(String, java.util.function.Consumer)}): building a statement can have effects the
-     * next one needs (a {@code @vid} mounts a space), so no statement is read into objs before the ones ahead of it
-     * have run. A {@code ;} ends a statement only outside a comment, a str, a bracketed uri and any parentheses,
+     * ({@link Machine.Helper#evaluate(String, java.util.function.Consumer)}): running a statement can have effects the
+     * next one's reading needs (a type it declares, a sugar it imports), so no statement is read into objs before the
+     * ones ahead of it have run. A {@code ;} ends a statement only outside a comment, a str, a bracketed uri and any parentheses,
      * brackets or braces, so {@code <a;b>}, {@code 'a;b'} and a body's statements ({@code inst(){ a; b }}) stay in the
      * statement that holds them. Operators are read from the left, each the longest that starts where it stands
      * ({@link #operators()}), as the grammar reads a sugar before what follows it: the {@code <} of {@code -<},
@@ -1175,12 +1190,27 @@ public class mParser {
         return new Step(result.get(), result.getPosition(), null);
     }
 
-    /*
-     * parse() collects every statement and assembles one obj. A caller that applies each statement before it reads
-     * the next, as it must when a statement's CONSTRUCTION has effects the next one needs (a `@vid` write mounts a
-     * space), reads the statements as text with endParser() and parses each one by itself.
+    /**
+     * THE PROGRAM {@code mtron} READS AS, ITS LITERALS NOT YET CONSTRUCTED (Marko, 2026-12-26): reading a program runs
+     * none of it. A value literal with a type other than a base type, or a {@code @vid}, is read as written, its tid
+     * marked {@code ?proto} ({@link #proto}), and the instruction that takes it constructs it, right before that
+     * instruction applies ({@link Inst.Helper#construct(Inst)}). A type literal is constructed as it is read
+     * ({@link #m_type()}).
      */
     public static Obj parse(final String mtron) {
+        return parse(mtron, false);
+    }
+
+    /**
+     * THE VALUE {@code mtron} READS AS: its literals constructed as they are read, each type's constructor run, each
+     * predicate judging its literal and each literal written at its vid, as a value that arrives (a file, a body, a page)
+     * always was. A literal its type refuses fails the read, as a fault of the grammar's does.
+     */
+    public static Obj parseValue(final String mtron) {
+        return parse(mtron, true);
+    }
+
+    private static Obj parse(final String mtron, final boolean value) {
         final Prepared prepared = prepare(mtron);
         final String text = prepared.text();
         if (text.isEmpty()) return noobj();
@@ -1197,6 +1227,17 @@ public class mParser {
                                  "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}");
             }
         }
+        return ScopedValue.where(READ, new Read(prepared, value)).call(() -> statements(prepared));
+    }
+
+    /**
+     * Every statement of a prepared source, assembled ({@link #assemble}), or the fault of the first that fails. A caller
+     * that applies each statement before it reads the next, as it must when a statement has effects the next one needs
+     * (a type it declares, a sugar it imports, a {@code @vid} its run writes), reads the statements as text with
+     * {@link #endParser()} and parses each one by itself.
+     */
+    private static Obj statements(final Prepared prepared) {
+        final String text = prepared.text();
         final List<Obj> statements = new ArrayList<>();
         Obj previous = null;
         int position = 0;
@@ -1930,31 +1971,41 @@ public class mParser {
 
     public static Parser m_bool() {
         return seq(m_type_prefix(Tokens.BOOL_TID), of("true").trim().or(of("false").trim()),
-                   opt(m_value_span(), cInt.ONE()), FuriRules.VID_POSTFIX).map(
-                t -> bool(pick(t, 1).equals("true"), mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3)));
+                   opt(m_value_span(), cInt.ONE()), FuriRules.VID_POSTFIX).token().map((Token token) -> {
+            final List<?> t = token.getValue();
+            return bool(pick(t, 1).equals("true"), proto(mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3), token),
+                        pick(t, 3));
+        });
     }
 
     public static Parser m_bytes() {
         return seq(m_type_prefix(Tokens.BYTES_TID), of("0x"), choice(digit(), anyOf("abcdefABCDEF")).plus().flatten(),
-                   opt(m_value_span(), cInt.ONE()), FuriRules.VID_POSTFIX).map(
-                t -> bytes(ByteBuffer.wrap(HexFormat.of().parseHex(mParser.<String>pick(t, 2))),
-                           mParser.<fURI>pick(t, 0).s(pick(t, 3)), pick(t, 4)));
+                   opt(m_value_span(), cInt.ONE()), FuriRules.VID_POSTFIX).token().map((Token token) -> {
+            final List<?> t = token.getValue();
+            return bytes(ByteBuffer.wrap(HexFormat.of().parseHex(mParser.<String>pick(t, 2))),
+                         proto(mParser.<fURI>pick(t, 0).s(pick(t, 3)), pick(t, 4), token), pick(t, 4));
+        });
     }
 
     public static Parser m_int() {
         return seq(m_type_prefix(Tokens.INT_TID),
                    seq(opt(of('-'), '+'), choice(of('0'), digit().plus())).flatten().trim(),
-                   opt(m_value_span(), cInt.ONE()), FuriRules.VID_POSTFIX).map(
-                t -> jnt(Long.parseLong(pick(t, 1).toString()), mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3)));
+                   opt(m_value_span(), cInt.ONE()), FuriRules.VID_POSTFIX).token().map((Token token) -> {
+            final List<?> t = token.getValue();
+            return jnt(Long.parseLong(pick(t, 1).toString()), proto(mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3), token),
+                       pick(t, 3));
+        });
     }
 
     public static Parser m_real() {
         return seq(m_type_prefix(Tokens.REAL_TID),
                    seq(opt(of('-'), '+'), choice(of('0'), digit().plus()), of('.'), digit().plus(),
                        opt(seq(of("E"), opt(of("-"), ""), digit().plus()), "")).flatten().trim(),
-                   opt(m_value_span(), cInt.ONE()), FuriRules.VID_POSTFIX).map(
-                t -> new MReal(Double.parseDouble(pick(t, 1).toString()), mParser.<fURI>pick(t, 0).s(pick(t, 2)),
-                               pick(t, 3)));
+                   opt(m_value_span(), cInt.ONE()), FuriRules.VID_POSTFIX).token().map((Token token) -> {
+            final List<?> t = token.getValue();
+            return new MReal(Double.parseDouble(pick(t, 1).toString()),
+                             proto(mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3), token), pick(t, 3));
+        });
     }
 
     public static Parser m_str() {
@@ -1975,8 +2026,10 @@ public class mParser {
                                                "unclosed triple-quote — missing closing '\"\"\"'")).flatten()
                 .map(t -> t.toString().substring(3, t.toString().length() - 3));
         return seq(m_type_prefix(Tokens.STR_TID), choice(tripleQuote, singleQuote, doubleQuote),
-                   opt(m_value_span(), cInt.ONE()), FuriRules.VID_POSTFIX).map(
-                t -> new MStr(mParser.pick(t, 1), mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3)));
+                   opt(m_value_span(), cInt.ONE()), FuriRules.VID_POSTFIX).token().map((Token token) -> {
+            final List<?> t = token.getValue();
+            return new MStr(mParser.pick(t, 1), proto(mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3), token), pick(t, 3));
+        });
     }
 
     /**
@@ -2008,8 +2061,36 @@ public class mParser {
                    choice(seq(of('<').and(), FuriRules.URI_VALUE, opt(m_furi_coefficient(), null)).map(
                                   t -> null == pick(t, 2) ? pick(t, 1) :
                                           Uri.Helper.power(pick(t, 1), cInt.of(mParser.<String>pick(t, 2)))),
-                          FuriRules.URI_VALUE), FuriRules.VID_POSTFIX).map(
-                t -> mParser.<fURI>pick(t, 0).isZero() ? noobj() : new MUri(pick(t, 1), pick(t, 0), pick(t, 2)));
+                          FuriRules.URI_VALUE), FuriRules.VID_POSTFIX).token().map((Token token) -> {
+            final List<?> t = token.getValue();
+            return mParser.<fURI>pick(t, 0).isZero() ? noobj() : new MUri(pick(t, 1), proto(pick(t, 0), pick(t, 2), token), pick(t, 2));
+        });
+    }
+
+    /**
+     * THE TID A VALUE LITERAL IS BUILT WITH. A LITERAL IS CONSTRUCTED BY THE INSTRUCTION THAT TAKES IT, NOT BY THE READ
+     * (Marko, 2026-12-26): a program read marks a literal with a type other than a base type, or a {@code @vid},
+     * {@code ?proto} (Tokens.PROTO), valued where the literal starts in the source ({@code line,col}), and building a
+     * marked literal runs nothing: its type's constructor, its predicate and its write wait for its construction
+     * ({@link Obj.Helper#construct(Obj)}). A value read ({@link #parseValue}) constructs as it reads, as does a reply a
+     * client reads ({@link Obj.Helper#SELF_VID} bound), whose values the machine that sent it constructed. A poly with
+     * a marked literal in it is not marked itself: only its own type or vid marks it.
+     */
+    private static fURI proto(final fURI tid, final fURI vid, final Token token) {
+        final Read read = READ.isBound() ? READ.get() : null;
+        if ((null != read && read.value()) || Obj.Helper.SELF_VID.isBound()
+                || (null == vid && Tokens.BASE_TYPES.contains(tid.big().basePath())))
+            return tid;
+        // a rule run on a text of its own (not the read's) gives no location
+        final String text = token.getBuffer();
+        if (null == read || text != read.source().text())
+            return tid.q(Tokens.PROTO, "");
+        // the literal starts at its first character, past the whitespace a rule's trim read before it
+        int start = token.getStart();
+        while (start < token.getStop() && Character.isWhitespace(text.charAt(start)))
+            start++;
+        final int[] at = Token.lineAndColumnOf(read.source().original(), read.source().toOriginal(start));
+        return tid.q(Tokens.PROTO, at[0] + "," + at[1]);
     }
 
     public static Parser m_rel() {
@@ -2044,6 +2125,9 @@ public class mParser {
                     .filter(Inst.class::isInstance).map(Inst.class::cast)
                     .map(inst -> inst.hasDom() ? inst : inst.tid(inst.tid().dom(vid == null ? tid : vid)).asInst())
                     .toList();
+            // A TYPE LITERAL IS CONSTRUCTED AS IT IS READ, a program's too (Marko, 2026-12-26): one text is a
+            // declaration as a statement (int::T[?>0]@nat registers nat) and a binder in a pattern
+            // (?(plus(int::T@A).mult(A::T)), a rewrite's >>=[iden(int::T@n)...]), which a matcher reads as a type
             return T(Triplet.with(pick(fields, 0), pick(tail, 0), insts), tid, vid);
         });
     }

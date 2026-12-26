@@ -164,7 +164,8 @@ public final class MTest {
             }
             final String source = new String(value.asBytes().jvm().array(), StandardCharsets.UTF_8);
             ModuleSource.inFrame(() -> {
-                final Obj parsed = Machine.parse(source);
+                // a test file is a value, read as one: its typed expectations constructed (?proto, Marko 2026-12-26)
+                final Obj parsed = ObjmtronSerializer.parse(source);
                 if (!parsed.isRec()) {
                     cases.add(result(fileName, path, false, noobj(), parsed, "expected a test record"));
                 } else if (parsed.asRec().jvm().containsKey(uri(RUN))) {

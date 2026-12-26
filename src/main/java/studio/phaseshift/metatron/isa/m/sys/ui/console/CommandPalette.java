@@ -735,7 +735,7 @@ public final class CommandPalette extends MRec {
                             console.getReader().getBuffer().write(current.replace("\n", ""));
                         } else {
                             final String formatted =
-                                    ObjmtronSerializer.parse(current).toString();
+                                    Machine.parse(current).toString();
                             console.getReader().getBuffer().clear();
                             console.getReader().getBuffer().write(formatted);
                         }
@@ -1726,9 +1726,9 @@ public final class CommandPalette extends MRec {
                                     // colon menu selector widget
                                 } else {
                                     if (bufferText.trim().endsWith(".")) {
-                                        final Obj parsed = ObjmtronSerializer.parse(bufferText
-                                                                                            .trim()
-                                                                                            .substring(0, bufferText.trim().length() - 1));
+                                        final Obj parsed = Machine.parse(bufferText
+                                                                                 .trim()
+                                                                                 .substring(0, bufferText.trim().length() - 1));
                                         if (parsed.isCode()) {
                                             Console.getTerminal().writer().write("\n");
                                             final InstSelectorTool selector = new InstSelectorTool(
@@ -1763,7 +1763,7 @@ public final class CommandPalette extends MRec {
                                             }
                                         }
                                     } else {
-                                        final Obj code = ObjmtronSerializer.parse(bufferText);
+                                        final Obj code = Machine.parse(bufferText);
                                         if (code.isCode()) {
                                             Console.getTerminal().writer().write("\n");
                                             final ExplainTool explain = new ExplainTool(code.as());

@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.process.parser;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
+import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -31,9 +32,11 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * MtronParser — the concrete {@code mtron_parser::T}: reads metatron's own language. It carries no
- * grammar of its own and delegates to the same seam every mtron reader in the codebase has always
- * used ({@link ObjmtronSerializer#parse}, itself a delegation to the mtron grammar), so what this
- * stage accepts is exactly what a console line, a source file and a test row accept.
+ * grammar of its own and delegates to the mtron grammar ({@link mParser#parse}), the grammar every mtron
+ * reader in the codebase uses, so what this stage accepts is exactly what a console line, a source file and
+ * a test row accept. It reads a program, so a literal in it is read as written, not yet constructed
+ * ({@code ?proto}, Marko 2026-12-26), and the instruction that takes it constructs it when the program runs, where
+ * {@link ObjmtronSerializer#parse} reads a value and constructs it.
  * <p>
  * The wrapper is the point rather than a formality: writing {@code source::'6.plus(1)'} inline is a
  * static call that cannot be named, introspected, replaced or read back, whereas a component with a
@@ -67,6 +70,6 @@ public class mtronParser extends Component.Base implements Parser {
         // an obj that is not source text is not read -- see Parser for why the identity case is
         // required rather than a convenience. What leaves this stage is an obj: what the grammar
         // made, or the fail that stopped it. Lifting a value to code is the compiler's job.
-        return source.isStr() ? ObjmtronSerializer.parse(source.strValue()) : source;
+        return source.isStr() ? mParser.parse(source.strValue()) : source;
     }
 }

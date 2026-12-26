@@ -141,6 +141,15 @@ public final class Tokens {
     public static final String API_KEY = "api_key";
     public static final String ORG = "org";
     public static final String BLOCK = "block";
+    /**
+     * A LITERAL NOT YET CONSTRUCTED (Marko, 2026-12-26): the query a program read puts on the tid of a value literal with
+     * a type other than a base type, or a {@code @vid} ({@code nat::5}, {@code [a=>1]@x}). Its type's constructor has
+     * not run, its predicate has not judged it and nothing is written at its vid, until the instruction it is an
+     * argument of, or is inside an argument of, constructs it. It is no part of the uri: equality, hashing and matching
+     * never see it, and it is never written. Its value is where the literal was read, {@code line,col}, for a refused
+     * construction to report. A rec, a lst, a rel or a bag with a marked literal in it is not marked itself.
+     */
+    public static final String PROTO = "proto";
     public static final String AI = "ai";
     public static final String TIME = "time";
     public static final String POSTGRESQL = "postgresql";
