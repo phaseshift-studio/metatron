@@ -406,6 +406,12 @@ public class mParserTest extends AbstractMetatronTest {
             "'a;b'                         % 'a;b'                         % [1:'a;b']",
             "\"a;b\";2                     % 2                             % [1:\"a;b\", 1:2]",
             "\"\"\"a;b\"\"\";2             % 2                             % [1:\"\"\"a;b\"\"\", 1:2]",
+            "\"\"\"a\"b;c\"\"\";2          % 2                             % [1:\"\"\"a\"b;c\"\"\", 1:2]",
+            "\"a\\\";b\";2                 % 2                             % [1:\"a\\\";b\", 1:2]",
+            // ... an empty str opens nothing (the drstynx boot's body => "" once hid the statement after it)
+            "[body=>\"\"];2                % 2                             % [1:[body=>\"\"], 1:2]",
+            // ... and a str that never closes keeps every ';' after it
+            "'a;b                          % <ERROR>                       % [1:'a;b]",
             // ... inside a bracketed uri it is the uri's, and so is an apostrophe
             "<a;b>;2                       % 2                             % [1:<a;b>, 1:2]",
             "<it's>;2                      % 2                             % [1:<it's>, 1:2]",

@@ -538,7 +538,7 @@ public class mParser {
      * hiding every comment marker in between, so the comment closed at a far later {@code ==]} and the statements in
      * between were deleted as comment text, with no error.
      * <p>
-     * Quote spans keep the splitter's rules: an odd run opens a span ({@code '...'}, {@code "..."},
+     * Quote spans follow these rules: an odd run opens a span ({@code '...'}, {@code "..."},
      * {@code """..."""}), an even run is empty-string literals ({@code ""}) and opens nothing, and a span closes on a
      * run of its own quote at least as long as the one that opened it. A backslash escapes the character after it.
      */
@@ -1138,9 +1138,9 @@ public class mParser {
     }
 
     /*
-     * THE WALK IS SHARED. parse() collects every statement and assembles one obj; the boot runner
-     * reads one statement, applies it, then reads the next — which it must, because a statement's
-     * CONSTRUCTION can have effects (a `@vid` write mounts a space) that the next statement needs.
+     * parse() collects every statement and assembles one obj. A caller that applies each statement before it reads
+     * the next, as it must when a statement's CONSTRUCTION has effects the next one needs (a `@vid` write mounts a
+     * space), reads the statements as text with endParser() and parses each one by itself.
      */
     public static Obj parse(final String mtron) {
         final Prepared prepared = prepare(mtron);
@@ -1170,60 +1170,6 @@ public class mParser {
             position = step.next();
         }
         return assemble(statements);
-    }
-
-    /**
-     * Read a source one statement at a time. The boundaries are the parser's own — a statement ends
-     * where the grammar ended it, which is where {@code ;} put an {@code end()} — so a {@code ';'}
-     * inside a {@code str::T}, a comment or a uri never cuts one in half.
-     * <p>
-     * This is what a caller that must interleave parsing with execution loops over: parse one
-     * statement, apply it, then read the next. Parsing a whole source first is only safe when
-     * construction has no effects, which is not yet true in metatron.
-     */
-    public static final class Incremental {
-
-        private final Prepared prepared;
-        private int position;
-        private Obj previous;
-        private Obj fault;
-
-        private Incremental(final String source) {
-            this.prepared = prepare(source);
-            this.position = 0;
-            this.previous = null;
-            this.fault = null;
-        }
-
-        public boolean hasNext() {
-            return null == this.fault && this.position < this.prepared.text().length();
-        }
-
-        /**
-         * The next statement, or {@code noobj} when the source is exhausted or has faulted.
-         */
-        public Obj next() {
-            if (!hasNext()) return noobj();
-            final Step step = step(this.prepared, this.position, this.previous);
-            if (null != step.fault()) {
-                this.fault = step.fault();
-                return this.fault;
-            }
-            this.position = step.next();
-            this.previous = step.statement();
-            return step.statement();
-        }
-
-        /**
-         * The fault that stopped the walk, or {@code null}.
-         */
-        public Obj fault() {
-            return this.fault;
-        }
-    }
-
-    public static Incremental incremental(final String source) {
-        return new Incremental(source);
     }
 
     /**
