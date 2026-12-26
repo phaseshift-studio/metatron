@@ -83,11 +83,16 @@ public interface InstSet extends Space, Component.Prefix {
                         uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE))).constructor(arg -> declare(arg.asRec()))
             .refinement("an extension of space with structural requirements regarding obj construction",
                         "creates the instset and registers it with the global router")
-            .slots(mutableMap(uri(CONST).maybe(), "constants used across the instset", uri(TYPE).maybe(),
+            .slots(mutableMap(uri(PATTERN).maybe(),
+                              "the address region the instset answers for (a union's: the deepest path its references lie beneath)",
+                              uri(CONST).maybe(), "constants used across the instset", uri(TYPE).maybe(),
                               "types used to structure objs of the instset", uri(INST).maybe(),
                               "instructions associated with the types of the instset", uri(REWRITE).maybe(),
                               "code<=code instructions that capture the algebraic equalities of the instset", uri(SUGAR).maybe(),
-                              "custom instruction syntax sugars given to the parser"))
+                              "custom instruction syntax sugars given to the parser", uri(REFERENCE).maybe(),
+                              "the referred instsets by vid, in import order (earlier takes precedence): a union's membership",
+                              uri(PREFIX).maybe(),
+                              "short scheme => the vid it denotes, as import(/m/math, math) binds it (math:cos names /m/math/inst/cos)"))
             .desc("an aggregate of consts, types, insts, rewrites, and sugars structuring a domain of discourse")
             .create();
 
