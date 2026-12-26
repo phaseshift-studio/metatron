@@ -32,6 +32,7 @@ import java.util.List;
 import static studio.phaseshift.metatron.Tokens.INSTSET;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -94,6 +95,12 @@ public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
         Machine.evaluate("/m/math/#?analq -> analysis::[read=>counter::T]");
         Machine.evaluate("4.0.sqrt()");
         checkCodeParseApply(LOG, "*/m/math/inst/sqrt?analq.>>read.gt(0)", "true");
+        // A LOOKUP THE INSTRUCTION MEMO ANSWERS IS COUNTED (Marko, 2026-12-25: "definitely count memo hits"): another
+        // program's compile finds sqrt in the process compiler's memo, and sqrt's count moves as a read's would
+        final long looked = Machine.read(f("/m/math/inst/sqrt?analq")).asRec().at(uri("read")).intValue();
+        Machine.evaluate("9.0.sqrt()");
+        checkEquality(LOG, bool(true),
+                bool(Machine.read(f("/m/math/inst/sqrt?analq")).asRec().at(uri("read")).intValue() > looked), true);
         // the collation holds sqrt's reading under its address, the one its own ?analq answers
         checkEquality(LOG, Machine.read(f("/m/math/inst/sqrt?analq")),
                 Machine.read(f("/m/math/#?analq")).asRec().jvm().get(uri(f("/m/math/inst/sqrt"))), true);

@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -572,9 +573,12 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         // compile does not pay for q-procs that only answer their own queries (docq, decq): the layer is taken where a
         // q-proc handles the read itself (an analq a user attached), and answers as the hooks below where none does
         final Lst qs = this.qs();
-        return measured && QProc.Helper.readsQless(qs)
+        final Obj answer = measured && QProc.Helper.readsQless(qs)
                 ? QProc.Layer.read(this, pattern, tables)
                 : QProc.Helper.processPreRead(qs, pattern).orElseGet(() -> QProc.Helper.processPostRead(qs, pattern, tables.get()));
+        // a measured read the process compiler's instruction memo stands in for is run again on each lookup it answers
+        if (measured) Cache.measured(this, pattern, answer);
+        return answer;
     }
 
     private static Obj readTable(final Map<fURI, ? extends Obj> table, final fURI pattern, final Function<fURI, Uri> key) {

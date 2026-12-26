@@ -17,12 +17,14 @@
  */
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
@@ -58,6 +60,8 @@ public final class Cache extends MRec {
 
     /** set when a compile that may be kept touches state outside its text ({@link #touch}) */
     public static final ScopedValue<AtomicBoolean> TOUCHED = ScopedValue.newInstance();
+    /** while a memo's read is made, the measured reads its instruction sets make ({@link #measured}) */
+    private static final ScopedValue<List<Measured>> MEASURED = ScopedValue.newInstance();
     private static final int CAP = 1024;
     private static final AtomicLong VERSION = new AtomicLong();
     private Stamp stamp;
@@ -152,6 +156,9 @@ public final class Cache extends MRec {
      * its types and what its memory declares and routes ({@link #retire}) are the ones read. A read a data space
      * answered (an instruction mounted as data, which a write changes) is read again each time, and so is one that
      * found none (a read of instruction memory inside another answers none). The list is the one kept, never edited.
+     * A LOOKUP THE MEMO ANSWERS IS COUNTED AS THE READ IT STANDS IN FOR (Marko, 2026-12-25: "definitely count memo
+     * hits"): each measured read the memo's own read made is run again through its instruction set's q-procs, over the
+     * answer it gave, so an analq on the set counts the lookup and times what the memo took.
      */
     private List<Obj> read(final fURI name) {
         final Machine machine = Machine.current();
@@ -161,10 +168,15 @@ public final class Cache extends MRec {
         Memo memo = this.memo;
         if (!memo.holds(machine, isa, types, memory))
             this.memo = memo = new Memo(machine, isa, types, memory);
-        final List<Obj> held = memo.instructions().get(name);
-        if (null != held) return held;
+        final Read held = memo.reads().get(name);
+        if (null != held) {
+            for (final Measured measured : held.measured())
+                QProc.Layer.read(measured.set(), measured.pattern(), measured::answer);
+            return held.members();
+        }
         final AtomicBoolean data = new AtomicBoolean();
-        final Obj read = ScopedValue.where(TOUCHED, data).call(() -> Machine.read(name));
+        final List<Measured> measured = new ArrayList<>();
+        final Obj read = ScopedValue.where(TOUCHED, data).where(MEASURED, measured).call(() -> Machine.read(name));
         final List<Obj> members = read.stream().toList();
         if (data.get()) {
             touch();
@@ -172,12 +184,28 @@ public final class Cache extends MRec {
         }
         // a memo read from what has since moved on is never asked again: the versions only move on
         if (!members.isEmpty())
-            memo.instructions().put(name, members);
+            memo.reads().put(name, new Read(members, List.copyOf(measured)));
         return members;
     }
 
-    /** the instructions each name read, while the machine, its instruction sets, types and memory are the ones read */
-    private record Memo(Machine machine, long isa, long types, long memory, Map<fURI, List<Obj>> instructions) {
+    /**
+     * an instruction set's measured read of {@code pattern}, which answered {@code answer}: kept with the memo's read it
+     * was made for, so a lookup the memo answers runs it again through the set's q-procs ({@link #read(fURI)})
+     */
+    public static void measured(final AbstractInstSet set, final fURI pattern, final Obj answer) {
+        if (MEASURED.isBound()) MEASURED.get().add(new Measured(set, pattern, answer));
+    }
+
+    /** a measured read an instruction set made for a memo's read: the set, what it read, and what it answered */
+    private record Measured(AbstractInstSet set, fURI pattern, Obj answer) {
+    }
+
+    /** a name's instructions and the measured reads that found them */
+    private record Read(List<Obj> members, List<Measured> measured) {
+    }
+
+    /** the reads each name made, while the machine, its instruction sets, types and memory are the ones read */
+    private record Memo(Machine machine, long isa, long types, long memory, Map<fURI, Read> reads) {
 
         private Memo(final Machine machine, final long isa, final long types, final long memory) {
             this(machine, isa, types, memory, new ConcurrentHashMap<>());
