@@ -1169,19 +1169,20 @@ public interface Inst extends Call {
         }
 
         /**
-         * THE RHS AT THE LHS'S TYPE, NEVER COERCED ACROSS CARRIERS (Marko, 2026-11-23: no type casting by coercion): an
-         * rhs of the lhs's carrier, whatever its coefficient, is cast to the lhs's type (90 minutes to an hour and a
-         * half), and an rhs of another carrier is refused by name, as an accessor refuses it ({@code 2.5.plus(1)}:
-         * {@code 1 [int::T] unable to convert real::T}). Answered as noobj, it reached a real body as a real with no
-         * value, and the body threw a null pointer (2026-12-26). So did a real with a coefficient
-         * ({@code 2.5.plus({2}1.5)}), whose base type was read with its coefficient. It now meets the cast, which
-         * refuses a count of two by name.
+         * THE RHS AT THE LHS'S TYPE, ONE OBJ OF IT, NEVER COERCED ACROSS CARRIERS (Marko, 2026-11-23: no type casting
+         * by coercion). The stream has the coefficient, and an operand is one obj pulled from it (Marko, 2026-12-26:
+         * {@code 2.5.plus({2}1.5)} is 4.0, as {@code {2}1.5.plus(2.5)} is {@code {2}4.0}). An rhs of the lhs's carrier
+         * is cast to the lhs's type (90 minutes to an hour and a half), and an rhs of another carrier is refused by
+         * name, as an accessor refuses it ({@code 2.5.plus(1)}: {@code 1 [int::T] unable to convert real::T}). Answered
+         * as noobj, it reached a real body as a real with no value, and the body threw a null pointer (2026-12-26), as
+         * a real with a coefficient did, whose base type was read with its coefficient.
          */
         public static <O extends Obj> O alignRHSType(final O lhs, final Obj rhs) {
-            if (lhs.type().equals(rhs.type())) return (O) rhs;
-            final fURI carrier = lhs.baseTypeID().basePath();
-            if (carrier.equals(rhs.baseTypeID().basePath())) return (O) rhs.as(lhs.type());
             if (rhs.isFail() || rhs.isCaughtFail()) throw rhs.asFail().asException();
+            final Obj one = rhs.c().isOne() ? rhs : rhs.c(cInt.ONE());
+            if (lhs.type().equals(one.type())) return (O) one;
+            final fURI carrier = lhs.baseTypeID().basePath();
+            if (carrier.equals(one.baseTypeID().basePath())) return (O) one.as(lhs.type());
             throw MTronException.of(Obj.xxxValue, rhs.toCleanString(), T(rhs.tid()), T(carrier));
         }
 

@@ -69,6 +69,11 @@ public class RealTest extends AbstractObjTest {
             "-2.5.mult(-2.0)                           % 5.0",
             // an int joins real arithmetic by its cast, never by coercion (Marko, 2026-11-23)
             "2.5.plus(1.as(real::T))                   % 3.5",
+            // THE STREAM HAS THE COEFFICIENT (Marko, 2026-12-26): an operand is one real pulled from {2}1.5, and the
+            // lhs's coefficient rides on the answer
+            "2.5.plus({2}1.5)                          % 4.0",
+            "{2}1.5.plus(2.5)                          % {2}4.0",
+            "2.5.mult({3}2.0)                          % 5.0",
             // a stream of several types meets a mapper member by member (2026-12-26): int's neg bound for both failed 2.5
             "{1,2.5}.neg()                             % {-1,-2.5}",
     }, delimiter = '%')
@@ -86,9 +91,6 @@ public class RealTest extends AbstractObjTest {
             "2.5.mult(2)                               % 2 [int::T] unable to convert real::T",
             "2.5.div(2)                                % 2 [int::T] unable to convert real::T",
             "2.5.plus('a')                             % a [str::T] unable to convert real::T",
-            // a real of another count is cast to the lhs's type, which holds one real. OPEN (2026-12-26): Real.plus
-            // reads an rhs's count as its copies (5.5 here), so whether the cast should keep the count is undecided
-            "2.5.plus({2}1.5)                          % {2}1.5 is not a real::T",
     }, delimiter = '%')
     public void testMathRefusesByName(final String code, final String refusal) {
         AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
