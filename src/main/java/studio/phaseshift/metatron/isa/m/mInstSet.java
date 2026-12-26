@@ -1036,7 +1036,7 @@ public class mInstSet extends AbstractInstSet {
     private static final Rec REPORT_EXTENSIONS = rec(T(URI_TID.maybe()), T(REPORT_TID.maybe()));
     public static final Type REPORT_TYPE = TypeBuilder.build().tid(REC_TID).vid(REPORT_TID)
             .isaPredicate(rec(uri(FORMAT), STR_TYPE, uri(EXT).maybe().asUri(), REPORT_EXTENSIONS),
-                          Map.of(uri(FORMAT), "the report rendered as text", uri(EXT), "named child reports, each with its own format"))
+                          Map.of(uri(FORMAT), "the report rendered as text", uri(EXT).maybe(), "named child reports, each with its own format"))
             .desc("a structured report with a string representation of its data").create();
     public static final fURI EXPLAIN_REPORT_TID = REPORT_TID.extend("explain_report");
     public static final Type EXPLAIN_REPORT_TYPE =
@@ -1061,9 +1061,9 @@ public class mInstSet extends AbstractInstSet {
                                                                                                                                                                                        "expression-level metadata of the COMPILED chain: whole-expression dom/rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)",
                                                                                                                                                                                        uri(PER_INST),
                                                                                                                                                                                        "lst of per-instruction stage recs (op/dom/rng/args/f/form/c_dom/c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java/opaque)",
-                                                                                                                                                                                       uri(EQUATION),
+                                                                                                                                                                                       uri(EQUATION).maybe(),
                                                                                                                                                                                        "the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone",
-                                                                                                                                                                                       uri(EXT),
+                                                                                                                                                                                       uri(EXT).maybe(),
                                                                                                                                                                                        "the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext/<name> (ext/topology) and appending that rec's format to this one's"))
                     .desc("a structured explanation of a resolved expression produced by explain()")
                     .example("1.plus(2).explain()>>desc>>rng     [-- int — the type flowing out of the expression --]")
@@ -1101,24 +1101,23 @@ public class mInstSet extends AbstractInstSet {
                         rec(uri(MONADS), INT_TYPE, uri(C_SUM), INT_TYPE, uri(COMPRESSION), REAL_TYPE, uri(PROCESSORS),
                             INT_TYPE), uri(CACHE),
                         rec(uri(HITS), INT_TYPE, uri(MISSES), INT_TYPE, uri(HIT_RATE), REAL_TYPE),
-                        // RECURSIVE -- A COLLATED REPORT IS AN INDEX OF REPORTS: <path-encoded machine uri> =>
-                        // profile_report::T. T(PROFILE_REPORT_TID.maybe()) is a FORWARD REFERENCE to this very type, which is
-                        // why the entry is written T(PROFILE_REPORT_TID) and never PROFILE_REPORT_TYPE: the Java field does
-                        // not exist yet while this predicate is being built, and the tid resolves through the type
-                        // graph at test time. The key is a PATH-ENCODED uri so a shard's origin is ONE addressable
-                        // segment (ws/localhost/1112/mtron, never ws://localhost:1112/mtron) and the rec is
-                        // walkable. This is what lets one profile describe ANY topology -- a star's flat fan-out, a
-                        // tree's nested hops, a divide-and-conquer plan -- because each level simply holds the
-                        // reports of the places below it.
-                        // NOTE: keyed with the base uri::T for now; a dedicated path-encoded refinement does not
-                        // exist yet, so the encoding is a writer convention until the type states it.
-                        // THE ENTRIES A REPORT ADDS (machine, and a collated report's place, depth, leaf, level and
-                        // path; profileCollate) are typed by this entry alone and documented below. Slots of their
-                        // own failed every report, a local profile() included (measured 2026-11-19): a pattern's
-                        // key is required unless it is optional (Rec#test), and a lane's report holds none of a
-                        // collated report's entries.
-                        T(PATH_ENCODING_TID.maybe()), T(PROFILE_REPORT_TID.maybe())),
+                        // THE ENTRIES A REPORT ADDS (profileTable's machine, and a collated report's place, depth, leaf,
+                        // level and path; profileCollate) are optional: a pattern's key is required unless it is
+                        // optional (Rec#test), and a lane's report holds none of a collated report's entries
+                        uri(MACHINE).maybe().asUri(), URI_TYPE,
+                        // RECURSIVE -- A COLLATED REPORT IS AN INDEX OF REPORTS: place => [<place> => profile_report::T].
+                        // T(PROFILE_REPORT_TID.maybe()) is a FORWARD REFERENCE to this very type, which is why the entry
+                        // is written T(PROFILE_REPORT_TID) and never PROFILE_REPORT_TYPE: the Java field does not exist
+                        // yet while this predicate is being built, and the tid resolves through the type graph at test
+                        // time. Each level holds the reports of the places below it, so one profile describes ANY
+                        // topology -- a star's flat fan-out, a tree's nested hops, a divide-and-conquer plan
+                        uri(PLACE).maybe().asUri(), rec(T(URI_TID.maybe()), T(PROFILE_REPORT_TID.maybe())),
+                        uri(DEPTH).maybe().asUri(), INT_TYPE,
+                        uri(LEAF).maybe().asUri(), rec(uri(COUNT), INT_TYPE, uri(C_SUM), INT_TYPE, uri(TIME), MILLIS_TYPE),
+                        uri(LEVEL).maybe().asUri(), LST_TYPE,
+                        uri(PATH).maybe().asUri(), LST_TYPE),
                     Map.ofEntries(Map.entry(uri(FORMAT), "lazily constructed pretty print format"),
+                                  Map.entry(uri(EXT).maybe(), "named child reports, each with its own format"),
                                   Map.entry(uri(STAGE), "per-pipeline-stage min/max wall-clock timings (rewrite/resolve/apply)"),
                                   Map.entry(uri(INSTS), "the resolved instruction count"),
                                   Map.entry(uri(RESOLVE), "resolve sub-stages (inst-resolve/generic-binding/inst-composition)"),
@@ -1127,13 +1126,14 @@ public class mInstSet extends AbstractInstSet {
                                   Map.entry(uri(PER_INST), "per-instruction monad/coefficient flow + time"),
                                   Map.entry(uri(FLOW), "bulk-compression flow (monads propagated vs coefficient sum)"),
                                   Map.entry(uri(CACHE), "type-graph cache hit/miss/hit-rate"),
-                                  Map.entry(uri(MACHINE), "the machine the report was made on: its host, its vid and its process id"),
-                                  Map.entry(uri(PLACE),
+                                  Map.entry(uri(MACHINE).maybe(), "the machine the report was made on: its host, its vid and its process id"),
+                                  Map.entry(uri(PLACE).maybe(),
                                             "a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (//0, else //host:port, //local at home)"),
-                                  Map.entry(uri(DEPTH), "the levels of places below this report (a star is 1)"), Map.entry(uri(LEAF),
-                                                                                                                           "the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)"),
-                                  Map.entry(uri(LEVEL), "per level below this report, the places' apply: count, min, max and total"),
-                                  Map.entry(uri(PATH),
+                                  Map.entry(uri(DEPTH).maybe(), "the levels of places below this report (a star is 1)"),
+                                  Map.entry(uri(LEAF).maybe(),
+                                            "the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)"),
+                                  Map.entry(uri(LEVEL).maybe(), "per level below this report, the places' apply: count, min, max and total"),
+                                  Map.entry(uri(PATH).maybe(),
                                             "the critical path: the slowest place at each level, from here down to a leaf")))
             .desc("a structured profile report produced by profile(); a distributed profile nests its places' reports")
             .example("{1,2,3}.sum().profile()>>format    [-- the str::T text table --]")
