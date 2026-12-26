@@ -1857,6 +1857,11 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,'a',2,'b'}.as(str::T)                                                                                    % {'1','a','2','b'}",
             "{'12',3}.as(int::T)                                                                                         % {12,3}",
             "{1,'a',2}.as(str::T).count()                                                                                % 3",
+            // ONE CAST PER SIGNATURE (2026-12-26): as?rec<=str folds in the body that shared its signature, so a str value
+            // makes no rec of a rec type that constructs none, as before, and a type still reifies
+            "\"x\".as(rec::T)                                                                                              % <ERROR>",
+            "str::T.as(rec::T)                                                                                           % [tid=>/m/str,vid=>/m/str]",
+            "uri::T.as(rec::T)                                                                                           % [tid=>/m/uri,vid=>/m/uri]",
     }, delimiter = '%')
     public void testAs(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
