@@ -270,8 +270,9 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
          * THE LCD'S BINDING STANDS WHERE EVERY MEMBER RESOLVES THE CALL TO IT (Marko, 2026-12-26: rule (i)). A bound call
          * is not dispatched again at run time, so the lcd's overload would stand in for one a member has of its own: a
          * stream of persons and softwares meets rec, and rec's describe would answer for a person, whose own describe is
-         * more specific. Each member is resolved, and where one resolves the call to another instruction, or to none,
-         * the call stays as written, resolved at run time on the obj it is given.
+         * more specific. Each member is resolved, and where one resolves the call to an instruction that runs another
+         * function than the lcd's binding does (each registration holds its own), or to none, the call stays as written,
+         * resolved at run time on the obj it is given.
          *
          * @param inst   the call as written
          * @param token  the sum of the stream's types
@@ -377,7 +378,9 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     final Inst atLcd = null == lcd ? null : inst.resolve(lcd, sel, binder);
                     final boolean perMember = null != lcd && Helper.perObj((atLcd.hasf() ? atLcd : gathered).form());
                     final Obj meets = perMember ? lcd : token;
-                    final Inst bound = perMember ? Helper.agreed(inst, token, atLcd, sel, binder) : gathered;
+                    // a cast with no written domain waits for its members (below), so its members are not resolved here
+                    final boolean cast = !inst.hasf() && !inst.hasDom() && AS_INST_TID.equals(inst.tid().basePath());
+                    final Inst bound = !perMember ? gathered : cast ? atLcd : Helper.agreed(inst, token, atLcd, sel, binder);
                     // A RANGE THE CALLER WRITES IS FOR WHAT THE CALL MEETS TO READ (Marko, 2026-12-15): bound against
                     // a type the compiler cannot see (a step it could not bind before it, or #), an overload of a named
                     // or base domain is a guess whose own range would stand in for the written one, so the call stays
@@ -405,7 +408,6 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // against that. A {?} answer drops its 0 wing for the next step as a filter's does
                     final Type lifted = liftedInst != bound && liftedInst.hasf()
                             ? FiberedRec.Helper.range(token.asType(), inst) : null;
-                    final boolean cast = !inst.hasf() && !inst.hasDom() && AS_INST_TID.equals(inst.tid().basePath());
                     // A CAST ON A STREAM OF SEVERAL TYPES IS LEFT TO ITS MEMBERS AND ANSWERS ITS TARGET (2026-12-26):
                     // each member needs its own converter ('12' and 3 to an int), and what comes out is the target at
                     // the stream's count, which types the step after it. Typed by the sum instead, a reducer after it
