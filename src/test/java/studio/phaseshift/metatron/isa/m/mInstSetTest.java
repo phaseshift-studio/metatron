@@ -1867,6 +1867,19 @@ public class mInstSetTest extends AbstractInstSetTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A VALUE A REC TYPE CANNOT CONSTRUCT IS REFUSED BY NAME (2026-12-26): a rec type with no constructor makes no rec of a
+     * str or an int, which an {@code <ERROR>} row would pass for any failure, a missing constructor's included.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "\"x\".as(rec::T)          % a str value has no rec mapping",
+            "5.as(rec::T)              % an int value has no rec mapping",
+    }, delimiter = '%')
+    public void testAsRefusesByName(final String code, final String refusal) {
+        AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
+    }
+
     @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
     @ParameterizedTest
     @TestData(value = {
