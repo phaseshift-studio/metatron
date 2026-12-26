@@ -1583,8 +1583,9 @@ public abstract class AbstractfURI implements fURI {
         if (thisResolved.hasMachine())
             h = 31 * h + thisResolved.machine().hashCode();
         // THE QUERY IS HASHED AS EQUALS READS IT, the q map by content (Marko, 2026-12-26): an operation's overloads
-        // differ only there (/m/inst/as?dom=..&rng=..), and hashed alike, a bag of as's 72 bulked by comparing pairs
-        h = 31 * h + thisResolved.qMap().hashCode();
+        // differ only there (/m/inst/as?dom=..&rng=..), and hashed alike, a bag of as's 72 bulked by comparing pairs.
+        // The mark of a literal not yet constructed is no part of it (qHash), as it is none of equals' (sameQ)
+        h = 31 * h + qHash(thisResolved.qMap());
         if (0 == h)
             h = -1; // keep 0 as the not-yet-computed sentinel; any stable value satisfies the contract
         this.hash = h;
@@ -1636,6 +1637,16 @@ public abstract class AbstractfURI implements fURI {
         read.remove(PROTO);
         otherRead.remove(PROTO);
         return read.equals(otherRead);
+    }
+
+    /**
+     * THE QUERY'S HASH, read without the mark of a literal not yet constructed ({@code proto}), as {@link #sameQ} reads
+     * the query, so a literal hashes as the obj it constructs to. A map's hash is the sum of its entries' (key ^ value),
+     * so the mark's entry is taken off its sum, with no copy of the map.
+     */
+    private static int qHash(final SortedMap<String, String> query) {
+        final int hash = query.hashCode();
+        return query.containsKey(PROTO) ? hash - (PROTO.hashCode() ^ Objects.hashCode(query.get(PROTO))) : hash;
     }
 
 }
