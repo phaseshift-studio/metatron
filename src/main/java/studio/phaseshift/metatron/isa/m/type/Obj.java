@@ -1596,11 +1596,15 @@ public interface Obj
                                                        // f(x) ↦ x, typed as to is: see print
                                                        .dom(A.maybe(), "the rhs obj").rng(A.maybeSome(), "the lhs obj")
                                                        .argLst(T(ALL_STAR), "concatenated args followed by newline written to stdout")
-                                                       .desc("a side-effect function \\(f(x) \\mapsto x\\)").body((lhs, inst) -> objs(
-                                    inst.args().elements()
-                                            .peek(o -> inst.logger().none(o.isStr() ? o.strValue() : o.toString()))
-                                            .filter(x -> false).findAny().orElse(lhs).stream()
-                                            .peek(x -> inst.logger().none(lineSeparator())))).create(),
+                                                       .desc("a side-effect function \\(f(x) \\mapsto x\\)").body((lhs, inst) -> {
+                                                           // THE NEWLINE IS PRINTED WITH THE ARGS, not when the answer is
+                                                           // read: printed lazily, once per member of the lhs, println on
+                                                           // noobj printed none, and the line ended after the host that
+                                                           // captured the evaluation's stdout had written its answer
+                                                           inst.args().elements().forEach(o -> inst.logger().none(o.isStr() ? o.strValue() : o.toString()));
+                                                           inst.logger().none(lineSeparator());
+                                                           return objs(lhs.stream());
+                                                       }).create(),
                                                InstBuilder.build().tid(PRINT_INST_TID)
                                                        // f(x) ↦ x, typed as to is (A{?} ⇒ A{*}): the type it takes is the type it hands on, so a
                                                        // plan reads what follows at the carrier, not at # (#{*}<=#{?} lost it, and law_shard could

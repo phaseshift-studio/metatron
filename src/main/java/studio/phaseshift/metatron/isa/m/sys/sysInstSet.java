@@ -425,9 +425,9 @@ public class sysInstSet extends AbstractInstSet {
                         docWrap(instC(SYS_INST_TID.extend("stdout").dom(ALL.maybe()).rng(ALL.maybe()), lst(T(ALL.maybe())), (lhs, inst) -> {
                             final Object arg = inst.arg(0).jvm();
                             if (arg != null)
-                                System.out.println(arg);
+                                mSystem.out().println(arg);
                             return lhs;
-                        }), "maybe an obj", "maybe an obj", Map.of(), "prints arg jvm object to the terminal and emits lhs obj as rhs obj"),
+                        }), "maybe an obj", "maybe an obj", Map.of(), "prints arg jvm object to stdout (the terminal, or the std:out of the answer whose evaluation printed it) and emits lhs obj as rhs obj"),
                         docWrap(instC(SYS_INST_TID.extend("stdin").dom(ALL.maybe()).rng(STR_TID), lst(), (lhs, inst) -> {
                             // metatron's stdio, not System.in: whoever owns input (the console, a
                             // pipe, an embedding host) installed the stream, so this reads what the

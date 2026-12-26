@@ -35,6 +35,7 @@ import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -729,21 +730,35 @@ public class mInstSetTest extends AbstractInstSetTest {
         assertFalse(branch.tid().args().isEmpty(), "an open route arg is not the zero-argument claim");
     }
 
+    /**
+     * What a print answers, and what it printed: the evaluation's stdout is bound to a capture here, as a host that
+     * runs an evaluation binds one (a ws session's frame, an mcp tool call), so the text lands with the test and not
+     * on the process's terminal. {@code \n} in the printed column is a line break; an empty one printed nothing.
+     */
     @ParameterizedTest
     @CsvSource(value = {
-            "print(_)                                                                       % noobj",
-            "1.print(_)                                                                     % 1",
-            "{1,2,3,4}.print(_).plus(2)                                                     % {3,4,5,6}",
-            "{1,2,3,4}.print(+2)                                                            % {1,2,3,4}",
+            "print(_)                                                                       % noobj         % noobj",
+            "1.print(_)                                                                     % 1             % 1",
+            "1.print(+2)                                                                    % 1             % 3",
+            "{1,2,3,4}.print(_).plus(2)                                                     % {3,4,5,6}     % 1234",
+            "{1,2,3,4}.print(+2)                                                            % {1,2,3,4}     % 3456",
             // print hands on what it takes (A => A): a fold after it still folds the whole stream, not each obj alone
-            "{1,2,3,4}.print(_).sum()                                                       % 10",
-            "{1,2,3,4}.print(_).println(_).count()                                          % 4",
-            "1.5.print(_).plus(1.0)                                                         % 2.5",
-            "1.plus(0).plus::(2)                                                            % 3",
+            "{1,2,3,4}.print(_).sum()                                                       % 10            % 1234",
+            // the stream is stepped an instruction at a time: every print, then every println
+            "{1,2,3,4}.print(_).println(_).count()                                          % 4             % 12341\\n2\\n3\\n4\\n",
+            "1.5.print(_).plus(1.0)                                                         % 2.5           % 1.5",
+            "1.plus(0).plus::(2)                                                            % 3             %",
+            // println ends its line as it prints it: on noobj too, where the newline was printed once per lhs member
+            "println(\"x\")                                                                 % noobj         % x\\n",
+            "2.println(_,\"!\")                                                             % 2             % 2!\\n",
+            // a print's markup is rendered for the terminal, and a capture keeps the text without the color codes
+            "print(\"{{g}}go{{X}}\")                                                        % noobj         % go",
             // "1.plus::(2)                                                                    % 3"
     }, delimiter = '%')
-    public void testPrint(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    public void testPrint(final String code, final String expected, final String printed) {
+        final mSystem.Capture capture = new mSystem.Capture();
+        capture.run(() -> AbstractMetatronTest.checkCodeParseApply(LOG, code, expected));
+        assertEquals(null == printed ? "" : printed.replace("\\n", "\n"), capture.text(), code);
     }
 
     @Test

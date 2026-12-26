@@ -83,6 +83,14 @@ line, a stored record) races the producer whenever the producer records after it
 read after its source returns, and the source is what sends the reply. Read the producer to see which side of the
 event its recording falls on, then poll for the recorded value with a deadline and assert inside the poll's exit.
 
+## What a test printed
+
+Surefire redirects a test class's stdout to a file, so `print` output from a docker run is in
+`.docker-target/surefire-reports/<class>-output.txt` (synced back after the run), not in the summary. To assert on what
+mtron printed, bind its stdout around the evaluation, as a host does, and read the capture:
+`final mSystem.Capture printed = new mSystem.Capture(); printed.run(() -> checkCodeParseApply(LOG, code, expected));`
+then `printed.text()` (see `mInstSetTest.testPrint`).
+
 ## Test Infrastructure
 
 - **Test containers**: MySQL (3306), PostgreSQL (5432), MariaDB (3307) — run in CI

@@ -44,6 +44,7 @@ import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.space.fsSpace;
 import studio.phaseshift.metatron.isa.m.sys.sysInstSet;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
@@ -695,13 +696,13 @@ public class BootLoader implements Rec, Feature.SelfClone {
                                     lst(T(ALL.maybe())),
                                     (lhs, inst) -> {
                                         final Object arg = inst.arg(0).jvm();
-                                        if (arg != null) System.out.println(arg);
+                                        if (arg != null) mSystem.out().println(arg);
                                         return lhs;
                                     }),
                             "maybe an obj",
                             "maybe an obj",
                             Map.of(),
-                            "prints arg jvm object to the terminal and emits lhs obj as rhs obj"));
+                            "prints arg jvm object to stdout (the terminal, or the std:out of the answer whose evaluation printed it) and emits lhs obj as rhs obj"));
             Machine.write(
                     "/sys/io/stdin",
                     block_(docWrap(

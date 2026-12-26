@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.type.impl.FIFOLst;
 
 import java.util.*;
@@ -236,7 +237,10 @@ public class ThreadExecutor extends AbstractExecutorService implements Rec {
         final boolean observing = Analyzer.OBSERVING.get();
         // ... AND SO IS A TIMEOUT'S DEADLINE (Tracer.Helper.DEADLINE): a lane the timeout's code starts waits on its
         // futures as long as the timeout may run
-        final Runnable within = null == deadline ? wrapped : () -> ScopedValue.where(Tracer.Helper.DEADLINE, deadline).run(wrapped);
+        // ... AND SO IS THE STDOUT ITS EVALUATION WAS BOUND TO (mSystem.out()): a print in a lane lands with whoever
+        // submitted the job, not on the process's terminal
+        final Runnable within = mSystem.Helper.carry(
+                null == deadline ? wrapped : () -> ScopedValue.where(Tracer.Helper.DEADLINE, deadline).run(wrapped));
         if (thread instanceof VirtualThread) {
             final Thread javaThread = Thread.ofVirtual()
                     .name(null != thread.vid() ? thread.vid().toString() : "metatron-virtual")

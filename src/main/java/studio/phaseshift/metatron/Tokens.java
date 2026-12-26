@@ -393,6 +393,10 @@ public final class Tokens {
     public static final String HOST = "host";
     public static final String HEADERS = "headers";
     public static final String HEADER = "header";
+    // what an evaluation printed, as an answer's source header carries it: [== | [std:out=>'…'] | ==]
+    public static final String STD_OUT = "std:out";
+    // a client that acts on the source header leading an answer it reads (std:out printed on its own side)
+    public static final String HEADER_AWARE = "header_aware";
     public static final String RUNTIME = "runtime";
     public static final String TRANSPORT = "transport";
     public static final String PROTOCOL = "protocol";

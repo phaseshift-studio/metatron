@@ -48,6 +48,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.sys.LogAnalyzer;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.StatusLine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -423,14 +424,25 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
 
     /// ///////////////////////////////
 
+    /**
+     * A print: the message as it is, no level and no line break, on the stdout the current evaluation is bound to
+     * ({@link mSystem#out()}: whoever submitted the job), else on the terminal ({@link #terminal(String)}).
+     */
     public GraphittyLogger none(final Object f, final Object... args) {
         final String msg = this.makeMessage(false, f, args);
-        if (hasTargetPane()) {
-            appendPaneWriter.accept(effectivePaneId(), msg);
-        } else {
-            System.out.print(msg);
-        }
+        if (mSystem.Helper.bound()) mSystem.out().print(msg);
+        else if (hasTargetPane()) appendPaneWriter.accept(effectivePaneId(), msg);
+        else System.out.print(msg);
         return this;
+    }
+
+    /**
+     * Text shown where a print that no evaluation captured goes: the console's target pane, else the process's
+     * stdout (which a console takes for its screen).
+     */
+    public static void terminal(final String msg) {
+        if (defaultTargetPaneId >= 0) appendPaneWriter.accept(defaultTargetPaneId, msg);
+        else System.out.print(msg);
     }
 
     public Logger logger(final Level level) {

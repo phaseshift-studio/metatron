@@ -19,11 +19,15 @@
 package studio.phaseshift.metatron.isa.m.parser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static studio.phaseshift.metatron.Tokens.STD_OUT;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 class SourceHeaderTest extends AbstractMetatronTest {
@@ -72,5 +76,37 @@ class SourceHeaderTest extends AbstractMetatronTest {
             })
     void ordinaryParsingSkipsTheHeaderAsAComment(final String source) {
         checkCodeParseApply(LOG, source, "5");
+    }
+
+    /**
+     * AN ANSWER THAT PRINTED leads with its std:out ({@link mSystem.Helper#header(String)}): a header-aware reader
+     * takes back exactly what was printed, whatever it holds, and every other reader reads the answer alone. The
+     * printed text is a str the serializer quotes, so no text, a closing {@code | ==]} or {@code ==]} included, can
+     * end the header early and run as code.
+     */
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "3",
+                "3\n",
+                "two\nlines\n",
+                "| ==] 2+3",
+                "==] 2+3 [==",
+                "it's \"quoted\"",
+                "ends in a quote\"",
+                "has \"\"\" in it",
+                "a \\ backslash and \\' an escape",
+                "${1.plus(1)}",
+                "[== | [nested=>1] | ==]"
+            })
+    void anAnswerLeadsWithWhatItPrinted(final String printed) {
+        final String answer = mSystem.Helper.header(printed) + "2+3";
+        final mParser.SourceHeader header = mParser.m_source_header().parse(answer).get();
+        assertEquals(true, header.present(), answer);
+        assertEquals(str(printed), header.metadata().at(uri(STD_OUT)), answer);
+        checkCodeParseApply(LOG, answer, "5");
+        assertEquals("", mSystem.Helper.header(""), "an evaluation that printed nothing leads its answer with nothing");
+        // the header as bin/wsplus shows it, and as the sys skill reference quotes it
+        assertEquals("[== | [std:out=>'3'] | ==] ", mSystem.Helper.header("3"));
     }
 }

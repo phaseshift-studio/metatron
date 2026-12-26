@@ -38,7 +38,9 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -56,6 +58,7 @@ import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -189,6 +192,23 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         // the thread is named by the address it is filed at: the minted ~ resolved in this machine
         assertTrue(stop.lstValue().stream().map(Obj.Helper::getAutoPointer).filter(Optional::isPresent).anyMatch(o -> o.get().equals(thread.vid())),
                 () -> "stop threads should contain the finished thread vid " + thread.vid() + ": " + listedThreads(STOP));
+    }
+
+    /**
+     * A JOB'S STDOUT IS ITS SUBMITTER'S: a print on a worker the evaluation started lands in the capture its host
+     * bound, carried across the hand-off as a timeout's deadline is, and a worker started outside it prints elsewhere.
+     */
+    @Test
+    void testAWorkerPrintsToTheStdoutItsSubmitterBound() throws Exception {
+        final mSystem.Capture printed = new mSystem.Capture();
+        final FutureObj<Obj> inside = printed.call(() -> FutureObj.async(instLambda(_ -> {
+            mSystem.out().print("from a worker");
+            return noobj();
+        })));
+        inside.get();
+        final FutureObj<Obj> outside = FutureObj.async(instLambda(_ -> bool(mSystem.Helper.bound())));
+        assertEquals("from a worker", printed.text(), "the worker's print lands with whoever started it");
+        assertEquals(bool(false), outside.get(), "a worker started outside the capture is bound to no stdout");
     }
 
     // =========================================================
