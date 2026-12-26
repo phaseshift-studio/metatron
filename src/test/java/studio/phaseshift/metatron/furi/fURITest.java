@@ -1934,7 +1934,9 @@ public class fURITest extends AbstractMetatronTest {
         if (one) {
             assertEquals(a.hashCode(), b.hashCode(), "equal uris must share a hashCode, the hash contract");
             assertEquals("here", new HashMap<>(Map.of(a, "here")).get(b), "one sum, one slot");
-        }
+        } else if (a.basePath().equals(b.basePath()) && !a.qMap().equals(b.qMap()))
+            // the query is hashed (2026-12-26): two uris that differ there alone, as an operation's overloads do, hash apart
+            assertNotEquals(a.hashCode(), b.hashCode(), "a query is part of the hash: " + spelling + " against " + other);
     }
 
     /**
