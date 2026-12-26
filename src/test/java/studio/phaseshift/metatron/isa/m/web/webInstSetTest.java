@@ -223,7 +223,7 @@ class webInstSetTest extends AbstractMetatronTest {
      * a serializer's vid is its address, and {@code xml}/{@code html}/{@code markdown}/{@code text} carry no type of
      * their own, so {@code docWrap(const)} is the only documentation they have. Each JSON configuration is documented
      * at its own address (2026-12-26): the lossless one at {@code obj_json}, which the simple one shared and documented
-     * until then, and {@code simple}, {@code literal} and {@code plain} (the web configuration) below it. Not rows here: {@code bson}/{@code xsv} resolve to
+     * until then, and {@code obj_json_simple}, {@code obj_json_literal} and {@code obj_json_web} beside it. Not rows here: {@code bson}/{@code xsv} resolve to
      * their serializer types at the same vid, while {@code mtron} and {@code bytebuffer} are registered from this
      * instset and vidded under {@code /m/web/serializer}, so which doc-space their {@code docWrap} lands in depends on
      * import order.
@@ -237,9 +237,9 @@ class webInstSetTest extends AbstractMetatronTest {
             "/m/web/serializer/obj_xml       % desc       % xml serializer",
             "/m/web/serializer/obj_html      % desc       % html serializer",
             "/m/web/serializer/obj_json      % desc       % lossless json serializer",
-            "/m/web/serializer/obj_json/simple  % desc    % in its simple configuration",
-            "/m/web/serializer/obj_json/literal % desc    % in its literal configuration",
-            "/m/web/serializer/obj_json/plain   % desc    % for plain web json",
+            "/m/web/serializer/obj_json_simple  % desc    % in its simple configuration",
+            "/m/web/serializer/obj_json_literal % desc    % in its literal configuration",
+            "/m/web/serializer/obj_json_web     % desc    % for plain web json",
             "/m/web/serializer/obj_markdown  % desc       % markdown serializer",
             "/m/web/serializer/obj_text      % desc       % plain text serializer",
             "/m/web/http/http_client         % desc       % an http client: a peer the network reads through",

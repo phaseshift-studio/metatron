@@ -88,11 +88,14 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     // cleared the machine's type memo (eight per rec => json cast), and a read of the address answered whichever
     // configuration wrote last. A configuration is shared at its address, as an address's obj is: an edit of it is an
     // edit there, for every caller, so a caller that wants its own takes a copy at no address (schema)
-    public static final fURI OBJ_JSON_SIMPLE_VID = OBJ_JSON_SERIALIZER_VID.extend("simple");
-    public static final fURI OBJ_JSON_LITERAL_VID = OBJ_JSON_SERIALIZER_VID.extend("literal");
-    // the web configuration is "plain", never "web": a bare name is a const's name, and web is /m/web's, so the
-    // const door answered both the serializer and the instruction set (2026-12-26)
-    public static final fURI OBJ_JSON_WEB_VID = OBJ_JSON_SERIALIZER_VID.extend("plain");
+    // EACH IS NAMED obj_json_<configuration>, BESIDE obj_json (Marko, 2026-12-26): a const's last segment is a bare name
+    // the whole vocabulary reads, and web (/m/web's own), simple and literal name other things
+    public static final fURI OBJ_JSON_SIMPLE_VID =
+            studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_SERIALIZER_TID.extend("obj_json_simple");
+    public static final fURI OBJ_JSON_LITERAL_VID =
+            studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_SERIALIZER_TID.extend("obj_json_literal");
+    public static final fURI OBJ_JSON_WEB_VID =
+            studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_SERIALIZER_TID.extend("obj_json_web");
 
     private static final GraphittyLogger LOG = Graphitty.log(ObjJSONSerializer.class);
     private static final ObjmtronSerializer SERIALIZER = ObjmtronSerializer.single();
@@ -136,7 +139,21 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     private static ObjJSONSerializer placed(final fURI vid, final Consumer<ObjJSONSerializer> configuration) {
         final ObjJSONSerializer serializer = new ObjJSONSerializer((fURI) null);
         configuration.accept(serializer);
+        serializer.address = vid;
         return (ObjJSONSerializer) serializer.selfVID(vid);
+    }
+
+    /**
+     * THE ADDRESS A CONFIGURATION IS AT, WHICH NO READ RESTAMPS (2026-12-26): a serializer's clone is itself, so a read
+     * that stamps or detaches its answer edits the shared serializer in place, which is why every serializer's vid()
+     * answers its own address; read through the const door, simple() answered at no address after. A caller's copy is
+     * at none.
+     */
+    private fURI address;
+
+    @Override
+    public fURI vid() {
+        return this.address;
     }
 
     public static ObjJSONSerializer single() {
@@ -225,6 +242,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
      */
     private ObjJSONSerializer(final fURI vid) {
         super(OBJ_JSON_SERIALIZER_TID, vid);
+        this.address = vid;
         this.at(KEY_DENSITY, uri("OPAQUE"), Poly.MUTABLE);
         this.at(KEY_WRAP_URI, BOOL_TRUE, Poly.MUTABLE);
         this.at(KEY_BIAS_URI, BOOL_TRUE, Poly.MUTABLE);

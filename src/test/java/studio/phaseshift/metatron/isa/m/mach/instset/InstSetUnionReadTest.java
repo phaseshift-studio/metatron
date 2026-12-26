@@ -331,8 +331,12 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
         // ONE CONST PER SERIALIZER CONFIGURATION (2026-12-26): a serializer is its class and its configuration, so the json
         // serializer's four are four consts, each read through the door by its name (as one class's, three answered noobj)
         for (final ObjJSONSerializer json : List.of(ObjJSONSerializer.single(), ObjJSONSerializer.simple(),
-                                                    ObjJSONSerializer.literal(), ObjJSONSerializer.web()))
-            assertEquals(json, Machine.evaluate("*~::instset/const/" + json.vid().name()), "a json configuration is its own const");
+                                                    ObjJSONSerializer.literal(), ObjJSONSerializer.web())) {
+            final fURI address = json.vid();
+            assertEquals(json, Machine.evaluate("*~::instset/const/" + address.name()), "a json configuration is its own const");
+            // the read answers the shared serializer, whose clone is itself: what the read stamps on it never moves it
+            assertEquals(address, json.vid(), "and the read leaves the shared serializer at its address");
+        }
 
         // a name no other test declares: the shadowing tests leave their unionTest contracts in the root's own level
         final Inst declared = contract(f("/m/inst/doorTest").dom(f("/m/int")).rng(f("/m/int")), 2);

@@ -32,7 +32,7 @@ public class MTypeTest extends AbstractMetatronTest {
     /**
      * A RESOLUTION RE-TYPES ONLY A TYPE (2026-12-25): anything else stored at the name it resolves is left as it is. A
      * json serializer's clone is itself, so the json serializer in its simple configuration is the obj stored at its
-     * address, /m/web/serializer/obj_json/simple (2026-12-26: each configuration at its own), and a resolution of that
+     * address, /m/web/serializer/obj_json_simple (2026-12-26: each configuration at its own), and a resolution of that
      * name with a span re-typed it in place, to {3}/m/web/serializer/obj_json.
      */
     @Test
