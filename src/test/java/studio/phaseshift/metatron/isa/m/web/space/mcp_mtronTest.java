@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.web.space;
 
+import com.google.gson.JsonParser;
 import dev.langchain4j.mcp.client.McpBlobResourceContents;
 import dev.langchain4j.mcp.client.McpReadResourceResult;
 import dev.langchain4j.mcp.client.McpTextResourceContents;
@@ -40,6 +41,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.web.space.ws.handler.mcp_emulator_wsHandler;
 import studio.phaseshift.metatron.isa.m.web.space.http.httpServer;
 import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
@@ -346,6 +348,21 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
         assertTrue(json.contains("\"text\":\"3\""), "a JSON mime answers the value as JSON: " + json);
         final String mtron = this.evalMtronOverHttp("1.plus(2)", "application/x-mtron");
         assertTrue(mtron.contains("\"text\":\"\\\"3\\\"\""), "application/x-mtron answers mtron text, a JSON string: " + mtron);
+        // A TOOL'S ANSWER LEADS WITH WHAT IT PRINTED, the std:out of a source header in front of the answer's text,
+        // and one that printed nothing answers as before
+        final String printed = toolText(this.evalMtronOverHttp("1.print(+2)", "application/json"));
+        assertEquals("3", mSystem.Helper.printed(printed), printed);
+        assertEquals("1", mSystem.Helper.body(printed).strip(), printed);
+        assertEquals("3", toolText(json), json);
+    }
+
+    /**
+     * The text of a tools/call answer: its first content item's, read off the http response (plain or an SSE frame).
+     */
+    private static String toolText(final String response) {
+        return JsonParser.parseString(response.substring(response.indexOf('{')).strip())
+                .getAsJsonObject().getAsJsonObject("result").getAsJsonArray("content")
+                .get(0).getAsJsonObject().get("text").getAsString();
     }
 
     private String evalMtronOverHttp(final String code, final String mime) throws Exception {
@@ -623,6 +640,31 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     }
 
     /**
+     * A HEADER-AWARE CLIENT PRINTS WHAT THE TOOL PRINTED, on the stdout of whoever called it (bound here as an
+     * evaluation's host binds it), over both transports, and answers what the tool answered: the header never changes the
+     * value. A client that is not header aware drops it. Each row: the transport % header_aware % what is printed here.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "http % true  % 3",
+            "ws   % true  % 3",
+            "http % false %",
+            "ws   % false %",
+    })
+    public void testAHeaderAwareClientPrintsWhatTheToolPrinted(final String transport, final boolean aware, final String printed) {
+        final fURI host = "http".equals(transport)
+                ? f(baseUrl()).extend(f("/mcp"))
+                : f("").scheme("ws").host(this.wsHost).port(this.wsPort).extend(f("/mcp-mtron"));
+        try (final mcpClient client = new mcpClient(
+                CommonUtil.mutableMap(uri(HOST), uri(host), uri(HEADER_AWARE), bool(aware)), MCP_CLIENT_TID, null)) {
+            final mSystem.Capture here = new mSystem.Capture();
+            final Obj answer = here.call(() -> evalMtron(client, "1.print(+2)"));
+            checkEquality(LOG, evalMtron(client, "1"), answer, true);
+            assertEquals(null == printed ? "" : printed, here.text(), transport);
+        }
+    }
+
+    /**
      * THE CLIENT TYPE DECLARES ITS FIELDS: the fields the constructor installs (`resource`, `resources`) and every key it
      * reads from its spec, under the name an mcp client config gives it, so the type (and its ?docq) says what a client
      * takes.
@@ -630,7 +672,7 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     @Test
     public void testClientTypeDeclaresItsFields() {
         final Rec predicate = MCP_CLIENT_TYPE.predicate().asInst().arg(0).asRec();
-        for (final String field : List.of(RESOURCE, "resources", PATTERN, URL, TYPE, HEADERS, VERSION, "inst_map"))
+        for (final String field : List.of(RESOURCE, "resources", PATTERN, URL, TYPE, HEADERS, VERSION, HEADER_AWARE, "inst_map"))
             checkEquality(LOG, predicate.at(uri(field)), noobj(), false);
     }
 

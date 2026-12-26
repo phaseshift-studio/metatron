@@ -23,6 +23,7 @@ import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.service.tool.ToolExecutor;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.Agent;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
@@ -52,11 +53,16 @@ public class mToolExecutor implements ToolExecutor {
         if (null != this.agent && this.agent.isInterrupted()) {
             return "user interruption -- shutting down";
         }
-        final Obj result = this.apply(request.arguments());
-        mTool.resultStash.put(request.id(), result);
-        final JsonElement json = ObjJSONSerializer.simple().write(this.onToolResult(result, request.id()));
+        // A TOOL CALL'S STDOUT IS THE AGENT'S (Marko, 2026-12-25): what the tool prints is kept, through its threads and
+        // its result's writing, and the result the model reads leads with it, [== | [std:out=>'3'] | ==]
+        final mSystem.Capture printed = new mSystem.Capture();
+        final JsonElement json = printed.call(() -> {
+            final Obj result = this.apply(request.arguments());
+            mTool.resultStash.put(request.id(), result);
+            return ObjJSONSerializer.simple().write(this.onToolResult(result, request.id()));
+        });
         this.inst.logger().status(DEBUG, "%s => %s", this.inst, json);
-        return json.toString();
+        return mSystem.Helper.header(printed.text()) + json;
     }
 
     /**

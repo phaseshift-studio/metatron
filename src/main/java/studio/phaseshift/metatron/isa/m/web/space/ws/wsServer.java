@@ -137,7 +137,8 @@ public final class wsServer extends Listener {
             .slots(mutableMap(
                     uri(HOST).maybe(), "the ws(s) endpoint the client dials (ws://host:port/mtron); host or pattern is required",
                     uri(PATTERN).maybe(), "the client's claim, the remote address space it reaches (ws://host:port/mtron/#): with no host, the host is the pattern retracted",
-                    uri(PROTOCOL).maybe(), "the protocol facade the client wears: mtron_ws installs the mtron handler's surface (on_message, on_error, state) where the rec leaves it absent, so the client answers the far side's requests"))
+                    uri(PROTOCOL).maybe(), "the protocol facade the client wears: mtron_ws installs the mtron handler's surface (on_message, on_error, state) where the rec leaves it absent, so the client answers the far side's requests",
+                    uri(HEADER_AWARE).maybe(), "true when the client acts on the source header leading an answer it reads: what the far side printed ([== | [std:out=>'…'] | ==]) is printed on the stdout of whoever asked, so a print in a lane travels home. false when absent: the header is dropped with the answer's comments"))
             .slots(mutableMap(
                     uri(IN).maybe(), "web_socket::T: the mime the client reads its frames as (application/x-mtron when absent)",
                     uri(OUT).maybe(), "web_socket::T: the mime the client writes its frames as (application/x-mtron when absent)",

@@ -22,6 +22,7 @@ import org.java_websocket.WebSocket;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -165,11 +166,20 @@ public class mtron_wsHandler extends WebSocketRec {
             super.onMessage(conn, message);
             return;
         }
+        // A FRAME'S STDOUT IS ITS SENDER'S (Marko, 2026-12-25): what the program prints, in every thread it starts and
+        // while its answer is written, is kept, and the answer leads with it as the std:out of its source header
+        // ([== | [std:out=>'3'] | ==] 1), which an mtron reader drops and a header-aware client acts on
+        final mSystem.Capture printed = new mSystem.Capture();
+        printed.run(() -> this.answer(conn, message, printed));
+    }
+
+    private void answer(final WebSocket conn, final String message, final mSystem.Capture printed) {
         try {
             final Obj answer = this.evaluate(message);
             // the guard the serializer read applies: an uncaught fail would skip on_message's function, and the client
             // would wait out its deadline for a reply that is never sent
-            this.onMessage(conn, answer.isFail() ? answer.asFail().caughtTransient() : answer);
+            ScopedValue.where(ANSWERING, printed)
+                    .run(() -> this.onMessage(conn, answer.isFail() ? answer.asFail().caughtTransient() : answer));
         } catch (final Throwable t) {
             // A RECEIVED FRAME IS ALWAYS ANSWERED. An ERROR escaping the frame (a printer's
             // StackOverflowError, an OOM) went past every Exception guard above to the worker's
@@ -184,7 +194,8 @@ public class mtron_wsHandler extends WebSocketRec {
                              : t.getStackTrace()[0].toString() + (t.getStackTrace().length > 1 ? " <- " + t.getStackTrace()[1] : ""));
             final Fail failure = fail(t).caughtTransient();
             try {
-                this.send(failure);
+                // what the program printed before it fell over is the reason a reader most wants beside the fail
+                ScopedValue.where(ANSWERING, printed).run(() -> this.send(failure));
             } catch (final Throwable ignored) {
                 // the socket is already gone: nothing left to answer on
             }

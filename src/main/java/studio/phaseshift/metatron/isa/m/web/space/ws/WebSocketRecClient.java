@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -237,9 +238,15 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     // spawns) must land. It can't tell a request from a reply until the frame is evaluated, so it reads every frame with
     // full write semantics, and its reply reads store again. A reply marked in the frame itself would make this exact
     // (Marko: abc@\x, selfVID as syntax).
+    // A HEADER-AWARE CLIENT ACTS ON THE SOURCE HEADER leading what it reads (Marko, 2026-12-25): the std:out the far
+    // side printed is handed to the router, which prints it on the stdout of the trip that asked. Every other client
+    // reads the frame as it always did, the header dropped with its comments.
     @Override
     public void onMessage(final String message) {
-        this.received(() -> this.getIO().input().serializer().inputBytes(ByteBuffer.wrap(message.getBytes())));
+        final Runnable read = () -> this.received(() -> this.getIO().input().serializer().inputBytes(ByteBuffer.wrap(message.getBytes())));
+        final String printed = this.wsclient.headerAware() ? mSystem.Helper.printed(message) : null;
+        if (null == printed) read.run();
+        else ScopedValue.where(WebSocketObj.PRINTED, printed).run(read);
     }
 
     @Override

@@ -33,6 +33,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -57,6 +58,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -415,10 +417,15 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
     }
 
     private RoundTripClient roundTripClient() {
+        return this.roundTripClient(false);
+    }
+
+    private RoundTripClient roundTripClient(final boolean headerAware) {
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
                 uri(HOST), uri("ws://127.0.0.1:" + cluster.node(1).authority().port() + RemotePeerNode.MTRON_ROUTE),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
-                uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)), WS_CLIENT_TID, null);
+                uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value),
+                uri(HEADER_AWARE), bool(headerAware)), WS_CLIENT_TID, null);
         return new RoundTripClient(wsRec, new WebSocketRecClient(wsRec));
     }
 
@@ -441,9 +448,56 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
             "fail::[a]                              % \"a\"",
             "[a=>34]                                % {\"a\":34}",
             "34                                     % 34",
+            // json has no comment to carry what a program printed: the answer is the value alone
+            "1.print(+2)                            % 1",
     }, delimiter = '%')
     void testJsonAlwaysAnswers(final String code, final String expected) throws Exception {
         assertEquals(expected, ask("127.0.0.1", cluster.node(1).authority().port(), "?out=application/json", code));
+    }
+
+    /**
+     * AN ANSWER THAT PRINTED LEADS WITH WHAT IT PRINTED, as {@code bin/wsplus} reads it: the frame's program printed on
+     * the far side, not on its terminal, and the answer carries it as the std:out of its source header
+     * ({@code [== | [std:out=>'3'] | ==] 1}), which the value's reader drops. An answer that printed nothing leads with
+     * nothing, and a fail leads with what was printed before it. {@code \n} in the printed column is a line break.
+     */
+    @Training.SkipTraining(reason = "the rows are raw frames, read as bin/wsplus reads them")
+    @ParameterizedTest
+    @CsvSource(value = {
+            "1.print(+2)                            % 1         % 3",
+            "{1,2,3}.print(_).sum()                 % 6         % 123",
+            "println(\"a\")                         % noobj     % a\\n",
+            "1.print(\"before\").plus(b)            % <ERROR>   % before",
+            "34                                     % 34        %",
+    }, delimiter = '%')
+    void testAnAnswerLeadsWithWhatItPrinted(final String code, final String expected, final String printed) throws Exception {
+        final String reply = ask("127.0.0.1", cluster.node(1).authority().port(), code);
+        this.checkAnswer(code, expected, reply);
+        assertEquals(null == printed ? null : printed.replace("\\n", "\n"), mSystem.Helper.printed(reply), reply);
+        assertEquals(null != printed, reply.startsWith("[== | "), reply);
+    }
+
+    /**
+     * A HEADER-AWARE CLIENT PRINTS WHAT THE FAR SIDE PRINTED, on the stdout of whoever asked (bound here as an
+     * evaluation's host binds it), and answers the value alone: a print in a lane travels home. A client that is not
+     * header aware answers the same value and drops the header with the frame's comments.
+     */
+    @Training.SkipTraining(reason = "the scenario is a Java client's round trip")
+    @ParameterizedTest
+    @CsvSource(value = {
+            "true   % 1.print(+2)                    % 1     % 3",
+            "false  % 1.print(+2)                    % 1     %",
+            "true   % {1,2}.print(_).plus(1)         % {2,3} % 12",
+            "true   % 34                             % 34    %",
+    }, delimiter = '%')
+    void testAHeaderAwareClientPrintsWhatTheFarSidePrinted(final boolean aware, final String code, final String expected,
+                                                           final String printed) {
+        try (final RoundTripClient client = this.roundTripClient(aware)) {
+            final mSystem.Capture here = new mSystem.Capture();
+            final Obj reply = here.call(() -> FutureObj.resolveFuture(client.wsRec.sendRecv(ObjmtronSerializer.parse(code), 15_000L)));
+            checkEquality(LOG, ObjmtronSerializer.parse(expected), reply, true);
+            assertEquals(null == printed ? "" : printed, here.text(), code);
+        }
     }
 
     /**

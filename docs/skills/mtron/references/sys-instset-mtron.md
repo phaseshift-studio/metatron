@@ -154,6 +154,13 @@ sleep(second::1.0)                       [-- one second, then lhs passes through
 stdout("the sleep above took one second")
 ```
 
+`stdout` and `print` write to the stdout of whoever submitted the evaluation, not the server's terminal. A ws
+session's frame, an mcp tool call and a shared console job each keep what their program printed, including what its
+threads printed, and lead the answer with it as a source header. `bin/wsplus -e '1.print(+2)'` reads
+`[== | [std:out=>'3'] | ==] 1`. An mtron reader drops the header like any comment. A client declared
+`header_aware=>true` (`ws_client::T`, `mcp_client::T`) prints it on its own side instead, so a print in a lane comes
+home. A json answer carries no header.
+
 `stdin()` blocks for one line of terminal input. In the headless docs build there is
 no input to take, so it is shown rather than run:
 

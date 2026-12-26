@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -143,14 +144,15 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                                                                                                                   .outputBytes(Inst.Helper.rectifyLstArgs(inst2.args().asLst(), evaluationArgs))
                                                                                                                   .array()))
                                                                     .build());
+                            final String text = this.answered(result.resultText());
                             if (result.isError())
-                                return fail(result.resultText());
+                                return fail(text.strip());
                             else {
                                 try {
-                                    final JsonElement element = JsonParser.parseString(result.resultText());
+                                    final JsonElement element = JsonParser.parseString(text);
                                     return ObjJSONSerializer.simple().read(element);
                                 } catch (final Exception e1) {
-                                    return ObjPlainTextSerializer.single().read(result.resultText());
+                                    return ObjPlainTextSerializer.single().read(text.strip());
                                 }
                             }
                         });
@@ -279,6 +281,16 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
     }
 
     /**
+     * THE TEXT OF A TOOL'S ANSWER, the source header leading it taken off: what the tool printed on the server
+     * ({@code [== | [std:out=>'3'] | ==]}, mcpServer) is printed here, on the caller's stdout, by a client that is
+     * header aware ({@code header_aware=>true}), and dropped by any other. Taken off either way: json has no comment.
+     */
+    private String answered(final String text) {
+        final Obj aware = this.atDirect(uri(HEADER_AWARE));
+        return aware.isBool() && aware.boolValue() ? mSystem.Helper.replay(text) : mSystem.Helper.body(text);
+    }
+
+    /**
      * eval_mtron with {@code code} as its program and {@code mime=>application/x-mtron}, exchanged as a ws peer exchanges
      * a frame: the code travels as its mtron text, the server evaluates what it is sent, and the answer is read as an
      * ANSWER, not a write, with {@link Obj.Helper#SELF_VID} bound, as {@code WebSocketRecClient} reads its replies.
@@ -295,12 +307,13 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                                                                                    uri(CODE), str(ObjmtronSerializer.single().write(code)),
                                                                                    uri(mcpMetatronBuilder.MIME_ARG), uri(MIME.MIMEType.APPLICATION_MTRON.value))).array()))
                                                                            .build());
+        final String text = this.answered(result.resultText());
         if (result.isError())
-            return fail(result.resultText());
-        final JsonElement answer = JsonParser.parseString(result.resultText());
+            return fail(text.strip());
+        final JsonElement answer = JsonParser.parseString(text);
         final String rendering = answer.isJsonPrimitive() && answer.getAsJsonPrimitive().isString()
                 ? answer.getAsString()
-                : result.resultText();
+                : text;
         return ScopedValue.where(Obj.Helper.SELF_VID, true).call(() -> ObjmtronSerializer.single().read(rendering));
     }
 

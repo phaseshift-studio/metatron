@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.mach.type.network.WireTrace;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.type.Fail;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -37,6 +38,7 @@ import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.io.Closeable;
+import java.io.PrintStream;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -175,7 +177,11 @@ public interface WebSocketObj extends Rec, Closeable {
             if (outType.isText()) {
                 // send as a websocket text frame so clients using onText listeners receive it
                 final String outgoing = new String(bytes.array(), StandardCharsets.UTF_8);
-                this.getWebSocket().send(outgoing);
+                // AN ANSWER THAT PRINTED LEADS WITH WHAT IT PRINTED, read once the answer is written, so a lazy answer's
+                // own prints are in it: an mtron reader drops the header as a comment, a header-aware one acts on it
+                this.getWebSocket().send(ANSWERING.isBound() && (outType.isMtron() || outType.isMtronUI())
+                                                 ? mSystem.Helper.header(ANSWERING.get().text()) + outgoing
+                                                 : outgoing);
                 this.logger().status(DEBUG, "sent %s to %s", frame, this.getWebSocket().getRemoteSocketAddress());
             } else {
                 this.getWebSocket().send(bytes);
@@ -205,15 +211,43 @@ public interface WebSocketObj extends Rec, Closeable {
      * A ROUND TRIP IN FLIGHT — the slot its reply lands in, keyed by the vid the request was sent under, and whether an
      * observation made it ({@link Analyzer#OBSERVING}, read where the trip is made): its reply is then the observer's work.
      */
-    record Waiter(AtomicReference<Obj> obj, CountDownLatch latch, boolean observing) {
+    record Waiter(AtomicReference<Obj> obj, CountDownLatch latch, boolean observing, PrintStream out) {
+        /**
+         * A slot for a trip asked from this thread: what the far side prints for it is printed on this thread's
+         * stdout ({@link mSystem#out()}), the stdout of whoever asked.
+         */
         static Waiter of() {
-            return new Waiter(new AtomicReference<>(noobj()), new CountDownLatch(1), Analyzer.OBSERVING.get());
+            return new Waiter(new AtomicReference<>(noobj()), new CountDownLatch(1), Analyzer.OBSERVING.get(), mSystem.out());
         }
 
         void fill(final Obj reply) {
             this.obj.set(reply);
             this.latch.countDown();
         }
+    }
+
+    /**
+     * THE ANSWER A SESSION IS SENDING, and the capture of what its frame's program printed: bound by the handler that
+     * evaluated the frame (mtron_wsHandler) around the answer's send, which leads the answer with what was printed as
+     * the std:out of its source header ({@code [== | [std:out=>'3'] | ==] 1}). Only an mtron text answer carries one:
+     * json has no comment to hide it in.
+     */
+    ScopedValue<mSystem.Capture> ANSWERING = ScopedValue.newInstance();
+
+    /**
+     * WHAT THE FAR SIDE PRINTED for the frame being read, bound by a header-aware client (its {@code header_aware}) from
+     * the std:out of the frame's source header: the router prints it on the stdout of the trip that asked
+     * ({@link Waiter#out()}), so a print in a lane travels home hop by hop. A client that is not header aware drops
+     * the header with the frame's other comments.
+     */
+    ScopedValue<String> PRINTED = ScopedValue.newInstance();
+
+    /**
+     * Whether this socket acts on the source header leading an answer it reads ({@code header_aware=>true}).
+     */
+    default boolean headerAware() {
+        final Obj aware = this.atDirect(uri(HEADER_AWARE));
+        return aware.isBool() && aware.boolValue();
     }
 
     /**
@@ -522,6 +556,10 @@ public interface WebSocketObj extends Rec, Closeable {
                 if (null == waiter && null == vid && 1 == waiters.size())
                     waiter = waiters.remove(waiters.keySet().iterator().next());
                 this.logger().debug("WIRE inbound vid=%s byVid=%s matched=%s outstanding=%s on %s", vid, byVid, null != waiter, waiters.size(), this.peerName());
+                // WHAT THE FAR SIDE PRINTED IS PRINTED HERE (a header-aware client): on the stdout of the trip that asked,
+                // before its answer releases it, or, for a frame no trip waits for, on this thread's
+                if (PRINTED.isBound())
+                    (null != waiter ? waiter.out() : mSystem.out()).print(PRINTED.get());
                 if (null != waiter) {
                     // A FAIL IS RE-HOMED, NOT RE-ADDRESSED. The vid the frame carries is the TRIP's tag — the
                     // address the transport used to find this slot — and it belongs to the connection, not to the

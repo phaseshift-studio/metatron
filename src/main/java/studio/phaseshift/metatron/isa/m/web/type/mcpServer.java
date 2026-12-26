@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mSkill;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -283,9 +284,14 @@ public class mcpServer extends MRec {
                 return mcpError(id, jnt(-32601), str("tool not found: " + toolName));
             } else {
                 final Inst toolInst = toolEntry.asInst();
-                final Obj toolResult = mTool.applyArguments(toolInst, arguments);
+                // A TOOL CALL'S STDOUT IS ITS CALLER'S (Marko, 2026-12-25): what the tool prints (eval_mtron's program,
+                // a shared console job's answer) is kept, through its threads and its result's writing, and the result
+                // leads with it as the std:out of a source header, [== | [std:out=>'3'] | ==] — text the model reads,
+                // and a header-aware mcp_client acts on
+                final mSystem.Capture printed = new mSystem.Capture();
+                final Obj toolResult = printed.call(() -> mTool.applyArguments(toolInst, arguments));
                 if (toolResult.isFail()) {
-                    return mcpError(id, jnt(-32603), str(toolResult.asFail().message()));
+                    return mcpError(id, jnt(-32603), str(mSystem.Helper.header(printed.text()) + toolResult.asFail().message()));
                 }
                 // Result is serialized to plain (TRANSPARENT) JSON — no OPAQUE
                 // _tid/_bid envelope, so stock MCP clients can consume it.
@@ -293,9 +299,10 @@ public class mcpServer extends MRec {
                 // the client currently reads back as lst::T (not objs/rel/type).
                 // Recovering those faithfully needs the client to know the tool's
                 // rng (an outputSchema in tools/list) — deferred.
+                final String json = printed.call(() -> ObjJSONSerializer.simple().write(toolResult).toString());
                 return mcpResponse(id, rec(uri(CONTENT), lst(rec(
                         uri(TYPE), str(TEXT),
-                        uri(TEXT), str(ObjJSONSerializer.simple().write(toolResult).toString())))));
+                        uri(TEXT), str(mSystem.Helper.header(printed.text()) + json)))));
             }
         } catch (final Exception e) {
             return mcpError(id, jnt(-32603), str("error: %s".formatted(e)));
