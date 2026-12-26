@@ -31,6 +31,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -43,25 +44,25 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public final class HttpClient extends MRec implements Client {
 
-    /**
-     * the headers every request of this client sends ({@code header=>[name=>value]}), read at construction and kept by
-     * no rec, as an http server keeps no pass: the overrides close over them, and this client's Java surface reads them
-     * here
-     */
-    private final Rec header;
-
     public HttpClient(final Obj host, final Rec header) {
-        super(mutableMap(
-                        uri(HOST), host,
-                        uri(INST), rec(
-                                uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> httpClient.get(inst.arg(0).uriValue(), header)),
-                                uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> httpClient.post(lhs, inst.arg(0).uriValue(), header))),
-                        uri(STATUS), Network.Helper.statusOf(() -> host.isUri() && (host.uriValue().hasPattern() || httpClient.head(host.uriValue(), header)))),
-                REC_TID, null);
+        super(mutableMap(uri(HOST), host), REC_TID, null);
         for (final String name : Str.Helper.cleanStrings(header.jvm()).keySet())
             if (httpClient.RESTRICTED.stream().anyMatch(name::equalsIgnoreCase))
                 throw MTronException.of("an http_client header can not name %s: the http stack sets it itself", name);
-        this.header = header;
+        // THE HEADERS ARE THE CLIENT'S OWN STATE (Marko, 2026-12-25): kept in its rec, where every request reads them
+        if (!header.isEmpty())
+            this.jvm().put(uri(HEADER), header);
+        this.jvm().put(uri(INST), rec(
+                uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> httpClient.get(inst.arg(0).uriValue(), this.header())),
+                uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> httpClient.post(lhs, inst.arg(0).uriValue(), this.header()))));
+        this.jvm().put(uri(STATUS), Network.Helper.statusOf(() -> host.isUri() && (host.uriValue().hasPattern() || httpClient.head(host.uriValue(), this.header()))));
+    }
+
+    /**
+     * the headers this client's requests send: its rec's {@code header}, as it stands when a request is made
+     */
+    private Rec header() {
+        return this.at(uri(HEADER)).orElse(rec0()).asRec();
     }
 
     @Override
@@ -71,18 +72,18 @@ public final class HttpClient extends MRec implements Client {
 
     @Override
     public Obj to(final Obj obj, final fURI address) {
-        return httpClient.post(obj, this.resolve(address), this.header);
+        return httpClient.post(obj, this.resolve(address), this.header());
     }
 
     @Override
     public Obj from(final fURI address) {
-        return httpClient.get(this.resolve(address), this.header);
+        return httpClient.get(this.resolve(address), this.header());
     }
 
     @Override
     public boolean isConnected() {
         final Obj host = this.at(uri(HOST));
-        return host.isUri() && httpClient.head(host.uriValue(), this.header);
+        return host.isUri() && httpClient.head(host.uriValue(), this.header());
     }
 
     private fURI resolve(final fURI address) {

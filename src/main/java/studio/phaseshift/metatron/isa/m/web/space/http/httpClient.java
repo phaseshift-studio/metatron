@@ -97,7 +97,7 @@ public final class httpClient {
                             uri(HEADER).maybe().asUri(), REC_TYPE),
                     mutableMap(
                             uri(HOST), "the authority the client serves, and its claim: the network indexes the client under it and sends every read and write of an address it covers through the client. one site (http://markorodriguez.com) or a wildcard (http://#, https://#: the web gateway), and an exact authority answers before a wildcard",
-                            uri(HEADER).maybe(), "the http headers the client sends with every request it makes (its GET, its POST, the HEAD its status asks), name => value: ['Authorization'=>'Bearer <token>','Accept'=>'application/json']. a redirect that leaves the origin asked is followed without them, a name the http stack sets itself (Host, Content-Length, Connection, Expect, Upgrade) is refused, and they are read at construction and kept by no rec"))
+                            uri(HEADER).maybe(), "the http headers the client sends with every request it makes (its GET, its POST, the HEAD its status asks), name => value: ['Authorization'=>'Bearer <token>','Accept'=>'application/json']. a redirect that leaves the origin asked is followed without them, a name the http stack sets itself (Host, Content-Length, Connection, Expect, Upgrade) is refused, and they are kept in the client's rec, where every request reads them"))
             .constructor(socket -> {
                 final HttpClient client = new HttpClient(socket.asRec().at(uri(HOST)), socket.asRec().at(uri(HEADER)).orElse(rec0()).asRec());
                 Network.Helper.index(client);

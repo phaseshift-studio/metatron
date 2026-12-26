@@ -259,6 +259,8 @@ public class httpGatewayTest extends AbstractMetatronTest {
         try {
             final Obj member = network().peerOf(site);
             checkEquality(LOG, uri(Network.Helper.originOf(member)), uri(Network.Helper.serviceOf(site)), true);
+            // the headers are the client's own state, kept in its rec
+            checkEquality(LOG, member.asRec().<Obj>at(uri(CLIENT)).asRec().<Obj>at(uri(HEADER)), rec(str(HEARD_NAME), str("site")), true);
             checkEquality(LOG, str(read("/motto")), str(MOTTO), true);
             checkEquality(LOG, str(read("/heard")), str("site"), true);
             HEARD.set(null);
