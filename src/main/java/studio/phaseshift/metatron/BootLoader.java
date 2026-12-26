@@ -446,9 +446,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
     private static void printHelp() {
         final String help = """
                 Usage: metatron [OPTIONS]
-                
+
                 A distributed data-oriented computing language and virtual machine.
-                
+
                 Options:
                   -b, --boot <file>       Boot configuration file (env: $METATRON_BOOT)
                   -w, --ws <uri>          Boot, then point the console's lines at a running metatron (prefix //0)
@@ -461,16 +461,16 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   -q, --quiet             Suppress diagnostic output (for piping)
                   -v, --version           Print version and exit
                   -h, --help              Show this help message
-                
+
                   A bare positional argument is treated as an -e expression.
-                
+
                 Examples:
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
                   metatron -f bomb.mtron
                   metatron -b boot/boot.mtron
                   METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
-                
+
                 """;
         System.out.print(help);
     }
@@ -678,10 +678,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::compiler/process/typer
             ROOT_MACHINE.processor().at(uri(TRACER), tracer, MUTABLE);
             Machine.write(f("/sys/tmp"), str("""
-                                                     
+
                                                      use /sys/tmp as a temporary location for objs.
                                                      note that /sys/tmp can be automatically garbage collected at any time.
-                                                     
+
                                                      """));
             Machine.write(
                     f("/sys/emoji"),
