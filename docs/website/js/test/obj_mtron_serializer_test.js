@@ -111,6 +111,7 @@ eq(write(parse("[== | [std:out=>'3'] | ==] 1")), '1', 'an answer that printed le
 eq(write(parse("[== | [std:out=>'| ==] x'] | ==] [a=>1]")), '[a=>1]', 'a | ==] inside the header\'s str does not end it');
 eq(write(parse('[== | [std:out=>"""two\nlines"""] | ==] 2')), '2', 'a multi-line std:out rides a """ str');
 eq(write(parse('[== a note ==] 2 [-- and a line comment')), '2', 'a [== comment and a [-- line comment are dropped');
+assert.throws(() => parse("[== | [std:out=>'x'] 1"), 'an unclosed header is no comment, as the java reader reads it');
 
 /* ---- tid::value@vid with and without vid ---- */
 {
