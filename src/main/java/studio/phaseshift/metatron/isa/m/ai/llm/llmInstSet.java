@@ -101,7 +101,7 @@ public class llmInstSet extends AbstractInstSet {
     public static final fURI USER_MIDCHAT_TID = USER_MESSAGE_TID.extend("midchat");
     public static final fURI AI_MIDCHAT_TID = AI_MESSAGE_TID.extend("midchat");
     //public static final fURI MCP_TOOL_TID = LLM_ISA_TID.extend("mcp");
-    // public static Obj MTRON_EVAL_TOOL = mModel.Helper.mtronInstToolSpecification(ObjType.insts().stream().filter(i -> i.tid().equals(EVAL_INST_TID)).findFirst().orElse(null));    
+    // public static Obj MTRON_EVAL_TOOL = mModel.Helper.mtronInstToolSpecification(ObjType.insts().stream().filter(i -> i.tid().equals(EVAL_INST_TID)).findFirst().orElse(null));
     public static final fURI LLM_CHAT_FEATURE_TID = LLM_FEATURE_TID.extend("chat_feature");
     public static final fURI LLM_TOKEN_MESSAGE_FEATURE_TID = LLM_FEATURE_TID.extend("token_message_feature");
     public static final fURI LLM_WINDOW_MESSAGE_FEATURE_TID = LLM_FEATURE_TID.extend("window_message_feature");
@@ -226,8 +226,8 @@ public class llmInstSet extends AbstractInstSet {
                             uri(BODY).maybe(), "the raw payload text, trimmed of its surrounding whitespace",
                             uri(OBJ).maybe(), "the body decoded by tag — the deferred call's argument rec",
                             uri(ERROR).maybe(), "why the body did not decode; the marker is still stripped and still recorded",
-                            uri(INDEX), "ordinal position of the marker in the model's output",
-                            uri(STAGE), "the lifecycle stage it was harvested at — on_complete_response, on_partial_thinking, ..."))
+                            uri(INDEX).maybe(), "ordinal position of the marker in the model's output",
+                            uri(STAGE).maybe(), "the lifecycle stage it was harvested at — on_complete_response, on_partial_thinking, ..."))
                     .create();
         if (null == LLM_CHAT_RESULT_TYPE)
             LLM_CHAT_RESULT_TYPE = TypeBuilder.build()
@@ -239,8 +239,8 @@ public class llmInstSet extends AbstractInstSet {
                             uri(RUNTIME), auto_from_(MATH_TIME_TID).tryToInst(),
                             uri(WATERMARK).maybe(), lst(LLM_WATERMARK_TYPE),
                             uri(ERROR).maybe(), FAIL_TYPE), mutableMap(
-                            uri(CHAT), "the chat response — free-text str or structured rec per response format",
-                            uri(TIME), "the date and time when the chat completed",
+                            uri(CHAT).maybe(), "the chat response — free-text str or structured rec per response format",
+                            uri(TIME).maybe(), "the date and time when the chat completed",
                             uri(RUNTIME), "elapsed time::T from user message to complete response",
                             uri(WATERMARK).maybe(), "the in-band markers the model emitted, in order; their markup is stripped from chat",
                             uri(ERROR).maybe(), "a fail chain if errors occurred"))
@@ -264,6 +264,8 @@ public class llmInstSet extends AbstractInstSet {
                                         uri(HOST), "the ai model provider's http rest endpoint",
                                         uri(PROTOCOL), "the http rest endpoint protocol (ollama, openai, anthropic)",
                                         uri(LLM), "the name of a model offered by the ai provider",
+                                        uri(API_KEY).maybe(), "the provider's api key, read from the environment: api_key=>!*</sys/env/DEEPSEEK_API_KEY>",
+                                        uri(TIMEOUT).maybe(), "how long a request may take, 60 seconds by default",
                                         uri(SIZE).maybe(), "the size of the model",
                                         uri(QUANT).maybe(), "the level of quantization of the model",
                                         uri(CONTEXT).maybe(), "the model's context window size in tokens",
@@ -388,7 +390,7 @@ public class llmInstSet extends AbstractInstSet {
                                         uri(KIND), "claim kind — decision, problem, solution, or observation",
                                         uri(SOURCE).maybe(), "message vids and/or external uris the claim derives from",
                                         uri(CONCEPT).maybe(), "concept graph links (auto_from refs)",
-                                        uri("tier"), "trust tier (nat), bounded by min(source tiers)"))
+                                        uri("tier").maybe(), "trust tier (nat), bounded by min(source tiers)"))
                                 .example("claim::[text=>\"the scratch project writes do not persist because there is no backing write primitive\"," +
                                         "\tkind=>problem," +
                                         "\tsource=>[/usr/dr/message/4]," +
@@ -416,7 +418,7 @@ public class llmInstSet extends AbstractInstSet {
                                         uri(STATUS), "open, in_progress, resolved, or abandoned",
                                         uri(SOURCE).maybe(), "message vids and/or external uris the loose end derives from",
                                         uri("claim").maybe(), "claims that define/resolve this loose end (auto_from refs)",
-                                        uri(TIME), "last updated timestamp"))
+                                        uri(TIME).maybe(), "last updated timestamp"))
                                 .example("loose_end::[title=>\"wire the mcp_stdio transport\"," +
                                         "\tdesc=>\"expose /mcp over stdin so harness can spawn metatron directly\"," +
                                         "\tstatus=>open," +
@@ -459,20 +461,19 @@ public class llmInstSet extends AbstractInstSet {
                                         uri(ARGS).maybe(), STR_TYPE,
                                         uri(TEXT).maybe(), STR_TYPE,
                                         uri(CONTENTS).maybe(), STR_TYPE), mutableMap(
-                                        uri(NAME), "the tool name",
-                                        uri(ARGS), "the tool arguments (mapped from LC4j 'arguments' via VOCAB)",
-                                        uri(TEXT), "formatted name(args) summary",
+                                        uri(NAME).maybe(), "the tool name",
+                                        uri(ARGS).maybe(), "the tool arguments (mapped from LC4j 'arguments' via VOCAB)",
+                                        uri(TEXT).maybe(), "formatted name(args) summary",
                                         uri(CONTENTS).maybe(), "the tool execution request id"))
                                 .create(),
                         LLM_AI_MESSAGE_TYPE = TypeBuilder.build()
                                 .tid(LLM_MESSAGE_TID)
-                                .vid(AI_MESSAGE_TID, "an ai/assistant message")
+                                .vid(AI_MESSAGE_TID, "an ai/assistant message: extra provider metadata is stored as top-level fields on the rec")
                                 .isaPredicate(rec(
                                         uri(TEXT).maybe().asUri(), STR_TYPE,
                                         uri(TOOL_REQUESTS).maybe(), lst(LLM_TOOL_REQUEST_MESSAGE_TYPE)), mutableMap(
-                                        uri(TEXT), "the response text",
-                                        uri(TOOL_REQUESTS), "the tool execution requests made by the model",
-                                        uri("attributes"), "extra provider metadata is stored as top-level fields on the rec"))
+                                        uri(TEXT).maybe(), "the response text",
+                                        uri(TOOL_REQUESTS).maybe(), "the tool execution requests made by the model"))
                                 .create(),
                         LLM_TOOL_RESULT_MESSAGE_TYPE = TypeBuilder.build()
                                 .tid(LLM_MESSAGE_TID)
@@ -485,8 +486,8 @@ public class llmInstSet extends AbstractInstSet {
                                         uri(CHAT).maybe(), ALL_TYPE,
                                         //      uri(SIZE), DATA_SIZE_TYPE,
                                         uri(ID).maybe(), STR_TYPE), mutableMap(
-                                        uri(NAME), "the tool that was executed",
-                                        uri(TEXT), "the text result of the tool execution",
+                                        uri(NAME).maybe(), "the tool that was executed",
+                                        uri(TEXT).maybe(), "the text result of the tool execution",
                                         uri(CHAT).maybe(), "mtron-serialized chat_result::T when the tool was a recursive chat call",
                                         //   uri(SIZE), "the data size of the message text",
                                         uri(ID).maybe(), "correlation id matching the tool execution request"))
@@ -560,8 +561,8 @@ public class llmInstSet extends AbstractInstSet {
                                         uri(DESC).maybe(), STR_TYPE,
                                         uri(FEATURE).maybe(), LST_TYPE), Map.of(
                                         uri(NAME), "a convenient name for the agent",
-                                        uri(DESC), "a description of the agent given to the agent in their system prompt",
-                                        uri(FEATURE), "the ordered lst of capabilities attached to the agent"))
+                                        uri(DESC).maybe(), "a description of the agent given to the agent in their system prompt",
+                                        uri(FEATURE).maybe(), "the ordered lst of capabilities attached to the agent"))
                                 .constructor(arg -> new Agent(arg.recValue(), LLM_AGENT_TID, arg.vid()))
                                 .create(),
                         // -- concrete feature types ------------------------------------------
@@ -697,9 +698,9 @@ public class llmInstSet extends AbstractInstSet {
                                 .isaPredicate(rec(
                                         uri(MODEL).maybe().asUri(), LLM_MODEL_TYPE,
                                         uri(THRESHOLD).maybe().asUri(), REAL_TYPE,
-                                        uri(CONTEXT).maybe().asUri(), INT_TYPE), mutableMap(uri(MODEL), "the model to analyze message history",
-                                        uri(THRESHOLD), "auto-compaction trigger — fraction of the model context window full (default 0.8)",
-                                        uri(CONTEXT), "context window size in tokens, overriding the model's advertised value"))
+                                        uri(CONTEXT).maybe().asUri(), INT_TYPE), mutableMap(uri(MODEL).maybe(), "the model to analyze message history",
+                                        uri(THRESHOLD).maybe(), "auto-compaction trigger — fraction of the model context window full (default 0.8)",
+                                        uri(CONTEXT).maybe(), "context window size in tokens, overriding the model's advertised value"))
                                 .constructor(arg -> createStageLambdas(new CompactionFeature(arg.asRec().jvm(), LLM_COMPACTION_FEATURE_TID, arg.vid())))
                                 .create(),
                         TypeBuilder.build()
