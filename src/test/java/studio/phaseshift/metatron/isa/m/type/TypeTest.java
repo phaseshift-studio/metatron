@@ -171,8 +171,10 @@ public class TypeTest extends AbstractMetatronTest {
             "int{3}::T % int::T    % int::T",     // at a count of one
             "animal::T % pet::T    % pet::T",     // a union filtered by a type each member meets as one
             "animal::T % rec::T    % animal::T",  // ... and by one its members are each on the path of: itself
+            "ride::T   % pet::T    % ride::T",    // ... and by one its members meet as two (a puppy, a car as a pet): itself
             "pet::T    % animal::T % pet::T",     // a filter by a union passes what came in as it came
             "rec::T    % animal::T % rec::T",
+            "noobj     % animal::T % noobj",      // ... whatever it is
             "pet::T    % ride::T   % pet::T"})    // ... a pet passes ride as a car by its predicates, never as a puppy
     void testAFilterByATypePassesTheMeetOfWhatComesInAndTheType(final String in, final String type, final String passes) {
         checkEquality(LOG, Machine.evaluate(passes),

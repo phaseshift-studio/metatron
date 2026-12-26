@@ -622,13 +622,14 @@ public interface Type extends Obj {
         }
 
         /**
-         * WHAT A FILTER BY A TYPE PASSES IS OF THAT TYPE (Marko, 2026-12-26: "isa(T) forces isa's rng to be T{?}"): the
-         * type of what {@code ?T} lets pass from values of {@code in}, the meet {@link #findLCD} is the join of, at a count
-         * of one. What comes in on T's path keeps its own type (a person filtered by rec stays a person); anything else is
-         * T (a rec filtered by person is a person), as what passes satisfies T's predicates, which the dom check at run
-         * time tests again. A union that comes in meets T member by member and keeps its own name unless its members meet
-         * T as one type. A filter by a union passes what came in, typed as it came: no step resolves against a union yet,
-         * and its members' predicates, not their names, decide which of them a value passes as.
+         * WHAT A FILTER BY A TYPE PASSES IS OF THAT TYPE (Marko, 2026-12-26: "isa(T) forces isa's rng to be T{?}"): a type
+         * every value {@code ?T} lets pass from values of {@code in} has, at a count of one, which the step after the
+         * filter is bound to. It is no lattice meet, only a sound type for what passes. What comes in on T's path keeps its
+         * own type (a person filtered by rec stays a person); anything else is T (a rec filtered by person is a person), as
+         * what passes satisfies T's predicates, which the dom check at run time tests again. A union that comes in meets T
+         * member by member and keeps its own name unless its members meet T as one type. A filter by a union passes what
+         * came in as it came, whatever that is: no step resolves against a union yet, and its members' predicates, not
+         * their names, decide which of them a value passes as.
          *
          * @param in   the type of what comes in, as a compile types it
          * @param type the type the filter tests
@@ -636,11 +637,11 @@ public interface Type extends Obj {
          */
         public static Obj meet(final Obj in, final Type type) {
             final Type of = unit(type).asType();
+            if (of.isUnionPredicate())
+                return in.isType() ? unit(in) : in;
             if (!in.isType())
                 return of;
             final Type at = unit(in).asType();
-            if (of.isUnionPredicate())
-                return at;
             final List<Type> passed = at.getUnionPredicate().stream()
                     .map(member -> member.pathIncludes(of) ? member : of)
                     .distinct()

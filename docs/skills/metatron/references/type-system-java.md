@@ -330,6 +330,18 @@ Type lcd = Type.Helper.generateLCD(types, f("lcd"));
 // → rec::T[?[age=>int::T, name=>str{?}::T]]@lcd
 ```
 
+### `meet(Obj in, Type type)` — what a filter by a type passes
+
+The resolver types the step after `?T` (`isa(T)`) by `meet(in, T)` at a count of one (`Resolver.Helper.passed`). The
+result is no lattice meet. It is a type that every passing value has, and the step after the filter is bound to it.
+With `puppy` a refinement of `pet`, `animal` the union of `pet` and `car`, and `ride` the union of `puppy` and `car`:
+
+- What comes in on T's path keeps its own type: `meet(pet, rec)` is `pet`.
+- Anything else is T: `meet(rec, pet)` and `meet(int, pet)` are `pet`.
+- A union that comes in meets T member by member, and keeps its own name unless its members meet T as one type:
+  `meet(animal, pet)` is `pet`, but `meet(ride, pet)` is `ride`.
+- A filter by a union passes what came in, as it came: `meet(rec, animal)` is `rec`.
+
 ## Base types and constants
 
 ```java
