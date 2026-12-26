@@ -58,7 +58,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread.virtual;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.DATETIME_TYPE;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_DATETIME_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.Type.LOG;
@@ -244,7 +244,7 @@ public final class QCollection {
             .isaPredicate(
                     rec(uri(VERIFY).maybe().asUri(), T(BOOL_TID)),
                     mutableMap(
-                            uri(VERIFY), "false: a declaration is stored without judging the data it covers (writes are judged)"))
+                            uri(VERIFY).maybe(), "false: a declaration is stored without judging the data it covers (writes are judged)"))
             .constructor(rec -> QCollection.typeQ(rec.isRec() ? rec.asRec() : rec()))
             .create();
     //
@@ -268,10 +268,11 @@ public final class QCollection {
             .isaPredicate(
                     rec(
                             uri(USR), URI_TYPE,
-                            uri(EXPIRE).maybe(), DATETIME_TYPE),
+                            // by reference: DATETIME_TYPE is null until the math set mounts, after this class initializes
+                            uri(EXPIRE).maybe(), T(MATH_DATETIME_TID)),
                     mutableMap(
                             uri(USR), "the owner of the lock",
-                            uri(EXPIRE), "when the lock expires (a datetime::T) — no value means never"))
+                            uri(EXPIRE).maybe(), "when the lock expires (a datetime::T) — no value means never"))
             .example("cs:src/#?lockq -> lock::[usr=>/usr/agent1,expire=>datetime://...]")
             .example("cs:src/.../Foo.java -> ...  [-- throws while a matching lock is held --]")
             .example("cs:src/#?lockq -> noobj    [-- releases the lock --]")
@@ -282,7 +283,7 @@ public final class QCollection {
             .isaPredicate(
                     rec(uri(TARGET).maybe().asUri(), URI_TYPE, uri(CODE), T(ALL.dom(LST_TID))),
                     mutableMap(
-                            uri(TARGET),
+                            uri(TARGET).maybe(),
                             "the pattern that will trigger the code callback (automatically added when new sub created)",
                             uri(CODE), "the code to execute when target state changes"))
             .example("abc?subq -> sub::[code=>print(>>1+1)] [-- mutations to abc generate pub::T objs pass through sub::T code --]")
