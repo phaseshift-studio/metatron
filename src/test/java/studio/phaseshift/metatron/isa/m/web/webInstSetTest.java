@@ -263,8 +263,7 @@ class webInstSetTest extends AbstractMetatronTest {
     /**
      * A CLIENT'S SPEC HAS ITS TYPE'S SHAPE: a client type's predicate is the rec a user writes, so it takes the spellings
      * a client is built from and refuses a required field left out or a field of another kind. Each row asks the
-     * predicate itself (the vid % the spec % whether the predicate takes it), so no row dials. ws_client::T has no rows:
-     * its fields are documented, not declared (a predicate there breaks the dial a machine ships to another).
+     * predicate itself (the vid % the spec % whether the predicate takes it), so no row dials.
      */
     @ParameterizedTest
     @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
@@ -278,6 +277,12 @@ class webInstSetTest extends AbstractMetatronTest {
             "/m/web/mcp/mcp_client   % [command=>['bin/metatron','--mcp'],env=>[TOKEN=>'x'],version=>'2025-03-26'] % true",
             "/m/web/mcp/mcp_client   % [url=><http://localhost:8777/mcp>,header=>['Authorization'=>'Bearer x']]   % true",
             "/m/web/mcp/mcp_client   % [command=>['bin/metatron','--mcp'],version=>1]                             % false",
+            "/m/web/ws/ws_client     % [pattern=><ws://localhost:8555/mtron>]                                     % true",
+            "/m/web/ws/ws_client     % [host=><ws://localhost:8555/mtron>,protocol=>mtron_ws,header_aware=>true] % true",
+            "/m/web/ws/ws_client     % [host=><ws://localhost:8555/mtron>,in=><application/json>]                % true",
+            "/m/web/ws/ws_client     % [pattern=>'ws://localhost:8555/mtron']                                     % false",
+            "/m/web/ws/ws_client     % [host=><ws://localhost:8555/mtron>,header_aware=>'yes']                   % false",
+            "/m/web/ws/ws_client     % [host=><ws://localhost:8555/mtron>,in=><text/nope>]                       % false",
     })
     void testAClientSpecHasItsTypesShape(final String vid, final String spec, final boolean takes) {
         final Obj predicate = Machine.read(f(vid)).<Type>as().predicate().asInst().arg(0);

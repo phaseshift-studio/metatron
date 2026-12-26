@@ -914,7 +914,7 @@ public class webInstSet extends AbstractInstSet {
                                                         WEB_JSON_TID,
                                                         null)),
                                         "serialize a rec as a json document",
-                                        "[name=>'metatron',port=>8555].as(web_json::T)   [-- the rec as a json document --]"),
+                                        "[name=>'metatron',port=>8555].as(json::T)   [-- the rec as a json document --]"),
                                 docWrap(
                                         instC(
                                                 AS_INST_TID.dom(XML_TID).rng(REC_TID),
@@ -1118,7 +1118,7 @@ public class webInstSet extends AbstractInstSet {
                                                             null);
                                                 }),
                                         "export an mcp client's connection settings (type, url, headers) as a json document",
-                                        "*/usr/ai/mcp/mtron.as(web_json::T)   [-- the client's settings as a json document --]"),
+                                        "*/usr/ai/mcp/mtron.as(json::T)   [-- the client's settings as a json document --]"),
                                 docWrap(
                                         instC(
                                                 AS_INST_TID
@@ -1181,7 +1181,7 @@ public class webInstSet extends AbstractInstSet {
                                                                             return client;
                                                                         }));
                                                 }),
-                                        "import a json document as mcp client(s), merging command and args into one command",
+                                        "import a json document as mcp client(s), merging command and args into one command and reading its headers as header",
                                         "*<fs:conf/mcp.json>.as(mcp_client::T)   [-- an mcp client imported from the json document --]"),
                                 docWrap(
                                         instC(

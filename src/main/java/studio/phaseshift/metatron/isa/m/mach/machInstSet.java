@@ -216,7 +216,7 @@ public class machInstSet extends AbstractInstSet {
                             uri(LOOP).maybe(), TIME_TYPE,
                             uri(RHS).maybe(), T(ALL.maybeSome())), Map.of(
                             uri(CODE), "the thread's executing code",
-                            uri(SOURCE).maybe(), "the thread that spawned this one, by its vid",
+                            uri(SOURCE).maybe(), "what spawned the thread, pointed to by its vid: the thread it was started on, unless its rec names another (an analyzer's publication names its analyzer)",
                             uri(TIME).maybe(), "the datetime::T when the thread was started",
                             uri(LOOP).maybe(), "delay to repeat code evaluation (default is evaluate once)",
                             uri(RHS).maybe(), "the right-hand side: the last result the thread produced, projected as thread>>rhs"))
@@ -477,14 +477,14 @@ public class machInstSet extends AbstractInstSet {
                                 .isaPredicate(
                                         rec(uri(TRACER).maybe().asUri(), T(MACH_TRACER_TID), uri(ANALYZER).maybe().asUri(), T(MACH_ANALYZER_TID),
                                                 // what a processor files as it runs: a template holds neither
-                                                uri(COMP).maybe().asUri(), REC_TYPE, uri("fail").maybe().asUri(), REC_TYPE),
+                                                uri(COMP).maybe().asUri(), REC_TYPE, uri(Tracer.FAIL).maybe().asUri(), REC_TYPE),
                                         Map.of(
                                                 uri(TRACER).maybe(), "the processor's diagnostics (tracer::T), as the compiler's typer is its type checking: a pushed machine's processor carries a copy of its parent's",
                                                 uri(ANALYZER).maybe(), "the processor's statistics (analyzer::T), the machine's evaluations at ~::proc/analyzer/analysis: eval counts each run as it starts, time times it to its end, fail counts each fail filed. With profile=><uri> each evaluation minted from then on is profiled into the one analyzer kept at that uri (apply, flow, per_inst, resolve, rewrite, repeat, cache). Written noobj, it is switched off"))
                                 .slots(
                                         mutableMap(
                                                 uri(COMP).maybe(), "the computers this processor minted, one per evaluation, by number: comp/<n>, every running one and the newest " + BasicSwarmProcessor.HISTORY + " of the rest; an evaluation's uncaught fails are filed in its computer's stack, comp/<n>/fail, and a profile()'s statistics are the analyzer of the first computer its runs mint, comp/<n>/analyzer",
-                                                uri("fail").maybe(), "the machine's fail stack: an uncaught fail raised outside any evaluation, keyed by ?incrq; read with @ to keep each fail's address, so that catching it removes it"))
+                                                uri(Tracer.FAIL).maybe(), "the machine's fail stack: an uncaught fail raised outside any evaluation, keyed by ?incrq; read with @ to keep each fail's address, so that catching it removes it"))
                                 .create(),
                         MACH_SWARM_PROCESSOR_TYPE = TypeBuilder.build()
                                 .tid(MACH_PROCESSOR_TID)
@@ -536,7 +536,7 @@ public class machInstSet extends AbstractInstSet {
                                                         uri(Tracer.JAVA_STACK.name()).maybe(), BOOL_TYPE),
                                                 // what Tracer reads: a real, its unit read off its tid and millis by
                                                 // default, so a millis:: written where /m/math is not imported still counts
-                                                uri(TIMEOUT).maybe().asUri(), rec(uri("future").maybe().asUri(), REAL_TYPE),
+                                                uri(TIMEOUT).maybe().asUri(), rec(uri(FUTURE).maybe().asUri(), REAL_TYPE),
                                                 uri(Tracer.FAIL).maybe().asUri(), rec(uri(HALT).maybe().asUri(), NAT_TYPE)),
                                         Map.of(
                                                 uri(TIMEOUT).maybe(), "various processor timeout checkpoints",

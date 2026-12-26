@@ -26,6 +26,8 @@ import studio.phaseshift.metatron.isa.m.ai.llm.type.mcp.mcpClient;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -89,6 +91,27 @@ public class McpClientTest extends AbstractClientTest {
         final String server = Path.of("src/test/resources/isa/m/mach/network/mcp-stdio-env-server.sh").toAbsolutePath().toString();
         try (final mcpClient stdio = ObjmtronSerializer.parse("mcp_client::[command=>['bash','" + server + "']," + spec + "]").apply().as()) {
             checkEquality(LOG, stdio.at(TOOL).asRec().at(f("probe")).asRec().at(DESC), str(described), true);
+        }
+    }
+
+    /**
+     * AN MCP.JSON KEEPS THE PROTOCOL'S HEADERS (Marko, 2026-12-25: the client's own field is header): a client imported
+     * from its json reads them as its header, so the stdio process it starts gets them as it gets a header written in
+     * mtron, and the client exported writes its header back as headers. Each row: the json's fields beside its command
+     * (' standing for ") % what the probe tool's description reads.
+     */
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
+            "'headers':{'MTRON_HEADER_PROBE':'header'}                              % none/header",
+            "'headers':{'MTRON_ENV_PROBE':'header'},'env':{'MTRON_ENV_PROBE':'env'} % env/none",
+    })
+    void testAnMcpJsonsHeadersAreItsClientsHeader(final String fields, final String described) throws Exception {
+        final String server = Path.of("src/test/resources/isa/m/mach/network/mcp-stdio-env-server.sh").toAbsolutePath().toString();
+        final String json = ("{'command':['bash','" + server + "']," + fields + "}").replace('\'', '"');
+        try (final mcpClient stdio = ObjmtronSerializer.parse("'" + json + "'.as(json::T).as(mcp_client::T)").apply().as()) {
+            checkEquality(LOG, stdio.at(TOOL).asRec().at(f("probe")).asRec().at(DESC), str(described), true);
+            final Obj exported = ObjJSONSerializer.simple().inputBytes(ObjmtronSerializer.parse("as(json::T)").apply(stdio).strValue());
+            checkEquality(LOG, ObjJSONSerializer.simple().inputBytes(json).asRec().at(HEADERS), exported.asRec().at(HEADERS), true);
         }
     }
 }

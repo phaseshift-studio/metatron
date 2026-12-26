@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
@@ -15,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,6 +27,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REAL_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -88,31 +91,61 @@ public class TypeBuilderDocArgsTest extends AbstractMetatronTest {
     /**
      * THE DOCS DESCRIBE THE SHAPE THE PREDICATE DECLARES (Marko, 2026-12-25): {@code create()} refuses a type whose slot
      * docs and isa rec disagree (a doc for a field the rec does not declare, a field with no doc, a doc at another
-     * coefficient than its field's) and takes a doc that walks into the rec a field declares. A row names its docs by
-     * their keys as an instruction set writes them: {@code {?}host} is {@code uri(HOST).maybe()}.
+     * coefficient than its field's) and takes a doc that walks into the rec a field declares, field by field, never into
+     * a field whose name only begins as the doc's does. A type whose isa is no rec (a lst) or that states no isa is not
+     * held to its docs. Each row is a type of its own (its name % its isa, - for none % its docs % what create()
+     * answers), its docs named by their keys as an instruction set writes them: {@code {?}host} is
+     * {@code uri(HOST).maybe()}, {@code uri::T} the type and {@code 0} a position.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', textBlock = """
-            [{?}host=>uri::T,header=>rec::T]  % {?}host header  % created
-            [{?}host=>uri::T]                 % host            % host is documented at 1, declared at ?
-            [{?}host=>uri::T]                 % {?}host {?}port % {?}port is documented, not declared
-            [{?}host=>uri::T,{?}port=>int::T] % {?}host         % {?}port is declared, not documented
-            [{?}cache=>[{?}run=>lst::T]]      % {?}cache/run    % created
-            [{?}cache=>[{?}run=>lst::T]]      % {?}cache/halted % {?}cache/halted is documented, not declared
+            aligned      % [{?}host=>uri::T,header=>rec::T]  % {?}host header  % created
+            coefficient  % [{?}host=>uri::T]                 % host            % host is documented at 1, declared at ?
+            undeclared   % [{?}host=>uri::T]                 % {?}host {?}port % {?}port is documented, not declared
+            undocumented % [{?}host=>uri::T,{?}port=>int::T] % {?}host         % {?}port is declared, not documented
+            walked       % [{?}cache=>[{?}run=>lst::T]]      % {?}cache/run    % created
+            walked_at_1  % [{?}cache=>[{?}run=>lst::T]]      % cache/run       % cache/run is documented at 1, declared at ?
+            walked_off   % [{?}cache=>[{?}run=>lst::T]]      % {?}cache/halted % {?}cache/halted is documented, not declared
+            boundary     % [{?}cache=>[{?}run=>lst::T]]      % {?}cachex/run   % {?}cachex/run is documented, not declared; {?}cache is declared, not documented
+            typed        % [{?}host=>uri::T,uri::T=>int::T]  % {?}host uri::T  % created
+            typed_off    % [{?}host=>uri::T,uri::T=>int::T]  % {?}host         % uri::T is declared, not documented
+            positional   % [int::T,str::T]                   % 0 1 2           % created
+            no_isa       % -                                 % {?}anything     % created
             """)
-    void test(final String predicate, final String docs, final String expected) {
+    void testTheDocsDescribeTheShapeThePredicateDeclares(final String name, final String predicate, final String docs, final String expected) {
+        final fURI vid = f("/m/typebuilder/aligned").extend(name);
         final Map<Obj, String> slotDocs = new LinkedHashMap<>();
         for (final String key : docs.trim().split("\\s+"))
-            slotDocs.put(key.startsWith("{?}") ? uri(key.substring(3)).maybe() : uri(key), "the " + key);
-        String answer = "created";
-        try {
-            TypeBuilder.build().tid(REC_TID).vid(f("/m/typebuilder/aligned"), "a probe type whose docs name its fields")
-                    .isaPredicate(ObjmtronSerializer.parse(predicate).apply(), slotDocs).create();
-        } catch (final MTronException e) {
-            answer = e.getMessage();
-        }
+            slotDocs.put(docKey(key), "the " + key);
+        final TypeBuilder builder = TypeBuilder.build().tid(REC_TID).vid(vid, "a probe type whose docs name its fields");
+        final String answer = created(() -> ("-".equals(predicate) ? builder.slots(slotDocs) :
+                builder.isaPredicate(ObjmtronSerializer.parse(predicate).apply(), slotDocs)).create());
         PendingWrites.drainUnder(f("/m/typebuilder"));
         checkEquality(LOG, str("created".equals(expected) ? expected :
-                "the docs of /m/typebuilder/aligned describe another shape than its predicate: " + expected), str(answer), true);
+                "the docs of " + vid + " describe another shape than its predicate: " + expected), str(answer), true);
+    }
+
+    /**
+     * a doc key as an instruction set writes it: {@code {?}x} is {@code uri(x).maybe()}, a type is read as a rec's key is
+     * (the predicate's typed keys are), and a number is a position
+     */
+    private static Obj docKey(final String key) {
+        if (key.startsWith("{?}"))
+            return docKey(key.substring(3)).maybe();
+        if (key.contains("::"))
+            return ObjmtronSerializer.parse("[" + key + "=>1]").apply().asRec().jvm().keySet().iterator().next();
+        return key.chars().allMatch(Character::isDigit) ? jnt(Long.parseLong(key)) : uri(key);
+    }
+
+    /**
+     * "created" when the type is created, else why it is refused
+     */
+    private static String created(final Supplier<Type> create) {
+        try {
+            create.get();
+            return "created";
+        } catch (final MTronException e) {
+            return e.getMessage();
+        }
     }
 }

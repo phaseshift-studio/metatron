@@ -72,7 +72,8 @@ Key builder methods:
 - `.tid(fURI)` — base type TID
 - `.vid(fURI)` — type name VID
 - `.predicate(Call)` — raw predicate
-- `.isaPredicate(Obj)` — shorthand for `?[...]` structural predicates
+- `.isaPredicate(Obj)` — shorthand for `?[...]` structural predicates. `.isaPredicate(Obj, Map)` and
+  `.isaPredicate(DocArg...)` also document each slot, and `.slots(Map)` documents slots apart from the predicate
 - `.unionPredicate(Obj...)` — a union of types, a coproduct: `#::T[union(int::T,real::T)]` admits a value that is any
   member. `.unionPredicate(List, Map)` and `.unionPredicate(DocArg...)` also document each member, as `.isaPredicate`'s
   forms document each slot
@@ -83,7 +84,10 @@ Key builder methods:
   `order`/`kmerge`/`sup`/`inf` compare through it, and a type with no order on its path (its own, or the first an
   ancestor declares) cannot be compared
 - `.inst(fURI, Poly, BiFunction)` — register a custom instruction
-- `.create()` — build and register
+- `.create()` — build and register. A type whose `isa` is a rec and that documents its slots documents exactly the
+  fields the rec declares, each at the coefficient it is declared with (`{?}host` is documented as `{?}host`): a doc
+  may walk into the rec a field declares (`{?}cache/run`), and every declared field is documented. Otherwise
+  `create()` throws `the docs of <vid> describe another shape than its predicate: …`, naming each disagreement
 
 ## The Fluent API (`StartLess`)
 

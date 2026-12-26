@@ -1076,15 +1076,6 @@ public class mInstSet extends AbstractInstSet {
                     .create();
     public static final fURI PROFILE_REPORT_TID = REPORT_TID.extend("profile_report");
 
-    /**
-     * THE ADDRESSABLE FORM OF A URI — {@code fURI#pathEncoding} stated as a type, so a machine's origin can be
-     * a rec KEY: {@code ws/localhost/1112/mtron} is one addressable segment, where {@code ws://localhost:1112/mtron}
-     * is not a key at all. This is what makes a collated profile an INDEX (a rec keyed by where each report was
-     * made) rather than a list, and therefore walkable and nestable: a star's flat fan-out, a tree's hops and a
-     * divide-and-conquer plan all describe themselves the same way, each level holding the reports below it.
-     */
-    public static final fURI PATH_ENCODING_TID = URI_TID.extend("path_encoding");
-
     public static final Type PROFILE_REPORT_TYPE = TypeBuilder.build().tid(REPORT_TID).vid(PROFILE_REPORT_TID).isaPredicate(
                     rec(uri(FORMAT), STR_TYPE, uri(EXT).maybe().asUri(), REPORT_EXTENSIONS, uri(STAGE),
                         rec(uri(REWRITE), rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE), uri(RESOLVE),
@@ -2996,13 +2987,15 @@ public class mInstSet extends AbstractInstSet {
      * captures a local one and mints this instruction over it. The body times the run as {@code profile()} times a
      * local run (one warm-up, five timed runs), so the master's own report is an ordinary profile_report::T whose
      * {@code apply} holds the branch's gather wait, the one number no lane can report. The reports the last timed run
-     * gathered nest under it: ONE report, {@code place => [<path-encoded machine> => profile_report::T, …]}.
+     * gathered nest under it: ONE report, {@code place => [<place> => profile_report::T, …]}.
      * <p>
      * KEYED, NEVER POSITIONAL — a reader must be able to say WHICH machine owns a number without reconstructing the
      * fan-out order, and the topologies differ (a star's flat fan-out, a tree's hops, a divide-and-conquer plan), so the
-     * structure has to be self-describing rather than implied by the layout. THE KEY IS THE PATH ENCODING
-     * ({@link #PATH_ENCODING_TID}): {@code ws/localhost/1112/mtron} is one addressable segment,
-     * {@code ws://localhost:1112/mtron} is not a key at all.
+     * structure has to be self-describing rather than implied by the layout. THE KEY IS THE PLACE, named as the topology
+     * names its lane ({@code //0}, else {@code //host:port}); reports that do not line up with the routes, or a name two
+     * lanes share, are keyed by the machine that made them, its path encoding
+     * ({@link studio.phaseshift.metatron.isa.m.mach.machInstSet#PATH_ENCODING_TID}): {@code ws/localhost/1112/mtron} is
+     * one addressable segment, {@code ws://localhost:1112/mtron} is not a key at all.
      * <p>
      * A TREE NESTS LIKE THE TREE. An interior node, a peer handed a lane with hop budget left, is a master to its own
      * places, so it answers a collated report and its parent nests it whole. The figures of a whole tree are FOLDED

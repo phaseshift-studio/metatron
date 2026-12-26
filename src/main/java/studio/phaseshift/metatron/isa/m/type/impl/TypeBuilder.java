@@ -245,8 +245,9 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * they are declared.
      * <p>
      * An {@code isa} type that states its predicate AND its slot docs in one call uses
-     * {@link #isaPredicate(Obj, Map)}; this is the form for a shape whose keys are not the predicate's own top-level
-     * keys, and for the constructor's arguments ({@link #constructor(Call, Map)}).
+     * {@link #isaPredicate(Obj, Map)}; this form states them apart, where a chain declares them. On a type whose
+     * {@code isa} is a rec the keys are that rec's: {@link #create()} refuses a doc of a field the rec does not declare
+     * or at another coefficient than the field's, and a field left undocumented.
      */
     public TypeBuilder slots(final Map<Obj, String> slotDocs) {
         if (null != slotDocs) this.slotDocs.putAll(slotDocs);
@@ -256,7 +257,8 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     /**
      * State the type's {@code isa} claim and say WHAT EACH PREDICATE SLOT IS — the arg docs travel with the
      * declaration and are published with the type at {@code ?docq} (the {@code args} slot). The map is keyed by the
-     * predicate's own keys, so a doc can never describe a slot the predicate does not have.
+     * predicate's own keys: over a rec, {@link #create()} refuses a doc of a slot the predicate does not have, a slot
+     * left undocumented, and a doc at another coefficient than its slot's.
      */
     public TypeBuilder isaPredicate(final Obj predicate, final Map<Obj, String> argDocs) {
         this.slotDocs.clear();
@@ -291,7 +293,8 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      *     DocArg.of(uri(COMPILER).maybe().asUri(), MACH_COMPILER_TYPE, "the lowering axis: parser, rewriter, resolver, typer"))
      * }</pre>
      * A record per slot rather than a positional {@code Object...}: the arity and the types are checked by the
-     * compiler, a missing doc is a null field rather than a shifted triple, and the call reads as the table it is.
+     * compiler, a missing doc is a null field rather than a shifted triple, and the call reads as the table it is. A
+     * table documents every slot or none: {@link #create()} refuses a slot left undocumented beside documented ones.
      */
     public TypeBuilder isaPredicate(final DocArg... args) {
         final Map<Obj, Obj> predicate = new LinkedHashMap<>();
@@ -361,7 +364,8 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     /**
      * {@link #constructor(Call)} with the docs of its ARGUMENTS. A constructor IS an instruction
      * ({@code INST_CTOR_TID}), so what it reads is the doc rec's {@code args} slot — stated at the constructor the docs
-     * belong to, rather than at the type whose name happens to carry them.
+     * belong to, rather than at the type whose name happens to carry them. A type whose {@code isa} is a rec is
+     * constructed from that rec, so its argument docs are the rec's fields' and {@link #create()} holds them to it.
      */
     public TypeBuilder constructor(final Call constructor, final Map<Obj, String> argDocs) {
         this.constructor = constructor;
@@ -574,53 +578,51 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * by an {@code isa} over a rec documents exactly the fields that rec declares, each at the coefficient it is declared
      * with ({@code {?}header} is documented as {@code {?}header}): a doc key names a declared field, or walks into the rec
      * a field declares ({@code {?}cache/run}), and every declared field is documented, by its own key or by the keys that
-     * walk into it. Answers what disagrees, or null when the two agree.
+     * walk into it. A typed key ({@code uri::T}) names no path, so a doc of the same type documents it. Answers what
+     * disagrees, or null when the two agree.
      */
-    static String misaligned(final Type type, final Map<Obj, String> slotDocs) {
+    private static String misaligned(final Type type, final Map<Obj, String> slotDocs) {
         if (slotDocs.isEmpty() || !type.isIsaPredicate() || !type.isPredicateObj().isRec())
             return null;
         final Rec shape = type.isPredicateObj().asRec();
-        final Map<String, cInt> declared = fields(shape, "", new LinkedHashMap<>());
+        final Map<fURI, cInt> declared = paths(shape, null, new LinkedHashMap<>());
         final List<String> problems = new ArrayList<>();
-        final List<String> documented = new ArrayList<>();
-        for (final Obj key : slotDocs.keySet()) {
-            final String path = name("", key);
-            final cInt c = declared.get(path);
+        for (final Obj doc : slotDocs.keySet()) {
+            final cInt c = doc.isUri() ? declared.get(doc.uriValue()) :
+                    shape.jvm().keySet().stream().filter(field -> typed(field, doc)).findFirst().map(Obj::c).orElse(null);
             if (null == c)
-                problems.add(key + " is documented, not declared");
-            else if (!c.equals(key.c()))
-                problems.add(key + " is documented at " + key.c() + ", declared at " + c);
-            documented.add(path);
+                problems.add(doc + " is documented, not declared");
+            else if (!c.equals(doc.c()))
+                problems.add(doc + " is documented at " + doc.c() + ", declared at " + c);
         }
-        for (final Obj field : shape.jvm().keySet()) {
-            final String path = name("", field);
-            if (documented.stream().noneMatch(doc -> doc.equals(path) || doc.startsWith(path + "/")))
+        for (final Obj field : shape.jvm().keySet())
+            if (slotDocs.keySet().stream().noneMatch(doc -> field.isUri() ?
+                    doc.isUri() && doc.uriValue().hasPrefix(field.uriValue()) : typed(field, doc)))
                 problems.add(field + " is declared, not documented");
-        }
         return problems.isEmpty() ? null : String.join("; ", problems);
     }
 
     /**
-     * every field a predicate rec declares, by its path (a field of the rec a field declares is field/nested), with the
-     * coefficient it is declared at
+     * every uri field a predicate rec declares, by its path (a field of the rec a field declares is field/nested), with
+     * the coefficient it is declared at
      */
-    private static Map<String, cInt> fields(final Rec shape, final String at, final Map<String, cInt> fields) {
+    private static Map<fURI, cInt> paths(final Rec shape, final fURI at, final Map<fURI, cInt> paths) {
         shape.jvm().forEach((key, value) -> {
-            final String path = name(at, key);
-            fields.put(path, key.c());
+            if (!key.isUri())
+                return;
+            final fURI path = null == at ? key.uriValue() : at.extend(key.uriValue());
+            paths.put(path, key.c());
             if (value.isRec())
-                fields(value.asRec(), path, fields);
+                paths(value.asRec(), path, paths);
         });
-        return fields;
+        return paths;
     }
 
     /**
-     * a field's path below {@code at}: a uri key by its uri, any other key (a typed key, {@code uri::T}) by its rendering
-     * without its counts
+     * a typed field ({@code uri::T}) and a doc of the same type, compared by their renderings without their counts
      */
-    private static String name(final String at, final Obj key) {
-        final String name = key.isUri() ? key.uriValue().toString() : String.valueOf(key.c(cInt.ONE()));
-        return (at.isEmpty() ? name : at + "/" + name).replaceAll("/{2,}", "/");
+    private static boolean typed(final Obj field, final Obj doc) {
+        return !field.isUri() && !doc.isUri() && field.c(cInt.ONE()).toString().equals(doc.c(cInt.ONE()).toString());
     }
 
     /**
