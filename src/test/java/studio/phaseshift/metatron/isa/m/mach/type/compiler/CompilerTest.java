@@ -766,7 +766,9 @@ public class CompilerTest extends AbstractMetatronTest {
      * guards the lcd): a stream of a pet and a car is typed by the sum of their types, as a read under a union's
      * declaration is, and a call taken an obj at a time meets their lcd, rec. Where a member resolves it to an overload
      * of its own, the call is left for run time, where each obj takes its own: rec's overload, or the one of any obj,
-     * never stands in for the pet's. A gather (count) takes the stream whole and binds against the sum.
+     * never stands in for the pet's, nor after a filter every member passes (Type.Helper.meet keeps the sum), while a
+     * filter one member passes alone narrows the stream to it. A gather (count) takes the stream whole and binds against
+     * the sum.
      */
     @ParameterizedTest
     @TestData(value = {
@@ -779,7 +781,9 @@ public class CompilerTest extends AbstractMetatronTest {
             // the code % its answer % whether every step is bound when the code compiles
             "{pet::[name=>'rex'],car::[make=>'vw']}.describe() % {\"a pet\",\"a rec\"} % false", // pet's own, the rec one
             "{car::[make=>'vw'],[name=>'rex']}.describe()      % {2}\"a rec\"          % true",  // the rec one for both
-            "{pet::[name=>'rex'],car::[make=>'vw']}.count()    % 2                    % true"})  // one count for both
+            "{pet::[name=>'rex'],car::[make=>'vw']}.count()    % 2                    % true",   // one count for both
+            "{pet::[name=>'rex'],car::[make=>'vw']}.?rec::T.describe() % {\"a pet\",\"a rec\"} % false", // filtered, each still
+            "{pet::[name=>'rex'],car::[make=>'vw']}.?pet::T.describe() % \"a pet\"          % true"})  // the pet alone passes
     void testACallOnASumOfTypesBindsWhereEveryMemberBindsItAlike(final String code, final String answer, final boolean bound) {
         checkEquality(LOG, bool(bound), bool(Machine.current().compiler().process().apply(str(code)).isResolved(true)), true);
         checkCodeParseApply(LOG, code, answer);

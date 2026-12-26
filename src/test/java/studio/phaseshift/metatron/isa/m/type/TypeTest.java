@@ -172,6 +172,8 @@ public class TypeTest extends AbstractMetatronTest {
             "animal::T % pet::T    % pet::T",     // a union filtered by a type each member meets as one
             "animal::T % rec::T    % animal::T",  // ... and by one its members are each on the path of: itself
             "ride::T   % pet::T    % ride::T",    // ... and by one its members meet as two (a puppy, a car as a pet): itself
+            "<{car,pet}>::T % rec::T % <{car,pet}>::T", // a sum of types, a stream's, meets it branch by branch
+            "<{car,pet}>::T % pet::T % pet::T",
             "pet::T    % animal::T % pet::T",     // a filter by a union passes what came in as it came
             "rec::T    % animal::T % rec::T",
             "noobj     % animal::T % noobj",      // ... whatever it is

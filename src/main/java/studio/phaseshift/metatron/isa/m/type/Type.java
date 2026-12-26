@@ -627,9 +627,12 @@ public interface Type extends Obj {
          * filter is bound to. It is no lattice meet, only a sound type for what passes. What comes in on T's path keeps its
          * own type (a person filtered by rec stays a person); anything else is T (a rec filtered by person is a person), as
          * what passes satisfies T's predicates, which the dom check at run time tests again. A union that comes in meets T
-         * member by member and keeps its own name unless its members meet T as one type. A filter by a union passes what
-         * came in as it came, whatever that is: no step resolves against a union yet, and its members' predicates, not
-         * their names, decide which of them a value passes as.
+         * member by member and keeps its own name unless its members meet T as one type, and so does a sum of types, the
+         * type of a stream of several ({pet, car} is {car,pet}), each of its branches a member (review, 2026-12-26): met as
+         * one type, a stream of a pet and a car filtered by rec was a rec, and the call after it bound rec's overload where
+         * the pet has its own, past the check that each member resolves it alike (Resolver.Helper.agreed). A filter by a
+         * union passes what came in as it came, whatever that is: no step resolves against a union yet, and its members'
+         * predicates, not their names, decide which of them a value passes as.
          *
          * @param in   the type of what comes in, as a compile types it
          * @param type the type the filter tests
@@ -642,7 +645,11 @@ public interface Type extends Obj {
             if (!in.isType())
                 return of;
             final Type at = unit(in).asType();
-            final List<Type> passed = at.getUnionPredicate().stream()
+            final fURI sum = Obj.Helper.specificTypeId(at);
+            final List<Type> members = sum.hasBranches()
+                    ? sum.branches().map(branch -> T(branch.cLess())).toList()
+                    : at.getUnionPredicate();
+            final List<Type> passed = members.stream()
                     .map(member -> member.pathIncludes(of) ? member : of)
                     .distinct()
                     .toList();
