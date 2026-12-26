@@ -253,8 +253,11 @@ public final class Cache extends MRec {
         }
         final Read held = memo.reads().get(name);
         if (null != held) {
+            // A HIT IS COUNTED WHERE SOMETHING COUNTS (2026-12-26): the replay's answer is thrown away, so it is run only
+            // for a set whose reads a qless hook counts (an analq), as the set's own read takes the layer only for one
             for (final Measured measured : held.measured())
-                QProc.Layer.read(measured.set(), measured.pattern(), measured::answer);
+                if (QProc.Helper.readsQless(measured.set().qs()))
+                    QProc.Layer.read(measured.set(), measured.pattern(), measured::answer);
             return held.members();
         }
         final AtomicBoolean data = new AtomicBoolean();
