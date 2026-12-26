@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.util.ProjectionFailureException;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -323,6 +324,16 @@ public interface Str extends Mono {
                 temp = "" + obj.jvm();
             }
             return temp;
+        }
+
+        /**
+         * A rec's entries as text, each key and each value as {@link #cleanString(Obj)} writes it: what a transport
+         * sends of a header rec or an environment rec. Two keys that write alike keep the later value.
+         */
+        public static Map<String, String> cleanStrings(final Map<Obj, Obj> entries) {
+            final Map<String, String> strings = new LinkedHashMap<>();
+            entries.forEach((key, value) -> strings.put(cleanString(key), cleanString(value)));
+            return strings;
         }
 
         public static String project(final String input, final Obj rulesObj) {

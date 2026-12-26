@@ -40,6 +40,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer.MQTT_CLIENT_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
 import static studio.phaseshift.metatron.isa.m.web.type.MIME.MIMEType.APPLICATION_MTRON;
@@ -112,7 +113,7 @@ public final class PeerCluster implements AutoCloseable {
                 a -> new MRec(mutableMap(uri(HOST), uri(a), uri(OUT), uri(APPLICATION_MTRON.value)), MQTT_CLIENT_TID, null)),
         MCP("ws", "/mcp", a -> new mcpClient(mutableMap(uri(HOST), uri(a)), MCP_CLIENT_TID, null),
                 a -> new MRec(mutableMap(uri(HOST), uri(a)), MCP_CLIENT_TID, null)),
-        HTTP("http", "/mtron", a -> new HttpClient(uri(a), noobj()),
+        HTTP("http", "/mtron", a -> new HttpClient(uri(a), rec0()),
                 a -> new MRec(mutableMap(uri(HOST), uri(a)), httpClient.HTTP_CLIENT_TID, null));
 
         private final String scheme;

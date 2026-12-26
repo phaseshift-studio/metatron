@@ -220,7 +220,8 @@ according to their intended use and have different time and space considerations
 | `dckrspace`  | docker images, containers, volumes, networks, etc. as a space  |
 
 The web is no space: an `http_server` (or `ws_server`) is a machine's presence at `~::net/listener/<key>`, and the
-web is read through a constructed client, `http_client::[host => <http://#>]` — the gateway peer.
+web is read through a constructed client, `http_client::[host => <http://#>]` — the gateway peer. A site's own client
+answers for it before the gateway and sends the headers it declares, `header => ['Authorization' => 'Bearer <token>']`.
 
 ## processing: the fluent chain
 

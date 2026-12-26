@@ -50,7 +50,6 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static org.slf4j.event.Level.WARN;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -390,17 +389,8 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
             Network.Helper.retract(this);
     }
 
-    /**
-     * a config rec's entries as the text a transport sends: each key and value as its clean string
-     */
-    private static Map<String, String> strings(final Map<Obj, Obj> entries) {
-        return new LinkedHashMap<>(entries.entrySet().stream()
-                                           .map(e -> new AbstractMap.SimpleEntry<>(Str.Helper.cleanString(e.getKey()), Str.Helper.cleanString(e.getValue())))
-                                           .collect(Collectors.toMap(AbstractMap.SimpleEntry::getKey, AbstractMap.SimpleEntry::getValue)));
-    }
-
     protected static McpTransport createTransport(final Obj transport, final Map<Obj, Obj> headers, final Map<Obj, Obj> env, final Obj host, final List<Obj> command) {
-        final Map<String, String> stringHeaders = strings(headers);
+        final Map<String, String> stringHeaders = Str.Helper.cleanStrings(headers);
 
         if (null != transport && !transport.isNoObj() && f(STREAMABLE_HTTP).equals(transport.uriValue())) {
             final StreamableHttpMcpTransport.Builder builder = StreamableHttpMcpTransport.builder()
@@ -412,10 +402,9 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                     .executor(ThreadExecutor.instance());
             return headers.getOrDefault(str("Via"), str("2")).equals(str("1.1")) ? builder.setHttpVersion1_1().build() : builder.build();
         } else if (!command.isEmpty()) {  // STDIO
-            // A STDIO SERVER RUNS WITH ITS env (the mcp.json key), over the headers an imported config folded its env
-            // into: env wins a name both give
+            // A STDIO SERVER RUNS WITH ITS env (the mcp.json key) over its headers: env wins a name both give
             final Map<String, String> environment = new LinkedHashMap<>(stringHeaders);
-            environment.putAll(strings(env));
+            environment.putAll(Str.Helper.cleanStrings(env));
             return new StdioMcpTransport.Builder()
                     .command(command.stream().map(Str.Helper::cleanString).toList())
                     //.logEvents(false)

@@ -748,7 +748,7 @@ public class webInstSet extends AbstractInstSet {
                                                 uri(HEADERS).maybe(), REC_TYPE,
                                                 uri(COMMAND).maybe(), LST_TYPE,
                                                 uri(ENV).maybe(), rec(URI_TYPE, ALL_TYPE),
-                                                uri("version").maybe(), STR_TYPE,
+                                                uri(VERSION).maybe(), STR_TYPE,
                                                 uri("inst_map").maybe(), rec(URI_TYPE, STR_TYPE),
                                                 uri(TOOL).maybe(), rec(URI_TYPE, T(LLM_TOOL_TID)),
                                                 uri(RESOURCE).maybe(), T(ALL),
@@ -785,12 +785,12 @@ public class webInstSet extends AbstractInstSet {
                                                         uri(TYPE).maybe(),
                                                         "the transport as an mcp.json spells it; transport wins over it",
                                                         uri(HEADERS).maybe(),
-                                                        "the http headers sent with every request to the server (Authorization => 'Bearer <token>'); a stdio server's process (command) runs with them in its environment, under env",
+                                                        "the http headers sent with every request to an http(s) server (Authorization => 'Bearer <token>'); a ws(s) server is sent none, and a stdio server's process (command) runs with them in its environment, under env",
                                                         uri(COMMAND).maybe(),
                                                         "only necessary for stdio mcp servers, where the client is the server",
                                                         uri(ENV).maybe(),
                                                         "environment variables for the stdio server process (command), over headers: env wins a name both give",
-                                                        uri("version").maybe(),
+                                                        uri(VERSION).maybe(),
                                                         "the mcp protocol version the client asks for (" + mcpServer.PROTOCOL_VERSION + " when absent)",
                                                         uri("inst_map").maybe(),
                                                         "{instruction tid => tool name}: the server's tools that stand in for the primitive instructions (eval, from, to); an entry wins over the eval_mtron derivation",
@@ -1158,23 +1158,8 @@ public class webInstSet extends AbstractInstSet {
                                                                             }
                                                                             if (!merged.isEmpty())
                                                                                 next.at(COMMAND, lst(merged), MUTABLE);
-                                                                            // ── env → headers merge (for stdio)
-                                                                            // ─────────────
-                                                                            if (next.has(ENV) && !next.has(HEADERS)) {
-                                                                                next.jvm()
-                                                                                        .put(
-                                                                                                uri(HEADERS),
-                                                                                                next.jvm()
-                                                                                                        .remove(uri(ENV)));
-                                                                            } else if (next.has(ENV) && next.has(HEADERS)) {
-                                                                                next.at(HEADERS)
-                                                                                        .asRec()
-                                                                                        .jvm()
-                                                                                        .putAll(next.jvm()
-                                                                                                        .remove(uri(ENV))
-                                                                                                        .asRec()
-                                                                                                        .jvm());
-                                                                            }
+                                                                            // env stays env: the client runs a stdio
+                                                                            // server with its env over its headers
                                                                             if (next.has(URL)) {
                                                                                 next.jvm()
                                                                                         .put(uri(HOST), next.at(URL));
@@ -1189,7 +1174,7 @@ public class webInstSet extends AbstractInstSet {
                                                                             return client;
                                                                         }));
                                                 }),
-                                        "import a json document as mcp client(s), merging command/args and env/headers",
+                                        "import a json document as mcp client(s), merging command and args into one command",
                                         "*<fs:conf/mcp.json>.as(mcp_client::T)   [-- an mcp client imported from the json document --]"),
                                 docWrap(
                                         instC(

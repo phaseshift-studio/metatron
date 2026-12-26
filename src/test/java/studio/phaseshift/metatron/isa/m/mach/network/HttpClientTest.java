@@ -37,10 +37,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.http.handler.mtron_httpHandler.MTRON_HTTP_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
@@ -70,7 +70,7 @@ public class HttpClientTest extends AbstractClientTest {
 
     @Override
     protected Client newClient() {
-        return new HttpClient(uri("http://localhost:" + port + "/mtron"), noobj());
+        return new HttpClient(uri("http://localhost:" + port + "/mtron"), rec0());
     }
 
     @Override
@@ -107,7 +107,7 @@ public class HttpClientTest extends AbstractClientTest {
         });
         far.start();
         try {
-            new HttpClient(uri("http://localhost:" + at), noobj())
+            new HttpClient(uri("http://localhost:" + at), rec0())
                     .to(jnt(42).selfVID(f("~/x")), f("http://localhost:" + at + "/y?mimeq=application/x-mtron"));
             final String host = Machine.current().network().read(f(HOST)).uriValue().toString();
             checkEquality(LOG, bool(true), bool(body.get().contains("http://" + host + ":" + port + "/x")), true);

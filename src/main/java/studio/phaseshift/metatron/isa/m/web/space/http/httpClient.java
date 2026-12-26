@@ -23,18 +23,20 @@ import org.jsoup.Jsoup;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Str;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 
 import java.io.IOException;
+import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static studio.phaseshift.metatron.Tokens.HEADER;
 import static studio.phaseshift.metatron.Tokens.HOST;
@@ -45,6 +47,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTTP_TID;
@@ -72,7 +75,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * <p>
  * A CLIENT'S HEADERS GO WITH EVERY REQUEST IT MAKES — its GET, its POST and the HEAD its status asks — and a client is
  * one peer, so the headers a site needs ride on that site's own client:
- * {@code http_client::[host=><https://api.github.com>,header=>['Authorization'=>'Bearer <token>']]}.
+ * {@code http_client::[host=><https://api.github.com>,header=>['Authorization'=>'Bearer <token>']]}. They are the
+ * origin's they were asked of: a redirect that leaves it is followed without them.
  */
 public final class httpClient {
 
@@ -93,9 +97,9 @@ public final class httpClient {
                             uri(HEADER).maybe().asUri(), REC_TYPE),
                     mutableMap(
                             uri(HOST), "the authority the client serves, and its claim: the network indexes the client under it and sends every read and write of an address it covers through the client. one site (http://markorodriguez.com) or a wildcard (http://#, https://#: the web gateway), and an exact authority answers before a wildcard",
-                            uri(HEADER).maybe(), "the http headers the client sends with every request it makes (its GET, its POST, the HEAD its status asks), name => value: ['Authorization'=>'Bearer <token>','Accept'=>'application/json']. read at construction and kept by no rec"))
+                            uri(HEADER).maybe(), "the http headers the client sends with every request it makes (its GET, its POST, the HEAD its status asks), name => value: ['Authorization'=>'Bearer <token>','Accept'=>'application/json']. a redirect that leaves the origin asked is followed without them, a name the http stack sets itself (Host, Content-Length, Connection, Expect, Upgrade) is refused, and they are read at construction and kept by no rec"))
             .constructor(socket -> {
-                final HttpClient client = new HttpClient(socket.asRec().at(uri(HOST)), socket.asRec().at(uri(HEADER)));
+                final HttpClient client = new HttpClient(socket.asRec().at(uri(HOST)), socket.asRec().at(uri(HEADER)).orElse(rec0()).asRec());
                 Network.Helper.index(client);
                 return client;
             })
@@ -117,15 +121,15 @@ public final class httpClient {
     }
 
     /**
-     * A CLIENT'S HEADERS AS A REQUEST SENDS THEM — its {@code header} rec, each name and each value as its text
-     * ({@link Str.Helper#cleanString}: a uri without its brackets, a str as it reads). Anything but a rec sends none.
+     * the header names the JDK's http client sets itself and refuses from a caller: a client declaring one could send
+     * neither its POST nor the HEAD its status asks, so its construction refuses the name
      */
-    static Map<String, String> headerOf(final Obj header) {
-        final Map<String, String> sent = new LinkedHashMap<>();
-        if (header.isRec())
-            header.asRec().jvm().forEach((name, value) -> sent.put(Str.Helper.cleanString(name), Str.Helper.cleanString(value)));
-        return sent;
-    }
+    static final Set<String> RESTRICTED = Set.of("connection", "content-length", "expect", "host", "upgrade");
+
+    /**
+     * the most redirects one read follows, as many as jsoup's own following takes
+     */
+    private static final int MAX_REDIRECTS = 20;
 
     /**
      * GET — the web gateway's read, with the client's headers. The document is reified by its content type
@@ -133,15 +137,15 @@ public final class httpClient {
      * walks up the path to a containing document and answers the part of it the rest of the path names, when the
      * document is a structure.
      */
-    static Obj get(final fURI address, final Obj header) {
+    static Obj get(final fURI address, final Rec header) {
         // a bare host reads its root: http://host is http://host/
         final fURI target = 0 == address.segmentLength() && address.hasHost() ? address.asBranch() : address;
         try {
-            final Map<String, String> sent = headerOf(header);
+            final Map<String, String> sent = Str.Helper.cleanStrings(header.jvm());
             fURI running = target;
             int steps = 0;
             while (true) {
-                final Connection.Response response = Jsoup.connect(running.toString()).headers(sent).ignoreContentType(true).ignoreHttpErrors(true).execute();
+                final Connection.Response response = fetch(running.toString(), sent);
                 if (404 == response.statusCode()) {
                     if (0 == running.segmentLength())
                         return noobj();
@@ -173,6 +177,39 @@ public final class httpClient {
     }
 
     /**
+     * ONE GET, ITS REDIRECTS FOLLOWED. A client's headers are declared for the origin it asks: a redirect within that
+     * origin keeps them, and one that leaves it is followed without them, as is every hop after it (jsoup's own
+     * following carries them to any host, stripping only Authorization and the cookies). A read with no headers is
+     * jsoup's own.
+     */
+    private static Connection.Response fetch(final String address, final Map<String, String> header) throws IOException {
+        if (header.isEmpty())
+            return Jsoup.connect(address).ignoreContentType(true).ignoreHttpErrors(true).execute();
+        String at = address;
+        for (int hop = 0; hop < MAX_REDIRECTS; hop++) {
+            final Connection.Response response = Jsoup.connect(at).headers(header).followRedirects(false)
+                    .ignoreContentType(true).ignoreHttpErrors(true).execute();
+            final String location = response.header("Location");
+            if (3 != response.statusCode() / 100 || null == location)
+                return response;
+            final URI here = URI.create(response.url().toExternalForm());
+            final URI next = here.resolve(location);
+            if (!origin(here).equals(origin(next)))
+                return fetch(next.toString(), Map.of());
+            at = next.toString();
+        }
+        throw new IOException("GET " + address + " redirected more than " + MAX_REDIRECTS + " times");
+    }
+
+    /**
+     * an address's origin: its scheme, its host and its effective port
+     */
+    private static String origin(final URI address) {
+        final int port = -1 != address.getPort() ? address.getPort() : "https".equalsIgnoreCase(address.getScheme()) ? 443 : 80;
+        return address.getScheme().toLowerCase() + "://" + address.getHost().toLowerCase() + ":" + port;
+    }
+
+    /**
      * ONE-OFF GET — fetch a document's raw text with no MIME reification and no 404 path-walk.  BootLoader uses this
      * to load a boot profile from a URL ({@code boot=><http://…/x.mtron>}); the body is returned verbatim.  Throws on
      * a non-2xx answer or a transport error.
@@ -193,14 +230,14 @@ public final class httpClient {
      * theirs). The answer is the native {@code to}'s, the obj written (its range is the lhs's — the type system checks
      * it), so a reply the far side sends back is not the write's answer; a refusal (no 2xx) is a fail.
      */
-    static Obj post(final Obj obj, final fURI address, final Obj header) {
+    static Obj post(final Obj obj, final fURI address, final Rec header) {
         try {
             final MIME.MIMEType mime = Optional.ofNullable(MIME.MIMEType.of(address.q(MIMEQ_PATTERN))).orElse(MIME.MIMEType.APPLICATION_JSON);
             final HttpRequest.Builder request = HttpRequest.newBuilder()
                     .uri(java.net.URI.create(address.removeQ(MIMEQ_PATTERN).toString()))
                     .POST(HttpRequest.BodyPublishers.ofByteArray(
                             mime.toBytes(Network.Helper.networkNormalize(obj, address))));
-            headerOf(header).forEach(request::header);
+            Str.Helper.cleanStrings(header.jvm()).forEach(request::header);
             request.setHeader(MIME.MIMEType.VALUE, mime.value);
             final HttpResponse<byte[]> response;
             try (final java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient()) {
@@ -218,13 +255,13 @@ public final class httpClient {
      * Is a server answering at {@code host}, asked with the client's headers? ANY response is a live server (a 404 still
      * answers); a refused or timed-out connection is not.
      */
-    static boolean head(final fURI host, final Obj header) {
+    static boolean head(final fURI host, final Rec header) {
         try (final java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder().connectTimeout(STATUS_TIMEOUT).build()) {
             final HttpRequest.Builder request = HttpRequest.newBuilder()
                     .uri(java.net.URI.create(host.toString()))
                     .method("HEAD", HttpRequest.BodyPublishers.noBody())
                     .timeout(STATUS_TIMEOUT);
-            headerOf(header).forEach(request::header);
+            Str.Helper.cleanStrings(header.jvm()).forEach(request::header);
             client.send(request.build(), HttpResponse.BodyHandlers.discarding());
             return true;
         } catch (final InterruptedException e) {

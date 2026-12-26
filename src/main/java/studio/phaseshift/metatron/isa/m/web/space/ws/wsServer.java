@@ -131,15 +131,13 @@ public final class wsServer extends Listener {
     public static final Type WS_CLIENT_TYPE = TypeBuilder.build()
             .tid(WS_WEBSOCKET_TID)
             .vid(WS_CLIENT_TID)
-            // the fields the client's own constructor reads; the rest of its shape is web_socket::T's, documented as slots
-            .isaPredicate(rec(
-                            uri(HOST).maybe().asUri(), URI_TYPE,
-                            uri(PATTERN).maybe().asUri(), URI_TYPE,
-                            uri(PROTOCOL).maybe().asUri(), T(ALL)),
-                    mutableMap(
-                            uri(HOST).maybe(), "the ws(s) endpoint the client dials (ws://host:port/mtron); host or pattern is required",
-                            uri(PATTERN).maybe(), "the client's claim, the remote address space it reaches (ws://host:port/mtron/#): with no host, the host is the pattern retracted",
-                            uri(PROTOCOL).maybe(), "the protocol facade the client wears: mtron_ws installs the mtron handler's surface (on_message, on_error, state) where the rec leaves it absent, so the client answers the far side's requests"))
+            // DOCUMENTED, NOT DECLARED: a predicate on ws_client::T breaks the dial a machine ships to another
+            // (`-<[host=>_].as(ws_client::T)` run by clstr:spread answers "unable to locate inst-f ... ctor"), so the
+            // fields its constructor reads are slots of its doc, beside the web_socket::T fields it takes
+            .slots(mutableMap(
+                    uri(HOST).maybe(), "the ws(s) endpoint the client dials (ws://host:port/mtron); host or pattern is required",
+                    uri(PATTERN).maybe(), "the client's claim, the remote address space it reaches (ws://host:port/mtron/#): with no host, the host is the pattern retracted",
+                    uri(PROTOCOL).maybe(), "the protocol facade the client wears: mtron_ws installs the mtron handler's surface (on_message, on_error, state) where the rec leaves it absent, so the client answers the far side's requests"))
             .slots(mutableMap(
                     uri(IN).maybe(), "web_socket::T: the mime the client reads its frames as (application/x-mtron when absent)",
                     uri(OUT).maybe(), "web_socket::T: the mime the client writes its frames as (application/x-mtron when absent)",

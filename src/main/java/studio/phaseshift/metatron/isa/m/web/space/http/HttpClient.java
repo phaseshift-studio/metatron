@@ -22,6 +22,8 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Str;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -46,9 +48,9 @@ public final class HttpClient extends MRec implements Client {
      * no rec, as an http server keeps no pass: the overrides close over them, and this client's Java surface reads them
      * here
      */
-    private final Obj header;
+    private final Rec header;
 
-    public HttpClient(final Obj host, final Obj header) {
+    public HttpClient(final Obj host, final Rec header) {
         super(mutableMap(
                         uri(HOST), host,
                         uri(INST), rec(
@@ -56,6 +58,9 @@ public final class HttpClient extends MRec implements Client {
                                 uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> httpClient.post(lhs, inst.arg(0).uriValue(), header))),
                         uri(STATUS), Network.Helper.statusOf(() -> host.isUri() && (host.uriValue().hasPattern() || httpClient.head(host.uriValue(), header)))),
                 REC_TID, null);
+        for (final String name : Str.Helper.cleanStrings(header.jvm()).keySet())
+            if (httpClient.RESTRICTED.stream().anyMatch(name::equalsIgnoreCase))
+                throw MTronException.of("an http_client header can not name %s: the http stack sets it itself", name);
         this.header = header;
     }
 

@@ -47,6 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.STR_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -237,6 +238,9 @@ class webInstSetTest extends AbstractMetatronTest {
             "/m/web/serializer/obj_json      % desc       % json serializer",
             "/m/web/serializer/obj_markdown  % desc       % markdown serializer",
             "/m/web/serializer/obj_text      % desc       % plain text serializer",
+            "/m/web/http/http_client         % desc       % an http client: a peer the network reads through",
+            "/m/web/ws/ws_client             % desc       % a websocket client: a peer the network reaches",
+            "/m/iot/mqtt/mqtt_client         % desc       % an mqtt client: a peer the network reaches through its broker",
             "/m/web/http/http_client         % host       % the authority the client serves",
             "/m/web/http/http_client         % header     % the http headers the client sends with every request",
             "/m/web/ws/ws_client             % pattern    % the remote address space it reaches",
@@ -252,6 +256,30 @@ class webInstSetTest extends AbstractMetatronTest {
         final Obj documented = "desc".equals(slot) ? str(doc.description()) : doc.args().asRec().<Obj>at(uri(slot));
         LOG.info("%s %s => %s", vid, slot, documented);
         assertTrue(documented.isStr() && documented.strValue().contains(expected), vid + " should document " + slot + ": " + doc);
+    }
+
+    /**
+     * A CLIENT'S SPEC HAS ITS TYPE'S SHAPE: a client type's predicate is the rec a user writes, so it takes the spellings
+     * a client is built from and refuses a required field left out or a field of another kind. Each row asks the
+     * predicate itself (the vid % the spec % whether the predicate takes it), so no row dials. ws_client::T has no rows:
+     * its fields are documented, not declared (a predicate there breaks the dial a machine ships to another).
+     */
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
+            "/m/web/http/http_client % [host=><http://#>]                                                         % true",
+            "/m/web/http/http_client % [host=><https://api.github.com>,header=>['Accept'=>'application/json']]    % true",
+            "/m/web/http/http_client % [header=>['Accept'=>'application/json']]                                   % false",
+            "/m/web/http/http_client % [host=><http://#>,header=>'Bearer x']                                      % false",
+            "/m/iot/mqtt/mqtt_client % [host=><mqtt://localhost:1883>,out=><application/x-mtron>]                 % true",
+            "/m/iot/mqtt/mqtt_client % [host=><mqtt://localhost:1883>,out=><text/nope>]                           % false",
+            "/m/iot/mqtt/mqtt_client % [out=><application/json>]                                                  % false",
+            "/m/web/mcp/mcp_client   % [command=>['bin/metatron','--mcp'],env=>[TOKEN=>'x'],version=>'2025-03-26'] % true",
+            "/m/web/mcp/mcp_client   % [url=><http://localhost:8777/mcp>,headers=>['Authorization'=>'Bearer x']]  % true",
+            "/m/web/mcp/mcp_client   % [command=>['bin/metatron','--mcp'],version=>1]                             % false",
+    })
+    void testAClientSpecHasItsTypesShape(final String vid, final String spec, final boolean takes) {
+        final Obj predicate = Machine.read(f(vid)).<Type>as().predicate().asInst().arg(0);
+        checkEquality(LOG, bool(ObjmtronSerializer.parse(spec).apply().test(predicate)), bool(takes), true);
     }
 
     /**

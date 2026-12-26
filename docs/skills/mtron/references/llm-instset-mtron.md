@@ -115,10 +115,15 @@ health check.
 | key         | type   | meaning                                                                                              |
 |-------------|--------|------------------------------------------------------------------------------------------------------|
 | `host`      | `uri`  | the endpoint; the **scheme picks the transport** (`http`/`https` → streamable-http, `ws`/`wss` → ws) |
+| `url`       | `uri`  | the endpoint as an mcp.json spells it; it wins over `host`                                           |
+| `pattern`   | `uri`  | the client's claim (`ws://host:port/mcp/#`): the endpoint is the pattern retracted, ahead of both    |
 | `transport` | `uri`  | force a transport when the scheme is ambiguous (`streamable-http`)                                   |
+| `type`      | `uri`  | the transport as an mcp.json spells it; `transport` wins over it                                     |
 | `command`   | `lst`  | **stdio**: the argv that spawns the server as a subprocess                                           |
-| `env`       | `rec`  | environment for a spawned stdio server (it becomes headers on http/ws)                               |
-| `headers`   | `rec`  | http/ws request headers                                                                              |
+| `env`       | `rec`  | **stdio**: the spawned server's environment, over `headers` (`env` wins a name both give)            |
+| `headers`   | `rec`  | http(s) request headers; a ws server is sent none, and a stdio server's process runs with them       |
+| `version`   | `str`  | the mcp protocol version the client asks for                                                         |
+| `inst_map`  | `rec`  | instruction tid → tool name: the server's tools that stand in for `eval`, `from`, `to`               |
 | `tool`      | `rec`  | *populated*: tool name → `tool::T`, each carrying the `inst` to call                                 |
 | `resource`  | `rec`  | *populated*: resource uri → rec (`uri`, `name`, `desc`, `mimeType`), as the server lists them         |
 | `resources` | `rec`  | the MCP methods the client answers; `read(uri=><...>)` sends `resources/read`                         |
@@ -179,8 +184,8 @@ mcp_client::[command=>['bin/metatron','--mcp']]@/usr/ai/mcp/metatron
 mcp_client::[command=>['codegraph','serve','--mcp']]@/usr/ai/mcp/codegraph
 ```
 
-A stdio client's `env` rec goes to the child process; on http/ws the same rec is sent as headers, so a server
-configured by its environment and one configured by headers are configured in the same place.
+A stdio client's `env` rec goes to the child process's environment, over its `headers` (`env` wins a name both
+give); an http(s) client sends its `headers` with every request.
 
 #### the JSON snippet path
 
@@ -207,8 +212,8 @@ one line:
 """.as(json::T).as(mcp_client::T)@/usr/ai/mcp/local
 ```
 
-`as?mcp_client<=json` unwraps an `mcpServers` wrapper (every entry, as a lst), merges `args` into `command` and
-`env` into `headers` — so the snippet a harness reads is the snippet mtron reads.
+`as?mcp_client<=json` unwraps an `mcpServers` wrapper (every entry, as a lst) and merges `args` into `command`,
+keeping `env` and `headers` as they are — so the snippet a harness reads is the snippet mtron reads.
 
 One wrinkle worth knowing before it bites: `simple()` hands every untyped JSON string to the **mtron parser**, so
 a bare `"--mcp"` in a snippet parses as `minus(minus(mcp))`. Published stdio snippets spell the argument as a uri
