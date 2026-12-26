@@ -30,7 +30,6 @@ import studio.phaseshift.metatron.isa.m.type.InstSet.JREService;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.type.impl.MObj;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.parser.*;
 import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
@@ -104,7 +103,6 @@ public class webInstSet extends AbstractInstSet {
     // ── Serializer types ────────────────────────────────────────────
     public static final fURI OBJ_SERIALIZER_TID = WEB_ISA_TID.extend("serializer");
     public static final fURI OBJ_MTRON_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_mtron");
-    public static final fURI OBJ_SIMPLE_JSON_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_simple_json");
     public static final fURI OBJ_BSON_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_bson");
     public static final fURI OBJ_BYTE_BUFFER_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_bytebuffer");
     public static final fURI OBJ_TP3_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_tp3");
@@ -250,7 +248,7 @@ public class webInstSet extends AbstractInstSet {
     // ── Serializer type definitions ──────────────────────────────────
     public static Type OBJ_SERIALIZER_TYPE;
     public static Type OBJ_MTRON_SERIALIZER_TYPE;
-    public static Type OBJ_SIMPLE_JSON_SERIALIZER_TYPE;
+    public static Type OBJ_JSON_SERIALIZER_TYPE;
     public static Type OBJ_BSON_SERIALIZER_TYPE;
     public static Type OBJ_YAML_SERIALIZER_TYPE;
     public static Type OBJ_BYTE_BUFFER_SERIALIZER_TYPE;
@@ -445,43 +443,15 @@ public class webInstSet extends AbstractInstSet {
                                         .desc("a serializer for converting objs to/from mtron string format")
                                         .example("obj_mtron::[clip=>[m=>[rec=>10]]]")
                                         .create(),
-                                OBJ_SIMPLE_JSON_SERIALIZER_TYPE = TypeBuilder.build()
+                                // OBJ_JSON IS A NOMINAL TYPE, A GROUPING (Marko, 2026-12-26): the tid of every json serializer,
+                                // each at its own obj_json_<configuration> address, with no predicate, no constructor and
+                                // no serializer at its own address. It replaces obj_simple_json, whose constructor built a
+                                // rec and which no serializer was
+                                OBJ_JSON_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
-                                        .vid(OBJ_SIMPLE_JSON_SERIALIZER_TID)
-                                        .isaPredicate(rec(
-                                                uri("wrap_uri").maybe().asUri(),
-                                                isa_(BOOL_TYPE).orElse(BOOL_TRUE),
-                                                uri("bias_towards_uri").maybe(),
-                                                isa_(BOOL_TYPE).orElse(BOOL_TRUE),
-                                                uri("bias_towards_objs").maybe(),
-                                                isa_(BOOL_TYPE).orElse(BOOL_FALSE)))
-                                        .constructor(instC(
-                                                INST_CTOR_TID.rng(OBJ_SIMPLE_JSON_SERIALIZER_TID),
-                                                lst(T(OBJ_SIMPLE_JSON_SERIALIZER_TID)),
-                                                (lhs, inst) -> MObj.of(
-                                                        inst.arg(0)
-                                                                .asRec()
-                                                                .jvm(),
-                                                        OBJ_JSON_SERIALIZER_TID,
-                                                        inst.arg(0).vid(),
-                                                        ObjJSONSerializer.class)))
-                                        .refinement(
-                                                "simple json serializer",
-                                                "a serializer for converting objs to/from a simple json format",
-                                                mutableMap(
-                                                        uri("wrap_uri")
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "whether to wrap uris in angle brackets",
-                                                        uri("bias_towards_uri")
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "whether to bias ambiguous values towards URI",
-                                                        uri("bias_towards_objs")
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "whether to parse arrays as objs instead of lst"))
-                                        .desc("obj_simple_json::[wrap_uri=>true]")
+                                        .vid(
+                                                OBJ_JSON_SERIALIZER_TID,
+                                                "the json serializers, each at its own obj_json_<configuration> address: lossless, simple, literal and web")
                                         .create(),
                                 OBJ_BSON_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)

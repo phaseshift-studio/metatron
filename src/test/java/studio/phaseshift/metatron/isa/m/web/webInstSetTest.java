@@ -222,8 +222,9 @@ class webInstSetTest extends AbstractMetatronTest {
      * What a reader asks {@code ?docq} for is documented there. The serializer singletons in the instset's CONST list:
      * a serializer's vid is its address, and {@code xml}/{@code html}/{@code markdown}/{@code text} carry no type of
      * their own, so {@code docWrap(const)} is the only documentation they have. Each JSON configuration is documented
-     * at its own address (2026-12-26): the lossless one at {@code obj_json}, which the simple one shared and documented
-     * until then, and {@code obj_json_simple}, {@code obj_json_literal} and {@code obj_json_web} beside it. Not rows here: {@code bson}/{@code xsv} resolve to
+     * at its own address (2026-12-26): {@code obj_json_lossless}, {@code obj_json_simple}, {@code obj_json_literal} and
+     * {@code obj_json_web}, and {@code obj_json}, their tid, is the nominal type that groups them, with no serializer at
+     * its address (the lossless one was there, and the simple one shared it until then). Not rows here: {@code bson}/{@code xsv} resolve to
      * their serializer types at the same vid, while {@code mtron} and {@code bytebuffer} are registered from this
      * instset and vidded under {@code /m/web/serializer}, so which doc-space their {@code docWrap} lands in depends on
      * import order.
@@ -236,7 +237,8 @@ class webInstSetTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "/m/web/serializer/obj_xml       % desc       % xml serializer",
             "/m/web/serializer/obj_html      % desc       % html serializer",
-            "/m/web/serializer/obj_json      % desc       % lossless json serializer",
+            "/m/web/serializer/obj_json      % desc       % the json serializers, each at its own",
+            "/m/web/serializer/obj_json_lossless % desc   % lossless json serializer",
             "/m/web/serializer/obj_json_simple  % desc    % in its simple configuration",
             "/m/web/serializer/obj_json_literal % desc    % in its literal configuration",
             "/m/web/serializer/obj_json_web     % desc    % for plain web json",

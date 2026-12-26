@@ -359,12 +359,19 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
         assertEquals(f("/m/int"), Machine.evaluate("*~::instset/type/int").vid(), "a type is read by its name");
         // ONE CONST PER SERIALIZER CONFIGURATION (2026-12-26): a serializer is its class and its configuration, so the json
         // serializer's four are four consts, each read through the door by its name (as one class's, three answered noobj)
+        // OBJ_JSON GROUPS THEM (Marko, 2026-12-26: "There is no obj_json value. It's simply a nominal type"): each is an
+        // obj_json at its own obj_json_<configuration>, and obj_json is a type with nothing at its address
+        final Obj grouping = Machine.evaluate("*~::instset/type/obj_json");
+        assertTrue(grouping.isType() && grouping.asType().isNominal(), "obj_json is a nominal type: " + grouping);
+        assertTrue(Machine.evaluate("*~::instset/const/obj_json").isNoObj(), "and no serializer is at its address");
         for (final ObjJSONSerializer json : List.of(ObjJSONSerializer.single(), ObjJSONSerializer.simple(),
                                                     ObjJSONSerializer.literal(), ObjJSONSerializer.web())) {
             final fURI address = json.vid();
             assertEquals(json, Machine.evaluate("*~::instset/const/" + address.name()), "a json configuration is its own const");
             // the read answers the shared serializer, whose clone is itself: what the read stamps on it never moves it
             assertEquals(address, json.vid(), "and the read leaves the shared serializer at its address");
+            assertTrue(address.name().startsWith("obj_json_"), "at an obj_json_<configuration> address: " + address);
+            assertTrue(json.test(grouping), "and an obj_json: " + json.tid());
         }
 
         // a name no other test declares: the shadowing tests leave their unionTest contracts in the root's own level

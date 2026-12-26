@@ -82,7 +82,6 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     private static final long JSON_EXACT_INTEGER = (1L << 53) - 1;
 
     public static final fURI OBJ_JSON_SERIALIZER_TID = studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_JSON_SERIALIZER_TID;
-    public static final fURI OBJ_JSON_SERIALIZER_VID = OBJ_JSON_SERIALIZER_TID;
     // EACH CONFIGURATION IS ITS OWN SERIALIZER AT ITS OWN ADDRESS (Marko, 2026-12-26): built once and handed out. Built
     // per call at the lossless one's address, every edit of its configuration was a write there, and every write
     // cleared the machine's type memo (eight per rec => json cast), and a read of the address answered whichever
@@ -90,6 +89,11 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     // edit there, for every caller, so a caller that wants its own takes a copy at no address (schema)
     // EACH IS NAMED obj_json_<configuration>, BESIDE obj_json (Marko, 2026-12-26): a const's last segment is a bare name
     // the whole vocabulary reads, and web (/m/web's own), simple and literal name other things
+    // OBJ_JSON IS THEIR TID, A NOMINAL TYPE THAT GROUPS THEM (Marko, 2026-12-26: "There is no obj_json value. It's simply
+    // a nominal type (a grouping)."): no serializer is at its address, so the lossless one, there until then, is
+    // obj_json_lossless. At the type's address, a resolution of the type's name read the serializer and re-typed it
+    public static final fURI OBJ_JSON_LOSSLESS_VID =
+            studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_SERIALIZER_TID.extend("obj_json_lossless");
     public static final fURI OBJ_JSON_SIMPLE_VID =
             studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_SERIALIZER_TID.extend("obj_json_simple");
     public static final fURI OBJ_JSON_LITERAL_VID =
@@ -234,7 +238,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     }
 
     private ObjJSONSerializer() {
-        this(OBJ_JSON_SERIALIZER_VID);
+        this(OBJ_JSON_LOSSLESS_VID);
     }
 
     /**
