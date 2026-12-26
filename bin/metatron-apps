@@ -10,26 +10,28 @@
 #
 # verify boots docs/apps/<slug>/<slug>.app.mtron in the console harness (an isolated
 # container that publishes no ports: bin/metatron-docker build console) and plays the app's
-# acceptance.steps at the console it opens. On a pass it writes the stamp the app's page
-# shows: the commit, the date, and the checks passed, an ELAPSED step being a time and no
-# check. The stamp goes to the app's last revision, docs/apps/<slug>/revision/<n>/verified.json
-# (docs/apps/<slug>/verified.json before it has one), and says +uncommitted when the tree held
-# a change not yet committed, since the run reads the whole tree. <slug>@<n> verifies revision
-# n instead: it boots revision/<n>/<slug>.app.mtron and stamps that revision. Stamp after the
-# last rebase: a rebase gives the commit a new hash. An app may read the web, so a run takes
-# minutes. The exit code is non-zero when any app fails.
+# acceptance.steps at the console it opens. On a pass it writes the verification the app's
+# page shows, verified.json: the commit, the date, and the checks passed, an ELAPSED step
+# being a time and no check. It goes to the app's last revision,
+# docs/apps/<slug>/revision/<n>/verified.json (docs/apps/<slug>/verified.json before it has
+# one), so the application must be the one that revision holds; it says +uncommitted when the
+# tree held a change not yet committed, since the run reads the whole tree. <slug>@<n>
+# verifies revision n instead: it boots revision/<n>/<slug>.app.mtron and writes that
+# revision's verified.json. An app may read the web, so a run takes minutes. The exit code is
+# non-zero when any app fails.
 #
 # revise copies the application as it stands to the app's next revision,
 # docs/apps/<slug>/revision/<n>/, and writes revision.json beside it: when, by whom (--by, or
 # git's user.name), why, and the gaps of gaps.json whose fixes it uses. It refuses an
-# application its last revision already holds. Verify the app next, so the revision has its
-# stamp.
+# application its last revision already holds. Then commit the revision, rebase, verify the
+# app on that commit (a rebase gives the commit a new hash) and commit its verified.json.
 #
 # gaps fills each gap's fix in docs/apps/<slug>/gaps.json from the commits on main whose
-# message ends with the trailer "Fixes-App-Gap: <slug>#<id>": the commits in the order they
-# landed, when the last was committed and, from main's reflog, when main first held it, which
-# makes the gap fixed. A gap no commit names keeps what it has, and so does a merge older
-# than the reflog.
+# message ends with the trailer "Fixes-App-Gap: <slug>#<id>": the commits, the ones it
+# already lists first; committed, when the first was made (its author date, which a rebase
+# keeps); and merged, from main's reflog, when main first held the last. A gap a commit on
+# main fixes is fixed. A gap no commit names keeps what it has, and a merge the reflog cannot
+# date keeps its recorded time only while the last commit is the one it dated.
 #
 #   DRY_RUN=1 bin/metatron-apps verify    print the harness commands, run nothing
 
@@ -47,22 +49,28 @@ for app in json.load(open("docs/published-apps.json")):
 }
 
 verify() {
-    local slug="${1%@*}" number="" dir app stamp last log
-    [ "$1" = "$slug" ] || number="${1##*@}"
+    local slug="${1%@*}" number="" dir app verified last log
     dir="docs/apps/$slug"
     app="$dir/$slug.app.mtron"
-    if [ -n "$number" ]; then
+    if [[ "$1" == *@* ]]; then
+        number="${1##*@}"
         if ! [[ "$number" =~ ^[1-9][0-9]*$ ]]; then
             echo "metatron-apps: $1: a revision is a number from 1" >&2
             return 1
         fi
         app="$dir/revision/$number/$slug.app.mtron"
-        stamp="$dir/revision/$number/verified.json"
+        verified="$dir/revision/$number/verified.json"
     else
-        # the application as it stands is its last revision, so that revision holds the stamp
-        stamp="$dir/verified.json"
+        verified="$dir/verified.json"
         last="$(ls -1 "$dir/revision" 2>/dev/null | grep -E '^[1-9][0-9]*$' | sort -n | tail -1 || true)"
-        [ -z "$last" ] || stamp="$dir/revision/$last/verified.json"
+        if [ -n "$last" ]; then
+            # the application as it stands is its last revision, so that revision holds the verification
+            verified="$dir/revision/$last/verified.json"
+            if [ -f "$app" ] && ! cmp -s "$app" "$dir/revision/$last/$slug.app.mtron"; then
+                echo "metatron-apps: $app differs from revision $last: run bin/metatron-apps revise $slug first" >&2
+                return 1
+            fi
+        fi
     fi
     if [ ! -f "$app" ] || [ ! -f "$dir/acceptance.steps" ]; then
         echo "metatron-apps: $dir needs ${app#"$dir"/} and acceptance.steps" >&2
@@ -81,21 +89,27 @@ verify() {
         sed 's/\x1b\[[0-9;?<>]*[a-zA-Z]//g' "$log" | tail -40 >&2
         return 1
     fi
-    local total elapsed checks commit
-    total="$(sed 's/\x1b\[[0-9;?<>]*[a-zA-Z]//g' "$log" | grep -o '[0-9]* checks, 0 failed' | tail -1 | cut -d' ' -f1)"
-    if [ -z "$total" ]; then
-        echo "==> $1: the harness passed but printed no count of its checks, so no stamp ($log)" >&2
+    local transcript total elapsed checks commit
+    transcript="$(sed 's/\x1b\[[0-9;?<>]*[a-zA-Z]//g' "$log")"
+    # the harness skips the steps after a vm exits and still passes, so such a pass checked too little
+    if grep -q 'the vm exited early' <<<"$transcript"; then
+        echo "==> $1: the vm exited before its steps were done, so no verification ($log)" >&2
         return 1
     fi
+    total="$(grep -o '[0-9]* checks, 0 failed' <<<"$transcript" | tail -1 | cut -d' ' -f1)"
     # an ELAPSED step reports a time and always passes: it is no check
-    elapsed="$(grep -c '^ELAPSED' "$dir/acceptance.steps" || true)"
+    elapsed="$(grep -c 'PASS  elapsed:' <<<"$transcript" || true)"
+    if [ -z "$total" ] || [ "$total" -le "$elapsed" ]; then
+        echo "==> $1: the harness passed but counted no check, so no verification ($log)" >&2
+        return 1
+    fi
     checks=$((total - elapsed))
     commit="$(git rev-parse --short HEAD)"
-    # a stamp is no input to a run, so the stamps this run and the runs before it wrote leave the tree clean
+    # a verification is no input to a run, so the ones this run and the runs before it wrote leave the tree clean
     if [ -n "$(git status --porcelain -- . ':(exclude,glob)docs/apps/**/verified.json')" ]; then
         commit="$commit+uncommitted"
     fi
-    printf '{\n  "commit": "%s",\n  "date": "%s",\n  "checks": %s\n}\n' "$commit" "$(date +%F)" "$checks" >"$stamp"
+    printf '{\n  "commit": "%s",\n  "date": "%s",\n  "checks": %s\n}\n' "$commit" "$(date +%F)" "$checks" >"$verified"
     echo "==> $1 passed $checks checks on $commit"
     rm -f "$log"
 }
@@ -146,6 +160,9 @@ def revise(slug, why, gaps, by):
     for gap in gaps:
         if gap not in known:
             refuse(f'docs/apps/{slug}/gaps.json holds no gap {gap}')
+    by = by or subprocess.run(['git', 'config', 'user.name'], capture_output=True, text=True).stdout.strip()
+    if not by:
+        refuse('revise needs --by <who>, since git has no user.name')
     root = f'docs/apps/{slug}/revision'
     numbers = sorted(int(name) for name in os.listdir(root) if re.fullmatch(r'[1-9][0-9]*', name)) \
         if os.path.isdir(root) else []
@@ -155,7 +172,7 @@ def revise(slug, why, gaps, by):
     os.makedirs(f'{root}/{number}')
     shutil.copyfile(app, f'{root}/{number}/{slug}.app.mtron')
     save(f'{root}/{number}/revision.json', {'at': datetime.now().astimezone().isoformat(timespec='seconds'),
-                                            'by': by or git('config', 'user.name'), 'why': why, 'gaps': gaps})
+                                            'by': by, 'why': why, 'gaps': gaps})
     print(f'==> {slug}: revision {number}, {why}')
 
 
@@ -171,11 +188,11 @@ def merged(commit, reflog):
 
 def fill(slugs):
     fixes = {}
-    for line in git('log', 'main', '--reverse', '--grep=^Fixes-App-Gap:',
-                    '--format=%h%x09%cI%x09%(trailers:key=Fixes-App-Gap,valueonly,separator=%x2C)').splitlines():
-        commit, committed, names = line.split('\t')
+    for line in git('log', 'main', '--reverse', '--regexp-ignore-case', '--grep=^Fixes-App-Gap:',
+                    '--format=%h%x09%aI%x09%(trailers:key=Fixes-App-Gap,valueonly,unfold,separator=%x2C)').splitlines():
+        commit, authored, names = line.split('\t')
         for name in filter(None, (name.strip() for name in names.split(','))):
-            fixes.setdefault(name, []).append((commit, committed))
+            fixes.setdefault(name, []).append((commit, authored))
     reflog = [(line.split(' ', 1)[0], line.split('{', 1)[1].rstrip('}'))
               for line in git('reflog', 'show', 'main', '--date=iso-strict', '--format=%H %gd').splitlines()]
     failed = False
@@ -193,18 +210,27 @@ def fill(slugs):
                 print(f'metatron-apps: a commit fixes {name}, a gap {path} does not hold', file=sys.stderr)
                 failed = True
         for index, gap in enumerate(ledger):
-            commits = fixes.get(f'{slug}#{gap["id"]}')
-            if not commits:
+            found = fixes.get(f'{slug}#{gap["id"]}')
+            if not found:
                 continue
-            fix = dict(gap.get('fix', {}), commits=[commit for commit, _ in commits], committed=commits[-1][1])
-            when = merged(commits[-1][0], reflog)
+            fix = dict(gap.get('fix', {}))
+            recorded = fix.get('commits', [])
+            # a short hash grows a digit as the repository grows, so a commit is known by either one's prefix
+            new = [commit for commit, _ in found
+                   if not any(commit.startswith(known) or known.startswith(commit) for known in recorded)]
+            commits = recorded + new
+            fix['commits'] = commits
+            fix['committed'] = fix.get('committed') or found[0][1]
+            when = merged(commits[-1], reflog)
             if when:
                 fix['merged'] = when
-            # the fix goes before the status, where the ledger keeps it
+            elif new:
+                fix.pop('merged', None)  # its recorded time dated an earlier commit
+            # the fix goes before the status, where the ledger keeps it; main holds the fix, so the gap is fixed
             gap = {key: item for key, item in gap.items() if key not in ('fix', 'status')} \
-                | {'fix': fix, 'status': 'fixed' if 'merged' in fix else gap.get('status', 'open')}
+                | {'fix': fix, 'status': 'fixed'}
             ledger[index] = gap
-            print(f'==> {slug}: gap {gap["id"]} fixed in {" ".join(fix["commits"])}'
+            print(f'==> {slug}: gap {gap["id"]} fixed in {" ".join(commits)}'
                   + (f', merged {fix["merged"]}' if 'merged' in fix else ', merged before main\'s reflog begins'))
         save(path, ledger)
     sys.exit(1 if failed else 0)
@@ -226,6 +252,8 @@ else:
             gaps = [int(gap) for gap in value.split(',')]
         elif arg == '--by':
             by = args.pop(0)
+        elif arg.startswith('--'):
+            refuse(f'revise takes --gaps and --by, not {arg}')
         elif slug is None:
             slug = arg
         elif why is None:

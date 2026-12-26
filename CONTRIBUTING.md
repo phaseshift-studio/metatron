@@ -157,6 +157,8 @@ public static final Type MEM_SPACE_TYPE = Type.Builder.build()
 - Types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`
 - Scope is optional but encouraged (e.g., `refactor(schema): ...`)
 - Branch naming: `fix/description`, `feat/description`, `docs/description`
+- A commit that fixes a gap an app found (`docs/apps/<slug>/gaps.json`) names it in a trailer,
+  `Fixes-App-Gap: <slug>#<id>`; once it is on main, `bin/metatron-apps gaps` records the fix on the app's page
 
 ---
 

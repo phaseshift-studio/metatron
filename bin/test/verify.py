@@ -162,6 +162,7 @@ class VerifyTest(unittest.TestCase):
                                 (('bin/test/metatron-remote.py',),
                                  ['bin/test/test-select.py', 'bin/test/metatron-remote.py']),
                                 (('bin/metatron-apps',), ['bin/test/test-select.py', 'bin/test/metatron-apps.py']),
+                                (('bin/metatron-console',), ['bin/test/test-select.py', 'bin/test/metatron-apps.py']),
                                 (('bin/test/metatron-apps.py',),
                                  ['bin/test/test-select.py', 'bin/test/metatron-apps.py'])):
             self.gate.log.unlink(missing_ok=True)
