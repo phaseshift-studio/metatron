@@ -131,26 +131,39 @@ public final class wsServer extends Listener {
     public static final Type WS_CLIENT_TYPE = TypeBuilder.build()
             .tid(WS_WEBSOCKET_TID)
             .vid(WS_CLIENT_TID)
-            // DOCUMENTED, NOT DECLARED: a predicate on ws_client::T breaks the dial a machine ships to another
-            // (`-<[host=>_].as(ws_client::T)` run by clstr:spread answers "unable to locate inst-f ... ctor"), so the
-            // fields its constructor reads are slots of its doc, beside the web_socket::T fields it takes
-            .slots(mutableMap(
-                    uri(HOST).maybe(), "the ws(s) endpoint the client dials (ws://host:port/mtron); host or pattern is required",
-                    uri(PATTERN).maybe(), "the client's claim, the remote address space it reaches (ws://host:port/mtron/#): with no host, the host is the pattern retracted",
-                    uri(PROTOCOL).maybe(), "the protocol facade the client wears: mtron_ws installs the mtron handler's surface (on_message, on_error, state) where the rec leaves it absent, so the client answers the far side's requests",
-                    uri(HEADER_AWARE).maybe(), "true when the client acts on the source header leading an answer it reads: what the far side printed ([== | [std:out=>'…'] | ==]) is printed on the stdout of whoever asked, so a print in a lane travels home. false when absent: the header is dropped with the answer's comments"))
-            .slots(mutableMap(
-                    uri(IN).maybe(), "web_socket::T: the mime the client reads its frames as (application/x-mtron when absent)",
-                    uri(OUT).maybe(), "web_socket::T: the mime the client writes its frames as (application/x-mtron when absent)",
-                    uri(ON_OPEN).maybe(), "web_socket::T: applied to the handshake when the connection opens",
-                    uri(ON_MESSAGE).maybe(), "web_socket::T: applied to every frame the client reads (printed when absent)",
-                    uri(ON_ERROR).maybe(), "web_socket::T: applied to the fail a connection error raises",
-                    uri(ON_CLOSE).maybe(), "web_socket::T: applied to [code=>int,reason=>str] when the connection closes",
-                    uri(SEND).maybe(), "web_socket::T: an inst that sends its argument as a frame; installed when absent",
-                    uri(SEND_RECV).maybe(), "web_socket::T: an inst that sends its argument and awaits the reply (a second argument is the timeout in ms); installed when absent",
-                    uri(CLOSE).maybe(), "an inst that hangs the client up; installed when absent",
-                    uri(INST).maybe(), "web_socket::T: the mini-instset {instruction tid => override} the network reaches the client with; installed when absent (eval, from and to ship to the far side)",
-                    uri(STATUS).maybe(), "web_socket::T: true while the socket is open; installed when absent and derived on read"))
+            // every field a client's spec may carry: its own (host, pattern, protocol, header_aware) and the web_socket::T fields it takes
+            .isaPredicate(rec(
+                            uri(HOST).maybe().asUri(), URI_TYPE,
+                            uri(PATTERN).maybe().asUri(), URI_TYPE,
+                            uri(PROTOCOL).maybe().asUri(), T(ALL),
+                            uri(HEADER_AWARE).maybe().asUri(), BOOL_TYPE,
+                            uri(IN).maybe().asUri(), webInstSet.MIME_OBJ_TYPE,
+                            uri(OUT).maybe().asUri(), webInstSet.MIME_OBJ_TYPE,
+                            uri(ON_OPEN).maybe().asUri(), T(ALL),
+                            uri(ON_MESSAGE).maybe().asUri(), T(ALL),
+                            uri(ON_ERROR).maybe().asUri(), T(ALL),
+                            uri(ON_CLOSE).maybe().asUri(), T(ALL),
+                            uri(SEND).maybe().asUri(), INST_TYPE,
+                            uri(SEND_RECV).maybe().asUri(), INST_TYPE,
+                            uri(CLOSE).maybe().asUri(), INST_TYPE,
+                            uri(INST).maybe().asUri(), REC_TYPE,
+                            uri(STATUS).maybe().asUri(), BOOL_TYPE),
+                    mutableMap(
+                            uri(HOST).maybe(), "the ws(s) endpoint the client dials (ws://host:port/mtron); host or pattern is required",
+                            uri(PATTERN).maybe(), "the client's claim, the remote address space it reaches (ws://host:port/mtron/#): with no host, the host is the pattern retracted",
+                            uri(PROTOCOL).maybe(), "the protocol facade the client wears: mtron_ws installs the mtron handler's surface (on_message, on_error, state) where the rec leaves it absent, so the client answers the far side's requests",
+                            uri(HEADER_AWARE).maybe(), "true when the client acts on the source header leading an answer it reads: what the far side printed ([== | [std:out=>'…'] | ==]) is printed on the stdout of whoever asked, so a print in a lane travels home. false when absent: the header is dropped with the answer's comments",
+                            uri(IN).maybe(), "the mime the client reads its frames as (application/x-mtron when absent)",
+                            uri(OUT).maybe(), "the mime the client writes its frames as (application/x-mtron when absent)",
+                            uri(ON_OPEN).maybe(), "applied to the handshake when the connection opens",
+                            uri(ON_MESSAGE).maybe(), "applied to every frame the client reads (printed when absent)",
+                            uri(ON_ERROR).maybe(), "applied to the fail a connection error raises",
+                            uri(ON_CLOSE).maybe(), "applied to [code=>int,reason=>str] when the connection closes",
+                            uri(SEND).maybe(), "an inst that sends its argument as a frame; installed when absent",
+                            uri(SEND_RECV).maybe(), "an inst that sends its argument and awaits the reply (a second argument is the timeout in ms); installed when absent",
+                            uri(CLOSE).maybe(), "an inst that hangs the client up; installed when absent",
+                            uri(INST).maybe(), "the mini-instset {instruction tid => override} the network reaches the client with; installed when absent (eval, from and to ship to the far side)",
+                            uri(STATUS).maybe(), "true while the socket is open; installed when absent and derived on read"))
             .desc("a websocket client: a peer the network reaches through the instructions it declares, eval shipping code to the far side and from and to shipping the localized read and write. its constructor dials and indexes it, and a dial that does not open is redialed in place until the far side answers")
             .example(
                     "ws_client::[pattern=><ws://localhost:8555/mtron>]                 [-- dial an mtron server: the host is the pattern retracted --]",

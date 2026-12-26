@@ -600,7 +600,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
         final Rec clientRec = client.asRec();
         assertTrue(clientRec.has(uri("type")), "must have type field");
         assertTrue(clientRec.has(uri(HOST)), "must have host field (from url)");
-        assertTrue(clientRec.has(uri(HEADERS)), "must have headers field");
+        assertTrue(clientRec.has(uri(HEADER)), "must have header field (the json's headers)");
 
         // mcp_client -> json (reverse)
         final Str jsonStr = eval("'" + configJson + "'.as(json::T).as(mcp_client::T).as(json::T)").as();

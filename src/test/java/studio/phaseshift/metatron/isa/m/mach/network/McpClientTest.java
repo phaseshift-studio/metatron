@@ -76,14 +76,14 @@ public class McpClientTest extends AbstractClientTest {
 
     /**
      * A STDIO SERVER RUNS WITH ITS ENV: the process a stdio client starts gets the client's env (the mcp.json key) over
-     * its headers (where an imported config folded its env), env winning a name both give. The far side is a stdio mcp
-     * server in a few lines of bash whose one tool, probe, is described by the two variables it reads.
+     * its header, env winning a name both give. The far side is a stdio mcp server in a few lines of bash whose one
+     * tool, probe, is described by the two variables it reads.
      */
     @ParameterizedTest
     @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
             "env=>[MTRON_ENV_PROBE=>'env']                                      % env/none",
-            "headers=>[MTRON_HEADER_PROBE=>'header']                            % none/header",
-            "headers=>[MTRON_ENV_PROBE=>'header'],env=>[MTRON_ENV_PROBE=>'env'] % env/none",
+            "header=>[MTRON_HEADER_PROBE=>'header']                             % none/header",
+            "header=>[MTRON_ENV_PROBE=>'header'],env=>[MTRON_ENV_PROBE=>'env']  % env/none",
     })
     void testAStdioServerRunsWithItsEnv(final String spec, final String described) throws Exception {
         final String server = Path.of("src/test/resources/isa/m/mach/network/mcp-stdio-env-server.sh").toAbsolutePath().toString();

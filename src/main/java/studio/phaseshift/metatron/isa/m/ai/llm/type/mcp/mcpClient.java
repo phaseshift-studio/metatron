@@ -100,7 +100,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                 .logHandler(message -> as().logger().log(message.level().name(), "mcp log: %s", message))
                 .transport(createTransport(
                         this.at(TRANSPORT).orElse(this.at(TYPE)),
-                        this.at(uri(HEADERS)).orElse(rec()).jvm(),
+                        this.at(uri(HEADER)).orElse(rec()).jvm(),
                         this.at(uri(ENV)).orElse(rec()).jvm(),
                         pattern.isUri() ? uri(pattern.uriValue().retractPattern()) : this.at(URL).orElse(this.at(uri(HOST)).orElse(uri(""))),
                         this.at(COMMAND).orElse(lst()).jvm()))
@@ -428,7 +428,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                     .executor(ThreadExecutor.instance());
             return headers.getOrDefault(str("Via"), str("2")).equals(str("1.1")) ? builder.setHttpVersion1_1().build() : builder.build();
         } else if (!command.isEmpty()) {  // STDIO
-            // A STDIO SERVER RUNS WITH ITS env (the mcp.json key) over its headers: env wins a name both give
+            // A STDIO SERVER RUNS WITH ITS env (the mcp.json key) over its header: env wins a name both give
             final Map<String, String> environment = new LinkedHashMap<>(stringHeaders);
             environment.putAll(Str.Helper.cleanStrings(env));
             return new StdioMcpTransport.Builder()

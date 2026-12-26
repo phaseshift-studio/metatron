@@ -710,7 +710,7 @@ public class webInstSet extends AbstractInstSet {
                                         // why this
                                         // type is nominal: its content is its constructor, not its shape.
                                         .isaPredicate(rec(uri(STATUS).maybe().asUri(), BOOL_TYPE),
-                                                      Map.of(uri(STATUS), "true while this handler is live and finding machines — the one field discovery::T requires. OPTIONAL here and required there, deliberately: the constructor installs it, so demanding it of the rec a user writes would reject every one of them. derived on read, never stored, so an interface that went away reads false rather than stale true"))
+                                                      Map.of(uri(STATUS).maybe(), "true while this handler is live and finding machines — the one field discovery::T requires. OPTIONAL here and required there, deliberately: the constructor installs it, so demanding it of the rec a user writes would reject every one of them. derived on read, never stored, so an interface that went away reads false rather than stale true"))
                                         .constructor(mdns -> new mdnsDiscovery(mutableMap(mdns.asRec().jvm()), mdns.asRec().vid()))
                                         .example("mdns_discovery::[=>]",
                                                  "~::net/roster/discover/+.?[status=>false] [-- the discovery protocols that are down --]")
@@ -736,16 +736,16 @@ public class webInstSet extends AbstractInstSet {
                                 MCP_CLIENT_TYPE = TypeBuilder.build()
                                         .tid(MCP_TID)
                                         .vid(MCP_CLIENT_TID)
-                                        // the keys an mcp client config spells (mcp.json: url, type, headers, command,
-                                        // env) keep the protocol's names; tool, resource, resources and status are
-                                        // installed by the constructor
+                                        // the keys an mcp client config spells (mcp.json: url, type, command, env) keep
+                                        // the protocol's names, but for header (mcp.json's headers); tool, resource,
+                                        // resources and status are installed by the constructor
                                         .isaPredicate(rec(
                                                 uri(HOST).maybe().asUri(), URI_TYPE,
                                                 uri(PATTERN).maybe(), URI_TYPE,
                                                 uri(URL).maybe(), URI_TYPE,
                                                 uri(TRANSPORT).maybe(), URI_TYPE,
                                                 uri(TYPE).maybe(), URI_TYPE,
-                                                uri(HEADERS).maybe(), REC_TYPE,
+                                                uri(HEADER).maybe(), REC_TYPE,
                                                 uri(COMMAND).maybe(), LST_TYPE,
                                                 uri(ENV).maybe(), rec(URI_TYPE, ALL_TYPE),
                                                 uri(VERSION).maybe(), STR_TYPE,
@@ -785,12 +785,12 @@ public class webInstSet extends AbstractInstSet {
                                                         "specify the transport if host schema resolution isn't sufficient (streamable-http)",
                                                         uri(TYPE).maybe(),
                                                         "the transport as an mcp.json spells it; transport wins over it",
-                                                        uri(HEADERS).maybe(),
+                                                        uri(HEADER).maybe(),
                                                         "the http headers sent with every request to an http(s) server (Authorization => 'Bearer <token>'); a ws(s) server is sent none, and a stdio server's process (command) runs with them in its environment, under env",
                                                         uri(COMMAND).maybe(),
                                                         "only necessary for stdio mcp servers, where the client is the server",
                                                         uri(ENV).maybe(),
-                                                        "environment variables for the stdio server process (command), over headers: env wins a name both give",
+                                                        "environment variables for the stdio server process (command), over header: env wins a name both give",
                                                         uri(VERSION).maybe(),
                                                         "the mcp protocol version the client asks for (" + mcpServer.PROTOCOL_VERSION + " when absent)",
                                                         uri(HEADER_AWARE).maybe(),
@@ -1102,12 +1102,12 @@ public class webInstSet extends AbstractInstSet {
                                                                 uri(URL),
                                                                 client.jvm()
                                                                         .get(uri(HOST)));
-                                                    // headers
-                                                    if (client.jvm().containsKey(uri(HEADERS)))
+                                                    // header, which mcp.json calls headers
+                                                    if (client.jvm().containsKey(uri(HEADER)))
                                                         configMap.put(
                                                                 uri(HEADERS),
                                                                 client.jvm()
-                                                                        .get(uri(HEADERS)));
+                                                                        .get(uri(HEADER)));
                                                     final Rec configRec = rec(configMap, REC_TID, null);
                                                     final byte[] jsonBytes = ObjJSONSerializer.simple()
                                                             .outputBytes(configRec)
@@ -1162,7 +1162,11 @@ public class webInstSet extends AbstractInstSet {
                                                                             if (!merged.isEmpty())
                                                                                 next.at(COMMAND, lst(merged), MUTABLE);
                                                                             // env stays env: the client runs a stdio
-                                                                            // server with its env over its headers
+                                                                            // server with its env over its header,
+                                                                            // which mcp.json calls headers
+                                                                            if (next.has(HEADERS))
+                                                                                next.jvm()
+                                                                                        .put(uri(HEADER), next.jvm().remove(uri(HEADERS)));
                                                                             if (next.has(URL)) {
                                                                                 next.jvm()
                                                                                         .put(uri(HOST), next.at(URL));

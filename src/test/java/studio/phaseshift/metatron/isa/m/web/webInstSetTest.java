@@ -248,7 +248,7 @@ class webInstSetTest extends AbstractMetatronTest {
             "/m/web/ws/ws_client             % on_message % applied to every frame the client reads",
             "/m/web/ws/ws_client             % header_aware % acts on the source header leading an answer it reads",
             "/m/web/mcp/mcp_client           % header_aware % acts on the source header leading a tool's answer",
-            "/m/web/mcp/mcp_client           % headers    % the http headers sent with every request",
+            "/m/web/mcp/mcp_client           % header     % the http headers sent with every request",
             "/m/web/mcp/mcp_client           % inst_map   % instruction tid => tool name",
             "/m/iot/mqtt/mqtt_client         % host       % the broker the client connects to",
             "/m/iot/mqtt/mqtt_client         % out        % payloads are written and read as",
@@ -276,7 +276,7 @@ class webInstSetTest extends AbstractMetatronTest {
             "/m/iot/mqtt/mqtt_client % [host=><mqtt://localhost:1883>,out=><text/nope>]                           % false",
             "/m/iot/mqtt/mqtt_client % [out=><application/json>]                                                  % false",
             "/m/web/mcp/mcp_client   % [command=>['bin/metatron','--mcp'],env=>[TOKEN=>'x'],version=>'2025-03-26'] % true",
-            "/m/web/mcp/mcp_client   % [url=><http://localhost:8777/mcp>,headers=>['Authorization'=>'Bearer x']]  % true",
+            "/m/web/mcp/mcp_client   % [url=><http://localhost:8777/mcp>,header=>['Authorization'=>'Bearer x']]   % true",
             "/m/web/mcp/mcp_client   % [command=>['bin/metatron','--mcp'],version=>1]                             % false",
     })
     void testAClientSpecHasItsTypesShape(final String vid, final String spec, final boolean takes) {

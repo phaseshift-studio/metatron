@@ -683,7 +683,7 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     @Test
     public void testClientTypeDeclaresItsFields() {
         final Rec predicate = MCP_CLIENT_TYPE.predicate().asInst().arg(0).asRec();
-        for (final String field : List.of(RESOURCE, "resources", PATTERN, URL, TYPE, HEADERS, VERSION, HEADER_AWARE, "inst_map"))
+        for (final String field : List.of(RESOURCE, "resources", PATTERN, URL, TYPE, HEADER, VERSION, HEADER_AWARE, "inst_map"))
             checkEquality(LOG, predicate.at(uri(field)), noobj(), false);
     }
 
