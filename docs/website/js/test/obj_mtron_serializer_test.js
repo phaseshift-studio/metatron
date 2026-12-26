@@ -106,6 +106,12 @@ eq(write(parse('bool::true')), 'true', 'base bool tid elided');
 eq(write(parse("str::'round;trip'")), "'round;trip'", 'base str tid elided');
 eq(write(parse('uri::a/b/c')), 'a/b/c', 'base uri tid elided');
 
+/* ---- comments and a source header are dropped, as the java reader drops them ---- */
+eq(write(parse("[== | [std:out=>'3'] | ==] 1")), '1', 'an answer that printed leads with its std:out, which the reader drops');
+eq(write(parse("[== | [std:out=>'| ==] x'] | ==] [a=>1]")), '[a=>1]', 'a | ==] inside the header\'s str does not end it');
+eq(write(parse('[== | [std:out=>"""two\nlines"""] | ==] 2')), '2', 'a multi-line std:out rides a """ str');
+eq(write(parse('[== a note ==] 2 [-- and a line comment')), '2', 'a [== comment and a [-- line comment are dropped');
+
 /* ---- tid::value@vid with and without vid ---- */
 {
     const o = parse('nat::29@/usr/marko/age');

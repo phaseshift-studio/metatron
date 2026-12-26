@@ -600,6 +600,52 @@ function plain(obj) {
  * Reader
  * ------------------------------------------------------------------------- */
 
+/* where the comment opening at `start` ends (exclusive), or -1 when none opens there — the java reader's commentEnd: a
+   [-- comment ends after its --] or at the end of its line, a [== comment after its first ==], and a source header
+   ([== | [k=>v] | ==]) at the | ==] its quoted strings leave standing */
+function commentEnd(text, start) {
+    if (text.startsWith('[--', start)) {
+        const close = text.indexOf('--]', start + 3);
+        const newline = text.indexOf('\n', start + 3);
+        const lineEnd = newline < 0 ? text.length : newline;
+        return close >= 0 && close < lineEnd ? close + 3 : lineEnd;
+    }
+    if (!text.startsWith('[==', start)) return -1;
+    let marker = start + 3;
+    while (marker < text.length && WS.test(text[marker])) marker += 1;
+    if (text[marker] === '|') {
+        const end = headerEnd(text, marker + 1);
+        if (end >= 0) return end;
+    }
+    const close = text.indexOf('==]', start + 3);
+    return close < 0 ? -1 : close + 3;
+}
+
+/* a source header's end, its contents uninterpreted: a closing | ==] counts only outside its quoted strings */
+function headerEnd(text, start) {
+    let quote = null;
+    for (let i = start; i < text.length; i++) {
+        const c = text[i];
+        if (quote !== null) {
+            if (c === '\\') i += 1;
+            else if (c === quote) quote = null;
+        } else if (text.startsWith('"""', i)) {
+            const end = text.indexOf('"""', i + 3);
+            if (end < 0) return -1;
+            i = end + 2;
+        } else if (c === "'" || c === '"') {
+            quote = c;
+        } else if (text.startsWith('==]', i)) {
+            return -1;
+        } else if (c === '|') {
+            let end = i + 1;
+            while (end < text.length && WS.test(text[end])) end += 1;
+            if (text.startsWith('==]', end)) return end + 3;
+        }
+    }
+    return -1;
+}
+
 class Reader {
     constructor(text) {
         this.text = String(text == null ? '' : text);
@@ -609,7 +655,17 @@ class Reader {
     /* a reading that cannot go on (named error, not fail: fail() below reads a fail::[…] obj,
        and while both were named fail the reader's own checks never threw) */
     error(message) { throw new Error(message + ' at ' + this.i); }
-    skip() { while (this.i < this.text.length && WS.test(this.text[this.i])) this.i += 1; }
+
+    /* whitespace and comments, which the java reader deletes before it parses (mParser.commentRegions): an answer that
+       printed leads with a source header, [== | [std:out=>'3'] | ==] 1, and a reader that kept it read trailing input */
+    skip() {
+        for (;;) {
+            while (this.i < this.text.length && WS.test(this.text[this.i])) this.i += 1;
+            const end = commentEnd(this.text, this.i);
+            if (end < 0) return;
+            this.i = end;
+        }
+    }
     peek() { return this.text[this.i]; }
     peekAt(k) { return this.text[this.i + k]; }
     startsWith(token) { return this.text.startsWith(token, this.i); }
