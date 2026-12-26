@@ -164,7 +164,8 @@ public interface InstSet extends Space, Component.Prefix {
 
     /**
      * THE VERSION OF THIS LEVEL — a value that moves whenever what this level contributes to a union changes (its
-     * {@link #insts()}, {@link #rewrites()}, {@link #types()}, {@link #consts()}): the next component version, kept only
+     * {@link #insts()}, {@link #rewrites()}, {@link #types()}, {@link #consts()}, and the names its prefix table binds,
+     * as a name bound or unbound changes how a compile aligns a spelling): the next component version, kept only
      * when it is larger ({@link Component.Helper#advance}), so a union's version is the largest of its levels'
      * ({@link #version()}). Every
      * level's bump also advances the ISA version ({@code AbstractInstSet.isaVersion()}), the one number a union's

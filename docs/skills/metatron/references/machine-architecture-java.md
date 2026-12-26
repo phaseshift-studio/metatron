@@ -81,9 +81,9 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 installation. Component configuration is readable from mtron, for example through `>>space` or `>>previous`.
 
 **The component version.** Every component answers `version()`, a number that moves when something big happens to the
-component and never while it is only used: an instset table written or a member referred, a space mounted or a write
-under `~::mem`, a prefix written or a listener or named peer joining or leaving, a write under `~::compiler`, and a
-write of the processor's tracer or analyzer (its computers and fails are what it ran). A change calls `changed()`, which
+component and never while it is only used: an instset table written, a member referred or a name bound or unbound, a
+space mounted or a write under `~::mem`, a prefix written or a listener or named peer joining or leaving, a write under
+`~::compiler`, and a write of the processor's tracer or analyzer (its computers and fails are what it ran). A change calls `changed()`, which
 takes the next number of one JVM-wide counter (`Component.Helper.next()`) and keeps it only when it is larger than the
 number the component holds (`Component.Helper.advance`), so a component's version only grows. A component that holds its enclosing
 machine's answers the larger of its own and that one: a frame's instset (the largest of its members' levels), its
@@ -295,7 +295,8 @@ a rewrite guard that asks its store, as a graph's labels, a table space's tables
 are). The codes hold while one `Cache.Stamp` holds: the same machine and stages by identity, the typer's check points,
 the type graph's generation (its level's graph and every graph above it, `TypeGraph.previous`), and the versions of the machine's instset, memory, network and compiler
 (`Component.version()`). A `?typeq` declaration moves the version of the memory level that holds its space. A frame's
-change leaves its parent's codes kept. A report
+change to its instruction set, memory, network or compiler leaves its parent's codes kept, but a write where a type is
+resolved takes back the codes of every level that resolved it, as the levels' type graphs are one cache. A report
 bound to the compile (`Report.current()`) and a reply read (`Obj.Helper.SELF_VID` bound) bypass it, and a sum is never
 kept, so a decider policy set later decides it. A run is handed the kept code itself, so only a code whose arguments and
 seeds are bools, ints, reals, strs, uris, types, noobj or codes it runs is kept (`Cache.keepable`): a write stores the

@@ -58,10 +58,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * while the machine compiles as it did, which its {@link Stamp} says: the same machine and stages, the same check
  * points, the same types ({@link TypeGraph#generation}) and the same version of each component a compile reads
  * ({@link Component#version()}): its instruction set, its memory (what it mounts, routes and declares), its network
- * (the names a hosted address is aligned through) and its compiler. A pushed machine's instruction set, memory,
- * prefix names and types hold its parent's, so a change above it moves them and a change in it moves nothing above;
- * its compiler is its own, a copy of its parent's at the push, and its cache starts as a warm copy of its parent's
- * ({@link #warm}). A code is run as it is kept, never edited (the processor runs a compiled code as it stands, as a
+ * (the names a hosted address is aligned through) and its compiler. A pushed machine's instruction set, memory and
+ * prefix names hold its parent's, so a change above it moves them and a change in it moves nothing above. Its types are
+ * one cache with every level's ({@link TypeGraph#generation}), so a write where a type is resolved, at any level, takes
+ * back the codes of every level that resolved it. Its compiler is its own, a copy of its parent's at the push, and its
+ * cache starts as a warm copy of its parent's ({@link #warm}). A code is run as it is kept, never edited (the processor runs a compiled code as it stands, as a
  * branch runs its compiled members).
  */
 public final class Cache extends MRec {
