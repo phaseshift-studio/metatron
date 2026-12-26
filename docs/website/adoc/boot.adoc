@@ -139,15 +139,15 @@ mqtt::[pattern => <mqtt:#>,
        route   => [mqtt:=><>]]@/sys/space/mqtt;
 miot::[pattern    => <mtron:#>,
        host       => !*boot/args/mqtt/broker,
-       serializer => !*</m/web/serializer/json/simple>,
+       serializer => !*</m/web/serializer/obj_json_simple>,
        route      => [mtron:=>metatron/]]@/sys/space/mqtt/metatron;
 mqtt::[pattern    => <z2m:#>,
        host       => !*boot/args/mqtt/broker,
-       serializer => !*</m/web/serializer/json/simple>,
+       serializer => !*</m/web/serializer/obj_json_simple>,
        route      => [z2m:=>zigbee2mqtt/]]@/sys/space/mqtt/zigbee2mqtt;
 haos::[pattern       => <ha:#>,
        host          => !*boot/args/mqtt/broker,
-       serializer    => !*</m/web/serializer/json/simple>,
+       serializer    => !*</m/web/serializer/obj_json_simple>,
        command_topic => inst?uri<=rec(){ 
                           to(a).map(z2m:).mult(*a>>friendly_name).mult(set/state) 
                         },
@@ -174,7 +174,7 @@ catalog::[host    => <https://api.openai.com/v1>,
         host       => 
          <mariadb://localhost:3306/netflix?user=mtron&password=mtron>,
         route      => [<netflix:>=><>],
-        serializer => !*</m/web/serializer/json/simple>,
+        serializer => !*</m/web/serializer/obj_json_simple>,
         table      => [,],
         driver     => <org.mariadb.jdbc.Driver>]@/sys/space/netflix;
  tabledb::[pattern    => acme:#,
