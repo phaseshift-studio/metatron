@@ -1922,6 +1922,9 @@ public class fURITest extends AbstractMetatronTest {
             "//ginger{2}         % {//ginger,//ginger} % true",
             "//{other}/a         % //other/a           % false",
             "{0}a/{b,c}          % x{0}                % false",
+            // a query is a map, one uri in either order and hashed alike, and another query is another uri (2026-12-26)
+            "/m/inst/as?dom=int&rng=str % /m/inst/as?rng=str&dom=int % true",
+            "/m/inst/as?dom=int&rng=str % /m/inst/as?dom=str&rng=int % false",
     }, delimiter = '%')
     public void testWhetherTwoSpellingsAreOneUri(final String spelling, final String other, final boolean one) {
         final fURI a = f("<" + spelling.trim() + ">");

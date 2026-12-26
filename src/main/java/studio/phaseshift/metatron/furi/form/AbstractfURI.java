@@ -1560,7 +1560,7 @@ public abstract class AbstractfURI implements fURI {
         int h = this.hash;
         if (0 != h)
             return h;
-        // identical to Objects.hash(scheme, path, c, templates) without the Object[] allocation
+        // the components equals compares, host, port and poly aside, without Objects.hash's Object[] allocation
         final fURI thisResolved = this.equalForm();
         // EVERY ZERO IS THE ONE ZERO (equals), so every zero hashes alike
         if (thisResolved.p().isZero()) {
@@ -1575,6 +1575,9 @@ public abstract class AbstractfURI implements fURI {
         h = 31 * h + (null == thisResolved.templates() ? 0 : thisResolved.templates().hashCode());
         if (thisResolved.hasMachine())
             h = 31 * h + thisResolved.machine().hashCode();
+        // THE QUERY IS HASHED AS EQUALS READS IT, the q map by content (Marko, 2026-12-26): an operation's overloads
+        // differ only there (/m/inst/as?dom=..&rng=..), and hashed alike, a bag of as's 72 bulked by comparing pairs
+        h = 31 * h + thisResolved.qMap().hashCode();
         if (0 == h)
             h = -1; // keep 0 as the not-yet-computed sentinel; any stable value satisfies the contract
         this.hash = h;
