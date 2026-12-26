@@ -936,7 +936,8 @@ public interface Machine extends Rec, AutoCloseable {
                 try {
                     return parsed.apply();
                 } catch (final Exception e) {
-                    exhandler.accept(new FileParseError(statement.getLine() - 1, lines.get(statement.getLine() - 1), e));
+                    final int line = statement.getLine() - 1;
+                    exhandler.accept(new FileParseError(line, lines.get(line), e));
                     return noobj();
                 }
             }).filter(o -> !o.isNoObj());

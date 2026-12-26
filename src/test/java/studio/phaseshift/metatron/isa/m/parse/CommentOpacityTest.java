@@ -50,31 +50,42 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 public class CommentOpacityTest extends AbstractMetatronTest {
 
+    /**
+     * Each row: a source % the statements' results % the statements that fail, each as the line it is reported at
+     * (0-based, as {@code FileParseError} carries it) and that line's text, {@code |} between them % what the row shows.
+     */
     @ParameterizedTest
     @CsvSource(quoteCharacter = '~', delimiter = '%', value = {
-            "1;[-- an apostrophe's in a line comment --]2;3            % 1,2,3                       % an apostrophe in a line comment is text",
-            "1;[== an apostrophe's in a block comment ==]2;3           % 1,2,3                       % an apostrophe in a block comment is text",
-            "1;[== so the web tool's *<url> reads the web (s) ==]2;3   % 1,2,3                       % the comment that stopped the drstynx boot",
-            "1;[-- the process's stdin/stdout --]\\n2;3                % 1,2,3                       % the comment that hid the mcp boot's carrier",
-            "1;[-- a \"double quote --]2;3                             % 1,2,3                       % a double quote in a comment is text",
-            "1;[-- three ''' and one ' --]2;3                          % 1,2,3                       % a run of quotes in a comment is text",
-            "1;[-- a line comment ends at its line\\n2;3               % 1,2,3                       % an unclosed line comment ends at its line, apostrophe or not",
-            "1;[-- it's open\\n2;3                                     % 1,2,3                       % an unclosed line comment with an apostrophe ends at its line too",
-            "1;[== one's\\nacross lines ==]2;3                         % 1,2,3                       % a block comment spans lines",
-            "1;[== it's ==]2;[-- and it's --]3                         % 1,2,3                       % two comments, each with an apostrophe",
-            "'a [-- marker --] in a string';2                          % 'a [-- marker --] in a string',2 % a comment marker inside a string is text",
-            "<a;b>;2                                                   % <a;b>,2                     % a ';' inside a bracketed uri is the uri's",
-            "<it's>;2                                                  % <it's>,2                    % an apostrophe inside a bracketed uri opens no quote",
-            "1.inst(){2;3};4                                           % 3,4                         % a ';' inside a body ends the body's statement",
+            "1;[-- an apostrophe's in a line comment --]2;3          % 1,2,3                            %                    % an apostrophe in a line comment is text",
+            "1;[== an apostrophe's in a block comment ==]2;3         % 1,2,3                            %                    % an apostrophe in a block comment is text",
+            "1;[== so the web tool's *<url> reads the web (s) ==]2;3 % 1,2,3                            %                    % the comment that stopped the drstynx boot",
+            "1;[-- the process's stdin/stdout --]\\n2;3              % 1,2,3                            %                    % the comment that hid the mcp boot's carrier",
+            "1;[-- a \"double quote --]2;3                           % 1,2,3                            %                    % a double quote in a comment is text",
+            "1;[-- three ''' and one ' --]2;3                        % 1,2,3                            %                    % a run of quotes in a comment is text",
+            "1;[-- a line comment ends at its line\\n2;3             % 1,2,3                            %                    % an unclosed line comment ends at its line, apostrophe or not",
+            "1;[-- it's open\\n2;3                                   % 1,2,3                            %                    % an unclosed line comment with an apostrophe ends at its line too",
+            "1;[== one's\\nacross lines ==]2;3                       % 1,2,3                            %                    % a block comment spans lines",
+            "1;[== it's ==]2;[-- and it's --]3                       % 1,2,3                            %                    % two comments, each with an apostrophe",
+            "'a [-- marker --] in a string';2                        % 'a [-- marker --] in a string',2 %                    % a comment marker inside a string is text",
+            "<a;b>;2                                                 % <a;b>,2                          %                    % a ';' inside a bracketed uri is the uri's",
+            "<it's>;2                                                % <it's>,2                         %                    % an apostrophe inside a bracketed uri opens no quote",
+            "1.inst(){2;3};4                                         % 3,4                              %                    % a ';' inside a body ends the body's statement",
+            "1;\\nlst[1,\\n2,3                                       % 1                                % 2:2,3              % a parse fault is reported at the line it names, not at its statement's first",
+            "1;\\n\\nfail::['boom'];3                                % 1,3                              % 2:fail::['boom'];3 % a statement that reads to a fail is reported at its line",
+            "1;[a=>1;2;3                                             % 1                                % 0:1;[a=>1;2;3      % an open bracket holds every statement after it",
     })
-    void testACommentIsOpaque(final String source, final String expected, final String description) throws IOException {
+    void testACommentIsOpaque(final String source, final String expected, final String failures, final String description) throws IOException {
         final Path file = Files.createTempFile("comment-opacity", ".mtron");
         Files.writeString(file, source.replace("\\n", "\n"));
         final List<String> errors = new ArrayList<>();
-        final String results = Machine.Helper.evaluate(file.toFile(), error -> errors.add(error.lineNumber() + ": " + error.parseException()))
+        final List<String> messages = new ArrayList<>();
+        final String results = Machine.Helper.evaluate(file.toFile(), error -> {
+                    errors.add(error.lineNumber() + ":" + error.lineString());
+                    messages.add(String.valueOf(error.parseException()));
+                })
                 .map(Obj::toString)
                 .collect(Collectors.joining(","));
-        assertEquals(List.of(), errors, description + ": no statement may fail to parse");
+        assertEquals(null == failures ? "" : failures, String.join("|", errors), () -> description + ": " + messages);
         assertEquals(expected, results, description);
     }
 }

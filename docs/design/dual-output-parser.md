@@ -34,11 +34,14 @@ compilation side effects. The obj half stays exactly what it is today.
 4. **Do not touch `Compiler`, `Rewriter`, `Resolver`, `Typer`, `Processor`.** Stage 1 only.
    `Parser.apply` returns `Obj` (a code, a value, or a fail); `Compiler.apply` lifts with
    `Parser.Helper.toCode`.
-5. **Do not change the boot runner.** `Machine.evaluate(File, Consumer<FileParseError>)` must keep
-   interleaving parse→apply per statement (source-split, quote/comment-aware). Four `end()`-based
-   variants raced past the console and broke boot; the reason is unmeasured. If you want to revisit
-   it, first add a file trace in the console's mount path (`target/console-mount.log`) and diff the
-   two runners — do not ship a variant on reasoning alone.
+5. **Keep the boot runner's interleaving.** `Machine.Helper.evaluate(String, Consumer<FileParseError>)`
+   parses and applies one statement before it parses the next. Its statements are the source split as
+   text by `mParser.endParser()` (2026-12-25), which skips comments, strs, bracketed uris and brackets;
+   a comparison of the old quote-aware split and `endParser` over the repo's `.mtron` files gave every
+   boot profile and helper the same statements. Four `end()`-based variants raced past the console and
+   broke boot; the reason is unmeasured. If you want to revisit it, first add a file trace in the
+   console's mount path (`target/console-mount.log`) and diff the two runners — do not ship a variant
+   on reasoning alone.
 6. **`m_call_prefix`'s optional structure is load-bearing.** Two structural changes there each cost
    247 gate failures. Change it only with the gate as the oracle, one edit at a time.
 7. Tests use `@ParameterizedTest` + `@CsvSource` with **`%` as the delimiter**, 10+ rows per table,
@@ -53,7 +56,7 @@ compilation side effects. The obj half stays exactly what it is today.
 | Element                                                                                                                      | Notes                                                                                                   |
 |------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
 | `public static Obj parse(String mtron)`                                                                                      | the one door; door-level type-coefficient check; loops over `step(...)`; returns `assemble(statements)` |
-| `private record Step(Obj statement, int next, Obj fault)` + `private static Step step(Prepared, int position, Obj previous)` | the shared walk: parse one statement, adjacency rule, zero-progress probe                               |
+| `private record Step(Obj statement, int next, Obj fault)` + `private static Step step(Prepared, int position, Obj previous)` | the walk: parse one statement, adjacency rule, zero-progress probe                                      |
 | `public static Parser endParser()`                                                                                           | a source's statements as text, no obj built (`List<Token>`): the boot runner's split                    |
 | `private record Prepared(String original, String text, int[] offsets, int endOffset)` + `prepare(String)`                    | comment-stripped text + index map back to the source                                                    |
 | `ParseFault extends MTronException` + `faultOf(Obj)`                                                                         | positioned failure, structured                                                                          |

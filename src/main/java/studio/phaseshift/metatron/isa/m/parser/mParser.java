@@ -541,6 +541,9 @@ public class mParser {
      * Quote spans follow these rules: an odd run opens a span ({@code '...'}, {@code "..."},
      * {@code """..."""}), an even run is empty-string literals ({@code ""}) and opens nothing, and a span closes on a
      * run of its own quote at least as long as the one that opened it. A backslash escapes the character after it.
+     * These part from the grammar's in two places, which {@link #strEnd} and {@link #uriEnd} read as the grammar does:
+     * an even run of four or more opens a str there ({@code """"a"""} is the str {@code "a}), and a quote inside a
+     * bracketed uri is the uri's ({@code <it's>}).
      */
     private static List<int[]> commentRegions(final String input) {
         final List<int[]> regions = new ArrayList<>();
@@ -625,18 +628,11 @@ public class mParser {
      * Find a structured comment's closing marker without interpreting its contents.
      */
     private static int sourceHeaderCommentEnd(final String input, final int start) {
-        char quote = 0;
         for (int i = start; i < input.length(); i++) {
             final char c = input.charAt(i);
-            if (quote != 0) {
-                if (c == '\\') i++;
-                else if (c == quote) quote = 0;
-            } else if (input.startsWith("\"\"\"", i)) {
-                final int end = input.indexOf("\"\"\"", i + 3);
-                if (end < 0) return -1;
-                i = end + 2;
-            } else if (c == '\'' || c == '"') {
-                quote = c;
+            if (c == '\'' || c == '"') {
+                // a str that never closes runs to the end, so the header has no closing marker
+                i = strEnd(input, i) - 1;
             } else if (input.startsWith("==]", i)) {
                 return -1;
             } else if (c == '|') {
@@ -730,9 +726,13 @@ public class mParser {
      * next one needs (a {@code @vid} mounts a space), so no statement is read into objs before the ones ahead of it
      * have run. A {@code ;} ends a statement only outside a comment, a str, a bracketed uri and any parentheses,
      * brackets or braces, so {@code <a;b>}, {@code 'a;b'} and a body's statements ({@code inst(){ a; b }}) stay in the
-     * statement that holds them. The value is a {@link Token} per statement, from its first character outside a
-     * comment to its last, so a caller can say where a statement stands in the source. A statement of nothing but
-     * comments and whitespace is no statement.
+     * statement that holds them. Operators are read from the left, each the longest that starts where it stands
+     * ({@link #operators()}), as the grammar reads a sugar before what follows it: the {@code <} of {@code -<},
+     * {@code <<} or {@code >=<} opens no uri, and the {@code <} after {@code >>=} in {@code x>>=<a;b>} does. Any other
+     * {@code <} opens a bracketed uri when a {@code >} closes it on its line. The value is a {@link Token} per
+     * statement, from its first character outside a comment to its last. Its {@link Token#getLine()} reads the source
+     * from its start, so a caller asks it for a line only where it reports one. A statement of nothing but comments
+     * and whitespace is no statement.
      */
     public static Parser endParser() {
         return END_PARSER;
@@ -743,6 +743,7 @@ public class mParser {
         public Result parseOn(final Context context) {
             final String source = context.getBuffer();
             final List<Token> statements = new ArrayList<>();
+            final List<String> operators = operators();
             int depth = 0;
             int first = -1;
             int last = -1;
@@ -766,11 +767,15 @@ public class mParser {
                 }
                 if (-1 == first) first = i;
                 if ('\'' == c || '"' == c) i = strEnd(source, i);
-                else if ('<' == c) i = uriEnd(source, i);
                 else {
-                    if ("([{".indexOf(c) >= 0) depth++;
-                    else if (")]}".indexOf(c) >= 0 && depth > 0) depth--;
-                    i++;
+                    final int operator = operatorEnd(source, i, operators);
+                    if (-1 != operator) i = operator;
+                    else if ('<' == c) i = uriEnd(source, i);
+                    else {
+                        if ("([{".indexOf(c) >= 0) depth++;
+                        else if (")]}".indexOf(c) >= 0 && depth > 0) depth--;
+                        i++;
+                    }
                 }
                 last = i;
             }
@@ -803,16 +808,37 @@ public class mParser {
     }
 
     /**
-     * Where what the {@code <} at {@code start} opens ends (exclusive). An operator: {@code <<} and {@code <=} end
-     * after themselves, and a {@code <} that ends one ({@code -<}, {@code -<|}, {@code ?<}, {@code ?<=},
-     * {@code >=<}) after itself. Any other {@code <} opens a bracketed uri, which ends after the {@code >} that closes
-     * it, the braces and brackets inside it holding a branch, a coefficient or a poly; a {@code <} that no {@code >}
+     * The operators {@link #endParser()} reads, longest first: the start token of each sugar the grammar reads
+     * ({@link #addSugar}) and of each sugar an instruction set of this machine declares ({@link #step}), and the
+     * arrows of a pair ({@code =>}) and of a signature ({@code <=}). The {@code ;} is none: it ends a statement.
+     */
+    private static List<String> operators() {
+        final Set<String> operators = new HashSet<>(List.of("=>", "<="));
+        synchronized (mParser.class) {
+            PARSERS.keySet().forEach(key -> operators.add(key.start().trim()));
+        }
+        if (Machine.loaded()) Machine.current().instset().members().forEach(
+                isa -> Sugar.declared(isa.atDirect(uri(SUGAR))).forEach(sugar -> operators.add(sugar.getStartToken().trim())));
+        operators.remove(";");
+        operators.remove("");
+        return operators.stream().sorted(Comparator.comparingInt(String::length).reversed()).toList();
+    }
+
+    /**
+     * Where the longest of {@code operators} that starts at {@code start} ends (exclusive), or -1 when none starts there.
+     */
+    private static int operatorEnd(final String source, final int start, final List<String> operators) {
+        for (final String operator : operators)
+            if (source.startsWith(operator, start)) return start + operator.length();
+        return -1;
+    }
+
+    /**
+     * Where the bracketed uri the {@code <} at {@code start} opens ends (exclusive): after the {@code >} that closes
+     * it, the braces and brackets inside it holding a branch, a coefficient or a poly. A {@code <} that no {@code >}
      * closes on its line ({@link #BRACKETED_URI_CHAR} reads no control character and no {@code <}) ends after itself.
      */
     private static int uriEnd(final String source, final int start) {
-        if (source.startsWith("<<", start) || source.startsWith("<=", start)) return start + 2;
-        if ((start > 0 && "-?".indexOf(source.charAt(start - 1)) >= 0) || source.startsWith(">=<", start - 2))
-            return start + 1;
         int depth = 0;
         for (int i = start + 1; i < source.length(); i++) {
             final char c = source.charAt(i);

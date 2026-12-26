@@ -394,8 +394,9 @@ public class mParserTest extends AbstractMetatronTest {
 
     /**
      * Each row: a source % what it evaluates to as one program % the statements {@link mParser#endParser()} reads from
-     * its text, each at its line. A ';' ends a statement only where the grammar reads it as end(): outside a str, a
-     * comment, a bracketed uri, a body and an argument list. ({@code \n} in a row is a line break.)
+     * its text, each at its line. A ';' ends a statement only outside a comment, a str, a bracketed uri and any
+     * parentheses, brackets or braces, and an operator is read from the left, as the grammar reads its sugar, so its
+     * '<' opens no uri. ({@code \n} in a row is a line break.)
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -410,19 +411,31 @@ public class mParserTest extends AbstractMetatronTest {
             "\"a\\\";b\";2                 % 2                             % [1:\"a\\\";b\", 1:2]",
             // ... an empty str opens nothing (the drstynx boot's body => "" once hid the statement after it)
             "[body=>\"\"];2                % 2                             % [1:[body=>\"\"], 1:2]",
-            // ... and a str that never closes keeps every ';' after it
+            // ... and a str that never closes keeps every ';' after it: a fourth quote after a """ str opens one
             "'a;b                          % <ERROR>                       % [1:'a;b]",
+            "\"\"\"a\"\"\"\";2             % <ERROR>                       % [1:\"\"\"a\"\"\"\";2]",
+            "'''a;b''';2                   % <ERROR>                       % [1:'''a;b''', 1:2]",
             // ... inside a bracketed uri it is the uri's, and so is an apostrophe
             "<a;b>;2                       % 2                             % [1:<a;b>, 1:2]",
             "<it's>;2                      % 2                             % [1:<it's>, 1:2]",
             // ... inside a body it ends the body's statement, and inside a comment it is the comment's
             "1.inst(){2;3};4               % 4                             % [1:1.inst(){2;3}, 1:4]",
-            "1.plus([-- x;y --]2);3        % 3                             % [1:1.plus([-- x;y --]2), 1:3]",
+            "1;[-- x] y;z --]2;3           % 3                             % [1:1, 1:2, 1:3]",
             "1;\\n[== c;d ==]\\n2          % 2                             % [1:1, 3:2]",
+            // ... and an open bracket holds every ';' after it
+            "1;[a=>1;2;3                   % <ERROR>                       % [1:1, 1:[a=>1;2;3]",
             // an operator's '<' opens no uri, though a '>' follows it on its line
             "5?<6;[a=>1]>>a                % 1                             % [1:5?<6, 1:[a=>1]>>a]",
             "5-<[a=>_];[a=>1]>>a           % 1                             % [1:5-<[a=>_], 1:[a=>1]>>a]",
             "</a/b><<1;[a=>1]>>a           % 1                             % [1:</a/b><<1, 1:[a=>1]>>a]",
+            "|inst?int<=int(){1;2};[a=>1]>>a % 1                           % [1:|inst?int<=int(){1;2}, 1:[a=>1]>>a]",
+            "[1,2]>=<plus(1);[a=>1]>>a     % 1                             % [1:[1,2]>=<plus(1), 1:[a=>1]>>a]",
+            // ... and a '<' right after an operator opens one, as the grammar reads the operator first
+            "5?>=<a;b>;2                   % 2                             % [1:5?>=<a;b>, 1:2]",
+            "5??<a;b>;2                    % 2                             % [1:5??<a;b>, 1:2]",
+            "{1,2}>-<a;b>;2                % 2                             % [1:{1,2}>-<a;b>, 1:2]",
+            "5-<<a;b>;2                    % 2                             % [1:5-<<a;b>, 1:2]",
+            "[a=>1]>>=<a;b>;2              % 2                             % [1:[a=>1]>>=<a;b>, 1:2]",
             // an empty statement is none
             "1;;2                          % 2                             % [1:1, 1:2]",
     }, delimiter = '%', quoteCharacter = '~')
