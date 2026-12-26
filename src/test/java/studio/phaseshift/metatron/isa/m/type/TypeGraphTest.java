@@ -24,10 +24,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.BootLoader;
+import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.type.impl.MType;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -41,8 +44,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
@@ -51,6 +56,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * the type-structure cache: memoization hits, invalidation on type-path
@@ -216,6 +222,39 @@ public class TypeGraphTest extends AbstractMetatronTest {
             Machine.current(parent);
             parent.pop();
             Machine.current(root);
+        }
+    }
+
+    /**
+     * A TYPE RESOLVED WHILE ITS ADDRESS IS WRITTEN IS TAKEN BACK ONCE THE WRITE LANDS (review, 2026-12-26): a resolution
+     * made before the data lands, here by a q-proc's guard as by another thread, reads what the write replaces and is
+     * cached under the generation it read, so the graph is told after the write lands. Told before it, the graph moved
+     * first, and the type the write replaced stayed cached for good.
+     */
+    @Test
+    public void testATypeResolvedWhileItsAddressIsWrittenIsTakenBackOnceTheWriteLands() {
+        final memSpace space = memSpace.of(
+                new MRec(mutableMap(uri(PATTERN), uri(f("/tgraph/landed/#"))), MEM_SPACE_TID, f("::mem/space/tgraph_landed")),
+                f("::mem/space/tgraph_landed"));
+        final Obj type = ObjmtronSerializer.parse("int::T@/tgraph/landed/pos");
+        final fURI address = type.vid();
+        try {
+            final TypeGraph graph = Machine.current().memory().typeGraph();
+            final TypeGraph.Key key = new TypeGraph.Key(address.big(), null, null, null);
+            final AtomicInteger resolves = new AtomicInteger(0);
+            space.addQ(QProc.Helper.build(f("/test/landing"), f("landing"))
+                    .qlessWrite((vid, obj) -> {
+                        graph.memo(key, counted(type.asType(), resolves));
+                        return noobj();
+                    })
+                    .create());
+            Machine.write(address, type);
+            assertEquals(1, resolves.get(), "the guard resolves the type before the write lands");
+            graph.memo(key, counted(type.asType(), resolves));
+            assertEquals(2, resolves.get(), "the write, once landed, takes back what was resolved while it ran");
+        } finally {
+            Machine.write(address, noobj());
+            space.close();
         }
     }
 

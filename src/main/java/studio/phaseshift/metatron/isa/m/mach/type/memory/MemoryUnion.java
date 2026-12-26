@@ -193,11 +193,17 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
         // mirroring Memory.write: a write routes on the vid it was given.
         if (!isAddress(vid))
             return this.own().write(vid, obj);
-        // a write to an address tells the type graphs, as Memory.write does (a name's write is the own level's, which
-        // tells them there): this level's and every level's above it, where the address's type may have been resolved
-        this.typeGraph().onWrite(vid);
         final Space space = this.findSpace(vid);
-        return null != space ? this.through(space, vid, obj) : this.own().write(vid, obj);
+        if (null == space)
+            return this.own().write(vid, obj);
+        // a write to an address through a level's space tells the type graphs once it has landed, as Memory.write does (a
+        // write the own level takes is its, which tells them there): this level's and every level's above it, where the
+        // address's type may have been resolved
+        try {
+            return this.through(space, vid, obj);
+        } finally {
+            this.typeGraph().onWrite(vid);
+        }
     }
 
     // ======================== redirect to current, else previous ========================

@@ -292,7 +292,8 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
      * space that covers it. A frame writes what it introduced and nothing else.
      */
     default Obj write(final fURI vid, final Obj obj) {
-        // every write may touch a cached type resolution; invalidate before routing (relative or absolute)
+        // every write may touch a cached type resolution, so the type graph is told once the write has landed (relative
+        // or absolute)
         if (null == vid)
             return obj;
         // ~ IS HERE (§6), resolved to the current machine's location before the relative/absolute split: ~/sys is
@@ -306,13 +307,20 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
                 obj.selfVID(resolved);
             return this.write(resolved, obj);
         }
-        this.typeGraph().onWrite(vid);
-        //     if (vid.isId())
-        //         return this.writeAbsolute(hereVID(), obj);
-        if (vid.isAbsolute() || vid.hasScheme() || vid.hasHost())
-            return this.writeAbsolute(vid, obj);
-        this.stack().write(vid, obj);
-        return obj;
+        // A WRITE TELLS THE TYPE GRAPH ONCE IT HAS LANDED (review, 2026-12-26): a type resolved while the write runs (by
+        // a q-proc's guard, or by another thread) reads what the write replaces and is cached under the generation it
+        // read, so only a notice after the data lands takes it back (TypeGraph.memo watches before it resolves). Told
+        // before, the graph moved first, and a resolution in between kept the replaced type for good
+        try {
+            //     if (vid.isId())
+            //         return this.writeAbsolute(hereVID(), obj);
+            if (vid.isAbsolute() || vid.hasScheme() || vid.hasHost())
+                return this.writeAbsolute(vid, obj);
+            this.stack().write(vid, obj);
+            return obj;
+        } finally {
+            this.typeGraph().onWrite(vid);
+        }
     }
 
     /**
