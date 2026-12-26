@@ -1,0 +1,6 @@
+{
+  "at": "2026-12-25T19:07:46-07:00",
+  "by": "claude-opus-5-5",
+  "why": "Marko's read replaces the regex over the page's text: the page is viewed as html, then as a rec, and its anchors give their hrefs; the peers are harvested as the empty graph, since no lane needs another peer and on a clique each peer re-dealt a lane's select to its siblings (gap 6)",
+  "gaps": []
+}

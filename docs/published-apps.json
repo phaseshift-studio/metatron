@@ -5,12 +5,12 @@
     "icon": "bi-diagram-3",
     "summary": "A Wikipedia crawler whose link graph is spread over a four-node cluster.",
     "techniques": [
-      "a cluster from clstr harvest",
+      "a cluster from clstr harvest, its peers the empty graph (clstr:topo/empty)",
       "keys placed on peers with hash()",
       "work dealt to the owner of its key with partition",
       "breadth-first passes with repeat",
       "web pages read through http_client",
-      "links parsed with a regex select",
+      "links read from a page viewed as html::T, then as rec::T: its ?[tag=>a] anchors' hrefs",
       "a boot profile that ends in a console"
     ],
     "enabled": true

@@ -1,0 +1,85 @@
+[== ============================================================================================ ==]
+[== wiki-graph -- a metatron bomb                                                                ==]
+[==                                                                                              ==]
+[== a Wikipedia crawler on a four-node metatron cluster, written in mtron alone. Run it from the ==]
+[== checkout root. It is a boot profile, so each statement runs before the next one is read,     ==]
+[== and it binds no ports:                                                                       ==]
+[==   bin/metatron -b docs/apps/wiki-graph/wiki-graph.app.mtron                                  ==]
+[==                                                                                              ==]
+[== it harvests four peers on this machine, crawls Wikipedia from Graph_theory into a graph that ==]
+[== hash() spreads over the peers, prints what the cluster holds, and opens a console on the     ==]
+[== live graph. Expect 4 to 10 minutes: Wikipedia refuses some automated requests, and a refused ==]
+[== page waits for a later pass. To crawl more, raise take(2) (new pages per peer a pass) and    ==]
+[== loop()?>4 (five passes) in step 4, or change the seed <Graph_theory>.                        ==]
+[== ============================================================================================ ==]
+[space  => ::mem/space,
+ log    => error,
+ typer/check  => [code_resolve => false]];
+
+[== 0. this machine: the system, math, web and console instruction sets, and the module library ==]
+import(/m/sys);
+import(/m/math,math);
+import(/m/web);
+import(/m/sys/ui,ui);
+fsspace::[pattern=>lib:#,route=>[lib:=><lib/>]]@~::mem/space/lib;
+
+[== 1. the cluster: four JVMs on this machine as the empty graph, each dialed from here and none ==]
+[==    to another. A lane checks, reads and writes only the pages its peer owns, so the peers    ==]
+[==    need no link to each other.                                                               ==]
+import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr);
+[//1,//2,//3,//4].harvest(*clstr:topo/empty,*clstr:);
+print("{{g}}wiki{{X}} four peers harvested: ",*~::net/prefix.dom(),"\n");
+
+[== 2. each peer gets time units, a gateway to the web, and a patient future timeout. Its boot   ==]
+[==    has already mounted /m/sys (sleep) and /m/web (html::T), so /m/math is its one import.    ==]
+move(//{1,2,3,4}).import(/m/math,math);
+move(//{1,2,3,4})..http_client::[host=><https://#>];
+move(//{local,1,2,3,4})..@~::proc/tracer/timeout >>= [future=>second::120.0];
+
+[== 3. the wiki-graph: /wiki/g/<page> holds the pages <page> links to. The route places each    ==]
+[==    page by its name, so a page and its links live on the peer hash() picks for that page.   ==]
+move(//{local,1,2,3,4})..memspace::[pattern=>/wiki/#,route=>[/wiki/g/=>hash(//{1,2,3,4}/wiki/g/)]]@~::mem/space/wiki;
+print("{{g}}wiki{{X}} crawling Wikipedia from Graph_theory: five passes, two new pages per peer a pass\n");
+
+[== 4. the crawl, one breadth-first pass per loop. Each pass deals the frontier to the peers by  ==]
+[==    the same hash() that places the pages, so a peer checks, fetches, parses and stores only  ==]
+[==    the pages it owns, and every write is local. ?hop=0 keeps a peer from dealing its lane to ==]
+[==    the others. A peer takes two new pages a pass and sends their links home, where the next  ==]
+[==    frontier is gathered. A fetch that yields no links (Wikipedia refused it) stores nothing  ==]
+[==    and sends its page home again, to be tried in a later pass. The page is read as html,     ==]
+[==    then as a rec whose anchors, ?[tag=>a], give their hrefs; the select keeps the article    ==]
+[==    links (a /wiki/ title, no File:, Help: or Main_Page, its #section cut off), and the       ==]
+[==    update writes the & of a title as %26, since & separates the parameters of a uri query.   ==]
+<Graph_theory>.repeat?<=uri{*}(
+  code=>dedup().partition(hash(<//{1,2,3,4}?hop=0>) => _ =>
+    timeout(second::90.0).
+    is(*</wiki/g/${_}>.count().eq(0)).
+    take(2).
+    inst?uri{*}<=uri(page=>uri::T){
+      sleep(millis::400.0).
+      -<[*page=>*<https://en.wikipedia.org/wiki/${*page}>.as(html::T).as(rec::T).>>html.
+          repeat(code=>>>, emit=>?[tag=>a])>>href.as(str::T).
+          select('(?<=^(?:https://en\.wikipedia\.org)?/wiki/)(?!Main_Page)[^:#?]+(?=#|$)')>>+.
+          update(['&'=>'%26']).
+          dedup().as(uri::T).is(neq(*page))].
+      to(/wiki/g/).rshift(*page).else(*page)
+    }),
+  until=>loop()?>4).dedup().count().to(wiki/frontier);
+
+[== 5. what the cluster holds: pages and links per peer, and the pages the crawl links to most. ==]
+0.-<[pages          => *</wiki/g/>.dom().dedup().count(),
+     links          => */wiki/g/+.count(),
+     frontier       => *wiki/frontier,
+     pages_per_peer => 0.-<[//1=>*<//1/wiki/g/>.dom().dedup().count(),//2=>*<//2/wiki/g/>.dom().dedup().count(),
+                            //3=>*<//3/wiki/g/>.dom().dedup().count(),//4=>*<//4/wiki/g/>.dom().dedup().count()],
+     links_per_peer => 0.-<[//1=>*//1/wiki/g/+.count(),//2=>*//2/wiki/g/+.count(),
+                            //3=>*//3/wiki/g/+.count(),//4=>*//4/wiki/g/+.count()]].to(wiki/summary);
+print("{{g}}wiki{{X}} crawled ",*</wiki/g/>.dom().dedup()>-,"\n");
+print("{{g}}wiki{{X}} ",*wiki/summary,"\n");
+print("{{g}}wiki{{X}} most linked ",*/wiki/g/+.group([_=>count()]).-<.order(rng().neg())==[_]{5},"\n");
+
+[== 6. a console on the live graph. Try:                                                        ==]
+[==      */wiki/g/Graph_theory                 the pages Graph_theory links to, read at its peer ==]
+[==      *<//3/wiki/g/>.dom().dedup()          the pages peer //3 holds                          ==]
+[==      move(//{1,2,3,4})..*//local/wiki/g/+.count()     each peer counts its own links         ==]
+console::[header=>'wiki-graph -- a metatron bomb']@/sys/console;

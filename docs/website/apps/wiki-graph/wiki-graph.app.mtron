@@ -6,11 +6,11 @@
 [== and it binds no ports:                                                                       ==]
 [==   bin/metatron -b docs/apps/wiki-graph/wiki-graph.app.mtron                                  ==]
 [==                                                                                              ==]
-[== it harvests four peers on this machine, crawls Wikipedia from Graph_theory into a graph that  ==]
+[== it harvests four peers on this machine, crawls Wikipedia from Graph_theory into a graph that ==]
 [== hash() spreads over the peers, prints what the cluster holds, and opens a console on the     ==]
 [== live graph. Expect 4 to 10 minutes: Wikipedia refuses some automated requests, and a refused ==]
 [== page waits for a later pass. To crawl more, raise take(2) (new pages per peer a pass) and    ==]
-[== loop()?>4 (five passes) in step 4, or change the seed <Graph_theory>.                         ==]
+[== loop()?>4 (five passes) in step 4, or change the seed <Graph_theory>.                        ==]
 [== ============================================================================================ ==]
 [space  => ::mem/space,
  log    => error,
@@ -23,15 +23,16 @@ import(/m/web);
 import(/m/sys/ui,ui);
 fsspace::[pattern=>lib:#,route=>[lib:=><lib/>]]@~::mem/space/lib;
 
-[== 1. the cluster: four JVMs on this machine, every one dialed to every other ==]
+[== 1. the cluster: four JVMs on this machine as the empty graph, each dialed from here and none ==]
+[==    to another. A lane checks, reads and writes only the pages its peer owns, so the peers    ==]
+[==    need no link to each other.                                                               ==]
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr);
-[//1,//2,//3,//4].harvest(*clstr:topo/clique,*clstr:);
+[//1,//2,//3,//4].harvest(*clstr:topo/empty,*clstr:);
 print("{{g}}wiki{{X}} four peers harvested: ",*~::net/prefix.dom(),"\n");
 
-[== 2. each peer gets time units, sleep, a gateway to the web, and a patient future timeout ==]
-move(//{1,2,3,4})..import(/m/math,math);
-move(//{1,2,3,4})..import(/m/sys);
-move(//{1,2,3,4})..import(/m/web);
+[== 2. each peer gets time units, a gateway to the web, and a patient future timeout. Its boot   ==]
+[==    has already mounted /m/sys (sleep) and /m/web (html::T), so /m/math is its one import.    ==]
+move(//{1,2,3,4}).import(/m/math,math);
 move(//{1,2,3,4})..http_client::[host=><https://#>];
 move(//{local,1,2,3,4})..@~::proc/tracer/timeout >>= [future=>second::120.0];
 
@@ -45,9 +46,10 @@ print("{{g}}wiki{{X}} crawling Wikipedia from Graph_theory: five passes, two new
 [==    the pages it owns, and every write is local. ?hop=0 keeps a peer from dealing its lane to ==]
 [==    the others. A peer takes two new pages a pass and sends their links home, where the next  ==]
 [==    frontier is gathered. A fetch that yields no links (Wikipedia refused it) stores nothing  ==]
-[==    and sends its page home again, to be tried in a later pass. The regex keeps the article  ==]
-[==    links (no File:, Help: or Main_Page), and the update writes the & of a title as %26,     ==]
-[==    since & separates the parameters of a uri query.                                          ==]
+[==    and sends its page home again, to be tried in a later pass. The page is read as html,     ==]
+[==    then as a rec whose anchors, ?[tag=>a], give their hrefs; the select keeps the article    ==]
+[==    links (a /wiki/ title, no File:, Help: or Main_Page, its #section cut off), and the       ==]
+[==    update writes the & of a title as %26, since & separates the parameters of a uri query.   ==]
 <Graph_theory>.repeat?<=uri{*}(
   code=>dedup().partition(hash(<//{1,2,3,4}?hop=0>) => _ =>
     timeout(second::90.0).
@@ -55,9 +57,10 @@ print("{{g}}wiki{{X}} crawling Wikipedia from Graph_theory: five passes, two new
     take(2).
     inst?uri{*}<=uri(page=>uri::T){
       sleep(millis::400.0).
-      -<[*page=>*<https://en.wikipedia.org/wiki/${*page}>.
-          select('(?<=href="(?:https://en\.wikipedia\.org)?/wiki/)(?!Main_Page)[^"#?:]+(?=["#])')>>+.
-          update(['&amp;'=>'%26']).
+      -<[*page=>*<https://en.wikipedia.org/wiki/${*page}>.as(html::T).as(rec::T).>>html.
+          repeat(code=>>>, emit=>?[tag=>a])>>href.as(str::T).
+          select('(?<=^(?:https://en\.wikipedia\.org)?/wiki/)(?!Main_Page)[^:#?]+(?=#|$)')>>+.
+          update(['&'=>'%26']).
           dedup().as(uri::T).is(neq(*page))].
       to(/wiki/g/).rshift(*page).else(*page)
     }),

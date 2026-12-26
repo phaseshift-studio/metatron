@@ -71,5 +71,20 @@
     "repro": "print('a');print('b')",
     "workaround": "end each print with \"\\n\"",
     "status": "open"
+  },
+  {
+    "id": 6,
+    "title": "on a peer, law_shard re-deals a received lane's stream step to the peer's dialed siblings",
+    "found": {
+      "at": "2026-12-25T17:23:20-07:00",
+      "during": "revision 3's acceptance run on a four-peer clique: the boot summary's link count failed on a nested partition of the lane's select, interrupted while awaiting its thread"
+    },
+    "repro": "[//1,//2,//3,//4].harvest(*clstr:topo/clique,*clstr:); <Graph_theory>.partition(hash(<//{1,2,3,4}?hop=0>) => _ => inst?uri{*}<=uri(page=>uri::T){ *<https://en.wikipedia.org/wiki/${*page}>.as(html::T).as(rec::T).>>html.repeat(code=>>>, emit=>?[tag=>a])>>href.as(str::T).select('(?<=^(?:https://en\\.wikipedia\\.org)?/wiki/)(?!Main_Page)[^:#?]+(?=#|$)')>>+ })",
+    "workaround": "harvest the peers as the empty graph, clstr:topo/empty, so a peer has no sibling to deal to",
+    "filed": {
+      "at": "2026-12-25T18:18:05-07:00",
+      "as": "the crawl's expression, to Marko, who is checking its compilation"
+    },
+    "status": "open"
   }
 ]
