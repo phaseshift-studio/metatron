@@ -729,9 +729,13 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         assertTrue(thread.test(MACH_THREAD_TYPE), "a running thread is a thread::T");
         assertSame(thread, Machine.parse("*<" + thread.vid() + ">").apply(noobj()).stream().toList().getFirst(),
                 "its dereference is the thread itself");
+        // THE REC A READER HOLDS IS NEVER EDITED (AbstractThread.field): the thread's end writes its rhs into a new rec,
+        // where an edit in place tore the one stop's range check was testing (1 stop in about 300 failed thread::T)
+        final java.util.Map<Obj, Obj> read = thread.jvm();
         instructThread(thread.vid(), "stop");
         assertTrue(awaitsStopped(thread.vid(), 5_000), () -> "a stopped thread is listed as ended: " + listedThreads(RUN));
         checkEquality(LOG, uri(STOP), thread.state(), true);
+        assertFalse(read.containsKey(uri(RHS)), () -> "the rec read before the stop is the rec it was: " + read);
     }
 
     /**

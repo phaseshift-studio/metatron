@@ -33,6 +33,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import java.io.Closeable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -184,6 +185,30 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
         return !this.named;
     }
 
+    // ======================== The rec ========================
+
+    /**
+     * A THREAD'S REC IS WRITTEN WHOLE (2026-12-25): its carrier writes {@code rhs} as a cycle ends while another thread
+     * reads the rec (a stop's range check tests the thread against thread::T, field by field), and a map edited under its
+     * reader tore: a key the type requires went missing mid-resize, and the stop answered a range mismatch. A write
+     * replaces the map under the thread's monitor, so a reader holds a map no one edits; a noobj removes the key.
+     */
+    public final void field(final Obj key, final Obj value) {
+        synchronized (this) {
+            final Map<Obj, Obj> fields = new LinkedHashMap<>(super.jvm());
+            if (value.isNoObj()) fields.remove(key);
+            else fields.put(key, value);
+            this.jvm = fields;
+        }
+    }
+
+    @Override
+    public Map<Obj, Obj> jvm() {
+        synchronized (this) {
+            return super.jvm();
+        }
+    }
+
     // ======================== Cloning ========================
 
     /**
@@ -279,10 +304,10 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
         return () -> {
             try {
                 if (this.jvm().containsKey(uri(LOOP)) && this.at(LOOP).realValue() < 0.0d)
-                    this.jvm().remove(uri(LOOP));
+                    this.field(uri(LOOP), noobj());
                 while (true) {
                     final Obj rhs = this.cycle();
-                    this.jvm().put(uri(RHS), rhs);
+                    this.field(uri(RHS), rhs);
                     this.complete(rhs);
                     if (!this.jvm().containsKey(uri(LOOP)))
                         break;
@@ -301,7 +326,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
                 }
             } catch (final Exception e) {
                 if (null != this.thread && (null == e.getMessage() || !e.getMessage().contains("nterrupt"))) {
-                    this.jvm().put(uri(RHS), fail(e));
+                    this.field(uri(RHS), fail(e));
                     this.logger().error("thread execution failed: %s", e.getMessage());
                     // THE FUTURE IS COMPLETED WITH THE FAIL: a waiter must not outlive the thread it waits on.
                     // An uncompleted future turns a raised error into silence -- get() waits out its timeout and

@@ -196,7 +196,7 @@ public class ThreadExecutor extends AbstractExecutorService implements Rec {
     /** Execute with the given request deadline, or without one for a machine-owned background thread. */
     public void execute(final AbstractThread thread, final Long deadline) {
         final Lst run = this.at(uri(RUN)).asLst();
-        thread.jvm().put(uri(TIME), mathInstSet.nowDatetime());
+        thread.field(uri(TIME), mathInstSet.nowDatetime());
         final Inst pointer = auto_from_(thread.vid()).tryToInst().as();
         run.lstValue().add(pointer);
         final Runnable task = thread.createTask();
