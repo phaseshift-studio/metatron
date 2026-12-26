@@ -455,24 +455,33 @@ public class SpecificitySelector extends Component.Base implements Selector {
     }
 
     /**
-     * THE TYPE A READ OF AN ADDRESS ANSWERS, as the typer's type there says: the one type that holds at the address
-     * itself (a run of levels that starts there), one copy of it ({@link Type.Helper#unit}, the declaration's span and
-     * point dropped), by its id. A type kept where types are kept, an instruction set (the type system, a schema module
-     * such as {@code /tp3/modern}), is named by its vid, which resolves without reading data. Any other name (a space's
-     * own type of a collection, named by the collection's address, or a name only a declaration holds) would resolve by
-     * reading what it names, or not at all, so the read is typed by the type's tid. Noobj where no type holds at the
-     * address (a collection's {@code {2}T{*}} holds below it), where nothing is declared ({@code #{*}}), and where several
-     * may (a vertex below V is a person or a software): those reads read what they type.
+     * THE TYPE A READ OF AN ADDRESS ANSWERS, as the typer's type there says: each type that holds at the address itself
+     * (a run of levels that starts there), one copy of it ({@link Type.Helper#unit}, the declaration's span and point
+     * dropped), by its id. A type kept where types are kept, an instruction set (the type system, a schema module such as
+     * {@code /tp3/modern}), is named by its vid, which resolves without reading data. Any other name (a space's own type
+     * of a collection, named by the collection's address, or a name only a declaration holds) would resolve by reading
+     * what it names, or not at all, so the read is typed by the type's tid. WHERE SEVERAL HOLD, THE READ IS THEIR SUM
+     * (Marko, 2026-12-26: rule (i)): a vertex below V is a person or a software, so its read is typed
+     * {@code /tp3/modern/{person,software}}, as a stream of persons and softwares is, and the step after it binds at the
+     * members' lcd where every member resolves it alike ({@link Resolver.Helper#resolveCode}). Each member is named by its
+     * vid, so each must be
+     * kept in an instruction set: a type a declaration alone holds (a label a graph inferred, named by its address) would
+     * be named by its tid, which its values do not carry (an edge of an inferred likes label carries likes, no rec).
+     * Noobj where no type holds at the address (a collection's {@code {2}T{*}} holds below it), where anything may
+     * ({@code #{*}}, nothing declared), and where one of several is not kept: those reads read what they type.
      */
     private static Obj typed(final Obj type) {
-        final List<Obj> held = type.stream().filter(term -> term.isType() && cInt.ONE().within(term.tid().s())).toList();
-        if (1 != held.size())
+        final List<Obj> held = type.stream()
+                .filter(term -> term.isType() && cInt.ONE().within(term.tid().s()))
+                .map(Type.Helper::unit)
+                .toList();
+        if (held.isEmpty() || held.stream().anyMatch(unit -> ALL.equals(Obj.Helper.specificTypeId(unit).basePath())))
             return noobj();
-        final Obj unit = Type.Helper.unit(held.getFirst());
-        if (ALL.equals(Obj.Helper.specificTypeId(unit).basePath()))
-            return noobj();
-        return T((unit.hasVID() && Machine.current().memory().getSpaceFor(unit.vid()) instanceof InstSet
-                ? unit.vid()
-                : unit.tid()).maybeSome());
+        final List<Obj> kept = held.stream()
+                .filter(unit -> unit.hasVID() && Machine.current().memory().getSpaceFor(unit.vid()) instanceof InstSet)
+                .toList();
+        if (1 == held.size())
+            return T((kept.isEmpty() ? held.getFirst().tid() : held.getFirst().vid()).maybeSome());
+        return kept.size() < held.size() ? noobj() : T(fURI.Helper.sum(kept.stream().map(Obj::vid).distinct()).maybeSome());
     }
 }

@@ -85,6 +85,7 @@ import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader.MODERN;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -335,6 +336,55 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         process.apply(str(code));
         assertSame(process.apply(str(code)), process.apply(str(code)),
                    code + " asked the declarations, not the graph, so it is compiled once");
+    }
+
+    /**
+     * A READ OF ONE ELEMENT IS TYPED BY ITS KIND (Marko, 2026-12-26: rule (i)): V's declaration says an element below it is
+     * a person or a software, so the read of one is typed by their sum, the element unread, and each step after it binds
+     * where every member binds it alike: a field's projection, a count, a step of the graph's own. The compile is kept for
+     * its text (Cache), as the read of the element it was typed by kept it from being, and answers as the walk does. V and
+     * E are declared as the schema states them while the rows run, as a write of another label widens the graph's own
+     * ({@link #testAWriteOfANewLabelUpdatesTheSchema}). The rows are {@code code % what it answers}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/g/V/{marko}>>name                    % \"marko\"",
+            "*/g/V/{lop}>>lang                      % \"java\"",
+            "*/g/V/{marko}.count()                  % 1",
+            "*/g/V/{marko}.out(knows)>>name         % {\"vadas\",\"josh\"}",
+            "*/g/V/{josh}.in(knows)>>name           % \"marko\"",
+            "*/g/E/{marko-created->lop}.inV()>>name % \"lop\"",
+    })
+    public void testAReadOfOneElementIsTypedByItsKind(final String code, final String answer) {
+        final String text = ids(code);
+        asTheSchemasKinds(() -> {
+            final ProcessCompiler process = Machine.current().compiler().process();
+            process.apply(str(text));
+            assertSame(process.apply(str(text)), process.apply(str(text)),
+                       text + " is typed by its kind's declaration, not by its element, so it is compiled once");
+            checkEquality(LOG, bool(true), bool(Parser.Helper.toCode(Machine.parse(text)).resolve(noobj()).isResolved(true)), true);
+            AbstractMetatronTest.checkCodeParseApply(LOG, text, answer);
+        });
+    }
+
+    /**
+     * {@code test} run with V and E declared as the schema states them, each the union of the types of its labels of that
+     * kind under the schema's own name, which holds no label the schema does not; and each declared as it was after.
+     */
+    private static void asTheSchemasKinds(final Runnable test) {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Map<fURI, Obj> held = new LinkedHashMap<>();
+        for (final String kind : List.of("V", "E")) {
+            final fURI typeq = SchemaSpace.Helper.address(gs, kind).addQ(QCollection.TYPEQ);
+            held.put(typeq, QCollection.held(gs, typeq));
+        }
+        try {
+            for (final String kind : List.of("V", "E"))
+                SchemaSpace.Helper.declare(gs, kind, Machine.read(MODERN_SCHEMA.extend(kind)).asType());
+            test.run();
+        } finally {
+            held.forEach(Machine::write);
+        }
     }
 
     /**
