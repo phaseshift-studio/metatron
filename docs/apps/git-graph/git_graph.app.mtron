@@ -1,0 +1,63 @@
+[== ============================================================================================== ==]
+[== git-graph -- a metatron bomb                                                                   ==]
+[==                                                                                                ==]
+[== a git repository's history as a graph on a two-node metatron cluster, in mtron alone. Run it   ==]
+[== from the root of a metatron checkout. It is a boot profile, so each statement runs before the  ==]
+[== next one is read, and it binds no ports:                                                       ==]
+[==   bin/metatron -b docs/apps/git-graph/git_graph.app.mtron                                      ==]
+[==                                                                                                ==]
+[== the boot harvests two peers on this machine, mounts a tblespace on each (one sqlite database   ==]
+[== file a node), finds the repository, and opens a console. There the graph is loaded and asked:  ==]
+[==   *git_graph/repo.git:load(/git,<//{1,2}>,</tmp/git-graph>)   the history, a commit at the     ==]
+[==                                                             node hash() picks for its sha      ==]
+[==   /git.git:report(<//{1,2}>)                                  who, when, what kind, where      ==]
+[== The databases outlive the cluster, so a later boot finds the graph already loaded. The         ==]
+[== vocabulary is git_graph.instset.mtron, imported as git:, and nothing in that file is           ==]
+[== particular to metatron: point step 3 at another repository and the rest follows.               ==]
+[== ============================================================================================== ==]
+[space  => ::mem/space,
+ log    => error,
+ typer/check  => [code_resolve => false]];
+
+[== 0. this machine: the system, math, web, table and console instruction sets, the module library, ==]
+[==    and this app's directory, where its instruction set lives                                    ==]
+import(/m/sys);
+import(/m/math,math);
+import(/m/web);
+import(/m/db/tble);
+import(/m/sys/ui,ui);
+fsspace::[pattern=>lib:#,route=>[lib:=><lib/>]]@~::mem/space/lib;
+fsspace::[pattern=>app:#,route=>[app:=><docs/apps/git-graph/>]]@~::mem/space/app;
+import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr);
+import(*<app:git_graph.instset.mtron>,git);
+
+[== 1. the cluster: two JVMs on this machine, harvested with a boot each runs as it starts: the math, table and  ==]
+[==    git instruction sets, and a patient future timeout for the load. A node reads and writes only the rows   ==]
+[==    it owns, so the nodes need no link to each other, nor a name for one: home names them and routes to them ==]
+[//1,//2].harvest("import(/m/math,math); import(/m/db/tble); fsspace::[pattern=>app:#,route=>[app:=><docs/apps/git-graph/>]]@~::mem/space/app; import(*<app:git_graph.instset.mtron>,git); @~::proc/tracer/timeout >>= [future=>second::900.0];");
+@~::proc/tracer/timeout >>= [future=>second::900.0];
+
+[== 2. the store: a tblespace at each node, one sqlite file a node; host and driver name the backend, and        ==]
+[==    postgresql or mysql is the same two keys. Home routes each row of the graph by its key: a commit at       ==]
+[==    /git/commit/<sha>, what it changed at /git/change/<sha>, an author at /git/author/<name>, so a commit and  ==]
+[==    its change live together, at the node hash() picks for the sha. A node's tblespace is built where it      ==]
+[==    runs, by .as(tblespace::T) after the move, as a tblespace::[...] written here is built as it is read.     ==]
+[==    Home's memspace keeps nothing: every row it is handed lives at a node                                     ==]
+bash('mkdir -p /tmp/git-graph');
+0.move(//1).map([pattern=>/git/#,host=><sqlite:/tmp/git-graph/node-1.db?journal_mode=WAL&synchronous=OFF>,driver=><org.sqlite.JDBC>,route=>[/git/=><>]]).as(tblespace::T).to(~::mem/space/git);
+0.move(//2).map([pattern=>/git/#,host=><sqlite:/tmp/git-graph/node-2.db?journal_mode=WAL&synchronous=OFF>,driver=><org.sqlite.JDBC>,route=>[/git/=><>]]).as(tblespace::T).to(~::mem/space/git);
+memspace::[pattern=>/git/#,route=>[/git/commit=>hash(<//{1,2}/git/commit>),/git/change=>hash(<//{1,2}/git/change>),
+                                   /git/author=>hash(<//{1,2}/git/author>),/git/ref=>hash(<//{1,2}/git/ref>)]]@~::mem/space/git;
+
+[== 3. the repository: the checkout this runs in, or a bare clone of metatron when it holds none ==]
+<.>.git:repo(<https://github.com/phaseshift-studio/metatron.git>,</tmp/git-graph/metatron.git>).to(git_graph/repo);
+print("{{g}}git-graph{{X}} nodes ",*~::net/prefix.dom(),", repository ",*git_graph/repo,", the graph's HEAD ",*/git/ref/HEAD>>commit,"\n");
+
+[== 4. a console on the graph. Load it, then ask it:                                                ==]
+[==      *git_graph/repo.git:load(/git,<//{1,2}>,</tmp/git-graph>)    rows written at each node       ==]
+[==      /git.git:report(<//{1,2}>)                                    the report, printed            ==]
+[==      */git/ref/HEAD>>commit.*_                                     the row of the commit HEAD names ==]
+[==      */git/ref/HEAD>>commit.git:ancestors(10).*_>>subject         ten generations of subjects     ==]
+[==      </git/commit/+/kind?hop=0>.git:column(<//{1,2}>).git:ranking()     kinds of change          ==]
+[==      move(//1)..*</git/commit/+?hop=0>.?[hour=>4].take(3)          commits from 4 am that //1 holds  ==]
+console::[header=>'git-graph -- a metatron bomb']@/sys/console;

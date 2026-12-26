@@ -1,0 +1,168 @@
+[
+  {
+    "id": 1,
+    "title": "as() casts are slow: tens of milliseconds a call",
+    "found": {
+      "at": "2026-12-26T05:06:30-07:00",
+      "during": "timing the parse of log lines on a harvested peer: a five-field rec cost 57 ms a line, all of it the one str to int cast"
+    },
+    "repro": "'1798281319'.as(int::T)",
+    "workaround": "no cast on the bulk path: git writes numbers and addresses as mtron text that the parser reads, and a computed number is math(_).round(_)",
+    "measured": "on a peer with every type check on: as(int::T) 55 ms, as?int<=str(int::T) 24 ms, '//2026.12:25/23/06/32/000?tz=-0700'.as(uri::T) 58 ms; with the checks off, the parse took twice as long",
+    "status": "fixed",
+    "note": "Marko, 2026-12-26: a hashCode issue; fixed on main",
+    "fix": {
+      "commits": [
+        "86a2a1873",
+        "19d719b33",
+        "7efb28ccc"
+      ],
+      "committed": "2026-12-26T06:03:30-07:00",
+      "merged": "2026-12-26T06:09:27-07:00"
+    },
+    "measured_after": "main 9271317ed, a probe server busy with a full load: 100 casts of '1798281319' to int::T in 1.57 s and of the datetime uri in 1.50 s, against 2.03 s for the 100-step loop alone"
+  },
+  {
+    "id": 2,
+    "title": "tblespace: a keyed rec written at a collection's branch is lost, or flattened into kv_store",
+    "found": {
+      "at": "2026-12-26T05:39:40-07:00",
+      "during": "the first owner-computes load: each node wrote its rows as one rec at /git/commit/, and no commit table appeared"
+    },
+    "repro": "tbledoc:person/ -> [5=>[name=>'a'],6=>[name=>'b']]",
+    "workaround": "each row is written at its own address, git:put",
+    "detail": "before the table exists the rec is stored field by field in kv_store (commit/<sha>/parent, commit/<sha>/author, ...); once it exists, the write stores nothing",
+    "status": "open"
+  },
+  {
+    "id": 3,
+    "title": "a row count over a tblespace place fails: the place's sql_count takes no input",
+    "found": {
+      "at": "2026-12-26T06:43:30-07:00",
+      "during": "the first dev run on this checkout's jar: the routed count planned well (a cut at each node) and failed at both"
+    },
+    "repro": "*/git/commit/+.count()",
+    "workaround": "count a column every row holds: {move(//{1,2})..*</git/commit/+/time?hop=0>.count()}.sum()",
+    "detail": "monad obj coefficient is greater than inst dom coefficient: 0 [{1} X=> {0}] /m/db/tble/inst/rewrite/sql_count?/m/int<={0}(<commit/+?hop=0>); the same with move(//1)..*</git/commit/+?hop=0>.count()",
+    "status": "open"
+  },
+  {
+    "id": 4,
+    "title": "group() after a fork is dealt back to the nodes and fails there",
+    "found": {
+      "at": "2026-12-26T07:02:00-07:00",
+      "during": "the console debug run: the same group inside git:ranking answered"
+    },
+    "repro": "{move(//{1,2})..*</git/commit/+/author?hop=0>}.group([_=>count()])",
+    "workaround": "group inside an instruction, git:ranking and git:histogram",
+    "detail": "unable to locate inst-f uri::T => /m/inst/partition?/m/rec{*}<=/m/code{*}(/m/inst/hash([...])=>{...group...}); a count is dealt back the same way: {move(//{7,8})..*</gt/commit/+/time?hop=0>}.count() fails with unable to locate inst-f int::T => /m/inst/partition, and git:column(...).count() answers",
+    "status": "open"
+  },
+  {
+    "id": 5,
+    "title": "an instruction body that starts with repeat() fails",
+    "found": {
+      "at": "2026-12-26T06:48:00-07:00",
+      "during": "git:ancestors answered nothing past HEAD"
+    },
+    "repro": "/x.inst?uri{*}<=uri(){ repeat(code=>_,until=>loop().gte(1),emit=>true) }",
+    "workaround": "inst?uri{*}<=uri(commit=>uri::T){ *commit.repeat(...) }",
+    "detail": "unable to convert uri::T to lst::T (at /m/inst/repeat), with or without arguments",
+    "status": "open"
+  },
+  {
+    "id": 6,
+    "title": "a template in an update rule's replacement does not see the instruction's arguments",
+    "found": {
+      "at": "2026-12-26T07:04:00-07:00",
+      "during": "the console debug run: every parent address read <noobj/commit/...>"
+    },
+    "repro": "'ab'.inst?str<=str(p=>'X'){ update?str<=str(['a'=>\"<${*p}>\"]) }",
+    "workaround": "spell the template before the rules and pass its value, ['a'=>*p]",
+    "status": "open"
+  },
+  {
+    "id": 7,
+    "title": "no way to read a str as mtron in place",
+    "found": {
+      "at": "2026-12-26T06:06:00-07:00",
+      "during": "looking for a bulk parse: as(rec::T), as(code::T) and a .mtron write all refused"
+    },
+    "repro": "'{<a>=>[x=>1]}'.as(rec::T)",
+    "workaround": "write the text to a .txt file, rename it .mtron with bash, and read the file: a bag file streams",
+    "detail": "'[a=>1]'.as(rec::T) answers 'a str value has no rec mapping'; a str written to <fs:x.mtron>, ?mimeq=text/plain or not, is written as a quoted str; *<fs:x.txt?mimeq=application/x-mtron> answers the str; '{\"a\":1}'.as(json::T) routes through markdown to an llm skill and fails",
+    "status": "open"
+  },
+  {
+    "id": 8,
+    "title": "update replaces with the text as written: no group references",
+    "found": {
+      "at": "2026-12-26T06:07:30-07:00",
+      "during": "writing the rules that turn git's output into mtron"
+    },
+    "repro": "'a1b22'.update(['(\\d+)'=>'<$1>'])",
+    "workaround": "rules that insert text at zero-width matches (lookarounds) and never move a captured part; a rec's fields need no order",
+    "detail": "answers 'a<$1>b<$1>', and a \\t in a replacement is written as a backslash and a t; a question more than a bug",
+    "status": "open"
+  },
+  {
+    "id": 9,
+    "title": "select() takes a computed regex as code, and a { before ${ stops a template",
+    "found": {
+      "at": "2026-12-26T06:31:00-07:00",
+      "during": "drawing a histogram bar as a prefix of a row of blocks"
+    },
+    "repro": "'████'.select('^.{0,'.plus('3').plus('}'))",
+    "workaround": "a bar is built by repeat: ''.repeat(code=>plus('█'),until=>loop().gte(n))",
+    "detail": "[code::T] unable to convert str::T (at /m/inst/select); \"^.{0,${3}}\" stays as written",
+    "status": "open"
+  },
+  {
+    "id": 10,
+    "title": "lst>>+>>key reads key of the lst",
+    "found": {
+      "at": "2026-12-26T06:38:00-07:00",
+      "during": "the first full run: the most changed files failed on every row, and eleven fails halted the boot"
+    },
+    "repro": "[[path=>'a'],[path=>'b']]>>+>>path",
+    "workaround": ">>+.>>path answers {'a','b'}",
+    "detail": "unknown key for lst: [[path=>'a'],[path=>'b']] (at /m/inst/rshift)",
+    "status": "open"
+  },
+  {
+    "id": 11,
+    "title": "harvest without /m/web spawns nodes it cannot dial, and says so at the first move",
+    "found": {
+      "at": "2026-12-26T06:00:00-07:00",
+      "during": "probe 2: the boot imported /m/db/tble and the git instruction set but not /m/web"
+    },
+    "repro": "a boot with no import(/m/web), then [//1,//2].harvest(*clstr:topo/empty,*clstr:); move(//{1,2}).import(/m/math,math)",
+    "workaround": "import(/m/web) before the harvest, as wiki-graph does",
+    "detail": "harvest dials each child with .as(ws_client::T), which /m/web declares; the prefix table names both nodes, and the first move fails with 'no peer is dialed at ws://localhost:...'",
+    "status": "open"
+  },
+  {
+    "id": 12,
+    "title": "in a lambda's body, is() empties the stream, so the else() after it never runs",
+    "found": {
+      "at": "2026-12-26T08:04:00-07:00",
+      "during": "the acceptance run of the on-demand app: December 2026's 1,498 commits drew a 74-block bar, and the cap at sixty answered every bar"
+    },
+    "repro": "['x'=>1498].inst?#<=rec(){ (row=>rec::T){ *row.rng().div(20).is(lte(60)).else(60) } }",
+    "workaround": "git:bar looks its bar up with rshift, which answers noobj past the end of its row of bars, and else catches that noobj; -<[n=>is(lte(60))]>>n.else(60) also answers 60",
+    "detail": "fails with inst rhs does not match inst range: expected # (got null); at the top level 74.is(lte(60)).else(60) answers 60. As the argument of rshift the empty answer made rshift answer the whole row of 61 bars",
+    "status": "open"
+  },
+  {
+    "id": 13,
+    "title": "a lambda's rec or rel variable is slow to read: about 40 ms a read",
+    "found": {
+      "at": "2026-12-26T08:36:00-07:00",
+      "during": "timing the report on the probe server: a bar cost 0.2 s, most of it three reads of its row"
+    },
+    "repro": "1.{0,19}plus(1).inst?int<=int(){ (n=>int::T){ -<[*n=>95].inst?int<=rec(){ (row=>rec::T){ *row.rng().div(2) } } } }.count()",
+    "measured": "20 rows: 1.5 to 2.2 s with *row.rng(); 0.48 s reading rng() from the incoming row; 0.39 s binding the row and reading nothing. A rel reads alike (1.10 s against 0.26 s), and an int or str variable reads in about a millisecond",
+    "workaround": "read the bound value where it stands: a lambda's body starts at its bound value, and a template reads its incoming obj, so git:bar splits its row into fields and formats them, and git:put names its row only for the address",
+    "status": "open"
+  }
+]

@@ -1,0 +1,67 @@
+# the acceptance checks of prompt.md, played at the console git_graph.app.mtron opens. The boot only builds the
+# cluster and its stores; the checks load the graph at the console, test it, and ask for the report.
+# Boot it in the console harness from the checkout root:
+#   bin/metatron-docker build console --boot docs/apps/git-graph/git_graph.app.mtron --cwd repo --timeout 1500 --steps docs/apps/git-graph/acceptance.steps
+# Each check names its answer, as .-<[peers=>_] does, so a wait sees its own answer only: the console redraws its
+# history, which shows an earlier answer again after a later mark. The pause before a check lets the check before it
+# give the console back, since the console keeps what is typed while a job runs but drops its Enter.
+WAIT for console features 300
+ELAPSED console up
+
+# 1. two nodes are harvested on this machine and named in the prefix table
+MARK peers
+SEND *~::net/prefix.dom().count().-<[peers=>_]
+WAIT_SINCE peers ==>[peers=>2] 60
+
+# 2. the load: the history written to the graph, each node writing the rows it owns
+SLEEP 1
+MARK loaded
+SEND *git_graph/repo.git:load(/git,<//{1,2}>,</tmp/git-graph>).sum().gt(0).-<[loaded=>_]
+WAIT_SINCE loaded ==>[loaded=>true] 900
+ELAPSED loaded
+
+# 3. every commit row lives at the node hash() picks for its sha: no node holds a commit it does not own
+SLEEP 1
+MARK placed1
+SEND *<//1/git/commit/+/?hop=0>.dom().hash(<//{1,2}>).is(neq(//1)).count().-<[placed1=>_]
+WAIT_SINCE placed1 ==>[placed1=>0] 120
+SLEEP 1
+MARK placed2
+SEND *<//2/git/commit/+/?hop=0>.dom().hash(<//{1,2}>).is(neq(//2)).count().-<[placed2=>_]
+WAIT_SINCE placed2 ==>[placed2=>0] 120
+
+# 4. both nodes hold commits, and together they hold the whole history git counts
+SLEEP 1
+MARK spread
+SEND 0.-<[//1=>move(//1)..*</git/commit/+/time?hop=0>.count(),//2=>move(//2)..*</git/commit/+/time?hop=0>.count()].-<.is(rng().gt(0)).count().-<[spread=>_]
+WAIT_SINCE spread ==>[spread=>2] 120
+SLEEP 1
+MARK history
+SEND </git/commit/+/time?hop=0>.git:column(<//{1,2}>).count().eq(bash(cmd=>"git -C '${*git_graph/repo.as(str::T)}' rev-list --count HEAD")>>0.math(_).round(_)).-<[history=>_]
+WAIT_SINCE history ==>[history=>true] 120
+
+# 5. the merges are git's merges: a merge's row holds the addresses of both its parents
+SLEEP 1
+MARK merges
+SEND </git/commit/+/parent?hop=0>.git:column(<//{1,2}>)>>1.count().eq(bash(cmd=>"git -C '${*git_graph/repo.as(str::T)}' rev-list --merges --count HEAD")>>0.math(_).round(_)).-<[merges=>_]
+WAIT_SINCE merges ==>[merges=>true] 120
+
+# 6. a parent is the address of a row, read wherever it lives: HEAD's first parent is git's HEAD~1
+SLEEP 1
+MARK parent
+SEND */git/ref/HEAD>>commit.*_>>parent>>0.*_>>subject.eq(bash(cmd=>"git -C '${*git_graph/repo.as(str::T)}' log -1 --format=%s HEAD~1")>>0).-<[parent=>_]
+WAIT_SINCE parent ==>[parent=>true] 120
+
+# 7. the authors are rows of the graph, and a commit's author is the address of one
+SLEEP 1
+MARK author
+SEND */git/ref/HEAD>>commit.*_>>author.*_>>name.count().-<[author=>_]
+WAIT_SINCE author ==>[author=>1] 120
+
+# 8. the report: the graph's shape answered, its sections printed down to the commits most branched from
+SLEEP 1
+MARK report
+SEND /git.git:report(<//{1,2}>).-<[report=>>>merges.gt(0)]
+WAIT_SINCE report ==>[report=>true] 600
+SINCE report the commits most branched from
+ELAPSED checked

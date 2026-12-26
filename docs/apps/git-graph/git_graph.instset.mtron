@@ -1,0 +1,151 @@
+[== phaseshift.studio git instruction set ==]
+[== |
+  [instset => /phaseshift/git,
+   prefix  => git,
+   author  => drstynx,
+   desc    => "the git domain of discourse: a repository's history read into the rows of a git graph, commits whose parents are the addresses of their rows, and the questions a history answers: who, when, what kind of change, where, and how its commits descend from one another."]
+| ==]
+/m/instset::[
+  pattern=>git:#,
+  inst=>[
+    [== The repository the lhs names, or, when it holds none, a bare clone of origin kept at clone. ==]
+    git:inst/repo?uri<=uri(origin=>uri::T,clone=>uri::T){ (here=>uri::T){
+      bash(cmd=>"git -C '${*here.as(str::T)}' rev-parse --git-dir").map(*here).
+        catch(bash(cmd=>"git -C '${*clone.as(str::T)}' rev-parse --git-dir || git clone -q --bare '${*origin.as(str::T)}' '${*clone.as(str::T)}'",timeout=>second::900.0).map(*clone))
+    } },
+    [== The history of a repository as mtron text, the n newest commits or all of them: a bag of two rows a commit, each keyed by its address in the git graph rooted at graph. The commit's row, <graph>/commit/<sha>, holds the addresses of its parents' rows and of its author's row, its author time, the author's local day, hour and weekday, its co-authors, and its subject with the kind and scope a conventional subject names. Its change's row, <graph>/change/<sha>, holds the address of the commit's row, the files it changed, each with the lines it gained and lost, and its totals. git writes each field between control characters, and the updates below quote the text, then spell the structure around it; a rule's replacement is a value, so the parents' prefix is spelled before the rules run. ==]
+    git:inst/log?str<=uri(graph=>uri::T,{?}n=>int::T){ (repo=>uri::T){ "<${*graph}/commit/".inst?str<=str(){ (parent=>str::T){
+      bash(cmd=>"git -C '${*repo.as(str::T)}' log --max-count=${*n.else(-1)} -z --numstat --shortstat --no-renames --date=format:%H --format='%x1e<${*graph}/commit/%H>=>[parent=>%x04%P%x05,author=><${*graph}/author/%x0b%aN%x0c>,time=>%at,day=>%x02%as%x03,hour=>%ad,weekday=>%x02%aD%x03,coauthor=>%x02%(trailers:key=Co-Authored-By,valueonly,separator=%x2C)%x03,subject=>%x02%s%x03%x0e%s%x0f%x1e<${*graph}/change/%H>=>[commit=><${*graph}/commit/%H>,%x10' | tr -d '\n'",timeout=>second::900.0)>>0.
+        [== the text: a backslash and a quote escaped, so each field quotes as written ==]
+        update?str<=str(['\\\\'=>'\\\\']).
+        update?str<=str(["'"=>"\\'"]).
+        [== a binary file counts no lines: - becomes 0 ==]
+        update?str<=str(['(?<=\x00)-(?=\t-\t)'=>'0']).
+        update?str<=str(['(?<=\x000\t)-(?=\t)'=>'0']).
+        [== the totals that close a commit's files ==]
+        update?str<=str(['\x00 (?=\d+ files? changed)'=>"']],files=>"]).
+        update?str<=str(['(?<=files=>\d{1,9}) files? changed'=>'']).
+        update?str<=str(['(?<=files=>\d{1,9}), (?=\d+ insertions?\(\+\))'=>',added=>']).
+        update?str<=str(['(?<=added=>\d{1,9}) insertions?\(\+\)'=>'']).
+        update?str<=str(['(?<=(?:files|added)=>\d{1,9}), (?=\d+ deletions?\(-\))'=>',deleted=>']).
+        update?str<=str(['(?<=deleted=>\d{1,9}) deletions?\(-\)'=>'']).
+        [== the files: added, deleted and path of each ==]
+        update?str<=str(['\x10\x00(?=\x1e|$)'=>'file=>[,]']).
+        update?str<=str(['\x10\x00'=>'file=>[']).
+        update?str<=str(['(?<=[\x00\[])(?=\d+\t\d+\t)'=>'[added=>']).
+        update?str<=str(['(?<=\[added=>\d{1,9})\t'=>',deleted=>']).
+        update?str<=str(['(?<=,deleted=>\d{1,9})\t'=>",path=>'"]).
+        update?str<=str(['\x00'=>"'],"]).
+        update?str<=str(["'\\],(?=\x1e|$)"=>"']]"]).
+        [== the parents: the addresses of their rows ==]
+        update?str<=str(['(?<=[\x04 ])(?=[0-9a-f]{40}[0-9a-f ]*\x05)'=>*parent]).
+        update?str<=str(['(?<=commit/[0-9a-f]{40})(?=[ \x05])'=>'>']).
+        update?str<=str(['(?<=[0-9a-f]{40}>) (?=<)'=>',']).
+        update?str<=str(['parent=>\x04\x05,'=>'']).
+        update?str<=str(['\x04'=>'[']).
+        update?str<=str(['\x05'=>']']).
+        [== the kind and scope of a conventional subject, as fix and type in fix(type): ... ==]
+        update?str<=str(['(?<=\x0e[a-z]{1,20}(?:\([^)\x0f]{0,60}\))?!?):[^\x0f]*(?=\x0f)'=>'']).
+        update?str<=str(['\x0e(?![a-z]{1,20}(?:\([^)\x0f]{0,60}\))?!?\x0f)[^\x0f]*\x0f'=>'']).
+        update?str<=str(['\x0e'=>",kind=>'"]).
+        update?str<=str(["(?<=,kind=>'[a-z]{1,20})\\("=>"',scope=>'"]).
+        update?str<=str(['\)!?\x0f'=>"'"]).
+        update?str<=str(['!?\x0f'=>"'"]).
+        [== the author: the address of its row, its name a slug as slug() spells it ==]
+        update?str<=str(['(?<=\x0b[^\x0c]{0,200})[^A-Za-z0-9\x0b\x0c]+(?=[^\x0b]{0,200}\x0c)'=>'-']).
+        update?str<=str(['[\x0b\x0c]'=>'']).
+        [== no co-author is no field, the weekday is its name, the hour its number ==]
+        update?str<=str([',coauthor=>\x02\x03'=>'']).
+        update?str<=str(['(?<=weekday=>\x02[A-Za-z]{3}),[^\x03]*'=>'']).
+        update?str<=str(['(?<=hour=>)0(?=\d)'=>'']).
+        [== the commits as one bag, each field's text quoted ==]
+        update?str<=str(['(?<=.)(?=\x1e)'=>']']).
+        update?str<=str(['^\x1e'=>'{']).
+        update?str<=str(['\x1e'=>',']).
+        update?str<=str(['$'=>']}']).
+        update?str<=str(['[\x02\x03]'=>"'"])
+    } } } },
+    [== The history of the repository the lhs names, loaded into the git graph rooted at graph, the n newest commits or all of them: the text of the history passes through dir, a directory load mounts as the space gitlog:, and each row is written at the node of places that hash() picks for its key, by that node, after the authors and HEAD. Answers the rows each node wrote. ==]
+    git:inst/load?int{*}<=uri(graph=>uri::T,places=>uri::T,dir=>uri::T,{?}n=>int::T){ inst?int{*}<=uri(repo=>uri::T){
+      -<[pattern=>gitlog:#,route=>-<[gitlog:=>*dir]].as(fsspace::T).to(~::mem/space/gitlog);
+      *repo./phaseshift/git/inst/log(*graph,*n).to(<gitlog:log.txt>);
+      bash(cmd=>"mv -f '${*dir.as(str::T)}/log.txt' '${*dir.as(str::T)}/log.mtron'");
+      *repo./phaseshift/git/inst/authors(*graph)./phaseshift/git/inst/put();
+      *repo./phaseshift/git/inst/head(*graph)./phaseshift/git/inst/put();
+      *<gitlog:log.mtron>.partition(dom().hash(<${*places}?hop=0>) => _ => timeout(second::900.0)./phaseshift/git/inst/put().count())
+    } },
+    [== The values a column of a git graph holds across the nodes of places: the lhs is the column's address, such as /git/commit/+/kind?hop=0, which each node reads at its own rows; the values meet here. ==]
+    git:inst/column?#{*}<=uri(places=>uri::T){ inst?#{*}<=uri(column=>uri::T){
+      {*column.move(*places)..*_}
+    } },
+    [== The report of the git graph rooted at the lhs, its rows held at places: its size and shape, who wrote it, when, what kinds of change it holds, where it changed most, and how its commits descend from one another. Each section is printed, each read of the graph asked of every node at its own rows; answers the size and shape. ==]
+    git:inst/report?rec<=uri(places=>uri::T){ inst?rec<=uri(graph=>uri::T){
+      -<[commits => <${*graph}/commit/+/time?hop=0>./phaseshift/git/inst/column(*places).count(),
+         merges  => <${*graph}/commit/+/parent?hop=0>./phaseshift/git/inst/column(*places)>>1.count(),
+         roots   => <${*graph}/commit/+/time?hop=0>./phaseshift/git/inst/column(*places).count().minus(<${*graph}/commit/+/parent?hop=0>./phaseshift/git/inst/column(*places)>>0.count()),
+         authors => <${*graph}/author/+/name?hop=0>./phaseshift/git/inst/column(*places).count(),
+         first   => <${*graph}/commit/+/day?hop=0>./phaseshift/git/inst/column(*places).inf(),
+         last    => <${*graph}/commit/+/day?hop=0>./phaseshift/git/inst/column(*places).sup()].
+      inst?rec<=rec(){ (shape=>rec::T){
+        print("the graph ",*shape,"\n");
+        print("commits by author\n",<${*graph}/commit/+/author?hop=0>./phaseshift/git/inst/column(*places)./phaseshift/git/inst/ranking());
+        print("co-authors named by Co-Authored-By trailers\n",<${*graph}/commit/+/coauthor?hop=0>./phaseshift/git/inst/column(*places)./phaseshift/git/inst/ranking());
+        print("commits by month\n",<${*graph}/commit/+/day?hop=0>./phaseshift/git/inst/column(*places).select('^\d{4}-\d{2}')>>+./phaseshift/git/inst/histogram());
+        print("commits by the hour of the author's day\n",<${*graph}/commit/+/hour?hop=0>./phaseshift/git/inst/column(*places)./phaseshift/git/inst/histogram());
+        print("commits by weekday\n",<${*graph}/commit/+/weekday?hop=0>./phaseshift/git/inst/column(*places)./phaseshift/git/inst/ranking());
+        print("kinds of change, as conventional subjects name them\n",<${*graph}/commit/+/kind?hop=0>./phaseshift/git/inst/column(*places)./phaseshift/git/inst/ranking());
+        print("the most changed scopes ",<${*graph}/commit/+/scope?hop=0>./phaseshift/git/inst/column(*places)./phaseshift/git/inst/heaviest(10),"\n");
+        print("the busiest days ",<${*graph}/commit/+/day?hop=0>./phaseshift/git/inst/column(*places)./phaseshift/git/inst/heaviest(5),"\n");
+        print("the most changed files ",<${*graph}/change/+/file?hop=0>./phaseshift/git/inst/column(*places)>>+.>>path./phaseshift/git/inst/heaviest(10),"\n");
+        print("the commits most branched from ",<${*graph}/commit/+/parent?hop=0>./phaseshift/git/inst/column(*places)>>+./phaseshift/git/inst/heaviest(3).-<[_=>*_>>subject],"\n");
+        *shape
+      } }
+    } },
+    [== A row of the git graph written at its address: the lhs is a row as log answers it, keyed by its address. The body starts at the row, so the row is named only for its address. ==]
+    git:inst/put?rec<=rel(){ (row=>rel::T){ rng().to(*row.dom()) } },
+    [== The authors of a repository as rows of the git graph rooted at graph, each at <graph>/author/<slug of its name>. ==]
+    git:inst/authors?rel{*}<=uri(graph=>uri::T){ inst?rel{*}<=uri(repo=>uri::T){
+      bash(cmd=>"git -C '${*repo.as(str::T)}' log --format='%aN'",timeout=>second::300.0)>>+.dedup().
+        inst?rel<=str(){ (name=>str::T){ <${*graph}/author/${*name./phaseshift/git/inst/slug()}>.-<(_=>-<[name=>*name]) } }
+    } },
+    [== The commit a repository's HEAD names, and the branch it is on, as the row of the git graph rooted at graph at <graph>/ref/HEAD. ==]
+    git:inst/head?rel<=uri(graph=>uri::T){ (repo=>uri::T){
+      <${*graph}/ref/HEAD>.-<(_=>-<[commit=>bash(cmd=>"git -C '${*repo.as(str::T)}' rev-parse HEAD")>>0.<${*graph}/commit/${_}>,
+                                   branch=>bash(cmd=>"git -C '${*repo.as(str::T)}' rev-parse --abbrev-ref HEAD")>>0])
+    } },
+    [== A name as one segment of a uri: each run of what is not a letter or a digit becomes a dash. ==]
+    git:inst/slug?str<=str(){ update?str<=str(['[^A-Za-z0-9]+'=>'-']) },
+    [== The kind of change a conventional commit subject names, as fix in fix(type): ... ==]
+    git:inst/kind?str{?}<=str(){ select('^[a-z]+(?=(?:\([^)]*\))?!?:)')>>+ },
+    [== The scope a conventional commit subject names, as type in fix(type): ... ==]
+    git:inst/scope?str{?}<=str(){ select('(?<=^[a-z]{1,20}\()[^)]+(?=\)!?:)')>>+ },
+    [== The commits a commit descends from, as the addresses of their rows, within the given number of generations: a merge has two parents, and a commit two paths reach is named once a generation. ==]
+    git:inst/ancestors?uri{*}<=uri(generations=>int::T){ inst?uri{*}<=uri(commit=>uri::T){
+      *commit.repeat(code=>*_>>parent>>+.dedup(),until=>loop().gte(*generations),emit=>true)
+    } },
+    [== The n heaviest members of a stream: the stream bulked, ordered by mass, its heaviest first. ==]
+    git:inst/heaviest?#{*}<=#{*}(n=>int::T){
+      order(cc()).rshift(1.{0,99}plus(1).neg().is(gte(*n.neg())))
+    },
+    [== A count, as a line of a histogram: its key, a bar of one block per scale counted, and the count. A bar is sixty blocks at most: past the end of its row of bars, rshift answers noobj, and else the longest. The line reads the row's fields where they stand, as a lambda that names a rec reads it slowly. ==]
+    git:inst/bar?str<=rec(scale=>int::T){
+      -<[key=>dom(),count=>rng(),bar=>rng().div(*scale).inst?str<=int(){ (n=>int::T){
+        ['','█','██','███','████','█████','██████','███████','████████','█████████','██████████','███████████','████████████','█████████████','██████████████','███████████████','████████████████','█████████████████','██████████████████','███████████████████','████████████████████','█████████████████████','██████████████████████','███████████████████████','████████████████████████','█████████████████████████','██████████████████████████','███████████████████████████','████████████████████████████','█████████████████████████████','██████████████████████████████','███████████████████████████████','████████████████████████████████','█████████████████████████████████','██████████████████████████████████','███████████████████████████████████','████████████████████████████████████','█████████████████████████████████████','██████████████████████████████████████','███████████████████████████████████████','████████████████████████████████████████','█████████████████████████████████████████','██████████████████████████████████████████','███████████████████████████████████████████','████████████████████████████████████████████','█████████████████████████████████████████████','██████████████████████████████████████████████','███████████████████████████████████████████████','████████████████████████████████████████████████','█████████████████████████████████████████████████','██████████████████████████████████████████████████','███████████████████████████████████████████████████','████████████████████████████████████████████████████','█████████████████████████████████████████████████████','██████████████████████████████████████████████████████','███████████████████████████████████████████████████████','████████████████████████████████████████████████████████','█████████████████████████████████████████████████████████','██████████████████████████████████████████████████████████','███████████████████████████████████████████████████████████','████████████████████████████████████████████████████████████'].
+          rshift(*n).else('████████████████████████████████████████████████████████████')
+      } }].
+      inst?str<=rec(){ "  ${>>key} ${>>bar} ${>>count}\n" }
+    },
+    [== The values of a stream counted, as a histogram in the order of the values: a line each, scaled so the most counted is thirty to sixty blocks. ==]
+    git:inst/histogram?str<=#{*}(){
+      group([_=>count()]).inst?str<=rec(){ (counts=>rec::T){
+        *counts.-<.order(dom())>>+./phaseshift/git/inst/bar(*counts.rng().sup().plus(59).div(60)).sum()
+      } }
+    },
+    [== The values of a stream counted, as a histogram from the most counted down: a line each, scaled so the most counted is thirty to sixty blocks. ==]
+    git:inst/ranking?str<=#{*}(){
+      group([_=>count()]).inst?str<=rec(){ (counts=>rec::T){
+        *counts.-<.order(rng().neg())>>+./phaseshift/git/inst/bar(*counts.rng().sup().plus(59).div(60)).sum()
+      } }
+    }
+  ]
+]@git:

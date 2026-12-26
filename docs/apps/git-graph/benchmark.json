@@ -1,0 +1,104 @@
+{
+  "app": "git-graph",
+  "date": "2026-12-26",
+  "agent": {
+    "model": "claude-opus-5-5",
+    "harness": "claude",
+    "client": "Claude Code desktop",
+    "effort": "max",
+    "start": "warm",
+    "start_levels": {
+      "cold-docs": "no memory; only docs/website and lib/phaseshift are read",
+      "cold-repo": "no memory; the whole checkout, Java sources included",
+      "warm": "the agent's memory of earlier sessions on the project, and the whole checkout"
+    },
+    "memory": "auto-memory (about 120 index lines and their notes from earlier Claude sessions) and the Hindsight bank coding-agent::metatron; the wiki-graph application as a model",
+    "consulted": ["docs/website/skills/mtron/references (tble, mach, mtest, distributed-computing motifs)", "docs/website/articles (ring-theoretic distributed computing)", "lib/phaseshift/clstr", "docs/apps/wiki-graph", "src/main/java (RemotePeerNode, Machine.Helper.evaluate, mtron_wsHandler, wsServer)", "the live VM until its jar was wiped", "a probe server of its own in the console harness"]
+  },
+  "repository": {
+    "base": "d8d8a1b7d",
+    "rebased": "9271317ed",
+    "branch": "drstynx/git-graph-mtron-app-a5a36a"
+  },
+  "time": {
+    "started": "2026-12-26T04:30:21-07:00",
+    "first_working_run": "2026-12-26T07:18:52-07:00",
+    "verified": "2026-12-26T08:52:37-07:00",
+    "reported": "2026-12-26T09:05:00-07:00",
+    "minutes_to_first_working_run": 168,
+    "minutes_to_verified": 262,
+    "minutes_total": 275,
+    "milestones": [
+      {"at": "2026-12-26T04:58:03-07:00", "what": "probe 1: two harvested nodes, a tblespace at each"},
+      {"at": "2026-12-26T05:39:40-07:00", "what": "the first owner-computes load; a tblespace loses branch writes (gap 2)"},
+      {"at": "2026-12-26T06:02:04-07:00", "what": "probe 2: git's text read as a .mtron bag, the bulk parse"},
+      {"at": "2026-12-26T06:38:47-07:00", "what": "the app's first run in the console harness"},
+      {"at": "2026-12-26T07:18:52-07:00", "what": "first full pass: twelve checks, the load in the boot (666 s)"},
+      {"at": "2026-12-26T08:04:57-07:00", "what": "the load and report at the console: fourteen of fifteen checks, a bar's cap failed (gap 12)"},
+      {"at": "2026-12-26T08:15:51-07:00", "what": "a probe server of its own: an mtron ws endpoint in the harness container"},
+      {"at": "2026-12-26T08:35:49-07:00", "what": "harvest(boot): the console up in 13.8 s, from 21.2 s"},
+      {"at": "2026-12-26T08:52:37-07:00", "what": "final acceptance run: fifteen checks"}
+    ]
+  },
+  "runs": {
+    "live_vm_calls": 275,
+    "probe_server_invocations": 92,
+    "console_harness_runs": 14,
+    "remote_jobs": 2,
+    "note": "a probe server invocation is one shell call to the probe server, and a call may run several programs"
+  },
+  "tool_calls": {
+    "shell": 395,
+    "mtron_console": 265,
+    "mtron_eval": 10,
+    "file_write": 14,
+    "file_read": 4,
+    "code_search": 3,
+    "memory": 4,
+    "other": 6
+  },
+  "tokens_source": "the session transcript: the usage of each API request, counted once per message",
+  "tokens": {
+    "requests": 689,
+    "output": 648676,
+    "input": 1376,
+    "input_cache_read": 353479761,
+    "input_cache_write": 1267296
+  },
+  "result": {
+    "files": {
+      "git_graph.app.mtron": {"lines": 63, "code_lines": 22, "comment_lines": 36, "statements": 18},
+      "git_graph.instset.mtron": {"lines": 151, "code_lines": 123, "comment_lines": 28, "instructions": 16},
+      "test/git_graph.test.mtron": {"lines": 44, "rows": 11},
+      "acceptance.steps": {"lines": 67, "checks": 15}
+    }
+  },
+  "outcome": {
+    "peers": 2,
+    "backend": "sqlite through tblespace, one database file a node",
+    "commits": 3939,
+    "merges": 56,
+    "roots": 2,
+    "authors": 5,
+    "rows": 7884,
+    "rows_note": "a commit row and a change row for each commit, five author rows and the HEAD ref",
+    "seconds": {
+      "boot_to_console": 13.3,
+      "boot_target": 10,
+      "load": 139,
+      "report_at_console": 213,
+      "report_over_ws": 121,
+      "note": "the console harness on booger, 16 cores, while other test runs held the load average between 5 and 16; the report over ws was measured on the probe server"
+    },
+    "acceptance": "passed: 15 checks, 0 failed",
+    "mtest": "11 passed, 0 failed, every instruction round-trips over the wire"
+  },
+  "survey": {
+    "docs_findability": 3,
+    "language_fit": 4,
+    "error_messages": 3,
+    "tooling": 4,
+    "platform_stability": 3,
+    "overall": 4
+  }
+}
