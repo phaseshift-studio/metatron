@@ -32,6 +32,7 @@ import static studio.phaseshift.metatron.furi.QProc.Helper.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 
 /*
@@ -97,6 +98,11 @@ public class QProcPipelineTest extends AbstractMetatronTest {
     public void testNoQueryParams_postRead() {
         final Lst qs = lst(readQProc("read", null, (vid, obj) -> str("got")));
         assertEquals(processPostRead(qs, noQ, str("x")), str("x"));
+        // A READ NO Q-PROC POST-PROCESSES IS ANSWERED AS IT CAME (2026-12-26): the very bag, never one bulked again, with
+        // no query and with a query no q-proc speaks
+        final Obj bag = objs(str("x"), str("y"));
+        assertSame(bag, processPostRead(qs, noQ, bag));
+        assertSame(bag, processPostRead(qs, writeQ, bag));
     }
 
     // ── Matching QProc: preRead / preWrite ──

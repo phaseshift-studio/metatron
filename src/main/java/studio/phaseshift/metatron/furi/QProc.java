@@ -325,24 +325,27 @@ public interface QProc extends Rec {
         }
 
         public static Obj processPostRead(final Lst qs, final fURI id, final Obj obj) {
+            // THE Q-PROCS A READ'S QUERY NAMES ARE FOUND ONCE, AND A READ NONE OF THEM POST-PROCESSES IS ANSWERED AS IT
+            // CAME (2026-12-26): rebuilt member by member, a bag was bulked again on every read, an instruction family's
+            // on every lookup a compile made
+            final List<QProc> reading = !id.hasQ() || qs.isEmpty() ? List.of()
+                    : qProcs(qs).filter(q -> id.hasQ(q.pattern()) && q.onRead().isPresent()).toList();
+            if (reading.isEmpty()) return obj;
             // A STREAM IS POST-READ AS IT IS TAKEN (2026-12-18), each member as a bag's is, so what reads it reads only
             // what it takes
             if (obj instanceof final LazyObjs stream)
-                return stream.map(current -> processPostReadIndividual(qs, id, current).orElse(current));
-            return obj.isObjs() ? objs(obj.stream().map(current -> processPostReadIndividual(qs, id, current).orElse(current))) : processPostReadIndividual(qs, id, obj).orElse(obj);
+                return stream.map(current -> processPostReadIndividual(reading, id, current).orElse(current));
+            return obj.isObjs() ? objs(obj.stream().map(current -> processPostReadIndividual(reading, id, current).orElse(current))) : processPostReadIndividual(reading, id, obj).orElse(obj);
         }
 
-        private static Optional<Obj> processPostReadIndividual(final Lst qs, final fURI vid, final Obj current) {
-            if (!vid.hasQ() || qs.isEmpty()) return Optional.empty();
+        private static Optional<Obj> processPostReadIndividual(final List<QProc> reading, final fURI vid, final Obj current) {
             Obj acc = current;
             boolean found = false;
-            for (final QProc q : qProcs(qs).toList()) {
-                if (vid.hasQ(q.pattern()) && q.onRead().isPresent()) {
-                    final Optional<Obj> r = q.onRead().get().postRead(vid, current);
-                    if (r.isPresent()) {
-                        found = true;
-                        acc = r.get();
-                    }
+            for (final QProc q : reading) {
+                final Optional<Obj> r = q.onRead().get().postRead(vid, current);
+                if (r.isPresent()) {
+                    found = true;
+                    acc = r.get();
                 }
             }
             // noobj is a result, not an absence: a qproc that finds nothing for this read suppresses it rather
