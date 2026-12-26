@@ -41,6 +41,11 @@
 # served by the deploy, so a new set's page (e.g. m_struct.html) shows in git
 # status instead of needing git add -f.
 !/instset/
+# ...and the apps: AppPageGenerator's page for each app in docs/published-apps.json,
+# a copy of its application file, a page and file per revision, and the index.
+# Generated, but committed and served by the deploy, so a new app or revision shows
+# in git status instead of needing git add -f.
+!/apps/
 # ...and the stylesheets, for the same reason: css/ is hand-authored source (the portal's
 # stylesheet lives there with the site's own), not a rendered page
 !/css

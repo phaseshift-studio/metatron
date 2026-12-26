@@ -14,7 +14,7 @@ source instead:
 | `highlight/languages/mtron.min.js`                     | `conf/nanorc/mtron.nanorc` (NanorcToHljs)            |
 | `install.sh`, `compose.yaml`                           | `dist/curl/install.sh`, `dist/docker/compose.yaml`   |
 | `lib/`                                                 | `lib/`, plus the module pages (ModulePageGenerator)  |
-| `apps/`                                                | `docs/apps/` and `docs/published-apps.json` (AppPageGenerator); committed with `git add -f` |
+| `apps/`                                                | `docs/apps/` and `docs/published-apps.json` (AppPageGenerator) |
 | the `*-MENU:START/END` regions of `includes/header.html` | HeaderGenerator                                    |
 
 The rest of `docs/website/` is not build output and is edited in place: `adoc/`, `css/`, `js/` (vendored libraries, such
