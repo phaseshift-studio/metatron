@@ -7,9 +7,9 @@ through the links, the application fetches them, parses them and adds their link
 ## The prompt as given
 
 > In your play.mtron file, build a pure mtron application that spawns a 4 node cluster (all on this machine is fine)
-> and a the app will start a wikipedia page (of your choosing). The page is to be parsed for its href links to other
+> and have the app parse a wikipedia page (of your choosing). The page is to be parsed for its href links to other
 > wikipedia pages. Store the wikipedia links in a distributed manner across the four node cluster. As new wikipedia
-> page are found via the links, fetch those , parse them and add the links to the growing wiki-graph.
+> page are found via the links, fetch those, parse them and add the links to the growing wiki-graph.
 >
 > You have access to docs/website and lib/phaseshift modules to help you learn as you go.
 

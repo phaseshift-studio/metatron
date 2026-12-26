@@ -122,12 +122,12 @@ public class BootLoader implements Rec, Feature.SelfClone {
      */
     public static boolean RO_TEST = false;
 
-    public static volatile boolean RESET = false;
+    public static volatile boolean REBOOT = false;
     /**
      * Exit code returned to the shell when a restart is requested.
      * {@code bin/metatron} loops when it sees this code.
      */
-    public static final int EXIT_RESET = 100;
+    public static final int EXIT_REBOOT = 100;
 
     public static java.util.function.IntConsumer EXIT_HANDLER = System::exit;
     private static final GraphittyLogger LOG;
@@ -145,7 +145,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
      * Keeps the main thread alive in headless mode (no console REPL to block it).
      * Not final: reset per boot — the system thread parks here until {@link #close()} releases it, and the latch is a
      * one-shot. A previous boot's countDown leaves it at zero, so a reboot in the same JVM (the test harness, the
-     * :reset loop) would let its system thread pass await() immediately and complete — writing its rhs into its rec —
+     * :reboot loop) would let its system thread pass await() immediately and complete — writing its rhs into its rec —
      * while load() is still writing that rec, racing {@code Rec.Helper.stripNone} over the same LinkedHashMap.
      */
     private static CountDownLatch SHUTDOWN_LATCH = new CountDownLatch(1);
@@ -409,17 +409,17 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 exitCode = 1;
             } finally {
                 close();
-                EXIT_HANDLER.accept(RESET ? EXIT_RESET : exitCode);
+                EXIT_HANDLER.accept(REBOOT ? EXIT_REBOOT : exitCode);
             }
         }
 
         // --- Headless mode: signal restart via exit code -----------------
         // not while serving a stdio session: exiting 100 makes bin/metatron swap the JVM under a live pipe,
         // which strands in-flight requests and answers a strict client's next initialize with silence
-        if (RESET && !mcp) {
+        if (REBOOT && !mcp) {
             BootLoader.close();
-            System.exit(EXIT_RESET);
-        } else if (RESET) LOG.warn("reset ignored while serving mcp stdio — restart the harness to reboot the vm");
+            System.exit(EXIT_REBOOT);
+        } else if (REBOOT) LOG.warn("reset ignored while serving mcp stdio — restart the harness to reboot the vm");
     }
 
     /**
@@ -445,9 +445,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
     private static void printHelp() {
         final String help = """
                 Usage: metatron [OPTIONS]
-
+                
                 A distributed data-oriented computing language and virtual machine.
-
+                
                 Options:
                   -b, --boot <file>       Boot configuration file (env: $METATRON_BOOT)
                   -w, --ws <uri>          Boot, then point the console's lines at a running metatron (prefix //0)
@@ -460,16 +460,16 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   -q, --quiet             Suppress diagnostic output (for piping)
                   -v, --version           Print version and exit
                   -h, --help              Show this help message
-
+                
                   A bare positional argument is treated as an -e expression.
-
+                
                 Examples:
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
                   metatron -f bomb.mtron
                   metatron -b boot/boot.mtron
                   METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
-
+                
                 """;
         System.out.print(help);
     }
@@ -677,10 +677,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::compiler/process/typer
             ROOT_MACHINE.processor().at(uri(TRACER), tracer, MUTABLE);
             Machine.write(f("/sys/tmp"), str("""
-
+                                                     
                                                      use /sys/tmp as a temporary location for objs.
                                                      note that /sys/tmp can be automatically garbage collected at any time.
-
+                                                     
                                                      """));
             Machine.write(
                     f("/sys/emoji"),

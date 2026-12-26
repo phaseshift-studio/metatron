@@ -4,8 +4,12 @@ metatron is the Java virtual machine. mtron is its functional language. Use both
 Use American English. Before naming a class, method, or field, or describing a concept in Javadoc or prose,
 look up the term in the API that defines the concept and in the project documentation. Reuse that term.
 For example, call an instruction set an instruction set and a version counter a version counter.
-If the sources disagree or the term is unclear, ask Marko before introducing a new name.
+If the sources disagree or the term is unclear, ask the user before introducing a new name.
 Name new mtron files `<name>.<usage>.mtron`, such as `mach.instset.mtron`.
+
+Read "Terminology Rosetta Stone" in Hindsight bank `coding-agent::metatron`.
+Call `get_document(document_id="terminology-rosetta-stone-preferred-terms-over-crept-in-lingo-marko-2026-12-21")`
+and use its preferred terms in new code and prose.
 
 ## Commands
 
@@ -38,8 +42,8 @@ bin/metatron-docker build
 
 It runs `./bin/lint` (spotless:check, checkstyle:check and the portal JavaScript's ESLint), the landing scripts' own
 Python suites, the portal's browser checks when the portal changed ([testing](docs/agents/testing.md)), then the test
-classes `./bin/test/test-select` names for the change: always `mInstSetTest`, then the area the change touches (Marko,
-2026-12-08). Builds are job submissions: `bin/verify`, `bin/hunk-revert-check` and `bin/metatron-docker` (before its
+classes `./bin/test/test-select` names for the change: always `mInstSetTest`, then the area the change touches. Builds
+are job submissions: `bin/verify`, `bin/hunk-revert-check` and `bin/metatron-docker` (before its
 verb) take `--harness` and `--desc`, or read `METATRON_HARNESS` and `METATRON_TASK_DESC`; `bin/verify` refuses
 before lint without them. The format check is ratcheted to `origin/main`, so it checks the files a branch touched,
 not the whole tree; `bin/metatron-docker build fmt` applies that format. When no test class uses the change it lints
@@ -72,7 +76,7 @@ awk 'END { exit !(NR >= 20 && NR < 150) }' AGENTS.md &&
 
 ## Production boundary
 
-The live deployment is Marko's, and an agent never deploys to it, restarts it, migrates it or deletes it:
+The live deployment is the user's, and an agent never deploys to it, restarts it, migrates it or deletes it:
 
 - never point `bin/metatron-docker dev` at the live server; it recreates the live `metatron` container;
 - never push the production images `.github/workflows/docker.yml` publishes, and never deploy by hand;
@@ -131,14 +135,14 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Use conventional commits and reference 
 
 1. Commit on your branch in your worktree.
 2. Run `git rebase main` there.
-3. At each landing, ask Marko whether to run `metatron-reviewer`, unless he already requested review of this change.
+3. At each landing, ask the user whether to run `metatron-reviewer`, unless he already requested review of this change.
    Start the reviewer only with his explicit approval for this run. Continue verification while awaiting his answer.
    For an approved review, give the reviewer the base from `git merge-base main HEAD` and the applicable scoped
    instructions. Landing proceeds while the review runs.
    Verify findings in code and fix them on the branch or in a follow-up commit.
 4. Run the affected test classes on the rebased tree and check the counts.
 5. Immediately before handing the human the merge command, run `git log --oneline HEAD..main` in your worktree.
-   If it lists commits, repeat the rebase and verification. Hand Marko
+   If it lists commits, repeat the rebase and verification. Hand user
    `git -C <main checkout> merge --ff-only <branch>`.
 
 Use absolute paths in handoff commands and give every Git step an explicit `-C` directory.

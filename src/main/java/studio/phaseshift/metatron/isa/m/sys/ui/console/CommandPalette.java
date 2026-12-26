@@ -18,26 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.sys.ui.console;
 
-import static org.jline.keymap.KeyMap.*;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.*;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.io.PrintStream;
-import java.nio.file.Paths;
-import java.util.*;
-
 import org.jline.builtins.Commands;
 import org.jline.builtins.TTop;
 import org.jline.reader.Buffer;
@@ -71,6 +51,26 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
+
+import java.io.PrintStream;
+import java.nio.file.Paths;
+import java.util.*;
+
+import static org.jline.keymap.KeyMap.*;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.*;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -129,7 +129,7 @@ public final class CommandPalette extends MRec {
                                     /// ///////////////////////////////////////////////////////////////////////////////////////
                                     .addRow(List.of("{{[g]&w}}console", "{{[g]&w}}"))
                                     .addRow(List.of(kc("<ctrl>+q") + "  " + cc(":quit"), "exit the console"))
-                                    .addRow(List.of(cc(":reset"), "reboot the metatron vm"))
+                                    .addRow(List.of(cc(":reboot"), "reboot the metatron vm"))
                                     .addRow(List.of(
                                             cc(":error [trace|type]"),
                                             "inspect the last failure in the trace viewer or type table"))
@@ -154,7 +154,7 @@ public final class CommandPalette extends MRec {
                                             "show or set log level and target pane"))
                                     .addRow(List.of(
                                             cc(":remote [name]"),
-                   cc(":redirect/input [inst]"),
+                                            cc(":redirect/input [inst]"),
                                             "redirect console input via inst (noobj for default)"))
                                     .addRow(List.of(cc(":prefix [text]"), "prefix input with text"))
                                     .addRow(List.of(cc(":postfix [text]"), "postfix input with text"))
@@ -330,15 +330,15 @@ public final class CommandPalette extends MRec {
                 MUTABLE);
         bindKey("quit", ctrl('q'));
 
-        // ===== reset =====
+        // ===== reboot =====
         this.at(
-                "reset",
+                "reboot",
                 instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
-                    BootLoader.RESET = true;
+                    BootLoader.REBOOT = true;
                     BootLoader.close();
                     System.out.println("\n");
                     console.close();
-                    System.exit(BootLoader.EXIT_RESET);
+                    System.exit(BootLoader.EXIT_REBOOT);
                     return noobj();
                 }),
                 MUTABLE);

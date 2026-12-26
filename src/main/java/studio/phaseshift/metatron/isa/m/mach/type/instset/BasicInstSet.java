@@ -18,17 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.util.*;
-import java.util.stream.Stream;
-
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -43,6 +32,17 @@ import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.util.MTronException;
+
+import java.util.*;
+import java.util.stream.Stream;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * The machine's OWN instset: instruction memory, and the one machine component that is a FACADE as well as a union.
@@ -482,13 +482,11 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     @Override
     public Obj write(final fURI vid, final Obj obj) {
         if (!vid.isRelative()) return super.write(vid, obj);
-        final List<String> door = vid.segments();
-        if (2 != door.size() || !List.of(REWRITE, INST, TYPE, CONST).contains(door.getFirst()))
-            throw MTronException.of(
-                    "the instset is written at its table doors, <rewrite, inst, type or const>/<name>, never at %s",
-                    vid);
-        final String table = door.getFirst();
-        final String name = door.get(1);
+        final List<String> segments = vid.segments();
+        if (2 != segments.size() || !List.of(REWRITE, INST, TYPE, CONST).contains(segments.getFirst()))
+            throw MTronException.of("instset mutation via rewrite, inst, type or const declaration: %s", vid);
+        final String table = segments.getFirst();
+        final String name = segments.get(1);
         if (!obj.isNoObj()
                 && !((REWRITE.equals(table) || INST.equals(table)
                 ? obj.isObjInst()
@@ -528,9 +526,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
                 case REWRITE -> REWRITE_TABLE.put(obj.tid(), obj.asInst());
                 case INST -> {
                     this.addInstruction(obj.asInst());
-                    Machine.current()
-                            .memory()
-                            .registerRedirect(f(name), obj.tid().basePath());
+                    Machine.current().memory().registerRedirect(f(name), obj.tid().basePath());
                 }
                 case TYPE -> TYPE_TABLE.put(obj.vid(), obj.asType());
                 default -> CONST_TABLE.put(obj.vid(), obj);
