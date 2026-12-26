@@ -266,6 +266,29 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             return Type.Helper.findLCD(sum.branches().map(term -> T(term.cLess())).toList()).c(token.c());
         }
 
+        /**
+         * THE LCD'S BINDING STANDS WHERE EVERY MEMBER RESOLVES THE CALL TO IT (Marko, 2026-12-26: rule (i)). A bound call
+         * is not dispatched again at run time, so the lcd's overload would stand in for one a member has of its own: a
+         * stream of persons and softwares meets rec, and rec's describe would answer for a person, whose own describe is
+         * more specific. Each member is resolved, and where one resolves the call to another instruction, or to none,
+         * the call stays as written, resolved at run time on the obj it is given.
+         *
+         * @param inst   the call as written
+         * @param token  the sum of the stream's types
+         * @param atLcd  the call bound against the sum's lcd
+         * @param sel    the resolver's selector
+         * @param binder the resolver's binder
+         * @return the lcd's binding, or the call as written
+         */
+        private static Inst agreed(final Inst inst, final Obj token, final Inst atLcd, final Selector sel, final Binder binder) {
+            if (!atLcd.hasf())
+                return atLcd;
+            // each member at the stream's coefficient, as the lcd is (lcd)
+            return Obj.Helper.specificTypeId(token).branches()
+                    .map(member -> inst.resolve(T(member.cLess()).c(token.c()), sel, binder))
+                    .allMatch(member -> member.hasf() && atLcd.f() == member.f()) ? atLcd : inst;
+        }
+
         /** A type can stand in for each receiver only if it cannot supply its own instruction. */
         private static boolean usesGlobalDispatch(final Obj input, final Call call) {
             Obj receiver = input;
@@ -343,12 +366,18 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // against the sum, one term's overload was chosen for every member, and each member of another term
                     // failed its domain ({1,2.5}.plus(1) answered 2 and a fail, 2026-12-26). Met as the lcd, a generic
                     // overload binds, and an operation whose overloads each take one term is left to run time, where each
-                    // member takes its own. A reducer gathers the stream whole and is bound against the sum as before
+                    // member takes its own. A reducer gathers the stream whole and is bound against the sum as before. A
+                    // call takes the form of its binding at the lcd where it binds there: bound against the sum, its dom
+                    // is the sum, which counts each of its branches ({car,pet} is two), so a call taken an obj at a time
+                    // read as one taking a pair, and the sum bound an overload of any obj where a pet has its own. The
+                    // lcd's binding stands only where every member resolves the call to it (Helper.agreed, Marko
+                    // 2026-12-26: rule (i))
                     final Obj lcd = Helper.lcd(token);
                     final Inst gathered = inst.resolve(token, sel, binder);
-                    final boolean perMember = null != lcd && Helper.perObj(gathered.form());
+                    final Inst atLcd = null == lcd ? null : inst.resolve(lcd, sel, binder);
+                    final boolean perMember = null != lcd && Helper.perObj((atLcd.hasf() ? atLcd : gathered).form());
                     final Obj meets = perMember ? lcd : token;
-                    final Inst bound = perMember ? inst.resolve(lcd, sel, binder) : gathered;
+                    final Inst bound = perMember ? Helper.agreed(inst, token, atLcd, sel, binder) : gathered;
                     // A RANGE THE CALLER WRITES IS FOR WHAT THE CALL MEETS TO READ (Marko, 2026-12-15): bound against
                     // a type the compiler cannot see (a step it could not bind before it, or #), an overload of a named
                     // or base domain is a guess whose own range would stand in for the written one, so the call stays

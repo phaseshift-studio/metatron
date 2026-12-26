@@ -86,6 +86,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -755,8 +756,31 @@ public class CompilerTest extends AbstractMetatronTest {
             "[name=>'rex'].?animal::T.describe()               % \"a rec\"",   // a filter by a union passes what came in ...
             "pet::[name=>'rex',make=>'vw'].?ride::T.describe() % \"a pet\""})  // ... a pet passes ride as a car, no puppy
     void testTheStepAfterAFilterByATypeIsBoundToThatType(final String code, final String answer) {
-        final Code compiled = Machine.current().compiler().process().apply(str(code));
-        assertTrue(compiled.isResolved(true), () -> "every step is bound when the code compiles: " + compiled);
+        checkEquality(LOG, bool(true), bool(Machine.current().compiler().process().apply(str(code)).isResolved(true)), true);
+        checkCodeParseApply(LOG, code, answer);
+    }
+
+    /**
+     * A CALL ON A SUM OF TYPES BINDS AT THEIR LCD WHERE EVERY MEMBER RESOLVES IT ALIKE (Marko, 2026-12-26: rule (i)
+     * guards the lcd): a stream of a pet and a car is typed by the sum of their types, as a read under a union's
+     * declaration is, and a call taken an obj at a time meets their lcd, rec. Where a member resolves it to an overload
+     * of its own, the call is left for run time, where each obj takes its own: rec's overload, or the one of any obj,
+     * never stands in for the pet's. A gather (count) takes the stream whole and binds against the sum.
+     */
+    @ParameterizedTest
+    @TestData(value = {
+            "pet -> rec::T[?[name=>str::T]]@pet",
+            "car -> rec::T[?[make=>str::T]]@car",
+            "describe?dom=# -> |inst?str<=#(){ 'an obj' }",
+            "describe?dom=rec -> |inst?str<=rec(){ 'a rec' }",
+            "describe?dom=pet -> |inst?str<=pet(){ 'a pet' }"})
+    @CsvSource(delimiter = '%', value = {
+            // the code % its answer % whether every step is bound when the code compiles
+            "{pet::[name=>'rex'],car::[make=>'vw']}.describe() % {\"a pet\",\"a rec\"} % false", // pet's own, the rec one
+            "{car::[make=>'vw'],[name=>'rex']}.describe()      % {2}\"a rec\"          % true",  // the rec one for both
+            "{pet::[name=>'rex'],car::[make=>'vw']}.count()    % 2                    % true"})  // one count for both
+    void testACallOnASumOfTypesBindsWhereEveryMemberBindsItAlike(final String code, final String answer, final boolean bound) {
+        checkEquality(LOG, bool(bound), bool(Machine.current().compiler().process().apply(str(code)).isResolved(true)), true);
         checkCodeParseApply(LOG, code, answer);
     }
 
