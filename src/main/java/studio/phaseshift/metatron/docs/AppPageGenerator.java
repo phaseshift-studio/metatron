@@ -33,6 +33,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -153,11 +154,13 @@ public final class AppPageGenerator {
                 .append(slug).append(".app.mtron\">[mtron]</a></small>\n");
         page.append("        <div class=\"article-author\">built by ").append(DocsUtil.esc(text(agent, "model")))
                 .append(" in ").append(DocsUtil.esc(text(agent, "client"))).append(", ")
-                .append(DocsUtil.esc(text(app.benchmark(), "date"))).append("</div>\n");
+                .append(DocsUtil.esc(text(app.benchmark(), "date"))).append(" · times at ").append(clock(app.offset()))
+                .append("</div>\n");
         page.append("    </div>\n");
         page.append("    <div class=\"article-body app-page\">\n");
         page.append(section("the problem", markdown(app.prompt())));
-        page.append(section("benchmarks", benchmarks(app.benchmark())));
+        page.append(section("benchmarks", "        <p>The agent's work on the application as it was first built.</p>\n"
+                + benchmarks(app.benchmark(), app.offset())));
         if (!app.gaps().isEmpty()) page.append(section("found and fixed", foundAndFixed(app)));
         page.append(section("the app", application(app)));
         if (!app.revisions().isEmpty()) page.append(section("revisions", revisions(app)));
@@ -187,7 +190,8 @@ public final class AppPageGenerator {
                 .append(DocsUtil.esc(text(revision.info(), "why"))).append(" <a href=\"").append(slug)
                 .append(".app.mtron\">[mtron]</a></small>\n");
         page.append("        <div class=\"article-author\">by ").append(DocsUtil.esc(text(revision.info(), "by")))
-                .append(", ").append(DocsUtil.esc(when(text(revision.info(), "at")))).append(" · ");
+                .append(", ").append(DocsUtil.esc(when(text(revision.info(), "at"), app.offset()))).append(' ')
+                .append(clock(app.offset())).append(" · ");
         if (at > 0)
             page.append("<a href=\"../").append(revisions.get(at - 1).number()).append("/index.html\">← revision ")
                     .append(revisions.get(at - 1).number()).append("</a> · ");
@@ -207,9 +211,11 @@ public final class AppPageGenerator {
         final List<String> used = new ArrayList<>();
         if (revision.info().has("gaps") && revision.info().get("gaps").isJsonArray())
             for (final JsonElement id : revision.info().getAsJsonArray("gaps")) {
-                final JsonObject gap = gap(app.gaps(), id.getAsInt());
-                used.add("<a href=\"../../../" + slug + ".html#gap-" + id.getAsInt() + "\">gap " + id.getAsInt() + "</a>"
-                        + (gap.size() == 0 ? "" : ", " + DocsUtil.esc(text(gap, "title"))));
+                // App.read refuses a gap the ledger does not hold
+                final JsonObject gap = app.gaps().asList().stream().map(JsonElement::getAsJsonObject)
+                        .filter(known -> text(known, "id").equals(id.getAsString())).findFirst().orElseThrow();
+                used.add("<a href=\"../../../" + slug + ".html#gap-" + id.getAsInt() + "\">gap " + id.getAsInt() + "</a>, "
+                        + DocsUtil.esc(text(gap, "title")));
             }
         if (!used.isEmpty())
             changed.append("        <p>It uses the fixes for ").append(String.join("; ", used)).append(".</p>\n");
@@ -243,7 +249,8 @@ public final class AppPageGenerator {
         page.append("        <p>").append(stats(apps)).append("</p>\n");
         page.append("        <table>\n");
         page.append("            <thead><tr><th>app</th><th>what it does</th><th>agent</th><th>minutes</th>"
-                + "<th>lines of code</th><th>survey</th><th>gaps fixed</th><th>revisions</th><th>verified</th></tr></thead>\n");
+                + "<th>lines of code as first built</th><th>survey</th><th>gaps fixed</th><th>revisions</th><th>verified</th>"
+                + "</tr></thead>\n");
         page.append("            <tbody>\n");
         for (final App app : apps) {
             final String slug = DocsUtil.esc(app.slug());
@@ -332,7 +339,7 @@ public final class AppPageGenerator {
      * The benchmarks as a table: the agent, how it started, the times, the runs and tool calls, the
      * tokens, the lines, the milestones and the survey. A field the record lacks gives no row.
      */
-    private static String benchmarks(final JsonObject benchmark) {
+    private static String benchmarks(final JsonObject benchmark, final ZoneOffset offset) {
         final JsonObject agent = object(benchmark, "agent");
         final JsonObject time = object(benchmark, "time");
         final JsonObject result = object(benchmark, "result");
@@ -357,7 +364,7 @@ public final class AppPageGenerator {
         if (time.has("milestones") && time.get("milestones").isJsonArray()) {
             table.append("        <table>\n            <thead><tr><th>time</th><th>milestone</th></tr></thead>\n            <tbody>\n");
             for (final JsonElement milestone : time.getAsJsonArray("milestones"))
-                table.append("            <tr><td>").append(DocsUtil.esc(when(text(milestone.getAsJsonObject(), "at"))))
+                table.append("            <tr><td>").append(DocsUtil.esc(when(text(milestone.getAsJsonObject(), "at"), offset)))
                         .append("</td><td>").append(DocsUtil.esc(text(milestone.getAsJsonObject(), "what")))
                         .append("</td></tr>\n");
             table.append("            </tbody>\n        </table>\n");
@@ -397,9 +404,9 @@ public final class AppPageGenerator {
                 html.append(" · repro <code>").append(DocsUtil.esc(text(gap, "repro"))).append("</code>");
             if (!text(gap, "workaround").isEmpty())
                 html.append(" · workaround: ").append(DocsUtil.esc(text(gap, "workaround")));
-            html.append("</small></td><td>").append(DocsUtil.esc(when(text(found, "at")))).append("</td><td>")
+            html.append("</small></td><td>").append(DocsUtil.esc(when(text(found, "at"), app.offset()))).append("</td><td>")
                     .append(commits.isEmpty() ? DocsUtil.esc(text(gap, "status")) : String.join(" ", commits))
-                    .append("</td><td>").append(DocsUtil.esc(when(text(fix, "merged")))).append("</td><td>")
+                    .append("</td><td>").append(DocsUtil.esc(when(text(fix, "merged"), app.offset()))).append("</td><td>")
                     .append(turnaround.isNegative() ? DocsUtil.esc(text(gap, "status")) : duration(turnaround))
                     .append("</td></tr>\n");
         }
@@ -422,7 +429,7 @@ public final class AppPageGenerator {
                     .append(stages).append("            </tbody>\n        </table>\n");
         html.append("        <table>\n            <thead><tr><th>time</th><th>event</th></tr></thead>\n            <tbody>\n");
         for (final Event event : events(app))
-            html.append("            <tr><td>").append(event.at().format(WHEN)).append("</td><td>")
+            html.append("            <tr><td>").append(event.at().withOffsetSameInstant(app.offset()).format(WHEN)).append("</td><td>")
                     .append(DocsUtil.esc(event.what())).append("</td></tr>\n");
         html.append("            </tbody>\n        </table>\n");
         return html.toString();
@@ -470,7 +477,7 @@ public final class AppPageGenerator {
             final JsonObject info = revision.info();
             html.append("            <tr><td><a href=\"").append(slug).append("/revision/").append(revision.number())
                     .append("/index.html\">").append(revision.number()).append("</a></td><td>")
-                    .append(DocsUtil.esc(when(text(info, "at")))).append("</td><td>").append(DocsUtil.esc(text(info, "by")))
+                    .append(DocsUtil.esc(when(text(info, "at"), app.offset()))).append("</td><td>").append(DocsUtil.esc(text(info, "by")))
                     .append("</td><td>").append(DocsUtil.esc(text(info, "why"))).append("</td><td>")
                     .append(text(info, "gaps").isEmpty() ? "" : "gaps " + DocsUtil.esc(text(info, "gaps")))
                     .append("</td><td>").append(revision.verified().size() == 0 ? "not yet"
@@ -493,6 +500,7 @@ public final class AppPageGenerator {
                 .append(slug).append(".app.mtron</code></p>\n");
         final JsonObject outcome = object(app.benchmark(), "outcome");
         if (outcome.size() > 0) {
+            html.append("        <p>What the application as it was first built held after its run:</p>\n");
             html.append("        <table>\n            <tbody>\n");
             for (final String key : outcome.keySet()) row(html, key.replace('_', ' '), text(outcome, key));
             html.append("            </tbody>\n        </table>\n");
@@ -520,7 +528,8 @@ public final class AppPageGenerator {
                     .append("-revision-").append(revision.number()).append("\" role=\"tabpanel\" aria-labelledby=\"").append(slug)
                     .append("-tab-").append(revision.number()).append("\">\n");
             html.append("        <p class=\"app-revision-note\">").append(DocsUtil.esc(text(info, "why"))).append(" · by ")
-                    .append(DocsUtil.esc(text(info, "by"))).append(", ").append(DocsUtil.esc(when(text(info, "at")))).append(" · ")
+                    .append(DocsUtil.esc(text(info, "by"))).append(", ").append(DocsUtil.esc(when(text(info, "at"), app.offset())))
+                    .append(" · ")
                     .append(revision.verified().size() == 0 ? "not verified yet"
                             : "passed " + DocsUtil.esc(text(revision.verified(), "checks")) + " checks on <code>"
                             + DocsUtil.esc(text(revision.verified(), "commit")) + "</code>")
@@ -672,20 +681,22 @@ public final class AppPageGenerator {
         }
     }
 
-    private static String when(final String at) {
-        return at.isEmpty() ? "" : time(at).format(WHEN);
+    /**
+     * An ISO time on one clock, {@code offset}'s: a merge read from a reflog may carry another offset than the
+     * work's own times, and a page that printed each at its own would read out of order.
+     */
+    private static String when(final String at, final ZoneOffset offset) {
+        return at.isEmpty() ? "" : time(at).withOffsetSameInstant(offset).format(WHEN);
+    }
+
+    private static String clock(final ZoneOffset offset) {
+        return offset.equals(ZoneOffset.UTC) ? "UTC" : "UTC" + offset.getId();
     }
 
     private static int fixed(final JsonArray gaps) {
         int fixed = 0;
         for (final JsonElement gap : gaps) if (text(gap.getAsJsonObject(), "status").equals("fixed")) fixed++;
         return fixed;
-    }
-
-    private static JsonObject gap(final JsonArray gaps, final int id) {
-        for (final JsonElement gap : gaps)
-            if (text(gap.getAsJsonObject(), "id").equals(String.valueOf(id))) return gap.getAsJsonObject();
-        return new JsonObject();
     }
 
     private static List<String> nonEmpty(final String... parts) {
@@ -746,33 +757,58 @@ public final class AppPageGenerator {
     record App(DocsUtil.PublishedApp entry, String prompt, String source, JsonObject benchmark,
                String experience, JsonArray gaps, List<Revision> revisions, JsonObject verified) {
 
+        /**
+         * Read an app's directory. A revision without its {@code revision.json}, or one that uses the fix of a
+         * gap the ledger does not hold, stops the build, naming it, rather than show a revision by nobody or
+         * link a gap the page lacks.
+         */
         static App read(final Path appsDir, final DocsUtil.PublishedApp entry) throws IOException {
             final Path dir = appsDir.resolve(entry.slug());
             final String file = entry.slug() + ".app.mtron";
+            final Path gapsFile = dir.resolve("gaps.json");
+            final JsonArray gaps = Files.isRegularFile(gapsFile)
+                    ? JsonParser.parseString(Files.readString(gapsFile, StandardCharsets.UTF_8)).getAsJsonArray()
+                    : new JsonArray();
             final List<Revision> revisions = new ArrayList<>();
             final Path revisionDir = dir.resolve("revision");
             if (Files.isDirectory(revisionDir))
                 try (final var numbers = Files.list(revisionDir)) {
                     for (final Path number : numbers.filter(n -> n.getFileName().toString().matches("[1-9][0-9]*"))
-                            .sorted(Comparator.comparingInt(n -> Integer.parseInt(n.getFileName().toString()))).toList())
+                            .sorted(Comparator.comparingInt(n -> Integer.parseInt(n.getFileName().toString()))).toList()) {
+                        if (!Files.isRegularFile(number.resolve("revision.json")))
+                            throw MTronException.of("%s holds no revision.json, which bin/metatron-apps revise writes", number);
+                        final JsonObject info = json(number.resolve("revision.json"));
+                        if (info.has("gaps") && info.get("gaps").isJsonArray())
+                            for (final JsonElement id : info.getAsJsonArray("gaps"))
+                                if (gaps.asList().stream().noneMatch(gap -> text(gap.getAsJsonObject(), "id").equals(id.getAsString())))
+                                    throw MTronException.of("%s uses the fix for gap %s, which %s does not hold", number,
+                                            id.getAsString(), gapsFile);
                         revisions.add(new Revision(Integer.parseInt(number.getFileName().toString()),
-                                Files.readString(number.resolve(file), StandardCharsets.UTF_8),
-                                jsonIfAny(number.resolve("revision.json")), jsonIfAny(number.resolve("verified.json"))));
+                                Files.readString(number.resolve(file), StandardCharsets.UTF_8), info,
+                                jsonIfAny(number.resolve("verified.json"))));
+                    }
                 }
-            final Path gaps = dir.resolve("gaps.json");
             return new App(entry,
                     Files.readString(dir.resolve("prompt.md"), StandardCharsets.UTF_8),
                     Files.readString(dir.resolve(file), StandardCharsets.UTF_8),
                     json(dir.resolve("benchmark.json")),
                     Files.readString(dir.resolve("experience.md"), StandardCharsets.UTF_8),
-                    Files.isRegularFile(gaps) ? JsonParser.parseString(Files.readString(gaps, StandardCharsets.UTF_8))
-                            .getAsJsonArray() : new JsonArray(),
+                    gaps,
                     List.copyOf(revisions),
                     revisions.isEmpty() ? jsonIfAny(dir.resolve("verified.json")) : revisions.getLast().verified());
         }
 
         String slug() {
             return this.entry.slug();
+        }
+
+        /**
+         * The offset the app's pages show every time at: the one its work began in, UTC when the benchmark
+         * gives no start.
+         */
+        ZoneOffset offset() {
+            final String started = text(object(this.benchmark, "time"), "started");
+            return started.isEmpty() ? ZoneOffset.UTC : time(started).getOffset();
         }
     }
 }

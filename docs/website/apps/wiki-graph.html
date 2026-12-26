@@ -567,7 +567,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <main class="container my-4 flex-grow-1">    <div class="article-doc app-page">
         <h1 class="article-title mb-1">wiki-graph</h1>
         <small class="article-subtitle">a metatron bomb · A Wikipedia crawler whose link graph is spread over a four-node cluster. <a href="wiki-graph/wiki-graph.app.mtron">[mtron]</a></small>
-        <div class="article-author">built by claude-opus-5-5 in Claude Code desktop, 2026-12-25</div>
+        <div class="article-author">built by claude-opus-5-5 in Claude Code desktop, 2026-12-25 · times at UTC-07:00</div>
     </div>
     <div class="article-body app-page">
         <h2>the problem</h2>
@@ -599,6 +599,7 @@ page are found via the links, fetch those , parse them and add the links to the 
 </ul>
 
         <h2>benchmarks</h2>
+        <p>The agent's work on the application as it was first built.</p>
         <table>
             <tbody>
             <tr><td>agent</td><td>claude-opus-5-5 · claude · Claude Code desktop · max effort</td></tr>
@@ -652,7 +653,7 @@ page are found via the links, fetch those , parse them and add the links to the 
         <table>
             <thead><tr><th>#</th><th>found → filed</th><th>filed → fix committed</th><th>fix committed → merged</th><th>found → merged</th></tr></thead>
             <tbody>
-            <tr><td>1</td><td>1 h 05 m</td><td>6 h 02 m</td><td>1 m</td><td>7 h 08 m</td></tr>
+            <tr><td>1</td><td>1 h 05 m</td><td>4 h 41 m</td><td>1 h 22 m</td><td>7 h 08 m</td></tr>
             <tr><td>2</td><td>35 m</td><td>4 h 45 m</td><td>22 m</td><td>5 h 44 m</td></tr>
             </tbody>
         </table>
@@ -674,9 +675,9 @@ page are found via the links, fetch those , parse them and add the links to the 
             <tr><td>2026-12-25 08:42</td><td>revision 1: the application as the agent built it</td></tr>
             <tr><td>2026-12-25 08:45</td><td>gap 1 filed as a task: Fix uri text round trip for Unicode punctuation</td></tr>
             <tr><td>2026-12-25 08:45</td><td>gap 2 filed as a task: Fix distributed order() kmerge range failure</td></tr>
+            <tr><td>2026-12-25 13:26</td><td>gap 1 fixed in 88c1570cd, c4a28e5f0</td></tr>
             <tr><td>2026-12-25 13:31</td><td>gap 2 fixed in f34a7ac42</td></tr>
             <tr><td>2026-12-25 13:54</td><td>gap 2&#39;s fix merged to main</td></tr>
-            <tr><td>2026-12-25 14:47</td><td>gap 1 fixed in 88c1570cd, c4a28e5f0</td></tr>
             <tr><td>2026-12-25 14:49</td><td>gap 1&#39;s fix merged to main</td></tr>
             <tr><td>2026-12-25 15:18</td><td>revision 2: gaps 1 and 2 are fixed on main, so the app drops their workarounds: the title encoding and the sort at home</td></tr>
             </tbody>
@@ -684,6 +685,7 @@ page are found via the links, fetch those , parse them and add the links to the 
 
         <h2>the app</h2>
         <p>Run it from the checkout root: <code>bin/metatron -b docs/apps/wiki-graph/wiki-graph.app.mtron</code></p>
+        <p>What the application as it was first built held after its run:</p>
         <table>
             <tbody>
             <tr><td>peers</td><td>4</td></tr>

@@ -167,10 +167,17 @@ strong {
 }
 
 /* AN APP'S PAGES (AppPageGenerator, apps/) keep the articles' look at the width of the Tractatus's pages: their
- * tables, timelines and sources use the room the article column leaves empty. */
+ * tables, timelines and sources fill the container, which from 1400px up stops at 960px as the Tractatus's does
+ * (tractatus.css, which these pages do not load). */
 .article-doc.app-page,
 .article-body.app-page {
     max-width: none;
+}
+
+@media (min-width: 1400px) {
+    main.container:has(> .app-page) {
+        max-width: 960px;
+    }
 }
 
 /* the revision tabs above an app's source: the dark theme's colors, not bootstrap's light tab */
