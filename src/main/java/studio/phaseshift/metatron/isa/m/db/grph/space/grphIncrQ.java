@@ -24,7 +24,6 @@ import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.BaseQ;
 import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.db.grph.grphInstSet;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
@@ -124,10 +123,9 @@ public class grphIncrQ extends BaseQ {
                                             && !value.isNoObj() && !value.isNone() && !value.isAuto())
                                         record.put(key, value);
                                 });
-                                // a vertex's record is admitted to its label's type, as writeStructured admits one; an edge's
-                                // is not, as addE's is not
-                                if (!isEdge)
-                                    SchemaSpace.Helper.admit(space, label, studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(record));
+                                // the record is admitted to its label's type, an edge's as a vertex's, as writeStructured admits
+                                // one, and the label joins V's or E's union (Marko, 2026-12-26: a write updates the schema)
+                                space.admit(label, studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(record), isEdge);
                                 record.forEach((key, value) -> insert.property(
                                         key.isUri() ? key.uriValue().name() : key.toString(), ObjTP3Serializer.tp3Value(value)));
                                 final Element element = insert.next();

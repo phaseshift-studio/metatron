@@ -194,6 +194,15 @@ public class grphInstSet extends AbstractInstSet {
         }
         if (heads.size() > 1 && !localIds.isEmpty() && g.V(localIds.toArray()).count().next() != localIds.size())
             throw MTronException.of("addE target vertex missing from %s", localIds);
+        // the edge's properties are admitted to its label's type, and the label joins E's union, as a write through the
+        // space admits them (Marko, 2026-12-26: a write updates the schema)
+        final Map<Obj, Obj> record = new LinkedHashMap<>();
+        if (inst.arg(2).isRec())
+            inst.arg(2).asRec().jvm().forEach((key, value) -> {
+                if (!value.isNoObj() && !value.isNone() && !value.isAuto())
+                    record.put(key, value);
+            });
+        tail.space().admit(label, studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(record), true);
         return objs(heads.stream().map(head -> {
             final GraphTraversal<Vertex, Edge> insert = g.V(tail.id()).addE(label).to(head);
             properties.forEach(insert::property);

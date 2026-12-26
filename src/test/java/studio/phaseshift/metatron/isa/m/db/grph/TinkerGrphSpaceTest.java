@@ -1350,6 +1350,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 .property(org.apache.tinkerpop.gremlin.structure.T.id, 101)
                 .property("name", "fido")
                 .next();
+        // the pets were added around the space, so V's type is read again, as a table altered behind a table space's back
+        // is (Marko, 2026-12-26: a write through the space updates the schema)
+        Machine.read(f("/g/V").addQ(QCollection.TYPEQ));
         AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/100>>=+[age=>3]", "*/g/V/100.?" + pet + ">>age", "3");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/101.?" + pet + ">>name", "'fido'");
         AbstractMetatronTest.checkCodeParseApply(LOG, "{[name=>'kit'],[age=>2]}.isa(" + pet + ").count()", "1");

@@ -338,6 +338,46 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * A WRITE OF A NEW LABEL UPDATES THE SCHEMA (Marko, 2026-12-26: "if you write a likes, then the schema gets updated",
+     * as a table space's novel column alters its table): an edge written through the space, by ?incrq or addE, declares
+     * its label's type as a vertex does, and each label joins its kind's union, so a read of its element is typed by a
+     * union that holds it. A type the graph infers is named by its label's address, which a compile cannot resolve without
+     * reading the label's elements, so a read under such a union reads its element, and answers as it did.
+     */
+    @Test
+    public void testAWriteOfANewLabelUpdatesTheSchema() {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Map<fURI, Obj> held = new LinkedHashMap<>();
+        for (final String kind : List.of("V", "E")) {
+            final fURI typeq = SchemaSpace.Helper.address(gs, kind).addQ(QCollection.TYPEQ);
+            held.put(typeq, QCollection.held(gs, typeq));
+        }
+        try {
+            final Obj edge = ObjmtronSerializer.parse(ids("/g/E/_?incrq -> [LABEL=>shares,outV=>{marko},inV=>{lop},stars=>5]")).apply();
+            final Obj vertex = ObjmtronSerializer.parse("/g/V/_?incrq -> [LABEL=>marmot,name=>'fizz']").apply();
+            ObjmtronSerializer.eval("<" + vertexVid("marko") + ">.addE(cheers,<" + vertexVid("lop") + ">,[loud=>true])");
+            for (final List<String> written : List.of(List.of("E", "shares"), List.of("V", "marmot"), List.of("E", "cheers"))) {
+                final List<fURI> members = QCollection.held(gs, SchemaSpace.Helper.address(gs, written.getFirst()).addQ(QCollection.TYPEQ))
+                        .stream()
+                        .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
+                        .map(Obj::vid)
+                        .toList();
+                assertTrue(members.contains(SchemaSpace.Helper.address(gs, written.getLast())),
+                           () -> written.getLast() + " joins " + written.getFirst() + "'s union: " + members);
+            }
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*" + edge.vid() + ">>stars", "5");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*" + vertex.vid() + ">>name", "'fizz'");
+        } finally {
+            // toList(), not iterate(): a 3.8 client's iterate() sends a discard() step a 3.7 server (JanusGraph 1.1) rejects
+            gs.sjvm().E().hasLabel("shares", "cheers").drop().toList();
+            gs.sjvm().V().hasLabel("marmot").drop().toList();
+            held.forEach(Machine::write);
+            for (final String label : List.of("shares", "marmot", "cheers"))
+                Machine.write(f("/g").extend(label).addQ(QCollection.TYPEQ), noobj());
+        }
+    }
+
+    /**
      * A PLAN THAT ANSWERS ELEMENTS STANDS IN ONLY FOR A SOURCE THAT ANSWERS THEM (2026-11-26), as on tble
      * ({@code AbstractTbleSpaceTest}, which explains it): a source with a property answers its values, and the limit,
      * skip, where, order and dedup plans answered elements for it: {@code person/+/age.take(4)} summed four persons into

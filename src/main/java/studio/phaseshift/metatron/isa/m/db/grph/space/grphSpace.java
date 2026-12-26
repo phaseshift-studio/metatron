@@ -274,6 +274,42 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      T(ALL, null, union_(new ArrayList<Obj>(types)).tryToInst(), null).selfVID(address).as());
      }
 
+     /**
+      * A WRITE OF AN ELEMENT UPDATES THE SCHEMA (Marko, 2026-12-26: "if you write a likes, then the schema gets updated",
+      * as a table space's novel column alters its table): the element's record is admitted to its label's type
+      * ({@link SchemaSpace.Helper#admit}), an edge's as a vertex's, and V's or E's union, where the graph declares one,
+      * holds the label's type as it now stands, added where the label is new to it and replaced where the write widened
+      * it. A kind the graph declares nothing for is inferred from the store when it is asked for, and a write made around
+      * the space (a traversal of the graph's own) updates nothing until the kind's ?typeq is read again, as a table altered
+      * behind a table space's back alters no type.
+      *
+      * @param label  the element's label
+      * @param record the properties written, as its label's type is asked to hold them
+      * @param edge   whether the element is an edge, so its label is one of E's
+      */
+     public void admit(final String label, final Rec record, final boolean edge) {
+         SchemaSpace.Helper.admit(this, label, record);
+         final String collection = edge ? "E" : "V";
+         synchronized (this) {
+             final Type type = SchemaSpace.Helper.type(this, label);
+             final Obj stored = QCollection.held(this, SchemaSpace.Helper.address(this, collection).addQ(QCollection.TYPEQ));
+             if (null == type || stored.isNoObj())
+                 return;
+             this.declareElements(collection, () -> {
+                 final List<Type> members = new ArrayList<>(stored.stream()
+                         .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
+                         .toList());
+                 final int held = IntStream.range(0, members.size())
+                         .filter(member -> Objects.equals(type.vid(), members.get(member).vid()))
+                         .findFirst()
+                         .orElse(-1);
+                 if (-1 == held) members.add(type);
+                 else members.set(held, type);
+                 return members;
+             });
+         }
+     }
+
      /** The address of the vertex with this id, as the space's routes spell it ({@code /g/V/1}, {@code g:V/1}). */
      public fURI vertexVID(final Object id) {
          return Space.Helper.routeToSpace(f("V").extend(String.valueOf(id)), this.routes());
@@ -1124,7 +1160,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              if (!key.equals(grphInstSet.LABEL) && !value.isNoObj() && !value.isNone() && !value.isAuto())
                  record.put(key, value);
          });
-         SchemaSpace.Helper.admit(this, label, rec(record));
+         this.admit(label, rec(record), edge);
          // every property is named and converted before the element is touched, a poly under its mtron: key as
          // ElementMap keeps one, so a key no property is named by is refused with the element as it was
          final Map<String, Object> stored = new LinkedHashMap<>();
