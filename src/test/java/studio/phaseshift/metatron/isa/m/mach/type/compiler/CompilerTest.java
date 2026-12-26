@@ -728,21 +728,35 @@ public class CompilerTest extends AbstractMetatronTest {
 
     /**
      * WHAT A FILTER BY A TYPE PASSES IS OF THAT TYPE (Marko, 2026-12-26: "isa(T) forces isa's rng to be T{?}"): the step
-     * after ?T resolves against the meet of what came in and T (TypeHelper.meet), so of a rec's overload and a pet's, the
+     * after ?T resolves against the meet of what came in and T (Type.Helper.meet), so of a rec's overload and a pet's, the
      * call after a filter by pet is the pet's. It was the rec's, the filter's own range, which the pet passes at run time.
+     * The step is bound when the code compiles and not dispatched again at run time, so what it is bound to holds every
+     * value the filter passes: a filter by a union passes what came in as it came, as a value passes it as whichever
+     * member's predicates it satisfies.
      */
     @ParameterizedTest
     @TestData(value = {
             "pet -> rec::T[?[name=>str::T]]@pet",
+            "car -> rec::T[?[make=>str::T]]@car",
+            "puppy -> pet::T[?[age=>int::T]]@puppy",
+            "animal -> #::T[union(pet::T,car::T)]@animal",
+            "ride -> #::T[union(puppy::T,car::T)]@ride",
             "describe?dom=rec -> |inst?str<=rec(){ 'a rec' }",
-            "describe?dom=pet -> |inst?str<=pet(){ 'a pet' }"})
+            "describe?dom=pet -> |inst?str<=pet(){ 'a pet' }",
+            "describe?dom=puppy -> |inst?str<=puppy(){ 'a puppy' }"})
     @CsvSource(delimiter = '%', value = {
             // the code % its answer
-            "[name=>'rex'].describe()                % \"a rec\"",   // a rec is described as a rec ...
-            "[name=>'rex'].?pet::T.describe()        % \"a pet\"",   // ... and a rec filtered by pet as a pet
-            "pet::[name=>'rex'].?pet::T.describe()   % \"a pet\"",   // a pet filtered by pet stays a pet
-            "pet::[name=>'rex'].?rec::T.describe()   % \"a pet\""})  // ... and so does a pet filtered by rec
+            "[name=>'rex'].describe()                          % \"a rec\"",   // a rec is described as a rec ...
+            "[name=>'rex'].?pet::T.describe()                  % \"a pet\"",   // ... and a rec filtered by pet as a pet
+            "pet::[name=>'rex'].?pet::T.describe()             % \"a pet\"",   // a pet filtered by pet stays a pet
+            "pet::[name=>'rex'].?rec::T.describe()             % \"a pet\"",   // ... and so does a pet filtered by rec
+            "[name=>'rex'].{2}isa(pet::T).describe()           % \"a pet\"",   // each run of a spanned filter is a pet's
+            "{[name=>'rex'],[make=>'vw']}.?pet::T.describe()   % \"a pet\"",   // the member that is no pet is filtered out
+            "[name=>'rex'].?animal::T.describe()               % \"a rec\"",   // a filter by a union passes what came in ...
+            "pet::[name=>'rex',make=>'vw'].?ride::T.describe() % \"a pet\""})  // ... a pet passes ride as a car, no puppy
     void testTheStepAfterAFilterByATypeIsBoundToThatType(final String code, final String answer) {
+        final Code compiled = Machine.current().compiler().process().apply(str(code));
+        assertTrue(compiled.isResolved(true), () -> "every step is bound when the code compiles: " + compiled);
         checkCodeParseApply(LOG, code, answer);
     }
 

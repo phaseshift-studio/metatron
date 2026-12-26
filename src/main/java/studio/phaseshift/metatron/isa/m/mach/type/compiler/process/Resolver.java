@@ -45,7 +45,6 @@ import java.util.stream.IntStream;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.TypeHelper;
 import static studio.phaseshift.metatron.Tokens.RESOLVER;
 
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
@@ -145,14 +144,15 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
 
         /**
          * THE TYPE OF WHAT A FILTER PASSES, as the step after it resolves against it: what came in, or nothing, which ends
-         * the chain, so the filter's range with its none dropped. A filter by a type passes only that type's values, so
-         * what it passes is the meet of what came in and the type (Marko, 2026-12-26: "isa(T) forces isa's rng to be
-         * T{?}"): V filtered by person is a person, and a person filtered by V stays a person. The filter itself keeps its
-         * declared range, so it is still read as a filter.
+         * the chain, so the filter's range with its none dropped. An isa by a type passes only what satisfies the type,
+         * so it passes the meet of what came in and the type (Marko, 2026-12-26: "isa(T) forces isa's rng to be T{?}";
+         * Type.Helper.meet): a rec filtered by pet is a pet, a pet filtered by rec stays a pet, and what a filter by a
+         * union passes is typed as it came. The filter itself keeps its declared range, so it is still read as a filter. A
+         * step bound to the meet is not dispatched again at run time, so the meet holds every value the filter passes.
          */
         static Obj passed(final Obj in, final Inst filter) {
             final Obj passes = ISA_INST_TID.equals(filter.tid().basePath()) && filter.arg(0).isType()
-                    ? TypeHelper.meet(in, filter.arg(0).asType())
+                    ? Type.Helper.meet(in, filter.arg(0).asType())
                     : filter.rng();
             return passes.c(filter.tid().p().max());
         }

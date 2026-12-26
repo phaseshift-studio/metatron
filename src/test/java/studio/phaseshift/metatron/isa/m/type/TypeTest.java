@@ -148,6 +148,37 @@ public class TypeTest extends AbstractMetatronTest {
         }
     }
 
+    /**
+     * WHAT A FILTER BY A TYPE PASSES IS OF THAT TYPE (Marko, 2026-12-26: "isa(T) forces isa's rng to be T{?}"): the meet
+     * of what comes in and the type (Type.Helper.meet). What comes in on the type's path keeps its own type, anything
+     * else is the type, a union that comes in meets the type member by member, and a filter by a union passes what came
+     * in as it came, as which of a union's members a value passes as is its predicates' to say, not their names'.
+     */
+    @ParameterizedTest
+    @TestData(value = {
+            "pet -> rec::T[?[name=>str::T]]@pet",
+            "car -> rec::T[?[make=>str::T]]@car",
+            "puppy -> pet::T[?[age=>int::T]]@puppy",
+            "animal -> #::T[union(pet::T,car::T)]@animal",
+            "ride -> #::T[union(puppy::T,car::T)]@ride"})
+    @CsvSource(delimiter = '%', value = {
+            // what comes in % the type the filter tests % the type of what passes
+            "rec::T    % pet::T    % pet::T",     // a rec filtered by pet is a pet
+            "pet::T    % pet::T    % pet::T",
+            "pet::T    % rec::T    % pet::T",     // a pet filtered by rec stays a pet
+            "int::T    % pet::T    % pet::T",     // apart: whatever passes is a pet
+            "#::T      % pet::T    % pet::T",     // nothing known: a pet
+            "int{3}::T % int::T    % int::T",     // at a count of one
+            "animal::T % pet::T    % pet::T",     // a union filtered by a type each member meets as one
+            "animal::T % rec::T    % animal::T",  // ... and by one its members are each on the path of: itself
+            "pet::T    % animal::T % pet::T",     // a filter by a union passes what came in as it came
+            "rec::T    % animal::T % rec::T",
+            "pet::T    % ride::T   % pet::T"})    // ... a pet passes ride as a car by its predicates, never as a puppy
+    void testAFilterByATypePassesTheMeetOfWhatComesInAndTheType(final String in, final String type, final String passes) {
+        checkEquality(LOG, Machine.evaluate(passes),
+                Type.Helper.meet(Machine.evaluate(in), Machine.evaluate(type).asType()), true);
+    }
+
     // TODO: work in progress
     @Test
     public void testTypeCoefficientTypedCoefficient() {

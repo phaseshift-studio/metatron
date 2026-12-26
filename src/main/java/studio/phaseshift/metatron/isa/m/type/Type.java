@@ -622,6 +622,33 @@ public interface Type extends Obj {
         }
 
         /**
+         * WHAT A FILTER BY A TYPE PASSES IS OF THAT TYPE (Marko, 2026-12-26: "isa(T) forces isa's rng to be T{?}"): the
+         * type of what {@code ?T} lets pass from values of {@code in}, the meet {@link #findLCD} is the join of, at a count
+         * of one. What comes in on T's path keeps its own type (a person filtered by rec stays a person); anything else is
+         * T (a rec filtered by person is a person), as what passes satisfies T's predicates, which the dom check at run
+         * time tests again. A union that comes in meets T member by member and keeps its own name unless its members meet
+         * T as one type. A filter by a union passes what came in, typed as it came: no step resolves against a union yet,
+         * and its members' predicates, not their names, decide which of them a value passes as.
+         *
+         * @param in   the type of what comes in, as a compile types it
+         * @param type the type the filter tests
+         * @return the type of what passes
+         */
+        public static Obj meet(final Obj in, final Type type) {
+            final Type of = unit(type).asType();
+            if (!in.isType())
+                return of;
+            final Type at = unit(in).asType();
+            if (of.isUnionPredicate())
+                return at;
+            final List<Type> passed = at.getUnionPredicate().stream()
+                    .map(member -> member.pathIncludes(of) ? member : of)
+                    .distinct()
+                    .toList();
+            return 1 == passed.size() ? passed.getFirst() : at;
+        }
+
+        /**
          * Generates the Lowest Common Denominator type for a set of types.
          * Finds the common nominal ancestor, structurally merges isa predicates,
          * and concatenates non-isa predicates via map() chaining.
