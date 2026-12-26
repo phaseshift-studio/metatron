@@ -244,8 +244,8 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     @Override
     public void onMessage(final String message) {
         final Runnable read = () -> this.received(() -> this.getIO().input().serializer().inputBytes(ByteBuffer.wrap(message.getBytes())));
-        final String printed = this.wsclient.headerAware() ? mSystem.Helper.printed(message) : null;
-        if (null == printed) read.run();
+        final String printed = this.wsclient.headerAware() ? mSystem.Helper.printed(message) : "";
+        if (printed.isEmpty()) read.run();
         else ScopedValue.where(WebSocketObj.PRINTED, printed).run(read);
     }
 

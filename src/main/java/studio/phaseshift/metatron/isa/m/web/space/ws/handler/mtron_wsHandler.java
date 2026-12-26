@@ -168,9 +168,20 @@ public class mtron_wsHandler extends WebSocketRec {
         }
         // A FRAME'S STDOUT IS ITS SENDER'S (Marko, 2026-12-25): what the program prints, in every thread it starts and
         // while its answer is written, is kept, and the answer leads with it as the std:out of its source header
-        // ([== | [std:out=>'3'] | ==] 1), which an mtron reader drops and a header-aware client acts on
+        // ([== | [std:out=>'3'] | ==] 1), which an mtron reader drops and a header-aware client acts on. Only an answer
+        // written as mtron text can carry one: a json session's prints stay on the terminal, as they always were
+        final MIME.MIMEType output = this.getIO().output();
+        if (!output.isMtron() && !output.isMtronUI()) {
+            this.answer(conn, message, null);
+            return;
+        }
         final mSystem.Capture printed = new mSystem.Capture();
-        printed.run(() -> this.answer(conn, message, printed));
+        try {
+            printed.run(() -> this.answer(conn, message, printed));
+        } finally {
+            // an answer that was never sent (an on_message that answers nothing) closes its capture here
+            printed.close();
+        }
     }
 
     private void answer(final WebSocket conn, final String message, final mSystem.Capture printed) {
@@ -178,8 +189,7 @@ public class mtron_wsHandler extends WebSocketRec {
             final Obj answer = this.evaluate(message);
             // the guard the serializer read applies: an uncaught fail would skip on_message's function, and the client
             // would wait out its deadline for a reply that is never sent
-            ScopedValue.where(ANSWERING, printed)
-                    .run(() -> this.onMessage(conn, answer.isFail() ? answer.asFail().caughtTransient() : answer));
+            this.answering(printed, () -> this.onMessage(conn, answer.isFail() ? answer.asFail().caughtTransient() : answer));
         } catch (final Throwable t) {
             // A RECEIVED FRAME IS ALWAYS ANSWERED. An ERROR escaping the frame (a printer's
             // StackOverflowError, an OOM) went past every Exception guard above to the worker's
@@ -195,7 +205,7 @@ public class mtron_wsHandler extends WebSocketRec {
             final Fail failure = fail(t).caughtTransient();
             try {
                 // what the program printed before it fell over is the reason a reader most wants beside the fail
-                ScopedValue.where(ANSWERING, printed).run(() -> this.send(failure));
+                this.answering(printed, () -> this.send(failure));
             } catch (final Throwable ignored) {
                 // the socket is already gone: nothing left to answer on
             }
@@ -205,6 +215,14 @@ public class mtron_wsHandler extends WebSocketRec {
                 // the trace of a failure is diagnostics, never a reason to lose the answer
             }
         }
+    }
+
+    /**
+     * Send this frame's answer, led by what its program printed (no capture: a json session's, which carries none).
+     */
+    private void answering(final mSystem.Capture printed, final Runnable send) {
+        if (null == printed) send.run();
+        else ScopedValue.where(ANSWERING, new Answering(this, printed)).run(send);
     }
 
     /**

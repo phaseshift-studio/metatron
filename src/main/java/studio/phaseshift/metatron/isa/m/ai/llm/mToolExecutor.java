@@ -56,13 +56,17 @@ public class mToolExecutor implements ToolExecutor {
         // A TOOL CALL'S STDOUT IS THE AGENT'S (Marko, 2026-12-25): what the tool prints is kept, through its threads and
         // its result's writing, and the result the model reads leads with it, [== | [std:out=>'3'] | ==]
         final mSystem.Capture printed = new mSystem.Capture();
-        final JsonElement json = printed.call(() -> {
-            final Obj result = this.apply(request.arguments());
-            mTool.resultStash.put(request.id(), result);
-            return ObjJSONSerializer.simple().write(this.onToolResult(result, request.id()));
-        });
-        this.inst.logger().status(DEBUG, "%s => %s", this.inst, json);
-        return mSystem.Helper.header(printed.text()) + json;
+        try {
+            final JsonElement json = printed.call(() -> {
+                final Obj result = this.apply(request.arguments());
+                mTool.resultStash.put(request.id(), result);
+                return ObjJSONSerializer.simple().write(this.onToolResult(result, request.id()));
+            });
+            this.inst.logger().status(DEBUG, "%s => %s", this.inst, json);
+            return mSystem.Helper.header(printed.take()) + json;
+        } finally {
+            printed.close();
+        }
     }
 
     /**

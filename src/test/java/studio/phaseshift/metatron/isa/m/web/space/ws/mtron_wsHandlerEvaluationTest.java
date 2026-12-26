@@ -473,7 +473,7 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
     void testAnAnswerLeadsWithWhatItPrinted(final String code, final String expected, final String printed) throws Exception {
         final String reply = ask("127.0.0.1", cluster.node(1).authority().port(), code);
         this.checkAnswer(code, expected, reply);
-        assertEquals(null == printed ? null : printed.replace("\\n", "\n"), mSystem.Helper.printed(reply), reply);
+        assertEquals(null == printed ? "" : printed.replace("\\n", "\n"), mSystem.Helper.printed(reply), reply);
         assertEquals(null != printed, reply.startsWith("[== | "), reply);
     }
 

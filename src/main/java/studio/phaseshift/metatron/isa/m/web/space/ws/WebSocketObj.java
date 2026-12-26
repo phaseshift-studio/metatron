@@ -177,10 +177,11 @@ public interface WebSocketObj extends Rec, Closeable {
             if (outType.isText()) {
                 // send as a websocket text frame so clients using onText listeners receive it
                 final String outgoing = new String(bytes.array(), StandardCharsets.UTF_8);
-                // AN ANSWER THAT PRINTED LEADS WITH WHAT IT PRINTED, read once the answer is written, so a lazy answer's
-                // own prints are in it: an mtron reader drops the header as a comment, a header-aware one acts on it
-                this.getWebSocket().send(ANSWERING.isBound() && (outType.isMtron() || outType.isMtronUI())
-                                                 ? mSystem.Helper.header(ANSWERING.get().text()) + outgoing
+                // AN ANSWER THAT PRINTED LEADS WITH WHAT IT PRINTED, taken once the answer is written: an mtron reader
+                // drops the header as a comment, a header-aware one acts on it
+                this.getWebSocket().send(ANSWERING.isBound() && this == ANSWERING.get().session()
+                                                 && (outType.isMtron() || outType.isMtronUI())
+                                                 ? mSystem.Helper.header(ANSWERING.get().printed().take()) + outgoing
                                                  : outgoing);
                 this.logger().status(DEBUG, "sent %s to %s", frame, this.getWebSocket().getRemoteSocketAddress());
             } else {
@@ -227,12 +228,19 @@ public interface WebSocketObj extends Rec, Closeable {
     }
 
     /**
-     * THE ANSWER A SESSION IS SENDING, and the capture of what its frame's program printed: bound by the handler that
-     * evaluated the frame (mtron_wsHandler) around the answer's send, which leads the answer with what was printed as
-     * the std:out of its source header ({@code [== | [std:out=>'3'] | ==] 1}). Only an mtron text answer carries one:
-     * json has no comment to hide it in.
+     * THE ANSWER A SESSION IS SENDING: the session, and the capture of what its frame's program printed. Bound by the
+     * handler that evaluated the frame (mtron_wsHandler) around the answer's send, which leads the answer with what was
+     * printed as the std:out of its source header ({@code [== | [std:out=>'3'] | ==] 1}) and closes the capture. Only
+     * that session's mtron text answer carries one: a send to another socket inside the answer (an on_message that
+     * forwards) is no answer of this frame, and json has no comment to hide it in.
      */
-    ScopedValue<mSystem.Capture> ANSWERING = ScopedValue.newInstance();
+    ScopedValue<Answering> ANSWERING = ScopedValue.newInstance();
+
+    /**
+     * The session answering a frame, and what the frame's program printed.
+     */
+    record Answering(WebSocketObj session, mSystem.Capture printed) {
+    }
 
     /**
      * WHAT THE FAR SIDE PRINTED for the frame being read, bound by a header-aware client (its {@code header_aware}) from
@@ -246,8 +254,7 @@ public interface WebSocketObj extends Rec, Closeable {
      * Whether this socket acts on the source header leading an answer it reads ({@code header_aware=>true}).
      */
     default boolean headerAware() {
-        final Obj aware = this.atDirect(uri(HEADER_AWARE));
-        return aware.isBool() && aware.boolValue();
+        return mSystem.Helper.headerAware(this);
     }
 
     /**

@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.ai.llm.type.mcp;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
+import dev.langchain4j.exception.ToolExecutionException;
 import dev.langchain4j.mcp.client.*;
 import dev.langchain4j.mcp.client.transport.McpTransport;
 import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
@@ -132,7 +133,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                 final Inst toolInst = instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()),
                                             evaluationArgs, (lhs2, inst2) -> {
                             final ToolExecutionResult result =
-                                    this.client.executeTool(ToolExecutionRequest.builder()
+                                    this.executeTool(ToolExecutionRequest.builder()
                                                                     .name(t.name())
                                                                     .arguments(inst2.args().isEmpty() ?
                                                                                        null :
@@ -146,13 +147,13 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                                                                     .build());
                             final String text = this.answered(result.resultText());
                             if (result.isError())
-                                return fail(text.strip());
+                                return fail(text);
                             else {
                                 try {
                                     final JsonElement element = JsonParser.parseString(text);
                                     return ObjJSONSerializer.simple().read(element);
                                 } catch (final Exception e1) {
-                                    return ObjPlainTextSerializer.single().read(text.strip());
+                                    return ObjPlainTextSerializer.single().read(text);
                                 }
                             }
                         });
@@ -286,8 +287,20 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
      * header aware ({@code header_aware=>true}), and dropped by any other. Taken off either way: json has no comment.
      */
     private String answered(final String text) {
-        final Obj aware = this.atDirect(uri(HEADER_AWARE));
-        return aware.isBool() && aware.boolValue() ? mSystem.Helper.replay(text) : mSystem.Helper.body(text);
+        return mSystem.Helper.headerAware(this) ? mSystem.Helper.replay(text) : mSystem.Helper.body(text);
+    }
+
+    /**
+     * A tool call on the server. A FAILING TOOL'S ERROR CARRIES THE HEADER TOO (mcpServer leads its message with what
+     * the tool printed before it failed), and the client throws it: its message is answered as a result's text is, and
+     * thrown on with the header taken off.
+     */
+    private ToolExecutionResult executeTool(final ToolExecutionRequest request) {
+        try {
+            return this.client.executeTool(request);
+        } catch (final ToolExecutionException e) {
+            throw new ToolExecutionException(this.answered(String.valueOf(e.getMessage())), e, e.errorCode());
+        }
     }
 
     /**
@@ -301,7 +314,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
      * coefficient comes back as text.
      */
     private Obj evalMtron(final String tool, final Obj code) {
-        final ToolExecutionResult result = this.client.executeTool(ToolExecutionRequest.builder()
+        final ToolExecutionResult result = this.executeTool(ToolExecutionRequest.builder()
                                                                            .name(tool)
                                                                            .arguments(new String(ObjJSONSerializer.simple().outputBytes(rec(
                                                                                    uri(CODE), str(ObjmtronSerializer.single().write(code)),
@@ -309,7 +322,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                                                                            .build());
         final String text = this.answered(result.resultText());
         if (result.isError())
-            return fail(text.strip());
+            return fail(text);
         final JsonElement answer = JsonParser.parseString(text);
         final String rendering = answer.isJsonPrimitive() && answer.getAsJsonPrimitive().isString()
                 ? answer.getAsString()

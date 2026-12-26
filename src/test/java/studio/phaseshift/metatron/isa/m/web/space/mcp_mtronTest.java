@@ -642,25 +642,36 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     /**
      * A HEADER-AWARE CLIENT PRINTS WHAT THE TOOL PRINTED, on the stdout of whoever called it (bound here as an
      * evaluation's host binds it), over both transports, and answers what the tool answered: the header never changes the
-     * value. A client that is not header aware drops it. Each row: the transport % header_aware % what is printed here.
+     * value. A failing tool's prints travel the same way (the header leads the error's message, which the client throws),
+     * and its fail never carries the header. A client that is not header aware drops it. Each row: the transport %
+     * header_aware % the program % what it answers (a fail: {@code <ERROR>}) % what is printed here.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "http % true  % 3",
-            "ws   % true  % 3",
-            "http % false %",
-            "ws   % false %",
+            "http % true  % 1.print(+2)          % 1       % 3",
+            "ws   % true  % 1.print(+2)          % 1       % 3",
+            "http % false % 1.print(+2)          % 1       %",
+            "ws   % false % 1.print(+2)          % 1       %",
+            "http % true  % 1.print(+2).plus(b)  % <ERROR> % 3",
+            "ws   % true  % 1.print(+2).plus(b)  % <ERROR> % 3",
+            "http % false % 1.print(+2).plus(b)  % <ERROR> %",
+            "ws   % false % 1.print(+2).plus(b)  % <ERROR> %",
     })
-    public void testAHeaderAwareClientPrintsWhatTheToolPrinted(final String transport, final boolean aware, final String printed) {
+    public void testAHeaderAwareClientPrintsWhatTheToolPrinted(final String transport, final boolean aware, final String code,
+                                                              final String expected, final String printed) {
         final fURI host = "http".equals(transport)
                 ? f(baseUrl()).extend(f("/mcp"))
                 : f("").scheme("ws").host(this.wsHost).port(this.wsPort).extend(f("/mcp-mtron"));
         try (final mcpClient client = new mcpClient(
                 CommonUtil.mutableMap(uri(HOST), uri(host), uri(HEADER_AWARE), bool(aware)), MCP_CLIENT_TID, null)) {
             final mSystem.Capture here = new mSystem.Capture();
-            final Obj answer = here.call(() -> evalMtron(client, "1.print(+2)"));
-            checkEquality(LOG, evalMtron(client, "1"), answer, true);
-            assertEquals(null == printed ? "" : printed, here.text(), transport);
+            final Obj answer = here.call(() -> evalMtron(client, code));
+            if ("<ERROR>".equals(expected)) {
+                assertTrue(answer.isFail() || answer.isCaughtFail(), transport + ": a failing program answers a fail, not " + answer);
+                assertFalse(answer.asFail().message().contains("[=="), transport + ": the fail carries the header: " + answer);
+            } else
+                checkEquality(LOG, evalMtron(client, expected), answer, true);
+            assertEquals(null == printed ? "" : printed, here.text(), transport + " " + code);
         }
     }
 

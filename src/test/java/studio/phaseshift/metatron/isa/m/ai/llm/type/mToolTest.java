@@ -14,6 +14,7 @@ import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.Tuple;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -127,6 +128,22 @@ public class mToolTest extends AbstractMetatronTest {
         assertTrue(result.contains("result:"), "executor evaluates the mtron inst body");
         assertTrue(mTool.resultStash.values().stream().anyMatch(o -> o.toString().contains("result:")),
                 "the raw Obj result is stashed for ToolFeature");
+        assertEquals("", mSystem.Helper.printed(result), "a tool that printed nothing answers its result alone");
+        // A TOOL THAT PRINTS: the model reads what it printed, as the std:out of a source header leading the result
+        final Inst printing = instC(TOOL_TID.dom(STR_TID.maybe()).rng(STR_TID),
+                rec(uri("query"), STR_TYPE),
+                (lhs, i) -> {
+                    mSystem.out().print("asked " + i.arg(0).strValue());
+                    return str("result:" + i.arg(0));
+                });
+        final String printed = mTool.mtronInstToolSpecification(doc(printing, "<dom>", "<rng>",
+                Map.of(uri("query"), "the query string"), "a printing tool")).get1().execute(ToolExecutionRequest.builder()
+                .name("m_test_tool")
+                .arguments("{\"query\":\"hello\"}")
+                .id("test-call-2")
+                .build(), null);
+        assertEquals("asked hello", mSystem.Helper.printed(printed), printed);
+        assertEquals(result, mSystem.Helper.body(printed), "the result the header leads is the result as it was");
     }
 
     // ── Docs → tool::T rec ─────────────────────────────────────────

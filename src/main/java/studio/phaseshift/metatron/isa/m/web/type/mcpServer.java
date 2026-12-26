@@ -276,6 +276,11 @@ public class mcpServer extends MRec {
      * Looks up the named tool and applies it with the supplied arguments.
      */
     protected Obj handleToolsCall(final Obj id, final Rec params) {
+        // A TOOL CALL'S STDOUT IS ITS CALLER'S (Marko, 2026-12-25): what the tool prints (eval_mtron's program, a shared
+        // console job's answer) is kept, through its threads and its result's writing, and the result leads with it as
+        // the std:out of a source header, [== | [std:out=>'3'] | ==] — text the model reads, and a header-aware
+        // mcp_client acts on. Taken by every answer, a failure's too, so the capture closes with the call
+        final mSystem.Capture printed = new mSystem.Capture();
         try {
             final String toolName = params.at(uri(NAME)).isNoObj() ? "" : params.at(uri(NAME)).toCleanString();
             final Rec arguments = params.at(uri("arguments")).isNoObj() ? rec() : params.at(uri("arguments")).asRec();
@@ -284,14 +289,9 @@ public class mcpServer extends MRec {
                 return mcpError(id, jnt(-32601), str("tool not found: " + toolName));
             } else {
                 final Inst toolInst = toolEntry.asInst();
-                // A TOOL CALL'S STDOUT IS ITS CALLER'S (Marko, 2026-12-25): what the tool prints (eval_mtron's program,
-                // a shared console job's answer) is kept, through its threads and its result's writing, and the result
-                // leads with it as the std:out of a source header, [== | [std:out=>'3'] | ==] — text the model reads,
-                // and a header-aware mcp_client acts on
-                final mSystem.Capture printed = new mSystem.Capture();
                 final Obj toolResult = printed.call(() -> mTool.applyArguments(toolInst, arguments));
                 if (toolResult.isFail()) {
-                    return mcpError(id, jnt(-32603), str(mSystem.Helper.header(printed.text()) + toolResult.asFail().message()));
+                    return mcpError(id, jnt(-32603), str(mSystem.Helper.header(printed.take()) + toolResult.asFail().message()));
                 }
                 // Result is serialized to plain (TRANSPARENT) JSON — no OPAQUE
                 // _tid/_bid envelope, so stock MCP clients can consume it.
@@ -302,10 +302,12 @@ public class mcpServer extends MRec {
                 final String json = printed.call(() -> ObjJSONSerializer.simple().write(toolResult).toString());
                 return mcpResponse(id, rec(uri(CONTENT), lst(rec(
                         uri(TYPE), str(TEXT),
-                        uri(TEXT), str(mSystem.Helper.header(printed.text()) + json)))));
+                        uri(TEXT), str(mSystem.Helper.header(printed.take()) + json)))));
             }
         } catch (final Exception e) {
-            return mcpError(id, jnt(-32603), str("error: %s".formatted(e)));
+            return mcpError(id, jnt(-32603), str(mSystem.Helper.header(printed.take()) + "error: %s".formatted(e)));
+        } finally {
+            printed.close();
         }
     }
 
