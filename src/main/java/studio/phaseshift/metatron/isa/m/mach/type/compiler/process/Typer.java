@@ -454,8 +454,8 @@ public interface Typer extends Component, Compiler.Stage<Code> {
 
         /**
          * The instructions of one family — every registration sharing the family name of {@code pattern}'s base
-         * path (bidirectional names included, {@link fURI#bimatches}). An instset's table is keyed by exactly this
-         * name, so a set may answer from its own index instead of scanning; both forms are the same family.
+         * path (bidirectional names included, {@link fURI#bimatches}). An instset's table is keyed by this name, and
+         * a set walks its keys by the same test, so a patterned name reads several families; both are the same family.
          */
         public static Stream<Inst> family(final Stream<Inst> insts, final fURI pattern) {
             return insts.filter(

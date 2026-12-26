@@ -54,6 +54,7 @@ import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
@@ -132,10 +133,15 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
     public void testTheSameIdentityIsShadowedByTheNearerLevel() {
         final Machine parent = Machine.current();
         final BasicInstSet parentUnion = (BasicInstSet) parent.instset();
-        // within one level the same identity is filed once, the later in the earlier's place (Marko, 2026-12-26)
-        parentUnion.write(NAME, contract(INT_CONTRACT, 0));
+        // WITHIN ONE SET A SIGNATURE IS FILED ONCE, the later in the earlier's place (Marko, 2026-12-26: unique up to
+        // tid?dom&rng&args): a set of its own, so no other test's contract stands in, and two arguments of one type
+        final fURI once = f("/m/inst/signatureOnce");
+        final InstSet level = new AbstractInstSet(mutableMap(uri(PATTERN), uri(ALL)), INSTSET_TID, f("/m/isoSignature")) {};
+        level.write(once, contract(once.dom(f("/m/int")).rng(f("/m/int")), 1));
+        level.write(once, contract(once.dom(f("/m/int")).rng(f("/m/int")), 2));
+        assertEquals(1, level.read(once).stream().count(), "one signature, one instruction: " + level.read(once));
+        assertEquals(jnt(2), level.read(once).asInst().arg(0), "and it is the later one");
         parentUnion.write(NAME, contract(INT_CONTRACT, 1));
-        assertEquals(1, parentUnion.read(NAME).stream().count(), "one level, one identity: " + parentUnion.read(NAME));
 
         final Machine child = parent.push(f("~::xyz::"));
         try {
@@ -322,6 +328,11 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
                 Machine.evaluate("*/m>>inst/plus").stream().count(),
                 "an address and the door name the same instructions");
         assertEquals(f("/m/int"), Machine.evaluate("*~::instset/type/int").vid(), "a type is read by its name");
+        // ONE CONST PER SERIALIZER CONFIGURATION (2026-12-26): a serializer is its class and its configuration, so the json
+        // serializer's four are four consts, each read through the door by its name (as one class's, three answered noobj)
+        for (final ObjJSONSerializer json : List.of(ObjJSONSerializer.single(), ObjJSONSerializer.simple(),
+                                                    ObjJSONSerializer.literal(), ObjJSONSerializer.web()))
+            assertEquals(json, Machine.evaluate("*~::instset/const/" + json.vid().name()), "a json configuration is its own const");
 
         // a name no other test declares: the shadowing tests leave their unionTest contracts in the root's own level
         final Inst declared = contract(f("/m/inst/doorTest").dom(f("/m/int")).rng(f("/m/int")), 2);

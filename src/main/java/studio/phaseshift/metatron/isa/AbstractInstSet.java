@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.type.impl.ObjectMap;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.util.MTronException;
@@ -416,17 +417,28 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * read answers one instruction per signature and never two that tie on everything but their bodies.
      */
     protected final void addInstruction(final Inst inst) {
-        final fURI identity = identity(inst);
+        final fURI signature = signature(inst);
         INST_TABLE.compute(inst.tid().basePath(), (operation, insts) -> {
             if (null == insts) return new CopyOnWriteArraySet<>(List.of(inst));
-            if (insts.stream().noneMatch(filed -> identity.equals(identity(filed)))) {
+            if (insts.stream().noneMatch(filed -> signature.equals(signature(filed)))) {
                 insts.add(inst);
                 return insts;
             }
             return new CopyOnWriteArraySet<>(insts.stream()
-                                                     .map(filed -> identity.equals(identity(filed)) ? inst : filed)
+                                                     .map(filed -> signature.equals(signature(filed)) ? inst : filed)
                                                      .toList());
         });
+    }
+
+    /**
+     * WHAT AN INSTRUCTION IS UNIQUE UP TO, its signature tid?dom&rng&args: the argument types its args poly holds, which
+     * the tid itself states only while {@link MInst#ARGS_IN_TID} is on (has?str{?}<=str's str and rec arguments share a
+     * tid with it off). An argument list no signature can state ({@link MInst#signature}) leaves the tid as written
+     */
+    private static fURI signature(final Inst inst) {
+        final fURI bare = inst.tid().removeQ(ARGS);
+        final fURI signed = MInst.signature(bare, inst.args());
+        return signed.equals(bare) ? inst.tid() : signed;
     }
 
     private void registerDeclarationName(final fURI address, final boolean keepDeclarations) {
@@ -720,9 +732,12 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                 // the
                 // contract's own tid tests that address, so it would delete the instruction it declares
                 if (!vid.hasNonDomRngQ()) {
-                    final Set<Inst> insts = INST_TABLE.get(vid.basePath());
-                    if (null != insts)
+                    // under the table's lock: a registration that replaces swaps the operation's set (addInstruction),
+                    // and a delete from the set it swapped out would be lost
+                    INST_TABLE.computeIfPresent(vid.basePath(), (operation, insts) -> {
                         insts.removeIf(i -> i.tid().test(vid));
+                        return insts;
+                    });
                     REWRITE_TABLE.keySet().removeIf(tid -> tid.test(vid));
                     // a type or const is keyed by its vid, as a rewrite is by its tid, so a
                     // noobj at that vid clears it too — without this, deleting a type an
