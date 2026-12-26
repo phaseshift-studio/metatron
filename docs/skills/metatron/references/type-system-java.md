@@ -410,13 +410,14 @@ asks whether a label names vertices or edges (`grphSpace.isVertexLabel`) answers
 by name, from the schema read at mount, so its compile reads no data and is kept for its text (`Cache`). Any other label
 is asked of the graph, even after a `?typeq` read declares V and E from the store: labels share types, so a declared type
 names no label's kind. The address `Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector
-names it so). Where several types hold (a union, as below `g:V`), the read is typed by the sum of their names,
-`/tp3/modern/{person,software}`, the type a stream of them carries, when each is kept in an instruction set; a call after
-it that takes the stream an obj at a time binds at the members' lcd only where every member resolves it to the same
-instruction, and otherwise waits for run time (`Resolver.Helper.agreed`). The selector reads the data, as before, where a
-member of a union is a type a declaration alone holds (a label the graph inferred, named by its address, whose elements
-carry their bare label), where the declaration holds only below any other address, for a read through a q-proc, of a
-branch, of a sum or a named path, and for a read a route places elsewhere. The typer's `analyzer` counts whether a declaration answered each ask (`type/known`) or
+names it so). The selector reads the data where several types may hold (a union, as below `g:V`): the sum of their
+names, `/tp3/modern/{person,software}`, admits a value by its name alone, where the union admits one by its members'
+predicates, and V's and E's unions hold the labels the graph was written or asked about, not one its store held before it
+mounted or took around the space. It reads the data too where the declaration holds only below any other address, for a
+read through a q-proc, of a branch, of a sum or a named path, and for a read a route places elsewhere. A stream of
+several types ({1,'a'}, typed /m/{int,str}) meets a call that takes it an obj at a time at the lcd of its terms, and the
+lcd's binding stands only where every term resolves the call to the same instruction; otherwise the call waits for run
+time, where each obj takes its own (`Resolver.Helper.agreed`, Marko 2026-12-26: rule (i)). The typer's `analyzer` counts whether a declaration answered each ask (`type/known`) or
 none did (`type/unknown`), read at `::compiler/process/typer/analyzer/analysis`.
 
 ```java

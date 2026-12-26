@@ -1458,9 +1458,9 @@ public class CompilerTest extends AbstractMetatronTest {
      * read, with no value there, a span declared over the address dropped, and the typer counts the ask known. A type
      * kept in an instruction set types it by its name (/m/math/nat), and any other name by its tid: a type named by the
      * address it is declared at, and one a relative name holds (qcnat, a refinement of int), whose name a value does not
-     * carry. ~/qc/a is /qc/a at the root, placed or not as /qc/a is. Where it declares several (a union of int and str),
-     * the read is typed by their sum, /m/{int,str}, nothing read (Marko, 2026-12-26: rule (i)). Where it holds only below
-     * the address read (/qc's own read under {2}, a rec of its children), the read is read;
+     * carry. ~/qc/a is /qc/a at the root, placed or not as /qc/a is. Where it declares several (a union), or holds only
+     * below the address read (/qc's own read under {2}, a rec of its children), the read is read: a sum of names admits
+     * a value by its name alone, where a union admits one by its members' predicates (review, 2026-12-26);
      * and a read through a q-proc, of a branch, of a sum of addresses or a named path, or one its route places elsewhere
      * (typed where its place answers, though a declaration above it holds at home), is read without asking the typer.
      * Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5 to /qc/a? % the statements that set
@@ -1484,7 +1484,7 @@ public class CompilerTest extends AbstractMetatronTest {
                     "none % false % true  % /qc/a?typeq -> */m/math/nat                              % /qc/a       % /m/math/nat % known % true",
                     "none % false % false % /qc?typeq -> {2}int{*}::T                                % ~/qc/a      % int{*} % known % true",
                     "hash(<//{7,8}/qc/+>) % false % false % /qc?typeq -> {2}int{*}::T                % ~/qc/a      % #{*}   % none % false",
-                    "none % false % true  % /qc?typeq -> {2}#{*}::T[union(int::T,str::T)]@int_or_str % /qc/a       % /m/{int,str}{*} % known % true",
+                    "none % false % true  % /qc?typeq -> {2}#{*}::T[union(int::T,str::T)]@int_or_str % /qc/a       % int{*} % known % false",
                     "none % false % true  % /qc?typeq -> {2}int{*}::T                                % /qc         % rec{*} % known % false",
                     "none % false % true  % /qc/a?typeq -> int::T                                    % /qc/a?subq  % #{*}   % none % false",
                     "none % false % false % /qc?typeq -> {1,2}int{*}::T                              % /qc/        % #{*}   % none % false",
