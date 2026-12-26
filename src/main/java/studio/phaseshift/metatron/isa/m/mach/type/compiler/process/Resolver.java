@@ -31,6 +31,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ISA_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -44,6 +45,7 @@ import java.util.stream.IntStream;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.TypeHelper;
 import static studio.phaseshift.metatron.Tokens.RESOLVER;
 
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
@@ -140,6 +142,20 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
         // resolved by two machines is two entries
         public static final ConcurrentHashMap<ResolveKey, Code> RESOLVE_CACHE = new ConcurrentHashMap<>();
         public static final int RESOLVE_CACHE_MAX = 4096;
+
+        /**
+         * THE TYPE OF WHAT A FILTER PASSES, as the step after it resolves against it: what came in, or nothing, which ends
+         * the chain, so the filter's range with its none dropped. A filter by a type passes only that type's values, so
+         * what it passes is the meet of what came in and the type (Marko, 2026-12-26: "isa(T) forces isa's rng to be
+         * T{?}"): V filtered by person is a person, and a person filtered by V stays a person. The filter itself keeps its
+         * declared range, so it is still read as a filter.
+         */
+        static Obj passed(final Obj in, final Inst filter) {
+            final Obj passes = ISA_INST_TID.equals(filter.tid().basePath()) && filter.arg(0).isType()
+                    ? TypeHelper.meet(in, filter.arg(0).asType())
+                    : filter.rng();
+            return passes.c(filter.tid().p().max());
+        }
 
         /**
          * Whether every inst of {@code code} carries the position vid the resolver stamps on it.
@@ -412,7 +428,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                         token = null != lifted
                                 ? (lifted.c().isMaybe() ? lifted.c(lifted.c().max()) : lifted)
                                 : resolvedInst.isFilter()
-                                ? resolvedInst.rng().c(resolvedInst.tid().p().max())
+                                ? Helper.passed(before, resolvedInst)
                                 : resolvedInst.rng();
                         if (resolvedInst.isInitial()
                                 && !resolvedInst.hasRng()
@@ -449,7 +465,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                             final Inst again = inst.resolve(run, sel, binder);
                             if (!again.hasDom()) break;
                             run = again.isFilter()
-                                    ? again.rng().c(again.tid().p().max())
+                                    ? Helper.passed(run, again)
                                     : again.rng();
                         }
                         final cInt runs = null == span.max()

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.Space;
@@ -723,6 +724,26 @@ public class CompilerTest extends AbstractMetatronTest {
         assertEquals(ComputerPlan.SWARM, swarm);
         assertInstanceOf(BasicSwarmComputer.class, machine.processor().apply(gathered, swarm));
         checkEquality(LOG, jnt(3), Machine.evaluate("{1,2,3}.count()"), true);
+    }
+
+    /**
+     * WHAT A FILTER BY A TYPE PASSES IS OF THAT TYPE (Marko, 2026-12-26: "isa(T) forces isa's rng to be T{?}"): the step
+     * after ?T resolves against the meet of what came in and T (TypeHelper.meet), so of a rec's overload and a pet's, the
+     * call after a filter by pet is the pet's. It was the rec's, the filter's own range, which the pet passes at run time.
+     */
+    @ParameterizedTest
+    @TestData(value = {
+            "pet -> rec::T[?[name=>str::T]]@pet",
+            "describe?dom=rec -> |inst?str<=rec(){ 'a rec' }",
+            "describe?dom=pet -> |inst?str<=pet(){ 'a pet' }"})
+    @CsvSource(delimiter = '%', value = {
+            // the code % its answer
+            "[name=>'rex'].describe()                % \"a rec\"",   // a rec is described as a rec ...
+            "[name=>'rex'].?pet::T.describe()        % \"a pet\"",   // ... and a rec filtered by pet as a pet
+            "pet::[name=>'rex'].?pet::T.describe()   % \"a pet\"",   // a pet filtered by pet stays a pet
+            "pet::[name=>'rex'].?rec::T.describe()   % \"a pet\""})  // ... and so does a pet filtered by rec
+    void testTheStepAfterAFilterByATypeIsBoundToThatType(final String code, final String answer) {
+        checkCodeParseApply(LOG, code, answer);
     }
 
     @Test

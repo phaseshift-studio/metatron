@@ -290,6 +290,43 @@ public final class TypeHelper {
     }
 
     /**
+     * WHAT A FILTER BY A TYPE PASSES IS OF THAT TYPE (Marko, 2026-12-26: "isa(T) forces isa's rng to be T{?}"): the meet of
+     * the type of what comes in and the type the filter tests, the type of what {@code ?T} lets pass. What comes in
+     * within T keeps its own type (a person filtered by V is a person), a union meets T member by member (V filtered by
+     * person is a person), a type T is within leaves those of T's members that are within it (a rec filtered by V is V),
+     * and anything else is T (a rec filtered by person, or an int), as whatever passes is a T. Within is by name, along
+     * the path to the root ({@link Type#pathIncludes}), as a join of types reads it (Type.Helper.findLCD).
+     *
+     * @param in   the type of what comes in, as a compile types it
+     * @param type the type the filter tests
+     * @return the type of what passes, at a count of one
+     */
+    public static Obj meet(final Obj in, final Type type) {
+        final Type of = type.c(cInt.ONE()).asType();
+        if (!in.isType())
+            return of;
+        final Type at = in.c(cInt.ONE()).asType();
+        if (within(at, of))
+            return at;
+        if (at.isUnionPredicate())
+            return union(at.getUnionPredicate().stream().map(member -> meet(member, of)).toList());
+        // a type is the union of itself alone, so this reads T's members whatever form T has; T keeps its name when
+        // all of them are within what comes in, or none is
+        final List<Type> parts = of.getUnionPredicate();
+        final List<Obj> members = parts.stream().filter(member -> within(member, at)).map(Obj.class::cast).toList();
+        return members.isEmpty() || members.size() == parts.size() ? of : union(members);
+    }
+
+    /** whether every value of one type is a value of another: by name, and a union's when each of its members' is */
+    private static boolean within(final Type in, final Type type) {
+        if (in.isUnionPredicate())
+            return in.getUnionPredicate().stream().allMatch(member -> within(member, type));
+        if (type.isUnionPredicate())
+            return type.getUnionPredicate().stream().anyMatch(member -> within(in, member));
+        return in.pathIncludes(type);
+    }
+
+    /**
      * A lst type's slot at an index, read along its runs (Type.lstIndices, {span}T{mass}: a run of span indices, the
      * mass at each). An infinite run holds every index from where it starts, which closes the lst; an index past finite
      * runs (the lst's open tail), or one a ranged run may or may not reach (the data decides), has none.
