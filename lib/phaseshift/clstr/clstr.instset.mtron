@@ -23,6 +23,10 @@
         *peers.rshift().is(neq(*member))
       }).sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
     } },
+    [== No member points to another: the empty graph, the clique's complement. Peers harvested with it dial nobody. ==]
+    clstr:topo/empty?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
+      [=>].as(/m/struct/adj_rec::T)
+    } },
     [== Follow list order to the last member. ==]
     clstr:topo/line?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
       *peers.as(rec::T).split().(edge=>rec::T){

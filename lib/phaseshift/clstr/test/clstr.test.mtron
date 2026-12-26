@@ -23,6 +23,10 @@
   run => [start([//a,//b,//c,//d])./phaseshift/clstr/topo/tree()],
   expect => /m/struct/adj_rec::[//a=>{//b,//c},//b=>//d]
 ],
+ topo_empty => [
+  run => [start([//1,//2,//3])./phaseshift/clstr/topo/empty()],
+  expect => /m/struct/adj_rec::[=>]
+],
  adj_rec_tree => [
   run => [start([//local=>[//1=>[//4=>[=>]],//2=>[=>]]]).as(/m/struct/adj_rec::T).as(rec::T).eq([//local=>{//1,//2},//1=>//4])],
   expect => true

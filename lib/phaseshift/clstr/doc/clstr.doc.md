@@ -148,7 +148,7 @@ A write from `//a//x` to its `//y` reaches `//a//y`. The same local name used fr
 
 ## Child names and listeners
 
-`[//1,//2,//3].harvest()` starts the missing local peers in parallel and returns their names bound to the allocated listeners. The operating system chooses the ports. Repeating the call on the same coordinator reuses its live children. Pass a topology generator such as `*clstr:topo/ring` to publish the prefix bindings and dial the directed peer graph in list order. For example, `[//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)` passes the coordinator’s cluster instruction set as the peer boot value.
+`[//1,//2,//3].harvest()` starts the missing local peers in parallel and returns their names bound to the allocated listeners. The operating system chooses the ports. Repeating the call on the same coordinator reuses its live children. Pass a topology generator such as `*clstr:topo/ring` to publish the prefix bindings and dial the directed peer graph in list order. For example, `[//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)` passes the coordinator’s cluster instruction set as the peer boot value. `*clstr:topo/empty`, the empty graph, dials no child to another but, unlike `harvest(boot)`, still imports the cluster instruction set on each child and publishes its prefix bindings, so each child names itself `//local`.
 
 ## Peer lifetime
 
@@ -161,7 +161,7 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 | `harvest()`, `harvest(boot)`, `harvest(topology,boot)` | Nonempty list of child URIs → prefix record | Starts missing children in parallel and dials the returned listeners. |
 | `adjacency(children)` | Nested record → adjacency record | At each node the supplied instruction selects its child table. |
 | `row(destinations)` | Source URI → adjacency row | Applies the supplied rule to the source and collects its outgoing edges. |
-| `clstr:topo/{line,ring,tree,clique}` | Ordered peer list → `/m/struct/adj_rec::T` | Constructs the outgoing neighbors for each source. |
+| `clstr:topo/{line,ring,tree,clique,empty}` | Ordered peer list → `/m/struct/adj_rec::T` | Constructs the outgoing neighbors for each source; `empty` has none. |
 | `spread(c)` | Adjacency record → `clstr:spread_program` | Turns each edge `a => b` into `a => [b => c]`. The instruction remains unevaluated. |
 | `spread()` | Code graph → result record | At each reachable source, apply the edge instruction to its target. Return `source => [target => result]` for each edge. |
 | `spread(action)` | Route URI → stream of action results from terminal hops | Runs the action once per first-hop group at each level. |

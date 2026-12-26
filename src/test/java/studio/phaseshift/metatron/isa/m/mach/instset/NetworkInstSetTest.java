@@ -59,7 +59,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             final var report = Machine.evaluate("mtest::[module=><modules:clstr.instset.mtron>].run()");
             assertTrue(report.isRec(), report::toString);
             assertEquals(0L, report.asRec().at(uri("failed")).intValue(), report::toString);
-            assertEquals(23L, report.asRec().at(uri("passed")).intValue(), report::toString);
+            assertEquals(24L, report.asRec().at(uri("passed")).intValue(), report::toString);
         } finally {
             frame.pop();
         }
@@ -150,6 +150,14 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             assertEquals(listeners, Machine.evaluate("[//70000,//80000].clstr:harvest(*clstr:topo/clique,*clstr:)"));
             checkCodeParseApply(LOG, "1.cut(//70000,cut(//80000,plus(1)))", "2");
             assertEquals(listeners, Machine.evaluate("[//70000,//80000].clstr:harvest()"));
+            // the empty graph dials no child to another, yet each child gets clstr and its prefix bindings
+            final var apart = Machine.evaluate("[//60000,//50000].clstr:harvest(*clstr:topo/empty,*clstr:)");
+            assertTrue(apart.isRec() && !apart.isFail(), apart::toString);
+            checkCodeParseApply(LOG, "*<//{50000,60000}::instset/prefix/clstr>", "{2}/phaseshift/clstr");
+            checkCodeParseApply(LOG, "*<//50000::net/prefix>.rshift(//50000)", "//local");
+            checkCodeParseApply(LOG, "*<//50000::net/prefix>.rshift(//60000).count()", "1");
+            checkCodeParseApply(LOG, "1.cut(//50000,*::net/peer.>>.count())", "0");
+            checkCodeParseApply(LOG, "1.cut(//60000,*::net/peer.>>.count())", "0");
             checkCodeParseApply(LOG, "{//70000,//80000}.clstr:harvest()", "<ERROR>");
             checkCodeParseApply(LOG, "[,].clstr:harvest()", "<ERROR>");
             checkCodeParseApply(LOG, "[//70000,7].clstr:harvest()", "<ERROR>");
