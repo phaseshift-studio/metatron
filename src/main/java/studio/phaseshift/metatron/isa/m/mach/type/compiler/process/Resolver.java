@@ -39,10 +39,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 
@@ -247,11 +245,14 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
         }
 
         /**
-         * the forms that take a stream an obj at a time, never whole: by the form declared (as is a typer however its
-         * dom is bound) or by the contract's shape, so a reducer or a gather is no member of it
+         * whether a form takes a stream an obj at a time, never whole: the run a coefficient floats through
+         * ({@link Inst.Form#isFloatable}) and the typer, which retypes the one obj it is given. The form is the one
+         * declared (as is a typer however its dom is bound), else the contract's shape, so a reducer or a gather takes
+         * the stream whole
          */
-        private static final Set<Inst.Form> PER_OBJ = EnumSet.of(Inst.Form.typer, Inst.Form.mapper, Inst.Form.filter,
-                                                                 Inst.Form.flatmapper, Inst.Form.scatter);
+        private static boolean perObj(final Inst.Form form) {
+            return form.isFloatable() || Inst.Form.typer == form;
+        }
 
         /**
          * THE LCD OF A STREAM OF SEVERAL TYPES, at the stream's coefficient, or null when the token is one type: what a
@@ -345,7 +346,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // member takes its own. A reducer gathers the stream whole and is bound against the sum as before
                     final Obj lcd = Helper.lcd(token);
                     final Inst gathered = inst.resolve(token, sel, binder);
-                    final boolean perMember = null != lcd && Helper.PER_OBJ.contains(gathered.form());
+                    final boolean perMember = null != lcd && Helper.perObj(gathered.form());
                     final Obj meets = perMember ? lcd : token;
                     final Inst bound = perMember ? inst.resolve(lcd, sel, binder) : gathered;
                     // A RANGE THE CALLER WRITES IS FOR WHAT THE CALL MEETS TO READ (Marko, 2026-12-15): bound against

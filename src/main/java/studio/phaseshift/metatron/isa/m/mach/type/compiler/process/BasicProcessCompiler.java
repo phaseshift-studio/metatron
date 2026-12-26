@@ -41,7 +41,8 @@ public class BasicProcessCompiler extends Compiler.Branch.Base implements Proces
     private static final Obj RESOLVER_KEY = uri(RESOLVER);
     private static final Obj REWRITER_KEY = uri(REWRITER);
     private static final Obj TYPER_KEY = uri(TYPER);
-    private static final Obj CACHE_KEY = uri(CACHE);
+    /** the slot the cache is kept in, which {@link Cache#instructions} reads directly */
+    static final Obj CACHE_KEY = uri(CACHE);
 
     // A fresh lookup key keeps an overridden record reader from mutating the next read's key.
     @Override
