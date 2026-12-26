@@ -43,7 +43,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -227,6 +229,12 @@ public class TypeGraphTest extends AbstractMetatronTest {
         Machine.write(f("/m/tgraphUnrelated"), jnt(42));
         graph.memo(key, resolve);
         assertEquals(1, resolves.get(), "an unrelated write must not invalidate the memo: resolves=" + resolves.get());
+        // AN INSTRUCTION BUILT RESOLVES NO TYPE AT ITS TID (2026-12-26), so a write at its operation's address is as
+        // unrelated as any other: read as a type's name, the tid was watched, and the write cleared the graph
+        instB(f("/m/tgraphInst"), lst(jnt(1)));
+        Machine.write(f("/m/tgraphInst"), jnt(42));
+        graph.memo(key, resolve);
+        assertEquals(1, resolves.get(), "an instruction built watches no path of its own: resolves=" + resolves.get());
     }
 
     @Test

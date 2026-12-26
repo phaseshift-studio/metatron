@@ -1166,8 +1166,11 @@ public interface Obj
                 // ONE resolution serves the verdict AND the message. obj.type() is a live registry read, so a
                 // second call can answer a DIFFERENT type than the one the verdict was computed against -- the
                 // error then prints a type the verdict never saw, and its field diff shows no mismatch.
-                final Type objType =
-                        Machine.loaded() && !obj.isInstSet() && !obj.isNoObj() && !obj.isType() ? obj.type() : null;
+                // AN INSTRUCTION IS NOT RESOLVED (2026-12-26): its tid is its contract (/m/inst/as?dom=..&rng=..), which
+                // read as a type's name answered the operation's family and then an ephemeral label, which convicts
+                // nothing, for every instruction built, and watched the operation's path in the type graph
+                final Type objType = Machine.loaded() && !obj.isInstSet() && !obj.isNoObj() && !obj.isType()
+                        && !obj.isInst() ? obj.type() : null;
                 // AN EPHEMERAL LABEL CANNOT CONVICT. the resolution answers a label (tid==vid, no predicate)
                 // exactly when the registered form is unreachable at this instant -- a forward reference still
                 // being declared, or a resolution racing the registration. testing a structural instance
