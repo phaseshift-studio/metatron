@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.type.impl.MType;
+import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
@@ -41,11 +42,14 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -235,6 +239,19 @@ public class TypeGraphTest extends AbstractMetatronTest {
         Machine.write(f("/m/tgraphInst"), jnt(42));
         graph.memo(key, resolve);
         assertEquals(1, resolves.get(), "an instruction built watches no path of its own: resolves=" + resolves.get());
+        // NO JSON CONFIGURATION IS BUILT PER CALL (2026-12-26): each edit of one built at the lossless serializer's address
+        // was a write there that moved the graph's generation, eight per cast; a cast, a simple write and a schema's
+        // copy now move it not at all. Warmed once first: a first resolution may register a type it reads, the one
+        // spurious move TypeGraph.memo allows
+        final Runnable json = () -> {
+            Machine.evaluate("[a=>1].as(json::T)");
+            ObjJSONSerializer.simple().write(str("x"));
+            ObjJSONSerializer.single().schema(rec(uri("x"), INT_TYPE)).readString("{\"x\":1}");
+        };
+        json.run();
+        final long generation = graph.generation();
+        json.run();
+        assertEquals(generation, graph.generation(), "no serializer is built per call");
     }
 
     @Test

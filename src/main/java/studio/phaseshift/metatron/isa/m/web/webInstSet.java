@@ -314,10 +314,10 @@ public class webInstSet extends AbstractInstSet {
                                         "the json serializer in its simple configuration — transparent output (plain json arrays and objects), uri-biased and lossy: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
                                 docWrap(
                                         ObjJSONSerializer.literal(),
-                                        "the json serializer in its literal configuration — the simple configuration, with every json string read as the str it is written, never offered to the mtron parser: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
+                                        "the json serializer in its literal configuration — the simple configuration with no mtron parse: a json string is the str it is written unless it reads as an address (one with no space, <…>, http:) or as bytes (0x…): \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
                                 docWrap(
                                         ObjJSONSerializer.web(),
-                                        "the json serializer for plain web json — transparent output, a uri written as a bare str and a str never read as a uri: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
+                                        "the json serializer for plain web json — transparent output with every uri written as its bare text, and a json string read as mtron source (a uri where it is written as one, <…> or http:), the str it is written when it does not parse: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
                                 docWrap(
                                         ObjBSONSerializer.single(),
                                         "the bson serializer — parses a bson document into a rec and writes a rec back as bson: \\(\\mathrm{bson} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{bson}\\)"),

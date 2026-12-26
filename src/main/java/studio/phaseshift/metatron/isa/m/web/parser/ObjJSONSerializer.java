@@ -86,10 +86,13 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     // EACH CONFIGURATION IS ITS OWN SERIALIZER AT ITS OWN ADDRESS (Marko, 2026-12-26): built once and handed out. Built
     // per call at the lossless one's address, every edit of its configuration was a write there, and every write
     // cleared the machine's type memo (eight per rec => json cast), and a read of the address answered whichever
-    // configuration wrote last
+    // configuration wrote last. A configuration is shared at its address, as an address's obj is: an edit of it is an
+    // edit there, for every caller, so a caller that wants its own takes a copy at no address (schema)
     public static final fURI OBJ_JSON_SIMPLE_VID = OBJ_JSON_SERIALIZER_VID.extend("simple");
     public static final fURI OBJ_JSON_LITERAL_VID = OBJ_JSON_SERIALIZER_VID.extend("literal");
-    public static final fURI OBJ_JSON_WEB_VID = OBJ_JSON_SERIALIZER_VID.extend("web");
+    // the web configuration is "plain", never "web": a bare name is a const's name, and web is /m/web's, so the
+    // const door answered both the serializer and the instruction set (2026-12-26)
+    public static final fURI OBJ_JSON_WEB_VID = OBJ_JSON_SERIALIZER_VID.extend("plain");
 
     private static final GraphittyLogger LOG = Graphitty.log(ObjJSONSerializer.class);
     private static final ObjmtronSerializer SERIALIZER = ObjmtronSerializer.single();
@@ -213,7 +216,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
         return t.isNoObj() ? null : t.tid();
     }
 
-    public ObjJSONSerializer() {
+    private ObjJSONSerializer() {
         this(OBJ_JSON_SERIALIZER_VID);
     }
 

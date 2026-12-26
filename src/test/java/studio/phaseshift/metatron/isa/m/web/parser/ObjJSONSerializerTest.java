@@ -68,6 +68,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gt_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.transientFail;
@@ -84,7 +85,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSON_TID;
 public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
 
     public ObjJSONSerializerTest() {
-        super(new ObjJSONSerializer(), WEB_JSON_TID, "json");
+        super(ObjJSONSerializer.single(), WEB_JSON_TID, "json");
     }
 
     // ===================================================================
@@ -125,7 +126,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
                                             """)
     public void testJSONTranslation(final String json, final String mtron) {
         Machine.write("nat", INT_TYPE.predicate(is_(gt_(jnt(0)))));
-        final ObjJSONSerializer translator = new ObjJSONSerializer();
+        final ObjJSONSerializer translator = ObjJSONSerializer.single();
         final Obj j_obj = translator.read(JsonParser.parseString(json));
         final Obj m_obj = ObjmtronSerializer.parse(mtron);
         assertEquals(m_obj.isObjCall() ? ((Call) m_obj).tryToInst() : m_obj, j_obj);
@@ -147,7 +148,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     /* an obj's lossless JSON as text, which must parse under JSON's strict grammar: a NaN or an infinity written as a
        bare number is no JSON a JavaScript reader parses */
     private static String strictJson(final Obj obj) throws IOException {
-        final String text = new ObjJSONSerializer().write(obj).toString();
+        final String text = ObjJSONSerializer.single().write(obj).toString();
         final JsonReader strict = new JsonReader(new StringReader(text));
         strict.setStrictness(Strictness.STRICT);
         new Gson().getAdapter(JsonElement.class).read(strict);
@@ -178,7 +179,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
         assertEquals(ObjJSONSerializer.OBJ_JSON_SIMPLE_VID, ObjJSONSerializer.simple().vid(), "at its own address");
         final ObjJSONSerializer parameterized = ObjJSONSerializer.simple().schema(rec(uri("x"), INT_TYPE));
         assertNull(parameterized.vid(), "a parameterized copy is at no address");
-        assertTrue(ObjJSONSerializer.simple().at(uri("schema")).isNoObj(), "and the shared configuration keeps no schema");
+        assertEquals(noobj(), ObjJSONSerializer.simple().at(uri("schema")), "and the shared configuration keeps no schema");
         final Machine machine = Machine.current();
         final Obj answer = str("3");
         final String plain = "\"3\"";
@@ -197,7 +198,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
 
     /* an obj written as lossless JSON text and read back from that text */
     private static Obj roundTrip(final Obj obj) throws IOException {
-        return new ObjJSONSerializer().readString(strictJson(obj));
+        return ObjJSONSerializer.single().readString(strictJson(obj));
     }
 
     @Training.SkipTraining(reason = "the expected column is the lossless JSON an obj is written as, not a value the mtron evaluates to")
@@ -221,7 +222,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
             int::T             % {"_bid":"/m/type","_tid":{"uri":"/m/int"},"_vid":{"uri":"/m/int"},"_value":{}}
             """)
     public void testLosslessEncoding(final String mtron, final String json) {
-        assertEquals(json, new ObjJSONSerializer().write(ObjmtronSerializer.parse(mtron)).toString());
+        assertEquals(json, ObjJSONSerializer.single().write(ObjmtronSerializer.parse(mtron)).toString());
     }
 
     @Training.SkipTraining(reason = "each row is written to lossless JSON text and read back: the assertion is the round trip, so there is no value to evaluate")
@@ -301,7 +302,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
         final MTronException cause = messages.reversed().stream().skip(1).reduce(MTronException.of(messages.getLast()),
                 (inner, message) -> MTronException.of(inner, message), (inner, outer) -> outer);
         final List<String> written = new ArrayList<>();
-        new ObjJSONSerializer().write(fail(cause)).getAsJsonObject().get("_value").getAsJsonArray()
+        ObjJSONSerializer.single().write(fail(cause)).getAsJsonObject().get("_value").getAsJsonArray()
                 .forEach(level -> written.add(level.getAsString()));
         assertEquals(Arrays.stream(levels.split("\\|", -1)).map(String::strip).toList(), written);
     }
@@ -325,12 +326,12 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     @Test
     public void testLosslessFailReadFilesNothing() {
         final Fail far = transientFail(MTronException.of("the far side failed"));
-        final JsonElement unaddressed = new ObjJSONSerializer().write(far);
+        final JsonElement unaddressed = ObjJSONSerializer.single().write(far);
         // the vid a far machine filed it at, stamped with no write here
-        final JsonElement addressed = new ObjJSONSerializer().write(far.selfVID(f("/usr/lossless/far_fail")));
+        final JsonElement addressed = ObjJSONSerializer.single().write(far.selfVID(f("/usr/lossless/far_fail")));
         final long depth = failStackDepth();
-        final Obj read = new ObjJSONSerializer().read(unaddressed);
-        final Obj reply = ScopedValue.where(Obj.Helper.SELF_VID, true).call(() -> new ObjJSONSerializer().read(addressed));
+        final Obj read = ObjJSONSerializer.single().read(unaddressed);
+        final Obj reply = ScopedValue.where(Obj.Helper.SELF_VID, true).call(() -> ObjJSONSerializer.single().read(addressed));
         assertEquals(List.of(depth, true, true),
                 List.of(failStackDepth(), null == read.vid(), Machine.read(f("/usr/lossless/far_fail")).isNoObj()));
         assertEquals(List.of(f("/usr/lossless/far_fail"), List.of("the far side failed")),
@@ -353,10 +354,10 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     public void testLosslessNamedCoefficient() {
         for (final String coefficient : List.of("n", "1,b")) {
             final Obj named = jnt(5).p(cInt.of(coefficient));
-            final JsonElement json = new ObjJSONSerializer().write(named);
+            final JsonElement json = ObjJSONSerializer.single().write(named);
             assertEquals("n".equals(coefficient) ? "[\"n\",\"n\"]" : "[1,\"b\"]",
                     json.getAsJsonObject().get("_tid").getAsJsonObject().get("p").toString());
-            assertEquals(nodes(named), nodes(new ObjJSONSerializer().read(json)));
+            assertEquals(nodes(named), nodes(ObjJSONSerializer.single().read(json)));
         }
     }
 
@@ -367,10 +368,10 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     @Test
     public void testLosslessLambdaIsItsLanguage() {
         final Inst inst = instC(f("/m/inst/x"), lst(), (final Obj lhs) -> lhs);
-        final JsonObject parts = new ObjJSONSerializer().write(inst).getAsJsonObject().get("_value").getAsJsonObject();
+        final JsonObject parts = ObjJSONSerializer.single().write(inst).getAsJsonObject().get("_value").getAsJsonObject();
         assertEquals(Set.of("args", "lambda"), parts.keySet());
         assertEquals("java", parts.get("lambda").getAsString());
-        assertEquals(null, new ObjJSONSerializer().read(new ObjJSONSerializer().write(inst)).asInst().f());
+        assertEquals(null, ObjJSONSerializer.single().read(ObjJSONSerializer.single().write(inst)).asInst().f());
     }
 
     /**
@@ -398,7 +399,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     public void testLosslessInstSetLeavesItsQOut() {
         final Obj instset = ObjmtronSerializer.parse("*<::instset>").apply();
         final List<String> keys = new ArrayList<>();
-        new ObjJSONSerializer().write(instset).getAsJsonObject().get("_value").getAsJsonArray()
+        ObjJSONSerializer.single().write(instset).getAsJsonObject().get("_value").getAsJsonArray()
                 .forEach(entry -> keys.add(entry.getAsJsonArray().get(0).getAsJsonObject().get("_value").getAsString()));
         assertEquals(ObjSerializer.Helper.dataFields(instset.asRec()).keySet().stream().map(key -> key.uriValue().toString()).toList(), keys);
         assertEquals(List.of(), keys.stream().filter(QPROC::equals).toList());
@@ -415,7 +416,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
         final Rec built = ObjmtronSerializer.parse("ws_handler::[host=><ws://localhost:8555/mtron>]");
         final List<String> keys = new ArrayList<>();
         final List<String> members = new ArrayList<>();
-        new ObjJSONSerializer().write(built).getAsJsonObject().get("_value").getAsJsonArray().forEach(entry -> {
+        ObjJSONSerializer.single().write(built).getAsJsonObject().get("_value").getAsJsonArray().forEach(entry -> {
             keys.add(entry.getAsJsonArray().get(0).getAsJsonObject().get("_value").getAsString());
             members.add(entry.getAsJsonArray().get(1).toString());
         });
@@ -439,8 +440,8 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     public void testLosslessReadStoresAtItsVid() {
         final String at = "{\"_bid\":\"/m/int\",\"_tid\":{\"uri\":\"/m/int\"},\"_vid\":{\"uri\":\"%s\"},\"_value\":29}";
         ScopedValue.where(Obj.Helper.SELF_VID, true)
-                .run(() -> new ObjJSONSerializer().readString(at.formatted("/usr/lossless/reply")));
-        new ObjJSONSerializer().readString(at.formatted("/usr/lossless/stored"));
+                .run(() -> ObjJSONSerializer.single().readString(at.formatted("/usr/lossless/reply")));
+        ObjJSONSerializer.single().readString(at.formatted("/usr/lossless/stored"));
         assertEquals(List.of(true, 29L),
                 List.of(Machine.read(f("/usr/lossless/reply")).isNoObj(), Machine.read(f("/usr/lossless/stored")).intValue()));
     }
@@ -453,7 +454,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     public void testLosslessValueThatHoldsItselfIsReported() {
         final Inst inst = instB(START_INST_TID, lst(jnt(1)));
         ((Lst) inst.args()).jvm().add(inst);
-        final MTronException thrown = assertThrows(MTronException.class, () -> new ObjJSONSerializer().write(inst));
+        final MTronException thrown = assertThrows(MTronException.class, () -> ObjJSONSerializer.single().write(inst));
         assertTrue(thrown.getMessage().contains("prevented infinite recursion"), thrown.getMessage());
     }
 
@@ -462,7 +463,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
      */
     @Test
     public void testLosslessNodeInsidePlainJsonReadsAsItsForm() {
-        final Obj read = new ObjJSONSerializer()
+        final Obj read = ObjJSONSerializer.single()
                 .readString("{\"arg\":{\"_bid\":\"/m/int\",\"_tid\":{\"uri\":\"/m/int\",\"p\":[3,3]},\"_value\":5}}");
         assertEquals("[arg=>{3}5]", ObjmtronSerializer.single().write(read));
     }
@@ -474,7 +475,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     @Test
     public void testLosslessBytesKeepAJsonDocumentAStr() {
         final Obj document = eval("'{\"a\":1}'.as(json::T)");
-        final ObjJSONSerializer lossless = new ObjJSONSerializer();
+        final ObjJSONSerializer lossless = ObjJSONSerializer.single();
         final Obj read = lossless.inputBytes(lossless.outputBytes(document));
         assertEquals(nodes(document), nodes(read));
         assertEquals(ObjmtronSerializer.single().write(document), ObjmtronSerializer.single().write(read));

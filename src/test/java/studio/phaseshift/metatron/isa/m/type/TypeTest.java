@@ -84,7 +84,7 @@ public class TypeTest extends AbstractMetatronTest {
         final Type type = mParser.parse(source).asType();
         assertEquals(count, type.insts().size());
         final String text = ObjmtronSerializer.declaration(type);
-        final ObjJSONSerializer json = new ObjJSONSerializer();
+        final ObjJSONSerializer json = ObjJSONSerializer.single();
         final var encoded = json.write(type);
         Machine.write(type.vid(), noobj());
         final Type copy = mParser.parse(text).asType();

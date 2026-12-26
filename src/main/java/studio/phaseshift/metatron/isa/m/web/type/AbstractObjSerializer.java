@@ -26,6 +26,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -51,22 +52,26 @@ public abstract class AbstractObjSerializer<T> extends AbstractSerializer<Obj, T
         return this;
     }
 
+    /**
+     * a serializer at an address is drawn as the pointer to it, one at none (a copy a caller parameterized) as itself
+     */
     public String toString() {
-        return "!*" + this.vid();
-    }
-
-    public boolean equals(final Object other) {
-        if (other == null)
-            return false;
-        return this.getClass().equals(other.getClass());
+        return null == this.vid() ? super.toString() : "!*" + this.vid();
     }
 
     /**
-     * A serializer is its class, as {@link #equals} says, so it hashes as its class: the obj hash reads the vid and the
-     * tid, which two serializers of one class need not share.
+     * A SERIALIZER IS ITS CLASS AND ITS CONFIGURATION (2026-12-26): the json serializer's configurations write differently,
+     * each at its own address, and as one class's they were one const of the web instruction set, so only the lossless
+     * one was listed, read through the const door and unregistered. Two serializers of one class configured alike are
+     * one, whatever their vid and tid, which the obj hash reads and they need not share.
      */
+    public boolean equals(final Object other) {
+        return other instanceof final AbstractObjSerializer<?> serializer && this.getClass().equals(serializer.getClass())
+                && Objects.equals(this.jvm(), serializer.jvm());
+    }
+
     @Override
     public int hashCode() {
-        return this.getClass().hashCode();
+        return Objects.hash(this.getClass(), this.jvm());
     }
 }

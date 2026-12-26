@@ -217,8 +217,9 @@ reads `headers` as `header` and keeps `env` — so the snippet a harness reads i
 
 One wrinkle worth knowing before it bites: `simple()` hands every untyped JSON string to the **mtron parser**, so
 a bare `"--mcp"` in a snippet parses as `minus(minus(mcp))`. Published stdio snippets spell the argument as a uri
-(`"<--mcp>"`), which is what the drstynx boot does; `ObjJSONSerializer.literal()` keeps strings exactly as
-written and is the reader to use for a document whose fields are all strings.
+(`"<--mcp>"`), which is what the drstynx boot does; `ObjJSONSerializer.literal()` skips the mtron parse, so a
+string is kept as written unless it reads as an address (no space, `<…>`, `http:`) or bytes (`0x…`), and it is the
+reader to use for a document whose fields are all strings.
 
 #### tools from a client, for an agent
 

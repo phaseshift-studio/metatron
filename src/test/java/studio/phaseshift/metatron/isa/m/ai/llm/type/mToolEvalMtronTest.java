@@ -70,7 +70,7 @@ public class mToolEvalMtronTest extends AbstractMetatronTest {
     private Obj evalMtronDirect(final String code) {
         try {
             final String jsonArgs = ObjJSONSerializer.simple().write(rec(uri(CODE), str(code))).toString();
-            final Obj arguments = new ObjJSONSerializer()
+            final Obj arguments = ObjJSONSerializer.single()
                     .schema(this.evalInst.args().asRec())
                     .readString(jsonArgs);
             return mTool.applyArguments(this.evalInst, arguments);
