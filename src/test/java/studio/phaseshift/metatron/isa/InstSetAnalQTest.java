@@ -32,7 +32,6 @@ import java.util.List;
 import static studio.phaseshift.metatron.Tokens.INSTSET;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -82,6 +81,11 @@ public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
         return this.space.vid().machine(List.of("", INSTSET));
     }
 
+    /** the reads of sqrt the set's analysis has counted */
+    private static long sqrtReads() {
+        return Machine.read(f("/m/math/inst/sqrt?analq")).asRec().at(uri("read")).intValue();
+    }
+
     /**
      * A RUN'S LOOKUPS ARE COUNTED WHERE THEY ARE MADE: a request at the set's pattern measures each address of it a run
      * reads, so after {@code 4.0.sqrt()} the set's {@code sqrt} counts the reads that found it, and the set's own analysis
@@ -95,12 +99,18 @@ public class InstSetAnalQTest extends AbstractInstSetTest implements AnalQTest {
         Machine.evaluate("/m/math/#?analq -> analysis::[read=>counter::T]");
         Machine.evaluate("4.0.sqrt()");
         checkCodeParseApply(LOG, "*/m/math/inst/sqrt?analq.>>read.gt(0)", "true");
-        // A LOOKUP THE INSTRUCTION MEMO ANSWERS IS COUNTED (Marko, 2026-12-25: "definitely count memo hits"): another
-        // program's compile finds sqrt in the process compiler's memo, and sqrt's count moves as a read's would
-        final long looked = Machine.read(f("/m/math/inst/sqrt?analq")).asRec().at(uri("read")).intValue();
-        Machine.evaluate("9.0.sqrt()");
-        checkEquality(LOG, bool(true),
-                bool(Machine.read(f("/m/math/inst/sqrt?analq")).asRec().at(uri("read")).intValue() > looked), true);
+        // A LOOKUP THE INSTRUCTION MEMO ANSWERS IS COUNTED (Marko, 2026-12-25: "definitely count memo hits"): three
+        // programs compiled while the process compiler's memo holds sqrt's read count as many reads of sqrt as three
+        // compiled after its instruction set changed each time, which read sqrt afresh
+        final long fresh = sqrtReads();
+        for (final String program : List.of("9.0.sqrt()", "16.0.sqrt()", "25.0.sqrt()")) {
+            Machine.current().instset().changed();
+            Machine.evaluate(program);
+        }
+        final long memo = sqrtReads();
+        for (final String program : List.of("36.0.sqrt()", "49.0.sqrt()", "64.0.sqrt()"))
+            Machine.evaluate(program);
+        checkEquality(LOG, jnt(memo - fresh), jnt(sqrtReads() - memo), true);
         // the collation holds sqrt's reading under its address, the one its own ?analq answers
         checkEquality(LOG, Machine.read(f("/m/math/inst/sqrt?analq")),
                 Machine.read(f("/m/math/#?analq")).asRec().jvm().get(uri(f("/m/math/inst/sqrt"))), true);
