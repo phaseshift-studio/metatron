@@ -27,7 +27,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.FIFOLst;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
@@ -116,6 +118,12 @@ public final class Executor extends MRec {
      * let go in the same act its answer lands: always running or answered.
      */
     private final Map<fURI, Computer> running = new HashMap<>();
+
+    /**
+     * WHAT EACH RUNNING JOB HAS PRINTED, by vid: a job's stdout is bound to a capture for its whole run (its threads
+     * too), read while it runs ({@link #printed(fURI)}) and filed with its answer when it lands, as {@code std:out}.
+     */
+    private final Map<fURI, mSystem.Capture> printing = new HashMap<>();
 
     /**
      * THE PROMISES, by address, in the order they were made: a job that outlives its kickoff budget is pinned here
@@ -265,7 +273,8 @@ public final class Executor extends MRec {
                 // written, so nothing this machine compiled (a cut aligned to its names, lanes planned over its peers)
                 // runs elsewhere. A bare value is no program (below), and answers as itself.
                 final Obj read = Machine.parse(line);
-                return this.land(submit, who, read.isCode() || read.isInst() ? this.input.apply(read) : read.apply(), null);
+                final mSystem.Capture printed = this.capture(who);
+                return this.land(submit, who, printed.call(() -> read.isCode() || read.isInst() ? this.input.apply(read) : read.apply()), null, printed);
             }
             // WHERE THE THREAD STANDS.  Not a vid: that RESOLVES (to the root's machine), so
             // accessMachine returns it and any fallback is dead code -- which is why seeding the fallback
@@ -277,7 +286,7 @@ public final class Executor extends MRec {
             final Obj program = machine.compiler().process().apply(str(line));
             // a line that does not parse or compile answers its fail as it came
             if (program.isFail())
-                return this.land(submit, who, program, null);
+                return this.land(submit, who, program, null, null);
             final Code compiled = program.asCode();
             final Call head = compiled.tryToInst();
             if (head.isInst() && START_INST_TID.equals(head.tid().basePath())
@@ -288,7 +297,7 @@ public final class Executor extends MRec {
                 // disagreed), so a value short-circuits here and answers as itself. The compiler lifts a value to
                 // start(value) (Parser.Helper.toCode), so a program that starts values and does nothing else is a
                 // value, run as Machine.evaluate runs a program of one instruction.
-                return this.land(submit, who, head.asInst().apply(noobj()), null);
+                return this.land(submit, who, head.asInst().apply(noobj()), null, null);
             final List<Inst> unresolved = Call.Helper.getUnresolvedInsts(compiled);
             if (!unresolved.isEmpty()) {
                 if (Typer.Helper.codeResolve())
@@ -297,11 +306,14 @@ public final class Executor extends MRec {
                 compiled.logger().status(DEBUG, "{{y}}dynamic resolution{{X}}: %s", unresolved.stream().map(i -> "{{b}}" + i.tid() + "{{y}}@" + i.vid() + "{{X}}").reduce("", (a, b) -> a + "," + b).substring(1));
             }
             final Computer mach = machine.processor().apply(compiled);
+            // THE JOB'S STDOUT IS ITS SUBMITTER'S: bound before it starts, so every thread it starts prints there too
+            final mSystem.Capture printed = this.capture(who);
             synchronized (this) {
                 this.running.put(mach.vid(), mach);
+                this.printing.put(mach.vid(), printed);
             }
             started = mach;
-            mach.applyAsync();
+            printed.run(mach::applyAsync);
             // THE MACHINE ANSWERS WHEN IT HALTS, on a thread of its own: whoever started it may detach it or never
             // wait for it (an agent's slow job), and its answer still lands, after everything that landed first
             FutureObj.async(instLambda((lhs, inst) -> {
@@ -312,7 +324,7 @@ public final class Executor extends MRec {
                     // the fail that ended it: an interrupt (a halt), a cancel, a raise
                     halted = fail(e);
                 }
-                this.land(submit, who, halted, mach);
+                this.land(submit, who, halted, mach, null);
                 this.settle(mach.future(), halted);
                 return noobj();
             }));
@@ -322,7 +334,7 @@ public final class Executor extends MRec {
             // listed as running forever, so it is stopped and its fail lands in its place
             if (null != started)
                 started.stop();
-            return this.land(submit, who, e instanceof StackOverflowError ? fail("stack overflow evaluating console input at %s", MTronException.originOf(e)) : fail(e), started);
+            return this.land(submit, who, e instanceof StackOverflowError ? fail("stack overflow evaluating console input at %s", MTronException.originOf(e)) : fail(e), started, null);
         }
     }
 
@@ -480,7 +492,8 @@ public final class Executor extends MRec {
      *
      * @return the answer as it came, for the submitter
      */
-    private synchronized Obj land(final Obj submit, final Uri user, final Obj answer, final Computer machine) {
+    private synchronized Obj land(final Obj submit, final Uri user, final Obj answer, final Computer machine,
+                                  final mSystem.Capture printed) {
         // where in the console the answer was read, if it was: an @ read keeps its vid, a * read is found by identity
         final fURI read = answer.isFail() ? null
                 : null != this.consoleSpace() && null != answer.vid() && answer.vid().test(this.consoleSpace())
@@ -489,11 +502,44 @@ public final class Executor extends MRec {
         final Obj landed = answer.isFail() ? answer.asFail().caught()
                 : null != read ? auto_from_(read).tryToInst()
                 : clip(answer);
-        this.post(this.history, HISTORY, uri(SUBMIT), submit, uri(USER), user,
-                  uri(MACHINE), null == machine ? noobj() : uri(machine.vid()), uri(OBJ), landed);
+        // WHAT THE JOB PRINTED LANDS WITH ITS ANSWER, as std:out: a started job's capture is let go as it lands
+        final mSystem.Capture kept = null == machine ? printed : this.printing.remove(machine.vid());
+        final String text = null == kept ? "" : kept.text();
+        final Obj[] fields = {uri(SUBMIT), submit, uri(USER), user,
+                uri(MACHINE), null == machine ? noobj() : uri(machine.vid()), uri(OBJ), landed};
+        this.post(this.history, HISTORY, text.isEmpty() ? fields : Stream.concat(
+                Arrays.stream(fields), Stream.of(uri(STD_OUT), clipPrinted(text))).toArray(Obj[]::new));
         if (null != machine)
             this.running.remove(machine.vid());
         return answer;
+    }
+
+    /**
+     * A JOB'S STDOUT, a capture shown where its answer is shown: the console's own job on its terminal, as a print
+     * always was, and a shared one there only while the executor's {@code out} is {@code console} ({@code :collab
+     * out}). The job's answer keeps what it printed either way.
+     */
+    private mSystem.Capture capture(final Uri user) {
+        final boolean shown = this.defaultUser.equals(user) || uri(CONSOLE).equals(this.at(uri(OUT)));
+        return new mSystem.Capture(shown ? GraphittyLogger::terminal : null);
+    }
+
+    /**
+     * What the job running at {@code machine} has printed so far: nothing once it has landed (its answer's
+     * {@code std:out} then holds it), or when this executor never ran it.
+     */
+    public synchronized String printed(final fURI machine) {
+        final mSystem.Capture printed = this.printing.get(machine);
+        return null == printed ? "" : printed.text();
+    }
+
+    /**
+     * What the stream keeps of a job's printed text: the text while it is short, else a clipped preview, as it keeps
+     * a fat answer ({@link #clip}).
+     */
+    private static Obj clipPrinted(final String text) {
+        return text.length() <= LANDED_CLIP ? str(text)
+                : str(clipString(text, LANDED_CLIP, true) + " [clipped " + text.length() + " chars]");
     }
 
     /**

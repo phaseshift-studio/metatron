@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -223,6 +224,15 @@ public final class mcpMetatronBuilder {
         if (mime.isJson()) return leaving;
         final ObjSerializer<?> serializer = mime.isMtronUI() ? ObjmtronUISerializer.diagnostic() : mime.serializer();
         return str(new String(serializer.outputBytes(leaving).array(), StandardCharsets.UTF_8));
+    }
+
+    /**
+     * WHAT A LANDED JOB PRINTED (its answer's std:out on the shared console's stream) printed again on this tool call's
+     * stdout, so the call's answer leads with it as any tool's answer leads with what it printed (mcpServer).
+     */
+    private static void printedBy(final Rec landed) {
+        final Obj printed = landed.at(uri(STD_OUT));
+        if (printed.isStr()) mSystem.out().print(printed.strValue());
     }
 
     /**
@@ -554,10 +564,15 @@ public final class mcpMetatronBuilder {
                                             // merely computed: a history read next holds the answer, and the agent's
                                             // next line comes after it
                                             final Rec landed = exec.answered(job.vid(), SUBMIT_WAIT);
-                                            if (landed.isEmpty())
+                                            if (landed.isEmpty()) {
+                                                // WHAT THE JOB HAS PRINTED SO FAR leads the handle, as a landed job's
+                                                // std:out leads its answer (the tool call's capture, mcpServer)
+                                                mSystem.out().print(exec.printed(job.vid()));
                                                 return mimeRender(
                                                         rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(RUN)),
                                                         inst.arg(MIME_ARG, 3));
+                                            }
+                                            printedBy(landed);
                                             final Obj value = landed.at(uri(OBJ));
                                             // A FAILED JOB LANDED ITS FAIL CAUGHT, inert on the ledger: to the agent it
                                             // is still this
@@ -618,6 +633,7 @@ public final class mcpMetatronBuilder {
                                             final Obj job = exec.running(machine);
                                             final Rec landed = exec.answered(machine, 0);
                                             if (!landed.isEmpty()) {
+                                                printedBy(landed);
                                                 final Obj answer = landed.at(uri(OBJ));
                                                 return answer.isCaughtFail()
                                                         ? transientFail(answer.jvm())
@@ -631,7 +647,8 @@ public final class mcpMetatronBuilder {
                                                                 answer),
                                                         inst.arg(MIME_ARG, 2));
                                             }
-                                            if (job instanceof Computer running)
+                                            if (job instanceof Computer running) {
+                                                mSystem.out().print(exec.printed(machine));
                                                 return mimeRender(
                                                         rec(
                                                                 uri(MACHINE),
@@ -641,6 +658,7 @@ public final class mcpMetatronBuilder {
                                                                 uri(TIME),
                                                                 running.at(uri(TIME))),
                                                         inst.arg(MIME_ARG, 2));
+                                            }
                                             return fail(
                                                     "no job at %s on this console (or its answer is older than the history keeps)",
                                                     machine);

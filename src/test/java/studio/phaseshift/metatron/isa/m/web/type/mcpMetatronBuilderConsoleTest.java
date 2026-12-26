@@ -31,6 +31,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
+import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
@@ -62,6 +63,7 @@ import static studio.phaseshift.metatron.Tokens.RESULT;
 import static studio.phaseshift.metatron.Tokens.RUN;
 import static studio.phaseshift.metatron.Tokens.SEQ;
 import static studio.phaseshift.metatron.Tokens.STATE;
+import static studio.phaseshift.metatron.Tokens.STD_OUT;
 import static studio.phaseshift.metatron.Tokens.STOP;
 import static studio.phaseshift.metatron.Tokens.SUBMIT;
 import static studio.phaseshift.metatron.Tokens.TIME;
@@ -164,7 +166,9 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
 
     @Test
     public void aQuickJobAnswersAtSubmitAndTheHistoryReadsTheStream() {
-        final Obj submitObj = call(this.submitInst, uri(CODE), str("7.mult(6)"));
+        // the tool call's stdout, bound as mcpServer binds it around a tools/call
+        final mSystem.Capture printed = new mSystem.Capture();
+        final Obj submitObj = printed.call(() -> call(this.submitInst, uri(CODE), str("7.print(+1).mult(6)")));
         assertFalse(submitObj.isFail(), "submit should not fail: " + submitObj);
         final Rec submit = submitObj.asRec();
         checkEquality(this.LOG, submit.at(uri(STATE)), uri(STOP), true);
@@ -179,21 +183,31 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
         checkEquality(this.LOG, answerEvent.at(uri(OBJ)), jnt(42), true);
         checkEquality(this.LOG, answerEvent.at(uri(SUBMIT)), submitEvent.at(uri(SEQ)), true);
         checkEquality(this.LOG, answerEvent.at(uri(MACHINE)), machine, true);
+        // WHAT THE JOB PRINTED comes back with its answer: on the tool call's stdout, which mcpServer leads the answer
+        // with, and on the stream as the answer's std:out
+        assertEquals("8", printed.text(), "the job's print leads the agent's answer");
+        checkEquality(this.LOG, answerEvent.at(uri(STD_OUT)), str("8"), true);
     }
 
     @Test
     public void aSlowJobHandsBackItsTicketThenItsAnswer() {
         // the submit waits 5 s for an answer (SUBMIT_WAIT), and this job takes 7: its machine comes back instead, the ticket to poll
-        final Rec ticket = call(this.submitInst, uri(CODE), str("1.sleep(millis::7000.0)")).asRec();
+        final Rec ticket = call(this.submitInst, uri(CODE), str("1.print(\"tick\").sleep(millis::7000.0)")).asRec();
         checkEquality(this.LOG, ticket.at(uri(STATE)), uri(RUN), true);
         final fURI machine = ticket.at(uri(MACHINE)).uriValue();
-        final Rec running = call(this.statusInst, uri(MACHINE), uri(machine)).asRec();
+        // a running job's status leads with what it has printed so far
+        final mSystem.Capture soFar = new mSystem.Capture();
+        final Rec running = soFar.call(() -> call(this.statusInst, uri(MACHINE), uri(machine))).asRec();
         checkEquality(this.LOG, running.at(uri(STATE)), uri(RUN), true);
         assertFalse(running.at(uri(TIME)).isNoObj(), "a running job says when it started");
-        // once it halted, its status answers as a submit that waited would have: the answer
+        assertEquals("tick", soFar.text(), "a running job's status leads with what it has printed so far");
+        // once it halted, its status answers as a submit that waited would have: the answer, led by what it printed
         final Rec done = this.statusOnceHalted(machine, 3000).asRec();
         checkEquality(this.LOG, done.at(uri(STATE)), uri(STOP), true);
         checkEquality(this.LOG, done.at(uri(RESULT)), jnt(1), true);
+        final mSystem.Capture landed = new mSystem.Capture();
+        landed.run(() -> call(this.statusInst, uri(MACHINE), uri(machine)));
+        assertEquals("tick", landed.text(), "a halted job's status leads with what it printed");
     }
 
     @Test
