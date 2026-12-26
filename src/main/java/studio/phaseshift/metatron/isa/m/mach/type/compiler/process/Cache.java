@@ -68,8 +68,8 @@ public final class Cache extends MRec {
 
     /** set when a compile that may be kept touches state outside its text ({@link #touch}) */
     public static final ScopedValue<AtomicBoolean> TOUCHED = ScopedValue.newInstance();
-    /** set when a compile that may be kept types a read where its machine stands ({@link #place}) */
-    public static final ScopedValue<AtomicBoolean> PLACED = ScopedValue.newInstance();
+    /** set when a compile that may be kept types a read here, where its machine stands ({@link #here}) */
+    public static final ScopedValue<AtomicBoolean> HERE = ScopedValue.newInstance();
     /** while a memo's read is made, the measured reads its instruction sets make ({@link #measured}) */
     private static final ScopedValue<List<Measured>> MEASURED = ScopedValue.newInstance();
     private static final int CAP = 1024;
@@ -78,7 +78,7 @@ public final class Cache extends MRec {
     private Map<Obj, Obj> codes = new LinkedHashMap<>();
     private Stamp stamp;
     // the texts whose codes were typed where their machine stands, which a pushed machine's warm cache leaves behind
-    private Set<Obj> placed = Set.of();
+    private Set<Obj> here = Set.of();
     // the instructions each name read, and what they were read from: replaced whole, never cleared, so a copy of this
     // cache that holds the same memo reads none of it until it is keyed to its own machine (warm)
     private volatile Memo memo = new Memo(null, -1L, -1L, -1L);
@@ -134,11 +134,11 @@ public final class Cache extends MRec {
     }
 
     /**
-     * a compile typed a read by what is declared where its machine stands ({@code ~}): its code holds for that machine
-     * alone, so a pushed machine's warm cache leaves it behind ({@link #warm})
+     * a compile typed a read by what is declared here, where its machine stands ({@code ~}; Marko, 2026-12-26: "here"):
+     * its code holds for that machine alone, so a pushed machine's warm cache leaves it behind ({@link #warm})
      */
-    public static void place() {
-        if (PLACED.isBound()) PLACED.get().set(true);
+    public static void here() {
+        if (HERE.isBound()) HERE.get().set(true);
     }
 
     /**
@@ -150,7 +150,7 @@ public final class Cache extends MRec {
         synchronized (this) {
             if (null == this.stamp || !this.stamp.holds(stamp)) {
                 this.codes = new LinkedHashMap<>();
-                this.placed = Set.of();
+                this.here = Set.of();
                 this.stamp = stamp;
                 return null;
             }
@@ -160,22 +160,22 @@ public final class Cache extends MRec {
 
     /**
      * keep the code {@code text} compiled to, when the stamp it was compiled under held from {@code before} to
-     * {@code after} and is the cache's; the oldest code goes when the cache is full. A code {@code placed} where its
-     * machine stands ({@link #place}) is kept for that machine alone
+     * {@code after} and is the cache's; the oldest code goes when the cache is full. A code typed {@code here}, where its
+     * machine stands ({@link #here}), is kept for that machine alone
      */
-    public boolean put(final String text, final Code code, final boolean placed, final Stamp before, final Stamp after) {
+    public boolean put(final String text, final Code code, final boolean here, final Stamp before, final Stamp after) {
         final Obj key = str(text);
         synchronized (this) {
             if (null == this.stamp || !this.stamp.holds(before) || !before.holds(after)) return false;
             final Map<Obj, Obj> codes = new LinkedHashMap<>(this.codes);
             if (codes.size() >= CAP && !codes.containsKey(key)) codes.remove(codes.keySet().iterator().next());
             codes.put(key, code);
-            final Set<Obj> place = new HashSet<>(this.placed);
-            place.retainAll(codes.keySet());
-            if (placed) place.add(key);
-            else place.remove(key);
+            final Set<Obj> typed = new HashSet<>(this.here);
+            typed.retainAll(codes.keySet());
+            if (here) typed.add(key);
+            else typed.remove(key);
             this.codes = codes;
-            this.placed = Set.copyOf(place);
+            this.here = Set.copyOf(typed);
             return true;
         }
     }
@@ -185,7 +185,7 @@ public final class Cache extends MRec {
      * the parent's existing cache so the child machine is "warmed" being a clone, it evolves separately from its parent
      * machine's cache."): {@code child}'s compiler is a deep clone of {@code parent}'s, its cache with it. Where the
      * parent's codes and memo still hold for the parent, the child holds them under its own stamp, every code but those
-     * typed where the parent stands ({@link #place}); else it holds none. From then on each cache is its own.
+     * typed where the parent stands ({@link #here}); else it holds none. From then on each cache is its own.
      */
     public static void warm(final Machine parent, final Machine child) {
         if (!(parent.compiler().process().atDirect(CACHE) instanceof Cache held)
@@ -203,7 +203,7 @@ public final class Cache extends MRec {
         synchronized (held) {
             if (null != held.stamp && held.stamp.holds(from) && from.compiler() == to.compiler() && from.checks() == to.checks()) {
                 codes.putAll(held.codes);
-                codes.keySet().removeAll(held.placed);
+                codes.keySet().removeAll(held.here);
             }
         }
         final Memo memo = held.memo;
@@ -212,7 +212,7 @@ public final class Cache extends MRec {
                 : new Memo(null, -1L, -1L, -1L);
         synchronized (warm) {
             warm.codes = codes;
-            warm.placed = Set.of();
+            warm.here = Set.of();
             warm.stamp = to;
             warm.memo = reads;
         }
