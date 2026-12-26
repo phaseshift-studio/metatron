@@ -1159,9 +1159,21 @@ public interface Inst extends Call {
             }
         }
 
+        /**
+         * THE RHS AT THE LHS'S TYPE, NEVER COERCED ACROSS CARRIERS (Marko, 2026-11-23: no type casting by coercion): an
+         * rhs of the lhs's carrier, whatever its coefficient, is cast to the lhs's type (90 minutes to an hour and a
+         * half), and an rhs of another carrier is refused by name, as an accessor refuses it ({@code 2.5.plus(1)}:
+         * {@code 1 [int::T] unable to convert real::T}). Answered as noobj, it reached a real body as a real with no
+         * value, and the body threw a null pointer (2026-12-26). So did a real with a coefficient
+         * ({@code 2.5.plus({2}1.5)}), whose base type was read with its coefficient. It now meets the cast, which
+         * refuses a count of two by name.
+         */
         public static <O extends Obj> O alignRHSType(final O lhs, final Obj rhs) {
-            return (O) (lhs.type().equals(rhs.type()) ? rhs :
-                    lhs.baseTypeID().equals(rhs.baseTypeID()) ? rhs.as(lhs.type()) : noobj());
+            if (lhs.type().equals(rhs.type())) return (O) rhs;
+            final fURI carrier = lhs.baseTypeID().basePath();
+            if (carrier.equals(rhs.baseTypeID().basePath())) return (O) rhs.as(lhs.type());
+            if (rhs.isFail() || rhs.isCaughtFail()) throw rhs.asFail().asException();
+            throw MTronException.of(Obj.xxxValue, rhs.toCleanString(), T(rhs.tid()), T(carrier));
         }
 
         /**

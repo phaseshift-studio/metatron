@@ -67,11 +67,31 @@ public class RealTest extends AbstractObjTest {
             "1.0.mult(0.0)                             % 0.0",
             "-5.5.plus(10.5)                           % 5.0",
             "-2.5.mult(-2.0)                           % 5.0",
+            // an int joins real arithmetic by its cast, never by coercion (Marko, 2026-11-23)
+            "2.5.plus(1.as(real::T))                   % 3.5",
             // a stream of several types meets a mapper member by member (2026-12-26): int's neg bound for both failed 2.5
             "{1,2.5}.neg()                             % {-1,-2.5}",
     }, delimiter = '%')
     public void testMath(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    // NO COERCION ACROSS CARRIERS (Marko, 2026-11-23): an operand of another carrier is refused by name, as an
+    // accessor refuses it ('a'.plus(1)); before 2026-12-26 each of these threw a null pointer
+    @ParameterizedTest
+    @CsvSource(value = {
+            "2.5.plus(1)                               % 1 [int::T] unable to convert real::T",
+            "2.5+1                                     % 1 [int::T] unable to convert real::T",
+            "2.5.minus(1)                              % 1 [int::T] unable to convert real::T",
+            "2.5.mult(2)                               % 2 [int::T] unable to convert real::T",
+            "2.5.div(2)                                % 2 [int::T] unable to convert real::T",
+            "2.5.plus('a')                             % a [str::T] unable to convert real::T",
+            // a real of another count is cast to the lhs's type, which holds one real. OPEN (2026-12-26): Real.plus
+            // reads an rhs's count as its copies (5.5 here), so whether the cast should keep the count is undecided
+            "2.5.plus({2}1.5)                          % {2}1.5 is not a real::T",
+    }, delimiter = '%')
+    public void testMathRefusesByName(final String code, final String refusal) {
+        AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
     }
 
     @ParameterizedTest
