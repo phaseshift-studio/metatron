@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -468,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -563,8 +589,14 @@ mtron&gt; 'mtron'     [-- str (single-quoted) --]
 ==&gt;'mtron'
 mtron&gt; &quot;&quot;&quot;mtron&quot;&quot;&quot; [-- str (triple double-quoted, multi-line) --]
 ==&gt;'mtron'
-mtron&gt; &lt;a.b.c&gt;     [-- uri (angle-bracket necessary of uri has . or space) --]
+mtron&gt; &lt;a.b.c&gt;     [-- uri (angle-bracket necessary if uri has . or space) --]
 ==&gt;&lt;a.b.c&gt;
+mtron&gt; &lt;a–b(c)&gt;    [-- uri (angle-bracket necessary if uri has a character a bare name refuses: – ( ) ; …) --]
+==&gt;&lt;a–b(c)&gt;
+mtron&gt; &lt;-ism&gt;      [-- uri (angle-bracket necessary if uri leads with a sugar's - * ! or _) --]
+==&gt;&lt;-ism&gt;
+mtron&gt; &lt;true&gt;      [-- uri (a keyword in angle brackets is a uri: true is a bool, &lt;true&gt; a uri) --]
+==&gt;&lt;true&gt;
 mtron&gt; /foo/bar    [-- uri (path literal) --]
 ==&gt;/foo/bar
 mtron&gt; a           [-- uri (bare name — no angle brackets if alphanumeric) --]
@@ -579,8 +611,8 @@ mtron&gt; 0x0F        [-- bytes (hex literal) --]
 ==&gt;0x0f
 mtron&gt; noobj       [-- &quot;no obj&quot; (empty, none) --]
 </code></pre>
-<p>A <code>'…'</code> or <code>&quot;…&quot;</code> str decodes exactly three escapes — <code>\\</code>, <code>\'</code> and <code>\&quot;</code> — and keeps every other <code>\x</code> as written
-(<code>'\s'</code> is backslash-s, a regex; <code>'C:\temp'</code> keeps its backslash). The writer uses them only when no delimiter is
+<p>A <code>'…'</code> or <code>&quot;…&quot;</code> str decodes exactly three escapes — <code>\\</code>, <code>\'</code> and <code>\&quot;</code> — and keeps every other <code>\x</code> as written (<code>'\s'</code>
+is backslash-s, a regex; <code>'C:\temp'</code> keeps its backslash). The writer uses them only when no delimiter is
 safe: it quotes with the character the value does NOT hold, and falls back to escaped <code>'…'</code> when the value holds both
 quote kinds and its own <code>&quot;&quot;&quot;</code> run would close the triple-quoted form early. <code>&quot;&quot;&quot;…&quot;&quot;&quot;</code> is raw, the form for code and
 documents, which carry backslashes by the dozen.</p>
@@ -602,60 +634,6 @@ documents, which carry backslashes by the dozen.</p>
 <p>And a <strong>rewrite</strong> is none of these: it is the compiler's code-transform rule (<code>instSet.rewrites()</code>), a different word
 for
 a different thing. When in doubt: a rewrite changes <em>code</em>, a redirect changes <em>what a name means</em>.</p>
-<h4>instruction set modules</h4>
-<p>An <code>.instset.mtron</code> module can define types, instructions, rewrites, and sugars. The module's mtron code mounts its
-<code>/m/instset</code> declaration. An optional <code>[== | […] | ==]</code> block gives the instruction set address and selects test files
-with a URI relative to the module. A header with <code>instset =&gt; /phaseshift/mtrx, prefix =&gt; mtrx</code> lets the body use
-<code>mtrx:</code> in declarations and references. That prefix is local to the source file. The alias supplied to <code>import()</code> names
-the vocabulary for the caller. The matrix module declares <code>sugar=&gt;[[' o ',mtrx:inst/hada]]</code> so <code>a o b</code> calls <code>hada(a,b)</code>.</p>
-<p>Mount the source directory with <code>mimeq</code> to make the files available as source. Run the module's tests in an isolated
-machine frame, then import it into the current machine to use its vocabulary.</p>
-<pre><code class="language-mtron">mtron&gt; fsspace::[pattern=&gt;mtrxdoc:#,q=&gt;[mimeq::[=&gt;]],route=&gt;[mtrxdoc:=&gt;&lt;lib/phaseshift/mtrx&gt;]]@~::mem/space/mtrxdoc
-mtron&gt; mtest::[module=&gt;&lt;mtrxdoc:mtrx.instset.mtron&gt;].run()&gt;&gt;format
-==&gt;&quot;&quot;&quot;/phaseshift/mtrx
-     PASS  matrix_product
-     PASS  empty_identity
-     PASS  identity
-     PASS  hadamard
-     PASS  hadamard_left
-     PASS  hadamard_right
-     PASS  hadamard_identity
-   7 passed, 0 failed
-   mtron wire round trip: OK&quot;&quot;&quot;
-mtron&gt; import(&lt;mtrxdoc:mtrx.instset.mtron&gt;,psmtrx).count()
-==&gt;1
-mtron&gt; psmtrx:iden(2)
-==&gt;mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;1],&lt;1&gt;=&gt;[&lt;1&gt;=&gt;1]]
-mtron&gt; psmtrx:mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;1]]
-==&gt;mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;1]]
-mtron&gt; psmtrx:mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;2]] o (psmtrx:mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;3]] o psmtrx:mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;4]])
-==&gt;mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;24]]
-</code></pre>
-<p>Each <code>.test.mtron</code> file contains named records with a quoted <code>run</code> expression and an <code>expect</code> value. <code>mtest.run()</code>
-reports each case with its source file, along with the module's declaration round trips under <code>wire</code>. A wire issue
-leaves the test's pass or fail result intact. The test report can also use a source on a connected peer. With peer
-<code>//0</code> serving the checkout at <code>fs:</code>, use <code>mtest::[module=&gt;&lt;//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron&gt;].run()&gt;&gt;format</code> or
-<code>import(&lt;//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron&gt;,psmtrx)</code>.</p>
-<p>When the coordinator already has the instruction set, it can send the object itself. For example,
-<code>*clstr:.move(//1).import(_,clstr)</code> reads the coordinator's <code>clstr</code> instruction set, sends it to <code>//1</code>, and registers
-the <code>clstr</code> alias in the receiving machine's instruction set. The peer can then resolve <code>clstr:inst/harvest</code>.</p>
-<p>Use <code>mdoc.run()</code> to document a module's declarations. It returns the addresses of the Markdown reference and the HTML
-page rendered from it. The optional <code>desc</code> and <code>author</code> fields in the source header appear in both files. When
-<code>doc/&lt;module&gt;.doc.md</code> already exists, it is the authored Markdown source and only the HTML page is regenerated; the
-page links the shared site CSS and Highlight.js mtron grammar from <code>https://metatron.phaseshift.studio</code>, and a
-<code>tikzd</code> code fence becomes an inline SVG figure. <code>MDoc</code> writes only the authored <code>.md</code> and generated <code>.html</code> into
-the module's <code>doc/</code> directory.</p>
-<pre><code class="language-mtron">mtron&gt; mdoc::[module=&gt;&lt;mtrxdoc:mtrx.instset.mtron&gt;,output=&gt;&lt;mtrxdoc:doc/&gt;].run()
-==&gt;[markdown=&gt;&lt;mtrxdoc:doc/mtrx.doc.md&gt;,
-    html=&gt;&lt;mtrxdoc:doc/mtrx.doc.html&gt;]
-</code></pre>
-<p>For the matrix module this writes <code>lib/phaseshift/mtrx/doc/mtrx.doc.md</code> and <code>mtrx.doc.html</code>. Set <code>output</code> to a writable
-directory URI to choose a different destination. A module on a peer defaults to writing beside its source on that peer.</p>
-<p>A module rooted in space has an instruction set at <code>instset</code> and its named <code>mtest_test::T</code> suite at <code>test</code>.
-For a module at <code>/packages/mtrx</code>, <code>mpckg::[module=&gt;/packages/mtrx].test()&gt;&gt;format</code> runs the suite independently.
-<code>mpckg::[module=&gt;/packages/mtrx].doc()</code> publishes the Markdown and HTML values at <code>/packages/mtrx/doc</code>.
-<code>mpckg::[module=&gt;/packages/mtrx].run()</code> runs the suite, validates the assembled module, publishes its docs,
-and returns the instruction set for <code>import()</code>. A failed suite or HTML conversion preserves the previous docs.</p>
 <h4>the words, one line each</h4>
 <p>The vocabulary above is small and every term is load-bearing, so the confusions are specific. These are the ones that
 have actually cost someone an afternoon.</p>
@@ -762,6 +740,14 @@ mtron&gt; [a=&gt;{{2}b,c}].meet([a=&gt;{b,d}])  [-- the lattice of walks: meet k
 ==&gt;[a=&gt;b]
 mtron&gt; [a=&gt;{{2}b,c}].join([a=&gt;{b,d}])  [-- join keeps the walks either holds, at the greater mass --]
 ==&gt;[a=&gt;{{2}b,c,d}]
+mtron&gt; [a=&gt;[b=&gt;1,c=&gt;2]] =o= [a=&gt;[b=&gt;_]]  [-- the Hadamard product: entry by entry, key with key and value with value --]
+==&gt;[a=&gt;[b=&gt;1]]
+mtron&gt; [a=&gt;1] =o= [#=&gt;1]               [-- two uris meet where either tests the other, keeping the more specific --]
+==&gt;[a=&gt;1]
+mtron&gt; [a=&gt;{2}1] =o= [a=&gt;{3}1]         [-- the points multiply --]
+==&gt;[a=&gt;{6}1]
+mtron&gt; [a=&gt;1,b=&gt;2] =o= [_=&gt;_]          [-- [_=&gt;_] is the one --]
+==&gt;[a=&gt;1,b=&gt;2]
 mtron&gt; [a=&gt;b,b=&gt;a].cycle()             [-- no walk comes back to its key --]
 ==&gt;0
 mtron&gt; [a=&gt;b,b=&gt;a]{2}.cycle()          [-- two hops: a=&gt;b=&gt;a and b=&gt;a=&gt;b each come back once --]
@@ -892,17 +878,17 @@ mtron&gt; 1.plus(_)                      [-- 2  (underscore is the identity func
 mtron&gt; 1 + 2                          [-- sugar sytnax for previous --]
 ==&gt;3
 mtron&gt; {1,2,3}.plus(2)                [-- {3,4,5} (applied to each obj in the stream) --]
+==&gt;3
 ==&gt;4
 ==&gt;5
-==&gt;3
 mtron&gt; {1,2,3}.mult(10)               [-- {10,20,30} --]
+==&gt;10
 ==&gt;20
 ==&gt;30
-==&gt;10
 mtron&gt; {1,2,3} * 10                   [-- sugar syntax for previous --]
+==&gt;10
 ==&gt;20
 ==&gt;30
-==&gt;10
 mtron&gt; 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==&gt;3
 mtron&gt; {1,2,3,4}.prod()               [-- 24 --]
@@ -921,9 +907,9 @@ mtron&gt; {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation
 <pre><code class="language-mtron">mtron&gt; 1.plus(_)                   [-- 2 --]
 ==&gt;2
 mtron&gt; {1,2,3}.map(_).plus(2)      [-- {3,4,5} --]
+==&gt;3
 ==&gt;4
 ==&gt;5
-==&gt;3
 </code></pre>
 <p><strong>compound ops:</strong> <code>inst?rng&lt;=dom(args){body}</code> for inline insts (lambdas):</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst?int&lt;=int(a=&gt;plus(2)){ plus(*a) }      [-- {4,8,18} --]
@@ -967,7 +953,7 @@ mtron&gt; (x=&gt;?int::T){ *args }@bump; 10.bump('five')             [-- [=&gt;]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==&gt;[1]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/10
+==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/6
 </code></pre>
 <p>An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, <code>inst?law=[involution](…){…}</code>.</p>
@@ -1000,11 +986,13 @@ mtron&gt; 1.and(gt(2),lt(5))                 [-- false --]
 For a polynomial, apply this to each matching word, multiply its point by the prefix's point,
 and sum the suffixes. A full word match contributes the empty word. A miss contributes zero.
 Lists use <code>[,]</code> and <code>[noobj]</code> for these two answers, relative data words use <code>&lt;&gt;</code> and <code>&lt;noobj&gt;</code>, and
-strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under concatenation.</p>
+strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under
+concatenation.</p>
 <p>A URI prefix selects the components it names. A data prefix consumes leading data segments with the
 location carried along. A location prefix consumes leading stops and retains the remaining
 address as seen from that location. For example, <code>&lt;//h/a/b&gt; ∂ a</code> yields <code>//h/b</code>, while
-<code>&lt;//h/a/b&gt; ∂ &lt;//h&gt;</code> yields <code>/a/b</code>. A mixed prefix consumes both components in one call. A mismatch in either contributes zero.
+<code>&lt;//h/a/b&gt; ∂ &lt;//h&gt;</code> yields <code>/a/b</code>. A mixed prefix consumes both components in one call. A mismatch in either contributes
+zero.
 A query consumes matching key/value entries in any order. A bare query flag matches the same flag.
 A bracketed poly consumes its leading parameter positions in order, including repeated positions.
 A missing entry, a different value, or a different leading position contributes zero.</p>
@@ -1024,7 +1012,8 @@ mtron&gt; (p=&gt;q=&gt;r=&gt;s).deriv([(p=&gt;q),(q=&gt;r)])       [-- r=&gt;s -
 ==&gt;r=&gt;s
 </code></pre>
 <p>On <code>lst::T</code>, the same action consumes leading letters under list concatenation.
-For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating <code>a/b/c</code> by <code>a/b</code>
+For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating <code>a/b/c</code> by
+<code>a/b</code>
 and converting to a list gives <code>[c]</code>, just as <code>[a,b,c].deriv([a,b])</code> does.
 An fURI can also select a component inside a word, while a list prefix starts at the first letter.</p>
 <p>A rooted data path retains its root. For example, <code>&lt;/x&gt; ∂ &lt;/x&gt;</code> yields <code>/</code> and
@@ -1080,7 +1069,9 @@ mtron&gt; 'a b c'.split(' ')                            [-- [&quot;a&quot;, &quo
 mtron&gt; 'a b c'-&lt;' '                                  [-- sugar syntax for previous --]
 ==&gt;['a','b','c']
 mtron&gt; {'a','b','c'}&gt;-'-'                            [-- 'a-b-c'  (merge with separator) --]
-==&gt;'a-b-c'
+==&gt;'c'
+==&gt;'a'
+==&gt;'b'
 mtron&gt; 'ab3cd'.select('\d+')                         [-- ['3'] --]
 ==&gt;['3']
 mtron&gt; 'ab3cd'.select('\d{2}')                       [-- [,]  (no match — empty pair) --]
@@ -1195,20 +1186,20 @@ mtron&gt; posint::-1           [-- refused: a predicate-only type has no constru
 <hr />
 <h3>8. mapping &amp; filtering</h3>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
+==&gt;3
 ==&gt;4
 ==&gt;5
 ==&gt;6
-==&gt;3
 mtron&gt; {1,2,3,4}.map(_).plus(2)         [-- same --]
+==&gt;3
 ==&gt;4
 ==&gt;5
 ==&gt;6
-==&gt;3
 mtron&gt; {1,2,3,4}.map(map(+2))           [-- nested --]
+==&gt;3
 ==&gt;4
 ==&gt;5
 ==&gt;6
-==&gt;3
 mtron&gt; {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
 ==&gt;2
 ==&gt;3
@@ -1230,7 +1221,8 @@ mtron&gt; [1,2,3]==[_,plus(5),_]                                     [-- [1,7,3]
 </code></pre>
 <p>A uri selects with a lst of slots, a mask, one slot per data segment: <code>_</code> keeps a segment, a uri replaces it (<code>&lt;&gt;</code>
 deletes it, <code>x/y</code> inserts), a value replaces it with the text it prints (<code>''</code> deletes it), <code>?(u)</code> keeps what the
-segment shares with <code>u</code>, and code computes it, an int answer being a segment. The location (the scheme, the authority, the hops, the machine, the root) and the query ride along, and the
+segment shares with <code>u</code>, and code computes it, an int answer being a segment. The location (the scheme, the authority,
+the hops, the machine, the root) and the query ride along, and the
 positions present in both survive. The select is linear: a branched position keeps its mass, a sum of uris selects as
 its terms do and a sum of masks as its words do. uri declares it as the action of its <code>action_theory</code> (see the
 category graph's theories), the mask <code>[{*}_]</code> its one:</p>
@@ -1270,8 +1262,8 @@ not. A rec predicate matches structurally — the value's field is checked again
 ==&gt;[a=&gt;2]
 ==&gt;[a=&gt;3]
 mtron&gt; {[a=&gt;1],[a=&gt;2],[a=&gt;3]}?[a=&gt;is(lt(3))]   [-- {[a=&gt;1],[a=&gt;2]}  (the same shape admits the low fields) --]
-==&gt;[a=&gt;1]
 ==&gt;[a=&gt;2]
+==&gt;[a=&gt;1]
 </code></pre>
 <p><strong><code>isa()</code> is for uris, not values.</strong> Its live row is <code>where?uri&lt;=uri(rec)</code>: the arg is a profile over the uri's
 fields, the uri is projected against it, and the uri passes through only when the projection agrees with the
@@ -1296,14 +1288,13 @@ stream of uris, rels or recs into one polynomial, their sum, which split (<code>
 ==&gt;2
 ==&gt;3
 mtron&gt; {&lt;x/a&gt;,&lt;x/b&gt;}&gt;-                      [-- &lt;x/{a,b}&gt;  (uris collect into their sum) --]
-==&gt;x/a
-==&gt;x/b
+==&gt;&lt;x/{a,b}&gt;
 mtron&gt; {(1=&gt;2),(1=&gt;3),(2=&gt;4)}&gt;-             [-- {1=&gt;{2,3},2=&gt;4}  (rels collect into their sum, one rel per head) --]
 ==&gt;2=&gt;4
-==&gt;1=&gt;2
-==&gt;1=&gt;3
+==&gt;1=&gt;{2,3}
 mtron&gt; {[a=&gt;1],[a=&gt;2]}&gt;-                    [-- [a=&gt;{1,2}]  (recs collect into one rec) --]
-==&gt;[a=&gt;{1,2}]
+==&gt;[a=&gt;2]
+==&gt;[a=&gt;1]
 mtron&gt; {1,2}&gt;-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==&gt;[1,2,3,4]
 mtron&gt; {1,2,3}&gt;-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
@@ -1311,15 +1302,13 @@ mtron&gt; {1,2,3}&gt;-1                           [-- {1,1,2,3}  (1 is added to 
 ==&gt;2
 ==&gt;3
 mtron&gt; {(a=&gt;1),(b=&gt;2)}&gt;-[b=&gt;2]             [-- [a=&gt;1, b=&gt;{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
-==&gt;[a=&gt;1,b=&gt;2]
 ==&gt;[b=&gt;{2}2]
+==&gt;[a=&gt;1,b=&gt;2]
 mtron&gt; {(a=&gt;c),(a=&gt;d),(b=&gt;c)}&gt;-[=&gt;]        [-- [a=&gt;{c,d}, b=&gt;c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=&gt;c] + [a=&gt;d] + [b=&gt;c]) --]
-==&gt;[b=&gt;c]
-==&gt;[a=&gt;c]
+==&gt;[a=&gt;c,b=&gt;c]
 ==&gt;[a=&gt;d]
 mtron&gt; {(a=&gt;c),(b=&gt;c),(a=&gt;d)}&gt;-[#=&gt;_]      [-- [{a,b}=&gt;c, a=&gt;d]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
-==&gt;[b=&gt;c]
-==&gt;[a=&gt;c]
+==&gt;[{a,b}=&gt;c]
 ==&gt;[a=&gt;d]
 </code></pre>
 <h4>split (<code>-&lt;</code>)</h4>
@@ -1344,14 +1333,19 @@ mtron&gt; &lt;x/{a,b}&gt;-&lt;                         [-- {&lt;x/a&gt;,&lt;x/b&
 <h4>partition (<code>partition(p =&gt; {k =&gt; c, …}, …)</code>)</h4>
 <p>Each member goes down the first route its key admits, where a branch sends it to every lane. The args are varargs of
 relations, matched as the rec algebra joins a walk (<code>[# =&gt; p(x)] * [k =&gt; v, …]</code>, the first walk kept). A relation's key
-selects or guards. A selector computes (<code>mod(2)</code>, a key template <code>&lt;${mod(2)}&gt;</code>), keys each member once, and looks what it
+selects or guards. A selector computes (<code>mod(2)</code>, a key template <code>&lt;${mod(2)}&gt;</code>), keys each member once, and looks what
+it
 answers up in the table under it. A guard answers its member or nothing (a type, <code>?k</code>, <code>_</code>, any filter), and once it
-admits a member it opens its whole table. A value admits its equal. In a table, <code>?</code> on a value admits its equal, on a type
-its instances, a guard what it holds for, and <code>_</code> everything, so <code>_</code> written last is the else. Written paths factor their
+admits a member it opens its whole table. A value admits its equal. In a table, <code>?</code> on a value admits its equal, on a
+type
+its instances, a guard what it holds for, and <code>_</code> everything, so <code>_</code> written last is the else. Written paths factor
+their
 common key, <code>p =&gt; ?0 =&gt; a, p =&gt; ?1 =&gt; b</code> is <code>p =&gt; {?0 =&gt; a, ?1 =&gt; b}</code>, and an argument that is no relation fails the
 call. A selector's key is what it answers, applied once as written, never unwrapped or applied again. A selector's key
-of noobj forms no relation and drops its member, and a member no route admits fails the call. A partition is a barrier: its dom gathers the whole lhs by default, and a smaller maximum makes it a lazy
-barrier (<code>?&lt;=int{2}</code> a page, <code>?&lt;=int{?}</code> one member at a time). A key that names a place (<code>//a</code>) runs its lane there: see
+of noobj forms no relation and drops its member, and a member no route admits fails the call. A partition is a barrier:
+its dom gathers the whole lhs by default, and a smaller maximum makes it a lazy
+barrier (<code>?&lt;=int{2}</code> a page, <code>?&lt;=int{?}</code> one member at a time). A key that names a place (<code>//a</code>) runs its lane there:
+see
 menu entry X of the <a href="distributed-computing-mtron.html">distributed computing reference</a>.</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; plus(10), ?1 =&gt; plus(20)})   [-- the evens down ?0, the odds down ?1 --]
 ==&gt;21
@@ -1362,12 +1356,12 @@ mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; sum(), ?1 =&gt; sum()})    
 ==&gt;4
 ==&gt;6
 mtron&gt; {1,2,3}.partition(mod(3) =&gt; {?0 =&gt; id(), _ =&gt; plus(100)})         [-- 3 keys 0, and _ takes 1 and 2 --]
-==&gt;102
 ==&gt;101
+==&gt;102
 ==&gt;3
 mtron&gt; {1,2,3,4}.partition(?&gt;2 =&gt; plus(10), _ =&gt; plus(20))               [-- a guard, then the else --]
-==&gt;22
 ==&gt;21
+==&gt;22
 ==&gt;13
 ==&gt;14
 mtron&gt; {1,2,7}.partition(1 =&gt; plus(10), 2 =&gt; plus(20), _ =&gt; plus(100))   [-- a value admits its equal --]
@@ -1385,7 +1379,8 @@ mtron&gt; {1,2}-&lt;|[?&gt;1 =&gt; +100, _=&gt; +2]&gt;&gt;    [-- 1=&gt;3, 2=&g
 <hr />
 <h3>11. right-shift / left-shift (<code>&gt;&gt;</code>, <code>&lt;&lt;</code>)</h3>
 <p>On a poly, <code>&gt;&gt;</code> selects by index from a <code>lst</code>, by key from a <code>rec</code>, or follows a <code>rel</code> to its second. On a
-<code>rec</code>, <code>&lt;&lt;</code> selects by value through the converse. On a uri, it drops trailing segments. On an anchored read (<code>@</code>), each step by key or index carries its own address, so <code>@x&gt;&gt;a</code> is <code>@x/a</code>
+<code>rec</code>, <code>&lt;&lt;</code> selects by value through the converse. On a uri, it drops trailing segments. On an anchored read (<code>@</code>), each
+step by key or index carries its own address, so <code>@x&gt;&gt;a</code> is <code>@x/a</code>
 and a mutation through the step writes back. Pattern matches, branches (<code>&lt;{a,b}&gt;</code>), relation reads with a
 trailing <code>/</code>, <code>..</code>, keys with queries, rel steps, and steps into graph elements answer values.</p>
 <h4>lsts</h4>
@@ -1541,8 +1536,9 @@ mtron&gt; 10.to(a).plus(10).to(b).math('a+b')   [-- 30.0  --]
 <pre><code class="language-mtron">mtron&gt; a/b/c.split(/)                     [-- [a,b,c] --]
 ==&gt;[a,b,c]
 mtron&gt; {a,b,c}&gt;-/                         [-- a/b/c --]
-==&gt;b/c
+==&gt;c
 ==&gt;a
+==&gt;b
 mtron&gt; a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==&gt;a/b/c
 mtron&gt; a/b/c.split(/).merge(/).mult(&lt;.&gt;)  [-- a/b/c  (identity) --]
@@ -1684,21 +1680,30 @@ mtron&gt; //1//2//3.rot(3)    [-- //1//2//3 --]
 mtron&gt; //1//2//3.rot(4)    [-- //3//1//2 --]
 ==&gt;//3//1//2
 </code></pre>
-<h4>meet and join (the lattice of walks)</h4>
-<p><code>u.meet(v)</code> keeps each walk at the lesser of the points the two uris give it, and <code>u.join(v)</code> at the greater, as rec's
-meet and join do. A uri is a sum of patterns, <code>+</code> matching one segment and <code>#</code> a tail, and the point it gives a walk is
-the sum of the points of the terms that match it, so the bound is taken walk by walk, never term by term:
-<code>(a/+ + a/b) ∧ a/b</code> is <code>a/b</code>, not <code>{2}a/b</code>. A join of overlapping patterns reads their common walk once, so
-<code>u + v = (u ∧ v) + (u ∨ v)</code>, and it prints as <code>u + v - (u ∧ v)</code>. A walk is at one place: two locations, a root and
-none, or two queries meet at the zero. uri declares the pair as its <code>lattice</code>, with no bottom, as a point may be
-negative, and no top, as no point is greatest. The zero, <code>&lt;noobj&gt;</code>, is the zero point, so <code>u ∨ &lt;noobj&gt;</code> and
-<code>u ∧ &lt;noobj&gt;</code> are u's positive and negative parts. A ranged point, a dot left after folding and a segment after a
-<code>#</code> are refused: only a trailing slash and a query may follow a <code>#</code>.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;bodies/+/moons/io&gt;.meet(&lt;bodies/jupiter/moons/+&gt;)  [-- the one walk both match --]
+<h4>meet and join (the lattice of paths)</h4>
+<p><code>u.meet(v)</code> keeps each path at the lesser of the points the two uris give it, and <code>u.join(v)</code> at the greater, as rec's
+meet and join do. A uri is a sum of patterns, <code>+</code> matching one segment and <code>#</code> a tail, and the point it gives a path is
+the sum of the points of the terms that match it, so the bound is taken path by path, never term by term:
+<code>(a/+ + a/b) ∧ a/b</code> is <code>a/b</code>, not <code>{2}a/b</code>. A join of overlapping patterns reads their common path once, so
+<code>u + v = (u ∧ v) + (u ∨ v)</code>, and it prints as <code>u + v - (u ∧ v)</code>. A path is matched as a pattern: the bare <code>#</code>, as a
+<code>#</code> scheme does, matches every path, so it meets any pattern as that pattern, a dot folds first, and a location meets
+letter by letter as the data does, its <code>+</code> one hop and its <code>#</code> every hop after, the first stop's machine labels
+likewise,
+while hops and data never meet each other. A root and none meet at the zero, but a path that is only <code>#</code> (<code>fs:#</code>)
+holds every path at its location, rooted or not, and an empty authority is none (<code>file:///a</code> is <code>file:/a</code>). A query
+constrains the paths a pattern holds, so <code>a/b?x=1</code> is under <code>a/+</code>: a key either names is kept, and two values of one
+key meet at the zero. A branch marker that closes a literal (<code>a/b/</code>, the branch) is one position more, which <code>+</code> meets
+and <code>#</code> covers, while one after a wildcard (<code>a/#/</code>) reads relations: it holds the paths its pattern holds, and is kept
+from either side. uri declares the pair as its <code>lattice</code>, with no bottom, as a point may be negative, and no top, as no
+point is greatest. The zero, <code>&lt;noobj&gt;</code>, is the zero point, so <code>u ∨ &lt;noobj&gt;</code> and <code>u ∧ &lt;noobj&gt;</code> are u's positive and
+negative parts. A ranged point, a dot the fold keeps and a segment or a hop after a <code>#</code> are refused: only a trailing
+slash and a query may follow a <code>#</code>. So are a template, an open span, a wildcard machine past the first stop and a
+wildcard query key, which the meet does not take yet.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;bodies/+/moons/io&gt;.meet(&lt;bodies/jupiter/moons/+&gt;)  [-- the one path both match --]
 ==&gt;bodies/jupiter/moons/io
-mtron&gt; &lt;bodies/+/moons/io&gt;.join(&lt;bodies/jupiter/moons/+&gt;)  [-- both, their common walk read once --]
+mtron&gt; &lt;bodies/+/moons/io&gt;.join(&lt;bodies/jupiter/moons/+&gt;)  [-- both, their common path read once --]
 ==&gt;&lt;bodies/{+/moons/io,jupiter/moons/+,{-1}jupiter/moons/io}&gt;
-mtron&gt; &lt;a/+&gt;.plus(&lt;a/b&gt;).meet(&lt;a/b&gt;)                       [-- walk by walk: a/b, not {2}a/b --]
+mtron&gt; &lt;a/+&gt;.plus(&lt;a/b&gt;).meet(&lt;a/b&gt;)                       [-- path by path: a/b, not {2}a/b --]
 ==&gt;a/b
 mtron&gt; &lt;a/b&gt;.meet(&lt;a/c&gt;)                                   [-- two names meet at the zero --]
 ==&gt;&lt;noobj&gt;
@@ -1706,14 +1711,46 @@ mtron&gt; &lt;a/{b,{-1}c}&gt;.join(&lt;noobj&gt;)                         [-- th
 ==&gt;a/b
 mtron&gt; &lt;a/{b,{-1}c}&gt;.meet(&lt;noobj&gt;)                         [-- the negative part --]
 ==&gt;&lt;a/{-1}c&gt;
+mtron&gt; &lt;//+/a&gt;.meet(&lt;//1/a&gt;)                               [-- a hop's + matches the hop --]
+==&gt;//1/a
+mtron&gt; &lt;#&gt;.meet(&lt;//1/a&gt;)                                   [-- the bare # is every path --]
+==&gt;//1/a
+mtron&gt; &lt;a/b?x=1&gt;.meet(&lt;a/+&gt;)                               [-- a query constrains: the path keeps it --]
+==&gt;&lt;a/b?x=1&gt;
+mtron&gt; &lt;a/#/&gt;.meet(&lt;a/+&gt;)                                  [-- a read mode is kept --]
+==&gt;a/+/
 </code></pre>
-<p>For rels, meet and join take two signed streams (<code>rel{**}</code>) and compare them arrow by arrow. An absent arrow has point zero.
+<p>The Hadamard product, <code>hmult</code> (<code>=o=</code>), is the same match with the points multiplied: a second ring over the sum, whose
+one is the bare <code>#</code> and whose zero is the hole. Two paths at two locations, or of two lengths, multiply to the zero.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;//+/a&gt; =o= &lt;//1/a&gt;        [-- the path both match --]
+==&gt;//1/a
+mtron&gt; &lt;//1&gt; =o= &lt;//+/+&gt;          [-- two lengths: the zero --]
+==&gt;&lt;noobj&gt;
+mtron&gt; &lt;a/{2}b&gt; =o= &lt;a/{3}+&gt;      [-- the points multiply --]
+==&gt;&lt;a/{6}b&gt;
+mtron&gt; &lt;a/b/c&gt; =o= &lt;#&gt;            [-- the bare # is the one --]
+==&gt;a/b/c
+</code></pre>
+<p>uri declares a <code>poset</code> too (<code>order=&gt;id()</code>), its order of specificity: over the scheme, the host, the machine and the
+path, a pattern sorts before the patterns that hold it, a literal before <code>+</code> and <code>+</code> before <code>#</code>, the leftmost difference
+deciding, and two names sort letter by letter (<code>a/b</code> before <code>a-b</code>, as the word <code>a</code> ends first). The lattice keeps two
+names apart that the order still ranks, so <code>order()</code>, <code>gt</code> and the other comparisons answer on any two uris. A datetime
+orders by its instant instead, so a datetime and a uri share no order.</p>
+<pre><code class="language-mtron">mtron&gt; {&lt;/a/#&gt;,&lt;/a/b&gt;,&lt;/a/+&gt;}.order()   [-- the most specific first --]
+==&gt;[/a/b,/a/+,/a/#]
+mtron&gt; {&lt;b&gt;,&lt;c&gt;,&lt;a&gt;}.order()            [-- two names by their text --]
+==&gt;[a,b,c]
+mtron&gt; &lt;a/+&gt;.lt(&lt;a/#&gt;)                  [-- + before # --]
+==&gt;true
+</code></pre>
+<p>For rels, meet and join take two signed streams (<code>rel{**}</code>) and compare them arrow by arrow. An absent arrow has point
+zero.
 Meet takes the lesser point and join takes the greater. A stream end contributes each of its terms.
-A nested walk retains its brackets and the type of each arrow. The lattice has no bottom or top.</p>
+A nested path retains its brackets and the type of each arrow. The lattice has no bottom or top.</p>
 <pre><code class="language-mtron">mtron&gt; {a=&gt;b,b=&gt;c}.join({b=&gt;c,c=&gt;d})   [-- the common arrow occurs once --]
-==&gt;{2}(b=&gt;c)
-==&gt;{2}(c=&gt;d)
 ==&gt;a=&gt;b
+==&gt;b=&gt;c
+==&gt;c=&gt;d
 mtron&gt; {a=&gt;b,b=&gt;c}.meet({b=&gt;c,c=&gt;d})   [-- the common arrow --]
 ==&gt;b=&gt;c
 mtron&gt; {a=&gt;b}.meet({c=&gt;d})              [-- the zero --]
@@ -1750,9 +1787,9 @@ mtron&gt; &gt;-.sum()                       [-- sum flattens the coefficient bar
 </code></pre>
 <p>Collections distribute operations:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.plus(2)                [-- {3,4,5} --]
+==&gt;3
 ==&gt;4
 ==&gt;5
-==&gt;3
 mtron&gt; {1,2,3}&gt;-                      [-- unmerge — flattens barriers --]
 ==&gt;1
 ==&gt;2
@@ -1786,8 +1823,8 @@ whether an obj is an instance of the instruction <code>gt(5)</code>, and the fil
 structural type matched open-world: <code>?[name=&gt;'marko']</code> passes any rec that holds that field, whatever else it holds,
 and a field's value can itself be a predicate (<code>?[age=&gt;?&gt;30]</code>).</p>
 <pre><code class="language-mtron">mtron&gt; {3,6,9}.?&gt;5                                [-- 6, 9: the filter sugar --]
-==&gt;9
 ==&gt;6
+==&gt;9
 mtron&gt; [name=&gt;'marko',age=&gt;29].?[name=&gt;'marko']   [-- the rec: age is extra, and the match is open-world --]
 ==&gt;[name=&gt;'marko',age=&gt;29]
 </code></pre>
@@ -1836,7 +1873,8 @@ mtron&gt; [plus(5).mult(2)]==[&gt;&gt;=[plus(int::T)=&gt;[args=&gt;[+10]]]]     
 <p><code>@name</code> on a pattern element names what it matched, at any depth, the instructions of a code argument included. A run
 binds the pattern as any instruction binds its declaration, so a name met twice must meet the same value, and a
 generic is pinned for the whole run. A name in all capitals is a generic, which is a type, so it names no value:
-<code>int::T@A</code> binds <code>A</code> to <code>int</code>, and <code>int::T@a</code> captures the int. In a change, a <code>${...}</code> argument is a <strong>template parameter</strong>: it is evaluated against what the run
+<code>int::T@A</code> binds <code>A</code> to <code>int</code>, and <code>int::T@a</code> captures the int. In a change, a <code>${...}</code> argument is a <strong>template
+parameter</strong>: it is evaluated against what the run
 holds in that place, it reads the names with <code>*name</code>, and its value (not its text) is the argument. Nest one template
 inside another by alternating <code>${...}</code> and <code>{{{...}}}</code>. A named hole in a change is what its name matched
 (<code>minus(#::T@b)</code> reads <code>${*b}</code>), so a rule and its reverse are one equation. Everything else in a change is literal:
@@ -1943,10 +1981,10 @@ mtron&gt; {1,2,3,4}.sum{2}().sum()            [-- 20  (the outer sum folds the c
 mtron&gt; {1,2,3,4}-&lt;[plus(1), plus(10)]&gt;-    [-- 2, 11, 3, 12, 4, 13, 5, 14  (distribute to each function, then merge) --]
 ==&gt;2
 ==&gt;11
-==&gt;4
-==&gt;13
 ==&gt;3
 ==&gt;12
+==&gt;4
+==&gt;13
 ==&gt;5
 ==&gt;14
 mtron&gt; {1,2,3,4}.skip(1).take(2)           [-- {2,3}  (window: drop the first, keep two) --]

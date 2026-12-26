@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -468,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -558,7 +584,8 @@ memory, then instruction memory, and memory's ordinary routing reaches the machi
 itself and its components live, and keeps <code>~/sys</code> and the machine's data in its own store. A part is a mount: the
 machine mounts its components and its pattern in its rec, a write at another label mounts its obj in the space's mount
 table (never the rec, which a bare name falls back to), a write below a label goes to what is mounted there (a
-component takes only what it models: the instset its table doors, <code>~::instset/&lt;table&gt;/&lt;name&gt;</code>), and below a label where
+component takes only what it models: the instset its table doors, <code>~::instset/&lt;table&gt;/&lt;name&gt;</code>, and its members'
+analyzers, <code>~::instset/&lt;set path&gt;/analyzer</code>), and below a label where
 nothing is mounted it fails (&quot;machine %s has nothing mounted at %s&quot;). The space's raw reader and writer answer a part
 where it is mounted, so the store holds the data alone. Of the five:</p>
 <ul>
@@ -788,6 +815,21 @@ per-candidate selection, so there is no separate binder).</li>
 <p><code>BasicCompiler</code> mounts a <code>BasicProcessCompiler</code> at <code>process</code> and a <code>BasicStructureCompiler</code> at <code>structure</code>.
 A bare <code>compiler::[=&gt;]</code> constructs both. <code>compiler::[process=&gt;process::[rewriter=&gt;fixpoint_rewriter::[max=&gt;3]]]</code>
 overrides the process rewriter.</p>
+<p><code>ProcessCompiler.Cache</code>, the process compiler's <code>cache</code> slot, keeps the code each program text compiled to, so
+<code>Machine.evaluate(String)</code> of a text it compiled before answers that code without parsing or rewriting it again. A door
+that receives a program's text hands the compiler that text, never a parse of its own: the console's executor, an mtron
+ws frame, an mqtt <code>$eval</code> request, <code>eval_mtron</code> and <code>console_submit</code>. A compile is kept only when it touched no state
+outside its text (<code>Cache.touch</code>: a space's read, a frame's variable, a peer's answer, a write, a type's constructor, and
+a rewrite guard that asks its store, as a graph's labels, a table space's tables and a document store's collections
+are). The codes hold while one <code>Cache.Stamp</code> holds: the same machine and stages by identity, the typer's check points,
+<code>AbstractInstSet.isaVersion()</code>, the type graph's generation, and the cache's own version counter, which <code>Cache.retire()</code>
+moves on a mount, a write under <code>::mem</code> or <code>::compiler</code>, a peer joining or leaving, and a <code>?typeq</code> declaration. A report
+bound to the compile (<code>Report.current()</code>) and a reply read (<code>Obj.Helper.SELF_VID</code> bound) bypass it, and a sum is never
+kept, so a decider policy set later decides it. A run is handed the kept code itself, so only a code whose arguments and
+seeds are bools, ints, reals, strs, uris, types, noobj or codes it runs is kept (<code>Cache.keepable</code>): a write stores the
+literal it is given, and an edit below it changes it in place. The cache also keeps each instruction name's declarations
+(<code>Cache.instructions</code>, which the selector reads in place of <code>Machine.read</code>) while the machine, its instruction sets, its
+types and its version counter are the ones read; a pushed machine reads none of its parent's.</p>
 <p><code>BasicStructureCompiler</code> supplies the partitioner, assigner, referencer, and validator for read placement. The stages
 pass ordered parts inside records. The partitioner produces logical read addresses, the assigner places them,
 and the referencer derives owner-local addresses. The Java stages call the same instruction slots they expose
@@ -820,8 +862,11 @@ latter would parse a <em>rendering</em> and lose the vid and non-default tid. A 
 lifts all three: a code passes through, an inst becomes a one-inst code, anything else becomes a code that starts
 with it. <code>Compiler.parse</code> is that delegation; the <code>code::T</code> assertion the schedule used to open with is now the
 parser's contract.</p>
-<p><code>Compiler.Helper.resolve</code> memoizes nested-code resolution keyed by <code>(code identity, runtime lhs type id)</code>
-(<code>RESOLVE_CACHE</code>), delegating to <code>ScoringResolver.resolveCode</code> + <code>FixPointRewriter</code>.</p>
+<p><code>Resolver.apply</code> memoizes nested-code resolution keyed by the instructions a code holds (by identity, in order) with
+its tid and vid, the runtime lhs type id, and the selector and binder (<code>RESOLVE_CACHE</code>), delegating to
+<code>Resolver.Helper.resolveCode</code>. A rewrite that changes a chain in place changes its instructions, so the memo resolves it
+again, and a code of the same instructions is answered the same resolution. A branch member rewritten in place still
+compiles to the walk it was (open).</p>
 <h3>The processor (monadic execution)</h3>
 <p><code>Processor</code> is both an <code>mThread</code> and an <code>Obj</code>. <code>Processor.Helper</code> holds the runtime core that used to live on <code>Inst</code>:
 <code>apply</code> (ask the selector for the instruction → <code>invoke</code>), <code>invoke</code> (noobj/domain guards, coefficient compression,
@@ -968,7 +1013,8 @@ with memory's other spaces and never closes its values: the system thread's exec
 it from one of its own threads waits on itself forever (memory's <code>removeSpace</code> only logs &quot;closed space&quot;). Code that
 re-reads an obj at its own vid reads <code>Machine.current().memory()</code> directly: <code>Machine.read</code> would ask the network and
 scan instruction memory on a miss. The space hands a write below the network to it and folds writes to the memory,
-the compiler and the processor into those components; the instset takes its table doors. A part is read and written
+the compiler and the processor into those components; the instset takes its table doors, and reaches a member
+instruction set's analyzer at that set's path (<code>~::instset/m/math/analyzer</code>, <code>MachineSpace.holder</code>). A part is read and written
 where it is mounted, never in the store, which holds the machine's data alone. The machine itself answers live at its
 vid: a stored copy goes stale (a pushed child's kept its parent's processor). <code>push</code> routes each child in its parent's
 space: the <code>route</code>

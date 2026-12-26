@@ -33,8 +33,8 @@ a           [-- uri (bare name — no angle brackets if alphanumeric) --]
 noobj       [-- "no obj" (empty, none) --]
 ```
 
-A `'…'` or `"…"` str decodes exactly three escapes — `\\`, `\'` and `\"` — and keeps every other `\x` as written
-(`'\s'` is backslash-s, a regex; `'C:\temp'` keeps its backslash). The writer uses them only when no delimiter is
+A `'…'` or `"…"` str decodes exactly three escapes — `\\`, `\'` and `\"` — and keeps every other `\x` as written (`'\s'`
+is backslash-s, a regex; `'C:\temp'` keeps its backslash). The writer uses them only when no delimiter is
 safe: it quotes with the character the value does NOT hold, and falls back to escaped `'…'` when the value holds both
 quote kinds and its own `"""` run would close the triple-quoted form early. `"""…"""` is raw, the form for code and
 documents, which carry backslashes by the dozen.
@@ -43,12 +43,12 @@ documents, which carry backslashes by the dozen.
 
 They are distinct, and knowing which is which is most of the uri grammar:
 
-| spelling     | resolved by                                                         | declared by                                                                                         |
-|--------------|---------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
-| `math:cos`   | an **isa prefix** — a scheme with no host names a vocabulary        | `import(/m/math, math)`; the table is `*<::instset/prefix>`                                          |
+| spelling     | resolved by                                                         | declared by                                                                                   |
+|--------------|---------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
+| `math:cos`   | an **isa prefix** — a scheme with no host names a vocabulary        | `import(/m/math, math)`; the table is `*<::instset/prefix>`                                   |
 | `//ginger/a` | a **network name** — a host with no scheme and no port names a peer | `::net/prefix -> [//ginger => <ws://ginger.local:8555>]`, or `<::net/prefix/ginger>` by label |
-| `cos`        | a **redirect** — the short name an address already has              | derived from what is mounted; `*<::mem/redirect>`                                                 |
-| `/mcp`       | a **route** — a path prefix a space serves                          | the space's own `route` field, e.g. `http_server::[route=>[/mcp => mcp_mtron]]`                     |
+| `cos`        | a **redirect** — the short name an address already has              | derived from what is mounted; `*<::mem/redirect>`                                             |
+| `/mcp`       | a **route** — a path prefix a space serves                          | the space's own `route` field, e.g. `http_server::[route=>[/mcp => mcp_mtron]]`               |
 
 `big()` / `small()` covers the first three: a primordial uri helper at metatron's own level, for humans. A space's
 `route` is **not** part of it — a space routes the addresses it serves, on its own behalf.
@@ -57,58 +57,6 @@ And a **rewrite** is none of these: it is the compiler's code-transform rule (`i
 for
 a different thing. When in doubt: a rewrite changes *code*, a redirect changes *what a name means*.
 
-### instruction set modules
-
-An `.instset.mtron` module can define types, instructions, rewrites, and sugars. The module's mtron code mounts its
-`/m/instset` declaration. An optional `[== | […] | ==]` block gives the instruction set address and selects test files
-with a URI relative to the module. A header with `instset => /phaseshift/mtrx, prefix => mtrx` lets the body use
-`mtrx:` in declarations and references. That prefix is local to the source file. The alias supplied to `import()` names
-the vocabulary for the caller. The matrix module declares `sugar=>[[' o ',mtrx:inst/hada]]` so `a o b` calls `hada(a,b)`.
-
-Mount the source directory with `mimeq` to make the files available as source. Run the module's tests in an isolated
-machine frame, then import it into the current machine to use its vocabulary.
-
-```mtron_pre
-fsspace::[pattern=>mtrxdoc:#,q=>[mimeq::[=>]],route=>[mtrxdoc:=><lib/phaseshift/mtrx>]]@~::mem/space/mtrxdoc
-mtest::[module=><mtrxdoc:mtrx.instset.mtron>].run()>>format
-import(<mtrxdoc:mtrx.instset.mtron>,psmtrx).count()
-psmtrx:iden(2)
-psmtrx:mtrx::[<0>=>[<0>=>1]]
-psmtrx:mtrx::[<0>=>[<0>=>2]] o (psmtrx:mtrx::[<0>=>[<0>=>3]] o psmtrx:mtrx::[<0>=>[<0>=>4]])
-```
-
-Each `.test.mtron` file contains named records with a quoted `run` expression and an `expect` value. `mtest.run()`
-reports each case with its source file, along with the module's declaration round trips under `wire`. A wire issue
-leaves the test's pass or fail result intact. The test report can also use a source on a connected peer. With peer
-`//0` serving the checkout at `fs:`, use `mtest::[module=><//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron>].run()>>format` or
-`import(<//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron>,psmtrx)`.
-
-When the coordinator already has the instruction set, it can send the object itself. For example,
-`*clstr:.move(//1).import(_,clstr)` reads the coordinator's `clstr` instruction set, sends it to `//1`, and registers
-the `clstr` alias in the receiving machine's instruction set. The peer can then resolve `clstr:inst/harvest`.
-
-Use `mdoc.run()` to document a module's declarations. It returns the addresses of the Markdown reference and the HTML
-page rendered from it. The optional `desc` and `author` fields in the source header appear in both files. When
-`doc/<module>.doc.md` already exists, it is the authored Markdown source and only the HTML page is regenerated; the
-page links the shared site CSS and Highlight.js mtron grammar from `https://metatron.phaseshift.studio`, and a
-`tikzd` code fence becomes an inline SVG figure. `MDoc` writes only the authored `.md` and generated `.html` into
-the module's `doc/` directory.
-
-```mtron_pre
-mdoc::[module=><mtrxdoc:mtrx.instset.mtron>,output=><mtrxdoc:doc/>].run()
-```
-
-For the matrix module this writes `lib/phaseshift/mtrx/doc/mtrx.doc.md` and `mtrx.doc.html`. Set `output` to a writable
-directory URI to choose a different destination. A module on a peer defaults to writing beside its source on that peer.
-
-
-A module rooted in space has an instruction set at `instset` and its named `mtest_test::T` suite at `test`.
-For a module at `/packages/mtrx`, `mpckg::[module=>/packages/mtrx].test()>>format` runs the suite independently.
-`mpckg::[module=>/packages/mtrx].doc()` publishes the Markdown and HTML values at `/packages/mtrx/doc`.
-`mpckg::[module=>/packages/mtrx].run()` runs the suite, validates the assembled module, publishes its docs,
-and returns the instruction set for `import()`. A failed suite or HTML conversion preserves the previous docs.
-
-
 ### the words, one line each
 
 The vocabulary above is small and every term is load-bearing, so the confusions are specific. These are the ones that
@@ -116,40 +64,40 @@ have actually cost someone an afternoon.
 
 **addresses**
 
-| term            | means                                                                                                  |
-|-----------------|--------------------------------------------------------------------------------------------------------|
-| `vid`           | where a value lives (`nat::29@/usr/marko/age` → the vid is `/usr/marko/age`)                           |
-| `tid`           | the type constraining it (the same value's tid is `int`)                                               |
-| `origin`        | a service's full address: `scheme://host:port`. The unit peers are keyed by and dialed at              |
-| `authority`     | `host:port` — an origin without the scheme. `hasAuthority()` demands **both** host and port            |
+| term            | means                                                                                                                                                                    |
+|-----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `vid`           | where a value lives (`nat::29@/usr/marko/age` → the vid is `/usr/marko/age`)                                                                                             |
+| `tid`           | the type constraining it (the same value's tid is `int`)                                                                                                                 |
+| `origin`        | a service's full address: `scheme://host:port`. The unit peers are keyed by and dialed at                                                                                |
+| `authority`     | `host:port` — an origin without the scheme. `hasAuthority()` demands **both** host and port                                                                              |
 | `host`          | the host alone. The wire's gate: an address with a host is *someone else's to answer* (`Network.read`). An empty authority (`file:///a`, printed with its `//`) has none |
-| `isPrefixed()`  | scheme, no host — the vocabulary's slot (`math:cos`), and an empty authority (`file:///a`)              |
-| `isAddressed()` | just `hasHost()` — says nothing about ports or schemes                                                 |
-| `isHosted()`    | host, **no scheme, no port** — the network name slot (`//ginger/a`)                                    |
-| `noobj`         | the empty answer. A read that matches nothing returns it; a write of it is the universal close         |
+| `isPrefixed()`  | scheme, no host — the vocabulary's slot (`math:cos`), and an empty authority (`file:///a`)                                                                               |
+| `isAddressed()` | just `hasHost()` — says nothing about ports or schemes                                                                                                                   |
+| `isHosted()`    | host, **no scheme, no port** — the network name slot (`//ginger/a`)                                                                                                      |
+| `noobj`         | the empty answer. A read that matches nothing returns it; a write of it is the universal close                                                                           |
 
 **reach and knowledge**
 
-| term               | means                                                                              |
-|--------------------|------------------------------------------------------------------------------------|
+| term               | means                                                                                                                                                      |
+|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `roster`           | what the system **knows**: `machine/<host>/<protocol>/<transport> => uri{+}` and the `discover` protocols that fill it; connectionless, shared at the root |
-| `peer`             | what this machine has **dialed**: one member per surface, keyed by the dial's path |
-| `listener`         | what it **answers on**: the sockets it serves; mDNS announces their mtron routes   |
-| `prefix` (network) | what you **call** it: `<label> => origin`, one listing at the root                 |
-| reach              | dialed peers — per frame, retractable, **not** inherited                           |
-| denotation         | what a spelling means — machine-global, inherited, never scoped                    |
+| `peer`             | what this machine has **dialed**: one member per surface, keyed by the dial's path                                                                         |
+| `listener`         | what it **answers on**: the sockets it serves; mDNS announces their mtron routes                                                                           |
+| `prefix` (network) | what you **call** it: `<label> => origin`, one listing at the root                                                                                         |
+| reach              | dialed peers — per frame, retractable, **not** inherited                                                                                                   |
+| denotation         | what a spelling means — machine-global, inherited, never scoped                                                                                            |
 
 **structure and process**
 
-| term               | means                                                                                             |
-|--------------------|---------------------------------------------------------------------------------------------------|
-| `space`            | a subset of the graph one address pattern serves (`memspace::[pattern=>/usr/#]`)                  |
-| `route`            | a space's own path→target table, applied when **it** serves a read or write                       |
-| `mount` / `import` | making a space or an instruction set available (`InstSet.mount`, `@vid` writes)                   |
-| `frame`            | a child machine: `push`/`pop` are the call stack, `move` chooses a machine without closing one    |
+| term               | means                                                                                                                                               |
+|--------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `space`            | a subset of the graph one address pattern serves (`memspace::[pattern=>/usr/#]`)                                                                    |
+| `route`            | a space's own path→target table, applied when **it** serves a read or write                                                                         |
+| `mount` / `import` | making a space or an instruction set available (`InstSet.mount`, `@vid` writes)                                                                     |
+| `frame`            | a child machine: `push`/`pop` are the call stack, `move` chooses a machine without closing one                                                      |
 | `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*<::mem/redirect>`, rewritable deliberately; its version counter at `*<::mem/redirect_version>` |
-| `prefix` (isa)     | a vocabulary's short scheme, bound by the import that mounted it                                  |
-| `rewrite`          | a **compiler** rule over code. Not a name, not an address — it transforms programs                |
+| `prefix` (isa)     | a vocabulary's short scheme, bound by the import that mounted it                                                                                    |
+| `rewrite`          | a **compiler** rule over code. Not a name, not an address — it transforms programs                                                                  |
 
 The rule of thumb: an address is *declared* (a prefix, a name, a route's key), a redirect is *derived* from what was
 mounted, and a rewrite is *code*.
@@ -374,12 +322,14 @@ code cannot state are written on its tid, `inst?law=[involution](…){…}`.
 For a polynomial, apply this to each matching word, multiply its point by the prefix's point,
 and sum the suffixes. A full word match contributes the empty word. A miss contributes zero.
 Lists use `[,]` and `[noobj]` for these two answers, relative data words use `<>` and `<noobj>`, and
-strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under concatenation.
+strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under
+concatenation.
 
 A URI prefix selects the components it names. A data prefix consumes leading data segments with the
 location carried along. A location prefix consumes leading stops and retains the remaining
 address as seen from that location. For example, `<//h/a/b> ∂ a` yields `//h/b`, while
-`<//h/a/b> ∂ <//h>` yields `/a/b`. A mixed prefix consumes both components in one call. A mismatch in either contributes zero.
+`<//h/a/b> ∂ <//h>` yields `/a/b`. A mixed prefix consumes both components in one call. A mismatch in either contributes
+zero.
 A query consumes matching key/value entries in any order. A bare query flag matches the same flag.
 A bracketed poly consumes its leading parameter positions in order, including repeated positions.
 A missing entry, a different value, or a different leading position contributes zero.
@@ -401,7 +351,8 @@ prefixes acts from left to right.
 ```
 
 On `lst::T`, the same action consumes leading letters under list concatenation.
-For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating `a/b/c` by `a/b`
+For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating `a/b/c` by
+`a/b`
 and converting to a list gives `[c]`, just as `[a,b,c].deriv([a,b])` does.
 An fURI can also select a component inside a word, while a list prefix starts at the first letter.
 
@@ -428,14 +379,14 @@ data and location in a URI product can move a network hop ahead of existing data
 For a fixed prefix v, write D(v) for the operator and ε(P) for the coefficient of the empty word.
 The benchmark for these identities is a finite sum of exact words.
 
-| Law | Consequence |
-| --- | --- |
-| D(v)(P + Q) = D(v)P + D(v)Q | It distributes over word sums, including weighted and cancelling terms. Extending over a sum of prefixes gives linearity in the prefix as well. |
-| D(empty) = identity, D(uv) = D(v) ∘ D(u) | Consume successive letters from left to right. Composition reverses the written order of the prefix operators. |
-| D(a)(PQ) = (D(a)P)Q + ε(P)D(a)Q | For a single letter a, a match enters Q only through the empty term of P. For multiple letters sum over all splits of the prefix across the product boundary. |
-| D(a)(P shuffle Q) = (D(a)P) shuffle Q + P shuffle (D(a)Q) | The first letter of an interleaving came from one of its two inputs. This ordinary derivation law applies to the shuffle product on words, with multiplicities. |
-| D(v)(vP) = P for one unit-weight word v | Prepending v is a right inverse of D(v). Prepending after differentiating projects onto the terms starting with v. Discarded terms prevent a two-sided inverse for nonempty v. |
-| Reverse, take a right quotient by the reversed prefix, then reverse again | This gives the left quotient on a word carrier whose converse reverses those letters. URI converse reverses data and preserves network stops. |
+| Law                                                                       | Consequence                                                                                                                                                                    |
+|---------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| D(v)(P + Q) = D(v)P + D(v)Q                                               | It distributes over word sums, including weighted and cancelling terms. Extending over a sum of prefixes gives linearity in the prefix as well.                                |
+| D(empty) = identity, D(uv) = D(v) ∘ D(u)                                  | Consume successive letters from left to right. Composition reverses the written order of the prefix operators.                                                                 |
+| D(a)(PQ) = (D(a)P)Q + ε(P)D(a)Q                                           | For a single letter a, a match enters Q only through the empty term of P. For multiple letters sum over all splits of the prefix across the product boundary.                  |
+| D(a)(P shuffle Q) = (D(a)P) shuffle Q + P shuffle (D(a)Q)                 | The first letter of an interleaving came from one of its two inputs. This ordinary derivation law applies to the shuffle product on words, with multiplicities.                |
+| D(v)(vP) = P for one unit-weight word v                                   | Prepending v is a right inverse of D(v). Prepending after differentiating projects onto the terms starting with v. Discarded terms prevent a two-sided inverse for nonempty v. |
+| Reverse, take a right quotient by the reversed prefix, then reverse again | This gives the left quotient on a word carrier whose converse reverses those letters. URI converse reverses data and preserves network stops.                                  |
 
 The transpose of D(v) on the word basis prepends v: the coefficient at w after differentiating
 is the original coefficient at vw. This is the converse of the operator as a relation on words.
@@ -587,7 +538,8 @@ posint::2                    [-- posint::2  (admitted: the predicate lets it thr
 
 A uri selects with a lst of slots, a mask, one slot per data segment: `_` keeps a segment, a uri replaces it (`<>`
 deletes it, `x/y` inserts), a value replaces it with the text it prints (`''` deletes it), `?(u)` keeps what the
-segment shares with `u`, and code computes it, an int answer being a segment. The location (the scheme, the authority, the hops, the machine, the root) and the query ride along, and the
+segment shares with `u`, and code computes it, an int answer being a segment. The location (the scheme, the authority,
+the hops, the machine, the root) and the query ride along, and the
 positions present in both survive. The select is linear: a branched position keeps its mass, a sum of uris selects as
 its terms do and a sum of masks as its words do. uri declares it as the action of its `action_theory` (see the
 category graph's theories), the mask `[{*}_]` its one:
@@ -680,14 +632,19 @@ Distributes elements:
 
 Each member goes down the first route its key admits, where a branch sends it to every lane. The args are varargs of
 relations, matched as the rec algebra joins a walk (`[# => p(x)] * [k => v, …]`, the first walk kept). A relation's key
-selects or guards. A selector computes (`mod(2)`, a key template `<${mod(2)}>`), keys each member once, and looks what it
+selects or guards. A selector computes (`mod(2)`, a key template `<${mod(2)}>`), keys each member once, and looks what
+it
 answers up in the table under it. A guard answers its member or nothing (a type, `?k`, `_`, any filter), and once it
-admits a member it opens its whole table. A value admits its equal. In a table, `?` on a value admits its equal, on a type
-its instances, a guard what it holds for, and `_` everything, so `_` written last is the else. Written paths factor their
+admits a member it opens its whole table. A value admits its equal. In a table, `?` on a value admits its equal, on a
+type
+its instances, a guard what it holds for, and `_` everything, so `_` written last is the else. Written paths factor
+their
 common key, `p => ?0 => a, p => ?1 => b` is `p => {?0 => a, ?1 => b}`, and an argument that is no relation fails the
 call. A selector's key is what it answers, applied once as written, never unwrapped or applied again. A selector's key
-of noobj forms no relation and drops its member, and a member no route admits fails the call. A partition is a barrier: its dom gathers the whole lhs by default, and a smaller maximum makes it a lazy
-barrier (`?<=int{2}` a page, `?<=int{?}` one member at a time). A key that names a place (`//a`) runs its lane there: see
+of noobj forms no relation and drops its member, and a member no route admits fails the call. A partition is a barrier:
+its dom gathers the whole lhs by default, and a smaller maximum makes it a lazy
+barrier (`?<=int{2}` a page, `?<=int{?}` one member at a time). A key that names a place (`//a`) runs its lane there:
+see
 menu entry X of the [distributed computing reference](distributed-computing-mtron.md).
 
 ```mtron_pre
@@ -710,7 +667,8 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 ## 11. right-shift / left-shift (`>>`, `<<`)
 
 On a poly, `>>` selects by index from a `lst`, by key from a `rec`, or follows a `rel` to its second. On a
-`rec`, `<<` selects by value through the converse. On a uri, it drops trailing segments. On an anchored read (`@`), each step by key or index carries its own address, so `@x>>a` is `@x/a`
+`rec`, `<<` selects by value through the converse. On a uri, it drops trailing segments. On an anchored read (`@`), each
+step by key or index carries its own address, so `@x>>a` is `@x/a`
 and a mutation through the step writes back. Pattern matches, branches (`<{a,b}>`), relation reads with a
 trailing `/`, `..`, keys with queries, rel steps, and steps into graph elements answer values.
 
@@ -992,7 +950,8 @@ the sum of the points of the terms that match it, so the bound is taken path by 
 `(a/+ + a/b) ∧ a/b` is `a/b`, not `{2}a/b`. A join of overlapping patterns reads their common path once, so
 `u + v = (u ∧ v) + (u ∨ v)`, and it prints as `u + v - (u ∧ v)`. A path is matched as a pattern: the bare `#`, as a
 `#` scheme does, matches every path, so it meets any pattern as that pattern, a dot folds first, and a location meets
-letter by letter as the data does, its `+` one hop and its `#` every hop after, the first stop's machine labels likewise,
+letter by letter as the data does, its `+` one hop and its `#` every hop after, the first stop's machine labels
+likewise,
 while hops and data never meet each other. A root and none meet at the zero, but a path that is only `#` (`fs:#`)
 holds every path at its location, rooted or not, and an empty authority is none (`file:///a` is `file:/a`). A query
 constrains the paths a pattern holds, so `a/b?x=1` is under `a/+`: a key either names is kept, and two values of one
@@ -1039,7 +998,8 @@ orders by its instant instead, so a datetime and a uri share no order.
 <a/+>.lt(<a/#>)                  [-- + before # --]
 ```
 
-For rels, meet and join take two signed streams (`rel{**}`) and compare them arrow by arrow. An absent arrow has point zero.
+For rels, meet and join take two signed streams (`rel{**}`) and compare them arrow by arrow. An absent arrow has point
+zero.
 Meet takes the lesser point and join takes the greater. A stream end contributes each of its terms.
 A nested path retains its brackets and the type of each arrow. The lattice has no bottom or top.
 
@@ -1178,7 +1138,8 @@ an instruction, and the rule's lst gives the new arity. An instruction updates i
 `@name` on a pattern element names what it matched, at any depth, the instructions of a code argument included. A run
 binds the pattern as any instruction binds its declaration, so a name met twice must meet the same value, and a
 generic is pinned for the whole run. A name in all capitals is a generic, which is a type, so it names no value:
-`int::T@A` binds `A` to `int`, and `int::T@a` captures the int. In a change, a `${...}` argument is a **template parameter**: it is evaluated against what the run
+`int::T@A` binds `A` to `int`, and `int::T@a` captures the int. In a change, a `${...}` argument is a **template
+parameter**: it is evaluated against what the run
 holds in that place, it reads the names with `*name`, and its value (not its text) is the argument. Nest one template
 inside another by alternating `${...}` and `{{{...}}}`. A named hole in a change is what its name matched
 (`minus(#::T@b)` reads `${*b}`), so a rule and its reverse are one equation. Everything else in a change is literal:
@@ -1218,28 +1179,28 @@ nothing, so it defines no type. So:
 
 ## 23. sugar & syntax summary
 
-| Sugar     | Expansion        | Use                      |
-|-----------|------------------|--------------------------|
-| `*uri`    | `from(uri)`      | dereference uri          |
-| `!*uri`   | `auto_from(uri)` | lazy cross-ref           |
-| `@uri`    | `at(uri)`        | anchor to uri location   |
-| `_`       | `id()`           | identity function        |
-| `>>=`     | `update()`       | update-and-write-back    |
-| `>>`      | `rshift()`       | descend to the children  |
-| `P ∂ v`   | `P.deriv(v)` | left quotient by a prefix |
-| `<<`      | `lshift()`       | converse or uri retract  |
-| `>-`      | `merge()`        | collect / merge barrier  |
-| `-<`      | `split()`        | distribute into branches |
-| `\|`      | `block()`        | block/prevent evaluation |
-| `^`       | `swap(block())`  | swap lhs and first arg   |
-| `_/...\_` | `within()`       | structural within-block  |
-| `.`       | `.plus(1)`       | dot-instruction call     |
-| `=>`      | `rel()`          | key → value relation     |
-| `->`      | `ref()`          | write to URI reference   |
-| `;`       | `end()`          | sequence separator       |
-| `?type`   | `isa(type)`      | type/condition check     |
-| `==`      | `select()`       | structural select        |
-| `=o=`     | `hmult()`        | Hadamard product         |
+| Sugar     | Expansion        | Use                       |
+|-----------|------------------|---------------------------|
+| `*uri`    | `from(uri)`      | dereference uri           |
+| `!*uri`   | `auto_from(uri)` | lazy cross-ref            |
+| `@uri`    | `at(uri)`        | anchor to uri location    |
+| `_`       | `id()`           | identity function         |
+| `>>=`     | `update()`       | update-and-write-back     |
+| `>>`      | `rshift()`       | descend to the children   |
+| `P ∂ v`   | `P.deriv(v)`     | left quotient by a prefix |
+| `<<`      | `lshift()`       | converse or uri retract   |
+| `>-`      | `merge()`        | collect / merge barrier   |
+| `-<`      | `split()`        | distribute into branches  |
+| `\|`      | `block()`        | block/prevent evaluation  |
+| `^`       | `swap(block())`  | swap lhs and first arg    |
+| `_/...\_` | `within()`       | structural within-block   |
+| `.`       | `.plus(1)`       | dot-instruction call      |
+| `=>`      | `rel()`          | key → value relation      |
+| `->`      | `ref()`          | write to URI reference    |
+| `;`       | `end()`          | sequence separator        |
+| `?type`   | `isa(type)`      | type/condition check      |
+| `==`      | `select()`       | structural select         |
+| `=o=`     | `hmult()`        | Hadamard product          |
 
 An instruction query follows the sugar token, with its arguments in parentheses. For `?` (isa),
 leave a space before the query so the two question marks stay separate. `??` is the token for

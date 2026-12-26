@@ -66,7 +66,10 @@ public tbleSpace(final Connection sjvm, final Map<Obj, Obj> config,
    space (unless it declares one), whose store holds each table's type. It holds no types yet: a table's type is
    inferred when it is first asked for (see *A table's type* below), or at mount with `infer=>[discover=>eager]`. A
    space whose `schema` field names a location (`schema => /sql/people`) has `<its pattern's head>/schema` routed
-   there, so `*db:schema/person` reads `/sql/people/person`, the type every row of `person` is declared by
+   there, so `*db:schema/person` reads `/sql/people/person`, the type every row of `person` is declared by. A space
+   that names a schema gets `typeq::[verify=>false]`: a declaration through it is stored without reading the rows it
+   covers (judging one would read the whole table), and writes are still judged. A typeq the space lists itself keeps
+   its own setting
 
 ```java
 // Backend detection

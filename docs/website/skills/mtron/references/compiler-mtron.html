@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -468,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -559,8 +585,8 @@ choose among the programs that can perform it.</p>
 <p>A <code>compiler::T</code> is a record. Each slot under <code>process</code> or <code>structure</code> holds the component the
 schedule invokes. Write to the slot to replace a stage, or write to a field on the component to
 change one setting. A pushed machine starts with a copy of its parent's compiler.</p>
-<p>Here the child frame changes <code>process/rewriter/max</code> from its default of two to three. The fixpoint
-rewriter counts a stable pass when the code's hash is the same before and after the pass. A changed
+<p>Here the child frame changes <code>process/rewriter/max</code> from its default of one to three. The fixpoint
+rewriter counts a stable pass when the pass leaves the code's instructions as they were. A changed
 pass leaves the remaining count alone.</p>
 <pre><code class="language-mtron">mtron&gt; push(~::compiler_example::)
 mtron&gt; ~::compiler/process/rewriter/max -&gt; 3
@@ -597,7 +623,8 @@ The slots below belong to the compiler in the current frame.</p>
 <tr><td><code>parser</code></td><td><code>mtron_parser::T</code></td><td>Reads mtron syntax using the declared <code>sugar</code>. Replace the parser to read another syntax into the same code pipeline.</td></tr>
 <tr><td><code>rewriter</code></td><td><code>fixpoint_rewriter::T</code></td><td>Applies the visible <code>rewrite</code> rules in their declared order. Set <code>max</code> for the number of stable passes.</td></tr>
 <tr><td><code>resolver</code></td><td><code>scoring_resolver::T</code></td><td>For each instruction, the <code>selector</code> ranks matching <code>inst</code> declarations. The <code>binder</code> tries them in order against the incoming domain and arguments. The resolved range supplies the type for the next instruction.</td></tr>
-<tr><td><code>typer</code></td><td><code>typer::T</code></td><td>The default stage passes resolved code through. Its <code>check</code> record controls where evaluation enforces the declared types (<code>code_resolve</code>, <code>inst_dom</code>, <code>inst_rng</code>, <code>type_pred</code>, <code>obj_write</code>). Its <code>unfold</code> record bounds URI and list span expansion.</td></tr>
+<tr><td><code>typer</code></td><td><code>typer::T</code></td><td>The default stage passes resolved code through. Its <code>check</code> record controls where evaluation enforces the declared types (<code>code_resolve</code>, <code>inst_dom</code>, <code>inst_rng</code>, <code>type_pred</code>, <code>obj_write</code>). Its <code>unfold</code> record bounds URI and list span expansion. It answers the type at an address from the address's <code>?typeq</code>, which the selector types a read by where one type is declared at the address itself, or at a graph label's address by its elements' type, and its <code>analyzer</code> counts those asks (<code>type/known</code>, <code>type/unknown</code>).</td></tr>
+<tr><td><code>cache</code></td><td>an empty rec</td><td>The codes it compiled from text, each program's text to its code, the oldest of 1024 dropped first. A text compiled again answers the code it compiled to while the machine compiles as it did: the same machine, stages and check points, and no change to its instruction sets, its types, its mounts, a write under <code>::mem</code> or <code>::compiler</code>, a peer joining or leaving, or a <code>?typeq</code> declaration. A compile that touched state outside its text is never kept: one that read data (a read typed by reading it, a variable, a peer, a rewrite guard asking its store for a label, a table or a collection), wrote, or ran a type's constructor (<code>http_client::[…]</code> dials as it is parsed); nor is a reply read or a sum. A run is handed the kept code itself, so a code that holds a value an edit could change (a rec, a lst, a rel or a bag literal, or a code it hands on, <code>|code</code>) is never kept: <code>x -&gt; [a=&gt;1]</code> then <code>x/a -&gt; 9</code> edits the rec the write stored. The compiler's <code>analyzer</code> counts <code>process/cache/hit</code> and <code>process/cache/kept</code>.</td></tr>
 </tbody>
 </table>
 <h3>structure — from a logical read to its placed parts</h3>

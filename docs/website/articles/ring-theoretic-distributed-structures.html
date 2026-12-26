@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -467,6 +471,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -707,9 +733,15 @@ The peers acknowledge no peers.</p>
 ==&gt;[//0=&gt;ws://localhost:1111/mtron,
     //1=&gt;ws://localhost:1112/mtron]
 mtron&gt; *//0::net/prefix
-==&gt;[=&gt;]
+==&gt;[//1=&gt;ws://localhost:1112/mtron,
+    //0=&gt;//local,
+    //2=&gt;ws://localhost:34035/mtron,
+    //3=&gt;ws://localhost:34921/mtron]
 mtron&gt; *//1::net/prefix
-==&gt;[=&gt;]
+==&gt;[//0=&gt;ws://localhost:1111/mtron,
+    //1=&gt;//local,
+    //4=&gt;ws://localhost:39377/mtron,
+    //5=&gt;ws://localhost:44401/mtron]
 </code></pre>
 <p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
 and write data.</p>
@@ -810,16 +842,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[8276,//0/data/weather]
-==&gt;[5111,//0/data/weather]
-==&gt;[6067,//0/data/weather]
-==&gt;[4384,//0/data/weather]
-==&gt;[4255,//1/data/weather]
-==&gt;[7934,//0/data/weather]
-==&gt;[8222,//1/data/weather]
-==&gt;[9618,//1/data/weather]
-==&gt;[3968,//1/data/weather]
-==&gt;[3834,//0/data/weather]
+==&gt;[3153,//1/data/weather]
+==&gt;[1500,//1/data/weather]
+==&gt;[9564,//0/data/weather]
+==&gt;[3889,//0/data/weather]
+==&gt;[2196,//0/data/weather]
+==&gt;[4524,//1/data/weather]
+==&gt;[8281,//0/data/weather]
+==&gt;[6275,//1/data/weather]
+==&gt;[9190,//1/data/weather]
+==&gt;[2160,//0/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
@@ -1166,13 +1198,13 @@ resolved location of a value so an update through the anchor can write back to \
 <p>Read each peer’s temperature column and sum it. Then use <code>//{0,1}</code> to ask for both partitions in
 one read. Compare that total with the ordinary routed read at the coordinator.</p>
 <pre><code class="language-mtron">mtron&gt; *//0/data/weather/+/temp.sum()
-==&gt;0
+==&gt;18
 mtron&gt; *//1/data/weather/+/temp.sum()
-==&gt;0
+==&gt;73
 mtron&gt; *//{0,1}/data/weather/+/temp.sum()
-==&gt;0
+==&gt;91
 mtron&gt; */data/weather/+/temp.sum()
-==&gt;0
+==&gt;91
 </code></pre>
 <p>The peer sums are <code>18</code> and <code>73</code>. Both ways of reading the whole column give <code>91</code>. Run the same
 reads at <code>/data/new</code> after the split.</p>

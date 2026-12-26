@@ -472,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -1204,19 +1226,19 @@ To unify these two contrasting perspectives, metatron capitalizes on each&#8217;
              home=&gt;[city=&gt;'santa fe',state=&gt;NM],
              work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *acme:customers/357     ​2​
-==&gt;[city=&gt;'nowhere',
-    state=&gt;ND,
-    name=&gt;'fhatpig',
+==&gt;[name=&gt;'fhatpig',
     contact_last=&gt;'stynx',
-    contact_first=&gt;'dr.']
+    contact_first=&gt;'dr.',
+    city=&gt;'nowhere',
+    state=&gt;ND]
 mtron&gt; @g:V/1.addE(consulted,|*acme:customers/357)     ​3​
 ==&gt;consulted::[=&gt;]@g:E/27
 mtron&gt; *g:V/1/OUT/consulted/IN     ​4​
-==&gt;[city=&gt;'nowhere',
-    state=&gt;ND,
-    name=&gt;'fhatpig',
+==&gt;[name=&gt;'fhatpig',
     contact_last=&gt;'stynx',
-    contact_first=&gt;'dr.']
+    contact_first=&gt;'dr.',
+    city=&gt;'nowhere',
+    state=&gt;ND]
 mtron&gt; *g:V/1/OUT/consulted/IN.test(rec::T)     ​5​
 ==&gt;true</code></pre>
 </div>

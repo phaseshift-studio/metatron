@@ -98,23 +98,23 @@ mtron> accordion_widget::[title=>'notes',
                        border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
                        foreground=>'']]@/usr/uidoc/notes
 mtron> @/usr/uidoc/notes >>= [body=>"l01\nl02\nl03\nl04"]              [-- the update carries the insts with it --]
-==>accordion_widget::[body=>'l01
-   l02
-   l03
-   l04',
+==>accordion_widget::[title=>'notes',
                       style=>style::[
                        border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
                        foreground=>''],
-                      title=>'notes']
+                      body=>'l01
+   l02
+   l03
+   l04']
 mtron> */usr/uidoc/notes                                               [-- the widget, as the rec it is --]
-==>accordion_widget::[body=>'l01
-   l02
-   l03
-   l04',
+==>accordion_widget::[title=>'notes',
                       style=>style::[
                        border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
                        foreground=>''],
-                      title=>'notes']
+                      body=>'l01
+   l02
+   l03
+   l04']
 ```
 ## a widget is a rec — state lives in the map
 

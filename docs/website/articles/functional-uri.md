@@ -45,6 +45,11 @@ mtron> *uri?decq>>theory/+.-<[tid(),>>+]
     {meet?uri{?}<=uri(uri{**}::T){<j>},join?uri{?}<=uri(uri{**}::T){<j>}}]
 ==>[/m/theory/polynomial_theory,
     {plus?uri{?}<=uri(uri{**}::T){<j>},mult?uri{?}<=uri(uri{**}::T){<j>},<noobj>,<>,split?uri{*}<=uri(){<j>},merge?uri<=uri{*}(uri::T){<j>},merge?uri<=uri{*}(){<j>}}]
+==>[/m/theory/ring_theory,
+    {plus?uri{?}<=uri(uri{**}::T){<j>},hmult?uri<=uri(uri{**}::T){<j>},<noobj>,<#>}]
+==>[/m/theory/commutative_monoid_theory,
+    {hmult?uri<=uri(uri{**}::T){<j>},<#>}]
+==>[/m/theory/poset_theory,id()]
 ```
 The declaration of a type in mtron is read through `?decq`, and `>>theory` lists the theories it declares, each with the
 instructions that fill the respective roles. The code block above presents the theories declared for `uri::T`: the

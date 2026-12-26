@@ -472,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -569,18 +591,18 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 [== spawn four peers and form a clique ==]
 mtron&gt; [//0,//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==&gt;[//0=&gt;ws://localhost:44391/mtron,
-    //1=&gt;ws://localhost:40771/mtron,
-    //2=&gt;ws://localhost:33755/mtron,
-    //3=&gt;ws://localhost:38089/mtron]
+==&gt;[//0=&gt;ws://localhost:39307/mtron,
+    //1=&gt;ws://localhost:35869/mtron,
+    //2=&gt;ws://localhost:40495/mtron,
+    //3=&gt;ws://localhost:45831/mtron]
 [== an execution plan across all four ==]
 mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 ==&gt;"""
-        ┌─►//2─{1}─{54}─{1}─┐
-        ├─►//3─{1}─{27}─{1}─┤
+        ┌─►//1─{1}─{54}─{1}─┐
+        ├─►//0─{1}─{27}─{1}─┤
    {1}──┤                   ├─►//local─{4}─{1}
-        ├─►//1─{1}─{13}─{1}─┤
-        └─►//0─{1}─{7}──{1}─┘
+        ├─►//2─{1}─{13}─{1}─┤
+        └─►//3─{1}─{7}──{1}─┘
    """</code></pre>
 </div>
 </div>
@@ -1045,8 +1067,8 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].harvest(*clstr:topo/clique,*clstr:)     ​1​
-==&gt;[//0=&gt;ws://localhost:44391/mtron,
-    //1=&gt;ws://localhost:40771/mtron]
+==&gt;[//0=&gt;ws://localhost:39307/mtron,
+    //1=&gt;ws://localhost:35869/mtron]
 mtron&gt; move(//{local,0,1}).
         .memspace::[
           pattern=&gt; /data/#,

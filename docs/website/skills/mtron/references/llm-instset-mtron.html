@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -468,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -635,10 +661,15 @@ health check.</p>
 </thead>
 <tbody>
 <tr><td><code>host</code></td><td><code>uri</code></td><td>the endpoint; the <strong>scheme picks the transport</strong> (<code>http</code>/<code>https</code> → streamable-http, <code>ws</code>/<code>wss</code> → ws)</td></tr>
+<tr><td><code>url</code></td><td><code>uri</code></td><td>the endpoint as an mcp.json spells it; it wins over <code>host</code></td></tr>
+<tr><td><code>pattern</code></td><td><code>uri</code></td><td>the client's claim (<code>ws://host:port/mcp/#</code>): the endpoint is the pattern retracted, ahead of both</td></tr>
 <tr><td><code>transport</code></td><td><code>uri</code></td><td>force a transport when the scheme is ambiguous (<code>streamable-http</code>)</td></tr>
+<tr><td><code>type</code></td><td><code>uri</code></td><td>the transport as an mcp.json spells it; <code>transport</code> wins over it</td></tr>
 <tr><td><code>command</code></td><td><code>lst</code></td><td><strong>stdio</strong>: the argv that spawns the server as a subprocess</td></tr>
-<tr><td><code>env</code></td><td><code>rec</code></td><td>environment for a spawned stdio server (it becomes headers on http/ws)</td></tr>
-<tr><td><code>headers</code></td><td><code>rec</code></td><td>http/ws request headers</td></tr>
+<tr><td><code>env</code></td><td><code>rec</code></td><td><strong>stdio</strong>: the spawned server's environment, over <code>headers</code> (<code>env</code> wins a name both give)</td></tr>
+<tr><td><code>headers</code></td><td><code>rec</code></td><td>http(s) request headers; a ws server is sent none, and a stdio server's process runs with them</td></tr>
+<tr><td><code>version</code></td><td><code>str</code></td><td>the mcp protocol version the client asks for</td></tr>
+<tr><td><code>inst_map</code></td><td><code>rec</code></td><td>instruction tid → tool name: the server's tools that stand in for <code>eval</code>, <code>from</code>, <code>to</code></td></tr>
 <tr><td><code>tool</code></td><td><code>rec</code></td><td><em>populated</em>: tool name → <code>tool::T</code>, each carrying the <code>inst</code> to call</td></tr>
 <tr><td><code>resource</code></td><td><code>rec</code></td><td><em>populated</em>: resource uri → rec (<code>uri</code>, <code>name</code>, <code>desc</code>, <code>mimeType</code>), as the server lists them</td></tr>
 <tr><td><code>resources</code></td><td><code>rec</code></td><td>the MCP methods the client answers; <code>read(uri=&gt;&lt;...&gt;)</code> sends <code>resources/read</code></td></tr>
@@ -687,8 +718,8 @@ pipes: no port, no listener, and the server <em>is</em> a subprocess.</li>
 mcp_client::[command=&gt;['bin/metatron','--mcp']]@/usr/ai/mcp/metatron
 mcp_client::[command=&gt;['codegraph','serve','--mcp']]@/usr/ai/mcp/codegraph
 </code></pre>
-<p>A stdio client's <code>env</code> rec goes to the child process; on http/ws the same rec is sent as headers, so a server
-configured by its environment and one configured by headers are configured in the same place.</p>
+<p>A stdio client's <code>env</code> rec goes to the child process's environment, over its <code>headers</code> (<code>env</code> wins a name both
+give); an http(s) client sends its <code>headers</code> with every request.</p>
 <h5>the JSON snippet path</h5>
 <p>A published MCP server config is JSON, so it can be typecast instead of transcribed:</p>
 <pre><code class="language-mtron">mtron&gt; &quot;&quot;&quot;
@@ -711,8 +742,8 @@ one line:</p>
 <pre><code class="language-mtron">[-- the same snippet, straight to a client: the cast reads the json::T str it produced --]
 &quot;&quot;&quot;.as(json::T).as(mcp_client::T)@/usr/ai/mcp/local
 </code></pre>
-<p><code>as?mcp_client&lt;=json</code> unwraps an <code>mcpServers</code> wrapper (every entry, as a lst), merges <code>args</code> into <code>command</code> and
-<code>env</code> into <code>headers</code> — so the snippet a harness reads is the snippet mtron reads.</p>
+<p><code>as?mcp_client&lt;=json</code> unwraps an <code>mcpServers</code> wrapper (every entry, as a lst) and merges <code>args</code> into <code>command</code>,
+keeping <code>env</code> and <code>headers</code> as they are — so the snippet a harness reads is the snippet mtron reads.</p>
 <p>One wrinkle worth knowing before it bites: <code>simple()</code> hands every untyped JSON string to the <strong>mtron parser</strong>, so
 a bare <code>&quot;--mcp&quot;</code> in a snippet parses as <code>minus(minus(mcp))</code>. Published stdio snippets spell the argument as a uri
 (<code>&quot;&lt;--mcp&gt;&quot;</code>), which is what the drstynx boot does; <code>ObjJSONSerializer.literal()</code> keeps strings exactly as

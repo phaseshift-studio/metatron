@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -468,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -601,6 +627,9 @@ T(..., myVID, ...);                    // create fresh
 <li><code>.vid(fURI)</code> — type name VID</li>
 <li><code>.predicate(Call)</code> — raw predicate</li>
 <li><code>.isaPredicate(Obj)</code> — shorthand for <code>?[...]</code> structural predicates</li>
+<li><code>.unionPredicate(Obj...)</code> — a union of types, a coproduct: <code>#::T[union(int::T,real::T)]</code> admits a value that is any
+member. <code>.unionPredicate(List, Map)</code> and <code>.unionPredicate(DocArg...)</code> also document each member, as <code>.isaPredicate</code>'s
+forms document each slot</li>
 <li><code>.constructor(Call)</code> — value constructor (for value types)</li>
 <li><code>.zero(Obj)</code> / <code>.one(Obj)</code> / <code>.add(Inst)</code> / <code>.mul(Inst)</code> / <code>.inv(Inst)</code> — ring operations</li>
 <li><code>.poset(Inst)</code> — the type's order: a <code>poset</code> instance whose <code>order</code> role is the projection the comparator reads
@@ -685,7 +714,16 @@ if (type.isIsaPredicate()) {
 
 // Check if top-level predicate has poly bindings
 Poly&lt;?,?&gt; poly = Type.Helper.polyTypePredicateObj(type);
+
+// Check if top-level predicate is a union of types: #::T[union(int::T,real::T)]
+if (type.isUnionPredicate()) {
+    // its members, in order: [int::T, real::T]
+    List&lt;Type&gt; members = type.getUnionPredicate();
+}
+// any other type is the union of itself alone: getUnionPredicate() is List.of(type)
 </code></pre>
+<p><code>?typeq</code> returns a declared union as its members, each with the union's span and point, and judges a write by the
+union, one type: a value is admitted when it is any member.</p>
 <h4>Building predicates directly (bypassing Fluent)</h4>
 <pre><code class="language-java">import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 
@@ -826,10 +864,23 @@ if (predObj.isRec()) {
 one <code>bool::T</code> per check point, grouped under <code>check</code> so the typer can grow other features beside them (and so a point
 can later become a finer realization than true/false):</p>
 <pre><code>typer::[check=&gt;[code_resolve=&gt;false, inst_rng=&gt;true, inst_dom=&gt;true, type_pred=&gt;true, obj_write=&gt;true],
-        unfold=&gt;[uri=&gt;100, lst=&gt;100, rec=&gt;100], verify=&gt;…, audit=&gt;…]
+        unfold=&gt;[uri=&gt;100, lst=&gt;100, rec=&gt;100], verify=&gt;…, audit=&gt;…, analyzer=&gt;…]
 </code></pre>
 <p>The boot default is every point on except <code>code_resolve</code>; a boot profile names only the points it overrides
 (<code>typer/check =&gt; [code_resolve =&gt; true]</code>).</p>
+<p><code>Typer.type(address)</code> answers the type at an address as the address's <code>?typeq</code> declares it, read up its path to the
+nearest declaration, a union as its members, without reading the data or inferring a type (<code>QCollection.held</code>), and
+<code>#{*}::T</code> where nothing is declared. The selector types a read (<code>*x</code>) by it where one type is declared at the address
+itself, so that compile reads no data. A collection that reads as its records (<code>SchemaSpace.readsRecords</code>, a graph's
+label as its elements) is typed at its own address by its records' declaration, one level below it, so <code>*g:person</code>
+compiles to <code>/tp3/modern/person{*}</code> with nothing read. A graph that names a schema declares each label the schema holds,
+at the key it is held under, when it mounts, through the <code>typeq::[verify=&gt;false]</code> the mount gives it, so no element is
+read; a graph that lists a typeq of its own that verifies leaves its labels undeclared, as judging them would read every
+element. The address <code>Typer.type</code> is handed is the one a read names, its prefix aligned and <code>~</code> located (the selector
+names it so). The selector reads the data, as before, where several types may
+hold (a union), where the declaration holds only below any other address, for a read through a q-proc, of a branch, of a
+sum or a named path, and for a read a route places elsewhere. The typer's <code>analyzer</code> counts whether a declaration answered each ask (<code>type/known</code>) or
+none did (<code>type/unknown</code>), read at <code>::compiler/process/typer/analyzer/analysis</code>.</p>
 <pre><code class="language-java">Typer.Helper.asserts(Typer.INST_DOM);   // is a point on?
 Typer.Helper.instDom();                 // the same, per point: instDom/instRng/typePred/objWrite/codeResolve
 Typer.Helper.set(Typer.INST_DOM, false); // turn a point off IN THIS MACHINE

@@ -1,15 +1,5 @@
 (function () {
     "use strict";
-    // LOADING WIDGET
-    var spinner = function () {
-        setTimeout(function () {
-            var el = document.getElementById('spinner');
-            if (el) {
-                el.classList.remove('show');
-            }
-        }, 1);
-    };
-    spinner();
     // STICK NAVBAR
     window.addEventListener('scroll', function () {
         var scrolled = window.scrollY > 300;
@@ -290,29 +280,6 @@
             });
         }
 
-        // Initial sweep-out on page load
-        var sweep = document.createElement('div');
-        sweep.className = 'page-sweep active';
-        document.body.appendChild(sweep);
-        setTimeout(function () {
-            sweep.classList.add('exit');
-            setTimeout(function () {
-                sweep.remove();
-            }, 400);
-        }, 100);
-
-        // PAGE SWEEP ON INTERNAL NAVIGATION
-        document.addEventListener('click', function (e) {
-            var anchor = e.target.closest('a');
-            if (!anchor) return;
-            var href = anchor.getAttribute('href');
-            var currentPath = window.location.pathname.split('/').pop() || 'index.html';
-            if (href && (href === 'index.html' || href === 'tractatus/index.html') && href !== currentPath) {
-                e.preventDefault();
-                triggerSweep(href);
-            }
-        });
-
         // Legacy redirect from the hash-only home page
         if (window.location.hash.substring(1) === "1") {
             window.location.href = "tractatus/index.html";
@@ -344,23 +311,7 @@
 })();
 
 function slideShowPage(id) {
-    if (id === 0) {
-        triggerSweep("index.html");
-    } else {
-        triggerSweep("tractatus/index.html");
-    }
-}
-
-function triggerSweep(url) {
-    const sweep = document.createElement('div');
-    sweep.className = 'page-sweep';
-    document.body.appendChild(sweep);
-    setTimeout(function () {
-        sweep.classList.add('active');
-    }, 5);
-    setTimeout(function () {
-        window.location.href = url;
-    }, 400);
+    window.location.href = id === 0 ? "index.html" : "tractatus/index.html";
 }
 
 function modalPanel(title, icon, htmlBody) {

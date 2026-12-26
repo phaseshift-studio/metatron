@@ -266,7 +266,7 @@ The rewrite stage precedes resolution, so a rule sees generic dom/rng.
 
 | rewriter               | rule                                                                                                                                                                             |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `fixpoint_rewriter::T` | apply every rewrite of every instset over the code until the code hash $h$ satisfies $h(c_{k+1}) = h(c_k)$ for `max` consecutive passes (default `2`); a rule must be idempotent |
+| `fixpoint_rewriter::T` | apply every rewrite of every instset over the code until `max` passes (default `1`) leave its instructions as they were, $c_{k+1} = c_k$; a rule must be idempotent |
 | `identity_rewriter::T` | return the code unchanged                                                                                                                                                        |
 
 A rewrite is switched off per frame through its door (*the table doors*).
@@ -336,6 +336,12 @@ mtron> pop()
 The stages query the state through `Typer.Helper`: the processor before invoking (`instDom`, `instRng`), a space before
 a
 write (`objWrite`), a predicate test (`typePred`), and the selector before a dynamic resolution (`codeResolve`).
+
+The typer also answers the type at an address, as the address's `?typeq` declares it, with no data read. The selector
+types a read (`*x`) by it where one type holds at the address itself, or, at a graph label's address, by its elements'
+type, and reads the data where nothing is declared.
+`~::compiler/process/typer/analyzer/analysis` counts whether a declaration answered each ask (`type/known`) or none did
+(`type/unknown`).
 
 Beside `check`, `~::compiler/process/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
 default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs) and a range's powers, their
@@ -437,30 +443,46 @@ home machine gives that peer:
 (`…/comp/<n>/analyzer/analysis/flow -> noobj`).
 
 A **data space** is not a component, and its metrics are its `?analq` q-proc rather than an `analyzer` field:
-the q-proc holds the `analyzer::T`, so it travels with the space, and `read`/`write`/`delete` counts and latencies are
-read flat at the space's `?analq` (e.g. `*/t/#?analq` → `read => [count, latency], write => [count, latency, delete =>
-[count, latency]]`). A space records when it declares the q-proc; nothing is recorded for a space that does not.
+the q-proc holds the `analyzer::T`, so it travels with the space, and its analysis holds one meter for each event,
+`read`, `write`, `delete` (a write of `noobj`, counted as a write too) and `miss` (a read that found nothing, counted as
+a read too). It is read where the analyzer is held, `*::mem/space/<s>/analyzer/analysis` (e.g. `read => timer::[count,
+total, min, max]`). A space records when it declares the q-proc; nothing is recorded for a space that does not.
 
 An **address asks to be measured**: `/t/abc?analq -> analysis::[read=>counter::T]`, after which `*/t/abc?analq`
 answers `analysis::[read=>counter::12]`. The request is the type of its answer: the keys are events (`read`, `write`,
 `delete`, `miss`), and the values are meters.
-- **The cap.** The space's `analq::[…]` is the widest request it allows, e.g. `q => [analq::[read=>timer::T, max=>100]]`.
-  A request must fit inside it (counter <= timer); one that does not, or an address past `max`, gets a `fail::T`.
-- **Defaults.** An empty cap allows every event as a timer, and `analysis::[=>]` takes the whole cap.
-- **Withdrawing.** `noobj` withdraws a request; readings no standing request still covers are reset.
-- **Overlaps.** The most specific pattern governs an address (`+` before `#`), and a concrete request holds its `max`
-  slot from the start. The cap and the requests are read in the analyzer (`cap`, `request`).
-- **Wider reads.** `*/t/+?analq` reads the children, and `*/t/#?analq` the space's totals.
+- **The declaration.** The space's `analq::[…]` states what it measures, of itself and at most of an address, e.g.
+  `q => [analq::[read=>timer::T, max=>100]]` times the space's reads and measures nothing else. A request must fit
+  inside it (counter <= timer); one that does not, or an address past `max`, gets a `fail::T`.
+- **Defaults.** A declaration that names no event (`analq::[=>]`) measures every event as a timer, and
+  `analysis::[=>]` asks for all of it.
+- **Withdrawing.** `noobj` withdraws a request and answers `noobj`; readings no standing request still covers are reset.
+- **Overlaps.** The most specific pattern governs an address (`+` before `#`, and one that constrains a signature
+  before one that does not), and a concrete request holds its `max` slot from the start. The declaration, the requests and each address's readings are read in the analyzer (`cap`,
+  `request`, `reading`).
+- **Reads.** `*/t/abc?analq` answers the address's own readings, `analysis::[=>]` where it measured nothing.
+  `*/t/+?analq` collates the children's readings by address (`[/t/abc => analysis::[…]]`), `*/t/#?analq` those of every
+  address below, and `.>>.sum()` merges them.
+- **Queries.** An access is measured at its path and the signature it asks with (`rng`, `dom`, `args`), an
+  instruction's identity, so `/m/math/inst/sqrt` and `/m/math/inst/sqrt?rng=/m/real` are measured apart, and a
+  wildcard value is a pattern (`*/m/math/inst/sqrt?rng=+&analq` collates the forms that state a range). An access that
+  asks a q-proc (`?docq`, `?subq`) is not measured, and any other query (`?k=v`) is the access at its path.
 
 **Memory is a space of spaces.** With `::mem/q -> [analq::[=>]]`, a space asks at its mount
-(`::mem/space/logs?analq -> analysis::[read=>counter::T]`) without declaring anything itself.
-`*::mem/space/+?analq` reads every space, and `*::mem/analyzer` (or `*::mem/space/logs/analyzer`, for a space
-with its own analq) reads the analyzer where it is held.
+(`::mem/space/logs?analq -> analysis::[read=>counter::T]`) without declaring anything itself, and memory's readings of
+it are its measurements of accessing that space. `*::mem/space/+?analq` collates every space's readings, and
+`*::mem/analyzer/analysis` (or `*::mem/space/logs/analyzer/analysis`, for a space with its own analq) reads the
+analysis where its analyzer is held.
+
+An **instruction set** is a member of the machine's instset rather than a space in memory, so an analq attached to one
+(to see which of its instructions and types a run looks up) is held below the instset component, at the set's path:
+`*::instset/m/math/analyzer/analysis`. Its readings are read as any space's are, `*/m/math/#?analq`.
 
 A **server is an addressable source too**, and its metrics are its own `?analq` (one its config declares, `ws_server::[…, q=>[analq::[read=>counter::T]]]`, takes the built-in one's place on a socket the config binds). A listener is instrumented at
-construction, so `<scheme>://host:port/#?analq` answers that socket's analysis: a request or a received message is a
-`read` at its wire address, a sent message a `write` there, a hang-up a write of `noobj` (the `delete` subset), and
-`connections` a gauge beside them. Each socket's q-proc holds its own analyzer, so two servers on one machine never
+construction, so its analyzer holds that socket's analysis, read by its registry key (below): a request or a received
+message is a `read` at its wire address, a sent message a `write` there, a hang-up a write of `noobj` (a `delete`),
+and `connections` a gauge beside them. `<scheme>://host:port/#?analq` collates the readings of the socket's addresses
+that asked to be measured. Each socket's q-proc holds its own analyzer, so two servers on one machine never
 share meters — and the network's `~::net/analyzer` still counts the WIRE (`wire/sent`, `wire/recv`, every frame
 either way), which is a different question from the work one server did, and gauges the peers it holds (`peer`,
 sampled when the analysis is read, so a connect shows before any frame is sent). An `?analq` read of a local socket is
@@ -488,9 +510,9 @@ mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
            {?}time=>'the datetime::T when the thread was started',
+           code=>"the thread's executing code",
            {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
-           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
-           code=>"the thread's executing code"],
+           {?}rhs=>'the right-hand side: the last result the thread produced, p...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -545,14 +567,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.
 mtron> */m/mach/component/network?docq
 ==>docs::[obj=>network::T,
           args=>[
-           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
-           {?}session=>"the sessions this machine's routes serve, one per live conn...",
            {?}listener=>'the sockets this machine serves through, one per authority:...',
            {?}peer=>"machine's own connections, one per surface: <dial as a path...",
            {?}status=>'the health method — an auto inst closing over this network,...',
            {?}pattern=>'the branch this network answers as a space: <location>net/#...',
            {?}topology=>'the directed topology visible from this frame, read at ~::n...',
-           {?}roster=>'what the system knows, connectionless, one listing at the r...'],
+           {?}roster=>'what the system knows, connectionless, one listing at the r...',
+           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
+           {?}session=>"the sessions this machine's routes serve, one per live conn..."],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
@@ -686,7 +708,9 @@ mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an
 `mcp_client` of a metatron server (`mcp_mtron`), each a program sent to its `eval_mtron` tool. An `http_client`
-declares `from` (GET) and `to` (POST, which stores and evaluates nothing). A shard target serves `to` and `eval`.
+declares `from` (GET) and `to` (POST, which stores and evaluates nothing), and sends its `header` rec with each request
+(`http_client::[host=><https://api.github.com>,header=>['Authorization'=>'Bearer <token>']]`). A shard target serves
+`to` and `eval`.
 `send_recv` is a `ws_client`'s raw wire instruction: `1.plus(2).send_recv(|plus(45))` evaluates `plus(45)` remotely
 against the shipped monad. Instructions are total, $P(\mathrm{Obj}) \to P(\mathrm{Obj})$: a reach answers a smaller set
 rather than an error, and $\emptyset$ (`noobj`) is a legal answer.
@@ -707,10 +731,10 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
-           status=>"the supervisor thread's state: run, pause, or stop",
            retrying=>'active redials by peer key: failures completed, status wait...',
            retry=>'maximum consecutive failed redials per peer (default 5, zer...',
-           last=>'check: time the latest check began; failure: peer and time ...'],
+           last=>'check: time the latest check began; failure: peer and time ...',
+           status=>"the supervisor thread's state: run, pause, or stop"],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```

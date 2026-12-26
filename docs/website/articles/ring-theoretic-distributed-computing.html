@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -467,6 +471,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -664,8 +690,8 @@ has the same graph on every machine. The math and category instsets and this mac
 imported out of view; <code>law_shard</code> and <code>law_bsp</code> are rules of the base instset <code>/m</code>, so every machine has them.</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].harvest(*clstr:topo/clique, *&lt;fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain&gt;)
-==&gt;[//0=&gt;ws://localhost:33867/mtron,
-    //1=&gt;ws://localhost:43349/mtron]
+==&gt;[//0=&gt;ws://localhost:1111/mtron,
+    //1=&gt;ws://localhost:1112/mtron]
 </code></pre>
 <p>The serial program</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.plus(1).sum()
@@ -675,9 +701,9 @@ mtron&gt; [//0,//1].harvest(*clstr:topo/clique, *&lt;fs:boot/space/grph/peer.boo
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.plus(1).sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom          rng        args                                                    f    desc      c_dom  c_rng  c_out 
-    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,                      &lt;j&gt;  standard  {0}    {*}    {*}   
+    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                       &lt;j&gt;  standard  {0}    {*}    {*}   
                                          start({1,2}).plus?int&lt;=int(1).sum?int&lt;=int{*}()),                                     
-                                     cut(&lt;ws://localhost:43349?hop=0&gt;,                                                         
+                                     cut(&lt;ws://localhost:1112?hop=0&gt;,                                                          
                                          start({3,4}).plus?int&lt;=int(1).sum?int&lt;=int{*}())]                                     
     sum     int{*}::T    int::T                                                             &lt;j&gt;  reducer   {*}    {1}    {1}   
    
@@ -695,10 +721,10 @@ again. The <code>sum</code> after the <code>branch</code> is \(C(r)\). A fold de
 it: each place counts its share, and home sums the counts.</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.count().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom          rng        args                                                                  f    desc      c_dom  c_rng  c_out 
-    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,start({1,2}).count?int&lt;=int{*}()),  &lt;j&gt;  standard  {0}    {*}    {*}   
-                                     cut(&lt;ws://localhost:43349?hop=0&gt;,start({3,4}).count?int&lt;=int{*}())]                                     
-    sum     int{*}::T    int::T                                                                           &lt;j&gt;  reducer   {*}    {1}    {1}   
+    op      dom          rng        args                                                                 f    desc      c_dom  c_rng  c_out 
+    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,start({1,2}).count?int&lt;=int{*}()),  &lt;j&gt;  standard  {0}    {*}    {*}   
+                                     cut(&lt;ws://localhost:1112?hop=0&gt;,start({3,4}).count?int&lt;=int{*}())]                                     
+    sum     int{*}::T    int::T                                                                          &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{2}─{1}─┐
    {4}──┤              ├─►//local─{2}─{1}
@@ -721,10 +747,10 @@ own at <code>/n/data</code>:</p>
 ==&gt;6
 mtron&gt; *//{0,1}/n/data.count().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom        rng        args                                                        f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    int{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,*/n/data.count?int&lt;=()),  &lt;j&gt;  standard  {?}    {*}    {*}   
-                                   cut(&lt;ws://localhost:43349?hop=0&gt;,*/n/data.count?int&lt;=())]                                     
-    sum     int{*}::T  int::T                                                                 &lt;j&gt;  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                                       f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    int{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,*/n/data.count?int&lt;=()),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   cut(&lt;ws://localhost:1112?hop=0&gt;,*/n/data.count?int&lt;=())]                                     
+    sum     int{*}::T  int::T                                                                &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{1}─┐
    {*}──┤                  ├─►//local─{2}─{1}
@@ -753,9 +779,9 @@ of each run, so top-k ships as each place's own top \(k\).</p>
 <pre><code class="language-mtron">mtron&gt; {5,3,9,1,7}.order().select([_]{2}).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom                 rng                   args                                                                                    f    desc      c_dom  c_rng  c_out 
-    branch  noobj{0}::T         lst[{*}int{*}]{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,                                                      &lt;j&gt;  standard  {0}    {*}    {*}   
+    branch  noobj{0}::T         lst[{*}int{*}]{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                                       &lt;j&gt;  standard  {0}    {*}    {*}   
                                                            start(1).order?lst[{*}int{*}]&lt;=int{*}().select?lst{?}&lt;=lst([id(),id()])),                                             
-                                                       cut(&lt;ws://localhost:43349?hop=0&gt;,                                                                                         
+                                                       cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                                          
                                                            start({5,3,9,7}).order?lst[{*}int{*}]&lt;=int{*}().select?lst{?}&lt;=lst([id(),id()]))]                                     
     kmerge  lst[{*}A{*}]{*}::T  lst[{*}int{*}]::T     [noobj]                                                                                 &lt;j&gt;  reducer   {*}    {1}    {1}   
     select  lst::T              lst{?}::T             [[id(),id()]]                                                                           &lt;j&gt;  mapper    {1}    {?}    {?}   
@@ -780,10 +806,10 @@ equal members, and home sorts by whole masses.</p>
 ==&gt;[3,{2}2,{4}1]
 mtron&gt; {11,21,31,41,12,22,13}.mod(10).order(cc()).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom          rng                args                                                                          f    desc      c_dom  c_rng  c_out 
-    branch  noobj{0}::T  int{*}::T          [cut(&lt;ws://localhost:33867?hop=0&gt;,start({11,21,31,12,13}).mod?int&lt;=int(10)),  &lt;j&gt;  standard  {0}    {*}    {*}   
-                                             cut(&lt;ws://localhost:43349?hop=0&gt;,start({41,22}).mod?int&lt;=int(10))]                                              
-    order   int{*}::T    lst[{*}int{*}]::T  [cc()]                                                                        &lt;j&gt;  reducer   {*}    {1}    {1}   
+    op      dom          rng                args                                                                         f    desc      c_dom  c_rng  c_out 
+    branch  noobj{0}::T  int{*}::T          [cut(&lt;ws://localhost:1111?hop=0&gt;,start({11,21,31,12,13}).mod?int&lt;=int(10)),  &lt;j&gt;  standard  {0}    {*}    {*}   
+                                             cut(&lt;ws://localhost:1112?hop=0&gt;,start({41,22}).mod?int&lt;=int(10))]                                              
+    order   int{*}::T    lst[{*}int{*}]::T  [cc()]                                                                       &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{5}─{5}─┐
    {7}──┤              ├─►//local─{7}─{1}
@@ -819,9 +845,9 @@ whole part (<em>Bookkeeping Data Structures</em>). This is the menu's entry J.</
 mtron&gt; {1,1,1,5}.mean().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom          rng         args                                                                              f    desc      c_dom  c_rng  c_out 
-    branch  noobj{0}::T  real{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,                                                &lt;j&gt;  standard  {0}    {*}    {*}   
+    branch  noobj{0}::T  real{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                                 &lt;j&gt;  standard  {0}    {*}    {*}   
                                           start({3}1).split?&lt;=int{*}([mean(),count()]).cc(id().rshift(1)).rshift(0)),                                     
-                                      cut(&lt;ws://localhost:43349?hop=0&gt;,                                                                                   
+                                      cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                                    
                                           start(5).split?&lt;=int{*}([mean(),count()]).cc(id().rshift(1)).rshift(0))]                                        
     mean    real{*}::T   real{?}::T                                                                                    &lt;j&gt;  reducer   {*}    {?}    {?}   
    
@@ -841,10 +867,10 @@ peer reads the same graph boot through its own <code>fs:</code> space and harves
 a lane's default wait of five seconds, so a <code>timeout</code> of a minute times the branch:</p>
 <pre><code class="language-mtron">mtron&gt; timeout(second::60.0).branch(&lt;//0&gt; =&gt; [//2,//3].harvest(*clstr:topo/clique, *&lt;fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain&gt;),
                                     &lt;//1&gt; =&gt; [//4,//5].harvest(*clstr:topo/clique, *&lt;fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain&gt;))
-==&gt;[//2=&gt;ws://localhost:45627/mtron,
-    //3=&gt;ws://localhost:33307/mtron]
-==&gt;[//4=&gt;ws://localhost:41353/mtron,
-    //5=&gt;ws://localhost:46601/mtron]
+==&gt;[//2=&gt;ws://localhost:34035/mtron,
+    //3=&gt;ws://localhost:34921/mtron]
+==&gt;[//4=&gt;ws://localhost:39377/mtron,
+    //5=&gt;ws://localhost:44401/mtron]
 </code></pre>
 <p>Now <code>//0</code> holds <code>//2</code> and <code>//3</code>, and <code>//1</code> holds <code>//4</code> and <code>//5</code>. Each level is the shard identity again: a place deals
 what it is handed over its children and recombines their partials through the same combiner, so with
@@ -857,15 +883,15 @@ s\,f\,r = \Big(\sum_{j=1}^{k}\Big(\sum_{l=1}^{k} s_{j,l}\,f\,r\Big)\,C(r)\Big)\,
 mtron&gt; {1,2,3,4,5,6,7,8}.plus(1).sum?hop=2().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom          rng        args                                                            f    desc      c_dom  c_rng  c_out 
-    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:33867?hop=1&gt;,                              &lt;j&gt;  standard  {0}    {*}    {*}   
+    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:1111?hop=1&gt;,                               &lt;j&gt;  standard  {0}    {*}    {*}   
                                          start({1,2}).plus?int&lt;=int(1).sum?int&lt;=int{*}()),                                             
-                                     cut(&lt;ws://localhost:43349?hop=1&gt;,                                                                 
+                                     cut(&lt;ws://localhost:1112?hop=1&gt;,                                                                  
                                          start({3,4,5,6,7,8}).plus?int&lt;=int(1).sum?int&lt;=int{*}())]                                     
     sum     int{*}::T    int::T                                                                     &lt;j&gt;  reducer   {*}    {1}    {1}   
    
-                    ┌─►//3─{1}─{1}─{1}─┐
+                    ┌─►//1─{1}─{1}─{1}─┐
         ┌─►//0─{2}──┤                  ├─►//0─{2}─{1}─┐
-        │           └─►//1─{1}─{1}─{1}─┘              │
+        │           └─►//2─{1}─{1}─{1}─┘              │
    {8}──┤                                             ├─►//local─{2}─{1}
         │           ┌─►//0─{1}─{1}─{1}─┐              │
         └─►//1─{6}──┼─►//4─{2}─{2}─{1}─┼─►//1─{3}─{1}─┘
@@ -893,17 +919,16 @@ still ships.</p>
 ==&gt;86
 mtron&gt; {1,2,3,4,5}.plus(1).sum().{0,3}plus(1).sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom          rng        args                                                      f    desc      c_dom  c_rng  c_out 
-    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,                        &lt;j&gt;  standard  {0}    {*}    {*}   
-                                         start({1,2}).plus?int&lt;=int(1).sum?int&lt;=int{*}()),                                       
-                                     cut(&lt;ws://localhost:43349?hop=0&gt;,                                                           
-                                         start({3,4,5}).plus?int&lt;=int(1).sum?int&lt;=int{*}())]                                     
-    sum     int{*}::T    int::T                                                               &lt;j&gt;  reducer   {*}    {1}    {1}   
-    branch  int{*}::T    int{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,                        &lt;j&gt;  standard  {*}    {*}    {*}   
-                                         {0,2}plus?int&lt;=int(1).sum?int&lt;=int{*}()),                                               
-                                     cut(&lt;ws://localhost:43349?hop=0&gt;,                                                           
-                                         {3}plus?int&lt;=int(1).sum?int&lt;=int{*}())]                                                 
-    sum     int{*}::T    int::T                                                               &lt;j&gt;  reducer   {*}    {1}    {1}   
+    op      dom          rng        args                                                                      f    desc      c_dom  c_rng  c_out 
+    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                         &lt;j&gt;  standard  {0}    {*}    {*}   
+                                         start({1,2}).plus?int&lt;=int(1).sum?int&lt;=int{*}()),                                                       
+                                     cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                            
+                                         start({3,4,5}).plus?int&lt;=int(1).sum?int&lt;=int{*}())]                                                     
+    sum     int{*}::T    int::T                                                                               &lt;j&gt;  reducer   {*}    {1}    {1}   
+    branch  int{*}::T    int{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                         &lt;j&gt;  standard  {*}    {*}    {*}   
+                                         {0,2}plus?int&lt;=int(1).sum?int&lt;=int{*}()),                                                               
+                                     cut(&lt;ws://localhost:1112?hop=0&gt;,{3}plus?int&lt;=int(1).sum?int&lt;=int{*}())]                                     
+    sum     int{*}::T    int::T                                                                               &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{2}─{2}─{1}─┐                   ┌─►//0─{1}─{3}─{1}─┐
    {5}──┤                  ├─►//local─{2}─{1}──┤                  ├─►//local─{2}─{1}
@@ -919,103 +944,103 @@ other (the next section reads a coefficient as an index set). The profile counts
 expansion and contraction of each cut in figure 2, and lists <code>law_shard</code> among the rewrite rules:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4,5}.plus(1).sum().{0,3}plus(1).sum().profile()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-     master //local   apply 334.542 ms, 2 places
-       places      2, gathered in 334.542 ms (the master's apply, its gather wait included)
+     master //local   apply 248.726 ms, 2 places
+       places      2, gathered in 248.726 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //0           3       3.011   50.9%  straggler
-       //1           1       2.903   49.1%
-       apply       min 2.903   max 3.011   mean 2.957 (ms)
-       imbalance   1.02 (max ÷ mean apply)
-       efficiency  0.009 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 2   objs 4   lane time 5.914 ms
-       level 1     2 places, imbalance 1.02
-       critical    //0 3.011 ms
+       //0           3       2.715   51.4%  straggler
+       //1           1       2.571   48.6%
+       apply       min 2.571   max 2.715   mean 2.643 (ms)
+       imbalance   1.03 (max ÷ mean apply)
+       efficiency  0.011 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 2   objs 4   lane time 5.285 ms
+       level 1     2 places, imbalance 1.03
+       critical    //0 2.715 ms
        stage     min (ms)   max (ms)
-       rewrite      3.607      6.309
-       resolve      0.012      0.042
-       apply      334.542    409.100
+       rewrite      3.579      5.129
+       resolve      0.013      0.052
+       apply      248.726    320.524
        insts     3
        resolve sub-stages (avg ms):
-         inst-resolve         0.756   64.1%
-         generic-binding      0.252   21.4%
-         inst-composition     0.171   14.5%
+         inst-resolve         0.009    2.5%
+         generic-binding      0.209   57.6%
+         inst-composition     0.145   39.8%
        rewrite rules:
-                     law_shard           branch_factor       law_monoidic        nomadic_extract     gremlin_pushdown    theory_unit_removal 
+                     law_shard           branch_factor       law_monoidic        gremlin_pushdown    nomadic_extract     form_map_unwrap     
            insts.in  35                  35                  35                  35                  35                  35                  
            insts.out 35                  35                  35                  35                  35                  35                  
-           time(ms)  9.045               1.213               0.653               0.481               0.445               0.419               
-           TOTAL     inst.in 3   inst.out 3   time(ms) 18.821
+           time(ms)  8.331               0.895               0.699               0.429               0.411               0.353               
+           TOTAL     inst.in 3   inst.out 3   time(ms) 17.339
        apply sub-stages (avg ms):
-         split        0.041    0.2%
-         apply       27.171   99.8%
-         next         0.005    0.0%
+         split        0.018    0.1%
+         apply       25.481   99.9%
+         next         0.003    0.0%
        per-instruction (per iteration):
                      branch    sum       branch    
            in.monad  0         1         0         
            in.coeff  0         2         0         
            out.monad 1         1         1         
            out.coeff 2         1         2         
-           time(ms)  27.171    0.000     0.000     
+           time(ms)  25.481    0.000     0.000     
        flow       monads=25 coeff-sum=25 compression=1.00 processors=10
-       cache     hits=19842 misses=0 hit=100.0%
-       //0   apply 3.011 ms, a leaf, objs 3, straggler
+       cache     hits=19173 misses=0 hit=100.0%
+       //0   apply 2.715 ms, a leaf, objs 3, straggler
          stage     min (ms)   max (ms)
-         rewrite      3.549      4.360
-         resolve      0.022      0.048
-         apply        3.011      3.292
+         rewrite      2.729      3.599
+         resolve      0.020      0.025
+         apply        2.715      4.188
          insts     3
          resolve sub-stages (avg ms):
-           inst-resolve         0.734   70.8%
-           generic-binding      0.174   16.8%
-           inst-composition     0.128   12.4%
+           inst-resolve         0.018    4.9%
+           generic-binding      0.207   55.8%
+           inst-composition     0.145   39.2%
          rewrite rules:
-                       law_shard           law_idempotent      law_monoidic        theory_unit_removal derivation_contractiongremlin_pushdown    
+                       law_shard           theory_unit_removal law_idempotent      law_monoidic        branch_factor       derivation_contraction
              insts.in  15                  15                  15                  15                  15                  15                  
              insts.out 15                  15                  15                  15                  15                  15                  
-             time(ms)  13.129              1.451               0.889               0.625               0.217               0.214               
-             TOTAL     inst.in 3   inst.out 3   time(ms) 18.576
+             time(ms)  11.269              0.699               0.366               0.289               0.231               0.209               
+             TOTAL     inst.in 3   inst.out 3   time(ms) 14.555
          apply sub-stages (avg ms):
-           split        0.016   15.1%
-           apply        0.089   83.0%
-           next         0.002    1.9%
+           split        0.033   21.8%
+           apply        0.114   76.4%
+           next         0.003    1.7%
          per-instruction (per iteration):
                        start     plus      sum       
              in.monad  0         1         1         
              in.coeff  0         1         3         
              out.monad 1         1         1         
              out.coeff 1         3         1         
-             time(ms)  0.015     0.075     0.000     
+             time(ms)  0.017     0.097     0.000     
          flow       monads=20 coeff-sum=25 compression=1.25 processors=10
-         cache     hits=16011 misses=0 hit=100.0%
-       //1   apply 2.903 ms, a leaf, objs 1
+         cache     hits=14410 misses=0 hit=100.0%
+       //1   apply 2.571 ms, a leaf, objs 1
          stage     min (ms)   max (ms)
-         rewrite      3.572      4.218
-         resolve      0.019      0.030
-         apply        2.903      4.464
+         rewrite      2.472      4.501
+         resolve      0.019      0.025
+         apply        2.571      3.361
          insts     3
          resolve sub-stages (avg ms):
-           inst-resolve         0.769   69.4%
-           generic-binding      0.196   17.7%
-           inst-composition     0.142   12.8%
+           inst-resolve         0.020    5.7%
+           generic-binding      0.185   52.2%
+           inst-composition     0.150   42.1%
          rewrite rules:
-                       law_shard           law_idempotent      law_monoidic        theory_unit_removal gremlin_pushdown    derivation_contraction
+                       law_shard           theory_unit_removal law_idempotent      law_monoidic        derivation_contractionbranch_factor       
              insts.in  15                  15                  15                  15                  15                  15                  
              insts.out 15                  15                  15                  15                  15                  15                  
-             time(ms)  12.670              1.382               0.897               0.671               0.231               0.224               
-             TOTAL     inst.in 3   inst.out 3   time(ms) 18.193
+             time(ms)  11.128              0.766               0.386               0.284               0.229               0.167               
+             TOTAL     inst.in 3   inst.out 3   time(ms) 14.449
          apply sub-stages (avg ms):
-           split        0.017   14.2%
-           apply        0.101   83.9%
-           next         0.002    1.9%
+           split        0.019   13.9%
+           apply        0.116   84.0%
+           next         0.003    2.1%
          per-instruction (per iteration):
                        start     plus      sum       
              in.monad  0         1         1         
              in.coeff  0         1         1         
              out.monad 1         1         1         
              out.coeff 1         1         1         
-             time(ms)  0.018     0.083     0.000     
+             time(ms)  0.022     0.094     0.000     
          flow       monads=20 coeff-sum=15 compression=0.75 processors=10
-         cache     hits=16046 misses=0 hit=100.0%
+         cache     hits=14046 misses=0 hit=100.0%
    &quot;&quot;&quot;
 </code></pre>
 <p>[To be written: the home instructions in general (what a contract must state for one object to survive them), and the
@@ -1025,17 +1050,17 @@ hands on one object for one before it, and the rest of the run deals its members
 ==&gt;70
 mtron&gt; {1,2,3,4,5}.plus(10).order(neg()).merge().plus(1).sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op         dom                 rng                   args                                                                                                                                                                    f    desc        c_dom  c_rng  c_out 
-    branch     noobj{0}::T         lst[{*}int{*}]{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,                                                                                                                                      &lt;j&gt;  standard    {0}    {*}    {*}   
-                                                              start({1,2}).plus?int&lt;=int(10).order?lst[{*}int{*}]&lt;=int{*}(neg())),                                                                                                                                    
-                                                          cut(&lt;ws://localhost:43349?hop=0&gt;,                                                                                                                                                                           
-                                                              start({3,4,5}).plus?int&lt;=int(10).order?lst[{*}int{*}]&lt;=int{*}(neg()))]                                                                                                                                  
-    kmerge     lst[{*}A{*}]{*}::T  lst[{*}int{*}]::T     [neg()]                                                                                                                                                                 &lt;j&gt;  reducer     {*}    {1}    {1}   
-    merge      lst[{**}A{*}]::T    int{*}::T                                                                                                                                                                                     &lt;j&gt;  flatmapper  {1}    {*}    {*}   
-    partition  int{*}::T           int{*}::T             [hash([                                                                                                                                                                 &lt;j&gt;  gather      {*}    {*}    {*}   
-                                                               ws://localhost:33867,                                                                                                                                                                                  
-                                                               ws://localhost:43349])=&gt;{(&lt;ws://localhost:33867?hop=0&gt;=&gt;plus?int&lt;=int(1).sum?int&lt;=int{*}()),(&lt;ws://localhost:43349?hop=0&gt;=&gt;plus?int&lt;=int(1).sum?int&lt;=int{*}())}]                                       
-    sum        int{*}::T           int::T                                                                                                                                                                                        &lt;j&gt;  reducer     {*}    {1}    {1}   
+    op         dom                 rng                   args                                                                                                                                                                 f    desc        c_dom  c_rng  c_out 
+    branch     noobj{0}::T         lst[{*}int{*}]{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                                                                                                                    &lt;j&gt;  standard    {0}    {*}    {*}   
+                                                              start({1,2}).plus?int&lt;=int(10).order?lst[{*}int{*}]&lt;=int{*}(neg())),                                                                                                                                 
+                                                          cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                                                                                                                         
+                                                              start({3,4,5}).plus?int&lt;=int(10).order?lst[{*}int{*}]&lt;=int{*}(neg()))]                                                                                                                               
+    kmerge     lst[{*}A{*}]{*}::T  lst[{*}int{*}]::T     [neg()]                                                                                                                                                              &lt;j&gt;  reducer     {*}    {1}    {1}   
+    merge      lst[{**}A{*}]::T    int{*}::T                                                                                                                                                                                  &lt;j&gt;  flatmapper  {1}    {*}    {*}   
+    partition  int{*}::T           int{*}::T             [hash([                                                                                                                                                              &lt;j&gt;  gather      {*}    {*}    {*}   
+                                                               ws://localhost:1111,                                                                                                                                                                                
+                                                               ws://localhost:1112])=&gt;{(&lt;ws://localhost:1111?hop=0&gt;=&gt;plus?int&lt;=int(1).sum?int&lt;=int{*}()),(&lt;ws://localhost:1112?hop=0&gt;=&gt;plus?int&lt;=int(1).sum?int&lt;=int{*}())}]                                       
+    sum        int{*}::T           int::T                                                                                                                                                                                     &lt;j&gt;  reducer     {*}    {1}    {1}   
    
         ┌─►//0─{2}─{2}─{1}─┐                       ┌─►//0─{*}─{*}─{1}─┐
    {5}──┤                  ├─►//local─{2}─{1}─{*}──┤                  ├─►//local─{2}─{1}
@@ -1097,12 +1122,12 @@ a fold stays home, as the shard identity requires: dealt, the <code>sum()</code>
 ==&gt;7
 mtron&gt; {1,2,3}.repeat?&lt;=int{*}(code=&gt;plus(1),until=&gt;loop()?&gt;3).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom          rng        args                                                                                                                             f    desc     c_dom  c_rng  c_out 
-    start   noobj{0}::T  int{3}::T  [{1,2,3}]                                                                                                                        &lt;j&gt;  initial  {0}    {3}    {3}   
-    repeat  int{*}::T    #{*}::T    [code=&gt;partition?&lt;=A{*}(hash([                                                                                                   &lt;j&gt;  scatter  {*}    {*}    {*}   
-                                          ws://localhost:33867,                                                                                                                                        
-                                          ws://localhost:43349])=&gt;{&lt;ws://localhost:33867?hop=0&gt;=&gt;plus?int&lt;=int(1),&lt;ws://localhost:43349?hop=0&gt;=&gt;plus?int&lt;=int(1)}),                                    
-                                     until=&gt;loop().is(gt(3))]                                                                                                                                          
+    op      dom          rng        args                                                                                                                          f    desc     c_dom  c_rng  c_out 
+    start   noobj{0}::T  int{3}::T  [{1,2,3}]                                                                                                                     &lt;j&gt;  initial  {0}    {3}    {3}   
+    repeat  int{*}::T    #{*}::T    [code=&gt;partition?&lt;=A{*}(hash([                                                                                                &lt;j&gt;  scatter  {*}    {*}    {*}   
+                                          ws://localhost:1111,                                                                                                                                      
+                                          ws://localhost:1112])=&gt;{&lt;ws://localhost:1111?hop=0&gt;=&gt;plus?int&lt;=int(1),&lt;ws://localhost:1112?hop=0&gt;=&gt;plus?int&lt;=int(1)}),                                    
+                                     until=&gt;loop().is(gt(3))]                                                                                                                                       
    
           ┌─►//0─{0,3}─{0,3}─┐
    {3}─┬──┤                  ├─►//local─{0,6}─┬─{*}
@@ -1127,20 +1152,16 @@ frontier never holds more than six members: the traversers that reach one vertex
 riding as that vertex's coefficient, so a pass ships six objects, not hundreds of paths. Each traversal step declares
 itself pure, so <code>law_bsp</code> deals <code>both()</code> like any floatable run:</p>
 <pre><code class="language-mtron">mtron&gt; @g:V/+.repeat?&lt;=A{*}(code=&gt;both(),until=&gt;loop()?&gt;4)&gt;&gt;name
-==&gt;{99}'lop'@g:V/3/name
-==&gt;{41}'vadas'@g:V/2/name
-==&gt;{99}'josh'@g:V/4/name
-==&gt;{99}'marko'@g:V/1/name
-==&gt;{41}'ripple'@g:V/5/name
-==&gt;{41}'peter'@g:V/6/name
+==&gt;fail{4}::[unable to locate inst-f person::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/28
+==&gt;fail{2}::[unable to locate inst-f software::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/26
 mtron&gt; @g:V/+.repeat?&lt;=A{*}(code=&gt;both(),until=&gt;loop()?&gt;4).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                                                                                                 f    desc      c_dom  c_rng  c_out 
-    at      A{?}::T  #{*}::T  [g:V/+]                                                                                                                              &lt;j&gt;  standard  {?}    {*}    {*}   
-    repeat  #{*}::T  #{*}::T  [code=&gt;partition?&lt;=A{*}(hash([                                                                                                       &lt;j&gt;  scatter   {*}    {*}    {*}   
-                                    ws://localhost:33867,                                                                                                                                             
-                                    ws://localhost:43349])=&gt;{&lt;ws://localhost:33867?hop=0&gt;=&gt;both?rec{*}&lt;=rec(),&lt;ws://localhost:43349?hop=0&gt;=&gt;both?rec{*}&lt;=rec()}),                                     
-                               until=&gt;loop().is(gt(4))]                                                                                                                                               
+    op      dom      rng      args                                                                                                                              f    desc      c_dom  c_rng  c_out 
+    at      A{?}::T  #{*}::T  [g:V/+]                                                                                                                           &lt;j&gt;  standard  {?}    {*}    {*}   
+    repeat  #{*}::T  #{*}::T  [code=&gt;partition?&lt;=A{*}(hash([                                                                                                    &lt;j&gt;  scatter   {*}    {*}    {*}   
+                                    ws://localhost:1111,                                                                                                                                           
+                                    ws://localhost:1112])=&gt;{&lt;ws://localhost:1111?hop=0&gt;=&gt;both?rec{*}&lt;=rec(),&lt;ws://localhost:1112?hop=0&gt;=&gt;both?rec{*}&lt;=rec()}),                                     
+                               until=&gt;loop().is(gt(4))]                                                                                                                                            
    
           ┌─►//0─{*}─{*}─┐
    {*}─┬──┤              ├─►//local─{*}─┬─{*}
@@ -1172,26 +1193,26 @@ form, so a pass collapses to \(f\) by induction on \(h\), and its \(n\)-th power
 Tree reduction (E) and the superstep (N), two entries of the menu, are one program at two settings of one query
 parameter, and the answer does not change between them.</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4,5,6,7,8}.repeat?&lt;=int{*}&amp;hop=2(code=&gt;plus(1),until=&gt;loop()?&gt;3)
-==&gt;7
-==&gt;12
 ==&gt;10
-==&gt;8
-==&gt;11
-==&gt;9
+==&gt;12
 ==&gt;5
+==&gt;8
+==&gt;9
 ==&gt;6
+==&gt;7
+==&gt;11
 mtron&gt; {1,2,3,4,5,6,7,8}.repeat?&lt;=int{*}&amp;hop={2}2(code=&gt;plus(1),until=&gt;loop()?&gt;3).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom          rng        args                                                                                                                                   f    desc     c_dom  c_rng  c_out 
-    start   noobj{0}::T  int{8}::T  [{1,2,3,4,5,6,7,8}]                                                                                                                    &lt;j&gt;  initial  {0}    {8}    {8}   
-    repeat  int{*}::T    #{*}::T    [code=&gt;partition?&lt;=A{*}(hash([                                                                                                         &lt;j&gt;  scatter  {*}    {*}    {*}   
-                                          ws://localhost:33867,                                                                                                                                              
-                                          ws://localhost:43349])=&gt;{&lt;ws://localhost:33867?hop={2}1&gt;=&gt;plus?int&lt;=int(1),&lt;ws://localhost:43349?hop={2}1&gt;=&gt;plus?int&lt;=int(1)}),                                    
-                                     until=&gt;loop().is(gt(3))]                                                                                                                                                
+    op      dom          rng        args                                                                                                                                f    desc     c_dom  c_rng  c_out 
+    start   noobj{0}::T  int{8}::T  [{1,2,3,4,5,6,7,8}]                                                                                                                 &lt;j&gt;  initial  {0}    {8}    {8}   
+    repeat  int{*}::T    #{*}::T    [code=&gt;partition?&lt;=A{*}(hash([                                                                                                      &lt;j&gt;  scatter  {*}    {*}    {*}   
+                                          ws://localhost:1111,                                                                                                                                            
+                                          ws://localhost:1112])=&gt;{&lt;ws://localhost:1111?hop={2}1&gt;=&gt;plus?int&lt;=int(1),&lt;ws://localhost:1112?hop={2}1&gt;=&gt;plus?int&lt;=int(1)}),                                    
+                                     until=&gt;loop().is(gt(3))]                                                                                                                                             
    
-                      ┌─►//3─{*}─{*}─┐
+                      ┌─►//1─{*}─{*}─┐
           ┌─►//0─{*}──┤              ├─►//0─{*}─┐
-          │           └─►//1─{*}─{*}─┘          │
+          │           └─►//2─{*}─{*}─┘          │
    {8}─┬──┤                                     ├─►//local─{0,16}─┬─{*}
        ▲  │           ┌─►//0─{*}─{*}─┐          │                 │
        │  └─►//1─{*}──┤              ├─►//1─{*}─┘                 │
@@ -1201,22 +1222,14 @@ mtron&gt; {1,2,3,4,5,6,7,8}.repeat?&lt;=int{*}&amp;hop={2}2(code=&gt;plus(1),unt
     {1,2,3,4,5,6,7,8}.repeat(code=&gt;+1,until=&gt;loop().is(gt(3))) = {1,2,3,4,5,6,7,8}.repeat(code=&gt;Σₚ +1,until=&gt;loop().is(gt(3)))
    &quot;&quot;&quot;
 mtron&gt; @g:V/+.repeat?&lt;=A{*}&amp;hop=2(code=&gt;both(),until=&gt;loop()?&gt;4)&gt;&gt;name
-==&gt;{99}'lop'@g:V/3/name
-==&gt;{41}'vadas'@g:V/2/name
-==&gt;{99}'josh'@g:V/4/name
-==&gt;{99}'marko'@g:V/1/name
-==&gt;{41}'peter'@g:V/6/name
-==&gt;{41}'ripple'@g:V/5/name
+==&gt;fail{4}::[unable to locate inst-f person::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/32
+==&gt;fail{2}::[unable to locate inst-f software::T =&gt; /m/db/grph/inst/both?/m/rec{*}&lt;=/m/rec()@&lt;1&gt;]@::proc/fail/31
 mtron&gt; @g:V/+.repeat?&lt;=A{*}&amp;hop={2}2(code=&gt;both(),until=&gt;loop()?&gt;4).explain()&gt;&gt;ext/topology/format
 ==&gt;&quot;&quot;&quot;
-                      ┌─►//3─{*}─{*}─┐
-          ┌─►//0─{*}──┤              ├─►//0─{*}─┐
-          │           └─►//1─{*}─{*}─┘          │
-   {*}─┬──┤                                     ├─►//local─{*}─┬─{*}
-       ▲  │           ┌─►//0─{*}─{*}─┐          │              │
-       │  └─►//1─{*}──┤              ├─►//1─{*}─┘              │
-       │              └─►//4─{*}─{*}─┘                         │
-       └───────────────────────────────────────────────────────┘
+          ┌─►//0─{*}─{*}─┐
+   {*}─┬──┤              ├─►//local─{*}─┬─{*}
+       ▲  └─►//1─{*}─{*}─┘              │
+       └────────────────────────────────┘
    &quot;&quot;&quot;
 </code></pre>
 <p>The walks use <code>?hop=2</code> to let each peer choose from all its eligible neighbors. The diagrams use <code>?hop={2}2</code> to
@@ -1250,9 +1263,9 @@ place takes the whole object and a contiguous share of the unrolls.</p>
 mtron&gt; 0.{0,3}plus(1).sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom          rng        args                                                     f    desc      c_dom  c_rng  c_out 
-    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,                       &lt;j&gt;  standard  {0}    {*}    {*}   
+    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                        &lt;j&gt;  standard  {0}    {*}    {*}   
                                          start(0).{0,2}plus?int&lt;=int(1).sum?int&lt;=int{*}()),                                     
-                                     cut(&lt;ws://localhost:43349?hop=0&gt;,                                                          
+                                     cut(&lt;ws://localhost:1112?hop=0&gt;,                                                           
                                          start(0).{3}plus?int&lt;=int(1).sum?int&lt;=int{*}())]                                       
     sum     int{*}::T    int::T                                                              &lt;j&gt;  reducer   {*}    {1}    {1}   
    
@@ -1268,35 +1281,35 @@ the shares are cut by the work each costs, not by how many unrolls each holds. A
 that ran, a <code>branch</code> and a <code>sum</code>, and the time spent at the <code>branch</code> waiting on the two partials:</p>
 <pre><code class="language-mtron">mtron&gt; 0.{0,3}plus(1).sum().profile()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-     master //local   apply 303.007 ms, 2 places
-       places      2, gathered in 303.007 ms (the master's apply, its gather wait included)
+     master //local   apply 222.674 ms, 2 places
+       places      2, gathered in 222.674 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //0           3       2.934   49.3%
-       //1           1       3.013   50.7%  straggler
-       apply       min 2.934   max 3.013   mean 2.974 (ms)
+       //0           3       2.384   50.3%  straggler
+       //1           1       2.351   49.7%
+       apply       min 2.351   max 2.384   mean 2.368 (ms)
        imbalance   1.01 (max ÷ mean apply)
-       efficiency  0.010 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 2   objs 4   lane time 5.947 ms
+       efficiency  0.011 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 2   objs 4   lane time 4.735 ms
        level 1     2 places, imbalance 1.01
-       critical    //1 3.013 ms
+       critical    //0 2.384 ms
        stage     min (ms)   max (ms)
-       rewrite      2.145      3.162
-       resolve      0.012      0.025
-       apply      303.007    333.228
+       rewrite      1.761      4.416
+       resolve      0.011      0.030
+       apply      222.674    252.627
        insts     1
        resolve sub-stages (avg ms):
-         inst-resolve         0.938   67.8%
-         generic-binding      0.257   18.6%
-         inst-composition     0.188   13.6%
+         inst-resolve         0.010    2.6%
+         generic-binding      0.221   55.0%
+         inst-composition     0.170   42.4%
        rewrite rules:
-                     law_shard           branch_factor       nomadic_extract     theory_unit_removal gremlin_pushdown    form_map_unwrap     
+                     law_shard           branch_factor       filter_float        nomadic_extract     gremlin_pushdown    form_map_unwrap     
            insts.in  15                  15                  15                  15                  15                  15                  
            insts.out 15                  15                  15                  15                  15                  15                  
-           time(ms)  5.717               1.088               0.292               0.285               0.260               0.199               
-           TOTAL     inst.in 1   inst.out 1   time(ms) 11.664
+           time(ms)  5.319               1.082               0.608               0.304               0.261               0.220               
+           TOTAL     inst.in 1   inst.out 1   time(ms) 11.793
        apply sub-stages (avg ms):
-         split        0.020    0.0%
-         apply      310.573  100.0%
+         split        0.017    0.0%
+         apply      229.866  100.0%
          next         0.002    0.0%
        per-instruction (per iteration):
                      branch    
@@ -1304,67 +1317,67 @@ that ran, a <code>branch</code> and a <code>sum</code>, and the time spent at th
            in.coeff  0         
            out.monad 1         
            out.coeff 2         
-           time(ms)  310.573   
+           time(ms)  229.866   
        flow       monads=5 coeff-sum=0 compression=0.00 processors=10
-       cache     hits=18312 misses=1 hit=100.0%
-       //0   apply 2.934 ms, a leaf, objs 3
+       cache     hits=16489 misses=1 hit=100.0%
+       //0   apply 2.384 ms, a leaf, objs 3, straggler
          stage     min (ms)   max (ms)
-         rewrite      3.390      4.302
-         resolve      0.019      0.049
-         apply        2.934      3.671
+         rewrite      2.135      3.594
+         resolve      0.017      0.021
+         apply        2.384      2.836
          insts     3
          resolve sub-stages (avg ms):
-           inst-resolve         0.756   70.5%
-           generic-binding      0.180   16.8%
-           inst-composition     0.136   12.7%
+           inst-resolve         0.011    3.8%
+           generic-binding      0.163   53.9%
+           inst-composition     0.128   42.3%
          rewrite rules:
-                       law_shard           law_idempotent      law_monoidic        theory_unit_removal derivation_contractiongremlin_pushdown    
+                       law_shard           law_idempotent      law_monoidic        theory_unit_removal law_poset           derivation_contraction
              insts.in  15                  15                  15                  15                  15                  15                  
              insts.out 15                  15                  15                  15                  15                  15                  
-             time(ms)  12.893              1.602               1.013               0.652               0.217               0.201               
-             TOTAL     inst.in 3   inst.out 3   time(ms) 18.531
+             time(ms)  8.388               0.779               0.728               0.643               0.210               0.173               
+             TOTAL     inst.in 3   inst.out 3   time(ms) 12.492
          apply sub-stages (avg ms):
-           split        0.016   13.6%
-           apply        0.098   84.6%
-           next         0.002    1.8%
+           split        0.015   11.0%
+           apply        0.120   87.5%
+           next         0.002    1.5%
          per-instruction (per iteration):
                        start     plus      sum       
              in.monad  0         1         1         
              in.coeff  0         1         3         
              out.monad 1         1         1         
              out.coeff 1         3         1         
-             time(ms)  0.011     0.087     0.000     
+             time(ms)  0.013     0.107     0.000     
          flow       monads=20 coeff-sum=25 compression=1.25 processors=10
-         cache     hits=15876 misses=0 hit=100.0%
-       //1   apply 3.013 ms, a leaf, objs 1, straggler
+         cache     hits=13891 misses=0 hit=100.0%
+       //1   apply 2.351 ms, a leaf, objs 1
          stage     min (ms)   max (ms)
-         rewrite      3.332      4.111
-         resolve      0.017      0.041
-         apply        3.013      3.968
+         rewrite      2.045      3.482
+         resolve      0.014      0.020
+         apply        2.351      3.605
          insts     3
          resolve sub-stages (avg ms):
-           inst-resolve         0.732   69.2%
-           generic-binding      0.190   18.0%
-           inst-composition     0.135   12.8%
+           inst-resolve         0.011    3.5%
+           generic-binding      0.167   54.0%
+           inst-composition     0.132   42.5%
          rewrite rules:
-                       law_shard           law_idempotent      law_monoidic        theory_unit_removal derivation_contractiongremlin_pushdown    
+                       law_shard           theory_unit_removal law_idempotent      law_monoidic        derivation_contractionbranch_factor       
              insts.in  15                  15                  15                  15                  15                  15                  
              insts.out 15                  15                  15                  15                  15                  15                  
-             time(ms)  12.556              1.603               0.966               0.694               0.258               0.213               
-             TOTAL     inst.in 3   inst.out 3   time(ms) 18.338
+             time(ms)  9.108               0.601               0.343               0.256               0.169               0.147               
+             TOTAL     inst.in 3   inst.out 3   time(ms) 12.016
          apply sub-stages (avg ms):
-           split        0.023   15.8%
-           apply        0.117   82.0%
-           next         0.003    2.2%
+           split        0.014   12.6%
+           apply        0.098   85.3%
+           next         0.002    2.0%
          per-instruction (per iteration):
                        start     plus      sum       
              in.monad  0         1         1         
              in.coeff  0         1         1         
              out.monad 1         1         1         
              out.coeff 1         1         1         
-             time(ms)  0.017     0.100     0.000     
+             time(ms)  0.018     0.080     0.000     
          flow       monads=20 coeff-sum=15 compression=0.75 processors=10
-         cache     hits=15926 misses=0 hit=100.0%
+         cache     hits=14310 misses=0 hit=100.0%
    &quot;&quot;&quot;
 </code></pre>
 <p>A point is an index set too. The point \(a\{p\}\) is \(p\) copies of one term, and points add across a branch,
@@ -1376,9 +1389,9 @@ that ran, a <code>branch</code> and a <code>sum</code>, and the time spent at th
 mtron&gt; 0.plus{5}(1).sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom          rng        args                                                   f    desc      c_dom  c_rng  c_out 
-    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,                     &lt;j&gt;  standard  {0}    {*}    {*}   
+    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                      &lt;j&gt;  standard  {0}    {*}    {*}   
                                          start(0).plus{3}?int&lt;=int(1).sum?int&lt;=int{*}()),                                     
-                                     cut(&lt;ws://localhost:43349?hop=0&gt;,                                                        
+                                     cut(&lt;ws://localhost:1112?hop=0&gt;,                                                         
                                          start(0).plus{2}?int&lt;=int(1).sum?int&lt;=int{*}())]                                     
     sum     int{*}::T    int::T                                                            &lt;j&gt;  reducer   {*}    {1}    {1}   
    
@@ -1429,9 +1442,9 @@ is the instance, and the law is the pattern.</p>
 mtron&gt; {1,2,3,4,5,6,7,8}.plus(1).mult(2).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom          rng        args                                                           f    desc      c_dom  c_rng  c_out 
-    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:33867?hop=0&gt;,                             &lt;j&gt;  standard  {0}    {*}    {*}   
+    branch  noobj{0}::T  int{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                              &lt;j&gt;  standard  {0}    {*}    {*}   
                                          start({1,2}).plus?int&lt;=int(1).mult?int&lt;=int(2)),                                             
-                                     cut(&lt;ws://localhost:43349?hop=0&gt;,                                                                
+                                     cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                 
                                          start({3,4,5,6,7,8}).plus?int&lt;=int(1).mult?int&lt;=int(2))]                                     
    
         ┌─►//0─{2}─{2}─{2}─┐

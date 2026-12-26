@@ -26,7 +26,7 @@ types of links between locations.
 |------------------|------------------------------------------------------------------------------------------------------------------------|
 | **spawn graph**  | machine `a` spawned machine `b`                                                                                        |
 | **roster graph** | node `a` is aware of services advertised by node `b` which includes protocol, transport, and endpoint information.     |
-| **peer graph**   | machine `a` holds an outgoing client to machine `b`.                                                               |
+| **peer graph**   | machine `a` holds an outgoing client to machine `b`.                                                                   |
 | **prefix graph** | machine `a` mints prefix location for machine `b` enabling their connection to be leveraged for distributed computing. |
 
 These concepts will become explicit over the course of this document through a running example that will form a cluster
@@ -243,7 +243,7 @@ peer graph. These expressions construct adjacency records in temporary machines.
 [//1,//2,//3].push_pop(clstr:topo/clique())
 ```
 
-```tikzd width="65%" fig=fig-03 alt="the same ordered list of three peers generates a binary tree, a line, a directed ring, or a clique."
+```tikzd width="75%" fig=fig-03 alt="the same ordered list of three peers generates a binary tree, a line, a directed ring, or a clique."
 \begin{equation*}
 \begin{tikzpicture}[>={Stealth},edge/.style={->,thick},fork/.style={->,color=linkcolor},
   peer/.style={circle,draw,inner sep=2pt,font=\small\ttfamily},box/.style={draw,rounded corners,align=center,inner sep=5pt},
@@ -314,6 +314,8 @@ records saved during construction, so inspecting a program here leaves its clien
 *motifs/added_listeners [-- Additional dial results | Each new edge carries its listener. --]
 *motifs/clique_clients [-- Observed clique clients | All six directed edges have a matching client. --]
 ```
+
+++
 
 ## Data Graph
 
@@ -397,7 +399,7 @@ selected by `hash()`. Finally, `;` is sugar for
 the output to `noobj` after the routed write. Only the stored graph is needed by the next computation.
 
 ```mtron_pre
-move(<//{1,2,3}>).import(/m/math,math)
+move(<//{1,2,3}>).import(/m/math,math);
 move(<//{local,1,2,3}>)..@::proc/tracer/timeout >>= [future=>second::60.0]
 *<fs:src/test/resources/output.mtron?partq=3>.-<. /
   timeout(second::60.0). /

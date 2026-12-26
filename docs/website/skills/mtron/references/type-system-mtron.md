@@ -512,7 +512,7 @@ several operations is keyed by its own name (`ring`), a theory with one by the f
 for `plus`, `mul_group` for `mult`), a graph theory by `graph`, the tensor theory by `tensor`, the polynomial theory by
 `polynomial`, the action theory by
 `action`, uri rotation and derivative by `monoid_action_a` and `monoid_action_b`, uri concatenation and link by `ring_theory_a` and `ring_theory_b`, and a second structure over one sum by its operation's family and
-its theory's name (`shuffle_ring`, `shuffle_commutative_monoid`), but the Hadamard product of lsts and of rels
+its theory's name (`shuffle_ring`, `shuffle_commutative_monoid`), but the Hadamard product of lsts, rels, uris and recs
 (`hmult`, `=o=`) by the product's name (`hadamard_ring`, `hadamard_commutative_monoid`). A declaration keyed by anything else is refused.
 
 Reading `*monoid_theory` shows its `rule` record. The `unit` entry holds two mtron code objects,

@@ -472,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -569,23 +591,62 @@ mtron&gt; http_server::[origin     =&gt; http://localhost:8777,
                      pattern  =&gt; &lt;http://#&gt;,
                      route    =&gt; [/mcp     =&gt; mcp_mtron_http,
                                    /       =&gt; &lt;&gt;]]
-==&gt;fail::[error at line 1, col 1: unable to construct http_server::T: fail::['inst apply failure: unable to bind http://localhost:8777: Address already in use [Net&lt;-2&gt;] (at /m/inst/ctor) [Net&lt;-2&gt;]']
-   	while parsing: http_server::[origin     =&gt; http://localhost:8777,
-                        q        =&gt; [mimeq::[=&gt;]],
-                        pattern  =&gt; &lt;http://#&gt;,
-                        route    =&gt; [/mcp     =&gt; mcp_mtron_http,
-                                      /       =&gt; &lt;&gt;]]]
+==&gt;http_server::[origin=&gt;http://localhost:8777,
+                 status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+                 q=&gt;[
+                  analq::[
+                   pattern=&gt;analq,
+                   pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                   pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                   qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                   qless_read=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                   obj=&gt;analyzer::[
+                    state=&gt;!λ(#{*}::T){&lt;j&gt;},
+                    format=&gt;!λ(#{*}::T){&lt;j&gt;},
+                    analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
+                    mute=&gt;!λ(#{*}::T){&lt;j&gt;},
+                    cap=&gt;[=&gt;],
+                    reading=&gt;!λ(#{*}::T){&lt;j&gt;}]],
+                  mimeq::[
+                   pattern=&gt;mimeq,
+                   post_read=&gt;inst(uri::T,#::T){&lt;j&gt;}]],
+                 machine=&gt;[::net=&gt;[/mcp=&gt;mcp_mtron_http,/=&gt;&lt;&gt;]],
+                 route=&gt;[/=&gt;&lt;&gt;,/mcp=&gt;mcp_mtron_http]]
 mtron&gt; ws_server::[origin   =&gt; ws://localhost:8555,
                    pattern  =&gt; &lt;ws://#&gt;,
                    q        =&gt; [docq::[=&gt;],subq::[=&gt;]],
                    route    =&gt; [/mtron  =&gt; mtron_ws,
                               /mcp    =&gt; mcp_mtron_ws]]
-==&gt;fail::[error at line 1, col 1: unable to construct ws_server::T: fail::['inst apply failure: unable to bind localhost/127.0.0.1:8555: Address already in use [Net&lt;-2&gt;] (at /m/inst/ctor) [Net&lt;-2&gt;]']
-   	while parsing: ws_server::[origin   =&gt; ws://localhost:8555,
-                      pattern  =&gt; &lt;ws://#&gt;,
-                      q        =&gt; [docq::[=&gt;],subq::[=&gt;]],
-                      route    =&gt; [/mtron  =&gt; mtron_ws,
-                                 /mcp    =&gt; mcp_mtron_ws]]]
+==&gt;ws_server::[origin=&gt;ws://localhost:8555,
+               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+               q=&gt;[
+                analq::[
+                 pattern=&gt;analq,
+                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 qless_read=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 obj=&gt;analyzer::[
+                  state=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  format=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  mute=&gt;!λ(#{*}::T){&lt;j&gt;},
+                  cap=&gt;[=&gt;],
+                  reading=&gt;!λ(#{*}::T){&lt;j&gt;}]],
+                docq::[
+                 pattern=&gt;docq,
+                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 obj=&gt;memspace::[pattern=&gt;&lt;#&gt;,q=&gt;[,]],
+                 inst=&gt;/m/instset::[q=&gt;[,]]],
+                subq::[
+                 pattern=&gt;subq,
+                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                 obj=&gt;[,]]],
+               machine=&gt;[::net=&gt;[/mtron=&gt;mtron_ws,/mcp=&gt;mcp_mtron_ws]],
+               route=&gt;[/mcp=&gt;mcp_mtron_ws,/mtron=&gt;mtron_ws]]
 mtron&gt; fsspace::[pattern  =&gt; fs:#,
                  route    =&gt; [fs:=&gt;&lt;.metatron&gt;]]@/sys/space/fs</code></pre>
 </div>
@@ -1088,107 +1149,8 @@ As such, an MCP client has an natural mapping to an LLM tool feature.
 [source,mtron]
 ----
 mtron> mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron
-==>mcp_client::[host=>ws://localhost:8555/mcp,
-                status=>!λstatus?bool<=(){<j>},
-                tool=>[
-                 m_web_mcp_mcp_mtron_write_memory=>tool::[
-                  inst=>inst(current_memory=>'the memory to remember -- e.g. a str::T, a markdown::T, etc.',
-                             previous_memory=>'a previous memory vid to chain current memory to'){<j>},
-                  name=>m_web_mcp_mcp_mtron_write_memory,
-                  desc=>'(experimental) returns a memory relation of the form (!@<pr...',
-                  arg=>[
-                   current_memory=>'the memory to remember -- e.g. a str::T, a markdown::T, etc.',
-                   previous_memory=>'a previous memory vid to chain current memory to']],
-                 m_web_mcp_mcp_mtron_read_memory=>tool::[
-                  inst=>inst(memory_vid=>'the vid of the memory to read'){<j>},
-                  name=>m_web_mcp_mcp_mtron_read_memory,
-                  desc=>'(experimental) returns the result of reading the provided m...',
-                  arg=>[memory_vid=>'the vid of the memory to read']],
-                 m_web_mcp_mcp_mtron_eval_mtron=>tool::[
-                  inst=>inst(code=>'mtron code to evaluate',
-                             mime=>'result mime type (default application/x-mtron); common: app...'){<j>},
-                  name=>m_web_mcp_mcp_mtron_eval_mtron,
-                  desc=>'returns the result of evaluating the provided mtron express...',
-                  arg=>[
-                   code=>'mtron code to evaluate',
-                   mime=>'result mime type (default application/x-mtron); common: app...']],
-                 m_web_mcp_mcp_mtron_list_space=>tool::[
-                  inst=>inst(){<j>},
-                  name=>m_web_mcp_mcp_mtron_list_space,
-                  desc=>'[filter] returns a rec identifying all active metatron spac...',
-                  arg=>[=>]],
-                 m_web_mcp_mcp_mtron_machine_info=>tool::[
-                  inst=>inst(){<j>},
-                  name=>m_web_mcp_mcp_mtron_machine_info,
-                  desc=>'[filter] returns what the running machine is, what it is ca...',
-                  arg=>[=>]],
-                 m_web_mcp_mcp_mtron_find_inst=>tool::[
-                  inst=>inst(pattern=>'the inst tid to match',
-                             dom=>'the dom of inst to match (can be added to pattern arg)',
-                             rng=>'the rng of inst to match (can be added to pattern arg'){<j>},
-                  name=>m_web_mcp_mcp_mtron_find_inst,
-                  desc=>'[filter] returns a lst of all instruction pattern matches w...',
-                  arg=>[
-                   pattern=>'the inst tid to match',
-                   dom=>'the dom of inst to match (can be added to pattern arg)',
-                   rng=>'the rng of inst to match (can be added to pattern arg']],
-                 m_web_mcp_mcp_mtron_console_submit=>tool::[
-                  inst=>inst(code=>'mtron code to run on the shared console',
-                             user=>'who is submitting (default agent)',
-                             console=>'the console to share (default the live console)',
-                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
-                  name=>m_web_mcp_mcp_mtron_console_submit,
-                  desc=>'run a job on the shared console: its answer when it finishe...',
-                  arg=>[
-                   code=>'mtron code to run on the shared console',
-                   user=>'who is submitting (default agent)',
-                   console=>'the console to share (default the live console)',
-                   mime=>'result mime type (default application/x-mtron-ui)']],
-                 m_web_mcp_mcp_mtron_console_job_status=>tool::[
-                  inst=>inst(machine=>'the machine vid returned by console_submit',
-                             console=>'the console the job runs on (default the live console)',
-                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
-                  name=>m_web_mcp_mcp_mtron_console_job_status,
-                  desc=>'check a submitted job: whether it still runs, and its answe...',
-                  arg=>[
-                   machine=>'the machine vid returned by console_submit',
-                   console=>'the console the job runs on (default the live console)',
-                   mime=>'result mime type (default application/x-mtron-ui)']],
-                 m_web_mcp_mcp_mtron_console_halt=>tool::[
-                  inst=>inst(machine=>'the machine vid returned by console_submit',
-                             console=>'the console the job runs on (default the live console)',
-                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
-                  name=>m_web_mcp_mcp_mtron_console_halt,
-                  desc=>'halt a submitted job that is still running (only when the c...',
-                  arg=>[
-                   machine=>'the machine vid returned by console_submit',
-                   console=>'the console the job runs on (default the live console)',
-                   mime=>'result mime type (default application/x-mtron-ui)']],
-                 m_web_mcp_mcp_mtron_console_history=>tool::[
-                  inst=>inst(seq=>"read from this seq on (a previous call's next); without it,...",
-                             max=>'how many entries at most (default 20)',
-                             user=>'only the entries of this user (e.g. /usr/marko, agent)',
-                             timeout=>'with seq: how long to wait for an entry at or past it, in m...',
-                             console=>'the console to read (default the live console)',
-                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
-                  name=>m_web_mcp_mcp_mtron_console_history,
-                  desc=>"a window on the shared console's stream: its submits and an...",
-                  arg=>[
-                   seq=>"read from this seq on (a previous call's next); without it,...",
-                   max=>'how many entries at most (default 20)',
-                   user=>'only the entries of this user (e.g. /usr/marko, agent)',
-                   timeout=>'with seq: how long to wait for an entry at or past it, in m...',
-                   console=>'the console to read (default the live console)',
-                   mime=>'result mime type (default application/x-mtron-ui)']],
-                 ...(3 more)],
-                resource=>[
-                 <references/type-system-mtron.md>=>[
-                  uri=><references/type-system-mtron.md>,
-                  name=>'type-system-mtron',
-                  desc=>"how to work with mtron's types — a type as tid, predicate, ..."],
-                 <references/fascinations-mtron.md>=>[
-                  uri=><references/fascinations-mtron.md>,
-   ...
+==>fail::[error at line 1, col 1: unable to construct mcp_client::T: fail::['inst apply failure: java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: Operation cancelled due to transport failure: Status 1006, Reason: . The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). (at /m/inst/ctor) [McpOperationHandler<361>]']['java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: Operation cancelled due to transport failure: Status 1006, Reason: . The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). [McpOperationHandler<361>]']
+   	while parsing: mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron]
 mtron> doc_model(aix).>>=+
         [feature =>[
           tool      => [!*/usr/ai/mcp/mtron],
@@ -1362,7 +1324,7 @@ mtron> *a
 mtron> 1.at(a) + 2 + 3
 ==>6@a
 mtron> *a
-==>1
+==>6
 ----
 
 <1> `.to()` saves a snapshot at `a` but the `@vid` is **not** carried through the chain.

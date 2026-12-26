@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -467,6 +471,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -783,7 +809,7 @@ three shapes:</p>
 <tr><th>rewriter</th><th>rule</th></tr>
 </thead>
 <tbody>
-<tr><td><code>fixpoint_rewriter::T</code></td><td>apply every rewrite of every instset over the code until the code hash \(h\) satisfies \(h(c_{k+1}) = h(c_k)\) for <code>max</code> consecutive passes (default <code>2</code>); a rule must be idempotent</td></tr>
+<tr><td><code>fixpoint_rewriter::T</code></td><td>apply every rewrite of every instset over the code until <code>max</code> passes (default <code>1</code>) leave its instructions as they were, \(c_{k+1} = c_k\); a rule must be idempotent</td></tr>
 <tr><td><code>identity_rewriter::T</code></td><td>return the code unchanged</td></tr>
 </tbody>
 </table>
@@ -852,6 +878,11 @@ mtron&gt; pop()
 <p>The stages query the state through <code>Typer.Helper</code>: the processor before invoking (<code>instDom</code>, <code>instRng</code>), a space before
 a
 write (<code>objWrite</code>), a predicate test (<code>typePred</code>), and the selector before a dynamic resolution (<code>codeResolve</code>).</p>
+<p>The typer also answers the type at an address, as the address's <code>?typeq</code> declares it, with no data read. The selector
+types a read (<code>*x</code>) by it where one type holds at the address itself, or, at a graph label's address, by its elements'
+type, and reads the data where nothing is declared.
+<code>~::compiler/process/typer/analyzer/analysis</code> counts whether a declaration answered each ask (<code>type/known</code>) or none did
+(<code>type/unknown</code>).</p>
 <p>Beside <code>check</code>, <code>~::compiler/process/typer/unfold</code> bounds how many copies a span may unfold into, one <code>int::T</code> each, 100 by
 default: <code>uri</code> for a uri's path (<code>&lt;a&gt;{n}</code>, <code>pow(n)</code>, a span a uri takes from its lhs) and a range's powers, their
 farthest, their copies together and the words their sum expands into (<code>&lt;{a,b}&gt;{1,6}</code>; an open range is refused, but on
@@ -943,28 +974,43 @@ home machine gives that peer:
 <code>*~::proc/comp/&lt;n&gt;/analyzer/analysis</code>, written as a component's analyzer is
 (<code>…/comp/&lt;n&gt;/analyzer/analysis/flow -&gt; noobj</code>).</p>
 <p>A <strong>data space</strong> is not a component, and its metrics are its <code>?analq</code> q-proc rather than an <code>analyzer</code> field:
-the q-proc holds the <code>analyzer::T</code>, so it travels with the space, and <code>read</code>/<code>write</code>/<code>delete</code> counts and latencies are
-read flat at the space's <code>?analq</code> (e.g. <code>*/t/#?analq</code> → <code>read =&gt; [count, latency], write =&gt; [count, latency, delete =&gt; [count, latency]]</code>). A space records when it declares the q-proc; nothing is recorded for a space that does not.</p>
+the q-proc holds the <code>analyzer::T</code>, so it travels with the space, and its analysis holds one meter for each event,
+<code>read</code>, <code>write</code>, <code>delete</code> (a write of <code>noobj</code>, counted as a write too) and <code>miss</code> (a read that found nothing, counted as
+a read too). It is read where the analyzer is held, <code>*::mem/space/&lt;s&gt;/analyzer/analysis</code> (e.g. <code>read =&gt; timer::[count, total, min, max]</code>). A space records when it declares the q-proc; nothing is recorded for a space that does not.</p>
 <p>An <strong>address asks to be measured</strong>: <code>/t/abc?analq -&gt; analysis::[read=&gt;counter::T]</code>, after which <code>*/t/abc?analq</code>
 answers <code>analysis::[read=&gt;counter::12]</code>. The request is the type of its answer: the keys are events (<code>read</code>, <code>write</code>,
 <code>delete</code>, <code>miss</code>), and the values are meters.</p>
 <ul>
-<li><strong>The cap.</strong> The space's <code>analq::[…]</code> is the widest request it allows, e.g. <code>q =&gt; [analq::[read=&gt;timer::T, max=&gt;100]]</code>.
-A request must fit inside it (counter &lt;= timer); one that does not, or an address past <code>max</code>, gets a <code>fail::T</code>.</li>
-<li><strong>Defaults.</strong> An empty cap allows every event as a timer, and <code>analysis::[=&gt;]</code> takes the whole cap.</li>
-<li><strong>Withdrawing.</strong> <code>noobj</code> withdraws a request; readings no standing request still covers are reset.</li>
-<li><strong>Overlaps.</strong> The most specific pattern governs an address (<code>+</code> before <code>#</code>), and a concrete request holds its <code>max</code>
-slot from the start. The cap and the requests are read in the analyzer (<code>cap</code>, <code>request</code>).</li>
-<li><strong>Wider reads.</strong> <code>*/t/+?analq</code> reads the children, and <code>*/t/#?analq</code> the space's totals.</li>
+<li><strong>The declaration.</strong> The space's <code>analq::[…]</code> states what it measures, of itself and at most of an address, e.g.
+<code>q =&gt; [analq::[read=&gt;timer::T, max=&gt;100]]</code> times the space's reads and measures nothing else. A request must fit
+inside it (counter &lt;= timer); one that does not, or an address past <code>max</code>, gets a <code>fail::T</code>.</li>
+<li><strong>Defaults.</strong> A declaration that names no event (<code>analq::[=&gt;]</code>) measures every event as a timer, and
+<code>analysis::[=&gt;]</code> asks for all of it.</li>
+<li><strong>Withdrawing.</strong> <code>noobj</code> withdraws a request and answers <code>noobj</code>; readings no standing request still covers are reset.</li>
+<li><strong>Overlaps.</strong> The most specific pattern governs an address (<code>+</code> before <code>#</code>, and one that constrains a signature
+before one that does not), and a concrete request holds its <code>max</code> slot from the start. The declaration, the requests and each address's readings are read in the analyzer (<code>cap</code>,
+<code>request</code>, <code>reading</code>).</li>
+<li><strong>Reads.</strong> <code>*/t/abc?analq</code> answers the address's own readings, <code>analysis::[=&gt;]</code> where it measured nothing.
+<code>*/t/+?analq</code> collates the children's readings by address (<code>[/t/abc =&gt; analysis::[…]]</code>), <code>*/t/#?analq</code> those of every
+address below, and <code>.&gt;&gt;.sum()</code> merges them.</li>
+<li><strong>Queries.</strong> An access is measured at its path and the signature it asks with (<code>rng</code>, <code>dom</code>, <code>args</code>), an
+instruction's identity, so <code>/m/math/inst/sqrt</code> and <code>/m/math/inst/sqrt?rng=/m/real</code> are measured apart, and a
+wildcard value is a pattern (<code>*/m/math/inst/sqrt?rng=+&amp;analq</code> collates the forms that state a range). An access that
+asks a q-proc (<code>?docq</code>, <code>?subq</code>) is not measured, and any other query (<code>?k=v</code>) is the access at its path.</li>
 </ul>
 <p><strong>Memory is a space of spaces.</strong> With <code>::mem/q -&gt; [analq::[=&gt;]]</code>, a space asks at its mount
-(<code>::mem/space/logs?analq -&gt; analysis::[read=&gt;counter::T]</code>) without declaring anything itself.
-<code>*::mem/space/+?analq</code> reads every space, and <code>*::mem/analyzer</code> (or <code>*::mem/space/logs/analyzer</code>, for a space
-with its own analq) reads the analyzer where it is held.</p>
+(<code>::mem/space/logs?analq -&gt; analysis::[read=&gt;counter::T]</code>) without declaring anything itself, and memory's readings of
+it are its measurements of accessing that space. <code>*::mem/space/+?analq</code> collates every space's readings, and
+<code>*::mem/analyzer/analysis</code> (or <code>*::mem/space/logs/analyzer/analysis</code>, for a space with its own analq) reads the
+analysis where its analyzer is held.</p>
+<p>An <strong>instruction set</strong> is a member of the machine's instset rather than a space in memory, so an analq attached to one
+(to see which of its instructions and types a run looks up) is held below the instset component, at the set's path:
+<code>*::instset/m/math/analyzer/analysis</code>. Its readings are read as any space's are, <code>*/m/math/#?analq</code>.</p>
 <p>A <strong>server is an addressable source too</strong>, and its metrics are its own <code>?analq</code> (one its config declares, <code>ws_server::[…, q=&gt;[analq::[read=&gt;counter::T]]]</code>, takes the built-in one's place on a socket the config binds). A listener is instrumented at
-construction, so <code>&lt;scheme&gt;://host:port/#?analq</code> answers that socket's analysis: a request or a received message is a
-<code>read</code> at its wire address, a sent message a <code>write</code> there, a hang-up a write of <code>noobj</code> (the <code>delete</code> subset), and
-<code>connections</code> a gauge beside them. Each socket's q-proc holds its own analyzer, so two servers on one machine never
+construction, so its analyzer holds that socket's analysis, read by its registry key (below): a request or a received
+message is a <code>read</code> at its wire address, a sent message a <code>write</code> there, a hang-up a write of <code>noobj</code> (a <code>delete</code>),
+and <code>connections</code> a gauge beside them. <code>&lt;scheme&gt;://host:port/#?analq</code> collates the readings of the socket's addresses
+that asked to be measured. Each socket's q-proc holds its own analyzer, so two servers on one machine never
 share meters — and the network's <code>~::net/analyzer</code> still counts the WIRE (<code>wire/sent</code>, <code>wire/recv</code>, every frame
 either way), which is a different question from the work one server did, and gauges the peers it holds (<code>peer</code>,
 sampled when the analysis is read, so a connect shows before any frame is sent). An <code>?analq</code> read of a local socket is
@@ -985,9 +1031,9 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 ==&gt;docs::[obj=&gt;/m/mach/thread::T,
           args=&gt;[
            {?}time=&gt;'the datetime::T when the thread was started',
+           code=&gt;&quot;the thread's executing code&quot;,
            {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
-           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
-           code=&gt;&quot;the thread's executing code&quot;],
+           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1037,14 +1083,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/network?docq
 ==&gt;docs::[obj=&gt;network::T,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
-           {?}session=&gt;&quot;the sessions this machine's routes serve, one per live conn...&quot;,
            {?}listener=&gt;'the sockets this machine serves through, one per authority:...',
            {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
            {?}status=&gt;'the health method — an auto inst closing over this network,...',
            {?}pattern=&gt;'the branch this network answers as a space: &lt;location&gt;net/#...',
            {?}topology=&gt;'the directed topology visible from this frame, read at ~::n...',
-           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...'],
+           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...',
+           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
+           {?}session=&gt;&quot;the sessions this machine's routes serve, one per live conn...&quot;],
           desc=&gt;&quot;a machine's network: the endpoints the system knows about, ...&quot;,
           example=&gt;[
            'network::[roster=&gt;[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.16...',
@@ -1185,7 +1231,9 @@ network as <code>memspace::[pattern=&gt;xyz/#]</code> indexes into memory.</p>
 <p>A client's <code>inst</code> is a mini-instset of overrides with the native signatures: <code>from(&lt;uri&gt;)</code> reads, <code>obj.to(&lt;uri&gt;)</code> writes
 its lhs, and <code>eval(code)</code> ships a program for the far side to run. A <code>ws_client</code> declares all three, and so does an
 <code>mcp_client</code> of a metatron server (<code>mcp_mtron</code>), each a program sent to its <code>eval_mtron</code> tool. An <code>http_client</code>
-declares <code>from</code> (GET) and <code>to</code> (POST, which stores and evaluates nothing). A shard target serves <code>to</code> and <code>eval</code>.
+declares <code>from</code> (GET) and <code>to</code> (POST, which stores and evaluates nothing), and sends its <code>header</code> rec with each request
+(<code>http_client::[host=&gt;&lt;https://api.github.com&gt;,header=&gt;['Authorization'=&gt;'Bearer &lt;token&gt;']]</code>). A shard target serves
+<code>to</code> and <code>eval</code>.
 <code>send_recv</code> is a <code>ws_client</code>'s raw wire instruction: <code>1.plus(2).send_recv(|plus(45))</code> evaluates <code>plus(45)</code> remotely
 against the shipped monad. Instructions are total, \(P(\mathrm{Obj}) \to P(\mathrm{Obj})\): a reach answers a smaller set
 rather than an error, and \(\emptyset\) (<code>noobj</code>) is a legal answer.</p>
@@ -1200,10 +1248,10 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 <pre><code class="language-mtron">mtron&gt; */m/mach/network_supervisor?docq
 ==&gt;docs::[obj=&gt;network_supervisor::T,
           args=&gt;[
-           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
            retrying=&gt;'active redials by peer key: failures completed, status wait...',
            retry=&gt;'maximum consecutive failed redials per peer (default 5, zer...',
-           last=&gt;'check: time the latest check began; failure: peer and time ...'],
+           last=&gt;'check: time the latest check began; failure: peer and time ...',
+           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;],
           desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
           example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]
 </code></pre>

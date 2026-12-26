@@ -472,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -676,7 +698,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                {?}parser=&gt;parser::T,
                {?}rewriter=&gt;rewriter::T,
                {?}resolver=&gt;resolver::T,
-               {?}typer=&gt;typer::T]][ctor?process&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/process,
+               {?}typer=&gt;typer::T,
+               {?}cache=&gt;rec::T]][ctor?process&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/process,
               component::T[?[{?}apply=&gt;inst::T,{?}policy=&gt;uri::T]][ctor?decider&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/decider,
               component::T[?[
                {?}analyzer=&gt;analyzer::T,
@@ -1526,16 +1549,16 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> a component&#39;s statistics, at ~::&lt;component&gt;/analyzer: its analysis (what it has measured, derived as it is read), the step it publishes that analysis at to ~::+/analyzer/analysis?subq subscribers, and a processor&#39;s, the uri it profiles every evaluation into. The producer records in java, where the thing it counts happens, and never through a write. Off is noobj: written at the analyzer, it removes it (a rec written later installs a new one); written at analysis/&lt;probe&gt;, it mutes that probe and its subtree, and any other value written there lifts the mute.</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}peer" class="text-light">{?}peer</a> <span class="text-light">=&gt;</span> <a href="#'the analyses of the places a profile is collated with, each under the name its writer gave it: format adds a column for each and one for the total'" class="text-info">&#39;the analyses of the places a profile is collated with, each under the name its writer gave it: format adds a column for each and one for the total&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}state" class="text-light">{?}state</a> <span class="text-light">=&gt;</span> <a href="#'active records measurements (default); inactive pauses and preserves the readings'" class="text-info">&#39;active records measurements (default); inactive pauses and preserves the readings&#39;</a>
+  <a href="#{?}cap" class="text-light">{?}cap</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: what its space declared, analq::[event=>meter::T, max=>int::T]: how the space measures itself, and the widest request an address may make"" class="text-info">&quot;an analq&#39;s analyzer only: what its space declared, analq::[event=&gt;meter::T, max=&gt;int::T]: how the space measures itself, and the widest request an address may make&quot;</a>
+  <a href="#{?}mute" class="text-light">{?}mute</a> <span class="text-light">=&gt;</span> <a href="#"the probes muted (written noobj at analysis__<probe>), a lst of uris read as they stand; an analyzer built from another's rec, as a pushed machine's is, starts with its mutes"" class="text-info">&lt;probe&gt;), a lst of uris read as they stand; an analyzer built from another&#39;s rec, as a pushed machine&#39;s is, starts with its mutes&quot;</a>
+  <a href="#{?}peer" class="text-light">{?}peer</a> <span class="text-light">=&gt;</span> <a href="#'the analyses of the places a profile is collated with, each under the name its writer gave it: format adds a column for each and one for the total'" class="text-info">&#39;the analyses of the places a profile is collated with, each under the name its writer gave it: format adds a column for each and one for the total&#39;</a>
   <a href="#{?}profile" class="text-light">{?}profile</a> <span class="text-light">=&gt;</span> <a href="#'the uri a processor profiles every evaluation it mints into: the one analyzer kept there, written there when the uri holds nothing (absent, nothing is profiled); written again, the uri is looked up again'" class="text-info">&#39;the uri a processor profiles every evaluation it mints into: the one analyzer kept there, written there when the uri holds nothing (absent, nothing is profiled); written again, the uri is looked up again&#39;</a>
   <a href="#{?}request" class="text-light">{?}request</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: the addresses that asked to be measured, each => the analysis::[event=>meter::T] it asked for"" class="text-info">&quot;an analq&#39;s analyzer only: the addresses that asked to be measured, each =&gt; the analysis::[event=&gt;meter::T] it asked for&quot;</a>
   <a href="#{?}format" class="text-light">{?}format</a> <span class="text-light">=&gt;</span> <a href="#"a table of this analyzer's current meter readings"" class="text-info">&quot;a table of this analyzer&#39;s current meter readings&quot;</a>
   <a href="#{?}reading" class="text-light">{?}reading</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: what each measured address has measured, <address> => analysis::[event=>meter], built each time it is read"" class="text-info">&quot;an analq&#39;s analyzer only: what each measured address has measured, &lt;address&gt; =&gt; analysis::[event=&gt;meter], built each time it is read&quot;</a>
   <a href="#{?}step" class="text-light">{?}step</a> <span class="text-light">=&gt;</span> <a href="#'the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step'" class="text-info">&#39;the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step&#39;</a>
   <a href="#{?}analysis" class="text-light">{?}analysis</a> <span class="text-light">=&gt;</span> <a href="#'the analysis::T the component has measured, built from its meters each time it is read'" class="text-info">&#39;the analysis::T the component has measured, built from its meters each time it is read&#39;</a>
-  <a href="#{?}state" class="text-light">{?}state</a> <span class="text-light">=&gt;</span> <a href="#'active records measurements (default); inactive pauses and preserves the readings'" class="text-info">&#39;active records measurements (default); inactive pauses and preserves the readings&#39;</a>
-  <a href="#{?}cap" class="text-light">{?}cap</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: what its space declared, analq::[event=>meter::T, max=>int::T]: how the space measures itself, and the widest request an address may make"" class="text-info">&quot;an analq&#39;s analyzer only: what its space declared, analq::[event=&gt;meter::T, max=&gt;int::T]: how the space measures itself, and the widest request an address may make&quot;</a>
-  <a href="#{?}mute" class="text-light">{?}mute</a> <span class="text-light">=&gt;</span> <a href="#"the probes muted (written noobj at analysis__<probe>), a lst of uris read as they stand; an analyzer built from another's rec, as a pushed machine's is, starts with its mutes"" class="text-info">&lt;probe&gt;), a lst of uris read as they stand; an analyzer built from another&#39;s rec, as a pushed machine&#39;s is, starts with its mutes&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -1976,9 +1999,9 @@ compiler::[process=&gt;process::[rewriter=&gt;identity_rewriter::[=&gt;]]]</code
     <p class="mb-0 text-light"> the computing instance a processor mints for one evaluation: a thread::T (Marko, 2026-12-09: a computer lines up with a thread, and anything else is its extension) whose one cycle is a run of its code and whose cache is the state of the run; the computer that ran answers with its rhs (the address ~::proc/comp/&lt;n&gt; holds the re-coded copy a run files as it starts). It pauses between monad steps, and it runs once: loop is refused</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}analyzer" class="text-light">{?}analyzer</a> <span class="text-light">=&gt;</span> <a href="#"the evaluation's profile (analyzer::T), when a profile() it ran profiled it: the first computer minted under the profile holds it"" class="text-info">&quot;the evaluation&#39;s profile (analyzer::T), when a profile() it ran profiled it: the first computer minted under the profile holds it&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code::T the computer runs'" class="text-info">&#39;the code::T the computer runs&#39;</a>
+  <a href="#{?}analyzer" class="text-light">{?}analyzer</a> <span class="text-light">=&gt;</span> <a href="#"the evaluation's profile (analyzer::T), when a profile() it ran profiled it: the first computer minted under the profile holds it"" class="text-info">&quot;the evaluation&#39;s profile (analyzer::T), when a profile() it ran profiled it: the first computer minted under the profile holds it&quot;</a>
   <a href="#{?}cache" class="text-light">{?}cache</a> <span class="text-light">=&gt;</span> <a href="#'the state of the run'" class="text-info">&#39;the state of the run&#39;</a>
-  <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code::T the computer runs'" class="text-info">&#39;the code::T the computer runs&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__thread__core">
@@ -2985,10 +3008,10 @@ the local read.
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'the dialed uri (identity: the local machine answers)'" class="text-info">&#39;the dialed uri (identity: the local machine answers)&#39;</a>
-  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'true: the far side is this machine, live as long as the client exists'" class="text-info">&#39;true: the far side is this machine, live as long as the client exists&#39;</a>
-  <a href="#inst" class="text-light">inst</a> <span class="text-light">=&gt;</span> <a href="#"the identity mini-instset: { eval, from, to } — the instructions a wire client serves; eval runs the shipped program at the RECEIVER's root and leaves the caller where it stood, from__to answer as the local read__write"" class="text-info">write&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#inst" class="text-light">inst</a> <span class="text-light">=&gt;</span> <a href="#"the identity mini-instset: { eval, from, to } — the instructions a wire client serves; eval runs the shipped program at the RECEIVER's root and leaves the caller where it stood, from__to answer as the local read__write"" class="text-info">write&quot;</a>
   <a href="#close" class="text-light">close</a> <span class="text-light">=&gt;</span> <a href="#'nothing to hang up'" class="text-info">&#39;nothing to hang up&#39;</a>
+  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'the dialed uri (identity: the local machine answers)'" class="text-info">&#39;the dialed uri (identity: the local machine answers)&#39;</a>
+  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'true: the far side is this machine, live as long as the client exists'" class="text-info">&#39;true: the far side is this machine, live as long as the client exists&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -3353,10 +3376,10 @@ machine sharing the socket, and the peer it makes joins that machine&#39;s netwo
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#"the one flat routing table on the socket, <path> => target; the union of every sharing machine's routes, answered by the most specific key across every machine sharing the socket"" class="text-info">&quot;the one flat routing table on the socket, &lt;path&gt; =&gt; target; the union of every sharing machine&#39;s routes, answered by the most specific key across every machine sharing the socket&quot;</a>
-  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'whether the socket is still served — live until it is released'" class="text-info">&#39;whether the socket is still served — live until it is released&#39;</a>
-  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the socket's service uri as spelled, scheme:____host:port — the map key is its path encoding (`ws__localhost__8555`): one socket per authority on a physical machine"" class="text-info">8555`): one socket per authority on a physical machine&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the socket's service uri as spelled, scheme:____host:port — the map key is its path encoding (`ws__localhost__8555`): one socket per authority on a physical machine"" class="text-info">8555`): one socket per authority on a physical machine&quot;</a>
   <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#"each serving level's own routing table on the socket, <level> => <path> => target; a connection is answered as the machine whose row holds the matched route"" class="text-info">&quot;each serving level&#39;s own routing table on the socket, &lt;level&gt; =&gt; &lt;path&gt; =&gt; target; a connection is answered as the machine whose row holds the matched route&quot;</a>
+  <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#"the one flat routing table on the socket, <path> => target; the union of every sharing machine's routes, answered by the most specific key across every machine sharing the socket"" class="text-info">&quot;the one flat routing table on the socket, &lt;path&gt; =&gt; target; the union of every sharing machine&#39;s routes, answered by the most specific key across every machine sharing the socket&quot;</a>
+  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'whether the socket is still served — live until it is released'" class="text-info">&#39;whether the socket is still served — live until it is released&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -3870,10 +3893,10 @@ and closed with the level — construction is connection, destruction is disconn
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#retry" class="text-light">retry</a> <span class="text-light">=&gt;</span> <a href="#'maximum consecutive failed redials per peer (default 5, zero drops a down peer immediately)'" class="text-info">&#39;maximum consecutive failed redials per peer (default 5, zero drops a down peer immediately)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#last" class="text-light">last</a> <span class="text-light">=&gt;</span> <a href="#'check: time the latest check began; failure: peer and time of the last failed redial; drop: peer, time and failed attempts at retry exhaustion'" class="text-info">&#39;check: time the latest check began; failure: peer and time of the last failed redial; drop: peer, time and failed attempts at retry exhaustion&#39;</a>
+  <a href="#retry" class="text-light">retry</a> <span class="text-light">=&gt;</span> <a href="#'maximum consecutive failed redials per peer (default 5, zero drops a down peer immediately)'" class="text-info">&#39;maximum consecutive failed redials per peer (default 5, zero drops a down peer immediately)&#39;</a>
   <a href="#retrying" class="text-light">retrying</a> <span class="text-light">=&gt;</span> <a href="#'active redials by peer key: failures completed, status waiting or dialing, and next_retry when another attempt is scheduled'" class="text-info">&#39;active redials by peer key: failures completed, status waiting or dialing, and next_retry when another attempt is scheduled&#39;</a>
   <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#"the supervisor thread's state: run, pause, or stop"" class="text-info">&quot;the supervisor thread&#39;s state: run, pause, or stop&quot;</a>
-  <a href="#last" class="text-light">last</a> <span class="text-light">=&gt;</span> <a href="#'check: time the latest check began; failure: peer and time of the last failed redial; drop: peer, time and failed attempts at retry exhaustion'" class="text-info">&#39;check: time the latest check began; failure: peer and time of the last failed redial; drop: peer, time and failed attempts at retry exhaustion&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -4369,9 +4392,9 @@ reference that crossed a wire, known here and not reachable from here.
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the service this peer reaches, scheme:____host:port — the map key is the dial's path encoding, this is the service, and the one field a peer cannot do without"" class="text-info">host:port — the map key is the dial&#39;s path encoding, this is the service, and the one field a peer cannot do without&quot;</a>
-  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'where to dial it from here, route included: ws:____host:port__mtron'" class="text-info">mtron&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'where to dial it from here, route included: ws:____host:port__mtron'" class="text-info">mtron&#39;</a>
   <a href="#client" class="text-light">client</a> <span class="text-light">=&gt;</span> <a href="#'the protocol client the dial constructed: its inst is what the peer is talked to with, its status whether it is live — held so drop can hang it up'" class="text-info">&#39;the protocol client the dial constructed: its inst is what the peer is talked to with, its status whether it is live — held so drop can hang it up&#39;</a>
+  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the service this peer reaches, scheme:____host:port — the map key is the dial's path encoding, this is the service, and the one field a peer cannot do without"" class="text-info">host:port — the map key is the dial&#39;s path encoding, this is the service, and the one field a peer cannot do without&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -4552,10 +4575,10 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> a rewrite rule as a first-class plan — the morphism of the rewrite category (path → path)</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}where" class="text-light">{?}where</a> <span class="text-light">=&gt;</span> <a href="#"the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client's inst names them)"" class="text-info">&quot;the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client&#39;s inst names them)&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}result" class="text-light">{?}result</a> <span class="text-light">=&gt;</span> <a href="#'only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T'" class="text-info">&#39;only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T&#39;</a>
+  <a href="#{?}where" class="text-light">{?}where</a> <span class="text-light">=&gt;</span> <a href="#"the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client's inst names them)"" class="text-info">&quot;the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client&#39;s inst names them)&quot;</a>
   <a href="#{?}cut" class="text-light">{?}cut</a> <span class="text-light">=&gt;</span> <a href="#'the cut selector: the morphism classes (form + laws + theory) the plan anchors on'" class="text-info">&#39;the cut selector: the morphism classes (form + laws + theory) the plan anchors on&#39;</a>
   <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#"the plan's name — the rewrite rule it embodies"" class="text-info">&quot;the plan&#39;s name — the rewrite rule it embodies&quot;</a>
-  <a href="#{?}result" class="text-light">{?}result</a> <span class="text-light">=&gt;</span> <a href="#'only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T'" class="text-info">&#39;only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__process">
@@ -4569,7 +4592,8 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">component::T[?[{?}parser=&gt;parser::T,
                {?}rewriter=&gt;rewriter::T,
                {?}resolver=&gt;resolver::T,
-               {?}typer=&gt;typer::T]][ctor?process&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/process</code></pre></div>
+               {?}typer=&gt;typer::T,
+               {?}cache=&gt;rec::T]][ctor?process&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/process</code></pre></div>
     <div class="card-body py-2">
     <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__mach__component__process').showModal();" title="show the whole algebra">algebra</button>
 </div>
@@ -4648,6 +4672,7 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
   <a href="#{?}rewriter" class="text-light">{?}rewriter</a> <span class="text-light">=&gt;</span> <a href="#'rewrites the parsed code'" class="text-info">&#39;rewrites the parsed code&#39;</a>
   <a href="#{?}resolver" class="text-light">{?}resolver</a> <span class="text-light">=&gt;</span> <a href="#'resolves instructions'" class="text-info">&#39;resolves instructions&#39;</a>
   <a href="#{?}typer" class="text-light">{?}typer</a> <span class="text-light">=&gt;</span> <a href="#'checks types'" class="text-info">&#39;checks types&#39;</a>
+  <a href="#{?}cache" class="text-light">{?}cache</a> <span class="text-light">=&gt;</span> <a href="#'the codes it compiled from text, each answered for its text again while what it was compiled from holds'" class="text-info">&#39;the codes it compiled from text, each answered for its text again while what it was compiled from holds&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__processor">
@@ -5924,10 +5949,10 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> a distribution of durations, in nanoseconds: how many were observed and their total, least and greatest</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#min" class="text-light">min</a> <span class="text-light">=&gt;</span> <a href="#'the shortest, in nanoseconds'" class="text-info">&#39;the shortest, in nanoseconds&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#count" class="text-light">count</a> <span class="text-light">=&gt;</span> <a href="#'how many durations were observed'" class="text-info">&#39;how many durations were observed&#39;</a>
+  <a href="#min" class="text-light">min</a> <span class="text-light">=&gt;</span> <a href="#'the shortest, in nanoseconds'" class="text-info">&#39;the shortest, in nanoseconds&#39;</a>
   <a href="#max" class="text-light">max</a> <span class="text-light">=&gt;</span> <a href="#'the longest, in nanoseconds'" class="text-info">&#39;the longest, in nanoseconds&#39;</a>
   <a href="#total" class="text-light">total</a> <span class="text-light">=&gt;</span> <a href="#'their sum, in nanoseconds (total__count is the mean)'" class="text-info">count is the mean)&#39;</a>
-  <a href="#count" class="text-light">count</a> <span class="text-light">=&gt;</span> <a href="#'how many durations were observed'" class="text-info">&#39;how many durations were observed&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__processor__tracer">
@@ -6017,9 +6042,9 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> the processor&#39;s diagnostics, in the form of the compiler&#39;s typer: stack traces on an uncaught fail::T (mtron&#39;s and java&#39;s), computational tracing (in development), and control of the processor&#39;s stack. Its stages surface the java state an mtron instruction triggers but cannot introspect. The state is its stack field, at ~::proc/tracer/stack, and the boot default is every point off.</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}timeout" class="text-light">{?}timeout</a> <span class="text-light">=&gt;</span> <a href="#'various processor timeout checkpoints'" class="text-info">&#39;various processor timeout checkpoints&#39;</a>
-  <a href="#{?}stack" class="text-light">{?}stack</a> <span class="text-light">=&gt;</span> <a href="#'the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)'" class="text-info">&#39;the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}stack" class="text-light">{?}stack</a> <span class="text-light">=&gt;</span> <a href="#'the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)'" class="text-info">&#39;the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)&#39;</a>
   <a href="#{?}fail" class="text-light">{?}fail</a> <span class="text-light">=&gt;</span> <a href="#'halt: how many fails a run counts before the processor halts it, 10 at boot'" class="text-info">&#39;halt: how many fails a run counts before the processor halts it, 10 at boot&#39;</a>
+  <a href="#{?}timeout" class="text-light">{?}timeout</a> <span class="text-light">=&gt;</span> <a href="#'various processor timeout checkpoints'" class="text-info">&#39;various processor timeout checkpoints&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__typer">

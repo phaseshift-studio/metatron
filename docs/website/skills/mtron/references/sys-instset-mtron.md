@@ -77,15 +77,15 @@ mtron> bash(cmd=>'whoami')
 ==>['killswitch']
 mtron> bash('df -h')
 ==>['Filesystem             Size  Used Avail Use% Mounted on',
-    'tmpfs                  6.1G  7.6M  6.1G   1% /run',
+    'tmpfs                  6.1G  7.1M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme1n1p2         916G  671G  199G  78% /',
-    'tmpfs                   31G  263M   31G   1% /dev/shm',
+    '/dev/nvme0n1p2         916G  669G  201G  77% /',
+    'tmpfs                   31G  223M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
-    '/dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  304K  6.1G   1% /run/user/1000',
-    '/dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0',
+    '/dev/nvme0n1p1         511M  6.2M  505M   2% /boot/efi',
+    'tmpfs                  6.1G  292K  6.1G   1% /run/user/1000',
+    '/dev/nvme1n1p2         932G  240G  692G  26% /media/hdd0',
     ...(1 more)]
 ```
 A timeout and a failed exit are both fails, and both are inspectable:
@@ -94,10 +94,10 @@ A timeout and a failed exit are both fails, and both are inspectable:
 mtron> bash(cmd=>'sleep 5', timeout=>millis::500.0)  [-- the timeout kills the process --]
 ==>fail::[inst apply failure: Process 'bash -c 'sleep 5'' timed out after 500ms. (at /m/sys/inst/bash) [Proc<155>]][Process 'bash -c 'sleep 5'' timed out after 500ms. [Proc<155>]]
 mtron> bash('ls /no/such/directory')                 [-- non-zero exit, stderr in the message --]
-==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 5ms:
+==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 4ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
-    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 5ms:
+    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 4ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
     [ProcBuilder<228>]]
@@ -180,9 +180,9 @@ mtron> bash('ls')==[_ => bash("stat ${_}")>>0]          [-- each entry => its `F
 mtron> bash('ls').>>.bash("stat ${_}")    [-- drain: the full stat per entry --]
 ==>['  File: AGENTS.md',
     '  Size: 8372      	Blocks: 24         IO Block: 4096   regu...',
-    'Device: 259,5	Inode: 22851514    Links: 1',
+    'Device: 259,3	Inode: 22851514    Links: 1',
     'Access: (0644/-rw-r--r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-23 17:23:23.051632103 -0700',
+    'Access: 2026-12-24 18:12:16.272655786 -0700',
    ...
 ```
 ### a shape of its own
@@ -200,7 +200,7 @@ mtron> bash('ls')==[_ => bash('stat ${_} | sed -n "s/.*Size: \([0-9]*\).*/\1/p"'
     bB::11.0,
     bB::4096.0,
     bB::4096.0,
-    bB::6984.0,
+    bB::7190.0,
     bB::4096.0,
     bB::4096.0,
     ...(18 more)]
@@ -256,6 +256,13 @@ mtron> bash?env=[CI => 'docs']('echo CI=$CI')
 mtron> sleep(second::1.0)                       [-- one second, then lhs passes through --]
 mtron> stdout("the sleep above took one second")
 ```
+`stdout` and `print` write to the stdout of whoever submitted the evaluation, not the server's terminal. A ws
+session's frame, an mcp tool call and a shared console job each keep what their program printed, including what its
+threads printed, and lead the answer with it as a source header. `bin/wsplus -e '1.print(+2)'` reads
+`[== | [std:out=>'3'] | ==] 1`. An mtron reader drops the header like any comment. A client declared
+`header_aware=>true` (`ws_client::T`, `mcp_client::T`) prints it on its own side instead, so a print in a lane comes
+home. A json answer carries no header.
+
 `stdin()` blocks for one line of terminal input. In the headless docs build there is
 no input to take, so it is shown rather than run:
 
@@ -272,18 +279,18 @@ One read each: the environment, the thread count, and the executor's own summary
 mtron> */sys/env/HOME
 ==>'/home/killswitch'
 mtron> */sys/thread/+.count()
-==>456
+==>281
 mtron> sys_stat()
-==>[total_mem_jvm=>mB::784.0,
-    free_mem_jvm=>mB::510.0265,
+==>[total_mem_jvm=>mB::360.0,
+    free_mem_jvm=>mB::281.1126,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::273.9734,
+    used_mem_jvm=>mB::78.8873,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::65,
-    free_mach=>percent::98,
+    free_jvm=>percent::78,
+    free_mach=>percent::99,
     ...(9 more)]
 ```
 # file system space (`fsspace::T`)

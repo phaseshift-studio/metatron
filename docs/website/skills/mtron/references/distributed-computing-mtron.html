@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -468,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -558,17 +584,17 @@ node in section 9. The plan below checks the mesh: a sum over a hundred unrolls 
 <pre><code class="language-mtron">mtron&gt; push(::cluster::)
 mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//1,//2,//3,//4].harvest(*clstr:topo/clique,*clstr:)
-==&gt;[//1=&gt;ws://localhost:46091/mtron,
-    //2=&gt;ws://localhost:36485/mtron,
-    //3=&gt;ws://localhost:45213/mtron,
-    //4=&gt;ws://localhost:46499/mtron]
+==&gt;[//1=&gt;ws://localhost:45291/mtron,
+    //2=&gt;ws://localhost:35933/mtron,
+    //3=&gt;ws://localhost:42333/mtron,
+    //4=&gt;ws://localhost:37937/mtron]
 mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 ==&gt;&quot;&quot;&quot;
         ┌─►//2─{1}─{54}─{1}─┐
-        ├─►//3─{1}─{27}─{1}─┤
+        ├─►//4─{1}─{27}─{1}─┤
    {1}──┤                   ├─►//local─{4}─{1}
-        ├─►//1─{1}─{13}─{1}─┤
-        └─►//4─{1}─{7}──{1}─┘
+        ├─►//3─{1}─{13}─{1}─┤
+        └─►//1─{1}─{7}──{1}─┘
    &quot;&quot;&quot;
 </code></pre>
 <p><strong>NOTE</strong>: a module is read from wherever its address points, not only from the file system:
@@ -584,12 +610,12 @@ mtron&gt; move(//{local,1,2,3,4})..fsspace::[pattern=&gt;res:#,q=&gt;[partq::[=&
 running is reached the same way, by binding a name to its address and dialing it. Here <code>//one</code> names the JVM that
 <code>//1</code> already names, and work sent to it runs there:</p>
 <pre><code class="language-mtron">mtron&gt; *~::net/prefix.join(-&lt;[//one=&gt;rshift(//1)]).to(~::net/prefix)
-==&gt;[//1=&gt;ws://localhost:46091/mtron,
-    //2=&gt;ws://localhost:36485/mtron,
-    //3=&gt;ws://localhost:45213/mtron,
-    //4=&gt;ws://localhost:46499/mtron,
-    //peer=&gt;ws://localhost:36669/mtron,
-    //one=&gt;ws://localhost:46091/mtron]
+==&gt;[//1=&gt;ws://localhost:45291/mtron,
+    //2=&gt;ws://localhost:35933/mtron,
+    //3=&gt;ws://localhost:42333/mtron,
+    //4=&gt;ws://localhost:37937/mtron,
+    //peer=&gt;ws://localhost:36089/mtron,
+    //one=&gt;ws://localhost:45291/mtron]
 mtron&gt; move(//one)..5.plus(1)
 ==&gt;6
 </code></pre>
@@ -748,9 +774,9 @@ mtron&gt; move(//{1,2,3,4})..*~::proc/tracer/timeout/future
 ==&gt;millis{4}::5000.0
 mtron&gt; move(//{1,2,3,4})..*//local/data/g/+.count()
 ==&gt;28596
+==&gt;26166
 ==&gt;26096
 ==&gt;27868
-==&gt;26166
 </code></pre>
 <p>The first line checks that each node reads the file through its own <code>res:</code>. The second is how long each node waits
 for a reply, 5 seconds by default, which is why the load in section 3 carries its own <code>timeout()</code>. In the last,
@@ -763,12 +789,12 @@ edges.</p>
 ==&gt;6
 ==&gt;7
 mtron&gt; {1,2,3,4,5,6}.partition(&lt;//${mod(2) + 1}&gt; =&gt; _ =&gt; plus(10))
+==&gt;13
 ==&gt;11
 ==&gt;15
-==&gt;13
 ==&gt;12
-==&gt;16
 ==&gt;14
+==&gt;16
 mtron&gt; {1,2,3,4,5,6}.partition(&lt;//${mod(2) + 1}&gt; =&gt; _ =&gt; plus(10)).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op         dom          rng        args                                   f    desc     c_dom  c_rng  c_out 
@@ -808,13 +834,13 @@ branch is still dealt to the nodes that hold the data, and the branch then sends
 <pre><code class="language-mtron">mtron&gt; */data/g/+.count().branch(//1 =&gt; _, //2 =&gt; _).sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom        rng        args                                                                  f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    int{*}::T  [cut(&lt;ws://localhost:46091?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),  &lt;j&gt;  standard  {?}    {*}    {*}   
-                                   cut(&lt;ws://localhost:36485?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
-                                   cut(&lt;ws://localhost:45213?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
-                                   cut(&lt;ws://localhost:46499?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=())]                                     
+    branch  A{?}::T    int{*}::T  [cut(&lt;ws://localhost:45291?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   cut(&lt;ws://localhost:35933?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
+                                   cut(&lt;ws://localhost:42333?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
+                                   cut(&lt;ws://localhost:37937?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=())]                                     
     sum     int{*}::T  int::T                                                                           &lt;j&gt;  reducer   {*}    {1}    {1}   
-    branch  int{?}::T  #{*}::T    [cut(ws://localhost:46091,id()),                                      &lt;j&gt;  standard  {?}    {*}    {*}   
-                                   cut(ws://localhost:36485,id())]                                                                         
+    branch  int{?}::T  #{*}::T    [cut(ws://localhost:45291,id()),                                      &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   cut(ws://localhost:35933,id())]                                                                         
     sum     #{*}::T    #::T                                                                             &lt;?&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//1─{*}─{*}─{1}─┐
@@ -869,10 +895,10 @@ mtron&gt; */data/g/+.count()
 mtron&gt; */data/g/+.count().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom        rng        args                                                                  f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    int{*}::T  [cut(&lt;ws://localhost:46091?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),  &lt;j&gt;  standard  {?}    {*}    {*}   
-                                   cut(&lt;ws://localhost:36485?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
-                                   cut(&lt;ws://localhost:45213?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
-                                   cut(&lt;ws://localhost:46499?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=())]                                     
+    branch  A{?}::T    int{*}::T  [cut(&lt;ws://localhost:45291?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   cut(&lt;ws://localhost:35933?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
+                                   cut(&lt;ws://localhost:42333?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=()),                                     
+                                   cut(&lt;ws://localhost:37937?hop=0&gt;,*&lt;/data/g/+?hop=0&gt;.count?int&lt;=())]                                     
     sum     int{*}::T  int::T                                                                           &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//1─{*}─{*}─{1}─┐
@@ -896,7 +922,7 @@ mtron&gt; *&lt;res:output_100.mtron&gt;.group([dom()=&gt;count()]).-&lt;.order(r
 <p><code>random(n)</code> draws an int below <code>n</code>, so <code>skip(random(n)).take(1)</code> picks a stored entry at random, a different one every
 time the page is built, as a place to start a walk:</p>
 <pre><code class="language-mtron">mtron&gt; */data/g/+.skip(random(3345)).take(1)
-==&gt;1606
+==&gt;967
 </code></pre>
 <p>A traversal step can also name the vertex it reads with the address template <code>${_}</code>, and <code>repeat</code> runs a step until
 its condition holds, each pass over a whole frontier dealt to the nodes:</p>
@@ -932,17 +958,17 @@ merges every part.</li>
 ==&gt;second::60.0
 mtron&gt; */data/g/+.count().profile()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-     master //local   apply 858.323 ms, 4 places
-       places      4, gathered in 858.323 ms (the master's apply, its gather wait included)
+     master //local   apply 697.333 ms, 4 places
+       places      4, gathered in 697.333 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //1       27868      71.735   26.2%
-       //2       28596      74.489   27.2%  straggler
-       //3       26096      65.153   23.8%
-       //4       26166      61.980   22.7%
-       apply       min 61.980   max 74.489   mean 68.339 (ms)
-       imbalance   1.09 (max ÷ mean apply)
-       efficiency  0.080 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 4   objs 108726   lane time 273.357 ms
+       //1       27868      72.978   25.8%  straggler
+       //2       28596      71.872   25.4%
+       //3       26096      67.806   24.0%
+       //4       26166      70.198   24.8%
+       apply       min 67.806   max 72.978   mean 70.714 (ms)
+       imbalance   1.03 (max ÷ mean apply)
+       efficiency  0.101 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 4   objs 108726   lane time 282.854 ms
    ...
 </code></pre>
 <aside class="deep-dive" id="analysis">
@@ -987,9 +1013,9 @@ mtron&gt; *&lt;res:output.mtron?partq=5&gt;.-&lt;.partition(&lt;//${dom()-1}&gt;
 ==&gt;1562
 mtron&gt; move(//{1,2,3,4})..*//local/data/g/+.count()
 ==&gt;22557
+==&gt;20707
 ==&gt;21270
 ==&gt;22141
-==&gt;20707
 mtron&gt; *//0/data/g/+.count()
 ==&gt;21974
 mtron&gt; */data/g/+.count()

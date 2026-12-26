@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -468,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -592,9 +618,14 @@ coercion.</p>
 and <code>TypedKeyValueSchema</code> for KV paths</li>
 <li><strong>Initialize table mapping</strong>: creates the <code>ExistingTableSchema</code>; its catalog walk (<code>ensureTables()</code>) runs on the first
 table-mapped access</li>
-<li><strong>Attach the space's <code>?typeq</code></strong>: <code>SchemaSpace.Helper.mount(this)</code> adds a typeq q-proc to the space (unless it
-declares one), whose store holds each table's type. It holds no types yet: a table's type is inferred when it is
-first asked for (see <em>A table's type</em> below), or at mount with <code>infer=&gt;[discover=&gt;eager]</code></li>
+<li><strong>Attach the space's <code>?typeq</code> and route its schema</strong>: <code>SchemaSpace.Helper.mount(this)</code> adds a typeq q-proc to the
+space (unless it declares one), whose store holds each table's type. It holds no types yet: a table's type is
+inferred when it is first asked for (see <em>A table's type</em> below), or at mount with <code>infer=&gt;[discover=&gt;eager]</code>. A
+space whose <code>schema</code> field names a location (<code>schema =&gt; /sql/people</code>) has <code>&lt;its pattern's head&gt;/schema</code> routed
+there, so <code>*db:schema/person</code> reads <code>/sql/people/person</code>, the type every row of <code>person</code> is declared by. A space
+that names a schema gets <code>typeq::[verify=&gt;false]</code>: a declaration through it is stored without reading the rows it
+covers (judging one would read the whole table), and writes are still judged. A typeq the space lists itself keeps
+its own setting</li>
 </ol>
 <pre><code class="language-java">// Backend detection
 public String backend() {
@@ -644,6 +675,14 @@ serialized as JSON blobs, deserialized on read.</p>
 <li><strong><code>coerceRow(tableName, rawRow)</code></strong> — apply column types to a raw JDBC row</li>
 <li><strong><code>addColumnOnTheFly(tableName, columnName, value)</code></strong> — <code>ALTER TABLE ADD COLUMN</code> when a write introduces a new field
 (race-safe: falls back to <code>DatabaseMetaData</code> re-read on concurrent column add)</li>
+<li><strong><code>widen(conn, metadata, column, value)</code></strong> — every write path, <code>?incrq</code>'s insert included, widens a column too narrow
+for the value before writing it: to <code>TEXT</code> for a value of another shape (a uri or a poly in a numeric column), to
+<code>BIGINT</code> for an int (or a numeric str, or an int reference's key) past a narrower integer column of an existing table.
+An mtron int is a long, so <code>INTEGER</code>, <code>SMALLINT</code>, <code>TINYINT</code> and <code>MEDIUMINT</code> columns, signed or <code>UNSIGNED</code> (read from
+the type name, as the MySQL driver reports them as <code>INTEGER</code>, <code>SMALLINT</code> or <code>TINYINT</code>), become <code>BIGINT</code> when an int
+does not fit them. The column keeps its <code>NOT NULL</code>, and an integer column its default. A key column is never widened
+to <code>BIGINT</code>: a key past it is refused. SQLite is dynamically typed and its <code>INTEGER</code> is 64-bit, so nothing is altered
+there. Without the widening, MySQL and MariaDB would clip the value silently, as tble's session is not strict.</li>
 </ul>
 <p>Column types are stored in <code>_mtron_meta</code> (with a <code>$table</code> sentinel row for the first record's tid), and a read gives a
 value back its recorded type. <strong><code>fields(conn, table)</code></strong> is the table's side of <code>SchemaSpace.fields</code>: it folds every row
@@ -677,6 +716,9 @@ native pushdown).</p>
 <tr><td><code>kv_limit</code></td><td><code>from(kvPattern).take(n)</code></td><td><code>SELECT furi, obj FROM kv_store WHERE furi LIKE ... LIMIT n</code></td></tr>
 </tbody>
 </table>
+<p><code>sql_order</code> sorts a uri column as <code>uri::T</code> orders it, by <code>fURI.compareTo</code>: on sqlite the space registers the
+<code>mtron_uri</code> collation (<code>ORDER BY col COLLATE mtron_uri</code>), and on PostgreSQL, MySQL and MariaDB the plan declines an
+order by a uri column, which <code>order()</code> then sorts.</p>
 <p>A table plan stands in only for a source that reads every row of one table, routed to a relative path: <code>table/+</code>
 (<code>table/+/col</code> for <code>sql_sum</code> and <code>sql_mean</code>, <code>table/+&gt;&gt;col</code> for <code>sql_sum_column</code>, where <code>col</code> is one numeric column of
 the table). A single row (<code>table/1</code>), the table itself, <code>table/#</code>, a source no route made relative, a column below a
@@ -768,20 +810,26 @@ stripped by <code>DBRewriteBuilder.build()</code>, and one that replaced an <cod
 <ul>
 <li>the type is declared at the table's own address in the space's <code>?typeq</code> (Marko, 2026-12-06), its rows the level below
 the table, any number of them: <code>*db:&lt;table&gt;?typeq</code> reads <code>{2}T{*}</code>, <code>*db:&lt;table&gt;/&lt;id&gt;?typeq</code> a row's type, and the
-type's vid is that address (<code>&lt;db:&lt;table&gt;?typeq&gt;::T</code>); <code>*db:&lt;table&gt;</code> reads the table as data. The first read of a
+inferred type is named by the table's address (<code>db:&lt;table&gt;</code>, no query in it, Marko 2026-12-25). The name reads as the
+table's rows, never as its type, so the type is reached at the table's <code>?typeq</code> (<code>&lt;db:&lt;table&gt;?typeq&gt;::T</code>), and no row
+carries it as its tid: the SQL plans stamp a row with its table's DECLARED type alone (<code>SchemaSpace.Helper.declared</code>,
+which infers nothing), so a row copied into another table never names this one. <code>*db:&lt;table&gt;</code> reads the table as
+data. The first read of a
 table's <code>?typeq</code> infers it (tbleSpace.read). A branch read of the space's <code>?typeq</code> (<code>*db:+/?typeq</code>, or
 <code>*/usr/dr/?typeq</code> on a space mounted at a path) lists every table's type, keyed by its table: tbleSpace.read infers
 every table the catalog holds first (<code>SchemaSpace.Helper.types</code>), and typeq answers each declaration below the head</li>
 <li>a column is required when every row holds a value in it (a NULL is an absent field), counted over every row, and
 <code>{?}</code> otherwise; its type is the LCD of its values' types (<code>Type.Helper.findLCD</code>); the type is open
 (<code>{?}uri::T=&gt;_</code>)</li>
-<li>a write to an undeclared table widens the type (the directWriter admits the row, <code>SchemaSpace.Helper.admit</code>, after
-typeq's guard): a new column is <code>{?}</code>, a column the row leaves out becomes <code>{?}</code>, a value of another type widens the
-column to the LCD. The inferred type is named by the table's own <code>?typeq</code>, so it describes: typeq's guard judges no
-write by it, and it shadows no declaration above the table</li>
-<li>a type declared at the table's <code>?typeq</code> (<code>db:people?typeq -&gt; {2}person{*}::T</code>) declares the table: it keeps its own
-vid, is never inferred over, and refuses a row it does not hold (typeq's guard answers a fail). A type written to the
-table's path (<code>db:people -&gt; person::T</code>) is refused, naming the <code>?typeq</code> it is declared at</li>
+<li>a write to a table whose type is inferred widens the type (the directWriter admits the row once the write has passed
+the space's q-procs, <code>SchemaSpace.Helper.admit</code>, so a refused write declares nothing): a new column is <code>{?}</code>, a column
+the row leaves out becomes <code>{?}</code>, a value of another type widens the column to the LCD. The inferred type is named by
+the table's address, its declaration's own, so it describes: typeq's guard judges no write by it, and it shadows no
+declaration above the table</li>
+<li>a type declared at the table's <code>?typeq</code> under another name (<code>db:people?typeq -&gt; {2}person{*}::T</code>) declares the table:
+it keeps its own vid, is never widened, and refuses a row it does not hold (the write answers a fail). A type named
+by its table's address is the table's inferred type, which widens. A type written to the table's path
+(<code>db:people -&gt; person::T</code>) is refused, naming the <code>?typeq</code> it is declared at</li>
 <li>the store still refuses what it cannot hold: <code>validateColumnWrite</code> refuses a non-numeric str in a numeric column</li>
 </ul>
 <h3>KVStoreUtil</h3>
@@ -830,14 +878,14 @@ public Space addQ(final QProc qProc) {
 }
 </code></pre>
 <p>Uses <code>RETURN_GENERATED_KEYS</code> for auto-increment — the database assigns the VID, which propagates back through the
-<code>?incrq</code> instruction.</p>
+<code>?incrq</code> instruction. A table an <code>?incrq</code> creates keys its rows with a 64-bit id (<code>BIGSERIAL</code> on PostgreSQL,
+<code>BIGINT AUTO_INCREMENT</code> on MySQL and MariaDB, SQLite's <code>INTEGER PRIMARY KEY</code> rowid), and the key is read as a long.</p>
 <h3>Close lifecycle</h3>
 <pre><code class="language-java">
 @Override
 public void close() {
     try {
         this.sjvm().close();     // close JDBC connection
-        SchemaSpace.super.close(); // close an instset held at uri(SCHEMA)
     } catch (final Exception e) {
         LOG.error(e);
     } finally {
@@ -845,8 +893,8 @@ public void close() {
     }
 }
 </code></pre>
-<p><code>SchemaSpace.super.close()</code> closes an instset a space's config holds at <code>uri(SCHEMA)</code>; a table's type leaves with
-the space's <code>?typeq</code>.</p>
+<p>A table's type leaves with the space's <code>?typeq</code>. The schema a space names is not closed with it: spaces share a
+schema, and it lives at its own address.</p>
 <h3>Test infrastructure</h3>
 <pre><code>AbstractTbleSpaceTest           ← shared test base (schema setup, rewrite tests)
 ├── PostgreSQLTbleSpaceTest     ← PostgreSQL backend
@@ -925,8 +973,9 @@ the path-based pattern can't distinguish them — both look like path segments.<
 <code>registerFK()</code>, which records the key in the foreign keys <code>ExistingTableSchema</code> keeps. For a reference to a row of the
 space's own tables the <code>ref_table</code> column stores the bare table name (e.g. <code>&quot;session&quot;</code>); any other reference (another
 space's, an absolute path, one below a row) keeps the address before its key (<code>g:V</code>, <code>/other/x</code>, <code>/</code> for <code>/ollama</code>).
-<code>buildFKReferencePath()</code> reconstructs the path at read time. The cell holds the key, in a column typed as the referenced
-key column is (INTEGER for an int key, text otherwise), so SQL joins the two like with like.</p>
+<code>buildFKReferencePath()</code> reconstructs the path at read time. The cell holds the key, in a column of the referenced key
+column's kind (BIGINT for any integer key, an int being a long; text otherwise), so SQL joins integers with integers and
+text with text.</p>
 <h4>When to avoid FK columns</h4>
 <p>If a column stores a <strong>list</strong> of references (e.g. <code>message =&gt; [!*/usr/dr/msg/1, !*/usr/dr/msg/2]</code>), the column
 should NOT have a FK inferred. The naming convention may still match (e.g. column <code>message</code> matches table <code>message</code>),

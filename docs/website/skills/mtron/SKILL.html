@@ -272,11 +272,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
-                        <span class="article-formats"><a class="article-format" href="../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
-                        <span class="article-formats"><a class="article-format" href="../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                        <span class="article-formats"><a class="article-format" href="../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
                 </ul>
             </li>
@@ -467,6 +471,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -772,7 +798,8 @@ according to their intended use and have different time and space considerations
 </tbody>
 </table>
 <p>The web is no space: an <code>http_server</code> (or <code>ws_server</code>) is a machine's presence at <code>~::net/listener/&lt;key&gt;</code>, and the
-web is read through a constructed client, <code>http_client::[host =&gt; &lt;http://#&gt;]</code> — the gateway peer.</p>
+web is read through a constructed client, <code>http_client::[host =&gt; &lt;http://#&gt;]</code> — the gateway peer. A site's own client
+answers for it before the gateway and sends the headers it declares, <code>header =&gt; ['Authorization' =&gt; 'Bearer &lt;token&gt;']</code>.</p>
 <h3>processing: the fluent chain</h3>
 <p>mtron is built on <strong>chained/nested function composition</strong> with attention to each function's <em>domain</em>, <em>range</em>, and
 <em>argument</em> types. A function is encapsulated in an instruction (and <code>inst::T</code>). There are two types of instruction whose

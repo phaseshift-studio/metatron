@@ -472,6 +472,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>
             <!-- ARTICLES-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
             <li class="nav-item dropdown">
@@ -700,7 +722,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                {?}on_error=&gt;#::T,
                {?}on_close=&gt;#::T]]@/m/web/http/http_socket,
               http_socket::T[][ctor?http_handler&lt;=(#{*}::T){&lt;j&gt;}]@/m/web/http/http_handler,
-              http::T[][ctor?http_client&lt;=(#{*}::T){&lt;j&gt;}]@/m/web/http/http_client,
+              http::T[?[host=&gt;uri::T,{?}header=&gt;rec::T]][ctor?http_client&lt;=(#{*}::T){&lt;j&gt;}]@/m/web/http/http_client,
               mcp_http::T[?[
                {?}tool=&gt;[uri::T=&gt;inst::T],
                {?}resource=&gt;#::T,
@@ -752,9 +774,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             discovery::T)]@/m/web/protocol,
               mcp::T[?[
                {?}host=&gt;uri::T,
+               {?}pattern=&gt;uri::T,
+               {?}url=&gt;uri::T,
                {?}transport=&gt;uri::T,
+               {?}type=&gt;uri::T,
+               {?}headers=&gt;rec::T,
                {?}command=&gt;lst::T,
                {?}env=&gt;[uri::T=&gt;#::T],
+               {?}version=&gt;str::T,
+               {?}inst_map=&gt;[uri::T=&gt;str::T],
                {?}tool=&gt;[uri::T=&gt;tool::T],
                {?}resource=&gt;#::T,
                {?}resources=&gt;#::T,
@@ -1457,7 +1485,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         </span>
         <small class="text-muted code">/m/web/http/http_client</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">http::T[][ctor?http_client&lt;=(#{*}::T){&lt;j&gt;}]@/m/web/http/http_client</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">http::T[?[host=&gt;uri::T,{?}header=&gt;rec::T]][ctor?http_client&lt;=(#{*}::T){&lt;j&gt;}]@/m/web/http/http_client</code></pre></div>
     <div class="card-body py-2">
     <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__web__http__http_client').showModal();" title="show the whole algebra">algebra</button>
 </div>
@@ -1535,16 +1563,22 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
       stream::T,
       discovery::T)</code></div></div>
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"><span class="spec-chip spec-structural">structural</span> an http client: a peer the network reads through with an http GET (from) and writes through with an http POST (to); it serves no eval.
+    <p class="mb-0 text-light"> an http client: a peer the network reads through with an http GET (from) and writes through with an http POST (to); it serves no eval.
 a read never dials: an http(s) address answers only through a client someone constructed, and a wildcard host is the web gateway.
 a document is reified by its content type (html::T, json::T, ... &lt; str::T), and is a str until it is parsed: .as(rec::T) gives it a structure to walk.
 </p>
+</div><div class="card-body py-2">
+    <small class="text-muted fw-bold">args:</small>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'the authority the client serves, and its claim: the network indexes the client under it and sends every read and write of an address it covers through the client. one site (http:____markorodriguez.com) or a wildcard (http:____#, https:____#: the web gateway), and an exact authority answers before a wildcard'" class="text-info">#: the web gateway), and an exact authority answers before a wildcard&#39;</a>
+  <a href="#{?}header" class="text-light">{?}header</a> <span class="text-light">=&gt;</span> <a href="#"the http headers the client sends with every request it makes (its GET, its POST, the HEAD its status asks), name => value: ['Authorization'=>'Bearer <token>','Accept'=>'application__json']. a redirect that leaves the origin asked is followed without them, a name the http stack sets itself (Host, Content-Length, Connection, Expect, Upgrade) is refused, and they are kept in the client's rec, where every request reads them"" class="text-info">json&#39;]. a redirect that leaves the origin asked is followed without them, a name the http stack sets itself (Host, Content-Length, Connection, Expect, Upgrade) is refused, and they are kept in the client&#39;s rec, where every request reads them&quot;</a>
+</pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">http_client::[host=&gt;&lt;http://#&gt;]                         [-- the whole web, as one peer: the gateway   --]
-http_client::[host=&gt;&lt;https://#&gt;]                        [-- the whole web over tls                    --]
-*&lt;http://phaseshift.studio&gt;                             [-- a html::T &lt; str::T, read through the gateway --]
-*&lt;http://phaseshift.studio&gt;.as(rec::T)&gt;&gt;html/head/title [-- parse the document, then walk it to the title --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">http_client::[host=&gt;&lt;http://#&gt;]                                                           [-- the whole web, as one peer: the gateway       --]
+http_client::[host=&gt;&lt;https://#&gt;]                                                          [-- the whole web over tls                        --]
+http_client::[host=&gt;&lt;https://api.github.com&gt;,header=&gt;[&#39;Authorization&#39;=&gt;&#39;Bearer &lt;token&gt;&#39;]] [-- one site, its every request authorized        --]
+*&lt;http://phaseshift.studio&gt;                                                               [-- a html::T &lt; str::T, read through the gateway  --]
+*&lt;http://phaseshift.studio&gt;.as(rec::T)&gt;&gt;html/head/title                                   [-- parse the document, then walk it to the title --]</code></pre>
 </div>
 </div><div class="card mb-3" id="__m__web__http__http_handler">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
@@ -2050,9 +2084,15 @@ http_server::[origin=&gt;&lt;https://0.0.0.0:8443&gt;,keystore=&gt;&lt;conf/serv
         <small class="text-muted code">/m/web/mcp/mcp_client</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">mcp::T[?[{?}host=&gt;uri::T,
+         {?}pattern=&gt;uri::T,
+         {?}url=&gt;uri::T,
          {?}transport=&gt;uri::T,
+         {?}type=&gt;uri::T,
+         {?}headers=&gt;rec::T,
          {?}command=&gt;lst::T,
          {?}env=&gt;[uri::T=&gt;#::T],
+         {?}version=&gt;str::T,
+         {?}inst_map=&gt;[uri::T=&gt;str::T],
          {?}tool=&gt;[uri::T=&gt;tool::T],
          {?}resource=&gt;#::T,
          {?}resources=&gt;#::T,
@@ -2138,14 +2178,20 @@ http_server::[origin=&gt;&lt;https://0.0.0.0:8443&gt;,keystore=&gt;&lt;conf/serv
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an mcp client type specification" class="text-info">an mcp client type specification</a> <span class="text-light">=&gt;</span> <a href="#a connection to an existing mcp server" class="text-success">a connection to an existing mcp server</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}status" class="text-light">{?}status</a> <span class="text-light">=&gt;</span> <a href="#'the current status of the mcp client__server connection'" class="text-info">server connection&#39;</a>
-  <a href="#{?}resources" class="text-light">{?}resources</a> <span class="text-light">=&gt;</span> <a href="#'the MCP methods the client answers (resources__read)'" class="text-info">read)&#39;</a>
-  <a href="#{?}tool" class="text-light">{?}tool</a> <span class="text-light">=&gt;</span> <a href="#'the tools__functions available for use on the mcp server'" class="text-info">functions available for use on the mcp server&#39;</a>
-  <a href="#{?}host" class="text-light">{?}host</a> <span class="text-light">=&gt;</span> <a href="#'the mcp server endpoint (optional for stdio)'" class="text-info">&#39;the mcp server endpoint (optional for stdio)&#39;</a>
-  <a href="#{?}transport" class="text-light">{?}transport</a> <span class="text-light">=&gt;</span> <a href="#"specify the transport if host schema resolution isn't sufficient"" class="text-info">&quot;specify the transport if host schema resolution isn&#39;t sufficient&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}host" class="text-light">{?}host</a> <span class="text-light">=&gt;</span> <a href="#'the mcp server endpoint (optional for stdio)'" class="text-info">&#39;the mcp server endpoint (optional for stdio)&#39;</a>
+  <a href="#{?}pattern" class="text-light">{?}pattern</a> <span class="text-light">=&gt;</span> <a href="#"the client's claim, the remote address space it reaches (ws:____localhost:8555__mcp__#): the endpoint is the pattern retracted, ahead of url and host"" class="text-info">#): the endpoint is the pattern retracted, ahead of url and host&quot;</a>
+  <a href="#{?}url" class="text-light">{?}url</a> <span class="text-light">=&gt;</span> <a href="#'the mcp server endpoint as an mcp.json spells it; it wins over host'" class="text-info">&#39;the mcp server endpoint as an mcp.json spells it; it wins over host&#39;</a>
+  <a href="#{?}transport" class="text-light">{?}transport</a> <span class="text-light">=&gt;</span> <a href="#"specify the transport if host schema resolution isn't sufficient (streamable-http)"" class="text-info">&quot;specify the transport if host schema resolution isn&#39;t sufficient (streamable-http)&quot;</a>
+  <a href="#{?}type" class="text-light">{?}type</a> <span class="text-light">=&gt;</span> <a href="#'the transport as an mcp.json spells it; transport wins over it'" class="text-info">&#39;the transport as an mcp.json spells it; transport wins over it&#39;</a>
+  <a href="#{?}headers" class="text-light">{?}headers</a> <span class="text-light">=&gt;</span> <a href="#"the http headers sent with every request to an http(s) server (Authorization => 'Bearer <token>'); a ws(s) server is sent none, and a stdio server's process (command) runs with them in its environment, under env"" class="text-info">&quot;the http headers sent with every request to an http(s) server (Authorization =&gt; &#39;Bearer &lt;token&gt;&#39;); a ws(s) server is sent none, and a stdio server&#39;s process (command) runs with them in its environment, under env&quot;</a>
   <a href="#{?}command" class="text-light">{?}command</a> <span class="text-light">=&gt;</span> <a href="#'only necessary for stdio mcp servers, where the client is the server'" class="text-info">&#39;only necessary for stdio mcp servers, where the client is the server&#39;</a>
-  <a href="#{?}env" class="text-light">{?}env</a> <span class="text-light">=&gt;</span> <a href="#'environment variables for the stdio server process'" class="text-info">&#39;environment variables for the stdio server process&#39;</a>
+  <a href="#{?}env" class="text-light">{?}env</a> <span class="text-light">=&gt;</span> <a href="#'environment variables for the stdio server process (command), over headers: env wins a name both give'" class="text-info">&#39;environment variables for the stdio server process (command), over headers: env wins a name both give&#39;</a>
+  <a href="#{?}version" class="text-light">{?}version</a> <span class="text-light">=&gt;</span> <a href="#'the mcp protocol version the client asks for (2025-03-26 when absent)'" class="text-info">&#39;the mcp protocol version the client asks for (2025-03-26 when absent)&#39;</a>
+  <a href="#{?}inst_map" class="text-light">{?}inst_map</a> <span class="text-light">=&gt;</span> <a href="#"{instruction tid => tool name}: the server's tools that stand in for the primitive instructions (eval, from, to); an entry wins over the eval_mtron derivation"" class="text-info">&quot;{instruction tid =&gt; tool name}: the server&#39;s tools that stand in for the primitive instructions (eval, from, to); an entry wins over the eval_mtron derivation&quot;</a>
+  <a href="#{?}tool" class="text-light">{?}tool</a> <span class="text-light">=&gt;</span> <a href="#'the tools__functions available for use on the mcp server'" class="text-info">functions available for use on the mcp server&#39;</a>
   <a href="#{?}resource" class="text-light">{?}resource</a> <span class="text-light">=&gt;</span> <a href="#'the resources the mcp server exposes (listed beside its tools)'" class="text-info">&#39;the resources the mcp server exposes (listed beside its tools)&#39;</a>
+  <a href="#{?}resources" class="text-light">{?}resources</a> <span class="text-light">=&gt;</span> <a href="#'the MCP methods the client answers (resources__read)'" class="text-info">read)&#39;</a>
+  <a href="#{?}status" class="text-light">{?}status</a> <span class="text-light">=&gt;</span> <a href="#'the current status of the mcp client__server connection'" class="text-info">server connection&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -4819,7 +4865,28 @@ without the union, protocol::T would be purely nominal and could not decide an a
  {?}on_message=&gt;#::T,
  {?}on_close=&gt;#::T]</code></div></div>
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"><span class="spec-chip spec-structural">structural</span> an websocket client which should be refined to implement protocol specs</p>
+    <p class="mb-0 text-light"> a websocket client: a peer the network reaches through the instructions it declares, eval shipping code to the far side and from and to shipping the localized read and write. its constructor dials and indexes it, and a dial that does not open is redialed in place until the far side answers</p>
+</div><div class="card-body py-2">
+    <small class="text-muted fw-bold">args:</small>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}host" class="text-light">{?}host</a> <span class="text-light">=&gt;</span> <a href="#'the ws(s) endpoint the client dials (ws:____host:port__mtron); host or pattern is required'" class="text-info">mtron); host or pattern is required&#39;</a>
+  <a href="#{?}pattern" class="text-light">{?}pattern</a> <span class="text-light">=&gt;</span> <a href="#"the client's claim, the remote address space it reaches (ws:____host:port__mtron__#): with no host, the host is the pattern retracted"" class="text-info">#): with no host, the host is the pattern retracted&quot;</a>
+  <a href="#{?}protocol" class="text-light">{?}protocol</a> <span class="text-light">=&gt;</span> <a href="#"the protocol facade the client wears: mtron_ws installs the mtron handler's surface (on_message, on_error, state) where the rec leaves it absent, so the client answers the far side's requests"" class="text-info">&quot;the protocol facade the client wears: mtron_ws installs the mtron handler&#39;s surface (on_message, on_error, state) where the rec leaves it absent, so the client answers the far side&#39;s requests&quot;</a>
+  <a href="#{?}in" class="text-light">{?}in</a> <span class="text-light">=&gt;</span> <a href="#'web_socket::T: the mime the client reads its frames as (application__x-mtron when absent)'" class="text-info">x-mtron when absent)&#39;</a>
+  <a href="#{?}out" class="text-light">{?}out</a> <span class="text-light">=&gt;</span> <a href="#'web_socket::T: the mime the client writes its frames as (application__x-mtron when absent)'" class="text-info">x-mtron when absent)&#39;</a>
+  <a href="#{?}on_open" class="text-light">{?}on_open</a> <span class="text-light">=&gt;</span> <a href="#'web_socket::T: applied to the handshake when the connection opens'" class="text-info">&#39;web_socket::T: applied to the handshake when the connection opens&#39;</a>
+  <a href="#{?}on_message" class="text-light">{?}on_message</a> <span class="text-light">=&gt;</span> <a href="#'web_socket::T: applied to every frame the client reads (printed when absent)'" class="text-info">&#39;web_socket::T: applied to every frame the client reads (printed when absent)&#39;</a>
+  <a href="#{?}on_error" class="text-light">{?}on_error</a> <span class="text-light">=&gt;</span> <a href="#'web_socket::T: applied to the fail a connection error raises'" class="text-info">&#39;web_socket::T: applied to the fail a connection error raises&#39;</a>
+  <a href="#{?}on_close" class="text-light">{?}on_close</a> <span class="text-light">=&gt;</span> <a href="#'web_socket::T: applied to [code=>int,reason=>str] when the connection closes'" class="text-info">&#39;web_socket::T: applied to [code=&gt;int,reason=&gt;str] when the connection closes&#39;</a>
+  <a href="#{?}send" class="text-light">{?}send</a> <span class="text-light">=&gt;</span> <a href="#'web_socket::T: an inst that sends its argument as a frame; installed when absent'" class="text-info">&#39;web_socket::T: an inst that sends its argument as a frame; installed when absent&#39;</a>
+  <a href="#{?}send_recv" class="text-light">{?}send_recv</a> <span class="text-light">=&gt;</span> <a href="#'web_socket::T: an inst that sends its argument and awaits the reply (a second argument is the timeout in ms); installed when absent'" class="text-info">&#39;web_socket::T: an inst that sends its argument and awaits the reply (a second argument is the timeout in ms); installed when absent&#39;</a>
+  <a href="#{?}close" class="text-light">{?}close</a> <span class="text-light">=&gt;</span> <a href="#'an inst that hangs the client up; installed when absent'" class="text-info">&#39;an inst that hangs the client up; installed when absent&#39;</a>
+  <a href="#{?}inst" class="text-light">{?}inst</a> <span class="text-light">=&gt;</span> <a href="#'web_socket::T: the mini-instset {instruction tid => override} the network reaches the client with; installed when absent (eval, from and to ship to the far side)'" class="text-info">&#39;web_socket::T: the mini-instset {instruction tid =&gt; override} the network reaches the client with; installed when absent (eval, from and to ship to the far side)&#39;</a>
+  <a href="#{?}status" class="text-light">{?}status</a> <span class="text-light">=&gt;</span> <a href="#'web_socket::T: true while the socket is open; installed when absent and derived on read'" class="text-info">&#39;web_socket::T: true while the socket is open; installed when absent and derived on read&#39;</a>
+</pre>
+</div><div class="card-body border-top py-2">
+    <small class="text-muted fw-bold">examples:</small>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]                 [-- dial an mtron server: the host is the pattern retracted --]
+ws_client::[host=&gt;&lt;ws://localhost:8555/mtron&gt;,protocol=&gt;mtron_ws] [-- dial it, and answer the requests it sends back          --]</code></pre>
 </div>
 </div><div class="card mb-3" id="__m__web__ws__ws_handler">
     <div class="card-header d-flex justify-content-between align-items-center py-2">

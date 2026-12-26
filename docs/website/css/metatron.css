@@ -547,19 +547,9 @@ em {
     margin-bottom: 0.75rem;
 }
 
-/*** Spinner ***/
-
+/* Previously generated pages still include the full-screen loading widget. */
 #spinner {
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 1.0s ease-out, visibility 0s linear .5s;
-    z-index: 99999;
-}
-
-#spinner.show {
-    transition: opacity 1.0s ease-out, visibility 0s linear 0s;
-    visibility: visible;
-    opacity: 1;
+    display: none !important;
 }
 
 /*** Image Growth Effect ***/
@@ -2226,30 +2216,6 @@ p {
 
 .hljs-copy-button:hover::before {
     color: var(--mred);
-}
-
-/* PAGE SWEEP EFFECT */
-.page-sweep {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: #000000;
-    z-index: 9999;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.4s ease-in-out, visibility 0.4s;
-}
-
-.page-sweep.active {
-    opacity: 1;
-    visibility: visible;
-}
-
-.page-sweep.exit {
-    opacity: 0;
-    visibility: hidden;
 }
 
 /*** Back to Top ***/
