@@ -43,6 +43,7 @@ import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
@@ -67,6 +68,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -197,6 +199,34 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         } finally {
             Machine.current().memory().removeSpace(graph.vid());
             Machine.current().memory().removeSpace(f(hot.vid().toString()));
+        }
+    }
+
+    /**
+     * AN EMPTY GRAPH KEEPS ITS SCHEMA'S KINDS (Marko, 2026-12-26): V and E hold the labels the schema states as theirs,
+     * whatever the store holds, so a ?typeq read of V, which declares V again from the store, keeps them, and a compile
+     * that asks a label's kind still reads the declarations and is kept for its text.
+     */
+    @Test
+    void testAnEmptyGraphKeepsItsSchemasKinds() {
+        final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("k:#"),
+                uri(SCHEMA), uri(MODERN_SCHEMA),
+                uri(ROUTE), rec(uri("k:"), uri(""))), f("/sys/space/grph/kinds"));
+        try {
+            Machine.read(f("k:V").addQ(QCollection.TYPEQ));
+            assertEquals(List.of(MODERN_SCHEMA.extend("person"), MODERN_SCHEMA.extend("software")),
+                         QCollection.held(graph, SchemaSpace.Helper.address(graph, "V")).stream()
+                                 .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
+                                 .map(Type::vid)
+                                 .toList(),
+                         "V holds the schema's vertex labels with no vertex stored");
+            final ProcessCompiler process = Machine.current().compiler().process();
+            process.apply(str("*k:person/+.count()"));
+            assertSame(process.apply(str("*k:person/+.count()")), process.apply(str("*k:person/+.count()")),
+                       "a count of an empty label asks the declarations, so it is compiled once");
+        } finally {
+            Machine.current().memory().removeSpace(graph.vid());
+            graph.close();
         }
     }
 
