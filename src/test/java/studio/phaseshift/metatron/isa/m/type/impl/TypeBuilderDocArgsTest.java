@@ -1,12 +1,17 @@
 package studio.phaseshift.metatron.isa.m.type.impl;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,6 +25,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REAL_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -77,5 +83,36 @@ public class TypeBuilderDocArgsTest extends AbstractMetatronTest {
         assertEquals(Set.of("a whole number", "a fraction"),
                 mappedArgs.asRec().elements().map(arg -> arg.second().asStr().strValue()).collect(Collectors.toSet()),
                 mappedArgs::toString);
+    }
+
+    /**
+     * THE DOCS DESCRIBE THE SHAPE THE PREDICATE DECLARES (Marko, 2026-12-25): {@code create()} refuses a type whose slot
+     * docs and isa rec disagree (a doc for a field the rec does not declare, a field with no doc, a doc at another
+     * coefficient than its field's) and takes a doc that walks into the rec a field declares. A row names its docs by
+     * their keys as an instruction set writes them: {@code {?}host} is {@code uri(HOST).maybe()}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', textBlock = """
+            [{?}host=>uri::T,header=>rec::T]  % {?}host header  % created
+            [{?}host=>uri::T]                 % host            % host is documented at 1, declared at ?
+            [{?}host=>uri::T]                 % {?}host {?}port % {?}port is documented, not declared
+            [{?}host=>uri::T,{?}port=>int::T] % {?}host         % {?}port is declared, not documented
+            [{?}cache=>[{?}run=>lst::T]]      % {?}cache/run    % created
+            [{?}cache=>[{?}run=>lst::T]]      % {?}cache/halted % {?}cache/halted is documented, not declared
+            """)
+    void test(final String predicate, final String docs, final String expected) {
+        final Map<Obj, String> slotDocs = new LinkedHashMap<>();
+        for (final String key : docs.trim().split("\\s+"))
+            slotDocs.put(key.startsWith("{?}") ? uri(key.substring(3)).maybe() : uri(key), "the " + key);
+        String answer = "created";
+        try {
+            TypeBuilder.build().tid(REC_TID).vid(f("/m/typebuilder/aligned"), "a probe type whose docs name its fields")
+                    .isaPredicate(ObjmtronSerializer.parse(predicate).apply(), slotDocs).create();
+        } catch (final MTronException e) {
+            answer = e.getMessage();
+        }
+        PendingWrites.drainUnder(f("/m/typebuilder"));
+        checkEquality(LOG, str("created".equals(expected) ? expected :
+                "the docs of /m/typebuilder/aligned describe another shape than its predicate: " + expected), str(answer), true);
     }
 }

@@ -38,6 +38,7 @@ import java.util.function.Supplier;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -569,6 +570,60 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     // ============================ creation ============================
 
     /**
+     * THE DOCS DESCRIBE THE SHAPE THE PREDICATE DECLARES (Marko, 2026-12-25). A type that documents its slots and refines
+     * by an {@code isa} over a rec documents exactly the fields that rec declares, each at the coefficient it is declared
+     * with ({@code {?}header} is documented as {@code {?}header}): a doc key names a declared field, or walks into the rec
+     * a field declares ({@code {?}cache/run}), and every declared field is documented, by its own key or by the keys that
+     * walk into it. Answers what disagrees, or null when the two agree.
+     */
+    static String misaligned(final Type type, final Map<Obj, String> slotDocs) {
+        if (slotDocs.isEmpty() || !type.isIsaPredicate() || !type.isPredicateObj().isRec())
+            return null;
+        final Rec shape = type.isPredicateObj().asRec();
+        final Map<String, cInt> declared = fields(shape, "", new LinkedHashMap<>());
+        final List<String> problems = new ArrayList<>();
+        final List<String> documented = new ArrayList<>();
+        for (final Obj key : slotDocs.keySet()) {
+            final String path = name("", key);
+            final cInt c = declared.get(path);
+            if (null == c)
+                problems.add(key + " is documented, not declared");
+            else if (!c.equals(key.c()))
+                problems.add(key + " is documented at " + key.c() + ", declared at " + c);
+            documented.add(path);
+        }
+        for (final Obj field : shape.jvm().keySet()) {
+            final String path = name("", field);
+            if (documented.stream().noneMatch(doc -> doc.equals(path) || doc.startsWith(path + "/")))
+                problems.add(field + " is declared, not documented");
+        }
+        return problems.isEmpty() ? null : String.join("; ", problems);
+    }
+
+    /**
+     * every field a predicate rec declares, by its path (a field of the rec a field declares is field/nested), with the
+     * coefficient it is declared at
+     */
+    private static Map<String, cInt> fields(final Rec shape, final String at, final Map<String, cInt> fields) {
+        shape.jvm().forEach((key, value) -> {
+            final String path = name(at, key);
+            fields.put(path, key.c());
+            if (value.isRec())
+                fields(value.asRec(), path, fields);
+        });
+        return fields;
+    }
+
+    /**
+     * a field's path below {@code at}: a uri key by its uri, any other key (a typed key, {@code uri::T}) by its rendering
+     * without its counts
+     */
+    private static String name(final String at, final Obj key) {
+        final String name = key.isUri() ? key.uriValue().toString() : String.valueOf(key.c(cInt.ONE()));
+        return (at.isEmpty() ? name : at + "/" + name).replaceAll("/{2,}", "/");
+    }
+
+    /**
      * CREATE the type: compose it from everything the chain stated and QUEUE the writes that publish it — the type at
      * its {@code vid}, its documentation at {@code vid?docq}, its algebra at {@code vid?decq} — plus, for every
      * instruction the type declared, the instruction itself at its contract address, its claim at {@code ?decq} and
@@ -581,6 +636,9 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     public Type create() {
         if (null == this.tid) throw MTronException.of("tid must be set before creating a type");
         final Type type = T(Tuple.Pair.with(this.predicate, this.constructor), this.tid, this.vid);
+        final String misaligned = misaligned(type, this.slotDocs);
+        if (null != misaligned)
+            throw MTronException.of("the docs of %s describe another shape than its predicate: %s", this.vid, misaligned);
         // A WRITE OF NOTHING IS NOT A WRITE: a {0}-coefficient address names the empty multiplicity (noobj::T's own
         // address is one), so there is no location to publish a type at and the write is skipped rather than staged.
         if (null != this.vid && !this.vid.c().isZero()) {
