@@ -52,6 +52,7 @@
  import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
  import java.util.*;
+ import java.util.concurrent.ConcurrentHashMap;
  import java.util.function.BiFunction;
  import java.util.function.Function;
  import java.util.function.Supplier;
@@ -358,12 +359,34 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * again.
       */
      private Boolean declaredKind(final String label, final String kind) {
+         // a guard asks it on every rewrite it tries, and a walk on every element: read once while the memory holds the
+         // version it was read at, as a declaration changed moves the version of the memory that holds the space
+         final long version = Machine.current().memory().version();
+         Kinds held = this.kinds;
+         if (version != held.version()) this.kinds = held = new Kinds(version, new ConcurrentHashMap<>());
+         final Kind declared = held.labels().computeIfAbsent(label, this::declaredKind);
+         return Kind.NONE == declared ? null : "V".equals(kind) ? declared.vertices() : declared.edges();
+     }
+
+     /** a label's kind, read from the declarations: which of V's and E's unions hold the type its own ?typeq declares */
+     private Kind declaredKind(final String label) {
          final Type type = SchemaSpace.Helper.held(this, label);
-         if (null == type) return null;
+         if (null == type) return Kind.NONE;
          final boolean vertices = this.declaredElements("V").stream().anyMatch(member -> type.vid().equals(member.vid()));
          final boolean edges = this.declaredElements("E").stream().anyMatch(member -> type.vid().equals(member.vid()));
-         return vertices || edges ? ("V".equals(kind) ? vertices : edges) : null;
+         return vertices || edges ? new Kind(vertices, edges) : Kind.NONE;
      }
+
+     /** whether a label's elements are vertices, edges or both, as the graph declares it; NONE when it does not */
+     private record Kind(boolean vertices, boolean edges) {
+         private static final Kind NONE = new Kind(false, false);
+     }
+
+     /** the labels' kinds read while the memory was at a version */
+     private record Kinds(long version, Map<String, Kind> labels) {
+     }
+
+     private volatile Kinds kinds = new Kinds(-1L, new ConcurrentHashMap<>());
 
      /**
       * The types V or E declares as its union's members, where its declared type is the inferred union
