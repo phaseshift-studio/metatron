@@ -73,6 +73,8 @@ public final class Cache extends MRec {
     /** while a memo's read is made, the measured reads its instruction sets make ({@link #measured}) */
     private static final ScopedValue<List<Measured>> MEASURED = ScopedValue.newInstance();
     private static final int CAP = 1024;
+    /** the process compiler's slot the cache is kept in */
+    private static final Obj CACHE_KEY = uri(CACHE);
     // each program's text to its code: replaced whole under the cache's lock, never edited, so a reader iterates it
     // unlocked
     private Map<Obj, Obj> codes = new LinkedHashMap<>();
@@ -224,7 +226,18 @@ public final class Cache extends MRec {
      * every instruction again after each rewrite (2026-12-25 profile: the door's reads were 39% of a compile).
      */
     public static List<Obj> instructions(final fURI name) {
-        return Compiler.current().process().atDirect(CACHE) instanceof Cache cache ? cache.read(name) : Machine.read(name).stream().toList();
+        // THE SLOT IS A DIRECT MAP READ (2026-12-26), as an aggregator's analyzer is: read through the rec's door it
+        // cloned its key, walked it and asked the cache whether it was nothing, on every lookup of every selection
+        return Compiler.current().process().jvm().get(CACHE_KEY) instanceof Cache cache ? cache.read(name) : Machine.read(name).stream().toList();
+    }
+
+    /**
+     * A CACHE IS NEVER NOTHING, and asking builds nothing: {@link Obj#isNoObj()} reads {@link #jvm()}, which here copies
+     * every kept code and the memo's reads into a view, and a reader of the compiler's slot asks it (2026-12-26)
+     */
+    @Override
+    public boolean isNoObj() {
+        return this.c().isZero();
     }
 
     /**
