@@ -1048,6 +1048,18 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
+         * WHETHER A PEER IS ONE OF THE NETWORK'S NAMED LINKS: a row of its effective prefix table names the service the
+         * peer reaches, the pair {@link #livePrefixes} draws a topology from, live or not (Marko, 2026-12-25: "what's
+         * important in ::net is peer-to-prefix"). A connection no name reaches (a client's request, a tool's session)
+         * is no part of the topology.
+         */
+        public static boolean named(final Network network, final Obj peer) {
+            final fURI origin = originOf(peer);
+            return null != origin && Component.Prefix.Helper.effectivePrefixes(network).values()
+                    .anyMatch(name -> name.isUri() && sameService(origin, name.uriValue()));
+        }
+
+        /**
          * A CLIENT'S OR A SERVER'S OWN WORD on whether it is live. Every protocol client and server answers
          * {@code status}: a bool, true while it is live, DERIVED ON READ and never stored — the convention discovery::T
          * set and mcp_client keeps — so a connection that went away reads false rather than a stale true. The field is

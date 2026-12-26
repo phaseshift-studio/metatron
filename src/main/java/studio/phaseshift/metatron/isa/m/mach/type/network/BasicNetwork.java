@@ -18,7 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.network;
 
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -101,6 +100,36 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     @Override
     public void machine(final Machine machine) {
         this.machine = machine;
+    }
+
+    // the versions of this level's two parts of a topology: what it calls the services (its prefix table) and the named
+    // links it holds (its listeners and the peers a name reaches)
+    private volatile long prefixVersion = 0L;
+    private volatile long linkVersion = 0L;
+
+    /**
+     * THE NETWORK'S VERSION (Marko, 2026-12-25: "What the code on a machine cares about is 'as the topology for this
+     * network changed'"): it moves when the topology's inputs at this level change, a prefix written, a listener or a
+     * named peer ({@link Network.Helper#named}) joining or leaving, and when an enclosing level's prefix table is
+     * written, which a child inherits ("child do not inherit their parent's peers, they inherit their parents prefix
+     * table"). A connection no name reaches moves nothing, and nor does a peer going down without leaving.
+     */
+    @Override
+    public long version() {
+        return Math.max(this.linkVersion, this.prefixVersion());
+    }
+
+    /** a change of this level's links, which no other level holds */
+    @Override
+    public void changed() {
+        this.linkVersion = Component.Helper.next();
+    }
+
+    /** the version of the names this level sees: its own prefix table's, or an enclosing level's, which it inherits */
+    private long prefixVersion() {
+        return this.previousLevel() instanceof BasicNetwork above
+                ? Math.max(this.prefixVersion, above.prefixVersion())
+                : this.prefixVersion;
     }
 
 
@@ -362,6 +391,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
             // every member the address matches as a pattern. Each leaves its map under the level's lock -- the one the
             // peer mint and the listener mount hold -- and what it held is released outside it: clear, then close.
             final List<Obj> retracted = new ArrayList<>();
+            boolean listening = false;
             synchronized (this) {
                 for (final String map : List.of(PEER, LISTENER)) {
                     final fURI root = f(map);
@@ -375,15 +405,18 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                         return (whole || (exact ? member.equals(at) : member.matches(at)))
                                 && retracted.add(row.getValue());
                     })) {
+                        listening |= LISTENER.equals(map);
                         // AN EMPTY MAP IS AN ABSENT FIELD
                         if (kept.isEmpty()) this.sjvm.sjvm().remove(root);
                         else this.sjvm.sjvm().put(root, rec(kept));
                     }
                 }
             }
+            // a listener leaving, or a peer a name reaches, is a change of the topology (version()), asked of the names
+            // outside the level's lock and before the members are released
+            final boolean linked = listening || retracted.stream().anyMatch(peer -> Network.Helper.named(this, peer));
             retracted.forEach(member -> Network.Helper.release(this, member));
-            // the peers a planner deals lanes over are what a compile reads of the network (Cache)
-            if (!retracted.isEmpty()) Cache.retire();
+            if (linked) this.changed();
             // a member map takes nothing but its members' retraction (a field of a member is not deleted from mtron)
             return members ? obj : this.sjvm.write(at, obj);
         }
@@ -412,7 +445,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                         .forEach(row -> rows.put(row.getKey(), row.getValue()));
                 this.sjvm.sjvm().put(root, rec(rows));
             }
-            Cache.retire();
+            // a listener joining, or a peer a name reaches, is a change of the topology (version())
+            if (LISTENER.equals(field) || Network.Helper.named(this, obj)) this.changed();
             return obj;
         }
         if (f(PREFIX).equals(at)) {
@@ -435,8 +469,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                                                         this, row.first().uriValue()))));
             // AN EMPTY TABLE IS AN ABSENT FIELD. The answer is the caller's obj: `x -> y` reports y, markers and all.
             this.sjvm.write(at, own.isEmpty() ? noobj() : own);
-            // a name a compile aligns means what this table says (Cache)
-            Cache.retire();
+            // a name a compile aligns means what this table says, here and in every frame below (version())
+            this.prefixVersion = Component.Helper.next();
             return obj;
         }
         return this.sjvm.write(at, obj);

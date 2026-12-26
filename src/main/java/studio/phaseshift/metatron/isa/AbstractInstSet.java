@@ -86,7 +86,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * contributes to the union's insts, rewrites, types and consts, so binding {@code math:} cannot change an
      * answer a versioned view is memoizing.
      */
-    private volatile int runtimeVersion = 0;
+    private volatile long runtimeVersion = 0L;
 
     /**
      * THE ISA VERSION — every level's {@link #isaChanged()} in this JVM, counted together. A union's view (the merge
@@ -103,22 +103,35 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     }
 
     @Override
-    public int runtimeVersion() {
+    public long runtimeVersion() {
         return this.runtimeVersion;
+    }
+
+    /**
+     * THE INSTRUCTION SET'S VERSION as a component ({@link Component#version()}): a set that is not a union is its own
+     * level, so its version is the level's ({@code BasicInstSet} answers the largest of its members')
+     */
+    @Override
+    public long version() {
+        return this.runtimeVersion;
+    }
+
+    @Override
+    public void changed() {
+        this.isaChanged();
     }
 
     /**
      * SAY THAT THIS LEVEL'S INSTRUCTION SET CHANGED — the single bump, so the counter cannot advance without a caller
      * saying why, and a new mutating door has one call to add rather than a field to find.
      * <p>
-     * {@code int}, {@code volatile}, and NOT atomic, on purpose: two racing bumps can collapse into one (the loser
-     * writes the value the winner already wrote). That is harmless because a version is read for EQUALITY by a memo
-     * that stored an earlier value, and every increment reads a value no smaller than the one stored and writes it
-     * one greater — so a bump a memo has not seen still leaves it a number it did not store. A lost increment can
-     * therefore only make the counter coarser (one memo miss), never a stale hit.
+     * The level takes the next component version ({@link Component.Helper#next()}) and only then is the ISA version
+     * moved, so a union that sees the ISA version move reads the level's new version when it folds its members'. Two
+     * racing bumps of one level each take their own number and the last written stands: a version is read for
+     * EQUALITY by a memo that stored an earlier value, and either number is one no memo stored.
      */
     protected void isaChanged() {
-        this.runtimeVersion++;
+        this.runtimeVersion = Component.Helper.next();
         ISA_VERSION.incrementAndGet();
     }
 

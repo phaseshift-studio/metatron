@@ -108,9 +108,19 @@ public final class noobjSpace implements Space, InstSet {
      * which is exactly what a memo needs to hear.
      */
     @Override
-    public int runtimeVersion() {
-        return 0;
+    public long runtimeVersion() {
+        return 0L;
     }
+
+    /** constant for the same reason as {@link #runtimeVersion()}: a component that never changes answers 0 */
+    @Override
+    public long version() {
+        return 0L;
+    }
+
+    /** nothing here changes, so nothing moves */
+    @Override
+    public void changed() {}
 
     @Override
     public Obj read(final fURI vid) {

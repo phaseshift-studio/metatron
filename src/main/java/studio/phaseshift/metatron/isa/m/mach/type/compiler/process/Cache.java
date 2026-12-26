@@ -23,11 +23,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Bytes;
 import studio.phaseshift.metatron.isa.m.type.Call;
@@ -50,11 +50,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
  * only when it touched no state outside its text ({@link #TOUCHED}): it read no data (a read typed by its address's
  * declaration, {@link Typer#type}, reads none, and an instruction set is no data), wrote nothing, and ran no type's
  * constructor, whose obj a parse builds and whose work (a dial, a mount) the code would not do again. The codes hold
- * while the machine compiles as it did, which its
- * {@link Stamp} says: the same machine and stages, the same check points, and no change to its instruction sets
- * ({@link AbstractInstSet#isaVersion}), its types ({@link TypeGraph#generation}) or what its memory declares and
- * routes ({@link #retire}). A code is run as it is kept, never edited (the processor runs a compiled code as it
- * stands, as a branch runs its compiled members).
+ * while the machine compiles as it did, which its {@link Stamp} says: the same machine and stages, the same check
+ * points, the same types ({@link TypeGraph#generation}) and the same version of each component a compile reads
+ * ({@link Component#version()}): its instruction set, its memory (what it mounts, routes and declares), its network
+ * (the names a hosted address is aligned through) and its compiler. A pushed machine's components hold its parent's,
+ * so a change above it moves them and a change in it moves nothing above. A code is run as it is kept, never edited
+ * (the processor runs a compiled code as it stands, as a branch runs its compiled members).
  */
 public final class Cache extends MRec {
 
@@ -63,7 +64,6 @@ public final class Cache extends MRec {
     /** while a memo's read is made, the measured reads its instruction sets make ({@link #measured}) */
     private static final ScopedValue<List<Measured>> MEASURED = ScopedValue.newInstance();
     private static final int CAP = 1024;
-    private static final AtomicLong VERSION = new AtomicLong();
     private Stamp stamp;
     // the instructions each name read, and what they were read from: replaced whole, never cleared, so a copy of this
     // cache that holds the same memo (a pushed machine's, Machine.push deep-clones its compiler) reads none of it
@@ -89,16 +89,6 @@ public final class Cache extends MRec {
         synchronized (this) {
             return super.clone();
         }
-    }
-
-    /**
-     * WHAT A COMPILE READS BESIDES DATA CHANGED, so no code kept before it is answered again: a space mounted or
-     * removed, a write under {@code ::mem} (a route, a q-proc) or {@code ::compiler}, a peer or a listener joining or
-     * leaving the network or its prefix table written, or a {@code ?typeq} declaration. The version counter is every
-     * machine's, as an instruction set's is.
-     */
-    public static void retire() {
-        VERSION.incrementAndGet();
     }
 
     /**
@@ -152,22 +142,22 @@ public final class Cache extends MRec {
     }
 
     /**
-     * a name's instructions, read once while the machine, its instruction sets ({@link AbstractInstSet#isaVersion}),
-     * its types and what its memory declares and routes ({@link #retire}) are the ones read. A read a data space
-     * answered (an instruction mounted as data, which a write changes) is read again each time, and so is one that
-     * found none (a read of instruction memory inside another answers none). The list is the one kept, never edited.
+     * a name's instructions, read once while the machine, its types and the versions of its instruction set and its
+     * memory ({@link Component#version()}) are the ones read. A read a data space answered (an instruction mounted as
+     * data, which a write changes) is read again each time, and so is one that found none (a read of instruction
+     * memory inside another answers none). The list is the one kept, never edited.
      * A LOOKUP THE MEMO ANSWERS IS COUNTED AS THE READ IT STANDS IN FOR (Marko, 2026-12-25: "definitely count memo
      * hits"): each measured read the memo's own read made is run again through its instruction set's q-procs, over the
      * answer it gave, so an analq on the set counts the lookup and times what the memo took.
      */
     private List<Obj> read(final fURI name) {
         final Machine machine = Machine.current();
-        final long isa = AbstractInstSet.isaVersion();
         final long types = machine.memory().typeGraph().generation();
-        final long memory = VERSION.get();
+        final long instset = machine.instset().version();
+        final long memory = machine.memory().version();
         Memo memo = this.memo;
-        if (!memo.holds(machine, isa, types, memory))
-            this.memo = memo = new Memo(machine, isa, types, memory);
+        if (!memo.holds(machine, types, instset, memory))
+            this.memo = memo = new Memo(machine, types, instset, memory);
         final Read held = memo.reads().get(name);
         if (null != held) {
             for (final Measured measured : held.measured())
@@ -204,15 +194,15 @@ public final class Cache extends MRec {
     private record Read(List<Obj> members, List<Measured> measured) {
     }
 
-    /** the reads each name made, while the machine, its instruction sets, types and memory are the ones read */
-    private record Memo(Machine machine, long isa, long types, long memory, Map<fURI, Read> reads) {
+    /** the reads each name made, while the machine, its types, instruction set and memory are the ones read */
+    private record Memo(Machine machine, long types, long instset, long memory, Map<fURI, Read> reads) {
 
-        private Memo(final Machine machine, final long isa, final long types, final long memory) {
-            this(machine, isa, types, memory, new ConcurrentHashMap<>());
+        private Memo(final Machine machine, final long types, final long instset, final long memory) {
+            this(machine, types, instset, memory, new ConcurrentHashMap<>());
         }
 
-        private boolean holds(final Machine machine, final long isa, final long types, final long memory) {
-            return machine == this.machine && isa == this.isa && types == this.types && memory == this.memory;
+        private boolean holds(final Machine machine, final long types, final long instset, final long memory) {
+            return machine == this.machine && types == this.types && instset == this.instset && memory == this.memory;
         }
     }
 
@@ -240,9 +230,12 @@ public final class Cache extends MRec {
                 || (value.isCall() ? keepable(value.asCall()) : value.isMono() && !(value instanceof Bytes));
     }
 
-    /** what a compile is compiled with: the machine and its stages by identity, the rest by value */
+    /**
+     * what a compile is compiled with: the machine and its stages by identity, the rest by value, each component a
+     * compile reads by its version
+     */
     public record Stamp(Machine machine, Parser parser, Rewriter rewriter, Selector selector, Binder binder,
-                        Typer typer, int checks, long isa, long types, long memory) {
+                        Typer typer, int checks, long types, long instset, long memory, long network, long compiler) {
 
         public static Stamp of(final ProcessCompiler process) {
             final Machine machine = Machine.current();
@@ -251,15 +244,16 @@ public final class Cache extends MRec {
             for (int point = 0; point < Typer.CHECKS.size(); point++)
                 if (typer.asserts(Typer.CHECKS.get(point))) checks |= 1 << point;
             return new Stamp(machine, process.parser(), process.rewriter(), process.resolver().selector(),
-                             process.resolver().binder(), typer, checks, AbstractInstSet.isaVersion(),
-                             machine.memory().typeGraph().generation(), VERSION.get());
+                             process.resolver().binder(), typer, checks, machine.memory().typeGraph().generation(),
+                             machine.instset().version(), machine.memory().version(), machine.network().version(),
+                             Compiler.current().version());
         }
 
         boolean holds(final Stamp other) {
             return this.machine == other.machine && this.parser == other.parser && this.rewriter == other.rewriter
                     && this.selector == other.selector && this.binder == other.binder && this.typer == other.typer
-                    && this.checks == other.checks && this.isa == other.isa && this.types == other.types
-                    && this.memory == other.memory;
+                    && this.checks == other.checks && this.types == other.types && this.instset == other.instset
+                    && this.memory == other.memory && this.network == other.network && this.compiler == other.compiler;
         }
     }
 }

@@ -124,8 +124,8 @@ public class ExecutorTest extends AbstractMetatronTest {
             "lst(1, 2, 3) % lst(1, 2, 3) % true"     // a bare instruction runs as its one segment
     }, delimiter = '%')
     void aSubmittedLineAnswers(final String line, final String expected, final boolean kept) {
-        // nothing compiled before this row is kept for its line
-        Cache.retire();
+        // nothing compiled before this row is kept for its line: the compiler's version moves
+        Machine.current().compiler().changed();
         checkEquality(this.LOG, answerOf(line), ObjmtronSerializer.parse(expected).apply(noobj()), true);
         // THE LINE IS HANDED TO THE COMPILER AS TEXT, as Machine.evaluate(String) hands it: a compile that holds nothing
         // an edit changes is kept for its text, so the same line again is the code it compiled to

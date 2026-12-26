@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -33,8 +34,8 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 /**
  * ONE OF THE THINGS A MACHINE IS MADE OF — memory, network, instset, compiler, processor (and the vocabulary a
- * component may add, such as a resolver) — and the one question every component answers about itself: WHICH MACHINE
- * it belongs to.
+ * component may add, such as a resolver) — and the two questions every component answers about itself: WHICH MACHINE
+ * it belongs to, and WHICH VERSION of it the machine holds.
  * <p>
  * It is its own file because it is the shared root of the component family — {@code Memory}, {@code Network},
  * {@code InstSet}, {@code Compiler} and {@code Processor} all extend it, and {@link Component.Prefix} refines it with
@@ -48,9 +49,29 @@ public interface Component extends Analyzer.Aggregator {
     /** Bind this component to its owning machine. */
     void machine(Machine machine);
 
+    /**
+     * THE COMPONENT'S VERSION (Marko, 2026-12-25: "when those change 'something big happened' that certain processes
+     * may need to act on"): a number that moves whenever this component changes what it is to its machine (an
+     * instruction declared, a space mounted, a stage written, a named peer joining) and never while it is only used. A
+     * component that holds an enclosing machine's (a frame's instruction set over its parent's, a memory union, the
+     * network's inherited prefix table) answers the larger of its own and the one it holds, so it moves with its
+     * parent and never moves its parent. Each change takes the next number of one counter ({@link Helper#next()}), so
+     * the larger of two versions moves whenever either does. A version is compared for EQUALITY, never for order: a
+     * process that kept the version it read acts again when the number it reads is not the one it kept. A component
+     * that never changes answers 0 forever.
+     */
+    long version();
+
+    /**
+     * SAY THAT SOMETHING BIG HAPPENED TO THIS COMPONENT, after the change is made: its version takes the next number
+     * ({@link #version()}). The single bump, so a version never moves without a caller saying why.
+     */
+    void changed();
+
     /** Base for components that store their configuration in a rec. */
     abstract class Base extends MRec implements Component {
         private Machine machine;
+        private volatile long version = 0L;
 
         protected Base(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
             super(jvm, tid, vid);
@@ -65,6 +86,16 @@ public interface Component extends Analyzer.Aggregator {
         public void machine(final Machine machine) {
             this.machine = machine;
         }
+
+        @Override
+        public long version() {
+            return this.version;
+        }
+
+        @Override
+        public void changed() {
+            this.version = Component.Helper.next();
+        }
     }
 
     /**
@@ -73,8 +104,20 @@ public interface Component extends Analyzer.Aggregator {
      */
     final class Helper {
 
+        /** the last version a component took: every component's, as every instruction set's changes are counted */
+        private static final AtomicLong VERSION = new AtomicLong();
+
         private Helper() {
             // static only
+        }
+
+        /**
+         * THE VERSION A COMPONENT THAT CHANGED TAKES: one more than any a component took before. Taken after the change
+         * is made, so a version read covers every change that took a smaller one, on every component, and the larger
+         * of two components' versions moves whenever either does ({@link Component#version()}).
+         */
+        public static long next() {
+            return VERSION.incrementAndGet();
         }
 
         /**

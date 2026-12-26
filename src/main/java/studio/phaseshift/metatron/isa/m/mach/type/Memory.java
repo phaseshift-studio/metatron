@@ -410,6 +410,15 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     void removeSpace(final fURI pattern);
 
     /**
+     * SAY THAT WHAT THE SPACE COVERING {@code vid} DECLARES CHANGED (a {@code ?typeq} declaration): the level that holds
+     * the space changed, so its version moves, and with it every frame below it ({@link Component#version()}), never a
+     * frame above it. A memory of one level is that level.
+     */
+    default void changed(final fURI vid) {
+        this.changed();
+    }
+
+    /**
      * {@link studio.phaseshift.metatron.isa.Addressable#drop} — memory's arm of the one retraction verb:
      * {@code address -> noobj} over the space index, with {@code removeSpace} the typed workhorse underneath.
      * Answers the space that held the claim, or {@code noobj} when nothing did.

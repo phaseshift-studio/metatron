@@ -590,6 +590,28 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     private volatile View<Set<Inst>> instsView = null;
     private volatile View<Set<Inst>> rewritesView = null;
     private volatile View<Map<fURI, List<Inst>>> familiesView = null;
+    private volatile View<Long> versionView = null;
+
+    /**
+     * THE MACHINE'S INSTRUCTION SET VERSION (Marko, 2026-12-25: "the instruction set of the parent is inherited by the
+     * child. So any mutations to the instruction set at the child could invalidate the cache without invaliadting the
+     * parent's intsruction set cache."): the largest version of the levels this union is composed of
+     * ({@link #members()}), this level, its
+     * imports and the enclosing machine's levels. Each level's change takes the next component version, so this moves
+     * whenever one of them changes, an enclosing machine's included, and never for a level that is not one of them, a
+     * pushed child's included. Folded once per ISA version, as the merged views are.
+     */
+    @Override
+    public long version() {
+        final long isa = isaVersion();
+        final View<Long> view = this.versionView;
+        if (null != view && isa == view.version()) return view.value();
+        long version = 0L;
+        for (final InstSet member : this.members())
+            version = Math.max(version, member.runtimeVersion());
+        this.versionView = new View<>(isa, version);
+        return version;
+    }
 
     @Override
     public Set<Inst> insts() {

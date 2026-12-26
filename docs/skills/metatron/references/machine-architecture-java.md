@@ -80,6 +80,17 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 `Component` is a `Rec` with a direct owner. `machine()` returns the owning `Machine` or `mach0()` before
 installation. Component configuration is readable from mtron, for example through `>>space` or `>>previous`.
 
+**The component version.** Every component answers `version()`, a number that moves when something big happens to the
+component and never while it is only used: an instset table written or a member referred, a space mounted or a write
+under `~::mem`, a prefix written or a listener or named peer joining or leaving, a write under `~::compiler`, and a
+write of the processor's tracer or analyzer (its computers and fails are what it ran). A change calls `changed()`, which
+takes the next number of one JVM-wide counter (`Component.Helper.next()`). A component that holds its enclosing
+machine's answers the larger of its own and that one: a frame's instset (the largest of its members' levels), its
+`MemoryUnion`, and its network's prefix table, which a child inherits while its peers stay the parent's. So a change
+above moves a frame's version, and a change in a frame moves nothing above. A frame's compiler and processor are its
+own from the push. Compare versions for equality. mtron reads one through the `version()` instruction on
+`component::T`, as in `*~::compiler.version()`.
+
 **The parental prefix contract.** `Component.Prefix` is the one algorithm by which a component manages its names:
 `prefixes()` (this level's rows), `previousLevel()` / `on(Machine)` (the level chain), `registerPrefix` /
 `unregisterPrefix` (declare and withdraw *here*), and `alignPrefix` (resolve a spelling, nearest declaration winning).
@@ -281,8 +292,9 @@ ws frame, an mqtt `$eval` request, `eval_mtron` and `console_submit`. A compile 
 outside its text (`Cache.touch`: a space's read, a frame's variable, a peer's answer, a write, a type's constructor, and
 a rewrite guard that asks its store, as a graph's labels, a table space's tables and a document store's collections
 are). The codes hold while one `Cache.Stamp` holds: the same machine and stages by identity, the typer's check points,
-`AbstractInstSet.isaVersion()`, the type graph's generation, and the cache's own version counter, which `Cache.retire()`
-moves on a mount, a write under `::mem` or `::compiler`, a peer joining or leaving, and a `?typeq` declaration. A report
+the type graph's generation, and the versions of the machine's instset, memory, network and compiler
+(`Component.version()`). A `?typeq` declaration moves the version of the memory level that holds its space. A frame's
+change leaves its parent's codes kept. A report
 bound to the compile (`Report.current()`) and a reply read (`Obj.Helper.SELF_VID` bound) bypass it, and a sum is never
 kept, so a decider policy set later decides it. A run is handed the kept code itself, so only a code whose arguments and
 seeds are bools, ints, reals, strs, uris, types, noobj or codes it runs is kept (`Cache.keepable`): a write stores the

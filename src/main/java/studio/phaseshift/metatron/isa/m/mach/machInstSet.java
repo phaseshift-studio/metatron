@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.Sugar;
 import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.MachinePerspective;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -288,6 +289,7 @@ public class machInstSet extends AbstractInstSet {
     private static final fURI CLUSTER_INST_TID = MACH_INST_TID.extend("cluster");
     private static final fURI TOPOLOGY_INST_TID = MACH_INST_TID.extend(TOPOLOGY);
     private static final fURI TOPOLOGY_PEERS_INST_TID = MACH_INST_TID.extend("topology_peers");
+    private static final fURI VERSION_INST_TID = MACH_INST_TID.extend(VERSION);
     /**
      * The one spelling of "up", so {@code move()} and {@code move(<~::..>)} cannot come to mean different things.
      */
@@ -1226,6 +1228,20 @@ public class machInstSet extends AbstractInstSet {
                                 .seed(new BasicAnalysis())
                                 .body((lhs, _) -> lhs.stream().map(Obj::asRec).reduce(new BasicAnalysis(), BasicAnalysis::merge))
                                 .law(Law.pure)
+                                .create(),
+                        // ONE INSTRUCTION FOR EVERY COMPONENT'S VERSION (Marko, 2026-12-25: "we have one instruction we
+                        // write in mtron to check component versioning"): Component.version(), which every component
+                        // answers
+                        InstBuilder.build()
+                                .tid(VERSION_INST_TID)
+                                .dom(MACH_MACHINE_COMPONENT_TID, "a machine's component, as *::compiler reads it")
+                                .rng(INT_TID, "the component's version")
+                                .argLst()
+                                .desc("The version of a machine's component: a number that moves whenever something big happens to the component (an instruction declared, a space mounted, a stage written, a named peer joining or leaving) and never while it is only used. A component that holds its enclosing machine's (a frame's instset, memory, and its network's prefix table) moves with it as well, and never moves it. Compare versions for equality: a process that kept the version it read acts again when *::compiler.version() is not the one it kept.")
+                                .body((lhs, _) -> {
+                                    if (lhs instanceof Component component) return jnt(component.version());
+                                    throw MTronException.of("%s is no component of a machine, so it has no version", lhs);
+                                })
                                 .create(),
                         // PUSH AT AN ADDRESS IS move-to-the-machine-above then push — the algebra Marko gave:
                         // push(~::..::b::) == move(~::..).push(~::b::). So the frame that HOLDS the new machine is the

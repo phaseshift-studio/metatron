@@ -87,10 +87,10 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
     @Test
     void shouldAdvanceTheVersionWhenATableIsWritten() {
         final InstSet level = new BasicInstSet();
-        final int before = level.runtimeVersion();
+        final long before = level.runtimeVersion();
         level.write(f("/probe/const/quebec"), jnt(42));
         assertEquals(1, level.consts().size(), "the write landed in the const table");
-        final int written = level.runtimeVersion();
+        final long written = level.runtimeVersion();
         assertNotEquals(before, written, "a write into a table is a change the version must report");
         level.write(f("/probe/const/romeo"), jnt(43));
         assertEquals(2, level.consts().size(), "the second write landed too");
@@ -106,13 +106,13 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
     void shouldAdvanceTheVersionWhenTheMembershipChanges() {
         final BasicInstSet level = new BasicInstSet();
         final InstSet library = library();
-        final int before = level.runtimeVersion();
+        final long before = level.runtimeVersion();
         level.refer(library);
-        final int referred = level.runtimeVersion();
+        final long referred = level.runtimeVersion();
         assertNotEquals(before, referred, "a refer changes what the level answers");
         assertEquals(1, level.ownReferVids().size(), "and the membership records it");
         level.unroute(library.vid());
-        final int unrouted = level.runtimeVersion();
+        final long unrouted = level.runtimeVersion();
         assertNotEquals(referred, unrouted, "an unroute changes it again");
         level.previous(new BasicInstSet());
         assertNotEquals(unrouted, level.runtimeVersion(), "and so does reparenting: the enclosing level is part of the answer");
@@ -128,7 +128,7 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
         final InstSet level = new AbstractInstSet(
                 mutableMap(uri(REWRITE), lst(rule("zulu"))), f("/probe/setup"), f("/probe/setup")) {
         };
-        final int before = level.runtimeVersion();
+        final long before = level.runtimeVersion();
         level.setup();
         assertEquals(1, level.rewrites().size(), "setup populated the rewrite table");
         assertNotEquals(before, level.runtimeVersion(), "the mount-time population is a change of the instruction set");
@@ -142,7 +142,7 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
     void shouldNeverAnswerAVersionItAlreadyAnswered() {
         final BasicInstSet level = new BasicInstSet();
         final InstSet library = library();
-        int previous = level.runtimeVersion();
+        long previous = level.runtimeVersion();
         level.write(f("/probe/const/quebec"), jnt(42));
         assertTrue(level.runtimeVersion() > previous, "a write advances");
         previous = level.runtimeVersion();

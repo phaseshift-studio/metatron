@@ -1423,8 +1423,8 @@ public class CompilerTest extends AbstractMetatronTest {
             // A READ COMPILED WITH NOTHING READ IS COMPILED ONCE (Cache): its text compiled again is the
             // code it compiled to, run as it was kept, and a pushed machine compiles its own; a read that read data is
             // compiled each time
-            // ... a peer an earlier row dropped hangs up on its own thread, and its retraction may retire the codes kept
-            // (Cache.retire) between two compiles, so the last two of three are the pair compared
+            // ... a peer an earlier row dropped hangs up on its own thread, and its retraction may move the network's
+            // version (Component#version) between two compiles, so the last two of three are the pair compared
             final ProcessCompiler process = Machine.current().compiler().process();
             process.apply(str("*" + read));
             final Code first = process.apply(str("*" + read));

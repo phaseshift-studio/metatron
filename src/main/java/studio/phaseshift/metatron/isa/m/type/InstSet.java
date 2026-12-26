@@ -158,8 +158,9 @@ public interface InstSet extends Space, Component.Prefix {
     Set<Inst> rewrites();
 
     /**
-     * THE VERSION OF THIS LEVEL — a value that advances whenever what this level contributes to a union changes (its
-     * {@link #insts()}, {@link #rewrites()}, {@link #types()}, {@link #consts()}), and that never decreases. Every
+     * THE VERSION OF THIS LEVEL — a value that moves whenever what this level contributes to a union changes (its
+     * {@link #insts()}, {@link #rewrites()}, {@link #types()}, {@link #consts()}): the next component version
+     * ({@link Component.Helper#next()}), so a union's version is the largest of its levels' ({@link #version()}). Every
      * level's bump also advances the ISA version ({@code AbstractInstSet.isaVersion()}), the one number a union's
      * memoized views are read against.
      * <p>
@@ -175,7 +176,7 @@ public interface InstSet extends Space, Component.Prefix {
      * ever changes", which is a claim a memo can rely on (see {@code noobjSpace}). Consumers compare versions for
      * EQUALITY, never for order, so any value that stops moving is a store they may memoize once.
      */
-    int runtimeVersion();
+    long runtimeVersion();
 
     /**
      * BIND A SHORT NAME to a vid — the one act behind {@code import(/m/math, math)}, and the reason a prefixed

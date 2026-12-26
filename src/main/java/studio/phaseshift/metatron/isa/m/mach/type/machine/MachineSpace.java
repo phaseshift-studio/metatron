@@ -47,10 +47,10 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
@@ -776,8 +776,8 @@ public final class MachineSpace extends memSpace {
                     return obj;
                 }
                 this.owner.memory().at(below, Space.Helper.strip(obj), MUTABLE);
-                // a route, a q-proc or a space's config changes what a compile reads (Cache)
-                Cache.retire();
+                // a route, a q-proc or a space's config changes what a compile reads: the memory changed
+                this.owner.memory().changed();
                 return obj;
             });
         if (COMPILER.equals(part)) {
@@ -802,12 +802,17 @@ public final class MachineSpace extends memSpace {
             }
             candidate.at(below, Space.Helper.strip(obj), MUTABLE);
             live.self(candidate.jvm(), live.tid(), live.vid());
-            // ... and the machine compiles as the written compiler does from now on (Cache)
-            Cache.retire();
+            // ... and the machine compiles as the written compiler does from now on: the compiler changed
+            live.changed();
             return obj;
         }
         return QProc.Layer.write(this, vid, obj, () -> {
-            this.owner.processor().at(below, Space.Helper.strip(obj), MUTABLE);
+            final Processor processor = this.owner.processor();
+            processor.at(below, Space.Helper.strip(obj), MUTABLE);
+            // the computers a processor minted and the fails it filed are what it ran, never what it is (its tracer,
+            // its analyzer): only a write of what it is changes it
+            final String field = branch.isEmpty() ? null : branch.getFirst();
+            if (!COMP.equals(field) && !"fail".equals(field)) processor.changed();
             return obj;
         });
     }

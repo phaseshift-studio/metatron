@@ -23,7 +23,6 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
@@ -274,8 +273,8 @@ public class BasicMemory extends Component.Base implements Memory {
         // LIVE space object: ~::mem/space/<name> reads that object, so reads and writes below it reach the space.
         final Obj displaced = this.spaces().jvm().put(key, space);
         Space.Helper.mounted(this, key, displaced, space);
-        // a mount changes what a compile reads (Cache)
-        Cache.retire();
+        // a mount changes what a compile reads: the memory's version moves (Component#version)
+        this.changed();
     }
 
     /**
@@ -315,7 +314,7 @@ public class BasicMemory extends Component.Base implements Memory {
                     || (kv.getKey().isUri() && kv.getKey().uriValue().test(pattern)))) {
                 this.spaces().jvm().remove(kv.getKey());
                 Space.Helper.spaceCloseLog(this, space);
-                Cache.retire();
+                this.changed();
             }
         });
         // an instruction set this level's machine mounted is UNMOUNTED here too: no longer routed by address, still a

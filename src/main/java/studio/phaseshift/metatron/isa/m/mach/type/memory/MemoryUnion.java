@@ -90,6 +90,27 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
         return this.current;
     }
 
+    /**
+     * THE FRAME'S MEMORY VERSION ({@link Component#version()}): the largest of the union's own (a write under its
+     * {@code ::mem}), its own level's (a space this frame mounted) and the enclosing memory's, so a mount above moves it
+     * and a mount here moves nothing above.
+     */
+    @Override
+    public long version() {
+        final long own = null == this.current ? super.version() : Math.max(super.version(), this.current.version());
+        return Math.max(own, this.previous.version());
+    }
+
+    /**
+     * the level whose space covers {@code vid} changed: this frame's, when its own level holds the space, else the
+     * enclosing level's
+     */
+    @Override
+    public void changed(final fURI vid) {
+        if (null != this.current && this.current.hasSpaceFor(vid)) this.changed();
+        else this.previous.changed(vid);
+    }
+
     @Override
     public void close() {
         try {
