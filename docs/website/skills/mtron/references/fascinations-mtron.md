@@ -47,17 +47,19 @@ The first result is the obj as this machine holds it: the `host` it was built fr
 derived (`send`, `send_recv`, the `inst` overrides, `status`, `close`), their Java bodies marked `{<j>}`. `status` is
 computed from the socket on every read, so here it is `false`. The wire form is the data alone: the serializer leaves
 out every field whose value contains a Java function, which is exactly what the constructor derived, and keeps the
-rest. The machine that reads the text *constructs* it, because reading a typed literal runs its type's constructor.
-The constructor then runs again on that machine: it derives a status from that machine's socket, re-aligns `host` to
-that machine's view, dials, and indexes the far side into that machine's network. The connection is not moved; it is
-rebuilt where it lands.
+rest. The machine that runs the text *constructs* it, because the instruction that takes a typed literal runs its
+type's constructor first. The constructor then runs again on that machine: it derives a status from that machine's
+socket, re-aligns `host` to that machine's view, dials, and indexes the far side into that machine's network. The
+connection is not moved; it is rebuilt where it lands.
 
 Four rules, each true before this worked, make it work:
 
 - **A connection's life is its client's.** A client connects on construction and disconnects on destruction, and a
   read never dials.
-- **A parse constructs.** `ws_client::[host=>…]` is built wherever it is read (`Obj.Helper.construct`), on any
-  machine that has the type, including the sender if it parsed the literal itself.
+- **A literal is constructed where it runs.** `ws_client::[host=>…]` is constructed by the instruction that takes it
+  (`Inst.Helper.construct`), on the machine that runs that instruction and has the type, and a value read
+  (`ObjmtronSerializer.parse`) constructs it as it reads. Reading a program constructs nothing, so a sender that only
+  reads the literal opens no connection.
 - **A constructor fills only what is absent.** Each derived field is guarded by `!containsKey`, so a caller can bring
   its own `to()`. A field left off the wire is a field the receiver derives.
 - **Names travel, bodies bind where they land.** `ObjmtronSerializer.writeRec` drops the fields of a built obj that
@@ -69,7 +71,7 @@ The same move builds topologies. `TreeShardTransportTest` sends peer 1 one clien
 
 Two consequences come with it:
 
-- Reading the text is enough to dial. Whoever can send a machine mtron can make it open a connection.
+- Running the text is enough to connect. Whoever can send a machine mtron to evaluate can make it open a connection.
 - A network keeps no two equivalent connections, so a shipped client replaces the one the receiver already holds for
   that host.
 

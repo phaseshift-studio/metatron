@@ -120,8 +120,8 @@ health check.
 | `transport` | `uri`  | force a transport when the scheme is ambiguous (`streamable-http`)                                   |
 | `type`      | `uri`  | the transport as an mcp.json spells it; `transport` wins over it                                     |
 | `command`   | `lst`  | **stdio**: the argv that spawns the server as a subprocess                                           |
-| `env`       | `rec`  | **stdio**: the spawned server's environment, over `headers` (`env` wins a name both give)            |
-| `headers`   | `rec`  | http(s) request headers; a ws server is sent none, and a stdio server's process runs with them       |
+| `env`       | `rec`  | **stdio**: the spawned server's environment, over `header` (`env` wins a name both give)             |
+| `header`    | `rec`  | http(s) request headers (mcp.json's `headers`); a ws server is sent none, a stdio process gets them  |
 | `version`   | `str`  | the mcp protocol version the client asks for                                                         |
 | `inst_map`  | `rec`  | instruction tid → tool name: the server's tools that stand in for `eval`, `from`, `to`               |
 | `tool`      | `rec`  | *populated*: tool name → `tool::T`, each carrying the `inst` to call                                 |
@@ -184,8 +184,8 @@ mcp_client::[command=>['bin/metatron','--mcp']]@/usr/ai/mcp/metatron
 mcp_client::[command=>['codegraph','serve','--mcp']]@/usr/ai/mcp/codegraph
 ```
 
-A stdio client's `env` rec goes to the child process's environment, over its `headers` (`env` wins a name both
-give); an http(s) client sends its `headers` with every request.
+A stdio client's `env` rec goes to the child process's environment, over its `header` (`env` wins a name both
+give); an http(s) client sends its `header` with every request.
 
 #### the JSON snippet path
 
@@ -216,12 +216,14 @@ one line:
 ```
 
 `as?mcp_client<=json` unwraps an `mcpServers` wrapper (every entry, as a lst) and merges `args` into `command`,
-keeping `env` and `headers` as they are — so the snippet a harness reads is the snippet mtron reads.
+reads `headers` as `header` and keeps `env` — so the snippet a harness reads is the snippet mtron reads.
 
 One wrinkle worth knowing before it bites: `simple()` hands every untyped JSON string to the **mtron parser**, so
 a bare `"--mcp"` in a snippet parses as `minus(minus(mcp))`. Published stdio snippets spell the argument as a uri
-(`"<--mcp>"`), which is what the drstynx boot does; `ObjJSONSerializer.literal()` keeps strings exactly as
-written and is the reader to use for a document whose fields are all strings.
+(`"<--mcp>"`), which is what the drstynx boot does; `ObjJSONSerializer.literal()` skips the mtron parse, so a
+string is kept as written unless it reads as an address (`<…>`, `http:`, `https:`, `uri::…`, or a token with no space
+that parses as one) or bytes (`0x…`), and a quoted string (`"'x'"`) loses its quotes. It is the reader to use for a
+document whose fields are all strings.
 
 #### tools from a client, for an agent
 

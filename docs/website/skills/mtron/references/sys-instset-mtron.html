@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -615,7 +616,9 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
           example=&gt;[&quot;bash('ls')                                           [-- re...&quot;]]
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; bash('ls')
-==&gt;['AGENTS.md',
+==&gt;['&lt;',
+    'AGENT_DEV',
+    'AGENTS.md',
     'AGENTSWARM.md',
     'bin',
     'boot',
@@ -623,22 +626,20 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
     'conf',
     'config',
     'CONTRIBUTING.md',
-    'dist',
-    'docs',
-    ...(18 more)]
+    ...(20 more)]
 mtron&gt; bash(cmd=&gt;'whoami')
 ==&gt;['killswitch']
 mtron&gt; bash('df -h')
 ==&gt;['Filesystem             Size  Used Avail Use% Mounted on',
-    'tmpfs                  6.1G  7.1M  6.1G   1% /run',
+    'tmpfs                  6.1G  6.9M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme0n1p2         916G  669G  201G  77% /',
-    'tmpfs                   31G  223M   31G   1% /dev/shm',
+    '/dev/nvme1n1p2         916G  670G  200G  78% /',
+    'tmpfs                   31G  180M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
-    '/dev/nvme0n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  292K  6.1G   1% /run/user/1000',
-    '/dev/nvme1n1p2         932G  240G  692G  26% /media/hdd0',
+    '/dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi',
+    'tmpfs                  6.1G  300K  6.1G   1% /run/user/1000',
+    '/dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0',
     ...(1 more)]
 </code></pre>
 <p>A timeout and a failed exit are both fails, and both are inspectable:</p>
@@ -657,7 +658,9 @@ mtron&gt; bash('ls /no/such/directory')                 [-- non-zero exit, stder
 <p>A rec of commands maps to a rec of results, indexed by command; a lst of commands takes
 the same <code>==</code> projection:</p>
 <pre><code class="language-mtron">mtron&gt; {&quot;ls&quot;, &quot;whoami&quot;}.-&lt;[_ =&gt; _]==[_ =&gt; bash(_)]   [-- rec of cmds =&gt; rec of result lsts --]
-==&gt;['ls'=&gt;['AGENTS.md',
+==&gt;['ls'=&gt;['&lt;',
+           'AGENT_DEV',
+           'AGENTS.md',
            'AGENTSWARM.md',
            'bin',
            'boot',
@@ -665,12 +668,12 @@ the same <code>==</code> projection:</p>
            'conf',
            'config',
            'CONTRIBUTING.md',
-           'dist',
-           'docs',
-           ...(18 more)]]
+           ...(20 more)]]
 ==&gt;['whoami'=&gt;['killswitch']]
 mtron&gt; [&quot;ls&quot;, &quot;whoami&quot;]==[_ =&gt; bash(_)]&gt;&gt;.sum()       [-- lst of cmds =&gt; one flat lst --]
-==&gt;[{['AGENTS.md',
+==&gt;[{['&lt;',
+      'AGENT_DEV',
+      'AGENTS.md',
       'AGENTSWARM.md',
       'bin',
       'boot',
@@ -678,9 +681,7 @@ mtron&gt; [&quot;ls&quot;, &quot;whoami&quot;]==[_ =&gt; bash(_)]&gt;&gt;.sum() 
       'conf',
       'config',
       'CONTRIBUTING.md',
-      'dist',
-      'docs',
-      ...(18 more)],'killswitch'}]
+      ...(20 more)],'killswitch'}]
 </code></pre>
 <p><code>==</code> is a <strong>select</strong> — one branch per slot of the poly, the rec's value the projection
 applied to each. The glyphs are the actions, and the sugar says so in plain sight:</p>
@@ -709,7 +710,17 @@ mtron&gt; [&quot;ls&quot;, &quot;whoami&quot;]==[_ =&gt; bash(_)]&gt;&gt;.sum().
 <p><code>&gt;&gt;</code> moves right along the data — one step per element; <code>${_}</code> binds the current one.
 The projection can do the work: first stat line of each entry, nothing else:</p>
 <pre><code class="language-mtron">mtron&gt; bash('ls')==[_ =&gt; bash(&quot;stat ${_}&quot;)&gt;&gt;0]          [-- each entry =&gt; its `File:` line --]
-==&gt;['  File: AGENTS.md',
+==&gt;[fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 3ms:
+     $ bash -c 'stat &lt;'
+     STDERR: bash: -c: line 1: syntax error near unexpected token `newline'
+     STDERR: bash: -c: line 1: `stat &lt;'
+    (at /m/sys/inst/bash@1) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 2 after 3ms:
+     $ bash -c 'stat &lt;'
+     STDERR: bash: -c: line 1: syntax error near unexpected token `newline'
+     STDERR: bash: -c: line 1: `stat &lt;'
+    [ProcBuilder&lt;228&gt;]],
+    '  File: AGENT_DEV',
+    '  File: AGENTS.md',
     '  File: AGENTSWARM.md',
     '  File: bin',
     '  File: boot',
@@ -717,15 +728,13 @@ The projection can do the work: first stat line of each entry, nothing else:</p>
     '  File: conf',
     '  File: config',
     '  File: CONTRIBUTING.md',
-    '  File: dist',
-    '  File: docs',
-    ...(18 more)]
+    ...(20 more)]
 mtron&gt; bash('ls').&gt;&gt;.bash(&quot;stat ${_}&quot;)    [-- drain: the full stat per entry --]
-==&gt;['  File: AGENTS.md',
-    '  Size: 8372      	Blocks: 24         IO Block: 4096   regu...',
-    'Device: 259,3	Inode: 22851514    Links: 1',
-    'Access: (0644/-rw-r--r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-24 18:12:16.272655786 -0700',
+==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 3ms:
+     $ bash -c 'stat &lt;'
+     STDERR: bash: -c: line 1: syntax error near unexpected token `newline'
+     STDERR: bash: -c: line 1: `stat &lt;'
+    (at /m/sys/inst/bash@2) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 2 after 3ms:
    ...
 </code></pre>
 <h4>a shape of its own</h4>
@@ -733,7 +742,17 @@ mtron&gt; bash('ls').&gt;&gt;.bash(&quot;stat ${_}&quot;)    [-- drain: the full
 <code>Size</code>, extracted and typed <code>bB::T</code>, then converted to <code>kB::T</code> — the unit system
 converts against itself, so no <code>awk</code>, <code>grep</code>, or <code>du</code>:</p>
 <pre><code class="language-mtron">mtron&gt; bash('ls')==[_ =&gt; bash('stat ${_} | sed -n &quot;s/.*Size: \([0-9]*\).*/\1/p&quot;')&gt;&gt;0.as?int&lt;=str(int::T).as(bB::T)]
-==&gt;[bB::8372.0,
+==&gt;[fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 3ms:
+     $ bash -c 'stat &lt; | sed -n &quot;s/.*Size: \([0-9]*\).*/\1/p&quot;'
+     STDERR: bash: -c: line 1: syntax error near unexpected token `|'
+     STDERR: bash: -c: line 1: `stat &lt; | sed -n &quot;s/.*Size: \([0-9]*\).*/\1/p&quot;'
+    (at /m/sys/inst/bash@1) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 2 after 3ms:
+     $ bash -c 'stat &lt; | sed -n &quot;s/.*Size: \([0-9]*\).*/\1/p&quot;'
+     STDERR: bash: -c: line 1: syntax error near unexpected token `|'
+     STDERR: bash: -c: line 1: `stat &lt; | sed -n &quot;s/.*Size: \([0-9]*\).*/\1/p&quot;'
+    [ProcBuilder&lt;228&gt;]],
+    bB::4096.0,
+    bB::8649.0,
     bB::4182.0,
     bB::4096.0,
     bB::4096.0,
@@ -741,9 +760,7 @@ converts against itself, so no <code>awk</code>, <code>grep</code>, or <code>du<
     bB::4096.0,
     bB::4096.0,
     bB::7190.0,
-    bB::4096.0,
-    bB::4096.0,
-    ...(18 more)]
+    ...(20 more)]
 </code></pre>
 <p>Unit values test against each other's units:</p>
 <pre><code class="language-mtron">mtron&gt; bB::34192.0.gt(kB::30.0)
@@ -804,17 +821,17 @@ no input to take, so it is shown rather than run:</p>
 <pre><code class="language-mtron">mtron&gt; */sys/env/HOME
 ==&gt;'/home/killswitch'
 mtron&gt; */sys/thread/+.count()
-==&gt;281
+==&gt;289
 mtron&gt; sys_stat()
-==&gt;[total_mem_jvm=&gt;mB::360.0,
-    free_mem_jvm=&gt;mB::281.1126,
+==&gt;[total_mem_jvm=&gt;mB::240.0,
+    free_mem_jvm=&gt;mB::151.2007,
     max_mem_mach=&gt;gB::15.1562,
-    used_mem_jvm=&gt;mB::78.8873,
+    used_mem_jvm=&gt;mB::88.7992,
     jvm=&gt;'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=&gt;'Linux 7.0.0-44-generic',
     arch=&gt;'amd64',
     processor=&gt;16,
-    free_jvm=&gt;percent::78,
+    free_jvm=&gt;percent::63,
     free_mach=&gt;percent::99,
     ...(9 more)]
 </code></pre>
@@ -903,10 +920,10 @@ decides which pieces survive — here, everything before line 10:</p>
     'Use American English. Before naming a class, method, or fie...',
     'look up the term in the API that defines the concept and in...',
     'For example, call an instruction set an instruction set and...',
-    'If the sources disagree or the term is unclear, ask Marko b...',
+    'If the sources disagree or the term is unclear, ask the use...',
     'Name new mtron files `&lt;name&gt;.&lt;usage&gt;.mtron`, such as `mach....',
     '',
-    '## Commands',
+    'Read &quot;Terminology Rosetta Stone&quot; in Hindsight bank `coding-...',
     ...(1 more)]
 </code></pre>
 <h3>line addressing — on the scratch mount</h3>

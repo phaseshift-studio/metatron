@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -684,7 +685,7 @@ that peer's to answer; memory only ever sees an address already localized. An un
 <tr><td><code>ObjmtronSerializer</code></td><td>mtron text — the default frame body</td><td><code>ObjmtronSerializer.java</code></td></tr>
 <tr><td><code>ObjByteBufferSerializer</code></td><td>mtron text with every value typed</td><td><code>ObjByteBufferSerializer.java</code></td></tr>
 <tr><td><code>ObjJavaSerializer</code></td><td>Java object graph</td><td><code>ObjJavaSerializer.java</code></td></tr>
-<tr><td><code>ObjJSONSerializer</code></td><td>JSON: a plain document (<code>web()</code>, <code>simple()</code>), or an obj as lossless data (OPAQUE, its default)</td><td><code>isa/web/parser/ObjJSONSerializer.java</code></td></tr>
+<tr><td><code>ObjJSONSerializer</code></td><td>JSON: a plain document (<code>web()</code>, <code>simple()</code>), or an obj as lossless data (OPAQUE, its default); each configuration is one serializer at its own address, <code>/m/web/serializer/obj_json</code> (lossless) and <code>obj_json_web</code>, <code>obj_json_simple</code>, <code>obj_json_literal</code> beside it</td><td><code>isa/web/parser/ObjJSONSerializer.java</code></td></tr>
 <tr><td><code>ObjSQLSerializer</code> / <code>ObjYAMLSerializer</code></td><td>SQL rows / YAML</td><td><code>isa/mach/io/type/</code></td></tr>
 <tr><td><code>ObjZipSerializer</code></td><td>an obj (mtron source) or a file tree, zipped</td><td><code>isa/web/type/ObjZipSerializer.java</code></td></tr>
 <tr><td><code>MIME.MIMEType.APPLICATION_MTRON</code></td><td>negotiates the mtron codec on a transport</td><td><code>MIME.java</code></td></tr>

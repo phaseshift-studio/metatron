@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -583,7 +584,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
                     <div><span class="stat-label">types</span><span class="stat-val">72</span></div>
                     <div><span class="stat-label">spaces</span><span class="stat-val">3</span></div>
-                    <div><span class="stat-label">insts</span><span class="stat-val">450</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">448</span></div>
                     <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
                     <div><span class="stat-label">rewrites</span><span class="stat-val">26</span></div>
                 </div>
@@ -667,7 +668,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
                     <div><span class="stat-label">types</span><span class="stat-val">60</span></div>
                     <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">insts</span><span class="stat-val">26</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">27</span></div>
                     <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">1</span></div>
                     <div><span class="stat-label">rewrites</span><span class="stat-val">2</span></div>
                 </div>
@@ -769,7 +770,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </div>
                 <p class="text-muted instset-card-desc">the world of the web widens metatron</p>
                 <div class="instset-card-stats">
-                    <div><span class="stat-label">consts</span><span class="stat-val">13</span></div>
+                    <div><span class="stat-label">consts</span><span class="stat-val">16</span></div>
                     <div><span class="stat-label">types</span><span class="stat-val">55</span></div>
                     <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
                     <div><span class="stat-label">insts</span><span class="stat-val">2</span></div>
@@ -930,7 +931,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <div class="py-3 text-center mt-4">
         <hr class="border-secondary">
         <small class="text-muted">
-            metatron instset doc generator &mdash; last built December 25, 2026<br>
+            metatron instset doc generator &mdash; last built December 26, 2026<br>
             &copy; PhaseShift Studio, LLC
         </small>
     </div>

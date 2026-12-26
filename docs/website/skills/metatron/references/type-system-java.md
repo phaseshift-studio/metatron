@@ -72,7 +72,8 @@ Key builder methods:
 - `.tid(fURI)` — base type TID
 - `.vid(fURI)` — type name VID
 - `.predicate(Call)` — raw predicate
-- `.isaPredicate(Obj)` — shorthand for `?[...]` structural predicates
+- `.isaPredicate(Obj)` — shorthand for `?[...]` structural predicates. `.isaPredicate(Obj, Map)` and
+  `.isaPredicate(DocArg...)` also document each slot, and `.slots(Map)` documents slots apart from the predicate
 - `.unionPredicate(Obj...)` — a union of types, a coproduct: `#::T[union(int::T,real::T)]` admits a value that is any
   member. `.unionPredicate(List, Map)` and `.unionPredicate(DocArg...)` also document each member, as `.isaPredicate`'s
   forms document each slot
@@ -83,7 +84,10 @@ Key builder methods:
   `order`/`kmerge`/`sup`/`inf` compare through it, and a type with no order on its path (its own, or the first an
   ancestor declares) cannot be compared
 - `.inst(fURI, Poly, BiFunction)` — register a custom instruction
-- `.create()` — build and register
+- `.create()` — build and register. A type whose `isa` is a rec and that documents its slots documents exactly the
+  fields the rec declares, each at the coefficient it is declared with (`{?}host` is documented as `{?}host`): a doc
+  may walk into the rec a field declares (`{?}cache/run`), and every declared field is documented. Otherwise
+  `create()` throws `the docs of <vid> describe another shape than its predicate: …`, naming each disagreement
 
 ## The Fluent API (`StartLess`)
 
@@ -384,7 +388,12 @@ label as its elements) is typed at its own address by its records' declaration, 
 compiles to `/tp3/modern/person{*}` with nothing read. A graph that names a schema declares each label the schema holds,
 at the key it is held under, when it mounts, through the `typeq::[verify=>false]` the mount gives it, so no element is
 read; a graph that lists a typeq of its own that verifies leaves its labels undeclared, as judging them would read every
-element. The address `Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector
+element. The schema's `V` and `E`, each the union of the types of its labels of that kind, are declared at V's and E's
+`?typeq` in the form the graph infers them (named by their addresses, so they judge no write), and a rewrite's guard that
+asks whether a label names vertices or edges (`grphSpace.isVertexLabel`) answers a label the schema's `V` or `E` names,
+by name, from the schema read at mount, so its compile reads no data and is kept for its text (`Cache`). Any other label
+is asked of the graph, even after a `?typeq` read declares V and E from the store: labels share types, so a declared type
+names no label's kind. The address `Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector
 names it so). The selector reads the data, as before, where several types may
 hold (a union), where the declaration holds only below any other address, for a read through a q-proc, of a branch, of a
 sum or a named path, and for a read a route places elsewhere. The typer's `analyzer` counts whether a declaration answered each ask (`type/known`) or

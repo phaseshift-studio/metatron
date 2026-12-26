@@ -80,6 +80,18 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 `Component` is a `Rec` with a direct owner. `machine()` returns the owning `Machine` or `mach0()` before
 installation. Component configuration is readable from mtron, for example through `>>space` or `>>previous`.
 
+**The component version.** Every component answers `version()`, a number that moves when something big happens to the
+component and never while it is only used: an instset table written or a member referred, a space mounted or a write
+under `~::mem`, a prefix written or a listener or named peer joining or leaving, a write under `~::compiler`, and a
+write of the processor's tracer or analyzer (its computers and fails are what it ran). A change calls `changed()`, which
+takes the next number of one JVM-wide counter (`Component.Helper.next()`) and keeps it only when it is larger than the
+number the component holds (`Component.Helper.advance`), so a component's version only grows. A component that holds its enclosing
+machine's answers the larger of its own and that one: a frame's instset (the largest of its members' levels), its
+`MemoryUnion`, and its network's prefix table, which a child inherits while its peers stay the parent's. So a change
+above moves a frame's version, and a change in a frame moves nothing above. A frame's compiler and processor are its
+own from the push. Compare versions for equality. mtron reads one through the `version()` instruction on
+`component::T`, as in `*~::compiler.version()`.
+
 **The parental prefix contract.** `Component.Prefix` is the one algorithm by which a component manages its names:
 `prefixes()` (this level's rows), `previousLevel()` / `on(Machine)` (the level chain), `registerPrefix` /
 `unregisterPrefix` (declare and withdraw *here*), and `alignPrefix` (resolve a spelling, nearest declaration winning).
@@ -274,21 +286,24 @@ re-enter), which is what makes `/` the root with no space mounted inside itself.
 A bare `compiler::[=>]` constructs both. `compiler::[process=>process::[rewriter=>fixpoint_rewriter::[max=>3]]]`
 overrides the process rewriter.
 
-`ProcessCompiler.Cache`, the process compiler's `cache` slot, keeps the code each program text compiled to, so
+`Cache`, the process compiler's `cache` slot, keeps the code each program text compiled to, so
 `Machine.evaluate(String)` of a text it compiled before answers that code without parsing or rewriting it again. A door
 that receives a program's text hands the compiler that text, never a parse of its own: the console's executor, an mtron
 ws frame, an mqtt `$eval` request, `eval_mtron` and `console_submit`. A compile is kept only when it touched no state
 outside its text (`Cache.touch`: a space's read, a frame's variable, a peer's answer, a write, a type's constructor, and
 a rewrite guard that asks its store, as a graph's labels, a table space's tables and a document store's collections
 are). The codes hold while one `Cache.Stamp` holds: the same machine and stages by identity, the typer's check points,
-`AbstractInstSet.isaVersion()`, the type graph's generation, and the cache's own version counter, which `Cache.retire()`
-moves on a mount, a write under `::mem` or `::compiler`, a peer joining or leaving, and a `?typeq` declaration. A report
+the type graph's generation (its level's graph and every graph above it, `TypeGraph.previous`), and the versions of the machine's instset, memory, network and compiler
+(`Component.version()`). A `?typeq` declaration moves the version of the memory level that holds its space. A frame's
+change leaves its parent's codes kept. A report
 bound to the compile (`Report.current()`) and a reply read (`Obj.Helper.SELF_VID` bound) bypass it, and a sum is never
 kept, so a decider policy set later decides it. A run is handed the kept code itself, so only a code whose arguments and
 seeds are bools, ints, reals, strs, uris, types, noobj or codes it runs is kept (`Cache.keepable`): a write stores the
 literal it is given, and an edit below it changes it in place. The cache also keeps each instruction name's declarations
-(`Cache.instructions`, which the selector reads in place of `Machine.read`) while the machine, its instruction sets, its
-types and its version counter are the ones read; a pushed machine reads none of its parent's.
+(`Cache.instructions`, which the selector reads in place of `Machine.read`) while the machine, its type graph's
+generation and the versions of its instruction set and memory are the ones they were read under. A pushed machine starts
+with its parent's codes and declarations where they still hold for the parent (`Cache.warm`), and from then on each
+machine keeps its own.
 
 `BasicStructureCompiler` supplies the partitioner, assigner, referencer, and validator for read placement. The stages
 pass ordered parts inside records. The partitioner produces logical read addresses, the assigner places them,

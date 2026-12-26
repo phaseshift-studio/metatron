@@ -1330,8 +1330,9 @@ public interface Obj
          * nothing in it was replaced), the literal is constructed in place under its own lock, so two threads construct
          * it once: a copy is judged and written first, and only then is its mark removed, so whatever finds it unmarked
          * finds it judged and written, with the tid the judging gave the copy ({@code lst[A,A]::[1,2]@x} is {@code
-         * lst[int,int]::[1,2]}, as judging binds a generic lst). Otherwise construction returns another obj (a space, a
-         * client, a value a constructor computed, a rec whose inside changed), the literal keeps its mark, and the
+         * lst[int,int]::[1,2]}, as judging binds a generic lst) and the vid its write left (a {@code ?incrq} stamped or,
+         * refused, cleared). Otherwise construction returns another obj (a space, a client, a value a constructor computed,
+         * a rec whose inside changed), the literal keeps its mark, and the
          * instruction that took it replaces it with that obj ({@link Inst.Helper#construct(Inst)}). A type that refuses
          * the literal fails its construction, located where the literal was read: {@code error at line 3, col 12: 2 is
          * not a time::T[…]@day}, then {@code while constructing: day::2}.
@@ -1364,7 +1365,9 @@ public interface Obj
                         throw MTronException.of("%s is not a %s".formatted(obj.clone().self(jvm, obj.baseTypeID(), obj.vid()), type));
                     final Obj judged = obj.clone().self(jvm, constructed, obj.vid());
                     objCheckAndSave(judged);
-                    return obj.self(jvm, judged.tid(), obj.vid());
+                    // the copy's state is the literal's: judging may bind its tid, and the write may stamp its vid (a
+                    // ?incrq's id) or clear it (a refused write names nothing), as the write left the copy
+                    return obj.self(judged.jvm(), judged.tid(), judged.vid());
                 });
             }
         }

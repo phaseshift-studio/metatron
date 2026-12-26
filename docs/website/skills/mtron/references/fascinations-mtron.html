@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -601,16 +602,18 @@ mtron&gt; *&lt;/fascination/socket?mimeq=application/x-mtron&gt;
 derived (<code>send</code>, <code>send_recv</code>, the <code>inst</code> overrides, <code>status</code>, <code>close</code>), their Java bodies marked <code>{&lt;j&gt;}</code>. <code>status</code> is
 computed from the socket on every read, so here it is <code>false</code>. The wire form is the data alone: the serializer leaves
 out every field whose value contains a Java function, which is exactly what the constructor derived, and keeps the
-rest. The machine that reads the text <em>constructs</em> it, because reading a typed literal runs its type's constructor.
-The constructor then runs again on that machine: it derives a status from that machine's socket, re-aligns <code>host</code> to
-that machine's view, dials, and indexes the far side into that machine's network. The connection is not moved; it is
-rebuilt where it lands.</p>
+rest. The machine that runs the text <em>constructs</em> it, because the instruction that takes a typed literal runs its
+type's constructor first. The constructor then runs again on that machine: it derives a status from that machine's
+socket, re-aligns <code>host</code> to that machine's view, dials, and indexes the far side into that machine's network. The
+connection is not moved; it is rebuilt where it lands.</p>
 <p>Four rules, each true before this worked, make it work:</p>
 <ul>
 <li><strong>A connection's life is its client's.</strong> A client connects on construction and disconnects on destruction, and a
 read never dials.</li>
-<li><strong>A parse constructs.</strong> <code>ws_client::[host=&gt;…]</code> is built wherever it is read (<code>Obj.Helper.construct</code>), on any
-machine that has the type, including the sender if it parsed the literal itself.</li>
+<li><strong>A literal is constructed where it runs.</strong> <code>ws_client::[host=&gt;…]</code> is constructed by the instruction that takes it
+(<code>Inst.Helper.construct</code>), on the machine that runs that instruction and has the type, and a value read
+(<code>ObjmtronSerializer.parse</code>) constructs it as it reads. Reading a program constructs nothing, so a sender that only
+reads the literal opens no connection.</li>
 <li><strong>A constructor fills only what is absent.</strong> Each derived field is guarded by <code>!containsKey</code>, so a caller can bring
 its own <code>to()</code>. A field left off the wire is a field the receiver derives.</li>
 <li><strong>Names travel, bodies bind where they land.</strong> <code>ObjmtronSerializer.writeRec</code> drops the fields of a built obj that
@@ -621,7 +624,7 @@ arguments. Shipped code works the same way: a step travels as its tid, and the r
 3, and a sharded fold handed to peer 1 then plans one branch across both.</p>
 <p>Two consequences come with it:</p>
 <ul>
-<li>Reading the text is enough to dial. Whoever can send a machine mtron can make it open a connection.</li>
+<li>Running the text is enough to connect. Whoever can send a machine mtron to evaluate can make it open a connection.</li>
 <li>A network keeps no two equivalent connections, so a shipped client replaces the one the receiver already holds for
 that host.</li>
 </ul>

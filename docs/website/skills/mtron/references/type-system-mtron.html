@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -677,7 +678,7 @@ like:</p>
       [name=&gt;[/=&gt;name]]=&gt;['marko'=&gt;[X=&gt;str::T[/m/inst/has('[a-z]+\s[a-z]+')]]],
       [noobj=&gt;[/=&gt;friend]]=&gt;[noobj=&gt;[==&gt;human{*}::T]]]]
      predicate apply failed on execution
-   	while parsing: human::[name=&gt;'marko']]
+   	while constructing: human::[name=&gt;'marko']]
 mtron&gt; human::[name=&gt;'lady mam',age=&gt;30]@mam
 ==&gt;human::[name=&gt;'lady mam',age=&gt;30]@mam
 mtron&gt; human::[name=&gt;'dr sir',age=&gt;35,friend=&gt;!*mam]@sir
@@ -751,7 +752,7 @@ mtron&gt; vitals::[name=&gt;'a b',age=&gt;150,nick=&gt;'ab']
       [age=&gt;[==&gt;{*}uri::T]]=&gt;[150=&gt;[==&gt;int::T]],
       [nick=&gt;[/=&gt;{*}uri::T]]=&gt;['ab'=&gt;[X=&gt;int::T]]]]
      predicate apply failed on execution
-   	while parsing: vitals::[name=&gt;'a b',age=&gt;150,nick=&gt;'ab']]
+   	while constructing: vitals::[name=&gt;'a b',age=&gt;150,nick=&gt;'ab']]
 </code></pre>
 <p>On a mono literal, write the filter with a dot. <code>5.?int::T</code> filters 5, while the glued <code>5?int::T</code> answers nothing.</p>
 <pre><code class="language-mtron">mtron&gt; 5.?int::T                   [-- 5 --]
@@ -829,7 +830,7 @@ mtron&gt; outlier::-3                         [-- admitted by the first --]
 ==&gt;outlier::-3
 mtron&gt; outlier::50                 [-- neither branch admits it --]
 ==&gt;fail::[error at line 1, col 1: 50 is not a int::T[/m/inst/branch(/m/inst/is(/m/inst/lt(0)),/m/inst/is(/m/inst/gt(100)))]@outlier
-   	while parsing: outlier::50]
+   	while constructing: outlier::50]
 </code></pre>
 <p>Keep the branches disjoint. A value that two branches admit is answered twice, and construction refuses that
 multiplicity: under <code>int::T[branch(is(gt(0)),is(gt(100)))]</code>, 5 constructs and 150 does not.</p>
@@ -842,10 +843,10 @@ mtron&gt; /farm/age::29                       [-- admitted at both levels --]
 mtron&gt; /farm/age::-21              [-- refused by nat's predicate, not by age's own --]
 ==&gt;fail::[error at line 1, col 1: -21 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
    	rejected at the nat level of the predicate stack (int::T[/m/inst/is(/m/inst/gte(0))]@nat)
-   	while parsing: /farm/age::-21]
+   	while constructing: /farm/age::-21]
 mtron&gt; /farm/age::121              [-- refused by age's own --]
 ==&gt;fail::[error at line 1, col 1: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
-   	while parsing: /farm/age::121]
+   	while constructing: /farm/age::121]
 </code></pre>
 <h4>coefficients</h4>
 <p>A coefficient states a multiplicity, how many values a type stands for. A type with none written is one value.</p>
@@ -919,7 +920,7 @@ mtron&gt; cnat::10                            [-- cnat::11 --]
 ==&gt;cnat::11
 mtron&gt; cnat::2                     [-- refused: 2 builds 3, and 3 is not ?&gt;10 --]
 ==&gt;fail::[error at line 1, col 1: 3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat
-   	while parsing: cnat::2]
+   	while constructing: cnat::2]
 </code></pre>
 <p>A constructor is a <strong>normalization</strong> when it maps every value to a normal form and leaves a normal form as it is. The
 units of time are the stock case: each unit's constructor turns a value of any other unit into its own.</p>
@@ -945,7 +946,18 @@ count with it.</p>
 <code>?&lt;={2,3}</code> takes two or three, and <code>{0}</code> is the zero type, so <code>?{0}&lt;=str</code> is a terminal and <code>?int{*}&lt;={0}</code> an
 initial. With no <code>&lt;=</code>, a coefficient alone is the dom, so <code>inst?{*}(…)</code> is a barrier and nothing more:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==&gt;{3}1
+==&gt;fail::[unable to determine inst function:
+   	1           =&gt; /m/inst()@&lt;1&gt;   | [inst]
+   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
+   	int::T     ==&gt; [,]   |  \_args]
+==&gt;fail::[unable to determine inst function:
+   	2           =&gt; /m/inst()@&lt;1&gt;   | [inst]
+   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
+   	int::T     ==&gt; [,]   |  \_args]
+==&gt;fail::[unable to determine inst function:
+   	3           =&gt; /m/inst()@&lt;1&gt;   | [inst]
+   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
+   	int::T     ==&gt; [,]   |  \_args]
 mtron&gt; {1,2,3}.inst?&lt;={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==&gt;3
 mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -1051,7 +1063,7 @@ root, unchanged, so the declaration's <code>obj</code> names the type that made 
 <pre><code class="language-mtron">mtron&gt; */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==&gt;true
 mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==&gt;[/farm/grams::57.25,/farm/grams::61.5]
+==&gt;fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/17
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==&gt;/farm/grams::118.75
 mtron&gt; /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -1071,7 +1083,7 @@ the refinement does:</p>
 </table>
 <p>An age is a <code>nat</code> under 120. It sorts by nat's order, and its <code>plus</code> can leave it:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==&gt;[/farm/age::7,/farm/age::29]
+==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/19
 mtron&gt; /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 </code></pre>
@@ -1108,14 +1120,12 @@ inherited one stores nothing, and the type keeps following its path.</p>
 <p>A rec type has no order until it declares one, and the <code>poset</code>'s projection says what to compare. Hens compare by
 age:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
-==&gt;fail::[inst apply failure: rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
+==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/21
 mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
 ==&gt;decs::[obj=&gt;/farm/hen::T,
           theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
 mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
-==&gt;[/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2],
-    /farm/hen::[name=&gt;'punky',age=&gt;3],
-    /farm/hen::[name=&gt;'snowbutt',age=&gt;7]]
+==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/23
 mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowbutt',age=&gt;7])      [-- true --]
 ==&gt;true
 </code></pre>
@@ -1131,7 +1141,7 @@ under 120). Two carriers share no order:</p>
 mtron&gt; hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==&gt;true
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()   [-- a datetime and a str share no order --]
-==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]
+==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]@::proc/fail/25
 </code></pre>
 <p>Which casts exist between two types, and the families they form, is read from the as-graph in the
 <a href="cat-instset-mtron.html">category graph</a>.</p>
@@ -1601,7 +1611,7 @@ mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,ro
                            role=&gt;ninja::T,
                            position=&gt;position::T]]@person
 mtron&gt; marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
-==&gt;fail::[error at line 1, col 1: obj does not match ninja::T
+==&gt;fail::[error at line 1, col 62: obj does not match ninja::T
      [[name=&gt;'dark_assassin']
          X=&gt;
      rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
@@ -1609,7 +1619,7 @@ mtron&gt; marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&
      [[noobj=&gt;[X=&gt;hp]]=&gt;[noobj=&gt;[X=&gt;int::T]],
       [noobj=&gt;[X=&gt;weapon]]=&gt;[noobj=&gt;[X=&gt;uri::T]]]]
      predicate apply failed on execution
-   	while parsing: marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko]
+   	while constructing: ninja::[name=&gt;'dark_assassin']]
 mtron&gt; *marko&gt;&gt;name
 ==&gt;'marko'
 mtron&gt; *marko&gt;&gt;title

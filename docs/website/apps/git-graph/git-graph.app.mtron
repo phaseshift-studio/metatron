@@ -4,7 +4,7 @@
 [== a git repository's history as a graph on a two-node metatron cluster, in mtron alone. Run it   ==]
 [== from the root of a metatron checkout. It is a boot profile, so each statement runs before the  ==]
 [== next one is read, and it binds no ports:                                                       ==]
-[==   bin/metatron -b docs/apps/git-graph/git_graph.app.mtron                                      ==]
+[==   bin/metatron -b docs/apps/git-graph/git-graph.app.mtron                                      ==]
 [==                                                                                                ==]
 [== the boot harvests two peers on this machine, mounts a tblespace on each (one sqlite database   ==]
 [== file a node), finds the repository, and opens a console. There the graph is loaded and asked:  ==]

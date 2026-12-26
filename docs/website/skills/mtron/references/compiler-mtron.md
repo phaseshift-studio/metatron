@@ -42,8 +42,10 @@ mtron> pop()
 
 For source text, the first edge is `str::T` to `code::T`. The parser reads an obj, and the process
 compiler hands it to the rewriter as code. A lone instruction becomes one-instruction code. A
-literal starts a program with that value. An already parsed, non-string obj enters through the
-same stage and skips the text parse. Every subsequent edge carries `code::T`.
+literal starts a program with that value. Reading a program runs none of it: its value literals are
+constructed by the instructions that take them ([construction](#construction--a-literal-is-constructed-by-the-instruction-that-takes-it)).
+An already parsed, non-string obj enters through the same stage and skips the text parse. Every
+subsequent edge carries `code::T`.
 
 $$
 \begin{array}{ccccccccc}
@@ -68,7 +70,67 @@ The slots below belong to the compiler in the current frame.
 | `rewriter` | `fixpoint_rewriter::T` | Applies the visible `rewrite` rules in their declared order. Set `max` for the number of stable passes. |
 | `resolver` | `scoring_resolver::T` | For each instruction, the `selector` ranks matching `inst` declarations. The `binder` tries them in order against the incoming domain and arguments. The resolved range supplies the type for the next instruction. |
 | `typer` | `typer::T` | The default stage passes resolved code through. Its `check` record controls where evaluation enforces the declared types (`code_resolve`, `inst_dom`, `inst_rng`, `type_pred`, `obj_write`). Its `unfold` record bounds URI and list span expansion. It answers the type at an address from the address's `?typeq`, which the selector types a read by where one type is declared at the address itself, or at a graph label's address by its elements' type, and its `analyzer` counts those asks (`type/known`, `type/unknown`). |
-| `cache` | an empty rec | The codes it compiled from text, each program's text to its code, the oldest of 1024 dropped first. A text compiled again answers the code it compiled to while the machine compiles as it did: the same machine, stages and check points, and no change to its instruction sets, its types, its mounts, a write under `::mem` or `::compiler`, a peer joining or leaving, or a `?typeq` declaration. A compile that touched state outside its text is never kept: one that read data (a read typed by reading it, a variable, a peer, a rewrite guard asking its store for a label, a table or a collection), wrote, or ran a type's constructor (`http_client::[…]` dials as it is parsed); nor is a reply read or a sum. A run is handed the kept code itself, so a code that holds a value an edit could change (a rec, a lst, a rel or a bag literal, or a code it hands on, `|code`) is never kept: `x -> [a=>1]` then `x/a -> 9` edits the rec the write stored. The compiler's `analyzer` counts `process/cache/hit` and `process/cache/kept`. |
+| `cache` | an empty rec | The codes it compiled from text, each program's text to its code, the oldest of 1024 dropped first, read as `[code=>[<text>=><code>], inst=>[<name>=><insts>], stamp=>[instset=>..,mem=>..,net=>..,compiler=>..]]`: the codes, the instructions its memo read for each name a compile resolved, and the versions of the components the codes hold under. A text compiled again answers the code it compiled to while the machine compiles as it did: the same machine, stages, check points and types, and the same version of its instruction set, memory, network and compiler (`*~::compiler.version()`), which a declaration, a mount, a write under `::mem` or `::compiler`, a check point set, a prefix written, a listener or a named peer joining or leaving, or a `?typeq` declaration moves. A pushed machine's instruction set, memory, prefix names and types move with its parent's, never the other way, so a frame's change leaves its parent's codes kept; its compiler is its own, a copy of its parent's at the push. A pushed machine starts with its parent's codes and memo, all but the codes typed where its parent stands (`~`). A compile that touched state outside its text is never kept: one that read data (a read typed by reading it, a variable, a peer, a rewrite guard asking its store for a label, a table or a collection), wrote, or ran a type's constructor; nor is a reply read or a sum. A run is handed the kept code itself, so a code that holds a value an edit could change (a rec, a lst, a rel or a bag literal, or a code it hands on, `|code`) is never kept: `x -> [a=>1]` then `x/a -> 9` edits the rec the write stored. Nor is a code with a literal not yet constructed (`nat::2`, `5@x`), which its run constructs. The compiler's `analyzer` counts `process/cache/hit` and `process/cache/kept`. |
+
+### construction — a literal is constructed by the instruction that takes it
+
+Reading a program runs none of it. A value literal with a type other than a base type, or with a
+`@vid` (`nat::5`, `[a=>1]@x`, `memspace::[pattern=>a/#]@x`), is read as written, and its tid is
+marked `?proto`: its type's constructor has not run, its type's predicate has not judged it, and
+nothing is written at its vid. A rec, lst or rel is marked by its own type or vid in the same way,
+never because a literal inside it is. The mark is no part of the tid. Equality, hashing and matching
+never see it, and it is never written, so `nat::5` prints as `nat::5` before and after its
+construction. The key `proto` is reserved on every uri, so a web address's own `?proto=…` is
+neither written nor compared.
+
+- **An instruction constructs the literals it takes.** Right before an instruction applies, it
+  searches its arguments for marked literals, an argument itself or one inside a rec, lst, rel or
+  bag argument at any depth, and constructs each. It never looks into a code, whose own
+  instructions construct theirs when they apply. Once its arguments are found constructed, the
+  instruction records it, and its later applies do not search them again. `{1,2,3}.plus(nat::5)`
+  constructs `nat::5` once, not once per obj, and `1.move(//0)..memspace::[pattern=>a/#]@x`
+  constructs the space on `//0` alone, where the instruction that takes it runs.
+- **Construction does what reading did.** A literal's parts are constructed first, inside out:
+  `fsspace::[q=>[mimeq::[=>]]]@x` hands its constructor a constructed `mimeq`. Then an int, a bool or
+  a rec runs its type's constructor; a str, real, uri, bytes, lst or rel runs none, as none ever did
+  when it was read. The predicate judges the result, and it is written at the vid.
+- **The literal itself, or a new obj in the instruction's arguments.** When no constructor ran and
+  nothing inside the literal was replaced, construction returns the literal itself: it is judged
+  and written first, then its mark is removed, and everything that refers to it sees it
+  constructed, a program compiled again too. Otherwise construction returns another obj (a space, a
+  client, a value a constructor computes, or a rec with a constructed space inside), and that obj
+  replaces the literal in the instruction's arguments. Another instruction with the same literal as
+  an argument constructs its own, and so does each compile of a code: a code that `map` applies is
+  compiled for each obj, so in `{1,2,3}.map(plus(1).mult(c::5))` a type `c` with a constructor
+  constructs three times, while a type with none constructs its literal in place, once.
+- **Concurrency.** An instruction searches and replaces its arguments under its own lock, and a
+  literal constructed in place is constructed under its own, its mark removed only after it is
+  judged and written. Threads that apply one instruction at once construct each of its literals
+  once, and a thread that finds a literal unmarked finds it constructed.
+- **A block constructs its argument.** `|` keeps its argument from being applied, not from being
+  constructed: `|memspace::[pattern=>a/#]@x` returns the mounted space.
+- **A statement applied by itself constructs its literals.** A statement with no instruction around
+  it, in a boot file, a piped `-p` expression, a redirected console line or a docs example,
+  constructs its literals at any depth as an instruction does: `memspace::[pattern=>a/#]@x` in a
+  boot file mounts the space when the statement runs.
+- **What is not constructed:**
+  - a literal in a code that a block returns: `|plus(nat::5)` constructs nothing until the code runs;
+  - a literal of an instruction that no obj flows to: `1.is(false).plus(nat::5)` never applies `plus`.
+- **A span inside a lst is laid as it is read,** so `[nat::5{3}]` is three literals, and each one is
+  constructed by itself, while `[[nat::5]{3}]` repeats one literal, constructed once.
+- **A refused construction is the instruction's fail,** which a `catch()` after it takes, and its
+  message gives the location of the literal in the source, a boot statement's in its file:
+
+  ```
+  error at line 3, col 12: 2 is not a time::T[…]@day
+  	while constructing: day::2
+  ```
+
+- **A type literal is constructed as it is read.** `int::T[?>0]@nat` declares `nat` when it is
+  read, and in a pattern the same text binds a variable.
+- **A value read constructs as it reads.** A value that arrives as text (a file, an HTTP body, a
+  page, a test file, piped stdin) is read with every literal constructed. A reply a client reads is
+  not constructed here: it keeps what the machine that sent it constructed.
 
 ## structure — from a logical read to its placed parts
 

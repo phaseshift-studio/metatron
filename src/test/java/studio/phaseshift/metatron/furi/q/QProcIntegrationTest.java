@@ -268,6 +268,18 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
         checkCodeParseApply(LOG, "*/t/qc/typed/+", "noobj");
     }
 
+    /**
+     * A PROGRAM LITERAL WRITTEN THROUGH AN ?incrq IS STAMPED BY THE WRITE, AS A VALUE READ IS: the literal applied by
+     * itself is constructed and written at the address ?incrq secured, so its vid is the entry's, never the ?incrq
+     * address.
+     */
+    @Test
+    void testAnIncrQProgramLiteralIsStampedWithItsEntrysAddress() {
+        final Obj entry = Machine.parse("[n=>7]@</t/qc/stamped/_?incrq>").apply();
+        assertEquals(f("/t/qc/stamped/1"), entry.vid());
+        checkCodeParseApply(LOG, "*" + entry.vid() + ">>n", "7");
+    }
+
     @Test
     void testIncrQBroadcastsOnceAtTheNumberedAddress() {
         final List<fURI> broadcasts = new ArrayList<>();

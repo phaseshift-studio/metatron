@@ -797,8 +797,8 @@ it. Home starts each step, and no walk comes home:
 
 ```mtron
 mtron> */data/c * */data/c.to(/data/c2);
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/16
-==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/15
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/15
+==>fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/16
 mtron> *//0/data/c2
 mtron> *//1/data/c2
 mtron> */data/c2 * */data/c.to(/data/c3);
@@ -1118,8 +1118,8 @@ mtron> *//1/data/k
 ==>marko=>josh
 ==>marko=>vadas
 mtron> */data/k.mult(*/data/k).mult(*/data/k.conv())
-==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/23
-==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/24
+==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/24
+==>fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/23
 mtron> */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()>>format
 ==>"""
     op      dom      rng        args                                                                                                                                                                                                                                                    f    desc      c_dom  c_rng  c_out 

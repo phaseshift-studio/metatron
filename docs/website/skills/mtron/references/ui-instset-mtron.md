@@ -90,31 +90,31 @@ and it is readable as data:
 ```mtron
 mtron> accordion_widget::[title=>'notes',
                           body=>"l01\nl02\nl03"]@/usr/uidoc/notes
-==>accordion_widget::[body=>'l01
+==>accordion_widget::[title=>'notes',
+                      body=>'l01
    l02
    l03',
-                      title=>'notes',
                       style=>style::[
                        border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
                        foreground=>'']]@/usr/uidoc/notes
 mtron> @/usr/uidoc/notes >>= [body=>"l01\nl02\nl03\nl04"]              [-- the update carries the insts with it --]
-==>accordion_widget::[title=>'notes',
-                      style=>style::[
-                       border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
-                       foreground=>''],
-                      body=>'l01
+==>accordion_widget::[body=>'l01
    l02
    l03
-   l04']
+   l04',
+                      title=>'notes',
+                      style=>style::[
+                       border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+                       foreground=>'']]
 mtron> */usr/uidoc/notes                                               [-- the widget, as the rec it is --]
-==>accordion_widget::[title=>'notes',
-                      style=>style::[
-                       border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
-                       foreground=>''],
-                      body=>'l01
+==>accordion_widget::[body=>'l01
    l02
    l03
-   l04']
+   l04',
+                      title=>'notes',
+                      style=>style::[
+                       border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+                       foreground=>'']]
 ```
 ## a widget is a rec — state lives in the map
 
@@ -177,9 +177,9 @@ mtron> panel_widget::[title=>'note',body=>"alpha\nbeta\ngamma"].as?str<=widget(s
    beta
    gamma', style=style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']}"
 mtron> accordion_widget::[title=>'notes',body=>"l01\nl02\nl03"].as?str<=widget(str::T)
-==>"{body='l01
+==>"{title='notes', body='l01
    l02
-   l03', title='notes', style=style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',foreground=>'']}"
+   l03', style=style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',foreground=>'']}"
 ```
 ```mtron
 mtron> table_widget::[header=>['name','qty'],row=>[['alpha','3'],['beta','12']]].as?str<=widget(str::T)
@@ -225,7 +225,7 @@ mtron> matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=
       [noobj=>[==>{?}title]]=>[noobj=>[/=>str::T]],
       [style=>[/=>{?}style]]=>[[anchor=>top_right,border=>continuous]=>[X=>style::T]]]]
      predicate apply failed on execution (at /m/inst/ctor)"""]
-   	while parsing: matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board]
+   	while constructing: matrix_widget::[grid=>!*/usr/uidoc/g10,style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board]
 mtron> @/usr/uidoc/board.display()             [-- pin it once              --]
 ==>fail::[lhs range does not match inst domain: rec::T => rec::T[?[{?}style=>rec::T[?[{?}border=>str::T,{?}background=>str::T,{?}foreground=>str::T,{?}divider=>str::T,{?}headerDivider=>str::T,{?}pointer=>str::T,{?}leftMargin=>int::T,{?}rightMargin=>int::T,{?}topMargin=>int::T,{?}bottomMargin=>int::T,{?}anchor=>uri::T[?/m/inst/union(top_left,top_middle,top_right,middle,bottom_left,bottom_middle,bottom_right)]@anchor,{?}width=>int::T,{?}height=>int::T,{?}top=>int::T,{?}left=>int::T,{?}zIndex=>int::T,{?}scroll=><#>::T,{?}scrollX=>int::T,{?}scrollY=>int::T,{?}wordWrap=>bool::T]][/m/inst/ctor?/m/sys/ui/style<=(<#{*}>::T)]@style]]@widget [/m/sys/ui/inst/display?{0}<=/m/sys/ui/widget()@<1>]]
 mtron> @/usr/uidoc/g10/1/0 >>= '@'             [-- one cell of the REFERENT --]

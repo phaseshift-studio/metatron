@@ -66,9 +66,15 @@
     "input_cache_write": 1267296
   },
   "result": {
+    "file": "git-graph.app.mtron",
+    "lines": 214,
+    "code_lines": 145,
+    "comment_lines": 64,
+    "statements": 18,
+    "counted": "the application and its instruction set, git-graph.instset.mtron (16 instructions), as wiki-graph's whole program is its application file; the test rows and acceptance steps are not counted",
     "files": {
-      "git_graph.app.mtron": {"lines": 63, "code_lines": 22, "comment_lines": 36, "statements": 18},
-      "git_graph.instset.mtron": {"lines": 151, "code_lines": 123, "comment_lines": 28, "instructions": 16},
+      "git-graph.app.mtron": {"lines": 63, "code_lines": 22, "comment_lines": 36, "statements": 18},
+      "git-graph.instset.mtron": {"lines": 151, "code_lines": 123, "comment_lines": 28, "instructions": 16},
       "test/git_graph.test.mtron": {"lines": 44, "rows": 11},
       "acceptance.steps": {"lines": 67, "checks": 15}
     }

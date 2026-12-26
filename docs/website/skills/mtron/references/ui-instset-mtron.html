@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -645,31 +646,31 @@ the same declarations the type checker uses:</p>
 and it is readable as data:</p>
 <pre><code class="language-mtron">mtron&gt; accordion_widget::[title=&gt;'notes',
                           body=&gt;&quot;l01\nl02\nl03&quot;]@/usr/uidoc/notes
-==&gt;accordion_widget::[body=&gt;'l01
+==&gt;accordion_widget::[title=&gt;'notes',
+                      body=&gt;'l01
    l02
    l03',
-                      title=&gt;'notes',
                       style=&gt;style::[
                        border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
                        foreground=&gt;'']]@/usr/uidoc/notes
 mtron&gt; @/usr/uidoc/notes &gt;&gt;= [body=&gt;&quot;l01\nl02\nl03\nl04&quot;]              [-- the update carries the insts with it --]
-==&gt;accordion_widget::[title=&gt;'notes',
-                      style=&gt;style::[
-                       border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
-                       foreground=&gt;''],
-                      body=&gt;'l01
+==&gt;accordion_widget::[body=&gt;'l01
    l02
    l03
-   l04']
+   l04',
+                      title=&gt;'notes',
+                      style=&gt;style::[
+                       border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+                       foreground=&gt;'']]
 mtron&gt; */usr/uidoc/notes                                               [-- the widget, as the rec it is --]
-==&gt;accordion_widget::[title=&gt;'notes',
-                      style=&gt;style::[
-                       border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
-                       foreground=&gt;''],
-                      body=&gt;'l01
+==&gt;accordion_widget::[body=&gt;'l01
    l02
    l03
-   l04']
+   l04',
+                      title=&gt;'notes',
+                      style=&gt;style::[
+                       border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+                       foreground=&gt;'']]
 </code></pre>
 <h3>a widget is a rec — state lives in the map</h3>
 <p>Construct it, anchor it, read it back: the map <em>is</em> the widget, and the space is the map when it has a vid.
@@ -720,9 +721,9 @@ back out of the space renders the same way — from the <em>anchor</em>, not the
    beta
    gamma', style=style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']}&quot;
 mtron&gt; accordion_widget::[title=&gt;'notes',body=&gt;&quot;l01\nl02\nl03&quot;].as?str&lt;=widget(str::T)
-==&gt;&quot;{body='l01
+==&gt;&quot;{title='notes', body='l01
    l02
-   l03', title='notes', style=style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',foreground=&gt;'']}&quot;
+   l03', style=style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',foreground=&gt;'']}&quot;
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; table_widget::[header=&gt;['name','qty'],row=&gt;[['alpha','3'],['beta','12']]].as?str&lt;=widget(str::T)
 ==&gt;&quot;{header=['name','qty'], row=[['alpha','3'],['beta','12']], style=style::[foreground=&gt;'',background=&gt;'']}&quot;
@@ -763,7 +764,7 @@ mtron&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_r
       [noobj=&gt;[==&gt;{?}title]]=&gt;[noobj=&gt;[/=&gt;str::T]],
       [style=&gt;[/=&gt;{?}style]]=&gt;[[anchor=&gt;top_right,border=&gt;continuous]=&gt;[X=&gt;style::T]]]]
      predicate apply failed on execution (at /m/inst/ctor)&quot;&quot;&quot;]
-   	while parsing: matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board]
+   	while constructing: matrix_widget::[grid=&gt;!*/usr/uidoc/g10,style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board]
 mtron&gt; @/usr/uidoc/board.display()             [-- pin it once              --]
 ==&gt;fail::[lhs range does not match inst domain: rec::T =&gt; rec::T[?[{?}style=&gt;rec::T[?[{?}border=&gt;str::T,{?}background=&gt;str::T,{?}foreground=&gt;str::T,{?}divider=&gt;str::T,{?}headerDivider=&gt;str::T,{?}pointer=&gt;str::T,{?}leftMargin=&gt;int::T,{?}rightMargin=&gt;int::T,{?}topMargin=&gt;int::T,{?}bottomMargin=&gt;int::T,{?}anchor=&gt;uri::T[?/m/inst/union(top_left,top_middle,top_right,middle,bottom_left,bottom_middle,bottom_right)]@anchor,{?}width=&gt;int::T,{?}height=&gt;int::T,{?}top=&gt;int::T,{?}left=&gt;int::T,{?}zIndex=&gt;int::T,{?}scroll=&gt;&lt;#&gt;::T,{?}scrollX=&gt;int::T,{?}scrollY=&gt;int::T,{?}wordWrap=&gt;bool::T]][/m/inst/ctor?/m/sys/ui/style&lt;=(&lt;#{*}&gt;::T)]@style]]@widget [/m/sys/ui/inst/display?{0}&lt;=/m/sys/ui/widget()@&lt;1&gt;]]
 mtron&gt; @/usr/uidoc/g10/1/0 &gt;&gt;= '@'             [-- one cell of the REFERENT --]

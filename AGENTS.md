@@ -8,7 +8,7 @@ If the sources disagree or the term is unclear, ask the user before introducing 
 Name new mtron files `<name>.<usage>.mtron`, such as `mach.instset.mtron`.
 
 Read "Terminology Rosetta Stone" in Hindsight bank `coding-agent::metatron`.
-Call `get_document(document_id="terminology-rosetta-stone-preferred-terms-over-crept-in-lingo-marko-2026-12-21")`
+`http://ginger.local:8888/v1/default/banks/coding-agent%3A%3Ametatron/documents/terminology-rosetta-stone-preferred-terms-over-crept-in-lingo-marko-2026-12-21`
 and use its preferred terms in new code and prose.
 
 ## Commands

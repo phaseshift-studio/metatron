@@ -86,7 +86,7 @@ mtron> geo:point::[-123.13]                        [-- fail: not enough coordina
      ────────────────────────────────────────────────────────────────────────────────────────
      [[==>-123.13],[X=>noobj],[==>noobj]]]
      predicate apply failed on execution
-   	while parsing: geo:point::[-123.13]]
+   	while constructing: point::[-123.13]]
 mtron> geo:point::[1,2]                            [-- fail: mtron's int is not a real --]
 ==>fail::[error at line 1, col 1: obj does not match /m/math/geo/point::T
      [[1,2]
@@ -95,7 +95,7 @@ mtron> geo:point::[1,2]                            [-- fail: mtron's int is not 
      ────────────────────────────────────────────────────────────────────────────────────────
      [[X=>1],[X=>2],[==>noobj]]]
      predicate apply failed on execution
-   	while parsing: geo:point::[1,2]]
+   	while constructing: point::[1,2]]
 mtron> geo:line::[-123.13,44.47]                   [-- fail: a line is a list of POINTS --]
 ==>fail::[error at line 1, col 1: obj does not match /m/math/geo/line::T
      [[-123.13,44.47]
@@ -104,7 +104,7 @@ mtron> geo:line::[-123.13,44.47]                   [-- fail: a line is a list of
      ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
      [[X=>-123.13],[X=>44.47]]]
      predicate apply failed on execution
-   	while parsing: geo:line::[-123.13,44.47]]
+   	while constructing: line::[-123.13,44.47]]
 ```
 ## what the wire adds, and where
 

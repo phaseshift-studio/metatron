@@ -57,6 +57,19 @@ mtron> pop()
 | `proc`        | a fresh processor of the parent's architecture, with its own computers and fail stacks      |
 | `compiler`        | a deep clone of the parent's at the push: a later write on either side stays on that side   |
 
+Each component answers `version()`, a number that moves whenever the component changes what it is to its machine and
+never while it is only used: the instruction set when a type, instruction or rewrite is declared, a set is imported or a
+name is bound, the memory when a space is mounted or a `?typeq` declared, the network when a prefix is written or a
+listener or a named peer joins or leaves, and the compiler when a stage or a check point is written. A pushed machine's
+instruction set and memory answer the larger of their own version and their parent's, and its network the larger of its
+own and its parent's prefix table's (its peers and listeners are its own), so a change above moves them and a change
+below moves nothing above. A version is compared for equality: the compile cache keeps a code while the versions it was
+compiled under hold ([compiler](compiler-mtron.md)).
+
+```mtron
+mtron> *~::instset.version().gt(0)
+==>true
+```
 Three components are **prefixed**: each keeps a table of names, and the three tables resolve by one rule, the nearest
 declaration wins.
 
@@ -79,11 +92,14 @@ mtron> */m/instset?docq
           dom=>'an extension of space with structural requirements regardin...',
           rng=>'creates the instset and registers it with the global router',
           args=>[
+           {?}pattern=>"the address region the instset answers for (a union's: the ...",
            {?}const=>'constants used across the instset',
            {?}type=>'types used to structure objs of the instset',
            {?}inst=>'instructions associated with the types of the instset',
            {?}rewrite=>'code<=code instructions that capture the algebraic equaliti...',
-           {?}sugar=>'custom instruction syntax sugars given to the parser'],
+           {?}sugar=>'custom instruction syntax sugars given to the parser',
+           {?}reference=>'the referred instsets by vid, in import order (earlier take...',
+           {?}prefix=>'short scheme => the vid it denotes, as import(/m/math, math...'],
           desc=>'an aggregate of consts, types, insts, rewrites, and sugars ...']
 ```
 `instset` is a frame's visible vocabulary, the union of
@@ -370,10 +386,10 @@ mtron> [a=>b,b=>c]{+}
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>processor::T,
           args=>[
-           {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
            {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
-           comp=>'the computers this processor minted, one per evaluation, by...',
-           fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
+           {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
+           {?}comp=>'the computers this processor minted, one per evaluation, by...',
+           {?}fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
 ```
 The processor executes what the compiler produces; the two are siblings, since what a program means and how it runs are
@@ -509,10 +525,11 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::ne
 mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
-           {?}time=>'the datetime::T when the thread was started',
+           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
            code=>"the thread's executing code",
+           {?}time=>'the datetime::T when the thread was started',
            {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
-           {?}rhs=>'the right-hand side: the last result the thread produced, p...'],
+           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -567,14 +584,17 @@ dom/rng types) is a data read, so instruction memory is not re-entered.
 mtron> */m/mach/component/network?docq
 ==>docs::[obj=>network::T,
           args=>[
-           {?}listener=>'the sockets this machine serves through, one per authority:...',
-           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
-           {?}status=>'the health method — an auto inst closing over this network,...',
            {?}pattern=>'the branch this network answers as a space: <location>net/#...',
-           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
-           {?}roster=>'what the system knows, connectionless, one listing at the r...',
+           {?}host=>'the host this machine runs on, its canonical hostname by de...',
            {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
-           {?}session=>"the sessions this machine's routes serve, one per live conn..."],
+           {?}roster=>'what the system knows, connectionless, one listing at the r...',
+           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
+           {?}listener=>'the sockets this machine serves through, one per authority:...',
+           {?}supervisor=>"the network_supervisor::T that keeps this level's index tru...",
+           {?}prefix=>'what this machine calls a peer: <label> => <full origin>, a...',
+           {?}session=>"the sessions this machine's routes serve, one per live conn...",
+           {?}status=>'the health method — an auto inst closing over this network,...',
+           ...(1 more)],
           desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
@@ -693,17 +713,17 @@ network as `memspace::[pattern=>xyz/#]` indexes into memory.
 
 ```mtron
 mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
-==>[pattern=>ws://localhost:8555/mtron,
-    host=>ws://localhost:8555/mtron,
-    send=>λ(){<j>},
-    send_recv=>λ(){<j>},
-    inst=>[
-     /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
-     /m/inst/from=>*uri::T,
-     /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
-    status=>!λstatus?bool<=(){<j>},
-    close=>λ(){<j>},
-    on_message=>print('received ${_}')]
+==>ws_client::[pattern=>ws://localhost:8555/mtron,
+               host=>ws://localhost:8555/mtron,
+               send=>λ(){<j>},
+               send_recv=>λ(){<j>},
+               inst=>[
+                /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
+                /m/inst/from=>*uri::T,
+                /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
+               status=>!λstatus?bool<=(){<j>},
+               close=>λ(){<j>},
+               on_message=>print('received ${_}')]
 ```
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an
@@ -731,10 +751,10 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
-           retrying=>'active redials by peer key: failures completed, status wait...',
            retry=>'maximum consecutive failed redials per peer (default 5, zer...',
-           last=>'check: time the latest check began; failure: peer and time ...',
-           status=>"the supervisor thread's state: run, pause, or stop"],
+           status=>"the supervisor thread's state: run, pause, or stop",
+           {?}retrying=>'active redials by peer key: failures completed, status wait...',
+           last=>'check: time the latest check began; failure: peer and time ...'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```
@@ -860,7 +880,6 @@ mtron> <::>.>>
 ==>/phaseshift
 ==>/deref-example
 ==>/sys
-==>/m
 mtron> <::xyz::>.>>
 ==>::xyz::/sys
 ==>::xyz::/pattern

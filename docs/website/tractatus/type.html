@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -736,7 +737,7 @@ mtron&gt; int::-4     ​3​
 ==&gt;-4
 mtron&gt; nat::-4     ​4​
 ==&gt;fail::[error at line 1, col 1: -4 is not a int::T[/m/inst/is(/m/inst/gt(0))]@nat
-   	while parsing: nat::-4]
+   	while constructing: nat::-4]
 mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;int::T]]@chicken     ​5​
 mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7]     ​6​
 ==&gt;chicken::[name=&gt;'snowbutt',age=&gt;7]
@@ -749,7 +750,7 @@ mtron&gt; chicken::[name=&gt;'punky',age=&gt;'four']     ​7​
      [[name=&gt;[==&gt;name]]=&gt;['punky'=&gt;[==&gt;str::T]],
       [age=&gt;[/=&gt;age]]=&gt;['four'=&gt;[X=&gt;int::T]]]]
      predicate apply failed on execution
-   	while parsing: chicken::[name=&gt;'punky',age=&gt;'four']]</code></pre>
+   	while constructing: chicken::[name=&gt;'punky',age=&gt;'four']]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -841,7 +842,7 @@ mtron&gt; chicken::[name=&gt;'punky',age=&gt;444]     ​8​
      [[name=&gt;[==&gt;name]]=&gt;['punky'=&gt;[==&gt;str::T]],
       [age=&gt;[/=&gt;age]]=&gt;[444=&gt;[X=&gt;age::T]]]]
      predicate apply failed on execution
-   	while parsing: chicken::[name=&gt;'punky',age=&gt;444]]</code></pre>
+   	while constructing: chicken::[name=&gt;'punky',age=&gt;444]]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -957,7 +958,7 @@ mtron&gt; [name=&gt;'fuzzy feet',age=&gt;2].as(chicken::T)     ​6​
 ==&gt;chicken::[name=&gt;'fuzzy feet',age=&gt;2]
 mtron&gt; chicken::'punky'     ​7​
 ==&gt;fail::[error at line 1, col 1: chicken::'punky' [string] is not a being::T[?[name=&gt;str::T,age=&gt;nat::T[/m/inst/is(/m/inst/lt(120))]@age]]@chicken
-   	while parsing: chicken::'punky']</code></pre>
+   	while constructing: chicken::'punky']</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1277,9 +1278,9 @@ mtron&gt; /farm/grams::61.5 + /farm/grams::57.25     ​4​
 mtron&gt; */m/math/time/hour?decq.eq(*/m/real?decq)     ​5​
 ==&gt;true
 mtron&gt; {hour::27.0,hour::26.0}.order()     ​6​
-==&gt;fail::[lhs range does not match inst domain: fail::T =&gt; lst[{*}A{*}]{*}::T [/m/inst/kmerge?/m/lst[{*}/m/math/time{*}]&lt;=/m/lst[{*}A{*}]{*}(noobj)@&lt;1&gt;]]
+==&gt;fail::[inst apply failure: hour::T declares no order (at /m/inst/order@1)]@::proc/fail/10
 mtron&gt; {hour::26.0,minute::90.0}.order()     ​7​
-==&gt;fail::[inst apply failure: minute::T and hour::T share no order (at /m/inst/order@1)]@::proc/fail/14
+==&gt;fail::[inst apply failure: fail::T declares no order (at /m/inst/kmerge@1)]
 mtron&gt; hour::26.0.gt(minute::90.0)     ​8​
 ==&gt;true</code></pre>
 </div>
@@ -1697,7 +1698,7 @@ mtron&gt; coop::[snowbutt=&gt;7,punky=&gt;'two']     ​5​
      [[snowbutt=&gt;[==&gt;{*}uri::T]]=&gt;[7=&gt;[==&gt;nat::T]],
       [punky=&gt;[/=&gt;{*}uri::T]]=&gt;['two'=&gt;[X=&gt;nat::T]]]]
      predicate apply failed on execution
-   	while parsing: coop::[snowbutt=&gt;7,punky=&gt;'two']]
+   	while constructing: coop::[snowbutt=&gt;7,punky=&gt;'two']]
 mtron&gt; coop::[snowbutt=&gt;7,445=&gt;2]     ​6​
 ==&gt;fail::[error at line 1, col 1: obj does not match coop::T
      [[snowbutt=&gt;7,445=&gt;2]
@@ -1707,7 +1708,7 @@ mtron&gt; coop::[snowbutt=&gt;7,445=&gt;2]     ​6​
      [[snowbutt=&gt;[==&gt;{*}uri::T]]=&gt;[7=&gt;[==&gt;nat::T]],
       [445=&gt;[X=&gt;{*}uri::T]]=&gt;[2=&gt;[==&gt;nat::T]]]]
      predicate apply failed on execution
-   	while parsing: coop::[snowbutt=&gt;7,445=&gt;2]]
+   	while constructing: coop::[snowbutt=&gt;7,445=&gt;2]]
 mtron&gt; rec::T[?[name=&gt;str::T,{*}uri::T=&gt;nat::T]]@tally     ​7​
 mtron&gt; tally::[name=&gt;'coop a',snowbutt=&gt;7,punky=&gt;2]     ​8​
 ==&gt;tally::[name=&gt;'coop a',
@@ -1723,7 +1724,7 @@ mtron&gt; tally::[name=&gt;'coop a',punky=&gt;'two']     ​9​
      [[name=&gt;[==&gt;name]]=&gt;['coop a'=&gt;[==&gt;str::T]],
       [punky=&gt;[/=&gt;{*}uri::T]]=&gt;['two'=&gt;[X=&gt;nat::T]]]]
      predicate apply failed on execution
-   	while parsing: tally::[name=&gt;'coop a',punky=&gt;'two']]</code></pre>
+   	while constructing: tally::[name=&gt;'coop a',punky=&gt;'two']]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1901,7 +1902,7 @@ mtron&gt; labeled::[age=&gt;7]     ​3​
      ──────────────────────────────────────
      [[age=&gt;[/=&gt;uri::T]]=&gt;[7=&gt;[X=&gt;str::T]]]]
      predicate apply failed on execution
-   	while parsing: labeled::[age=&gt;7]]
+   	while constructing: labeled::[age=&gt;7]]
 mtron&gt; labeled::T[?[name=&gt;str::T]]@hen     ​4​
 mtron&gt; hen::[name=&gt;'snowbutt']     ​5​
 ==&gt;hen::[name=&gt;'snowbutt']
@@ -1916,7 +1917,7 @@ mtron&gt; hen::[nick=&gt;'snowy',age=&gt;7]     ​7​
      [[noobj=&gt;[X=&gt;name]]=&gt;[noobj=&gt;[X=&gt;str::T]],
       [nick=&gt;[==&gt;uri::T]]=&gt;['snowy'=&gt;[==&gt;str::T]]]]
      predicate apply failed on execution
-   	while parsing: hen::[nick=&gt;'snowy',age=&gt;7]]
+   	while constructing: hen::[nick=&gt;'snowy',age=&gt;7]]
 mtron&gt; [nick=&gt;'snowy',name=&gt;'snowbutt'].isa([{2}uri::T=&gt;str::T])     ​8​
 ==&gt;[nick=&gt;'snowy',name=&gt;'snowbutt']
 mtron&gt; [name=&gt;'snowbutt',age=&gt;7].isa([{2}uri::T=&gt;str::T])     ​9​</code></pre>

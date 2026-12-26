@@ -1,7 +1,7 @@
-# the acceptance checks of prompt.md, played at the console git_graph.app.mtron opens. The boot only builds the
+# the acceptance checks of prompt.md, played at the console git-graph.app.mtron opens. The boot only builds the
 # cluster and its stores; the checks load the graph at the console, test it, and ask for the report.
 # Boot it in the console harness from the checkout root:
-#   bin/metatron-docker build console --boot docs/apps/git-graph/git_graph.app.mtron --cwd repo --timeout 1500 --steps docs/apps/git-graph/acceptance.steps
+#   bin/metatron-docker build console --boot docs/apps/git-graph/git-graph.app.mtron --cwd repo --timeout 1500 --steps docs/apps/git-graph/acceptance.steps
 # Each check names its answer, as .-<[peers=>_] does, so a wait sees its own answer only: the console redraws its
 # history, which shows an earlier answer again after a later mark. The pause before a check lets the check before it
 # give the console back, since the console keeps what is typed while a job runs but drops its Enter.

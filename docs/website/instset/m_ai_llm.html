@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -574,7 +575,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">45</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">7</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">5</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/llm-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/llm-instset-mtron.md">md</a></div>
-            <span class="instset-built">built December 25, 2026</span>
+            <span class="instset-built">built December 26, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -1082,9 +1083,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> an agent is an llm enriched with embodied capabilities</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#feature" class="text-light">feature</a> <span class="text-light">=&gt;</span> <a href="#'the ordered lst of capabilities attached to the agent'" class="text-info">&#39;the ordered lst of capabilities attached to the agent&#39;</a>
-  <a href="#desc" class="text-light">desc</a> <span class="text-light">=&gt;</span> <a href="#'a description of the agent given to the agent in their system prompt'" class="text-info">&#39;a description of the agent given to the agent in their system prompt&#39;</a>
-  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'a convenient name for the agent'" class="text-info">&#39;a convenient name for the agent&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'a convenient name for the agent'" class="text-info">&#39;a convenient name for the agent&#39;</a>
+  <a href="#{?}feature" class="text-light">{?}feature</a> <span class="text-light">=&gt;</span> <a href="#'the ordered lst of capabilities attached to the agent'" class="text-info">&#39;the ordered lst of capabilities attached to the agent&#39;</a>
+  <a href="#{?}desc" class="text-light">{?}desc</a> <span class="text-light">=&gt;</span> <a href="#'a description of the agent given to the agent in their system prompt'" class="text-info">&#39;a description of the agent given to the agent in their system prompt&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__ai__llm__feature__agent_concept_feature">
@@ -1266,12 +1267,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </dialog>
     <div class="card-body p-2 inherited-fields"><hr class="my-1" style="opacity:0.3;"><div class="mb-1 inherited-row"><span class="text-muted instset-doc-small-code me-1">↳</span><a href="#__m__ai__llm__message" class="code inherited-link">message::T</a> <code class="language-mtron inherited-code" style="white-space:pre-wrap">?[{?}session=&gt;uri::T]</code></div></div>
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> an ai/assistant message</p>
+    <p class="mb-0 text-light"> an ai/assistant message: extra provider metadata is stored as top-level fields on the rec</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#text" class="text-light">text</a> <span class="text-light">=&gt;</span> <a href="#'the response text'" class="text-info">&#39;the response text&#39;</a>
-  <a href="#tool_requests" class="text-light">tool_requests</a> <span class="text-light">=&gt;</span> <a href="#'the tool execution requests made by the model'" class="text-info">&#39;the tool execution requests made by the model&#39;</a>
-  <a href="#attributes" class="text-light">attributes</a> <span class="text-light">=&gt;</span> <a href="#'extra provider metadata is stored as top-level fields on the rec'" class="text-info">&#39;extra provider metadata is stored as top-level fields on the rec&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}text" class="text-light">{?}text</a> <span class="text-light">=&gt;</span> <a href="#'the response text'" class="text-info">&#39;the response text&#39;</a>
+  <a href="#{?}tool_requests" class="text-light">{?}tool_requests</a> <span class="text-light">=&gt;</span> <a href="#'the tool execution requests made by the model'" class="text-info">&#39;the tool execution requests made by the model&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__ai__llm__feature__audit_feature">
@@ -1555,8 +1555,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> a response message from a chat interaction</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#chat" class="text-light">chat</a> <span class="text-light">=&gt;</span> <a href="#'the chat response — free-text str or structured rec per response format'" class="text-info">&#39;the chat response — free-text str or structured rec per response format&#39;</a>
-  <a href="#time" class="text-light">time</a> <span class="text-light">=&gt;</span> <a href="#'the date and time when the chat completed'" class="text-info">&#39;the date and time when the chat completed&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}chat" class="text-light">{?}chat</a> <span class="text-light">=&gt;</span> <a href="#'the chat response — free-text str or structured rec per response format'" class="text-info">&#39;the chat response — free-text str or structured rec per response format&#39;</a>
+  <a href="#{?}time" class="text-light">{?}time</a> <span class="text-light">=&gt;</span> <a href="#'the date and time when the chat completed'" class="text-info">&#39;the date and time when the chat completed&#39;</a>
   <a href="#runtime" class="text-light">runtime</a> <span class="text-light">=&gt;</span> <a href="#'elapsed time::T from user message to complete response'" class="text-info">&#39;elapsed time::T from user message to complete response&#39;</a>
   <a href="#{?}watermark" class="text-light">{?}watermark</a> <span class="text-light">=&gt;</span> <a href="#'the in-band markers the model emitted, in order; their markup is stripped from chat'" class="text-info">&#39;the in-band markers the model emitted, in order; their markup is stripped from chat&#39;</a>
   <a href="#{?}error" class="text-light">{?}error</a> <span class="text-light">=&gt;</span> <a href="#'a fail chain if errors occurred'" class="text-info">&#39;a fail chain if errors occurred&#39;</a>
@@ -1653,7 +1653,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
   <a href="#kind" class="text-light">kind</a> <span class="text-light">=&gt;</span> <a href="#'claim kind — decision, problem, solution, or observation'" class="text-info">&#39;claim kind — decision, problem, solution, or observation&#39;</a>
   <a href="#{?}source" class="text-light">{?}source</a> <span class="text-light">=&gt;</span> <a href="#'message vids and__or external uris the claim derives from'" class="text-info">or external uris the claim derives from&#39;</a>
   <a href="#{?}concept" class="text-light">{?}concept</a> <span class="text-light">=&gt;</span> <a href="#'concept graph links (auto_from refs)'" class="text-info">&#39;concept graph links (auto_from refs)&#39;</a>
-  <a href="#tier" class="text-light">tier</a> <span class="text-light">=&gt;</span> <a href="#'trust tier (nat), bounded by min(source tiers)'" class="text-info">&#39;trust tier (nat), bounded by min(source tiers)&#39;</a>
+  <a href="#{?}tier" class="text-light">{?}tier</a> <span class="text-light">=&gt;</span> <a href="#'trust tier (nat), bounded by min(source tiers)'" class="text-info">&#39;trust tier (nat), bounded by min(source tiers)&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -1848,9 +1848,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> compacts historic messages and inserts a compaction message into message stream which acts as a stop sentinel for agents history introspection</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#model" class="text-light">model</a> <span class="text-light">=&gt;</span> <a href="#'the model to analyze message history'" class="text-info">&#39;the model to analyze message history&#39;</a>
-  <a href="#threshold" class="text-light">threshold</a> <span class="text-light">=&gt;</span> <a href="#'auto-compaction trigger — fraction of the model context window full (default 0.8)'" class="text-info">&#39;auto-compaction trigger — fraction of the model context window full (default 0.8)&#39;</a>
-  <a href="#context" class="text-light">context</a> <span class="text-light">=&gt;</span> <a href="#"context window size in tokens, overriding the model's advertised value"" class="text-info">&quot;context window size in tokens, overriding the model&#39;s advertised value&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}model" class="text-light">{?}model</a> <span class="text-light">=&gt;</span> <a href="#'the model to analyze message history'" class="text-info">&#39;the model to analyze message history&#39;</a>
+  <a href="#{?}threshold" class="text-light">{?}threshold</a> <span class="text-light">=&gt;</span> <a href="#'auto-compaction trigger — fraction of the model context window full (default 0.8)'" class="text-info">&#39;auto-compaction trigger — fraction of the model context window full (default 0.8)&#39;</a>
+  <a href="#{?}context" class="text-light">{?}context</a> <span class="text-light">=&gt;</span> <a href="#"context window size in tokens, overriding the model's advertised value"" class="text-info">&quot;context window size in tokens, overriding the model&#39;s advertised value&quot;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__ai__llm__concept">
@@ -1939,9 +1939,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}message" class="text-light">{?}message</a> <span class="text-light">=&gt;</span> <a href="#'a lst of related messages'" class="text-info">&#39;a lst of related messages&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'the concept name'" class="text-info">&#39;the concept name&#39;</a>
+  <a href="#{?}message" class="text-light">{?}message</a> <span class="text-light">=&gt;</span> <a href="#'a lst of related messages'" class="text-info">&#39;a lst of related messages&#39;</a>
   <a href="#{?}concept" class="text-light">{?}concept</a> <span class="text-light">=&gt;</span> <a href="#'a lst of related concepts'" class="text-info">&#39;a lst of related concepts&#39;</a>
-  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'the concept name'" class="text-info">&#39;the concept name&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__ai__llm__feature__cost_feature">
@@ -2631,7 +2631,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
   <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'open, in_progress, resolved, or abandoned'" class="text-info">&#39;open, in_progress, resolved, or abandoned&#39;</a>
   <a href="#{?}source" class="text-light">{?}source</a> <span class="text-light">=&gt;</span> <a href="#'message vids and__or external uris the loose end derives from'" class="text-info">or external uris the loose end derives from&#39;</a>
   <a href="#{?}claim" class="text-light">{?}claim</a> <span class="text-light">=&gt;</span> <a href="#'claims that define__resolve this loose end (auto_from refs)'" class="text-info">resolve this loose end (auto_from refs)&#39;</a>
-  <a href="#time" class="text-light">time</a> <span class="text-light">=&gt;</span> <a href="#'last updated timestamp'" class="text-info">&#39;last updated timestamp&#39;</a>
+  <a href="#{?}time" class="text-light">{?}time</a> <span class="text-light">=&gt;</span> <a href="#'last updated timestamp'" class="text-info">&#39;last updated timestamp&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -3089,14 +3089,16 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> populate a model reference rec using data from the ai provider&#39;s http-endpoint</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#llm" class="text-light">llm</a> <span class="text-light">=&gt;</span> <a href="#'the name of a model offered by the ai provider'" class="text-info">&#39;the name of a model offered by the ai provider&#39;</a>
-  <a href="#{?}cost" class="text-light">{?}cost</a> <span class="text-light">=&gt;</span> <a href="#'the cost per million tokens to use this llm (in__out costs)'" class="text-info">out costs)&#39;</a>
-  <a href="#{?}context" class="text-light">{?}context</a> <span class="text-light">=&gt;</span> <a href="#"the model's context window size in tokens"" class="text-info">&quot;the model&#39;s context window size in tokens&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#"the ai model provider's http rest endpoint"" class="text-info">&quot;the ai model provider&#39;s http rest endpoint&quot;</a>
+  <a href="#llm" class="text-light">llm</a> <span class="text-light">=&gt;</span> <a href="#'the name of a model offered by the ai provider'" class="text-info">&#39;the name of a model offered by the ai provider&#39;</a>
   <a href="#{?}size" class="text-light">{?}size</a> <span class="text-light">=&gt;</span> <a href="#'the size of the model'" class="text-info">&#39;the size of the model&#39;</a>
+  <a href="#{?}api_key" class="text-light">{?}api_key</a> <span class="text-light">=&gt;</span> <span class="text-info">DEEPSEEK_API_KEY&gt;&quot;</span>
   <a href="#{?}provider" class="text-light">{?}provider</a> <span class="text-light">=&gt;</span> <a href="#'optional name of ai model provider'" class="text-info">&#39;optional name of ai model provider&#39;</a>
-  <a href="#{?}quant" class="text-light">{?}quant</a> <span class="text-light">=&gt;</span> <a href="#'the level of quantization of the model'" class="text-info">&#39;the level of quantization of the model&#39;</a>
+  <a href="#{?}timeout" class="text-light">{?}timeout</a> <span class="text-light">=&gt;</span> <a href="#'how long a request may take, 60 seconds by default'" class="text-info">&#39;how long a request may take, 60 seconds by default&#39;</a>
   <a href="#protocol" class="text-light">protocol</a> <span class="text-light">=&gt;</span> <a href="#'the http rest endpoint protocol (ollama, openai, anthropic)'" class="text-info">&#39;the http rest endpoint protocol (ollama, openai, anthropic)&#39;</a>
-  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#"the ai model provider's http rest endpoint"" class="text-info">&quot;the ai model provider&#39;s http rest endpoint&quot;</a>
+  <a href="#{?}context" class="text-light">{?}context</a> <span class="text-light">=&gt;</span> <a href="#"the model's context window size in tokens"" class="text-info">&quot;the model&#39;s context window size in tokens&quot;</a>
+  <a href="#{?}cost" class="text-light">{?}cost</a> <span class="text-light">=&gt;</span> <a href="#'the cost per million tokens to use this llm (in__out costs)'" class="text-info">out costs)&#39;</a>
+  <a href="#{?}quant" class="text-light">{?}quant</a> <span class="text-light">=&gt;</span> <a href="#'the level of quantization of the model'" class="text-info">&#39;the level of quantization of the model&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -4134,11 +4136,11 @@ reference to artifacts in metatron can be attached.
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}time" class="text-light">{?}time</a> <span class="text-light">=&gt;</span> <a href="#'datetime of todo creation (default: datetime_now())'" class="text-info">&#39;datetime of todo creation (default: datetime_now())&#39;</a>
-  <a href="#{?}concept" class="text-light">{?}concept</a> <span class="text-light">=&gt;</span> <a href="#'concepts associated with todo'" class="text-info">&#39;concepts associated with todo&#39;</a>
-  <a href="#{?}reference" class="text-light">{?}reference</a> <span class="text-light">=&gt;</span> <a href="#'artifacts associated with todo'" class="text-info">&#39;artifacts associated with todo&#39;</a>
-  <a href="#{?}message" class="text-light">{?}message</a> <span class="text-light">=&gt;</span> <a href="#'messages associated with todo'" class="text-info">&#39;messages associated with todo&#39;</a>
   <a href="#text" class="text-light">text</a> <span class="text-light">=&gt;</span> <a href="#'the todo information'" class="text-info">&#39;the todo information&#39;</a>
   <a href="#{?}status" class="text-light">{?}status</a> <span class="text-light">=&gt;</span> <a href="#'current status of todo (default: open)'" class="text-info">&#39;current status of todo (default: open)&#39;</a>
+  <a href="#{?}message" class="text-light">{?}message</a> <span class="text-light">=&gt;</span> <a href="#'messages associated with todo'" class="text-info">&#39;messages associated with todo&#39;</a>
+  <a href="#{?}concept" class="text-light">{?}concept</a> <span class="text-light">=&gt;</span> <a href="#'concepts associated with todo'" class="text-info">&#39;concepts associated with todo&#39;</a>
+  <a href="#{?}reference" class="text-light">{?}reference</a> <span class="text-light">=&gt;</span> <a href="#'artifacts associated with todo'" class="text-info">&#39;artifacts associated with todo&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -4518,10 +4520,10 @@ reference to artifacts in metatron can be attached.
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a tool specification" class="text-info">a tool specification</a> <span class="text-light">=&gt;</span> ?</pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#inst" class="text-light">inst</a> <span class="text-light">=&gt;</span> <a href="#'tool instruction'" class="text-info">&#39;tool instruction&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'tool name'" class="text-info">&#39;tool name&#39;</a>
+  <a href="#inst" class="text-light">inst</a> <span class="text-light">=&gt;</span> <a href="#'tool instruction'" class="text-info">&#39;tool instruction&#39;</a>
   <a href="#{?}arg" class="text-light">{?}arg</a> <span class="text-light">=&gt;</span> <a href="#'tool arguments'" class="text-info">&#39;tool arguments&#39;</a>
   <a href="#desc" class="text-light">desc</a> <span class="text-light">=&gt;</span> <a href="#'tool description'" class="text-info">&#39;tool description&#39;</a>
-  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'tool name'" class="text-info">&#39;tool name&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__ai__llm__feature__tool_feature">
@@ -4704,9 +4706,9 @@ reference to artifacts in metatron can be attached.
     <p class="mb-0 text-light"> a tool execution request — nested inside an ai message&#39;s tool_requests list</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'the tool name'" class="text-info">&#39;the tool name&#39;</a>
-  <a href="#args" class="text-light">args</a> <span class="text-light">=&gt;</span> <a href="#"the tool arguments (mapped from LC4j 'arguments' via VOCAB)"" class="text-info">&quot;the tool arguments (mapped from LC4j &#39;arguments&#39; via VOCAB)&quot;</a>
-  <a href="#text" class="text-light">text</a> <span class="text-light">=&gt;</span> <a href="#'formatted name(args) summary'" class="text-info">&#39;formatted name(args) summary&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}name" class="text-light">{?}name</a> <span class="text-light">=&gt;</span> <a href="#'the tool name'" class="text-info">&#39;the tool name&#39;</a>
+  <a href="#{?}args" class="text-light">{?}args</a> <span class="text-light">=&gt;</span> <a href="#"the tool arguments (mapped from LC4j 'arguments' via VOCAB)"" class="text-info">&quot;the tool arguments (mapped from LC4j &#39;arguments&#39; via VOCAB)&quot;</a>
+  <a href="#{?}text" class="text-light">{?}text</a> <span class="text-light">=&gt;</span> <a href="#'formatted name(args) summary'" class="text-info">&#39;formatted name(args) summary&#39;</a>
   <a href="#{?}contents" class="text-light">{?}contents</a> <span class="text-light">=&gt;</span> <a href="#'the tool execution request id'" class="text-info">&#39;the tool execution request id&#39;</a>
 </pre>
 </div>
@@ -4796,8 +4798,8 @@ reference to artifacts in metatron can be attached.
     <p class="mb-0 text-light"> a tool execution result message</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'the tool that was executed'" class="text-info">&#39;the tool that was executed&#39;</a>
-  <a href="#text" class="text-light">text</a> <span class="text-light">=&gt;</span> <a href="#'the text result of the tool execution'" class="text-info">&#39;the text result of the tool execution&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}name" class="text-light">{?}name</a> <span class="text-light">=&gt;</span> <a href="#'the tool that was executed'" class="text-info">&#39;the tool that was executed&#39;</a>
+  <a href="#{?}text" class="text-light">{?}text</a> <span class="text-light">=&gt;</span> <a href="#'the text result of the tool execution'" class="text-info">&#39;the text result of the tool execution&#39;</a>
   <a href="#{?}chat" class="text-light">{?}chat</a> <span class="text-light">=&gt;</span> <a href="#'mtron-serialized chat_result::T when the tool was a recursive chat call'" class="text-info">&#39;mtron-serialized chat_result::T when the tool was a recursive chat call&#39;</a>
   <a href="#{?}id" class="text-light">{?}id</a> <span class="text-light">=&gt;</span> <a href="#'correlation id matching the tool execution request'" class="text-info">&#39;correlation id matching the tool execution request&#39;</a>
 </pre>
@@ -5080,8 +5082,8 @@ reference to artifacts in metatron can be attached.
   <a href="#{?}body" class="text-light">{?}body</a> <span class="text-light">=&gt;</span> <a href="#'the raw payload text, trimmed of its surrounding whitespace'" class="text-info">&#39;the raw payload text, trimmed of its surrounding whitespace&#39;</a>
   <a href="#{?}obj" class="text-light">{?}obj</a> <span class="text-light">=&gt;</span> <a href="#"the body decoded by tag — the deferred call's argument rec"" class="text-info">&quot;the body decoded by tag — the deferred call&#39;s argument rec&quot;</a>
   <a href="#{?}error" class="text-light">{?}error</a> <span class="text-light">=&gt;</span> <a href="#'why the body did not decode; the marker is still stripped and still recorded'" class="text-info">&#39;why the body did not decode; the marker is still stripped and still recorded&#39;</a>
-  <a href="#index" class="text-light">index</a> <span class="text-light">=&gt;</span> <a href="#"ordinal position of the marker in the model's output"" class="text-info">&quot;ordinal position of the marker in the model&#39;s output&quot;</a>
-  <a href="#stage" class="text-light">stage</a> <span class="text-light">=&gt;</span> <a href="#'the lifecycle stage it was harvested at — on_complete_response, on_partial_thinking, ...'" class="text-info">&#39;the lifecycle stage it was harvested at — on_complete_response, on_partial_thinking, ...&#39;</a>
+  <a href="#{?}index" class="text-light">{?}index</a> <span class="text-light">=&gt;</span> <a href="#"ordinal position of the marker in the model's output"" class="text-info">&quot;ordinal position of the marker in the model&#39;s output&quot;</a>
+  <a href="#{?}stage" class="text-light">{?}stage</a> <span class="text-light">=&gt;</span> <a href="#'the lifecycle stage it was harvested at — on_complete_response, on_partial_thinking, ...'" class="text-info">&#39;the lifecycle stage it was harvested at — on_complete_response, on_partial_thinking, ...&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__ai__llm__feature__window_message_feature">

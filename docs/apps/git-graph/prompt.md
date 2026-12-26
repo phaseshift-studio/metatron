@@ -34,6 +34,9 @@ than 10 seconds", so the boot builds the cluster and its stores, and the graph i
 (load on demand); and, when the live server's jar was wiped, a server of one's own runs in a docker container
 (`bin/metatron-docker --help`).
 
+The two files are named for their folder, `git-graph.app.mtron` and `git-graph.instset.mtron`, as the apps tooling
+reads `<slug>.app.mtron`.
+
 ## Acceptance checks
 
 The application passes when it boots to a console, and there, once `git:load` has loaded the graph:

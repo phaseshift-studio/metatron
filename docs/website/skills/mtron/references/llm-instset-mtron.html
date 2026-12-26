@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -666,8 +667,8 @@ health check.</p>
 <tr><td><code>transport</code></td><td><code>uri</code></td><td>force a transport when the scheme is ambiguous (<code>streamable-http</code>)</td></tr>
 <tr><td><code>type</code></td><td><code>uri</code></td><td>the transport as an mcp.json spells it; <code>transport</code> wins over it</td></tr>
 <tr><td><code>command</code></td><td><code>lst</code></td><td><strong>stdio</strong>: the argv that spawns the server as a subprocess</td></tr>
-<tr><td><code>env</code></td><td><code>rec</code></td><td><strong>stdio</strong>: the spawned server's environment, over <code>headers</code> (<code>env</code> wins a name both give)</td></tr>
-<tr><td><code>headers</code></td><td><code>rec</code></td><td>http(s) request headers; a ws server is sent none, and a stdio server's process runs with them</td></tr>
+<tr><td><code>env</code></td><td><code>rec</code></td><td><strong>stdio</strong>: the spawned server's environment, over <code>header</code> (<code>env</code> wins a name both give)</td></tr>
+<tr><td><code>header</code></td><td><code>rec</code></td><td>http(s) request headers (mcp.json's <code>headers</code>); a ws server is sent none, a stdio process gets them</td></tr>
 <tr><td><code>version</code></td><td><code>str</code></td><td>the mcp protocol version the client asks for</td></tr>
 <tr><td><code>inst_map</code></td><td><code>rec</code></td><td>instruction tid → tool name: the server's tools that stand in for <code>eval</code>, <code>from</code>, <code>to</code></td></tr>
 <tr><td><code>tool</code></td><td><code>rec</code></td><td><em>populated</em>: tool name → <code>tool::T</code>, each carrying the <code>inst</code> to call</td></tr>
@@ -718,8 +719,8 @@ pipes: no port, no listener, and the server <em>is</em> a subprocess.</li>
 mcp_client::[command=&gt;['bin/metatron','--mcp']]@/usr/ai/mcp/metatron
 mcp_client::[command=&gt;['codegraph','serve','--mcp']]@/usr/ai/mcp/codegraph
 </code></pre>
-<p>A stdio client's <code>env</code> rec goes to the child process's environment, over its <code>headers</code> (<code>env</code> wins a name both
-give); an http(s) client sends its <code>headers</code> with every request.</p>
+<p>A stdio client's <code>env</code> rec goes to the child process's environment, over its <code>header</code> (<code>env</code> wins a name both
+give); an http(s) client sends its <code>header</code> with every request.</p>
 <h5>the JSON snippet path</h5>
 <p>A published MCP server config is JSON, so it can be typecast instead of transcribed:</p>
 <pre><code class="language-mtron">mtron&gt; &quot;&quot;&quot;
@@ -743,11 +744,13 @@ one line:</p>
 &quot;&quot;&quot;.as(json::T).as(mcp_client::T)@/usr/ai/mcp/local
 </code></pre>
 <p><code>as?mcp_client&lt;=json</code> unwraps an <code>mcpServers</code> wrapper (every entry, as a lst) and merges <code>args</code> into <code>command</code>,
-keeping <code>env</code> and <code>headers</code> as they are — so the snippet a harness reads is the snippet mtron reads.</p>
+reads <code>headers</code> as <code>header</code> and keeps <code>env</code> — so the snippet a harness reads is the snippet mtron reads.</p>
 <p>One wrinkle worth knowing before it bites: <code>simple()</code> hands every untyped JSON string to the <strong>mtron parser</strong>, so
 a bare <code>&quot;--mcp&quot;</code> in a snippet parses as <code>minus(minus(mcp))</code>. Published stdio snippets spell the argument as a uri
-(<code>&quot;&lt;--mcp&gt;&quot;</code>), which is what the drstynx boot does; <code>ObjJSONSerializer.literal()</code> keeps strings exactly as
-written and is the reader to use for a document whose fields are all strings.</p>
+(<code>&quot;&lt;--mcp&gt;&quot;</code>), which is what the drstynx boot does; <code>ObjJSONSerializer.literal()</code> skips the mtron parse, so a
+string is kept as written unless it reads as an address (<code>&lt;…&gt;</code>, <code>http:</code>, <code>https:</code>, <code>uri::…</code>, or a token with no space
+that parses as one) or bytes (<code>0x…</code>), and a quoted string (<code>&quot;'x'&quot;</code>) loses its quotes. It is the reader to use for a
+document whose fields are all strings.</p>
 <h5>tools from a client, for an agent</h5>
 <p>A client is a tool <em>source</em>, which is how an agent gets someone else's tools with no wrapper:</p>
 <pre><code class="language-mtron">[-- the drstynx tool bag: instructions, skills, and two mcp servers — one of them a spawned subprocess --]

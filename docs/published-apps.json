@@ -3,7 +3,7 @@
     "slug": "wiki-graph",
     "title": "wiki-graph",
     "icon": "bi-diagram-3",
-    "summary": "A Wikipedia crawler whose link graph is spread over a four-node cluster.",
+    "summary": "a wikipedia crawler whose link graph is spread over a four-node cluster",
     "techniques": [
       "a cluster from clstr harvest, its peers the empty graph (clstr:topo/empty)",
       "keys placed on peers with hash()",
@@ -12,6 +12,25 @@
       "web pages read through http_client",
       "links read from a page viewed as html::T, then as rec::T: its ?[tag=>a] anchors' hrefs",
       "a boot profile that ends in a console"
+    ],
+    "enabled": true
+  },
+  {
+    "slug": "git-graph",
+    "title": "git-graph",
+    "icon": "bi-git",
+    "summary": "a git repository's history read into a commit graph spread over two nodes, a sqlite tblespace at each",
+    "techniques": [
+      "an instruction set for the git domain (git:), general to any repository, with an mtest suite",
+      "a cluster from clstr harvest, its nodes booted with a boot text and linked to no other (harvest(boot))",
+      "a sqlite tblespace at each node, its backend named by host and driver, built where it runs with .as(tblespace::T)",
+      "rows placed on nodes with hash(): home's memspace routes and the load's partition agree",
+      "git's log written as mtron text, finished with update and read back as a .mtron bag",
+      "parents and authors held as the addresses of their rows, ancestry walked breadth-first with repeat",
+      "columns read at each node with ?hop=0, their values met at home",
+      "rankings by mass with order(cc()), histograms from group() counts",
+      "a repository found, or cloned, with catch()",
+      "a boot profile that ends in a console, where the graph is loaded and reported"
     ],
     "enabled": true
   }

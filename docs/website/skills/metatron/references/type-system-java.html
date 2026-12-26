@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -626,7 +627,8 @@ T(..., myVID, ...);                    // create fresh
 <li><code>.tid(fURI)</code> — base type TID</li>
 <li><code>.vid(fURI)</code> — type name VID</li>
 <li><code>.predicate(Call)</code> — raw predicate</li>
-<li><code>.isaPredicate(Obj)</code> — shorthand for <code>?[...]</code> structural predicates</li>
+<li><code>.isaPredicate(Obj)</code> — shorthand for <code>?[...]</code> structural predicates. <code>.isaPredicate(Obj, Map)</code> and
+<code>.isaPredicate(DocArg...)</code> also document each slot, and <code>.slots(Map)</code> documents slots apart from the predicate</li>
 <li><code>.unionPredicate(Obj...)</code> — a union of types, a coproduct: <code>#::T[union(int::T,real::T)]</code> admits a value that is any
 member. <code>.unionPredicate(List, Map)</code> and <code>.unionPredicate(DocArg...)</code> also document each member, as <code>.isaPredicate</code>'s
 forms document each slot</li>
@@ -637,7 +639,10 @@ forms document each slot</li>
 <code>order</code>/<code>kmerge</code>/<code>sup</code>/<code>inf</code> compare through it, and a type with no order on its path (its own, or the first an
 ancestor declares) cannot be compared</li>
 <li><code>.inst(fURI, Poly, BiFunction)</code> — register a custom instruction</li>
-<li><code>.create()</code> — build and register</li>
+<li><code>.create()</code> — build and register. A type whose <code>isa</code> is a rec and that documents its slots documents exactly the
+fields the rec declares, each at the coefficient it is declared with (<code>{?}host</code> is documented as <code>{?}host</code>): a doc
+may walk into the rec a field declares (<code>{?}cache/run</code>), and every declared field is documented. Otherwise
+<code>create()</code> throws <code>the docs of &lt;vid&gt; describe another shape than its predicate: …</code>, naming each disagreement</li>
 </ul>
 <h3>The Fluent API (<code>StartLess</code>)</h3>
 <p>Fluent is the DSL for building instruction chains. Entry points are in <code>mFluent.StartLess</code>:</p>
@@ -876,7 +881,12 @@ label as its elements) is typed at its own address by its records' declaration, 
 compiles to <code>/tp3/modern/person{*}</code> with nothing read. A graph that names a schema declares each label the schema holds,
 at the key it is held under, when it mounts, through the <code>typeq::[verify=&gt;false]</code> the mount gives it, so no element is
 read; a graph that lists a typeq of its own that verifies leaves its labels undeclared, as judging them would read every
-element. The address <code>Typer.type</code> is handed is the one a read names, its prefix aligned and <code>~</code> located (the selector
+element. The schema's <code>V</code> and <code>E</code>, each the union of the types of its labels of that kind, are declared at V's and E's
+<code>?typeq</code> in the form the graph infers them (named by their addresses, so they judge no write), and a rewrite's guard that
+asks whether a label names vertices or edges (<code>grphSpace.isVertexLabel</code>) answers a label the schema's <code>V</code> or <code>E</code> names,
+by name, from the schema read at mount, so its compile reads no data and is kept for its text (<code>Cache</code>). Any other label
+is asked of the graph, even after a <code>?typeq</code> read declares V and E from the store: labels share types, so a declared type
+names no label's kind. The address <code>Typer.type</code> is handed is the one a read names, its prefix aligned and <code>~</code> located (the selector
 names it so). The selector reads the data, as before, where several types may
 hold (a union), where the declaration holds only below any other address, for a read through a q-proc, of a branch, of a
 sum or a named path, and for a read a route places elsewhere. The typer's <code>analyzer</code> counts whether a declaration answered each ask (<code>type/known</code>) or

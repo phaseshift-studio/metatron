@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -749,35 +750,8 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *&lt;+/#/&gt;
-==&gt;modern_in=&gt;[lop=&gt;{marko,josh,peter},
-    vadas=&gt;marko,
-    josh=&gt;marko,
-    ripple=&gt;josh]
-==&gt;modern=&gt;[marko=&gt;{lop,vadas,josh},
-    josh=&gt;{ripple,lop},
-    peter=&gt;lop]
-==&gt;&lt;1&gt;=&gt;1?int&lt;=(){1}
-==&gt;v2=&gt;[name=&gt;'vadas']
-==&gt;v1=&gt;[name=&gt;'marko',
-    age=&gt;29,
-    outE_=&gt;[
-     knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]},
-     created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]
-==&gt;v3=&gt;[name=&gt;'lop']
-==&gt;created_in=&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]
 ==&gt;v4=&gt;[name=&gt;'josh']
-==&gt;createdR=&gt;[marko=&gt;lop,
-    josh=&gt;{ripple,lop},
-    peter=&gt;lop]
-==&gt;chicken=&gt;animal::T@chicken
-==&gt;v6=&gt;[name=&gt;'peter',
-    age=&gt;35,
-    out_=&gt;[created=&gt;!*v3]]
-==&gt;v5=&gt;[name=&gt;'ripple',lang=&gt;java]
-==&gt;equipment=&gt;rec::T[?[model=&gt;uri::T,year=&gt;int::T]]@equipment
-==&gt;follow=&gt;follow?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(outE_).rshift(*label).rshift(inV_)}
 ==&gt;animal=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@animal
-==&gt;knowsR=&gt;[marko=&gt;{vadas,josh}]
 ==&gt;boot=&gt;[args=&gt;[
      log=&gt;info,
      boot=&gt;&lt;boot/docs.mtron&gt;,
@@ -794,7 +768,34 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
      header=&gt;"""
                     _,.---._      _,.----.    ,-,--.         ...""",
      local=&gt;booger],
-    file=&gt;&lt;boot/docs.mtron&gt;]</code></pre>
+    file=&gt;&lt;boot/docs.mtron&gt;]
+==&gt;chicken=&gt;animal::T@chicken
+==&gt;&lt;1&gt;=&gt;1?int&lt;=(){1}
+==&gt;modern=&gt;[marko=&gt;{lop,vadas,josh},
+    josh=&gt;{ripple,lop},
+    peter=&gt;lop]
+==&gt;v1=&gt;[name=&gt;'marko',
+    age=&gt;29,
+    outE_=&gt;[
+     knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]},
+     created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]
+==&gt;equipment=&gt;rec::T[?[model=&gt;uri::T,year=&gt;int::T]]@equipment
+==&gt;modern_in=&gt;[lop=&gt;{marko,josh,peter},
+    vadas=&gt;marko,
+    josh=&gt;marko,
+    ripple=&gt;josh]
+==&gt;knowsR=&gt;[marko=&gt;{vadas,josh}]
+==&gt;createdR=&gt;[marko=&gt;lop,
+    josh=&gt;{ripple,lop},
+    peter=&gt;lop]
+==&gt;v3=&gt;[name=&gt;'lop']
+==&gt;v5=&gt;[name=&gt;'ripple',lang=&gt;java]
+==&gt;v6=&gt;[name=&gt;'peter',
+    age=&gt;35,
+    out_=&gt;[created=&gt;!*v3]]
+==&gt;follow=&gt;follow?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(outE_).rshift(*label).rshift(inV_)}
+==&gt;created_in=&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]
+==&gt;v2=&gt;[name=&gt;'vadas']</code></pre>
 </div>
 </div>
 </div>

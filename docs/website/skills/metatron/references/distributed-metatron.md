@@ -112,7 +112,7 @@ Concurrent, not remote — but the same monad is the work unit in both cases.
 | `ObjmtronSerializer`                     | mtron text — the default frame body       | `ObjmtronSerializer.java`               |
 | `ObjByteBufferSerializer`                | mtron text with every value typed         | `ObjByteBufferSerializer.java`          |
 | `ObjJavaSerializer`                      | Java object graph                         | `ObjJavaSerializer.java`                |
-| `ObjJSONSerializer`                      | JSON: a plain document (`web()`, `simple()`), or an obj as lossless data (OPAQUE, its default) | `isa/web/parser/ObjJSONSerializer.java` |
+| `ObjJSONSerializer`                      | JSON: a plain document (`web()`, `simple()`), or an obj as lossless data (OPAQUE, its default); each configuration is one serializer at its own address, `/m/web/serializer/obj_json` (lossless) and `obj_json_web`, `obj_json_simple`, `obj_json_literal` beside it | `isa/web/parser/ObjJSONSerializer.java` |
 | `ObjSQLSerializer` / `ObjYAMLSerializer` | SQL rows / YAML                           | `isa/mach/io/type/`                     |
 | `ObjZipSerializer`                       | an obj (mtron source) or a file tree, zipped | `isa/web/type/ObjZipSerializer.java`  |
 | `MIME.MIMEType.APPLICATION_MTRON`        | negotiates the mtron codec on a transport | `MIME.java`                             |

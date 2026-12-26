@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -639,6 +640,17 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 </table>
 <p><code>Component</code> is a <code>Rec</code> with a direct owner. <code>machine()</code> returns the owning <code>Machine</code> or <code>mach0()</code> before
 installation. Component configuration is readable from mtron, for example through <code>&gt;&gt;space</code> or <code>&gt;&gt;previous</code>.</p>
+<p><strong>The component version.</strong> Every component answers <code>version()</code>, a number that moves when something big happens to the
+component and never while it is only used: an instset table written or a member referred, a space mounted or a write
+under <code>~::mem</code>, a prefix written or a listener or named peer joining or leaving, a write under <code>~::compiler</code>, and a
+write of the processor's tracer or analyzer (its computers and fails are what it ran). A change calls <code>changed()</code>, which
+takes the next number of one JVM-wide counter (<code>Component.Helper.next()</code>) and keeps it only when it is larger than the
+number the component holds (<code>Component.Helper.advance</code>), so a component's version only grows. A component that holds its enclosing
+machine's answers the larger of its own and that one: a frame's instset (the largest of its members' levels), its
+<code>MemoryUnion</code>, and its network's prefix table, which a child inherits while its peers stay the parent's. So a change
+above moves a frame's version, and a change in a frame moves nothing above. A frame's compiler and processor are its
+own from the push. Compare versions for equality. mtron reads one through the <code>version()</code> instruction on
+<code>component::T</code>, as in <code>*~::compiler.version()</code>.</p>
 <p><strong>The parental prefix contract.</strong> <code>Component.Prefix</code> is the one algorithm by which a component manages its names:
 <code>prefixes()</code> (this level's rows), <code>previousLevel()</code> / <code>on(Machine)</code> (the level chain), <code>registerPrefix</code> /
 <code>unregisterPrefix</code> (declare and withdraw <em>here</em>), and <code>alignPrefix</code> (resolve a spelling, nearest declaration winning).
@@ -815,21 +827,24 @@ per-candidate selection, so there is no separate binder).</li>
 <p><code>BasicCompiler</code> mounts a <code>BasicProcessCompiler</code> at <code>process</code> and a <code>BasicStructureCompiler</code> at <code>structure</code>.
 A bare <code>compiler::[=&gt;]</code> constructs both. <code>compiler::[process=&gt;process::[rewriter=&gt;fixpoint_rewriter::[max=&gt;3]]]</code>
 overrides the process rewriter.</p>
-<p><code>ProcessCompiler.Cache</code>, the process compiler's <code>cache</code> slot, keeps the code each program text compiled to, so
+<p><code>Cache</code>, the process compiler's <code>cache</code> slot, keeps the code each program text compiled to, so
 <code>Machine.evaluate(String)</code> of a text it compiled before answers that code without parsing or rewriting it again. A door
 that receives a program's text hands the compiler that text, never a parse of its own: the console's executor, an mtron
 ws frame, an mqtt <code>$eval</code> request, <code>eval_mtron</code> and <code>console_submit</code>. A compile is kept only when it touched no state
 outside its text (<code>Cache.touch</code>: a space's read, a frame's variable, a peer's answer, a write, a type's constructor, and
 a rewrite guard that asks its store, as a graph's labels, a table space's tables and a document store's collections
 are). The codes hold while one <code>Cache.Stamp</code> holds: the same machine and stages by identity, the typer's check points,
-<code>AbstractInstSet.isaVersion()</code>, the type graph's generation, and the cache's own version counter, which <code>Cache.retire()</code>
-moves on a mount, a write under <code>::mem</code> or <code>::compiler</code>, a peer joining or leaving, and a <code>?typeq</code> declaration. A report
+the type graph's generation (its level's graph and every graph above it, <code>TypeGraph.previous</code>), and the versions of the machine's instset, memory, network and compiler
+(<code>Component.version()</code>). A <code>?typeq</code> declaration moves the version of the memory level that holds its space. A frame's
+change leaves its parent's codes kept. A report
 bound to the compile (<code>Report.current()</code>) and a reply read (<code>Obj.Helper.SELF_VID</code> bound) bypass it, and a sum is never
 kept, so a decider policy set later decides it. A run is handed the kept code itself, so only a code whose arguments and
 seeds are bools, ints, reals, strs, uris, types, noobj or codes it runs is kept (<code>Cache.keepable</code>): a write stores the
 literal it is given, and an edit below it changes it in place. The cache also keeps each instruction name's declarations
-(<code>Cache.instructions</code>, which the selector reads in place of <code>Machine.read</code>) while the machine, its instruction sets, its
-types and its version counter are the ones read; a pushed machine reads none of its parent's.</p>
+(<code>Cache.instructions</code>, which the selector reads in place of <code>Machine.read</code>) while the machine, its type graph's
+generation and the versions of its instruction set and memory are the ones they were read under. A pushed machine starts
+with its parent's codes and declarations where they still hold for the parent (<code>Cache.warm</code>), and from then on each
+machine keeps its own.</p>
 <p><code>BasicStructureCompiler</code> supplies the partitioner, assigner, referencer, and validator for read placement. The stages
 pass ordered parts inside records. The partitioner produces logical read addresses, the assigner places them,
 and the referencer derives owner-local addresses. The Java stages call the same instruction slots they expose

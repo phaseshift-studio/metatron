@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../../../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -630,7 +631,7 @@ mtron&gt; geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6]
      ────────────────────────────────────────────────────────────────────────────────────────
      [[==&gt;-123.13],[X=&gt;noobj],[==&gt;noobj]]]
      predicate apply failed on execution
-   	while parsing: geo:point::[-123.13]]
+   	while constructing: point::[-123.13]]
 mtron&gt; geo:point::[1,2]                            [-- fail: mtron's int is not a real --]
 ==&gt;fail::[error at line 1, col 1: obj does not match /m/math/geo/point::T
      [[1,2]
@@ -639,7 +640,7 @@ mtron&gt; geo:point::[1,2]                            [-- fail: mtron's int is n
      ────────────────────────────────────────────────────────────────────────────────────────
      [[X=&gt;1],[X=&gt;2],[==&gt;noobj]]]
      predicate apply failed on execution
-   	while parsing: geo:point::[1,2]]
+   	while constructing: point::[1,2]]
 mtron&gt; geo:line::[-123.13,44.47]                   [-- fail: a line is a list of POINTS --]
 ==&gt;fail::[error at line 1, col 1: obj does not match /m/math/geo/line::T
      [[-123.13,44.47]
@@ -648,7 +649,7 @@ mtron&gt; geo:line::[-123.13,44.47]                   [-- fail: a line is a list
      ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
      [[X=&gt;-123.13],[X=&gt;44.47]]]
      predicate apply failed on execution
-   	while parsing: geo:line::[-123.13,44.47]]
+   	while constructing: line::[-123.13,44.47]]
 </code></pre>
 <h3>what the wire adds, and where</h3>
 <p>The mapping table is the whole of GeoJSON's extra vocabulary, and every row is a serializer rule rather than a type:</p>

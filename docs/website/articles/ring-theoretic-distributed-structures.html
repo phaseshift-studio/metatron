@@ -124,13 +124,6 @@
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
-<!-- LOADING WIDGET -->
-<div id="spinner"
-     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
 <!-- NAVIGATION BAR -->
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
     <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
@@ -490,6 +483,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -735,13 +736,13 @@ The peers acknowledge no peers.</p>
 mtron&gt; *//0::net/prefix
 ==&gt;[//1=&gt;ws://localhost:1112/mtron,
     //0=&gt;//local,
-    //2=&gt;ws://localhost:34035/mtron,
-    //3=&gt;ws://localhost:34921/mtron]
+    //2=&gt;ws://localhost:38337/mtron,
+    //3=&gt;ws://localhost:33021/mtron]
 mtron&gt; *//1::net/prefix
 ==&gt;[//0=&gt;ws://localhost:1111/mtron,
     //1=&gt;//local,
-    //4=&gt;ws://localhost:39377/mtron,
-    //5=&gt;ws://localhost:44401/mtron]
+    //4=&gt;ws://localhost:43047/mtron,
+    //5=&gt;ws://localhost:37183/mtron]
 </code></pre>
 <p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
 and write data.</p>
@@ -842,16 +843,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[3153,//1/data/weather]
-==&gt;[1500,//1/data/weather]
-==&gt;[9564,//0/data/weather]
-==&gt;[3889,//0/data/weather]
-==&gt;[2196,//0/data/weather]
-==&gt;[4524,//1/data/weather]
-==&gt;[8281,//0/data/weather]
-==&gt;[6275,//1/data/weather]
-==&gt;[9190,//1/data/weather]
-==&gt;[2160,//0/data/weather]
+==&gt;[7969,//0/data/weather]
+==&gt;[7223,//1/data/weather]
+==&gt;[704,//0/data/weather]
+==&gt;[9421,//0/data/weather]
+==&gt;[2797,//1/data/weather]
+==&gt;[6559,//0/data/weather]
+==&gt;[3828,//0/data/weather]
+==&gt;[6349,//1/data/weather]
+==&gt;[4045,//1/data/weather]
+==&gt;[8021,//0/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
