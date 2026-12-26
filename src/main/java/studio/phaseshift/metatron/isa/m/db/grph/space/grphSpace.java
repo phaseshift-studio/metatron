@@ -52,7 +52,6 @@
  import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
  import java.util.*;
- import java.util.concurrent.ConcurrentHashMap;
  import java.util.function.BiFunction;
  import java.util.function.Function;
  import java.util.function.Supplier;
@@ -237,7 +236,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       */
      private void declareElements(final String collection) {
          this.declareElements(collection, () -> Stream.concat(
-                         this.schemaElements.getOrDefault(collection, List.of()).stream(),
+                         this.schemaElements.get(collection).values().stream(),
                          IteratorUtil.stream("V".equals(collection) ? this.sjvm.V().label().dedup() : this.sjvm.E().label().dedup())
                                  .filter(label -> !KV_STORE.equals(label))
                                  .map(label -> SchemaSpace.Helper.type(this, label))
@@ -246,9 +245,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  .toList());
      }
 
-     // the label types the schema's V and E name, each the union of the labels of its kind, read when the graph mounts
-     // (declareSchema): V and E hold them whatever the store holds
-     private volatile Map<String, List<Type>> schemaElements = Map.of();
+     // THE LABELS THE SCHEMA STATES OF EACH KIND, by name, with their types: its V and E (g:schema/V, g:schema/E), read
+     // when the graph mounts (declareSchema). Kept, never read from the schema again: a graph that holds its schema in its
+     // own pattern answers a read of it by asking a label's kind again. V and E hold them whatever the store holds
+     private volatile Map<String, Map<String, Type>> schemaElements = Map.of("V", Map.of(), "E", Map.of());
 
      /**
       * Declare V or E as the union of the types {@code labels} answers, where an inferred type is declared there or
@@ -327,82 +327,32 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      private static final ScopedValue<Tids> TIDS = ScopedValue.newInstance();
 
      /**
-      * WHETHER A LABEL NAMES VERTICES, ASKED OF WHAT THE GRAPH DECLARES (Marko, 2026-12-26: the label guards from
-      * ?typeq): a label whose type V's union declares names vertices, and only a label neither V's nor E's union declares
-      * is asked of the graph itself ({@link #declaredKind}).
+      * WHETHER A LABEL NAMES VERTICES, AS THE SCHEMA STATES IT (Marko, 2026-12-26: the label guards from ?typeq): a label
+      * the schema's V names does, and one only its E names does not, with no question to the graph, so a compile that asks
+      * (a rewrite's guard) reads no data and is kept for its text (Cache). The graph is asked of a label the schema does
+      * not place, whatever type a declaration gives it: labels share types, so a type names no label's kind.
       */
      boolean isVertexLabel(final String label) {
-         final Boolean declared = this.declaredKind(label, "V");
-         if (null != declared) return declared;
+         if (this.schemaElements.get("V").containsKey(label)) return true;
+         if (this.schemaElements.get("E").containsKey(label)) return false;
          // the graph's answer is its data: a compile that asks it (a rewrite's guard) is never kept for its text
          Cache.touch();
          return this.sjvm.V().hasLabel(label).hasNext();
      }
 
      /**
-      * Whether a label names edges: a label whose type E's union declares, as {@link #isVertexLabel} asks V's.
+      * Whether a label names edges, as the schema states it: a label its E names does, as {@link #isVertexLabel} reads V.
       */
      boolean isEdgeLabel(final String label) {
-         final Boolean declared = this.declaredKind(label, "E");
-         if (null != declared) return declared;
+         if (this.schemaElements.get("E").containsKey(label)) return true;
+         if (this.schemaElements.get("V").containsKey(label)) return false;
          Cache.touch();
          return this.sjvm.E().hasLabel(label).hasNext();
      }
 
      /**
-      * WHETHER A LABEL'S ELEMENTS ARE OF A KIND, as the graph declares it: the type its own {@code ?typeq} declares a
-      * member of V's union for vertices, of E's for edges, which the graph declares from its schema when it mounts
-      * ({@link #declareSchema}). Read from the declarations alone, never through a read of the schema, which a graph that
-      * holds its schema in its own pattern would answer by asking this again. Null when the label declares no type or
-      * neither union holds it, so the graph is asked: a compile that reads only declarations reads no data and is kept for
-      * its text (Cache), and a declaration that changes moves the memory's version, so a code kept under it is compiled
-      * again.
-      */
-     private Boolean declaredKind(final String label, final String kind) {
-         // a guard asks it on every rewrite it tries, and a walk on every element: read once while the memory holds the
-         // version it was read at, as a declaration changed moves the version of the memory that holds the space
-         final long version = Machine.current().memory().version();
-         Kinds held = this.kinds;
-         if (version != held.version()) this.kinds = held = new Kinds(version, new ConcurrentHashMap<>());
-         final Kind declared = held.labels().computeIfAbsent(label, this::declaredKind);
-         return Kind.NONE == declared ? null : "V".equals(kind) ? declared.vertices() : declared.edges();
-     }
-
-     /** a label's kind, read from the declarations: which of V's and E's unions hold the type its own ?typeq declares */
-     private Kind declaredKind(final String label) {
-         final Type type = SchemaSpace.Helper.held(this, label);
-         if (null == type) return Kind.NONE;
-         final boolean vertices = this.declaredElements("V").stream().anyMatch(member -> type.vid().equals(member.vid()));
-         final boolean edges = this.declaredElements("E").stream().anyMatch(member -> type.vid().equals(member.vid()));
-         return vertices || edges ? new Kind(vertices, edges) : Kind.NONE;
-     }
-
-     /** whether a label's elements are vertices, edges or both, as the graph declares it; NONE when it does not */
-     private record Kind(boolean vertices, boolean edges) {
-         private static final Kind NONE = new Kind(false, false);
-     }
-
-     /** the labels' kinds read while the memory was at a version */
-     private record Kinds(long version, Map<String, Kind> labels) {
-     }
-
-     private volatile Kinds kinds = new Kinds(-1L, new ConcurrentHashMap<>());
-
-     /**
-      * The types V or E declares as its union's members, where its declared type is the inferred union
-      * ({@link #declareElements}), else none: a declaration made at V or E is no kind's list of labels.
-      */
-     private List<Type> declaredElements(final String collection) {
-         final fURI address = SchemaSpace.Helper.address(this, collection);
-         final Obj stored = QCollection.held(this, address.addQ(QCollection.TYPEQ));
-         return stored.stream().allMatch(term -> address.equals(Type.Helper.unit(term).vid()))
-                 ? stored.stream().flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream()).toList()
-                 : List.of();
-     }
-
-     /**
-      * Whether a collection's entries are edges: E, or a label edges carry and no vertex does. A label both carry names
-      * the vertices, as a read of it does.
+      * Whether a collection's entries are edges: E, or a label the schema's E states, or one edges carry and no vertex
+      * does ({@link #isVertexLabel}). A label of both kinds names the vertices, as a read of it does.
       */
      public boolean isEdgeCollection(final String collection) {
          return "E".equals(collection) || (!"V".equals(collection) && !this.isVertexLabel(collection) && this.isEdgeLabel(collection));
@@ -434,8 +384,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      private void declareSchema() {
          final fURI schema = SchemaSpace.Helper.schema(this);
          if (null == schema || QCollection.verifies(this)) return;
-         final Map<fURI, Type> labels = new LinkedHashMap<>();
-         final Map<String, Type> kinds = new HashMap<>();
+         final Map<fURI, String> labels = new HashMap<>();
+         final Map<String, Type> types = new HashMap<>();
+         final Map<String, Type> stated = new HashMap<>();
          Machine.read(schema.extend("+").asBranch()).stream()
                  .filter(Obj::isRel)
                  .map(Obj::asRel)
@@ -443,30 +394,34 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  .forEach(entry -> {
                      final String label = entry.first().uriValue().toString();
                      final Type type = entry.second().asType();
-                     // V and E are no labels: each says which labels are of its kind (below)
-                     if ("V".equals(label) || "E".equals(label)) kinds.put(label, type);
+                     // V and E are no labels: each states which labels are of its kind (below)
+                     if ("V".equals(label) || "E".equals(label)) stated.put(label, type);
                      else {
                          SchemaSpace.Helper.declare(this, label, type);
-                         labels.put(type.vid(), type);
+                         labels.put(type.vid(), label);
+                         types.put(label, type);
                      }
                  });
-         // ... AND V AND E AS THE SCHEMA STATES THEM (Marko, 2026-12-26: "what you are doing with V and E is good"): each
-         // the union of the types of the labels of its kind, declared as the graph declares them from its store
-         // (declareElements), so a compile that asks a label's kind reads declarations, and the mount reads no element
-         final Map<String, List<Type>> elements = new HashMap<>();
-         for (final String collection : List.of("V", "E"))
-             elements.put(collection, null == kinds.get(collection) ? List.of()
-                     : kinds.get(collection).getUnionPredicate().stream()
-                             .map(member -> labels.get(null == member.vid() ? member.tid() : member.vid()))
-                             .filter(Objects::nonNull)
-                             .toList());
+         // ... AND THE LABELS OF EACH KIND AS THE SCHEMA'S V AND E STATE THEM (Marko, 2026-12-26: "what you are doing with V
+         // and E is good"): each the union of the types of the labels of its kind, each member read as the label it is
+         // held under, and V and E declared with those types as the graph declares them from its store (declareElements)
+         final Map<String, Map<String, Type>> elements = new HashMap<>();
+         for (final String collection : List.of("V", "E")) {
+             final Map<String, Type> kind = new LinkedHashMap<>();
+             if (null != stated.get(collection))
+                 for (final Type member : stated.get(collection).getUnionPredicate())
+                     if (labels.containsKey(member.vid()))
+                         kind.put(labels.get(member.vid()), types.get(labels.get(member.vid())));
+             elements.put(collection, Collections.unmodifiableMap(kind));
+         }
          this.schemaElements = Map.copyOf(elements);
-         elements.forEach((collection, members) -> this.declareElements(collection, () -> members));
+         elements.forEach((collection, kind) -> this.declareElements(collection, () -> List.copyOf(kind.values())));
      }
 
      /**
-      * The properties of every element of a label, folded: the vertices that carry it, else the edges. A poly property
-      * is stored under an {@code mtron:} key ({@link ElementMap}), and is the field its name says.
+      * The properties of every element of a label, folded: its vertices where it names vertices ({@link #isVertexLabel}),
+      * else its edges. A poly property is stored under an {@code mtron:} key ({@link ElementMap}), and is the field its
+      * name says.
       */
      @Override
      public Rec fields(final String label) {
@@ -794,7 +749,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                              })
                              .iterator();
                  } else {
-                     // ── label-level collection (e.g. g:person, g:knows): the graph says whose label it is ──
+                     // ── label-level collection (e.g. g:person, g:knows): the schema, else the graph, says whose label it is ──
                      if (this.isVertexLabel(dp.collection())) {
                          if (dp.hasField() && ("OUT".equalsIgnoreCase(dp.field()) || "IN".equalsIgnoreCase(dp.field()))) {
                              return readVertexTraversal(dp);

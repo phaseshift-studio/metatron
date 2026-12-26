@@ -97,7 +97,7 @@ public class grphIncrQ extends BaseQ {
                                         : studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(
                                         mutableMap(uri("val"), obj));
 
-                                // an edge for E or a label the graph holds edges under; any other label is a vertex label
+                                // an edge for E or an edge label (the schema's E, else one the graph holds edges under); any other is a vertex label
                                 final boolean isV = "V".equals(collection);
                                 final boolean isE = "E".equals(collection);
                                 final boolean isEdge = isE || (!isV && !space.isVertexLabel(collection) && space.isEdgeLabel(collection));

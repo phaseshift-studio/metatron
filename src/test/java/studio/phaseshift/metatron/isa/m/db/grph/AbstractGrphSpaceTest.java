@@ -317,10 +317,10 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * A LABEL'S KIND IS WHAT THE GRAPH DECLARES (Marko, 2026-12-26: the label guards from ?typeq): a schema's labels are
-     * declared when the graph mounts, each in V's union or E's as the graph carries it, so a plan's guard asks a label's
-     * kind of the declarations, never of the graph, and its compile is kept for its text (Cache). A collection no
-     * schema declares is still asked of the graph ({@link #testAFlatCollectionAnswersAsTheWalk}).
+     * A LABEL'S KIND IS WHAT THE SCHEMA STATES (Marko, 2026-12-26: the label guards from ?typeq): the schema's V and E
+     * name the labels of each kind, read when the graph mounts, so a plan's guard asks a label's kind of the schema, never
+     * of the graph, and its compile is kept for its text (Cache). A collection no schema places is still asked of the
+     * graph ({@link #testAFlatCollectionAnswersAsTheWalk}).
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {

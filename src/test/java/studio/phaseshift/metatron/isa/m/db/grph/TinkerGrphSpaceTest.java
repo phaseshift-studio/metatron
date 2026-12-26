@@ -221,12 +221,39 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                                  .toList(),
                          "V holds the schema's vertex labels with no vertex stored");
             final ProcessCompiler process = Machine.current().compiler().process();
-            process.apply(str("*k:person/+.count()"));
-            assertSame(process.apply(str("*k:person/+.count()")), process.apply(str("*k:person/+.count()")),
-                       "a count of an empty label asks the declarations, so it is compiled once");
+            for (final String count : List.of("*k:person/+.count()", "*k:knows/+.count()")) {
+                process.apply(str(count));
+                assertSame(process.apply(str(count)), process.apply(str(count)),
+                           count + " asks the schema, so it is compiled once");
+            }
+            // a schema's label is a collection of elements from the mount on: a write at an element of it is the element
+            ObjmtronSerializer.parse("k:person/1 -> [name=>'kit',age=>3]").apply();
+            checkCodeParseApply(LOG, "*k:person/+.count()", "1");
         } finally {
             Machine.current().memory().removeSpace(graph.vid());
             graph.close();
+        }
+    }
+
+    /**
+     * A LABEL NO SCHEMA PLACES IS ASKED OF THE GRAPH, whatever type it shares (review, 2026-12-26): a vertex label and an
+     * edge label declared with one type, and V declared again from the store, which puts that type in V's union, leave
+     * the edge label an edge label, as labels share types and a type names no label's kind.
+     */
+    @Test
+    void testALabelNoSchemaPlacesIsAskedOfTheGraph() {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        gs.sjvm().addV("weasel").as("w").addE("envies").from("w").to("w").iterate();
+        try {
+            ObjmtronSerializer.parse("/g/weasel?typeq -> {2}rec{*}::T").apply();
+            ObjmtronSerializer.parse("/g/envies?typeq -> {2}rec{*}::T").apply();
+            Machine.read(f("/g/V").addQ(QCollection.TYPEQ));
+            checkCodeParseApply(LOG, "*/g/envies.count()", "1");
+            checkCodeParseApply(LOG, "*/g/weasel.count()", "1");
+        } finally {
+            gs.sjvm().V().hasLabel("weasel").drop().iterate();
+            ObjmtronSerializer.parse("/g/weasel?typeq -> noobj").apply();
+            ObjmtronSerializer.parse("/g/envies?typeq -> noobj").apply();
         }
     }
 

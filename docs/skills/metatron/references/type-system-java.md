@@ -390,8 +390,10 @@ at the key it is held under, when it mounts, through the `typeq::[verify=>false]
 read; a graph that lists a typeq of its own that verifies leaves its labels undeclared, as judging them would read every
 element. The schema's `V` and `E`, each the union of the types of its labels of that kind, are declared at V's and E's
 `?typeq` in the form the graph infers them (named by their addresses, so they judge no write), and a rewrite's guard that
-asks whether a label names vertices or edges (`grphSpace.isVertexLabel`) reads those declarations, so its compile reads
-no data and is kept for its text (`Cache`); a label they do not place is asked of the graph. The address `Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector
+asks whether a label names vertices or edges (`grphSpace.isVertexLabel`) answers a label the schema's `V` or `E` names,
+by name, from the schema read at mount, so its compile reads no data and is kept for its text (`Cache`). Any other label
+is asked of the graph, even after a `?typeq` read declares V and E from the store: labels share types, so a declared type
+names no label's kind. The address `Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector
 names it so). The selector reads the data, as before, where several types may
 hold (a union), where the declaration holds only below any other address, for a read through a q-proc, of a branch, of a
 sum or a named path, and for a read a route places elsewhere. The typer's `analyzer` counts whether a declaration answered each ask (`type/known`) or
