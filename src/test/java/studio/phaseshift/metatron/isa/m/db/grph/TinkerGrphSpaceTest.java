@@ -202,10 +202,19 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         }
     }
 
+    /** the types {@code collection}'s ?typeq declares it the union of, by vid */
+    private static List<fURI> declaredMembers(final grphSpace graph, final String collection) {
+        return QCollection.held(graph, SchemaSpace.Helper.address(graph, collection)).stream()
+                .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
+                .map(Type::vid)
+                .toList();
+    }
+
     /**
      * AN EMPTY GRAPH KEEPS ITS SCHEMA'S KINDS (Marko, 2026-12-26): V and E hold the labels the schema states as theirs,
      * whatever the store holds, so a ?typeq read of V, which declares V again from the store, keeps them, and a compile
-     * that asks a label's kind still reads the declarations and is kept for its text.
+     * that asks a label's kind still reads the declarations and is kept for its text. A label the schema states and the
+     * store holds is one member.
      */
     @Test
     void testAnEmptyGraphKeepsItsSchemasKinds() {
@@ -214,11 +223,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 uri(ROUTE), rec(uri("k:"), uri(""))), f("/sys/space/grph/kinds"));
         try {
             Machine.read(f("k:V").addQ(QCollection.TYPEQ));
-            assertEquals(List.of(MODERN_SCHEMA.extend("person"), MODERN_SCHEMA.extend("software")),
-                         QCollection.held(graph, SchemaSpace.Helper.address(graph, "V")).stream()
-                                 .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
-                                 .map(Type::vid)
-                                 .toList(),
+            assertEquals(List.of(MODERN_SCHEMA.extend("person"), MODERN_SCHEMA.extend("software")), declaredMembers(graph, "V"),
                          "V holds the schema's vertex labels with no vertex stored");
             final ProcessCompiler process = Machine.current().compiler().process();
             for (final String count : List.of("*k:person/+.count()", "*k:knows/+.count()")) {
@@ -229,6 +234,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
             // a schema's label is a collection of elements from the mount on: a write at an element of it is the element
             ObjmtronSerializer.parse("k:person/1 -> [name=>'kit',age=>3]").apply();
             checkCodeParseApply(LOG, "*k:person/+.count()", "1");
+            Machine.read(f("k:V").addQ(QCollection.TYPEQ));
+            assertEquals(List.of(MODERN_SCHEMA.extend("person"), MODERN_SCHEMA.extend("software")), declaredMembers(graph, "V"),
+                         "V lists person once, as the schema states it and as the store holds it");
         } finally {
             Machine.current().memory().removeSpace(graph.vid());
             graph.close();
