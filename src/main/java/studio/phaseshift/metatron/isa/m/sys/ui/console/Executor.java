@@ -37,6 +37,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.io.PrintStream;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -113,17 +114,18 @@ public final class Executor extends MRec {
     public final FIFOLst chat = new FIFOLst(ThreadExecutor.HISTORY);
 
     /**
-     * The started machines still running, by vid: the live handle a halt needs. A machine's address cannot serve:
-     * the processor files a re-coded copy there once the run starts, and stopping the copy stops nothing. A job is
-     * let go in the same act its answer lands: always running or answered.
+     * The started machines still running, by vid: the live handle a halt needs, and what each has printed. A machine's
+     * address cannot serve: the processor files a re-coded copy there once the run starts, and stopping the copy stops
+     * nothing. A job is let go in the same act its answer lands: always running or answered.
      */
-    private final Map<fURI, Computer> running = new HashMap<>();
+    private final Map<fURI, Job> running = new HashMap<>();
 
     /**
-     * WHAT EACH RUNNING JOB HAS PRINTED, by vid: a job's stdout is bound to a capture for its whole run (its threads
-     * too), read while it runs ({@link #printed(fURI)}) and filed with its answer when it lands, as {@code std:out}.
+     * A RUNNING JOB: its machine, and its stdout, a capture bound for its whole run (its threads too), read while it
+     * runs ({@link #printed(fURI)}) and taken with its answer when it lands, as {@code std:out}.
      */
-    private final Map<fURI, mSystem.Capture> printing = new HashMap<>();
+    private record Job(Computer computer, mSystem.Capture printed) {
+    }
 
     /**
      * THE PROMISES, by address, in the order they were made: a job that outlives its kickoff budget is pinned here
@@ -273,7 +275,8 @@ public final class Executor extends MRec {
                 // written, so nothing this machine compiled (a cut aligned to its names, lanes planned over its peers)
                 // runs elsewhere. A bare value is no program (below), and answers as itself.
                 final Obj read = Machine.parse(line);
-                final mSystem.Capture printed = this.capture(who);
+                // answered here, at once: what it prints goes to the submitter's own stdout too (an agent's tool call)
+                final mSystem.Capture printed = this.capture(who, mSystem.Helper.bound() ? mSystem.out() : null);
                 return this.land(submit, who, printed.call(() -> read.isCode() || read.isInst() ? this.input.apply(read) : read.apply()), null, printed);
             }
             // WHERE THE THREAD STANDS.  Not a vid: that RESOLVES (to the root's machine), so
@@ -307,10 +310,9 @@ public final class Executor extends MRec {
             }
             final Computer mach = machine.processor().apply(compiled);
             // THE JOB'S STDOUT IS ITS SUBMITTER'S: bound before it starts, so every thread it starts prints there too
-            final mSystem.Capture printed = this.capture(who);
+            final mSystem.Capture printed = this.capture(who, null);
             synchronized (this) {
-                this.running.put(mach.vid(), mach);
-                this.printing.put(mach.vid(), printed);
+                this.running.put(mach.vid(), new Job(mach, printed));
             }
             started = mach;
             printed.run(mach::applyAsync);
@@ -502,26 +504,32 @@ public final class Executor extends MRec {
         final Obj landed = answer.isFail() ? answer.asFail().caught()
                 : null != read ? auto_from_(read).tryToInst()
                 : clip(answer);
-        // WHAT THE JOB PRINTED LANDS WITH ITS ANSWER, as std:out: a started job's capture is let go as it lands
-        final mSystem.Capture kept = null == machine ? printed : this.printing.remove(machine.vid());
-        final String text = null == kept ? "" : kept.text();
+        // WHAT THE JOB PRINTED LANDS WITH ITS ANSWER, as std:out: a started job is let go as it lands, and its capture
+        // closes (a thread it started that outlives it prints to the terminal)
+        final Job job = null == machine ? null : this.running.remove(machine.vid());
+        final mSystem.Capture kept = null == job ? printed : job.printed();
+        final String text = null == kept ? "" : kept.take();
         final Obj[] fields = {uri(SUBMIT), submit, uri(USER), user,
                 uri(MACHINE), null == machine ? noobj() : uri(machine.vid()), uri(OBJ), landed};
         this.post(this.history, HISTORY, text.isEmpty() ? fields : Stream.concat(
                 Arrays.stream(fields), Stream.of(uri(STD_OUT), clipPrinted(text))).toArray(Obj[]::new));
-        if (null != machine)
-            this.running.remove(machine.vid());
         return answer;
     }
 
     /**
      * A JOB'S STDOUT, a capture shown where its answer is shown: the console's own job on its terminal, as a print
      * always was, and a shared one there only while the executor's {@code out} is {@code console} ({@code :collab
-     * out}). The job's answer keeps what it printed either way.
+     * out}), asked as each print arrives. The job's answer keeps what it printed either way.
+     *
+     * @param submitter the submitter's own stdout, which a job answered at once prints to as well, or null
      */
-    private mSystem.Capture capture(final Uri user) {
-        final boolean shown = this.defaultUser.equals(user) || uri(CONSOLE).equals(this.at(uri(OUT)));
-        return new mSystem.Capture(shown ? GraphittyLogger::terminal : null);
+    private mSystem.Capture capture(final Uri user, final PrintStream submitter) {
+        return new mSystem.Capture(text -> {
+            if (this.defaultUser.equals(user) || uri(CONSOLE).equals(this.at(uri(OUT))))
+                GraphittyLogger.terminal(text);
+            if (null != submitter)
+                submitter.print(text);
+        });
     }
 
     /**
@@ -529,8 +537,8 @@ public final class Executor extends MRec {
      * {@code std:out} then holds it), or when this executor never ran it.
      */
     public synchronized String printed(final fURI machine) {
-        final mSystem.Capture printed = this.printing.get(machine);
-        return null == printed ? "" : printed.text();
+        final Job job = this.running.get(machine);
+        return null == job ? "" : job.printed().text();
     }
 
     /**
@@ -637,8 +645,8 @@ public final class Executor extends MRec {
      * {@link #history}), or when this executor never ran it
      */
     public synchronized Obj running(final fURI machine) {
-        final Computer job = this.running.get(machine);
-        return null == job ? noobj() : job;
+        final Job job = this.running.get(machine);
+        return null == job ? noobj() : job.computer();
     }
 
     /**

@@ -33,6 +33,8 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
 import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Lst;
@@ -69,9 +71,12 @@ import static studio.phaseshift.metatron.Tokens.SUBMIT;
 import static studio.phaseshift.metatron.Tokens.TIME;
 import static studio.phaseshift.metatron.Tokens.TOOL;
 import static studio.phaseshift.metatron.Tokens.USER;
+import static studio.phaseshift.metatron.Tokens.WIDGET;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -187,6 +192,19 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
         // with, and on the stream as the answer's std:out
         assertEquals("8", printed.text(), "the job's print leads the agent's answer");
         checkEquality(this.LOG, answerEvent.at(uri(STD_OUT)), str("8"), true);
+        // A REDIRECTED LINE IS ANSWERED AT ONCE: what its destination prints here leads the agent's answer too
+        this.console.executor().input = instLambda(lhs -> {
+            mSystem.out().print("redirected");
+            return jnt(5);
+        });
+        try {
+            final mSystem.Capture redirected = new mSystem.Capture();
+            final Rec answer = redirected.call(() -> call(this.submitInst, uri(CODE), str("1.plus(1)"))).asRec();
+            checkEquality(this.LOG, answer.at(uri(RESULT)), jnt(5), true);
+            assertEquals("redirected", redirected.text(), "a redirected line's print leads the agent's answer");
+        } finally {
+            this.console.executor().input = noobj();
+        }
     }
 
     @Test
@@ -208,6 +226,32 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
         final mSystem.Capture landed = new mSystem.Capture();
         landed.run(() -> call(this.statusInst, uri(MACHINE), uri(machine)));
         assertEquals("tick", landed.text(), "a halted job's status leads with what it printed");
+    }
+
+    /**
+     * A JOB'S PRINTS SHOW WHERE ITS ANSWERS SHOW (the :collab display rule): the console's own job prints on the
+     * terminal as a print always did, and a shared one there only while {@code :collab out} is {@code console}, asked as
+     * it prints. The terminal is a pane here, the console's target, which is where an uncaptured print goes.
+     */
+    @Test
+    public void aJobsPrintsShowWhereItsAnswersShow() {
+        final List<String> shown = new java.util.concurrent.CopyOnWriteArrayList<>();
+        GraphittyLogger.registerAppendPaneWriter((id, msg) -> shown.add(Graphitty.strip(msg)));
+        GraphittyLogger.setDefaultTargetPane(7);
+        try {
+            this.console.executor().submit("print('mine')", uri_noobj());   // the person, at the prompt
+            this.console.executor().recValue().put(uri(OUT), uri(CONSOLE));
+            call(this.submitInst, uri(CODE), str("print('shared')"));
+            this.console.executor().recValue().put(uri(OUT), uri(WIDGET));
+            call(this.submitInst, uri(CODE), str("print('unshown')"));
+            this.historyOf(6);
+            assertTrue(awaits(() -> shown.contains("mine") && shown.contains("shared"), 2000),
+                       "the console's own job and a shared one while out is console print on the terminal: " + shown);
+            assertFalse(shown.contains("unshown"), "a shared job prints nowhere on the console while out is widget: " + shown);
+        } finally {
+            GraphittyLogger.setDefaultTargetPane(-1);
+            GraphittyLogger.registerAppendPaneWriter((id, msg) -> {});
+        }
     }
 
     @Test
