@@ -390,8 +390,8 @@ public interface Type extends Obj {
     /**
      * The types at a tensor's indices ({@code lst[int,str]}); empty for any other bracket. A BRACKET READS ITS TYPES AS
      * VALUES (Marko, 2026-11-18: "in brackets, we have uris ... so they are values. that means {point}value{span}"):
-     * {@code {4}int} is an int with mass {4} and {@code int{4}} an int with span {4}, so each entry is answered the way
-     * the run walk ({@link Helper#runs}) reads one, {@code {span}type{mass}}: {@code lst[int{4}]} has the entry
+     * {@code {4}int} is an int with point coefficient {4} and {@code int{4}} an int with span {4}, so each entry is answered the way
+     * the run walk ({@link Helper#runs}) reads one, {@code {span}type{point}}: {@code lst[int{4}]} has the entry
      * {@code {4}int::T}, four int indices, and {@code lst[{4}int]} the entry {@code int{4}::T}, one index holding four
      * ints. A path's vertices read the same way ({@link #relPaths()}).
      */
@@ -570,16 +570,16 @@ public interface Type extends Obj {
          * ONE INDEX HOLDS WHAT IS EXPECTED OF IT: the one judgment every index walk asks, a lst against a lst of
          * patterns ({@link Lst.Helper#testIndices}) and a value laid against a run of a bracket or a signature
          * ({@link #runs}, {@link #unfold}) alike (Marko, 2026-11-18: one funnel, not implementations that may
-         * conflict). A point is mass at the index, so the value's mass is within the expected one's ({@link #mass}),
+         * conflict). A point is a point coefficient at the index, so the value's point coefficient is within the expected one's ({@link #pointCoefficient}),
          * and every copy the index holds is one of the expected, both without their counts ({@link #unit}): a type
          * asks it at the domain gate ({@link Inst.Helper#filterOnDomainAllowUnique}), so {@code {3}5} is an int as
          * 5 is, and a value or an instruction is asked as a pattern is ({@code is(gt(3))} runs its predicate). An
-         * index with no mass holds what its mass allows, so a missing index is {@code holds(noobj(), expected)}, and
+         * index with no point coefficient holds what its point coefficient allows, so a missing index is {@code holds(noobj(), expected)}, and
          * a type of span zero, its filter run zero times (P⁰ = id), takes any copy.
          */
         public static boolean holds(final Obj value, final Obj expected) {
-            final cInt has = mass(value);
-            if (!has.within(mass(expected)))
+            final cInt has = pointCoefficient(value);
+            if (!has.within(pointCoefficient(expected)))
                 return false;
             if (has.isZero() || (expected.isType() && expected.tid().s().isZero()))
                 return true;
@@ -590,10 +590,10 @@ public interface Type extends Obj {
         }
 
         /**
-         * The mass at one index: a type's or an instruction's point (its span is a run of it, P·P = P for a type),
+         * The point coefficient at one index: a type's or an instruction's point (its span is a run of it, P·P = P for a type),
          * a value's or a stream's count.
          */
-        public static cInt mass(final Obj obj) {
+        public static cInt pointCoefficient(final Obj obj) {
             return obj.isType() || obj.isCall() ? obj.tid().p() : obj.c();
         }
 
@@ -982,8 +982,8 @@ public interface Type extends Obj {
          * a field nothing types is required.
          */
         public static boolean testFibration(final Rec rec, final Type fiberedRec) {
-            // the bundle's own fields carry its fibers: a sibling fiber's key does not. A slot's point is the mass it
-            // holds ({2,5}crew two to five, as int{2,5}::T accepts masses two through five), and a slot with a span or a
+            // the bundle's own fields carry its fibers: a sibling fiber's key does not. A slot's point is the point coefficient it
+            // holds ({2,5}crew two to five, as int{2,5}::T accepts point coefficients two through five), and a slot with a span or a
             // branch is a walk, which halts where the rec holds no further step (a list's last node has no next)
             final Rec judged = FiberedRec.Helper.own(rec).asRec();
             return fiberedRec.fibers().stream().allMatch(field -> !field.p().isOne() || field.basePath().hasBranches()
@@ -1046,9 +1046,9 @@ public interface Type extends Obj {
          * A tensored lst holds the types its bracket names ({@code lst[int,str]}), read the way values are written
          * (Marko, 2026-11-18): {@code int{4}} is a run of four int indices and {@code {4}int} one index holding four ints
          * ({@link Type#lstIndices()}). So {@code [3{4}]}, which is {@code [3,3,3,3]}, is a {@code lst[int{4}]} and a
-         * {@code lst[int{2},int,int]}, while {@code [{4}3]}, four ints at one index, is neither: mass never spreads over
-         * extent, and indices never pool into mass. Each entry takes k indices, k in its span, every one holding the
-         * entry at its mass, and a trailing entry that admits zero may be absent. Past the last entry the lst is open,
+         * {@code lst[int{2},int,int]}, while {@code [{4}3]}, four ints at one index, is neither: a point coefficient never spreads over
+         * extent, and indices never pool into a point coefficient. Each entry takes k indices, k in its span, every one holding the
+         * entry at its point coefficient, and a trailing entry that admits zero may be absent. Past the last entry the lst is open,
          * unless that entry's span is unbounded: a {@code {*}} tail claims the rest, so {@code lst[int{*}]} holds ints
          * only, and a tail of indices that hold nothing, {@code lst[int{2},{0}#{*}]}, is exactly two ints. The walk is
          * {@link #runs}, the one funnel a run of slots is tested through.
@@ -1230,9 +1230,9 @@ public interface Type extends Obj {
         /**
          * The walk behind {@link #testPaths}: a rel's {@code first} is at the next vertex and its {@code second} is the
          * rest of the path, while an ordinary obj closes the path at a vertex after which every entry admits zero. A
-         * vertex entry is a run of vertices, each holding the value at its mass ({@link Type#relPaths()}), so
+         * vertex entry is a run of vertices, each holding the value at its point coefficient ({@link Type#relPaths()}), so
          * {@code rel[int,person{2}]} is {@code int=>person=>person} and {@code rel[int,{2}person]} two people at one
-         * vertex. A vertex whose run or mass admits zero may be skipped.
+         * vertex. A vertex whose run or point coefficient admits zero may be skipped.
          */
         private static boolean pathTested(final Obj chain, final List<Type> vertices) {
             if (vertices.isEmpty())
@@ -1244,7 +1244,7 @@ public interface Type extends Obj {
             final cInt run = vertex.tid().s();
             if (null != run.max() && run.max() < 1)
                 return false;
-            // one vertex of the run, at its mass, and the run that is left behind it
+            // one vertex of the run, at its point coefficient, and the run that is left behind it
             final Obj one = vertex.tid(vertex.tid().s(null));
             final Type left = vertex.tid(vertex.tid().s(cInt.of(Math.max(0L, null == run.min() ? 0L : run.min() - 1),
                     null == run.max() ? null : run.max() - 1))).asType();

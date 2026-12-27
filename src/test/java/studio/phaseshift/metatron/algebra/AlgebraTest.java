@@ -102,7 +102,7 @@ public class AlgebraTest extends AbstractMetatronTest {
      * A type's law block: two theory instances, ring before group — the order the declaration was written in.
      */
     private static Rec laws() {
-        // A THEORY INSTANCE IS A WITNESS, NOT A VIEW: a ring states its operations (add/mul are inst::T) and a
+        // A THEORY INSTANCE IS AN EXAMPLE, NOT A VIEW: a ring states its operations (add/mul are inst::T) and a
         // group states its inverse -- a rec that omits them is a fragment, and the theory type is right to refuse it.
         final Map<Obj, Obj> ring = new LinkedHashMap<>();
         ring.put(uri(ADD), plus_(INT_TYPE).tryToInst());

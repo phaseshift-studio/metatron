@@ -3148,7 +3148,7 @@ public final class mInsts {
                                 // the point coefficient, which no
                                 // floatable function sees (Thm 6 carries the coefficient past it), so a key holding
                                 // cc() compares point coefficients and
-                                // law_shard keeps its sort home (Law.Helper#massBlind). both are reducers by their
+                                // law_shard keeps its sort home (Law.Helper#coefficientBlind). both are reducers by their
                                 // coefficient shape, so
                                 // neither floats in a shipped run.
                                 InstBuilder.build()
@@ -3418,7 +3418,7 @@ public final class mInsts {
                                         .law(Law.pure)
                                         .create(),
                                 InstBuilder.build()
-                                        .tid(ORDER_INST_TID, "a sorting function \\(f(X) \\mapsto X'\\): the distinct members of the lhs, each once with its whole point coefficient, sorted by the arg's projection of them. a projection that reads point coefficients (cc()) sorts by it; such a sort ships no lane, since a shard parts each value's point coefficient across its lanes, so the members come home and sort where every point coefficient is whole")
+                                        .tid(ORDER_INST_TID, "a sorting function \\(f(X) \\mapsto X'\\): the distinct members of the lhs, each once with its whole point coefficient, sorted by the arg's projection of them. a projection that reads the point coefficients (cc()) sorts by it; such a sort ships no lane, since a shard parts each value's point coefficient across its lanes, so the members come home and sort where every point coefficient is whole")
                                         .dom(A.maybeSome(), "maybe some A to sort")
                                         // equal objs sort to one index as a point ({1.1,1.1}.order() is [{2}1.1]), so
                                         // its indices take
@@ -3461,13 +3461,13 @@ public final class mInsts {
                                         .create(),
                                 // group (moved from Obj, Marko 2026-11-22). bulk, then key, as order bulks before it
                                 // sorts: the objs it
-                                // builds meet each distinct member once with its whole point coefficient, so a key that reads point coefficients
+                                // builds meet each distinct member once with its whole point coefficient, so a key that reads the point coefficients
                                 // (cc()) reads all of
                                 // it. it once keyed the stream as it flowed, so {1,2,3,4}.mod(2).group([cc()=>count()])
                                 // keyed every member
                                 // by 1 while {1,1,2}.group([cc()=>count()]) keyed {2}1 by 2: one bag, two answers. a
                                 // fold that reads
-                                // copies (count, sum, mean) answers as before; a key that reads point coefficients now reads all of
+                                // copies (count, sum, mean) answers as before; a key that reads the point coefficients now reads all of
                                 // it, and a value fold
                                 // that reads order (take, reduce) meets each group as the bag it is, a bulked member
                                 // arriving whole.

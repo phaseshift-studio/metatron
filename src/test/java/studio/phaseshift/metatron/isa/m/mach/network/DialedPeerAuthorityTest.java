@@ -54,7 +54,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * through the instructions that client declares (its {@code inst}). The adapter that once stood between them used to
  * compute the outbound message HERE — a read
  * answered this machine's memory and a write landed in it — and no loopback suite could see it, because inside
- * one JVM the near store and the far store are the same store. A forked peer is the only witness, and a value
+ * one JVM the near store and the far store are the same store. A forked peer is the only example, and a value
  * planted on each side of the same path is the only proof of which side answered.
  */
 public class DialedPeerAuthorityTest extends AbstractMetatronTest {

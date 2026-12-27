@@ -58,7 +58,7 @@ public class LawTest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {
             // an OPERATION on the carrier: a binary op OR a fold. The arity is a claim, so both shapes are named
             // and the arity-agnostic spelling is deliberately absent — a commutative neg or a monoidic element is
-            // a category error, not a witness.
+            // a category error, not an example.
             // an action reads two sorts too, scalars acting on a carrier (A × S → A, Marko 2026-12-10)
             "action                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*} | inst?rng=A&dom=A&args=[S]",
             "injective              % inst?rng=B&dom=A",

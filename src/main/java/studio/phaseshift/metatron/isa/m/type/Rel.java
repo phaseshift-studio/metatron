@@ -114,7 +114,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         return this.secondDirect().autoResolve(this);
     }
 
-    // an end carries the arrow's point, its mass; the span is its type's power (Marko, 2026-12-09), no count
+    // an end carries the arrow's point, its point coefficient; the span is its type's power (Marko, 2026-12-09), no count
     default Obj firstDirect() {
         return this.tid().p().isOne() ? this.jvm().get0() : this.jvm().get0().c(c -> c.mult(this.tid().p()));
     }
@@ -572,7 +572,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         private static void select(final Walk walk, final List<Obj> slots, final int index,
                                    final List<Obj> selected, final cInt weight, final List<Obj> result) {
             if (index == slots.size()) {
-                walkPoints(walk.project(selected)).forEach((arrow, mass) -> result.add(arrow.p(weight.mult(mass))));
+                walkPoints(walk.project(selected)).forEach((arrow, pointCoefficient) -> result.add(arrow.p(weight.mult(pointCoefficient))));
                 return;
             }
             final Obj slot = slots.get(index);
@@ -614,7 +614,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             final List<Obj> result = new ArrayList<>();
             walkPoints(prefixes).forEach((prefix, coefficient) -> {
                 final Walk head = new Walk(prefix);
-                terms.forEach((tree, mass) -> {
+                terms.forEach((tree, pointCoefficient) -> {
                     final Walk walk = new Walk(tree);
                     final Obj residual;
                     if (prefix.tid().equals(REL_TID) && prefix.asRel().isOne()) residual = tree;
@@ -627,7 +627,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                         Collections.fill(suffix.subList(0, head.arrows.size()), noobj());
                         residual = walk.project(suffix);
                     }
-                    result.add(residual.p(mass.mult(coefficient)));
+                    result.add(residual.p(pointCoefficient.mult(coefficient)));
                 });
             });
             return objs(result.stream());

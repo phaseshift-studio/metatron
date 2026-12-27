@@ -237,7 +237,7 @@ public abstract class AbstractObjBuilder<B extends AbstractObjBuilder<B, O>, O e
      *       {@code count} or {@code order}, or a {@code group} over them, recombines;</li>
      *   <li>THE LIFT ({@link Law.Helper#lifted}): an rhs that ENDS IN THE LHS'S OWN FOLD, {@code r ↦ ℓ·r}, claims that
      *       {@code ℓ} is a sufficient statistic of {@code r}, a self-combining fold every lane can run in {@code r}'s
-     *       place, home running the rhs's last instruction over the summaries. {@code mean} is the witness:
+     *       place, home running the rhs's last instruction over the summaries. {@code mean} is the example:
      *       {@code mean?<=int{*}() ↦ split?<=int{*}([mean(),count()])·cc(_>>1)·>>0·mean()}, a part's mean weighted by
      *       its count. The equation alone does not license a shard (the median satisfies its own), the form does;</li>
      *   <li>THE INVERSE ({@code Law.Helper.derivedInverse}): an rhs that applies a group's operation to an argument

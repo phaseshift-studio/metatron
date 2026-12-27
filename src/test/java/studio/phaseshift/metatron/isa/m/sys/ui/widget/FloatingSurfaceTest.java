@@ -1358,7 +1358,7 @@ public class FloatingSurfaceTest extends AbstractMetatronTest {
         final java.util.concurrent.atomic.AtomicBoolean renderRan =
                 new java.util.concurrent.atomic.AtomicBoolean(false);
         // The supplier is invoked on the render thread, inside the queued pass — so
-        // setting the flag here is a happens-before witness: if drain() can return with
+        // setting the flag here is a happens-before guarantee: if drain() can return with
         // it false, the barrier is broken.  writeAndRender is the fire-and-forget path a
         // console line takes, i.e. the same queue the shutdown log is on at close time.
         surface.writeAndRender(() -> {

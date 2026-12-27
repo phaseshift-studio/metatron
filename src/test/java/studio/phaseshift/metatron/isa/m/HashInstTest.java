@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * HASH, THE PLACEMENT FUNCTION (Marko, 2026-11-28): rendezvous hashing over a sum of places, law_shard's default
  * partition function and a space route's placement. A write placed by it and a read that looks for it agree only if it
  * answers one place per obj, always among its places, the same on every call and on every machine, whatever the obj's
- * mass, spread evenly, and moved only where a place is added or removed; a pattern, every key below its prefix, answers
+ * point coefficient, spread evenly, and moved only where a place is added or removed; a pattern, every key below its prefix, answers
  * every place (Marko, 2026-12-17). The pinned places were computed by an
  * independent murmur3_x64_128 (seed 0, checked against the published test vector) under the weighted rendezvous score
  * w / -ln(u), every weight one, so they pin the algorithm, not only this implementation's answers.
@@ -59,7 +59,7 @@ public class HashInstTest extends AbstractMetatronTest {
             "</data/g/marko>.hash(<//{0,1,2}/data/+>)                     % <//2/data/+>",
             "</data/g2/marko>.hash(<//{0,1,2}/r/g>)                       % <//2/r/g>",
             "</data/g/peter>.hash(<//{0,1}/data/+>)                       % <//0/data/+>",
-            // an obj's mass is not its identity: {3}x is placed where x is, and keeps its mass
+            // an obj's point coefficient is not its identity: {3}x is placed where x is, and keeps its point coefficient
             "{3}</k/3>.hash(<//{0,1,2}>)                                  % {3}<//1>",
             // a lst weighs each place by its count (Marko, 2026-11-28, the bias ?split carried): //0 takes two shares,
             // unit weights place as the sum places, and no place at all is refused

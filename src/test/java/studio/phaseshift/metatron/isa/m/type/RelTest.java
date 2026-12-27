@@ -735,7 +735,7 @@ public class RelTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            // cc() is the lhs's mass, the coefficient of the one rel, not a count of its ends
+            // cc() is the lhs's point coefficient, the coefficient of the one rel, not a count of its ends
             "(a=>b).cc()                                                   % 1",
             "((a=>b)=>(c=>d)).cc()                                         % 1",
             "(1=>(2=>3)).cc()                                              % 1",
@@ -2002,7 +2002,7 @@ public class RelTest extends AbstractObjTest {
             "rel[int,uri{*},str]::(1=>(a=>(b=>(c=>'x'))))       % rel[int,uri{*},str]::(1=>(a=>(b=>(c=>'x'))))",
             "rel[int,uri{+},str]::(1=>'x')                      % <ERROR>",
             "rel[int,uri{1,2},str]::(1=>(a=>(b=>'x')))          % rel[int,uri{1,2},str]::(1=>(a=>(b=>'x')))",
-            // ---- each vertex of the run holds its mass: two vertices of two uris each ----
+            // ---- each vertex of the run holds its point coefficient: two vertices of two uris each ----
             "rel[int,{2}uri{2}]::(1=>({a,b}=>{c,d}))            % rel[int,{2}uri{2}]::(1=>({a,b}=>{c,d}))",
             "rel[int,{2}uri{2}]::(1=>({a,b}=>c))                % <ERROR>",
     }, delimiter = '%')

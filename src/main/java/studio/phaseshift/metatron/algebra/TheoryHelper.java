@@ -221,7 +221,7 @@ public class TheoryHelper extends MRec {
     }
 
     /**
-     * The op address of a type's declared additive structure — the law-indexed witness: the first theory
+     * The op address of a type's declared additive structure — the additive operation: the first theory
      * instance of {@code object[T].theory} that carries an additive role — the {@code add} role of a ring/field/rig,
      * or the {@code op} role of an {@code add_*} monoid/group. The role is read with {@code atDirect} (no call
      * evaluation; {@code rec.has} reports false on law keys that still resolve, so the noobj answer is the
@@ -229,7 +229,7 @@ public class TheoryHelper extends MRec {
      * code ring this answers the branch address, for the int ring the plus address; a type declaring no additive
      * structure answers null, which degrades the additive normalizers — and their liveness — to the identity.
      */
-    public static fURI additiveWitness(final Type type) {
+    public static fURI additiveOperation(final Type type) {
         fURI add = null;
         for (final Map.Entry<Obj, Obj> instance : instances(type).jvm().entrySet()) {
             if (!instance.getValue().isRec())

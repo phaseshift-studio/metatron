@@ -359,7 +359,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // sup and inf are a join and a meet, self-combining too: each lane folds its share and home folds the partials
             "{3,1,4,1,5,9,2,6}.sup()           % branch().sup()               % 9",
             "{3,1,4,1,5,9,2,6}.plus(1).inf()   % branch().inf() % 2",
-            // a projection blind to mass ships with the fold; one that reads mass keeps it home, past the run that ships
+            // a projection blind to the point coefficient ships with the fold; one that reads the point coefficient keeps it home, past the run that ships
             "{3,1,4,1,5,9,2,6}.sup(neg())      % branch().sup()               % 1",
             "{11,21,31,12}.mod(10).sup(cc())   % branch().sup()               % 1",
             // a filter handed an effect does not float, so it stays home and only the fold ships over its bag, which a
@@ -683,7 +683,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     /**
      * H, REDUNDANT SHARDS (2026-11-22): sup and inf are a join and a meet, commutative monoid folds that are idempotent, so a copy
      * ships the whole seed to every lane and the replies fold to the answer of one. Every lane answers the same
-     * extremum, the branch's merge adds the copies' masses ({k}9), and the extremum of copies is itself. A sum would
+     * extremum, the branch's merge adds the copies' point coefficients ({k}9), and the extremum of copies is itself. A sum would
      * answer k times its total; SplitLegalityTest#testCopyOnSumDeclines pins that it declines instead. Hedging a fold that
      * is not idempotent (the first reply wins, the rest are dropped) is not written yet.
      */
@@ -755,7 +755,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * J -- algebraic aggregates: a fold a fixed-size summary of each part computes (Gray et al.), the mean the witness.
+     * J -- algebraic aggregates: a fold a fixed-size summary of each part computes (Gray et al.), the mean the example.
      * The summary rides the stream ring's coefficient: {@code mean ↦ ℓ·mean}, where the lift {@code ℓ} answers a part's
      * mean weighted by its count, {@code {n}m} ({@code split?<=int{*}([mean(),count()]).cc(_>>1)>>0}). Every lane runs
      * {@code ℓ} in the mean's place, the branch's merge adds the weights of equal summaries, and home runs the weighted
@@ -801,13 +801,13 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * K, BY MASS (Marko 2026-11-22, order(cc())): a sort keyed by mass ships no lane. A shard parts each value's mass
-     * across its lanes, so a lane would sort by partial masses and {@code kmerge(cc())} would merge the runs by whole
+     * K, BY POINT COEFFICIENT (Marko 2026-11-22, order(cc())): a sort keyed by point coefficient ships no lane. A shard parts each value's point coefficient
+     * across its lanes, so a lane would sort by partial point coefficients and {@code kmerge(cc())} would merge the runs by whole
      * ones: sharded, {@code {11,13,21,23,31,33,12,32,22,42}.mod(10).order(cc())} answered {@code [{4}2,{3}3,{3}1]},
-     * out of order. The key is not blind to mass (Law.Helper#massBlind), so order has no combiner and is no cut: the
-     * floatable run before it still ships (W), the branch's merge adds the masses of equal members, and home sorts by
-     * whole masses. The masses here, 4, 2 and 1, never tie, so each answer has one order. Exact top-k by mass across
-     * places (a threshold algorithm, or a keyed mass merge) is future work.
+     * out of order. The key is not blind to the point coefficient (Law.Helper#coefficientBlind), so order has no combiner and is no cut: the
+     * floatable run before it still ships (W), the branch's merge adds the point coefficients of equal members, and home sorts by
+     * whole point coefficients. The point coefficients here, 4, 2 and 1, never tie, so each answer has one order. Exact top-k by point coefficient across
+     * places (a threshold algorithm, or a keyed point coefficient merge) is future work.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -815,13 +815,13 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{11,21,31,41,12,22,13}.mod(10).order(cc())==[_]{1}          % branch().order().select()   % [3]",
             "{11,21,31,41,12,22,13}.mod(10).order(cc().neg())==[_]{1}    % branch().order().select()   % [{4}1]",
             // a self-combining fold re-applies its key at home, so kmerge(cc()) is no cut either: sharded, the lanes
-            // merged {[{2}9],[1,{2}9]} and {[{3}2]} by partial masses and answered [1,{3}2,{4}9]
+            // merged {[{2}9],[1,{2}9]} and {[{3}2]} by partial point coefficients and answered [1,{3}2,{4}9]
             "{[{2}9],[{3}2],[1,{2}9]}.kmerge(cc())                       % start().kmerge()            % [1,{4}9,{3}2]",
-            // a typer key cannot read mass (its domain is one copy), so the sort still ships; '10' sorts before '8' as strs.
+            // a typer key cannot read the point coefficient (its domain is one copy), so the sort still ships; '10' sorts before '8' as strs.
             // The seed is dealt by hash, so the row names the fan and not its lanes (a place with no member opens none)
             "{7,8,9,10}.plus(1).order(as(str::T))                        % branch().kmerge()           % [10,11,8,9]",
     }, delimiter = '%')
-    void test_K_a_sort_by_mass_sorts_at_home(final String code, final String expectedRewriteForm, final String expectedResult) {
+    void test_K_a_sort_by_point_coefficient_sorts_at_home(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
     }
 
@@ -830,8 +830,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * every value's combiner, and mean has none, so the group lifts per key. Every lane runs {@code group([k=>ℓ])},
      * answering each key's {@code {n}m}, and home merges the lanes' recs (the deep merge bags colliding books, their
      * weights intact) and takes each key's weighted mean, {@code sum()==[_=>mean()]}. A nested keyed mean lifts at every
-     * level. A key that reads mass ({@code group([cc()=>count()])}) is no cut, since a lane would key a value by part of
-     * its mass: the run before it ships, and group runs at home, which bulks before it keys, so every mass is whole. The
+     * level. A key that reads the point coefficient ({@code group([cc()=>count()])}) is no cut, since a lane would key a value by part of
+     * its point coefficient: the run before it ships, and group runs at home, which bulks before it keys, so every point coefficient is whole. The
      * merged rec keeps its keys in lane order, so each row's data meets home's first-seen order.
      */
     @ParameterizedTest
@@ -845,7 +845,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // (an unweighted one would answer 2.5 and 4.5); nested, {3}17.0 and {2}10.0 merge to 14.2, not 13.5
             "{1,3,2,5,4,6}.group([mod(2)=>mean()])                       % branch().sum().select()                    % [1=>3.0,0=>4.0]",
             "{1,7,19,13,31}.group([mod(2)=>group([mod(3)=>mean()])])     % branch().sum().select()                    % [1=>[1=>14.2]]",
-            // a key that reads mass keeps even a keyed mean home: in the lanes {1,2,3,5}.mod(2) would key {2}1 by 2
+            // a key that reads the point coefficient keeps even a keyed mean home: in the lanes {1,2,3,5}.mod(2) would key {2}1 by 2
             "{1,2,3,5}.mod(2).group([cc()=>mean()])                      % branch(start().mod(),start().mod()).group()  % [3=>1.0,1=>0.0]",
             // a point on a value multiplies each key's answer, which no lane or per-key combiner carries, so it stays home
             "{1,2,3,4}.group([mod(2)=>mean{2}()])                        % start().group()                              % [1=>{2}2.0,0=>{2}3.0]",
@@ -881,9 +881,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{5,3,9,1,7}.order()==[_]{1}                % branch().kmerge().select()                                 % [1]",
             // k past the end keeps what there is: no lane pads its run, and the master answers the whole merge
             "{2,1}.order()==[_]{5}                      % branch().kmerge().select()                                 % [1,2]",
-            // mass at a position: the literal bulks {2}1 and {2}3, and a position keeps its whole mass, so k counts values
+            // a point coefficient at a position: the literal bulks {2}1 and {2}3, and a position keeps its whole point coefficient, so k counts values
             "{3,1,3,1,2}.order()==[_]{2}                % branch().kmerge().select()                                 % [{2}1,2]",
-            // equals made at run time straddle the lanes: each lane keeps its own 0 and 1, and kmerge adds their mass
+            // equals made at run time straddle the lanes: each lane keeps its own 0 and 1, and kmerge adds their point coefficient
             "{1,2,3,4,5,6}.mod(3).order()==[_]{2}       % branch().kmerge().select()                                 % [{2}0,{2}1]",
             // ...and held home the answer is the same (Thm 19): order bulks the equals it meets, as kmerge does
             "{1,2,3,4,5,6}.mod(3).order?hop=0()==[_]{2} % start().mod().order().select()                             % [{2}0,{2}1]",
@@ -1348,7 +1348,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * ({@code repeat?<=A{*}}) gathers its frontier once per pass, and law_bsp deals each pass over the dialed peers: its
      * code becomes {@code partition?<=A{*}(hash([<peer 1>,<peer 2>]) => {<peer 1?hop=0> => f, <peer 2?hop=0> => f})}, so
      * the loop stays home and every pass deals the frontier over peers 1 and 2 by hash and merges their answers before
-     * the next pass (lock step). A bulked member goes whole to one lane, as an obj's mass is not its identity. A fold in the code ({@code sum()}) answers a partial per lane, so law_bsp
+     * the next pass (lock step). A bulked member goes whole to one lane, as an obj's point coefficient is not its identity. A fold in the code ({@code sum()}) answers a partial per lane, so law_bsp
      * leaves it home, and the superstep still meets the whole frontier: 1+2+3.
      */
     @ParameterizedTest

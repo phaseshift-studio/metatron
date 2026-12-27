@@ -237,7 +237,7 @@ public class LstTest extends AbstractObjTest {
      * is a word of objects, a timeline. It multiplies by concatenation, with the empty lst as its unity and [noobj], the
      * lst of a hole, as its zero, and it adds as a path adds: the prefix and suffix its words share around one brace of what lies between,
      * sorted, so lsts that share no moment are one lst whose slot branches them. Neither operation applies a letter's
-     * own: letters are read only by equality. A sum keeps its mass on its letters, as a lst is multilinear in them
+     * own: letters are read only by equality. A sum keeps its point coefficient on its letters, as a lst is multilinear in them
      * (Claim 24), and the lhs's own point floats over it (Theorem 3).
      */
     @ParameterizedTest
@@ -315,10 +315,10 @@ public class LstTest extends AbstractObjTest {
                     "[[1,2]] + [3]                                                                % [{3,[[1,2]]}]",
                     "[[1,2],3] + [[1,2],4]                                                        % [[1,2],{3,4}]",
                     "[x,{[a,b]},y] + [x,c,y]                                                      % [x,{[[a,b]],c},y]",
-                    // a brace whose mass bulks to one holds one sub-word at point one, so it is that one-member brace
+                    // a brace whose point coefficient bulks to one holds one sub-word at point one, so it is that one-member brace
                     // (open)
                     "[x,{{2}[a,b],{-1}[a,b]}]                                                     % [x,{[a,b]}]",
-                    // a sum's mass on its letters (Claim 24): the argument counts by its point, and the lhs's floats
+                    // a sum's point coefficient on its letters (Claim 24): the argument counts by its point, and the lhs's floats
                     "[a,b] + [a,b]                                                                % [{2}a,b]",
                     "[a,b] + [a,b] + [a,b]                                                        % [{3}a,b]",
                     "[a,b,c] + {2}[a,d,c]                                                         % [a,{b,{2}d},c]",
@@ -342,7 +342,7 @@ public class LstTest extends AbstractObjTest {
                     "[{-1}a] + [{-1}b] + [a]                                                      % [{-1}b]",
                     // a hole is the zero letter, so no word runs through it
                     "[1,noobj] + [2]                                                              % [2]",
-                    // the unity carries its mass as the sub-word it is, as <> + <> is <{2}>, so its multiples sum and
+                    // the unity carries its point coefficient as the sub-word it is, as <> + <> is <{2}>, so its multiples sum and
                     // multiply
                     // associatively
                     "[,] + [,]                                                                    % [{2}[,]]",
@@ -355,13 +355,13 @@ public class LstTest extends AbstractObjTest {
                     "[,].neg()                                                                    % [{-1}[,]]",
                     "[,].neg().neg()                                                              % [,]",
                     "[,].plus([,].neg())                                                          % [noobj]",
-                    // a brace of equal sub-words is bulked into one lst with a point, a sub-word with that mass (Definition
+                    // a brace of equal sub-words is bulked into one lst with a point, a sub-word with that point coefficient (Definition
                     // 11)
                     "[x,{[a,b],[a,b]}]                                                            % [x,{2}[a,b]]",
                     "[x,{[a,b],[a,b]}] + [x,a,b]                                                  % [{3}x,a,b]",
                     "[x,{2}[a,b]] + [x,{-2}[a,b]]                                                 % [noobj]",
                     "[x,{[a,b],[a,b]},y] + [x,c,y]                                                % [x,{{2}[a,b],c},y]",
-                    // the mass never lands on a lst letter: the letter is wrapped as the sub-word that holds it
+                    // the point coefficient never lands on a lst letter: the letter is wrapped as the sub-word that holds it
                     "[[1,2],3] + [[1,2],3]                                                        % [{2}[[1,2]],3]",
                     "[[1,2],3] + [[1,2],3] + [{-1}[[1,2]],3]                                      % [[1,2],3]",
                     "[[1,2],3].plus([[1,2],3].plus([{-1}[[1,2]],3]))                              % [[1,2],3]",
@@ -648,7 +648,7 @@ public class LstTest extends AbstractObjTest {
      * URI IS THE ORACLE (Marko, 2026-11-24): uri::T is already the word ring over segments, and a lst of atoms spells
      * a path (its as(uri), a brace the sum of its members), so the spelling commutes with the ring:
      * (l + m).as(uri) is l.as(uri) + m.as(uri), and (l * m).as(uri) is l.as(uri) * m.as(uri). Each side is read in the
-     * uri sum's normal form, sum(), since a uri holds a mass in two places: its product puts the argument's point on
+     * uri sum's normal form, sum(), since a uri holds a point coefficient in two places: its product puts the argument's point on
      * the uri, {2}<a/b/c>, and its sum in the path, <a/b/c{2}>, which is where a lst's spelling puts it.
      */
     @ParameterizedTest
@@ -723,7 +723,7 @@ public class LstTest extends AbstractObjTest {
                     "[a,[b,[c,d]],e].as(uri::T)                                         % <a/b/c/d/e>",
                     "[[http://,<a.com>],b].as(uri::T)                                   % <http://a.com/b>",
                     "[x,{[a,b],[c,d]}].as(uri::T)                                       % <x/{a/b,c/d}>",
-                    // a word's mass stays the uri's it spells: a point on the word, on its letters, on a span in place
+                    // a word's point coefficient stays the uri's it spells: a point on the word, on its letters, on a span in place
                     "{2}[a,b,c].as(uri::T)                                              % {2}<a/b/c>",
                     "{2}[http://,<a.com>,b].as(uri::T)                                  % {2}<http://a.com/b>",
                     "[233{2},c].as(uri::T)                                              % <233/233/c>",
@@ -877,7 +877,7 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
-     * THE WORDS ARE BOUNDED BEFORE THEY ARE BUILT, in whatever order a hole, a mass-only {2}[,] and an unbounded
+     * THE WORDS ARE BOUNDED BEFORE THEY ARE BUILT, in whatever order a hole, a point-coefficient-only {2}[,] and an unbounded
      * sub-word come, a sub-word of a brace that is no word included, as the sum, as(uri::T), a range's powers and the
      * converse reach them, by the copies of the lst's own letters it holds, as a rec's powers are (Typer.UNFOLD_REC): a
      * span is bounded by its own copies alone, so nested spans build, and a span's copies of a sub-word are held once,
@@ -1073,7 +1073,7 @@ public class LstTest extends AbstractObjTest {
         // a lst that carries its own point: * concatenates as written, its lhs's point floating and its argument's on
         // the
         // product's first letter, so the product's unity and associativity hold in the sum's normal form, where the
-        // mass
+        // point coefficient
         // of [{2}[,],a] and of [{2}a] is the same 2a
         final List<Lst> pointed = Stream.of(
                         "{2}[,]", "{2}[a,b]", "{-1}[x]", "[,]", "[a]", "[x,{[a,b],[a,b]}]", "{3}[{a,b},c]")
@@ -1353,7 +1353,7 @@ public class LstTest extends AbstractObjTest {
                     "lst::[1,2,3]>-.sum?int<=int{*}()                                                        % 6",
                     "lst::[1,2,3]>-.sum().sum()                                                              % 6",
                     "lst::[1,2,3]>-.sum()                                                                    % 6",
-                    // a bulked lst sums as the copies it stands for, the word ring keeping their mass on the first letter
+                    // a bulked lst sums as the copies it stands for, the word ring keeping their point coefficient on the first letter
                     "lst{2}::[1,2].sum()                                                                     % [{2}1,2]",
                     "[1,2]-<[_,_]>-.sum()                                                                    % [{2}1,2]",
                     "[1,2]-<[_,_,_]>-.sum()                                                                  % [{3}1,2]",
@@ -1485,7 +1485,7 @@ public class LstTest extends AbstractObjTest {
                     "[a,b,c].merge()                                                     % {a,b,c}",
                     "[,].merge()                                                         % {,}",
                     "[[a,b],[c,d]].merge()                                               % {[a,b],[c,d]}",
-                    // AN INDEX HOLDS ANY MASS (Marko, 2026-11-24: merge?A{*}<=lst[{**}A{*}]): the 5s interfere,
+                    // AN INDEX HOLDS ANY POINT COEFFICIENT (Marko, 2026-11-24: merge?A{*}<=lst[{**}A{*}]): the 5s interfere,
                     // constructively
                     // and destructively. Under {*}, zero to unbounded, the domain gate refused the negative point
                     "[{2}5,{3}5,7].merge()                                               % {{5}5,7}",
@@ -1603,20 +1603,20 @@ public class LstTest extends AbstractObjTest {
 
     /**
      * A LST TESTS A LST INDEX BY INDEX (Marko, 2026-11-17). An index is an address that is not the obj, so a point is
-     * mass at an index and a span a run of indices: {@code [{2}3]} is two 3s at index 0, a lst of one index, and
+     * point coefficient at an index and a span a run of indices: {@code [{2}3]} is two 3s at index 0, a lst of one index, and
      * {@code [3{2}]} a 3 at each of indices 0 and 1, which a lst lays as {@code [3,3]}. On an axis a type's and an
      * instruction's span is extension too (Marko, 2026-11-18): {@code [{2}int::T]} is {@code [int::T,int::T]}, and a
-     * zero span lays nothing, while a type's point is mass. A range cannot lay, so it is a run, as in a bracket
-     * ({@code [str::T,{?}int::T]} reads as {@code lst[str,int{?}]}). An index passes when its mass is within the
+     * zero span lays nothing, while a type's point is a point coefficient. A range cannot lay, so it is a run, as in a bracket
+     * ({@code [str::T,{?}int::T]} reads as {@code lst[str,int{?}]}). An index passes when its point coefficient is within the
      * pattern's and its copies are the pattern's. Past the last pattern index the lhs is open, even inside a value's run,
-     * and a pattern index the lhs leaves empty passes only if its mass admits zero. Each row is
+     * and a pattern index the lhs leaves empty passes only if its point coefficient admits zero. Each row is
      * {@code lhs.isa?#{*}<=#{*}(rhs)}: the whole lhs comes back on a match, noobj otherwise.
      */
     @ParameterizedTest
     @TestData(value = {"import(/m/math)", "age -> int::T@age"})
     @CsvSource(
             value = {
-                    // ---- Marko's relations: a value's span lays indices, its point is mass at one ----
+                    // ---- Marko's relations: a value's span lays indices, its point is a point coefficient at one ----
                     "[3{2},5].isa?#{*}<=#{*}([int::T,int::T,int::T])                                       % [3,3,5]",
                     "[3{2},5{2}].isa?#{*}<=#{*}([int::T,int::T,int::T])                                    % [3,3,5,5]",
                     "[3{2}].isa?#{*}<=#{*}([int::T,int::T,int::T])                                         % noobj",
@@ -1632,7 +1632,7 @@ public class LstTest extends AbstractObjTest {
                     "['a',1,'b'].isa?#{*}<=#{*}([str::T,{2}int::T])                                        % noobj",
                     "['a',1,1].isa?#{*}<=#{*}([str::T,{2}int{2}::T])                                       % noobj",
                     "['a',{2}1,{2}1].isa?#{*}<=#{*}([str::T,{2}int{2}::T])                                 % ['a',{2}1,{2}1]",
-                    // ---- the span is extension, the point parallel: {2}int{3}::T is two indices of mass 3, never one of 6
+                    // ---- the span is extension, the point parallel: {2}int{3}::T is two indices of point coefficient 3, never one of 6
                     // ----
                     "[{3}6,{3}6].isa?#{*}<=#{*}([{2}int{3}::T])                                            % [{3}6,{3}6]",
                     "[{9}6].isa?#{*}<=#{*}([{2}int{3}::T])                                                 % noobj",
@@ -1642,7 +1642,7 @@ public class LstTest extends AbstractObjTest {
                     "[1{2}].isa?#{*}<=#{*}([1,1])                                                          % [1,1]",
                     "[{2}1].isa?#{*}<=#{*}([1,1])                                                          % noobj",
                     "[1,1].isa?#{*}<=#{*}([{2}1])                                                          % noobj",
-                    // ---- on an axis a type's span is extension, as a value's is; its point is mass ----
+                    // ---- on an axis a type's span is extension, as a value's is; its point is a point coefficient ----
                     "[{3}int::T].isa?#{*}<=#{*}([int::T])                                                  % [{3}int::T]",
                     "[{3}int::T].isa?#{*}<=#{*}([int::T,int::T,int::T])                                    % [int::T,int::T,int::T]",
                     "[int::T,int::T,int::T].isa?#{*}<=#{*}([{3}int::T])                                    % [int::T,int::T,int::T]",
@@ -1656,10 +1656,10 @@ public class LstTest extends AbstractObjTest {
                     "[5,-1].isa?#{*}<=#{*}([nat::T,{0}nat::T])                                             % [5,-1]",
                     "[5,6].isa?#{*}<=#{*}([age::T,age::T])                                                 % [5,6]",
                     "[{2}nat::T].isa?#{*}<=#{*}([str::T,str::T])                                           % noobj",
-                    // ---- a stream at an index is mass there, and each of its copies is tested ----
+                    // ---- a stream at an index is a point coefficient there, and each of its copies is tested ----
                     "[{1,2},'a'].isa?#{*}<=#{*}([int{2}::T,str::T])                                        % [{1,2},'a']",
                     "[{1,'b'},'a'].isa?#{*}<=#{*}([int{2}::T,str::T])                                      % noobj",
-                    // ---- mass zero is an empty index, and an index the lhs leaves out is one ----
+                    // ---- point coefficient zero is an empty index, and an index the lhs leaves out is one ----
                     "[int{0}::T,[3=>'x',5=>'stuff']].isa?#{*}<=#{*}([noobj,[int::T=>str::T]])              % [int{0}::T,[3=>'x',5=>'stuff']]",
                     "[,].isa?#{*}<=#{*}([int{?}::T])                                                       % [,]",
                     "[,].isa?#{*}<=#{*}([int::T])                                                          % noobj",
@@ -1696,8 +1696,8 @@ public class LstTest extends AbstractObjTest {
      * BOTH WALKS JUDGE AN INDEX ALIKE (Marko, 2026-11-18: one funnel, not implementations that may conflict). A lst
      * meets a bracket through the run walk ({@link Type.Helper#runs}) and a lst of patterns through the index walk
      * ({@link Lst.Helper#testIndices}), and both ask one index the same question, {@link Type.Helper#holds}. Each row
-     * puts one value at index 0 and asks both: the bracket entry is written as a value ({@code {2}int} is mass 2 at
-     * one index), the pattern as a type literal ({@code int{2}::T}, the same mass).
+     * puts one value at index 0 and asks both: the bracket entry is written as a value ({@code {2}int} is a point coefficient 2 at
+     * one index), the pattern as a type literal ({@code int{2}::T}, the same point coefficient).
      */
     @ParameterizedTest
     @TestData(value = {"import(/m/math)"})
@@ -1797,7 +1797,7 @@ public class LstTest extends AbstractObjTest {
     /**
      * A LST IS THE AXIS A VALUE'S SPAN UNFOLDS ALONG (Marko, 2026-11-17): {@code [3{2}]} is {@code [3,3]}, so a
      * select's rules meet two indices and two lsts written one way and the other are equal, while a stream has no axis
-     * and keeps the span curled, and a point stays mass at its index.
+     * and keeps the span curled, and a point stays point coefficient at its index.
      */
     @ParameterizedTest
     @CsvSource(
@@ -1941,7 +1941,7 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
-     * A NAMED TENSOR TYPE READS ITS TID'S BRACKET like a base one, coefficients included, the left one being the mass
+     * A NAMED TENSOR TYPE READS ITS TID'S BRACKET like a base one, coefficients included, the left one being the point coefficient
      * at an index (Marko, 2026-11-18). {@code pair -> lst[{2}person,str]::T@pair} is a two-index list whose index 0 holds
      * two people, so a pair
      * holding one person is rejected. The coefficient of a predicated entry ({@code pilgrim}) is judged the same way
@@ -2017,10 +2017,10 @@ public class LstTest extends AbstractObjTest {
 
     /**
      * A BRACKET READS ITS TYPES AS VALUES (Marko, 2026-11-18): "for lst[] the types in the brackets follow the same
-     * coefficient convention as values. {4}int is an int with mass of {4}; int{4} is an int with span of {4}." A left
-     * coefficient is the mass at one index and a right one a run of indices, so {@code [3{4}]}, which is
-     * {@code [3,3,3,3]}, is a {@code lst[int{2},int,int]}, while {@code [{4}3]}, four ints at index 0, is not: mass never
-     * spreads over extent, and indices never pool into mass. One run walk reads every bracket
+     * coefficient convention as values. {4}int is an int with point coefficient of {4}; int{4} is an int with span of {4}." A left
+     * coefficient is the point coefficient at one index and a right one a run of indices, so {@code [3{4}]}, which is
+     * {@code [3,3,3,3]}, is a {@code lst[int{2},int,int]}, while {@code [{4}3]}, four ints at index 0, is not: point coefficient never
+     * spreads over extent, and indices never pool into a point coefficient. One run walk reads every bracket
      * ({@link Type.Helper#testTensor}), so a neighbour's coefficient never changes how an entry reads, an unbounded
      * trailing run claims the rest, and a run that lays nothing leaves the tail open.
      */
@@ -2033,7 +2033,7 @@ public class LstTest extends AbstractObjTest {
                     "[3{4}]                       % lst[int{2},int{2}]::T             % true",
                     "[3{4}]                       % lst[int{2},int,int,int]::T        % false",
                     "[3{4}]                       % lst[int{2}]::T                    % true",
-                    // ---- mass is not extent ----
+                    // ---- point coefficient is not extent ----
                     "[{4}3]                       % lst[int{2},int,int]::T            % false",
                     "[{4}3]                       % lst[int{4}]::T                    % false",
                     "[{4}3]                       % lst[{4}int]::T                    % true",
@@ -2057,7 +2057,7 @@ public class LstTest extends AbstractObjTest {
                     "['a',1,0x01,3]               % lst[str,int,bytes{*}]::T          % false",
                     "[1,2]                        % lst[int{2},{0}#{*}]::T            % true",
                     "[1,2,3]                      % lst[int{2},{0}#{*}]::T            % false",
-                    // ---- a zero span lays no index, a zero mass holds no value ----
+                    // ---- a zero span lays no index, a zero point coefficient holds no value ----
                     "[3]                          % lst[int{0}]::T                    % true",
                     "[3]                          % lst[{0}int]::T                    % false",
             },

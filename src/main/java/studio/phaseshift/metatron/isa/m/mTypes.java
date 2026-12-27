@@ -517,7 +517,7 @@ public final class mTypes {
                                                   uri(OP), auto_from_(MULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                                   uri(ID), rec(id_().tryToInst(), id_().tryToInst())),
                                           MONOID_THEORY_TID, null),
-                // the LATTICE OF WALKS (2026-12-03): meet keeps the walks both recs hold at the lesser mass, join the walks
+                // the LATTICE OF WALKS (2026-12-03): meet keeps the walks both recs hold at the lesser point coefficient, join the walks
                 // either holds at the greater. The empty rec is the bottom, the join's identity; no rec is above every rec
                 uri(LATTICE_FORM), rec(mutableMap(
                                                uri(MEET), auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
@@ -525,7 +525,7 @@ public final class mTypes {
                                                uri(BOTTOM), rec()),
                                        LATTICE_THEORY_TID, null),
                 // the TENSOR OF WALKS (2026-12-09; the graph of walks since 2026-12-03): a rec keeps the walks its
-                // product composes, the join vertex staying in the walk ([a=>b]*[b=>c] = [a=>b=>c]), its masses the
+                // product composes, the join vertex staying in the walk ([a=>b]*[b=>c] = [a=>b=>c]), its point coefficients the
                 // parallel walks, so plus is the union, [_=>_] the diagonal and converse the transpose. A relation's
                 // product keeps only a walk's ends: that head and tail is the multigraph's
                 uri(TENSOR_FORM), rec(mutableMap(

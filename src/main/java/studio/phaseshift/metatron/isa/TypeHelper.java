@@ -290,8 +290,8 @@ public final class TypeHelper {
     }
 
     /**
-     * A lst type's slot at an index, read along its runs (Type.lstIndices, {span}T{mass}: a run of span indices, the
-     * mass at each). An infinite run holds every index from where it starts, which closes the lst; an index past finite
+     * A lst type's slot at an index, read along its runs (Type.lstIndices, {span}T{point}: a run of span indices, the
+     * point coefficient at each). An infinite run holds every index from where it starts, which closes the lst; an index past finite
      * runs (the lst's open tail), or one a ranged run may or may not reach (the data decides), has none.
      */
     private static Obj lstSlot(final Type lst, final String step) {

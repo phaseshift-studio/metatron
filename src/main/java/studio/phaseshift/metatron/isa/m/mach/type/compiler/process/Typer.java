@@ -212,7 +212,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
 
     /**
      * THE TYPE AT AN ADDRESS (Marko, 2026-12-24): what the {@code ?typeq} of the space that holds the address declares
-     * there, its form in its span and its mass in its point, read as {@code ?typeq} reads it: up the address's path to
+     * there, its form in its span and its point coefficient in its point, read as {@code ?typeq} reads it: up the address's path to
      * the nearest declaration, and a union as its members, a stream of types being their coproduct. {@code g:V} declares
      * {@code {2}} the union of its labels' types, so the type at {@code g:V/1} is person's and software's, a level below.
      * It is the declaration as the space's {@code ?typeq} holds it ({@link QCollection#held}): no data is read, and no

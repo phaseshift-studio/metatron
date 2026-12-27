@@ -166,7 +166,7 @@ public enum Law {
     semi_right_distributive,
     /**
      * a bare binary op — a magma: closure only, neither associativity nor an identity demanded (as {@link #monoidic}
-     * is a monoid). {@code mean} is the witness: commutative, but neither associative nor unital
+     * is a monoid). {@code mean} is the example: commutative, but neither associative nor unital
      */
     magmadic,
     /**
@@ -295,7 +295,7 @@ public enum Law {
     private static final fURI FOLD = f("inst?dom=A{*}&rng=A");
 
     /**
-     * An operation ON THE CARRIER, at the two arities the instsets witness: a binary operation ({@code A × A → A})
+     * An operation ON THE CARRIER, at the two arities the instsets provide: a binary operation ({@code A × A → A})
      * or a fold ({@code A{*} → A}). The ARITY-AGNOSTIC {@link #ENDO} is deliberately NOT in this set — an operation
      * law is about an operation, so a unary {@code neg} or a nullary element is not the kind of thing it can be
      * about.
@@ -369,7 +369,7 @@ public enum Law {
                             + "through the fold (Thm 19), which law_shard realizes through the fold's computed combiner";
             case magmadic ->
                     "a bare binary op — a magma: closure only, neither associativity nor an identity demanded (as "
-                            + "monoidic is a monoid). mean is the witness: commutative, but neither associative nor unital";
+                            + "monoidic is a monoid). mean is the example: commutative, but neither associative nor unital";
             case monoidic -> "an associative binary op with an identity element";
             case commutative -> "a·b = b·a";
             case injective -> "with fixed arguments, equal outputs imply equal inputs";
@@ -413,14 +413,14 @@ public enum Law {
      * make the nullary claim a category error.
      * <p>
      * A law answers the SET of shapes it is admissible on: most answer one, and the operation laws answer the two
-     * arities the instsets witness (a binary op and a fold). A claim is a category error when the instruction's
+     * arities the instsets provide (a binary op and a fold). A claim is a category error when the instruction's
      * contract matches NONE of them; matching one is necessary and never sufficient (the equations decide truth).
      *
      * @return the fURI signatures the law is about, most specific first
      */
     public List<fURI> shapes() {
         return switch (this) {
-            // an OPERATION on the carrier, either arity the instsets witness: a binary op or a fold. The arity is a
+            // an OPERATION on the carrier, either arity the instsets provide: a binary op or a fold. The arity is a
             // real claim here -- a commutative unary neg is a category error, and so is a monoidic element.
             case causal, commutative, magmadic, monoidic -> OPERATION;
             case injective -> List.of(f("inst?rng=B&dom=A"));
@@ -1166,10 +1166,10 @@ public enum Law {
             final Rec entry = lawsOf(keyed.tid());
             if (entry.isNoObj() || Inst.Form.reducer != Inst.Form.of(keyed))
                 return null;
-            // a self-combining fold re-applies its own arguments at home, so a key among them must be blind to mass:
-            // kmerge(cc()) would merge each lane's runs by partial masses and home's by whole ones
+            // a self-combining fold re-applies its own arguments at home, so a key among them must be blind to the point coefficient:
+            // kmerge(cc()) would merge each lane's runs by partial point coefficients and home's by whole ones
             if (Arrays.stream(laws).allMatch(law -> declares(entry, law)))
-                return keyed.args().elements().allMatch(Helper::massBlind) ? keyed : null;
+                return keyed.args().elements().allMatch(Helper::coefficientBlind) ? keyed : null;
             if (GROUP_INST_TID.equals(keyed.tid().basePath()))
                 return pointwise(keyed, laws);
             final Rec derivation = declaredDerivation(entry);
@@ -1178,10 +1178,10 @@ public enum Law {
             // the equation run forward: keyed binds the lhs's last instruction as update() binds a run (every name bound),
             // and the names its holes matched fill the rhs's last instruction -- the fold the partials recombine through
             final Inst derived = derivation.atDirect(uri(LHS)).asCode().insts().getLast();
-            // A KEY THE COMBINER RE-APPLIES TO EACH MEMBER MUST BE BLIND TO MASS (massBlind): order(cc()) would sort each
-            // lane by its partial masses and kmerge(cc()) would merge the runs by the whole ones, so nothing recombines it
+            // A KEY THE COMBINER RE-APPLIES TO EACH MEMBER MUST BE BLIND TO POINT COEFFICIENT (coefficientBlind): order(cc()) would sort each
+            // lane by its partial point coefficients and kmerge(cc()) would merge the runs by the whole ones, so nothing recombines it
             final Map<fURI, Obj> holes = Code.Helper.bind(List.of(keyed), List.of(derived));
-            if (null == holes || !holes.values().stream().allMatch(Helper::massBlind))
+            if (null == holes || !holes.values().stream().allMatch(Helper::coefficientBlind))
                 return null;
             final Inst fold = Call.Helper.update(List.of(keyed),
                                                  rec(code(List.of(derived)), code(List.of(derivation.atDirect(uri(RHS)).asCode().insts().getLast())))).getFirst();
@@ -1229,9 +1229,9 @@ public enum Law {
             // and is declared by laws, never by this form: the median and an unweighted mean would pass as sound
             if (2 > rhs.size() || !Inst.Helper.sameOp(derived, rhs.getLast()) || Inst.Helper.sameOp(derived, rhs.get(rhs.size() - 2)))
                 return null;
-            // its lanes re-apply the holes to parts whose masses are partial, so each must be blind to mass (massBlind)
+            // its lanes re-apply the holes to parts whose point coefficients are partial, so each must be blind to the point coefficient (coefficientBlind)
             final Map<fURI, Obj> holes = Code.Helper.bind(List.of(keyed), List.of(derived));
-            if (null == holes || !holes.values().stream().allMatch(Helper::massBlind))
+            if (null == holes || !holes.values().stream().allMatch(Helper::coefficientBlind))
                 return null;
             final List<Inst> lifted = Call.Helper.update(List.of(keyed), rec(code(List.of(derived)), code(rhs)));
             return new Lift(lifted.subList(0, lifted.size() - 1), List.of(lifted.getLast()));
@@ -1242,9 +1242,9 @@ public enum Law {
          * {@code group([k⇒mean()])}, recombines per key through that fold after its lift. Every lane runs
          * {@code group([k⇒ℓ])}, answering each key's summary ({@code {n}m} for a mean), and home merges the lanes' recs,
          * which bags colliding summaries with their weights intact, then runs the fold per key over each bag:
-         * {@code sum()==[_=>mean()]}, as {@link #pointwise} runs a combiner. The keys must be blind to mass
-         * ({@link #massBlind}), as a lane holds part of a value's. Null when a value is no lifted fold, or the values
-         * differ, or a key reads mass.
+         * {@code sum()==[_=>mean()]}, as {@link #pointwise} runs a combiner. The keys must be blind to the point coefficient
+         * ({@link #coefficientBlind}), as a lane holds part of a value's. Null when a value is no lifted fold, or the values
+         * differ, or a key reads the point coefficient.
          */
         private static Lift pointwiseLift(final Inst keyed) {
             if (1 != keyed.args().count() || !keyed.arg(0).isRec())
@@ -1252,7 +1252,7 @@ public enum Law {
             final List<Rel> spec = keyed.arg(0).asRec().elements().toList();
             final Obj fold = spec.isEmpty() ? null : spec.getFirst().secondDirect();
             if (null == fold || !fold.isInst() || !spec.stream().allMatch(kv -> kv.secondDirect().isInst()
-                    && Inst.Helper.same(kv.secondDirect().asInst(), fold.asInst()) && massBlind(kv.first())))
+                    && Inst.Helper.same(kv.secondDirect().asInst(), fold.asInst()) && coefficientBlind(kv.first())))
                 return null;
             final Lift per = lifted(fold.asInst());
             if (null == per)
@@ -1266,20 +1266,20 @@ public enum Law {
         }
 
         /**
-         * WHETHER A CODE IS BLIND TO MASS: the test a key passes before a combiner may re-apply it to each member, as
-         * {@code order(s) ↦ split([_])·kmerge(s)} re-applies the sort's key at home. A shard parts a value's mass across
+         * WHETHER A CODE IS BLIND TO POINT COEFFICIENT: the test a key passes before a combiner may re-apply it to each member, as
+         * {@code order(s) ↦ split([_])·kmerge(s)} re-applies the sort's key at home. A shard parts a value's point coefficient across
          * its lanes, since equal members from two parts meet only in the branch's merge, so a lane holds part of a
-         * coefficient, and a key whose answer reads it compares partial masses in the lanes and whole ones at home. Each
+         * coefficient, and a key whose answer reads it compares partial point coefficients in the lanes and whole ones at home. Each
          * instruction is judged by the contracts its op declares AT ITS ARITY ({@code cc()} by its reader alone), read
          * off each contract's own coefficients, never the op's declared form, which is one form per op. Each must be
-         * unable to read mass: it takes one copy (a mapper, filter or flatmapper by its shape: the processor hands it a
+         * unable to read the point coefficient: it takes one copy (a mapper, filter or flatmapper by its shape: the processor hands it a
          * single copy and the coefficient floats past it, Thm 6), or it is a typer (one copy too), or it is an identity
          * that hands every copy back ({@code id}'s barrier, which declares {@code unit}). A gather that reads copies is
-         * refused: {@code cc()} answers mass, {@code count()} counts copies, and {@code skip(2)} drops them, so a lane
+         * refused: {@code cc()} answers the point coefficient, {@code count()} counts copies, and {@code skip(2)} drops them, so a lane
          * holding {@code {2}1} of a value's {@code {4}1} would skip all of it. Every code an instruction is handed must
          * be blind too. A literal is blind, and so is noobj, the absent key. An instruction nothing declares is not.
          */
-        public static boolean massBlind(final Obj code) {
+        public static boolean coefficientBlind(final Obj code) {
             final List<Inst> insts = code.isObjInst() ? List.of(code.asInst()) : code.isCode() ? code.asCode().insts() : List.of();
             if (insts.isEmpty())
                 return true;
@@ -1295,8 +1295,8 @@ public enum Law {
                         && (claim.inst().isFilter() || claim.inst().isMap() || claim.inst().isFlatMap() || claim.inst().isScatter()))
                         || Inst.Form.typer == Inst.Form.of(claim.inst()) || claim.claimed().containsKey(Law.unit))
                         && inst.args().elements().allMatch(arg -> arg.isRel()
-                        ? massBlind(arg.asRel().first()) && massBlind(arg.asRel().secondDirect())
-                        : massBlind(arg));
+                        ? coefficientBlind(arg.asRel().first()) && coefficientBlind(arg.asRel().secondDirect())
+                        : coefficientBlind(arg));
             });
         }
 
@@ -1306,7 +1306,7 @@ public enum Law {
          * it is computed from that combiner, never named — {@code sum()==[_=>combiner(h)]}: the rec {@code sum} (the deep
          * merge, which appends colliding partials into a bag — a lst kept whole, so an {@code order}'s sorted runs reach
          * {@code kmerge} as runs — and reads a bulked partial as its copies), then a per-key fold. Null, so nothing shards,
-         * when a key reads mass ({@link #massBlind}), when a value is not a fold with a combiner (a constant; {@code mean}
+         * when a key reads the point coefficient ({@link #coefficientBlind}), when a value is not a fold with a combiner (a constant; {@code mean}
          * recombines per key through its lift, {@link #pointwiseLift}), or when the spec's entries fold differently
          * (a key keeps no record of the entry that claimed it, and the claim falls differently in every part, so even folds
          * with one combiner would mix).
@@ -1318,8 +1318,8 @@ public enum Law {
             final Obj fold = folds.isEmpty() ? null : folds.getFirst();
             if (null == fold || !fold.isInst() || !folds.stream().allMatch(f -> f.isInst() && Inst.Helper.same(f.asInst(), fold.asInst())))
                 return null;
-            // A KEY THAT READS MASS PARTS ITS GROUPS ACROSS LANES (massBlind): a lane keys a value by part of its mass
-            if (!keyed.arg(0).asRec().elements().allMatch(kv -> massBlind(kv.first())))
+            // A KEY THAT READS THE POINT COEFFICIENT PARTS ITS GROUPS ACROSS LANES (coefficientBlind): a lane keys a value by part of its point coefficient
+            if (!keyed.arg(0).asRec().elements().allMatch(kv -> coefficientBlind(kv.first())))
                 return null;
             final Obj perKey = perKey(fold, laws);
             if (null == perKey)

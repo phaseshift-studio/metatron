@@ -1200,7 +1200,7 @@ public class TypeTest extends AbstractMetatronTest {
     /**
      * THE REPORT BLAMES THE ENTRY THE VERDICT FAILED. A typed construction that fails a rec pattern closes its report
      * with the diff of the value against the pattern ({@code Rec.Helper.diff}), and the diff reads the keys as the
-     * verdicts of {@link #testOpenAndClosedRecPatterns} do: a key that is not a run pairs with its witness, the entry
+     * verdicts of {@link #testOpenAndClosedRecPatterns} do: a key that is not a run pairs with its match, the entry
      * that fills it or what a read of its address finds at, above or below it; a typed key with the entries it takes;
      * a run with as many as its span; a tail with the rest, every entry no key takes marked against it; and a run short
      * of its span's least shows the slot nothing fills. When each key paired with the first entry whose key held it,
@@ -1226,7 +1226,7 @@ public class TypeTest extends AbstractMetatronTest {
             // construction                                 % the diff that closes its report
             "tally::[name=>'coop a',punky=>'two']           % [[name=>[==>name]]=>['coop a'=>[==>str::T]],[punky=>[/=>{*}uri::T]]=>['two'=>[X=>nat::T]]]",
             "coop::[snowbutt=>7,punky=>'two']               % [[snowbutt=>[==>{*}uri::T]]=>[7=>[==>nat::T]],[punky=>[/=>{*}uri::T]]=>['two'=>[X=>nat::T]]]",
-            // an entry whose key holds no slot is marked at its key; a typed key the tail leaves nothing shows its witness
+            // an entry whose key holds no slot is marked at its key; a typed key the tail leaves nothing shows its match
             "ledger::[name=>'coop a',445=>[22,3]]           % [[name=>[==>uri::T]]=>['coop a'=>[==>str::T]],[name=>[==>{*}uri::T]]=>['coop a'=>[==>#::T]],[445=>[X=>{*}uri::T]]=>[[22,3]=>[==>#::T]]]",
             // a run short of its span's least shows the slot nothing fills; past its most, an open run pairs nothing
             "brood::[snowbutt=>7]                           % [[snowbutt=>[==>{2}uri::T]]=>[7=>[==>nat::T]],[noobj=>[X=>{2}uri::T]]=>[noobj=>[X=>nat::T]]]",
@@ -1240,8 +1240,8 @@ public class TypeTest extends AbstractMetatronTest {
             "roost::[hens/snowbutt=>'two',name=>'coop a']   % [[hens=>[/=>hens]]=>[[snowbutt=>[/=>snowbutt]]=>['two'=>[X=>nat::T]]],[name=>[==>{*}uri::T]]=>['coop a'=>[==>str::T]]]",
             // a key with a pattern in it is read as the verdict reads it, below its first segment
             "flock::[hens=>[punky=>2],name=>7]              % [[hens/+=>[==>hens/+]]=>[2=>[==>nat::T]],[name=>[/=>name]]=>[7=>[X=>str::T]]]",
-            // the witness of a typed key reads the entries as they are written: a nested rec is one entry holding a rec,
-            // so the slot the matching gives the key does not hide the witness that fails
+            // the match of a typed key reads the entries as they are written: a nested rec is one entry holding a rec,
+            // so the slot the matching gives the key does not hide the match that fails
             "pen::[hens=>[snowbutt=>7,punky=>2]]            % [[hens/punky=>[==>hens/punky]]=>[2=>[==>nat::T]],[hens/snowbutt=>[==>uri::T]]=>[7=>[==>nat::T]],[hens=>[/=>uri::T]]=>[[snowbutt=>7,punky=>2]=>[X=>nat::T]]]",
             // an optional key shows the value its entry holds, not the read its coefficient scales
             "perch::[name=>7,snowbutt=>7]                   % [[name=>[/=>{?}name]]=>[7=>[X=>str::T]],[snowbutt=>[==>{*}uri::T]]=>[7=>[==>nat::T]]]",
@@ -1735,7 +1735,7 @@ public class TypeTest extends AbstractMetatronTest {
     /**
      * 2a. Sibling predicates under one parent. The pair is NOT exclusive: a name carrying both 'son'
      * and 'eau' satisfies swedish and french at once, and the same value is also nordic. This is the
-     * value-level witness that the sibling predicates overlap, which is what makes 2b's label
+     * value-level example that the sibling predicates overlap, which is what makes 2b's label
      * interesting rather than academic.
      */
     @Training(
@@ -1757,7 +1757,7 @@ public class TypeTest extends AbstractMetatronTest {
             "[age=>40, name=>'moreau']          % /m/type_test/french::T    % true",
             "[age=>40, name=>'moreau']          % /m/type_test/swedish::T   % false",
             "[age=>40, name=>'moreau']          % /m/type_test/nordic::T    % false",
-            // ---- the witness: one name, two siblings satisfied ----
+            // ---- the example: one name, two siblings satisfied ----
             "[age=>40, name=>'soneau']          % /m/type_test/swedish::T   % true",
             "[age=>40, name=>'soneau']          % /m/type_test/french::T    % true",
             "[age=>40, name=>'soneau']          % /m/type_test/nordic::T    % false"},
@@ -2165,7 +2165,7 @@ public class TypeTest extends AbstractMetatronTest {
     /**
      * Coefficient placement in a polynomial — the bracket list is the INDEX SIGNATURE, and its types are written the way
      * values are (Marko, 2026-11-18: "for lst[] the types in the brackets follow the same coefficient convention as
-     * values"), {@code {mass}type{span}}:
+     * values"), {@code {point}type{span}}:
      *
      * <pre>
      *   lst[int,int,int,int]::T   four indices, each an int
@@ -2174,15 +2174,15 @@ public class TypeTest extends AbstractMetatronTest {
      *   lst[{4}int{4}]::T         FOUR indices, each holding four ints         (indices 0-3 hold four ints)
      * </pre>
      * <p>
-     * Mass never spreads over extent, and indices never pool into mass: [{4}1] is a lst[{4}int] and not a lst[int{4}],
+     * Point coefficient never spreads over extent, and indices never pool into a point coefficient: [{4}1] is a lst[{4}int] and not a lst[int{4}],
      * and [1,2,3,4] the other way around.
      * <p>
      * The distinction is what lets one construct serve both as a generic (List&lt;Integer&gt;) and as a
      * tuple, because position is significant and each index carries its own type: lst[age,zipcode] is a
      * two-index signature, not a bag of two either-or values.
      * <p>
-     * The right coefficient is the entry's SPAN, a run of indices, and the left one its MASS, how many at each index,
-     * {@code {mass}type{span}}. The index signature is checked as CONTAINMENT rather than equality: fewer elements than
+     * The right coefficient is the entry's SPAN, a run of indices, and the left one its POINT COEFFICIENT, how many at each index,
+     * {@code {point}type{span}}. The index signature is checked as CONTAINMENT rather than equality: fewer elements than
      * the signature fails, but MORE pass, so a four-element list satisfies a two-index signature, unless the last entry's
      * span is unbounded: a {@code {*}} tail claims the rest.
      */
@@ -2209,14 +2209,14 @@ public class TypeTest extends AbstractMetatronTest {
             "[29,'94103']        % lst[age,zipcode]::T         % true",
             "[29,'94103']        % lst[zipcode,age]::T         % false",
             "[29,94103]          % lst[age,zipcode]::T         % false",
-            // ---- the mass is the left coefficient: one index holding two ints ----
+            // ---- the point coefficient is the left coefficient: one index holding two ints ----
             "[{2}4]              % lst[{2}int]::T              % true",
             "[{3}4]              % lst[{2}int]::T              % false",
-            // ---- mass never spreads over extent, and indices never pool into mass ----
+            // ---- a point coefficient never spreads over extent, and indices never pool into a point coefficient ----
             "[{4}1]              % lst[{4}int]::T              % true",
             "[{4}1]              % lst[int{4}]::T              % false",
             "[1,2,3,4]           % lst[{4}int]::T              % false",
-            // ---- both: a run of indices, each holding its mass, {mass}type{span} ----
+            // ---- both: a run of indices, each holding its point coefficient, {point}type{span} ----
             "[{2}1,{2}5,{2}7]    % lst[{2}int{3}]::T           % true",
             "[{2}1,{2}5]         % lst[{2}int{3}]::T           % false",
             "[{2}1,5,{2}7]       % lst[{2}int{3}]::T           % false",
@@ -2240,7 +2240,7 @@ public class TypeTest extends AbstractMetatronTest {
             "['a']               % lst[int{+},str{*}]::T       % false",
             "[1,2,'a',3]         % lst[int{+},str{*}]::T       % false",
             "[1]                 % lst[int,str{*}]::T          % true",
-            // ---- a missing trailing index still passes when its mass admits zero ----
+            // ---- a missing trailing index still passes when its point coefficient admits zero ----
             "[1,2]               % lst[int{2},{?}str]::T       % true",
             "[1]                 % lst[int{2},{?}str]::T       % false",
             // ---- a {*} tail of empty indices closes the lst ----
@@ -2815,7 +2815,7 @@ public class TypeTest extends AbstractMetatronTest {
 
     /**
      * The element coefficient satisfied properly. lst[{2,4}int] does not range the number of indices — its left
-     * coefficient is the mass at the index (Marko, 2026-11-18), so it requires the index to HOLD a multiplicity in 2..4.
+     * coefficient is the point coefficient at the index (Marko, 2026-11-18), so it requires the index to HOLD a multiplicity in 2..4.
      * So the index is filled with a multiplicity rather than a value, and then the bounded range is satisfied: {3}2 is
      * three copies of 2, an int{3}, which is within {2,4}. A plain 2 is an int{1} and is out of range.
      */

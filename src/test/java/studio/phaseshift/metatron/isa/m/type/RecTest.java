@@ -1023,7 +1023,7 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * The Java count is the whole mass, a poly's own point counted in: what the instruction answers as a coefficient on
+     * The Java count is the whole point coefficient, a poly's own point counted in: what the instruction answers as a coefficient on
      * its one count ({@code {2}[a=>b=>a].cycle()} is {@code {2}1}), {@code cycles()} answers as the sum.
      */
     @ParameterizedTest
@@ -2749,7 +2749,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>1,b=>2,c=>3]               % rec[a,b]::T         % true",
             "[a=>1]                         % rec[a,{?}b]::T      % true",
             "[c=>1]                         % rec[{?}a,{?}b]::T   % true",
-            // a point is the mass at the field: {?} holds at most one
+            // a point is the point coefficient at the field: {?} holds at most one
             "[a=>{1,2}]                     % rec[{?}a]::T        % false",
             "[a=>{1,2}]                     % rec[{*}a]::T        % true",
             "[x=>1,y=>2]                    % coord::T            % true",
@@ -3083,7 +3083,7 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of walks, so meet keeps the walks both recs hold at the
-     * lesser mass and join the walks either holds at the greater, whatever layout spells a walk; the empty rec is the
+     * lesser point coefficient and join the walks either holds at the greater, whatever layout spells a walk; the empty rec is the
      * bottom. The last rows are one step of the simple-walk recurrence: the 3-walks whose prefix and suffix are both
      * simple are the meet of the left and right products, so a walk that repeats a vertex inside (a=>b=>c=>b,
      * c=>b=>c=>a) is gone and only the closed ones, head = tail, are left to drop.

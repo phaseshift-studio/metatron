@@ -546,7 +546,7 @@ public interface Uri extends Mono, Comparable<Uri> {
          * uri's data segment by segment, while its location (the scheme, the authority, the hops, the machine and the
          * root) and its query ride along. The action is linear in both, as {@code action_theory} states it: each term of
          * the uri's sum meets each word of the mask's ({@link Lst.Helper#words}), their points multiply and the answers
-         * add ({@link #sum}), so a branched position is one uri that keeps its mass ({@code a/{b,d}/c ==[_,x,_]} is
+         * add ({@link #sum}), so a branched position is one uri that keeps its point coefficient ({@code a/{b,d}/c ==[_,x,_]} is
          * {@code <a/x/c{2}>}), and a sum of masks selects as its words do. Dot segments fold first, as the converse reads
          * a uri's value ({@code <a/b/..> ==[x]} is {@code x}), and the hole, the zero, absorbs every mask. A word lays its
          * slots over a term's data ({@link Lst.Helper#lay}), and the positions present in both survive: {@code a/b/c ==[_,_]} is
@@ -749,7 +749,7 @@ public interface Uri extends Mono, Comparable<Uri> {
          * rotated by 1 is {@code c/a/b}, by -1 it turns back, and by 0 or 3 it stays. A term with no data turns its hops
          * ({@code //1//2//3} by 1 is {@code //3//1//2}; Marko, 2026-12-23). The integers act through it, rot(j)
          * then rot(k) being rot(j+k), and it is linear: a sum turns term by term, each by its own length, and the hole
-         * absorbs. A shift is an element of the integers, so one with a mass, a sum of shifts, is refused where the
+         * absorbs. A shift is an element of the integers, so one with a point coefficient, a sum of shifts, is refused where the
          * instruction reads it.
          */
         public static fURI rot(final fURI uri, final long k) {
@@ -951,7 +951,7 @@ public interface Uri extends Mono, Comparable<Uri> {
         /**
          * A MATCH IS THE SLOT-LEVEL HADAMARD PRODUCT (Marko, 2026-12-10): {@code ?(σ)} keeps what its position shares
          * with each of σ's terms, the narrower of the two where one matches the other ({@code +} and {@code jupiter}
-         * share {@code jupiter}), at the term's point times σ's mass, multiplied ({@link cInt#mult}), so a sign survives
+         * share {@code jupiter}), at the term's point times σ's point coefficient, multiplied ({@link cInt#mult}), so a sign survives
          * and the select stays additive in its mask. Null when nothing is shared.
          */
         private static fURI shared(final fURI segment, final Obj pattern) {
@@ -990,7 +990,7 @@ public interface Uri extends Mono, Comparable<Uri> {
         }
 
         /**
-         * A slot's answer as the uri it spells at its position: a uri as it is, its mass in its point; an int, a real, a
+         * A slot's answer as the uri it spells at its position: a uri as it is, its point coefficient in its point; an int, a real, a
          * str or a bool as the segment it prints to; a stream as the sum of its members; nothing (noobj, or the hole) as
          * null.
          */

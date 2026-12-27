@@ -1043,7 +1043,7 @@ public final class CommonUtil {
         public int compare(final Obj o1, final Obj o2) {
             // AN ORDER IS ONE TYPE'S: two carriers share none, though each may project to an int (a datetime's epoch
             // millis is no int's peer). The type is read at its base path, as its declaration is keyed: a member of
-            // mass two (int{2}::1) is an int
+            // point coefficient two (int{2}::1) is an int
             final fURI t1 = o1.tid().basePath();
             final fURI t2 = o2.tid().basePath();
             if (t1.equals(t2))
@@ -1085,7 +1085,7 @@ public final class CommonUtil {
         }
 
         /**
-         * ONE COPY AT NO ADDRESS, what a member is cast through to meet another. Its mass is no part of its order
+         * ONE COPY AT NO ADDRESS, what a member is cast through to meet another. Its point coefficient is no part of its order
          * ({@code second{2}::3.0} is three seconds), and a cast runs its type's constructor, which builds its copy at the
          * vid the obj carries and so writes it there ({@link Obj.Helper#objCheckAndSave(Obj)}), where a comparison writes
          * nothing. A unit obj with no vid is cast as it is.

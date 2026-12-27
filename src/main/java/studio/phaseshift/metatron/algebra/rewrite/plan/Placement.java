@@ -59,7 +59,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * sequential — {@code commutative} (order-free). A keyed partition folds per bucket; a one-child hop is sequential; a
  * single home place regroups nothing. The clause is {@link PlaceSet#regroups()}, not "does the set leave home": one
  * home lane is the local fold, but several home lanes ({@code [local{4}]}) are concurrent partials gathered after the
- * fact. The enum's declared sets are the refactor's witness ({@code ObligationsTest}), with one recorded exception:
+ * fact. The enum's declared sets are the refactor's example ({@code ObligationsTest}), with one recorded exception:
  * {@link Shape#SPACE}, a <em>landing</em> rather than a fan-out, which the axes do not encode yet.
  *
  * <p>{@code local} means two things and they stay apart: the origin's <em>tail</em> decision ({@code local} as the
@@ -76,7 +76,7 @@ public class Placement extends MRec {
     /**
      * The recorded topology of a relocation decision — the enum the axes replace, kept as the read-compat spelling for
      * one cycle. Each member's declared laws are the obligations the <em>derivation</em> must reproduce
-     * ({@link #obligations()} derives them; {@code ObligationsTest} is the witness).
+     * ({@link #obligations()} derives them; {@code ObligationsTest} is the example).
      */
     public enum Shape {
         /**

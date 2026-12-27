@@ -1019,7 +1019,7 @@ public interface Space extends Addressable, Rec, Closeable {
             }
 
             // Arms with the same binding site are alternatives. For distinct sites every arm must
-            // have a compatible witness; an unlabelled endpoint name is never an equality constraint.
+            // have a compatible example; an unlabelled endpoint name is never an equality constraint.
             final Set<List<String>> required = arms.stream().map(ReadArm::site).collect(Collectors.toSet());
             final Map<Obj, Map<List<String>, List<Walk>>> groups = new LinkedHashMap<>();
             // One read of a shared head, including remote listings and auto references, per query.

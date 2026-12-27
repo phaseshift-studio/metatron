@@ -208,7 +208,7 @@ public interface FiberedRec extends Rec {
          */
         static List<Place> places(final Rec bundle, final fURI slot, final boolean auto) {
             // a slot with neither a span nor a branch is its one place; a branch with no span is its words, once. A
-            // place is read at its path, the slot's coefficients aside: its point is the mass a type requires there
+            // place is read at its path, the slot's coefficients aside: its point is the point coefficient a type requires there
             if (slot.p().isOne() && !slot.basePath().hasBranches()) {
                 final fURI path = slot.basePath();
                 // An immediate child selector names one place per matching key. Keep a bag at a

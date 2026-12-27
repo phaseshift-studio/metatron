@@ -104,7 +104,7 @@ public class RealTest extends AbstractObjTest {
             "{1.0,1.0,4.0}.mean()                                             % 2.0",
             "{1,1,4}.mean()                                                   % 2.0",
             "{2,2,2,6}.mean()                                                 % 3.0",
-            // sup and inf: a member's mass does not weigh in, and the empty stream answers noobj, the bottom
+            // sup and inf: a member's point coefficient does not weigh in, and the empty stream answers noobj, the bottom
             "{1.5,0.5,2.5}.sup()                                              % 2.5",
             "{1.5,0.5,2.5}.inf()                                              % 0.5",
             "{{3}0.5,2.5}.sup()                                               % 2.5",

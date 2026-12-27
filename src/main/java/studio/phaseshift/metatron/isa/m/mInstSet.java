@@ -1708,7 +1708,7 @@ public class mInstSet extends AbstractInstSet {
                         // would take more, the factored branch states the grain the
                         // members had
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("branch_factor"), code -> {
-                                    final fURI op = TheoryHelper.additiveWitness(T(CODE_TID));
+                                    final fURI op = TheoryHelper.additiveOperation(T(CODE_TID));
                                     if (null == op) return code;
                                     final List<Inst> insts = code.insts();
                                     final Predicate<Obj> factorable =
@@ -1831,7 +1831,7 @@ public class mInstSet extends AbstractInstSet {
                         // (Law.Helper.sameMember). The summed point is written back
                         // there, its span untouched
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("branch_collapse"), code -> {
-                                    final fURI op = TheoryHelper.additiveWitness(T(CODE_TID));
+                                    final fURI op = TheoryHelper.additiveOperation(T(CODE_TID));
                                     if (null == op) return code;
                                     final Function<Obj, cInt> multiplicity =
                                             member -> member.isCode() && !member.asCode().insts().isEmpty() ?
@@ -1905,7 +1905,7 @@ public class mInstSet extends AbstractInstSet {
                         // folding its c() (span x point) in made {2}branch(plus{3}(34))
                         // one plus{6}(34)
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("branch_inline"), code -> {
-                                    final fURI op = TheoryHelper.additiveWitness(T(CODE_TID));
+                                    final fURI op = TheoryHelper.additiveOperation(T(CODE_TID));
                                     if (null == op) return code;
                                     boolean changed = false;
                                     final List<Inst> out = new ArrayList<>(code.insts().size());

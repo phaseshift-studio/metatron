@@ -896,7 +896,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
 
     /**
      * A SLOT IS A BRACKET ENTRY, {@code {point}slot{span}} (the span and point coefficient algebra). Its POINT is the
-     * mass at the slot: {@code {0}} switches the slot off (Marko, 2026-12-15: "person[{0}mount] is a clever for
+     * point coefficient at the slot: {@code {0}} switches the slot off (Marko, 2026-12-15: "person[{0}mount] is a clever for
      * switching a fiber off"), so {@code pm[{0}mount]} fibers every declared slot but the mount, a slot declared off
      * ({@code pz}'s {@code {0}mount}) is switched on by naming it, and a point the value does not hold, one member where
      * {@code {2}member} asks two or two where {@code {?}role} asks at most one, is no such value. A value that names a
@@ -955,7 +955,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "pz::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp                          % 1",
             "pz[mount]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp                   % 2",
             "pz[role,mount]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp              % {1,2}",
-            // a point is the mass the slot holds
+            // a point is the point coefficient the slot holds
             "band[{2}member]::[member=>{[n=>1],[n=>2]}]>>n                              % {1,2}",
             "band[{2,3}member]::[member=>{[n=>1],[n=>2],[n=>3]}]>>n                     % {1,2,3}",
             "band[{2}member]::[member=>[n=>1]]                                           % <ERROR>",

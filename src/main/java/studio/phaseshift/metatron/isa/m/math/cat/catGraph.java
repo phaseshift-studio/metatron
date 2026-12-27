@@ -243,7 +243,7 @@ public class catGraph {
     }
 
     /**
-     * the witness edges behind the ambiguous/incomparable labels — the contesting siblings
+     * the conflicting edges behind the ambiguous/incomparable labels — the contesting siblings
      */
     public static Lst contested(final Inst inst) {
         ensureCurrent();
@@ -255,20 +255,20 @@ public class catGraph {
         final Map<fURI, Set<fURI>> graph = graph(all);
         final fURI out = object(inst.dom());
         final fURI in = object(inst.rng());
-        final Set<fURI> witnesses = new LinkedHashSet<>();
+        final Set<fURI> conflicting = new LinkedHashSet<>();
         for (final Inst other : all) {
             if (!object(other.rng()).equals(in) || object(other.dom()).equals(out))
                 continue;
             if (incomparable(inst.dom(), other.dom()))
-                witnesses.add(other.tid());
+                conflicting.add(other.tid());
         }
         for (final Inst other : all) {
             if (!object(other.dom()).equals(out) || object(other.rng()).equals(in))
                 continue;
             if (incomparable(inst.rng(), other.rng()))
-                witnesses.add(other.tid());
+                conflicting.add(other.tid());
         }
-        final Lst result = witnesses.stream().map(MUri::uri).collect(new CommonUtil.LstCollector());
+        final Lst result = conflicting.stream().map(MUri::uri).collect(new CommonUtil.LstCollector());
         CONTESTED_MEMO.get().put(key, result);
         return result;
     }

@@ -204,7 +204,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
      * {@code <1/2/3> + <4/5/6>} is {@code <{1/2/3,4/5/6}>}: a stream of the two would not stay their sum under the
      * next plus, which maps over a stream. The sum reads its letters only by equality and applies none of their
      * operations ({@link Helper#sum}). This lst's own point floats over it (Theorem 3), as a uri's does, while the
-     * argument counts by its point and the sum keeps that mass on its letters: {@code [a,b,c] + {2}[a,d,c]} is
+     * argument counts by its point and the sum keeps that point coefficient on its letters: {@code [a,b,c] + {2}[a,d,c]} is
      * {@code [a,{b,{2}d},c]}, and {@code [a,b] + [a,b]} is {@code [{2}a,b]}.
      */
     default Lst plus(final Lst rhs) {
@@ -266,7 +266,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
     }
 
     /**
-     * THE ADDITIVE INVERSE, -1 on the lst's mass where the sum keeps it (Marko, 2026-11-25): on its first letter, as a
+     * THE ADDITIVE INVERSE, -1 on the lst's point coefficient where the sum keeps it (Marko, 2026-11-25): on its first letter, as a
      * lst is multilinear in its letters (Claim 24), so {@code [1,2,3].neg()} is {@code [{-1}1,2,3]} and
      * {@code x + x.neg()} is the zero, while a point -1 on every slot is (-1)^n of the lst.
      */
@@ -553,7 +553,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * points along it and the lst's own: {@code [{2}a,b]} is the word {@code a b} twice, as a lst is multilinear in
          * its letters (Claim 24). A brace is a sum at one moment whose members are letters, or lsts, which are sub-words
          * that splice (Marko, 2026-11-25): {@code [x,{[a,b],c}]} is {@code x a b + x c}, as {@code <x/{a/b,c}>} is. A
-         * brace of equal sub-words is bulked into one lst with a point ({@link #isSubWord}), spliced with that mass:
+         * brace of equal sub-words is bulked into one lst with a point ({@link #isSubWord}), spliced with that point coefficient:
          * {@code [x,{[a,b],[a,b]}]} is {@code 2 x a b}. A hole, noobj, is the zero letter, so no word runs through it.
          * A brace multiplies the words, and a span's copies share one sub-word, so a lst can stand for more words than it
          * holds: the words are measured before any is built ({@link #measure}) and bounded by the typer's unfold for lsts,
@@ -660,7 +660,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
 
         /**
          * A LST WITH A POINT IS A BRACE: a brace of equal sub-words is bulked into one lst with a point,
-         * {@code {[a,b],[a,b]}} being {@code {2}[a,b]}, so a lst slot whose point is not one is a sub-word with that mass,
+         * {@code {[a,b],[a,b]}} being {@code {2}[a,b]}, so a lst slot whose point is not one is a sub-word with that point coefficient,
          * as a lst member of a brace is, while a lst slot at point one is a letter: {@code [[a,b]]} is the word of one
          * letter, the lst {@code [a,b]}. A brace of one sub-word at point one is that letter ({@code [x,{[a,b]},y]} is
          * {@code [x,[a,b],y]}). The words ({@link #words}), the converse, the fold and a scaled word read a slot so
@@ -715,12 +715,12 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * A word times a coefficient, written where a lst keeps its mass: on its first letter, as a lst is multilinear in
+         * A word times a coefficient, written where a lst keeps its point coefficient: on its first letter, as a lst is multilinear in
          * its letters (Claim 24), so {@code [a,b]} twice is {@code [{2}a,b]}, and a brace there scales each member. A lst
-         * with a point is a sub-word ({@link #isSubWord}), so the mass never lands on a lst letter: a lst letter is wrapped
+         * with a point is a sub-word ({@link #isSubWord}), so the point coefficient never lands on a lst letter: a lst letter is wrapped
          * as the sub-word that holds it ({@code [[x,y],z]} twice is {@code [{2}[[x,y]],z]}), a sub-word's point takes the
-         * mass, and one back at point one is spliced into its letters ({@code [{-1}[a,b],c].neg()} is {@code [a,b,c]}).
-         * The unity has no letter, so it carries its mass as the sub-word it is, as {@code <> + <>} is {@code <{2}>}:
+         * point coefficient, and one back at point one is spliced into its letters ({@code [{-1}[a,b],c].neg()} is {@code [a,b,c]}).
+         * The unity has no letter, so it carries its point coefficient as the sub-word it is, as {@code <> + <>} is {@code <{2}>}:
          * {@code [,] + [,]} is {@code [{2}[,]]}.
          */
         private static Lst scaled(final List<Obj> slots, final cInt coefficient) {
@@ -836,16 +836,16 @@ public interface Lst extends Poly<Lst, List<Obj>> {
 
         /**
          * A LST TESTS A LST INDEX BY INDEX (Marko, 2026-11-17), walked as a bracket is (Marko, 2026-11-18). An index is
-         * an address that is not the obj, so a point is mass AT an index and a span a run OF indices: {@code [{2}3]} is
+         * an address that is not the obj, so a point is a point coefficient AT an index and a span a run OF indices: {@code [{2}3]} is
          * two 3s at index 0, a lst of one index, and {@code [3{2}]} a 3 at each of indices 0 and 1, a lst of two. A
          * type's and an instruction's exact span lay the same way ({@link #laid}): {@code [{2}int::T]} is
          * {@code [int::T,int::T]}. A ranged span cannot lay, so it is a run, and the patterns are the entries of the run
          * walk ({@link Type.Helper#runs}): {@code [str::T,{?}int::T]} reads as {@code lst[str,int{?}]} does. Each index
-         * holds what its pattern expects ({@link Type.Helper#holds}): its mass is within the pattern's and every copy
+         * holds what its pattern expects ({@link Type.Helper#holds}): its point coefficient is within the pattern's and every copy
          * it holds is one of the pattern's: {@code [{2}3]} is an {@code [int{2}::T]}, {@code [3{2}]} is not, and
          * {@code [{2}3,5]} is no {@code [int::T,int::T,int::T]}. Past the last pattern the lhs is open, even inside a
          * value's run ({@code [3{2}]} is an {@code [int::T]}), and a pattern past the last lhs index is one the lhs
-         * leaves empty, so it passes only if its mass admits zero. A lst TYPE's bracket reads its types as values
+         * leaves empty, so it passes only if its point coefficient admits zero. A lst TYPE's bracket reads its types as values
          * ({@link Type.Helper#testTensor}).
          */
         public static boolean testIndices(final Lst lhs, final Lst rhs) {

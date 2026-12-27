@@ -146,7 +146,7 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
     /**
      * The shape half of {@code law_shard}'s guard, judged with reach present: a keyed fold's combiner is pointwise,
      * computed from its spec's folds — count, sum and order recombine, and a bare key does not. A mean recombines
-     * through itself after its lift (menu entry J), alone or per key, and a key that reads mass ({@code cc()}) keeps
+     * through itself after its lift (menu entry J), alone or per key, and a key that reads the point coefficient ({@code cc()}) keeps
      * the group home.
      */
     @ParameterizedTest

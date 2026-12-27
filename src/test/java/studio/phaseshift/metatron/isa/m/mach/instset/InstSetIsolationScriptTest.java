@@ -53,7 +53,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
  * <b>Read this suite for what it is worth.</b> Import currently does BOTH things — it mounts the ISA into memory
  * and refers it into the machine's instset — so the inheritance scenarios below pass through the mount as much as
  * through the union. They are a REGRESSION GUARD on the union's semantics until the mount is dropped, at which
- * point they become the WITNESS that the union alone carries a machine's vocabulary. The directives exist because
+ * point they become the EXAMPLE that the union alone carries a machine's vocabulary. The directives exist because
  * import and reference-walking are Java-side facts: mtron has no import operator to write in a script line.
  */
 public class InstSetIsolationScriptTest extends AbstractMetatronTest {

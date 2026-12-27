@@ -574,7 +574,7 @@ public class mParserTest extends AbstractMetatronTest {
      * AN ARGUMENT LIST IS A LST (Marko, 2026-11-17: {@code 1.xxx(2{2})} is {@code 1.xxx(2,2)}; 2026-11-18: types too),
      * so the parser lays a token's span along it as along a lst literal, while an instruction's span is its own, laid
      * along code (Marko, 2026-12-03: {@code 1.xxx({2}plus(1))} keeps one argument): an index for each step of the span,
-     * each holding the obj without its span, and none at all for a zero span. A point is mass at its one index and
+     * each holding the obj without its span, and none at all for a zero span. A point is a point coefficient at its one index and
      * stays there, and a range cannot lay, so it stays a run (a declared var-arg). A sugar's arguments are the call's,
      * so they lay too ({@code 1?{2}int::T} is {@code 1.isa(int::T,int::T)}). Three instructions keep the span: the
      * arguments of {@code start} are the stream it starts and those of {@code branch} the terms of its sum, and a stream

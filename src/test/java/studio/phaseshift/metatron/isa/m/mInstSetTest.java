@@ -151,7 +151,7 @@ public class mInstSetTest extends AbstractInstSetTest {
 
     /**
      * ORDER AND ITS COMBINER BULK EQUALS ALIKE (Marko, 2026-11-18: equal objs sort to one index as a point). Each
-     * distinct value takes one index with its whole mass, whether its equals came bulked ({@code {0,0}} is parsed as
+     * distinct value takes one index with its whole point coefficient, whether its equals came bulked ({@code {0,0}} is parsed as
      * {@code {2}0}) or arrived apart ({@code {1,2}.mult(0)} hands on two 0s), so a bag's sort and the merge of its
      * parts' sorts answer the same lst: {@code law_shard} recombines {@code order} through {@code kmerge}. Both bulk as
      * a stream does (Marko, 2026-11-20: there is no nested stream), {@code order} before it sorts, so equals that a
@@ -1768,7 +1768,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[a=>1,b=>2]<<{1,2}                                   % {a,b}",
             "[a=>{1,2},b=>2]<<2                                   % {a,b}",
             "[a=>{1,2},b=>2]<<{1,2}                               % {{2}a,b}",
-            // a key carries its row's mass: it is as many as the monomials it heads (Marko, 2026-12-18)
+            // a key carries its row's point coefficient: it is as many as the monomials it heads (Marko, 2026-12-18)
             "[a=>{1,2},b=>2]<<#                                   % {{2}a,b}",
             "[a=>{1,2,3,4}]<<                                     % {4}a",
             "[a=>{2}1]<<                                          % {2}a",

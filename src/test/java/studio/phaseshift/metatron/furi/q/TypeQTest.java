@@ -724,7 +724,7 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/pe/0 -> 5").isFail());
         assertTrue(this.apply("$$/pe/1 -> 6").isFail());
         assertFalse(this.apply("$$/pe/1 -> 'a'").isFail());
-        // a slot's declared mass is its point: lst[{2}int,str] holds two ints at index 0, and lst[{?}int,str] one or
+        // a slot's declared point coefficient is its point: lst[{2}int,str] holds two ints at index 0, and lst[{?}int,str] one or
         // none
         assertFalse(this.apply("$$/pm?typeq -> lst[{2}int,str]::T").isFail());
         assertTrue(this.apply("$$/pm/0 -> 5").isFail());
@@ -732,7 +732,7 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/po?typeq -> lst[{?}int,str]::T").isFail());
         assertFalse(this.apply("$$/po/0 -> 5").isFail());
         assertFalse(this.apply("$$/po/0 -> noobj").isFail());
-        // and by its point, the mass at that index: two ints at one, or none, are refused
+        // and by its point, the point coefficient at that index: two ints at one, or none, are refused
         assertTrue(this.apply("$$/pe/0 -> {5,6}").isFail());
         assertTrue(this.apply("$$/pe/0 -> noobj").isFail());
         assertEquals(this.apply("5"), this.apply("*$$/pe/0"));

@@ -313,7 +313,7 @@ public interface Obj
         if (lhsType.isBaseType()) return (rhsType.isBaseType() || rhsType.isNominal())
                 // identity, not a claim: erasure is explicit here. A lst's bracket is read by the one run walk
                 // (testTypePoly, Type.Helper.testTensor) and never by the fURI bracket rule, which reads a bracket
-                // entry's coefficients the other way round (Marko, 2026-11-18: {4}int is mass, int{4} a span)
+                // entry's coefficients the other way round (Marko, 2026-11-18: {4}int is a point coefficient, int{4} a span)
                 && Type.Helper.testByIdentity(
                 lhsType.isTensored() && rhsType.isTensored() ? lhsType.baseTypeID().polyLess() : lhsType.baseTypeID(),
                 lhsType.isTensored() && rhsType.isTensored() ? rhsType.baseTypeID().polyLess() :
@@ -922,7 +922,7 @@ public interface Obj
         }
 
         /**
-         * THE COUNTS AGREE, lhs's within rhs's. An arrow is judged by its point, its mass: its span is its type's power,
+         * THE COUNTS AGREE, lhs's within rhs's. An arrow is judged by its point, its point coefficient: its span is its type's power,
          * the relation it is an arrow of, and part of that type's name (Marko, 2026-12-09: {@code {-1}created::(lop=>marko)}
          * is one arrow of created's converse). Any other value's span lays copies, so its count, span times point, is
          * judged.

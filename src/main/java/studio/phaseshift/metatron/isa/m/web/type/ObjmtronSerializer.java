@@ -346,7 +346,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                 // a value that leads with its span: bare, a leading {n} is the obj coefficient ({2}/a/b is two
                 // /a/b), and before a vid it is the point, so only <{2}/a/b> reads back as one uri spanning 2
                 !furi.s().isOne() ||
-                // a value whose path carries its own point (a sum's mass: /a + /a is </a{2}>): in the notation a value
+                // a value whose path carries its own point (a sum's point coefficient: /a + /a is </a{2}>): in the notation a value
                 // is {point}value{span}, so a bare trailing {n} is a span's place, and the point is written inside the
                 // brackets, which delineate the locus of the coefficient (Marko, 2026-11-24). The parser reads a bare
                 // uri's trailing brace as its point and a span only after the brackets, so both spellings of the point

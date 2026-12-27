@@ -629,8 +629,8 @@ public class UriTest extends AbstractObjTest {
      * A POINTED URI MULTIPLIES (2026-12-01). The points multiply along the path (Claim 1 of the structures article), and an
      * argument's point is the ring's scalar, so the product takes it inside its brackets, the path's own point. A uri
      * times its converse negated is the negated round trip, which a sum with the round trip cancels; a point inside the
-     * brackets stays inside. A point before the lhs's brackets is the stream's mass and rides it, one uri at a time, so
-     * it stays before the brackets: two negated factors are a mass of -1 on a path of point -1. A uri never cancels its
+     * brackets stays inside. A point before the lhs's brackets is the stream's point coefficient and rides it, one uri at a time, so
+     * it stays before the brackets: two negated factors are a point coefficient of -1 on a path of point -1. A uri never cancels its
      * reflection under the product: the cancellation is the quotient, u << u is the unit, and a mismatch is the zero.
      */
     @ParameterizedTest
@@ -1409,7 +1409,7 @@ public class UriTest extends AbstractObjTest {
     /**
      * THE SEGMENT-WISE SELECT (Marko, 2026-12-10), {@code select?uri<=uri[lst]}: a lst of slots acts on a uri's data
      * segment by segment, beside the projection through a rec above. The location and the query ride along, the
-     * positions present in both survive, a branched position is one uri that keeps its mass, a match keeps what a
+     * positions present in both survive, a branched position is one uri that keeps its point coefficient, a match keeps what a
      * position shares with its pattern (the slot-level Hadamard product, points multiplied), dots fold first, a run of
      * {@code _} covers positions, and code may answer an int, which is a segment. Each row: the expression % its answer.
      * The rows number Marko's behaviors; an answer whose literal spelling is no canonical sum is computed (#13d's
@@ -1448,7 +1448,7 @@ public class UriTest extends AbstractObjTest {
             "/bodies/jupiter/moons/io ==[{2}_,<>,_]                 % /bodies/jupiter/io",                  // 22
             "/bodies/jupiter/moons/io ==[{*}_,mult(radius)]         % /bodies/jupiter/moons/io/radius",     // 23
             "<> ==[_,x]                                             % <>",                                  // 24
-            // a branched position is one uri that keeps its mass
+            // a branched position is one uri that keeps its point coefficient
             "<a/{b,d}/c> ==[_,x,_]                                  % <a/x/{2}c>",                          // 25
             "<a/{b,d}/c> ==[_,<>,_]                                 % <a/{2}c>",                            // 26
             "<a/{b,d}/..> ==[_]                                     % <{2}a>",                              // 26, its dots
@@ -1511,7 +1511,7 @@ public class UriTest extends AbstractObjTest {
 
     /**
      * THE SELECT'S NEGATIVE CONTROLS: each row is an answer the select must not give, the one a reading Marko ruled
-     * out would give. A brace position keeps its mass (lst's select answers {@code [a,x,c]}), a match narrows a pattern
+     * out would give. A brace position keeps its point coefficient (lst's select answers {@code [a,x,c]}), a match narrows a pattern
      * and never only filters it, the root rides along, {@code plus(1)} reads an int where {@code plus(<1>)} reads a uri,
      * and the product keeps a sign; a span on {@code _} is a run of positions, never the power lst's slots read
      * ({@code [{2}_,<>,_]} as {@code [_,<>,_]}). Each row: the expression % the answer it is not.
@@ -1538,7 +1538,7 @@ public class UriTest extends AbstractObjTest {
      * and each word is spelled from the term whose place it takes, so a variable stays relative. Two routes with no
      * data interleave their hops (Marko, 2026-12-23), each word the last component its term defines, while a route and
      * data, two components, interleave nothing, and so do two machines, a stack. It is bilinear (a sum shuffles term
-     * by term, a sign or a mass scales, the hole absorbs), commutative and associative, and {@code <>} is its one. Dot
+     * by term, a sign or a point coefficient scales, the hole absorbs), commutative and associative, and {@code <>} is its one. Dot
      * segments fold first; a dot left after the fold is no letter, and is refused. Each row: the expression % its
      * answer.
      */
@@ -1614,7 +1614,7 @@ public class UriTest extends AbstractObjTest {
             "<::m:::b>.shuffle(<>)             % <::m:::b>",
             "<a>.mult(<//1>).shuffle(<b>.mult(<//1>)) % <a/b>.mult(<//1>).plus(<b/a>.mult(<//1>))",
             "<//0//1/>.shuffle(<>)             % <//0//1/>",
-            // the hole absorbs on either side, a sum of holes too, and a mass on either side rides, as mult's does
+            // the hole absorbs on either side, a sum of holes too, and a point coefficient on either side rides, as mult's does
             "<a>.zero().shuffle(<a>)           % <a>.zero()",
             "<{noobj,noobj}>.shuffle(<a>)      % <a>.zero()",
             "<a>.shuffle({3}<b>)               % <a/{3}b>.plus(<b/{3}a>)",

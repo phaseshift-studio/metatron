@@ -33,7 +33,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 /**
  * The as-graph audit — the cast subgraph of the category: the registered {@code as}-casts minus the
  * identities, the {@link Position} findings over them, and the implicit casts the subtype hierarchy
- * manifests. Each finding is a {@link Finding} — the witness insts, the tightest position kind, and
+ * manifests. Each finding is a {@link Finding} — the conflicting insts, the tightest position kind, and
  * a reason.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)

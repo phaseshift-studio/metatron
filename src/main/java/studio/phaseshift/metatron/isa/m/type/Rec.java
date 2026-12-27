@@ -112,7 +112,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
     }
 
     /**
-     * THE CYCLES OF A REC (Marko, 2026-12-04): its walks' cycles summed ({@link Helper#masses}), each walk from its key
+     * THE CYCLES OF A REC (Marko, 2026-12-04): its walks' cycles summed ({@link Helper#pointCoefficients}), each walk from its key
      * read as the word of its objects ({@link Helper#letters}), by the walks' multiplicities and the rec's own
      * coefficient: {@code [a=>[b=>a]]} has one, {@code [a=>b,b=>a]} none, as neither walk comes back, and
      * {@code [a=>{b,a}]} one.
@@ -120,7 +120,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
     @Override
     default long cycles() {
         final Map<List<Obj>, cInt> words = new LinkedHashMap<>();
-        Helper.masses(this).forEach((walk, mass) -> words.merge(Helper.letters(walk), mass, cInt::plus));
+        Helper.pointCoefficients(this).forEach((walk, pointCoefficient) -> words.merge(Helper.letters(walk), pointCoefficient, cInt::plus));
         return Poly.Helper.cycles(words);
     }
 
@@ -156,8 +156,8 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         if (rhs.isRec()) {
             // a shape is judged on a bundle's own fields: a fiber's keys answer reads, never a shape check
             final Rec judged = FiberedRec.Helper.own(this).asRec();
-            // a run is no single witness: Helper.runs counts the entries that fill its slots
-            return rhs.asRec().elements().allMatch(r -> Helper.isRun(r.jvm().get0()) || Helper.witness(judged, r.jvm().get0(), r.jvm().get1()).holds())
+            // a run is no single match: Helper.runs counts the entries that fill its slots
+            return rhs.asRec().elements().allMatch(r -> Helper.isRun(r.jvm().get0()) || Helper.match(judged, r.jvm().get0(), r.jvm().get1()).holds())
                     && Helper.runs(judged, rhs.asRec());
         } else {
             return Poly.super.test(rhs);
@@ -338,7 +338,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * THE WITNESS OF A KEY THAT IS NOT A RUN, as {@link Rec#test} judges one: an entry whose key and value fill the
+         * THE MATCH OF A KEY THAT IS NOT A RUN, as {@link Rec#test} judges one: an entry whose key and value fill the
          * key; else, for an optional key no entry's key holds, nothing, and the key holds; else the read of the key's
          * address ({@link Rec#at}, which reads at, below and above it), which holds when it holds the key's value, or
          * when it is nothing and the key is optional. A value is tested only under a key that matched: pairing it with
@@ -346,26 +346,26 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * percent::T's ?>=0 on its docq), and a predicate that runs as code is an evaluation, which files its miss. A
          * MISSING KEY DOES NOT MATCH A VALUE PATTERN: only an optional key may be absent -- a rec without
          * {@code services} is not a compose, and a rec without {@code b} is not a {@code [b=>2]}. The diff shows the
-         * witness ({@link #diff}): the entry that fills the key, else the entry whose key holds it, else the read
+         * match ({@link #diff}): the entry that fills the key, else the entry whose key holds it, else the read
          * under the key.
          */
-        private static Witness witness(final Rec value, final Obj key, final Obj pattern) {
+        private static Match match(final Rec value, final Obj key, final Obj pattern) {
             final Rel filled = value.elements().filter(l -> l.jvm().get0().test(key) && l.jvm().get1().test(pattern)).findFirst().orElse(null);
             if (null != filled)
-                return new Witness(filled, true);
+                return new Match(filled, true);
             final Rel holder = value.elements().filter(l -> l.jvm().get0().test(key)).findFirst().orElse(null);
             if (null == holder && key.c().isZeroable())
-                return new Witness(null, true);
+                return new Match(null, true);
             final Obj read = value.at(key); // can't make this jvm()-based
-            return new Witness(null != holder ? holder : read.isNoObj() ? null : rel(key, read),
+            return new Match(null != holder ? holder : read.isNoObj() ? null : rel(key, read),
                                (read.isNoObj() && key.c().isZeroable()) || read.test(pattern));
         }
 
         /**
-         * What answers a key that is not a run ({@link #witness}): an entry of the rec, or the read of the key's address
+         * What answers a key that is not a run ({@link #match}): an entry of the rec, or the read of the key's address
          * under the key, null where nothing does; and whether the key holds.
          */
-        private record Witness(Rel entry, boolean holds) {
+        private record Match(Rel entry, boolean holds) {
         }
 
         /**
@@ -388,7 +388,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * test reads the keys the same way ({@link #diff}).
          */
         static boolean runs(final Rec value, final Rec pattern) {
-            // a rec test whose witnesses held passes here, so a pattern without a run leaves before any rel is built
+            // a rec test whose matches held passes here, so a pattern without a run leaves before any rel is built
             if (pattern.jvm().keySet().stream().noneMatch(Helper::isRun))
                 return true;
             final List<Slot> keys = pattern.elements().map(Slot::of).toList();
@@ -546,16 +546,16 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * blames what its verdict failed ({@link Poly.Helper#diffTypeRecursion} draws it). A row pairs an entry of the
          * rec with a key of the pattern, {@code =} where the entry fills the key, {@code /} where its key holds the key
          * and its value does not, and {@code X} where its key does not, or where nothing answers the key. A key that is
-         * not a run pairs with its witness ({@link #witness}), so {@code [a=>[b=>1]]} answers {@code a/b} as
-         * {@code [a/b=>1]} does, and a typed key in a pattern a tail closes with the entries it takes, its witness
-         * shown too where the witness fails. A run pairs with the entries it takes, as many as its span, a tail with the
+         * not a run pairs with its match ({@link #match}), so {@code [a=>[b=>1]]} answers {@code a/b} as
+         * {@code [a/b=>1]} does, and a typed key in a pattern a tail closes with the entries it takes, its match
+         * shown too where the match fails. A run pairs with the entries it takes, as many as its span, a tail with the
          * rest, every entry no key takes marked against it, and a run short of its span's least shows the slot nothing
          * fills. Diagnostic only: it must never throw.
          */
         static Rec diff(final Rec value, final Rec pattern) {
             final Rec result = rec();
             final List<Slot> keys = pattern.elements().map(Slot::of).toList();
-            // the entries the runs read: a pattern without a run reads none, as its keys are only witnessed
+            // the entries the runs read: a pattern without a run reads none, as its keys are only matched
             final List<Rel> entries = keys.stream().anyMatch(key -> isRun(key.key())) ? opened(value, keys) : List.of();
             final boolean closed = keys.stream().anyMatch(key -> isTail(key.key()));
             final Slot[] owners = closed ? owners(keys, entries) : new Slot[entries.size()];
@@ -566,7 +566,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 long held = 0;
                 for (int i = 0; i < entries.size(); i++) {
                     final Rel entry = entries.get(i);
-                    // closed, a key takes the entries it owns, a named key's claims aside (its witness reads them); open,
+                    // closed, a key takes the entries it owns, a named key's claims aside (its match reads them); open,
                     // a run takes as many entries that fill it as its span's most
                     if (closed ? key == owners[i] && !isNamed(k) : isRun(k) && (null == most || held < most) && key.fills(entry)) {
                         result.at(new MRecSingle(entry.jvm().get0(), new MRecSingle(GOOD, k)), new MRecSingle(entry.jvm().get1(), new MRecSingle(GOOD, p)), MUTABLE);
@@ -588,14 +588,14 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     continue;
                 }
                 // the key's own check: shown where the key took nothing, and always where it fails
-                final Witness witness = witness(value, k, p);
-                if (witness.holds() && held > 0)
+                final Match match = match(value, k, p);
+                if (match.holds() && held > 0)
                     continue;
-                if (null != witness.entry())
-                    result.at(new MRecSingle(witness.entry().jvm().get0(), new MRecSingle(witness.holds() ? GOOD : SORTA, k)),
-                              witness.holds() ? new MRecSingle(witness.entry().jvm().get1(), new MRecSingle(GOOD, p)) : Poly.Helper.diffObjRecursion(witness.entry().jvm().get1(), p),
+                if (null != match.entry())
+                    result.at(new MRecSingle(match.entry().jvm().get0(), new MRecSingle(match.holds() ? GOOD : SORTA, k)),
+                              match.holds() ? new MRecSingle(match.entry().jvm().get1(), new MRecSingle(GOOD, p)) : Poly.Helper.diffObjRecursion(match.entry().jvm().get1(), p),
                               MUTABLE);
-                else if (!witness.holds())
+                else if (!match.holds())
                     result.at(new MRecSingle(noobj(), new MRecSingle(FAIL, k)), new MRecSingle(noobj(), new MRecSingle(FAIL, p)), MUTABLE);
                 else if (!p.c().isZeroable())
                     result.at(new MRecSingle(noobj(), new MRecSingle(GOOD, k)), new MRecSingle(noobj(), new MRecSingle(SORTA, p)), MUTABLE);
@@ -607,10 +607,10 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
 
         /**
          * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of walks ({@link #walks}), so its meet keeps each walk
-         * both recs hold at the lesser of its two masses, and its join keeps every walk either holds at the greater.
+         * both recs hold at the lesser of its two point coefficients, and its join keeps every walk either holds at the greater.
          * {@code [a=>{{2}b,c}].meet([a=>{b,d}])} is {@code [a=>b]} and the join is {@code [a=>{{2}b,c,d}]}. The recs'
          * own coefficients are read as the walk join reads them: the lhs's is the stream's and stays on the bound, and
-         * the argument's is its copies, so {@code [a=>b].join({2}[a=>b])} is {@code [a=>{2}b]}. A mass is a range, met
+         * the argument's is its copies, so {@code [a=>b].join({2}[a=>b])} is {@code [a=>{2}b]}. A point coefficient is a range, met
          * (or joined) bound by bound. An operand that bounds the other IS the bound, its layout kept (a ≤ b: a∧b = a,
          * a∨b = b), so the laws hold on nested recs; an argument is kept only at point one, and any other bound is built
          * from its walks, each a rec of one key per step: {@code [a=>[b=>c],d=>e].meet([a=>[b=>c]])} and
@@ -619,18 +619,18 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * the join's identity and the meet's zero; there is no top.
          */
         public static Rec bound(final Rec lhs, final Rec rhs, final boolean meet) {
-            final Map<Obj, cInt> left = masses(lhs.p(cInt.ONE()).asRec());
-            final Map<Obj, cInt> right = masses(rhs);
+            final Map<Obj, cInt> left = pointCoefficients(lhs.p(cInt.ONE()).asRec());
+            final Map<Obj, cInt> right = pointCoefficients(rhs);
             final Map<Obj, cInt> bound = new LinkedHashMap<>();
-            left.forEach((walk, mass) -> {
+            left.forEach((walk, pointCoefficient) -> {
                 final cInt other = right.get(walk);
                 if (null != other)
-                    bound.put(walk, meet ? cInt.of(null == mass.min() || null == other.min() ? null : Math.min(mass.min(), other.min()),
-                                                   null == mass.max() ? other.max() : null == other.max() ? mass.max() : Math.min(mass.max(), other.max()))
-                            : cInt.of(null == mass.min() ? other.min() : null == other.min() ? mass.min() : Math.max(mass.min(), other.min()),
-                                      null == mass.max() || null == other.max() ? null : Math.max(mass.max(), other.max())));
+                    bound.put(walk, meet ? cInt.of(null == pointCoefficient.min() || null == other.min() ? null : Math.min(pointCoefficient.min(), other.min()),
+                                                   null == pointCoefficient.max() ? other.max() : null == other.max() ? pointCoefficient.max() : Math.min(pointCoefficient.max(), other.max()))
+                            : cInt.of(null == pointCoefficient.min() ? other.min() : null == other.min() ? pointCoefficient.min() : Math.max(pointCoefficient.min(), other.min()),
+                                      null == pointCoefficient.max() || null == other.max() ? null : Math.max(pointCoefficient.max(), other.max())));
                 else if (!meet)
-                    bound.put(walk, mass);
+                    bound.put(walk, pointCoefficient);
             });
             if (!meet)
                 right.forEach(bound::putIfAbsent);
@@ -645,15 +645,15 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * A rec's walks at point one, each with its mass: the walks it holds more than once summed, times the rec's own
+         * A rec's walks at point one, each with its point coefficient: the walks it holds more than once summed, times the rec's own
          * copies. The walks start at the rec's own keys whatever the rec (a live rec too), as the walk join's lhs does.
          */
-        private static Map<Obj, cInt> masses(final Rec rec) {
-            final Map<Obj, cInt> masses = new LinkedHashMap<>();
+        private static Map<Obj, cInt> pointCoefficients(final Rec rec) {
+            final Map<Obj, cInt> pointCoefficients = new LinkedHashMap<>();
             final cInt copies = rec.tid().p();
             rec.p(cInt.ONE()).asRec().elements().flatMap(Helper::walks)
-                    .forEach(walk -> masses.merge(walk.p(cInt.ONE()), walk.tid().p().mult(copies), cInt::plus));
-            return masses;
+                    .forEach(walk -> pointCoefficients.merge(walk.p(cInt.ONE()), walk.tid().p().mult(copies), cInt::plus));
+            return pointCoefficients;
         }
 
         /**

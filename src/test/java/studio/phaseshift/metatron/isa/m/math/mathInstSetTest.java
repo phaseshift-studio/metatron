@@ -1164,8 +1164,8 @@ public class mathInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * ONE COPY AT NO ADDRESS: the comparator casts a unit copy that holds no vid. A member's mass is no part of its order,
-     * so three seconds of mass two are still before a minute, and a cast builds its copy at the vid the obj carries, so
+     * ONE COPY AT NO ADDRESS: the comparator casts a unit copy that holds no vid. A member's point coefficient is no part of its order,
+     * so three seconds of point coefficient two are still before a minute, and a cast builds its copy at the vid the obj carries, so
      * the minute at /abc/laid is still 90 minutes once the comparator has cast it into an hour.
      */
     @Test
@@ -1175,7 +1175,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
         final Obj seconds = ObjmtronSerializer.parse("second::3.0").apply().c(2L);
         final Obj hour = ObjmtronSerializer.parse("hour::26.0").apply();
         assertEquals(-1, Integer.signum(CommonUtil.ObjComparator.single().compare(seconds, laid)),
-                     "three seconds of mass two are before 90 minutes");
+                     "three seconds of point coefficient two are before 90 minutes");
         assertEquals(1, Integer.signum(CommonUtil.ObjComparator.single().compare(hour, laid)),
                      "26 hours are after 90 minutes");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/abc/laid", "minute::90.0");

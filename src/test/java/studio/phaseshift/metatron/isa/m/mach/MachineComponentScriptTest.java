@@ -206,7 +206,7 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
 
     /**
      * THE COMPILER IS FORKED AT THE PUSH, read and written through its address, with the typer's check points as the
-     * witness: INHERIT the parent's state at the push, OWN writes, NO LEAK UP, the parent's later writes are its own
+     * example: INHERIT the parent's state at the push, OWN writes, NO LEAK UP, the parent's later writes are its own
      * (the fork), a grandchild forks its parent, NO LEAK ACROSS to a sibling, and the update spelling is a write too.
      */
     @StatefulParametrizedTest

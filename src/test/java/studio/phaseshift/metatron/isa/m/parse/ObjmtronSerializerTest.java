@@ -345,7 +345,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     /// /////////////////////////////////////////////////////////////////////////////////////
     /// STRICTNESS: NO COEFFICIENT IS LOST OR CORRUPTED ON THE WIRE
     ///
-    /// An obj carries two coefficients (span-and-point-coefficient-algebra.md): a POINT, its mass ({c}x on a value,
+    /// An obj carries two coefficients (span-and-point-coefficient-algebra.md): a POINT, its point coefficient ({c}x on a value,
     /// op{c} on an instruction), and a SPAN, its extent (x{n} on a value, {n}op on an instruction). The writer is
     /// rewritten often, and each time it can drop one without a single test failing: the 11-12 fix restored an
     /// instruction's span, the point stayed dropped, and law_shard's lanes, which reach their peers as text, ran
@@ -459,7 +459,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
      * A VALUE KEEPS EVERY COEFFICIENT ACROSS THE WIRE, through the wire's own writer and reader: a point positive,
      * negative and ranged, a span curled on the value, both at once, on a str and on a uri, and a location's point after
      * its last host, a route's too; a point at a lst slot and a
-     * span laid along one, a point in a rec value and on a whole lst; and a type's point, and the slot mass and slot run
+     * span laid along one, a point in a rec value and on a whole lst; and a type's point, and the slot point coefficient and slot run
      * of a lst type.
      */
     @ParameterizedTest
@@ -558,14 +558,14 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
      * A URI'S OWN POINT IS WRITTEN INSIDE ITS BRACKETS (Marko, 2026-11-24: "< > is important here so you can delineate
      * the locus of the coefficient"). In the notation a value is {point}value{span}, so a bare trailing {n} is the place
      * of a span (Marko reads {@code a/b/c{2}} as {@code a/b/c/a/b/c}), and the writer never puts a point there. The
-     * point a uri's path carries, a sum's mass among them ({@code /a + /a}), is written as the fURI writes it, inside
+     * point a uri's path carries, a sum's point coefficient among them ({@code /a + /a}), is written as the fURI writes it, inside
      * {@code < >}, and the obj's coefficient stays before the brackets. The parser still reads a bare uri's trailing
      * brace as its point, so the bare spelling reads back as the same obj and a round trip alone could not tell the two
      * apart: the whole text is asserted.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', quoteCharacter = '`', value = {
-            // a sum's mass is the path's own point: <a/b/c> + <a/b/c> was written a/b/{2}c
+            // a sum's point coefficient is the path's own point: <a/b/c> + <a/b/c> was written a/b/{2}c
             "a/b/c + a/b/c             % <a/b/{2}c>",
             "/a + /a + /a              % </{3}a>",
             "<a/b/{2}c>                % <a/b/{2}c>",

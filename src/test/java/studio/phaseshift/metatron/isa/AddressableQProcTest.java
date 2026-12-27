@@ -164,7 +164,7 @@ public class AddressableQProcTest extends AbstractMetatronTest {
         final Ledger ledger = new Ledger(f("/t/ledger/@"));
         final AtomicInteger qless = new AtomicInteger();
         final AtomicInteger seenWrites = new AtomicInteger(-1);
-        final BiFunction<fURI, Obj, Obj> witness = (vid, obj) -> {
+        final BiFunction<fURI, Obj, Obj> callback = (vid, obj) -> {
             qless.incrementAndGet();
             seenWrites.set(ledger.writes.get());
             return noobj();
@@ -175,18 +175,18 @@ public class AddressableQProcTest extends AbstractMetatronTest {
             case "post" -> ledger.addQ(QProc.Helper.build(f("/m/qproc/shove"), f("shove"))
                     .postWrite((vid, oldObj, newObj) -> newObj).create());
             case "guard" -> ledger.addQ(QProc.Helper.build(f("/m/qproc/shove"), f("shove"))
-                    .qlessWrite(witness).create());
+                    .qlessWrite(callback).create());
             case "veto" -> ledger.addQ(QProc.Helper.build(f("/m/qproc/shove"), f("shove"))
                     .qlessWrite((vid, obj) -> {
-                        witness.apply(vid, obj);
+                        callback.apply(vid, obj);
                         return jnt(13);
                     }).create());
             case "broadcast" -> ledger.addQ(QProc.Helper.build(f("/m/qproc/shove"), f("shove"))
-                    .broadcast(witness).create());
+                    .broadcast(callback).create());
             case "refused" -> {
                 // the broadcast is declared FIRST: a layer that ran every qless handler in declaration order would
                 // publish the write before the guard refused it
-                ledger.addQ(QProc.Helper.build(f("/m/qproc/tell"), f("tell")).broadcast(witness).create());
+                ledger.addQ(QProc.Helper.build(f("/m/qproc/tell"), f("tell")).broadcast(callback).create());
                 ledger.addQ(QProc.Helper.build(f("/m/qproc/shove"), f("shove")).qlessWrite((vid, obj) -> jnt(13)).create());
             }
             default -> ledger.addQ(QProc.Helper.build(f("/m/qproc/shove"), f("shove")).create());

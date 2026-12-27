@@ -594,7 +594,7 @@ public final class QCollection {
      * each x/a a lst): under {@code lst[int,str]::T}, x/0 reads int::T and x/1 str::T on ?typeq, and a write at x/0 is
      * judged by the lst x holds after it, so "they need not write a lst[int,str]::T to edit index 0", or, where x holds
      * no lst, by that slot ("check against the typeq's registered type"). A lst of only ints is {@code lst[int{*}]::T},
-     * its run claiming every index; in {@code lst[{*}int]::T} the {*} is index 0's mass.
+     * its run claiming every index; in {@code lst[{*}int]::T} the {*} is index 0's point coefficient.
      * <p>
      * A UNION IS READ AS ITS MEMBERS (Marko, 2026-12-24): a declared union of types, {@code #::T[union(a::T,b::T)]}, is
      * one term, so a write is judged by it, a value admitted when it is any member, and a read returns it expanded, each
@@ -909,7 +909,7 @@ public final class QCollection {
                             if (held.isEmpty()) {
                                 // a head that holds none has each part judged by the type its declaration registers
                                 // there,
-                                // the slot ?typeq reads, its point the mass at that part (Marko, 2026-12-05: "check
+                                // the slot ?typeq reads, its point the point coefficient at that part (Marko, 2026-12-05: "check
                                 // against
                                 // the typeq's registered type")
                                 for (final Map.Entry<fURI, Obj> change :

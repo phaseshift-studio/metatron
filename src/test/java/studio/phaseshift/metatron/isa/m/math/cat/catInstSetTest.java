@@ -202,23 +202,23 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     @Test
-    public void testContestedNamesTheWitnesses() {
-        final Lst witnesses = catGraph.contested(plus());
+    public void testContestedNamesTheConflictingInstructions() {
+        final Lst conflicting = catGraph.contested(plus());
         checkEquality(
                 LOG,
-                bool(witnesses.lstValue().stream()
+                bool(conflicting.lstValue().stream()
                              .anyMatch(w -> w.uriValue().toString().contains("dom=/m/bool"))),
                 bool(true),
                 true);
         checkEquality(
                 LOG,
-                bool(witnesses.lstValue().stream()
+                bool(conflicting.lstValue().stream()
                              .anyMatch(w -> w.uriValue().toString().contains("dom=/m/real"))),
                 bool(true),
                 true);
         checkEquality(
                 LOG,
-                bool(witnesses.lstValue().stream()
+                bool(conflicting.lstValue().stream()
                              .anyMatch(w -> w.uriValue().toString().contains("dom=/m/uri"))),
                 bool(true),
                 true);
@@ -522,9 +522,9 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * A CODE IS BLIND TO MASS WHEN EACH CONTRACT AT ITS ARITY TAKES ONE COPY, IS A TYPER, OR HANDS EVERY COPY BACK
-     * (Law.Helper#massBlind), read off each contract's own coefficients, and every code it is handed is blind too. A
-     * gather that reads copies is refused: {@code cc()} answers mass, {@code count()} counts copies, {@code skip(1)}
+     * A CODE IS BLIND TO POINT COEFFICIENT WHEN EACH CONTRACT AT ITS ARITY TAKES ONE COPY, IS A TYPER, OR HANDS EVERY COPY BACK
+     * (Law.Helper#coefficientBlind), read off each contract's own coefficients, and every code it is handed is blind too. A
+     * gather that reads copies is refused: {@code cc()} answers the point coefficient, {@code count()} counts copies, {@code skip(1)}
      * drops them. Each row: the code % blind.
      */
     @ParameterizedTest
@@ -538,12 +538,12 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "cc().neg()          % false",
                     "count()             % false",
                     "is(cc().gt(1))      % false",
-                    // a typer's domain is one copy, so it cannot read mass, whatever form its op declares
+                    // a typer's domain is one copy, so it cannot read the point coefficient, whatever form its op declares
                     "as(str::T)          % true",
                     "vid()               % true",
                     // an instruction nothing declares: fail closed
                     "undeclared_op()     % false",
-                    // a gather that drops copies reads mass: a lane holding {2}1 of a value's {4}1 would skip all of it
+                    // a gather that drops copies reads the point coefficient: a lane holding {2}1 of a value's {4}1 would skip all of it
                     "skip(1)             % false",
                     // judged at the call's arity: cc(2)'s setter takes one copy, and a bare >> declares a slot no call
                     // fills
@@ -551,14 +551,14 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "rshift()            % false",
             },
             delimiter = '%')
-    void testACodeIsBlindToMassWhenTheCoefficientFloatsThroughIt(final String code, final boolean blind) {
-        checkEquality(LOG, bool(blind), bool(Law.Helper.massBlind(ObjmtronSerializer.parse(code.trim()))), true);
+    void testACodeIsBlindToPointCoefficientWhenTheCoefficientFloatsThroughIt(final String code, final boolean blind) {
+        checkEquality(LOG, bool(blind), bool(Law.Helper.coefficientBlind(ObjmtronSerializer.parse(code.trim()))), true);
     }
 
     /**
-     * A KEY THAT READS MASS HAS NO COMBINER (Marko 2026-11-22, order(cc())). A shard parts each value's mass across its
-     * lanes, so a sort keyed by mass would sort each lane by partial masses and merge the runs by whole ones:
-     * {@code order(s) ↦ split([_])·kmerge(s)} recombines only a key blind to mass. Each row: the call % a combiner.
+     * A KEY THAT READS THE POINT COEFFICIENT HAS NO COMBINER (Marko 2026-11-22, order(cc())). A shard parts each value's point coefficient across its
+     * lanes, so a sort keyed by point coefficient would sort each lane by partial point coefficients and merge the runs by whole ones:
+     * {@code order(s) ↦ split([_])·kmerge(s)} recombines only a key blind to the point coefficient. Each row: the call % a combiner.
      */
     @ParameterizedTest
     @CsvSource(
@@ -569,13 +569,13 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "order(cc())         % false",
                     "order(cc().neg())   % false",
                     "order(count())      % false",
-                    // a group's keys are per-member functions too: a lane would key a value by part of its mass
+                    // a group's keys are per-member functions too: a lane would key a value by part of its point coefficient
                     "group([mod(2)=>count()])   % true",
                     "group([cc()=>count()])     % false",
                     "group([skip(2)=>count()])  % false",
             },
             delimiter = '%')
-    void testAKeyThatReadsMassHasNoCombiner(final String call, final boolean combines) {
+    void testAKeyThatReadsPointCoefficientHasNoCombiner(final String call, final boolean combines) {
         final Inst keyed = Law.Helper.keyed(
                 ObjmtronSerializer.<Call>parse(call.trim()).tryToInst().asInst(), T(INT_TID));
         checkEquality(LOG, bool(combines), bool(null != Law.Helper.combiner(keyed)), true);
@@ -585,7 +585,7 @@ public class catInstSetTest extends AbstractInstSetTest {
      * A LIFT IS A SUMMARY, NOT THE FOLD AGAIN (Law.Helper#lifted): {@code r ↦ ℓ·r} declares {@code ℓ} a sufficient
      * statistic, but an rhs whose lift already ends in the fold ({@code r ↦ r·r}) would ship the fold's plain partials,
      * which the median or an unweighted mean would pass off as sound, so it answers no lift where {@code r ↦ id()·r}
-     * answers one. A hole the lanes re-apply must be blind to mass: bound to {@code cc()} the lift refuses, bound to
+     * answers one. A hole the lanes re-apply must be blind to the point coefficient: bound to {@code cc()} the lift refuses, bound to
      * {@code neg()} it lifts.
      */
     @Test
@@ -636,7 +636,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                 Law.Helper.lifted(instB(
                         holeBuilt.tid(),
                         lst(ObjmtronSerializer.<Call>parse("cc()").tryToInst()))),
-                "a hole bound to cc() reads mass");
+                "a hole bound to cc() reads the point coefficient");
         assertNotNull(
                 Law.Helper.lifted(instB(
                         holeBuilt.tid(),

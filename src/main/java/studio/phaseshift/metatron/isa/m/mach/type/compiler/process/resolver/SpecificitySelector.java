@@ -414,7 +414,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
         }
 
         // A STATED WINDOW PREFERS A DOMAIN THAT HOLDS IT (Marko, 2026-12-17: id?<=int{1,3}). A dom coefficient is the
-        // window, so of two candidates that tie, the one declared to take the window's mass wins over one declared for
+        // window, so of two candidates that tie, the one declared to take the window's point coefficient wins over one declared for
         // an obj at a time. The one-obj id?A<=A() and the bag id?A{*}<=A{*}() tied, and the order they were registered
         // in gave every window to the one-obj id, whose range of one obj refused it. The bonus is below every other, so
         // it decides a tie and nothing else

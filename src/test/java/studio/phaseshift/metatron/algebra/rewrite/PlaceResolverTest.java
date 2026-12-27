@@ -68,7 +68,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * sweep is a pure function answering in microseconds, which is exactly the boundary C4 exists to open (the emitter is a
  * function of {@code (plan, code, env)}). The one exception is {@link #testThePeerPlaceIsThePreC4TargetList()}, which
  * writes the same four peers into the <em>live</em> map so the resolver's answer can be compared, verbatim, with the
- * filter chain it replaced: that is the "same targets" witness, and it dials nothing either.
+ * filter chain it replaced: that is the "same targets" example, and it dials nothing either.
  *
  * <p><b>The synthetic universe</b> is four dialed peers — the one that takes a route, and the three ways a peer fails to
  * be a target — plus a machine this one only <em>knows</em> and the machine's own listen authority:
@@ -447,7 +447,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE SAME TARGETS — the "byte-identical" witness, read off the <em>live</em> peer map (the same four members the
+     * THE SAME TARGETS — the "byte-identical" example, read off the <em>live</em> peer map (the same four members the
      * sweep uses, written where a dial would write them; nothing is dialed). {@link #legacyTargets} is the pre-C4 filter
      * chain kept verbatim: the resolver's {@code peer} answer must be that list, in that order — the one target, with
      * the no-{@code eval}, offline and no-{@code host} peers dropped, and the empty case when nothing serves.

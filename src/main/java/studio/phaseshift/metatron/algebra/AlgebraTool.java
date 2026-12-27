@@ -355,12 +355,12 @@ public final class AlgebraTool {
     }
 
     private static boolean verify(final Rec theoryInstance, final Type carrier, final List<Obj> samples, final Rec rules,
-                                  final EquationWitness witness, final boolean assigned) {
-        return verify(theoryInstance, List.of(carrier), List.of(samples), rules, witness, assigned);
+                                  final EquationCheck check, final boolean assigned) {
+        return verify(theoryInstance, List.of(carrier), List.of(samples), rules, check, assigned);
     }
 
     private static boolean verify(final Rec theoryInstance, final List<Type> carriers, final List<List<Obj>> samplePools,
-                                  final Rec rules, final EquationWitness witness, final boolean assigned) {
+                                  final Rec rules, final EquationCheck check, final boolean assigned) {
         if (carriers.isEmpty() || carriers.size() != samplePools.size())
             throw MTronException.of("verify requires one sample pool per carrier");
         final List<Obj> sortDeclarations = TheoryHelper.declarations(theoryInstance.tid(), "sort");
@@ -403,7 +403,7 @@ public final class AlgebraTool {
                 pools.put("a", List.of(samples.get(0)));
                 pools.put("b", List.of(samples.get(1)));
                 pools.put("c", List.of(samples.get(2)));
-            } else if (samples.size() > 1 && witness != null) {
+            } else if (samples.size() > 1 && check != null) {
                 final List<Obj> partners = new ArrayList<>(samples);
                 Collections.rotate(partners, -1);
                 pools.put("b", partners);
@@ -456,7 +456,7 @@ public final class AlgebraTool {
                                 throw MTronException.of("missing verify role $%s for %s", name, law.getKey());
                         }
                         final Obj bound = signedSlots.isEmpty() ? motif : qualifyReads(motif, signedSlots, theoryInstance);
-                        if (!verifyAssignments(bound, variables, pools, 0, witness, streams, compiled)) return bool(false);
+                        if (!verifyAssignments(bound, variables, pools, 0, check, streams, compiled)) return bool(false);
                     }
                 }
                 return bool(true);
@@ -517,11 +517,11 @@ public final class AlgebraTool {
 
     private static boolean verifyAssignments(final Obj motif, final List<String> variables,
                                         final Map<String, List<Obj>> pools, final int index,
-                                             final EquationWitness witness, final boolean streamEquality,
+                                             final EquationCheck check, final boolean streamEquality,
                                              final Map<Obj, Code> compiled) {
         if (index == variables.size()) {
-            final Obj result = witness == null ? (streamEquality ? streamTerm(motif, compiled) : run(motif, compiled))
-                    : witness.apply(motif, streamEquality, compiled);
+            final Obj result = check == null ? (streamEquality ? streamTerm(motif, compiled) : run(motif, compiled))
+                    : check.apply(motif, streamEquality, compiled);
             if (!result.isBool() || !result.c().isOne())
                 throw MTronException.of("verify expected one boolean from %s, got %s", motif, result);
             return result.boolValue();
@@ -529,7 +529,7 @@ public final class AlgebraTool {
         final String name = variables.get(index);
         for (final Obj sample : pools.get(name)) {
             slot("$" + name, sample);
-            if (!verifyAssignments(motif, variables, pools, index + 1, witness, streamEquality, compiled)) return false;
+            if (!verifyAssignments(motif, variables, pools, index + 1, check, streamEquality, compiled)) return false;
         }
         return true;
     }
@@ -1250,7 +1250,7 @@ public final class AlgebraTool {
         final boolean declared = stated.isRec() && stated.asRec().has(key);
         final Rec rules = declared ? stated.asRec() : TheoryHelper.rules(theory);
         final Rec bindings = declared ? op.block() : roles;
-        final EquationWitness witness = new EquationWitness(law, op.role(), op.inst().isGather(), side -> {
+        final EquationCheck check = new EquationCheck(law, op.role(), op.inst().isGather(), side -> {
             String expression = side.toString();
             for (final String var : List.of("a", "b", "c")) {
                 if (expression.contains("*$" + var))
@@ -1266,8 +1266,8 @@ public final class AlgebraTool {
         try {
             final List<Obj> samples = operands.third() == null ? List.of(pair.get0(), pair.get1())
                     : List.of(pair.get0(), pair.get1(), operands.third());
-            verify(bindings, type, samples, MRec.rec(key, rules.atDirect(key)), witness, operands.third() != null);
-            return witness.result;
+            verify(bindings, type, samples, MRec.rec(key, rules.atDirect(key)), check, operands.third() != null);
+            return check.result;
         } catch (final RuntimeException e) {
             return Result.uncheckable(law, op.role(), "the rule could not be evaluated: " + message(e));
         }
@@ -1280,7 +1280,7 @@ public final class AlgebraTool {
     }
 
     /** A report records the first assignment or the counterexample. Observe the operands passed to eq once. */
-    private static final class EquationWitness {
+    private static final class EquationCheck {
         private final Law law;
         private final String role;
         private final boolean gather;
@@ -1290,7 +1290,7 @@ public final class AlgebraTool {
         private Obj lhs, rhs, left, right;
         private Result result;
 
-        EquationWitness(final Law law, final String role, final boolean gather, final Function<Obj, String> display) {
+        EquationCheck(final Law law, final String role, final boolean gather, final Function<Obj, String> display) {
             this.law = law;
             this.role = role;
             this.gather = gather;
@@ -1804,10 +1804,10 @@ public final class AlgebraTool {
                 return Matcher.quoteReplacement("*$" + name);
             });
             final Call motif = ObjmtronSerializer.parse(equation).asCall();
-            final EquationWitness witness = new EquationWitness(law, role, operands.gather(), Obj::toString);
+            final EquationCheck check = new EquationCheck(law, role, operands.gather(), Obj::toString);
             verify(MRec.rec(bindings), operands.type(), List.of(pair.get0(), pair.get1()),
-                   MRec.rec(uri(law.name()), lst(motif)), witness, false);
-            return new Result(law, role, witness.result.verdict(), lhs, rhs, witness.left, witness.right, null);
+                   MRec.rec(uri(law.name()), lst(motif)), check, false);
+            return new Result(law, role, check.result.verdict(), lhs, rhs, check.left, check.right, null);
         } catch (final RuntimeException e) {
             // A failed lhs can stop the instruction chain before eq sees either operand.
             final Machine frame = Machine.current().push();
