@@ -20,7 +20,8 @@ source instead:
 The rest of `docs/website/` is not build output and is edited in place: `adoc/`, `css/`, `js/` (vendored libraries, such
 as the asciinema player, in `js/vendor/`), `images/`, `includes/` outside the menu regions, and everything in
 `articles/` but the rendered pages (a figure's `fig-NN.tex` sidecar is its source; `bin/render-tikz.py` renders the
-svg). In Claude Code, the git guard named under Absolute Rules also blocks edits to the build output.
+svg). In Claude Code, `.claude/hooks/metatron-guard.py` also blocks edits to the build output, except `apps/` and the
+menu regions of `includes/header.html`.
 
 * `adoc/` (the Tractatus among it) is Marko's perspective on metatron's concepts, in his voice. Edits and fixes are
   welcome: an error, a type or address that was renamed, a convention that changed, an example a new feature now
