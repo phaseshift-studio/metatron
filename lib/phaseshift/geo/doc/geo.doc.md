@@ -5,7 +5,7 @@ Instruction set `/phaseshift/geo`
 How far is the walk from the gate to the lookout? Which observations fall inside the park but outside its pond? How much land remains, and where is its center? Run the examples in order in one mtron session with the module library mounted at `lib:`.
 
 ```mtron_pre
-import(<lib:phaseshift/geo/geo.instset.mtron>,geo)
+[NO_OUTPUT] import(<lib:phaseshift/geo/geo.instset.mtron>,geo)
 ```
 
 A point stores longitude first, latitude second, both in degrees. A third real can carry altitude. A line stores points in order. A polygon stores its outer ring first, followed by any holes. The type carries the shape, so the values need no `type` or `coordinates` fields.
@@ -122,11 +122,24 @@ For a collection of observations, first discard points outside the envelope. Onl
 \end{tikzpicture}
 ```
 
-The **shoelace formula** walks adjacent vertices around a ring. Each edge contributes $x_i y_{i+1}-x_{i+1}y_i$. Half the absolute sum gives the ring's area. Subtract the pond from the shell to get $6\times4-2\times2=20$ square grid units. The module scales longitude by the cosine of the mean latitude of the stored positions and converts degrees to meters. Here `geo:area()` returns about **24.73 million square meters**.
+The **shoelace formula** walks adjacent vertices around a ring. Each edge contributes $x_i y_{i+1}-x_{i+1}y_i$. Close the ring by setting $(x_n,y_n)=(x_0,y_0)$. Half the absolute sum gives the ring's area.
+
+$$
+A_{\mathrm{ring}}=\frac{1}{2}\left|\sum_{i=0}^{n-1}(x_i y_{i+1}-x_{i+1}y_i)\right|.
+$$
+
+Subtract the pond from the shell to get $6\times4-2\times2=20$ square grid units. The module scales longitude by the cosine of the mean latitude of the stored positions and converts degrees to meters. Here `geo:area()` returns about **24.73 million square meters**.
 
 For a fence around both the park and the pond, **add** their perimeters. The shell takes 20 grid units of fence and the pond takes 8. `geo:length()` measures both boundaries, about **31.13 km** in all.
 
-The **centroid** uses the same subtraction, weighting each center by its area. The pond lies east of the shell's center, so removing it moves the land's center west. Its horizontal coordinate is $(24\times3-4\times4)/(24-4)=2.8$. Both centers have the same latitude. Back in degrees, the result is approximately `geo:point::[0.028,0.02]`.
+The **centroid** uses the same subtraction, weighting each center by its area. The pond lies east of the shell's center, so removing it moves the land's center west. Call the shell's center $S$, the pond's center $H$ and the land's center $G$. In grid units,
+
+$$
+x_G=\frac{A_{\mathrm{shell}}x_S-A_{\mathrm{pond}}x_H}{A_{\mathrm{shell}}-A_{\mathrm{pond}}}
+=\frac{24\times 3-4\times 4}{24-4}=2.8.
+$$
+
+Both centers have the same latitude. Back in degrees, the result is approximately `geo:point::[0.028,0.02]`.
 
 A centroid can fall in a hole or outside a concave polygon. Before using it as a meeting place, check it.
 

@@ -164,7 +164,7 @@ public final class TikzPreprocessor {
             final String alt = attrs.get("alt");
             rendered.put(marker, "<figure class=\"tikz-figure\""
                     + (alt == null || alt.isBlank() ? "" : " role=\"img\" aria-label=\"" + DocsUtil.esc(alt) + "\"")
-                    + ">" + inlineSvg(figure) + "</figure>");
+                    + ">" + inlineSvg(figure, n) + "</figure>");
             return marker;
         });
         return new Inline(result.text(), rendered);
@@ -279,8 +279,13 @@ public final class TikzPreprocessor {
         return out;
     }
 
-    private static String inlineSvg(final Path svg) throws IOException {
-        return Files.readString(svg, StandardCharsets.UTF_8).replaceFirst(XML_DECLARATION, "");
+    // Inline SVGs share the page's ID namespace. The renderer restarts glyph and clip IDs for each figure.
+    private static final Pattern SVG_FRAGMENT = Pattern.compile(
+            "(\\s+id\\s*=\\s*[\"']|\\s+(?:xlink:)?href\\s*=\\s*[\"']#|url\\(\\s*[\"']?#)");
+
+    private static String inlineSvg(final Path svg, final int position) throws IOException {
+        final String content = Files.readString(svg, StandardCharsets.UTF_8).replaceFirst(XML_DECLARATION, "");
+        return SVG_FRAGMENT.matcher(content).replaceAll("$1mtron-tikz-" + position + "-");
     }
 
     private static void renderWithScript(final List<Path> texFiles) throws IOException {

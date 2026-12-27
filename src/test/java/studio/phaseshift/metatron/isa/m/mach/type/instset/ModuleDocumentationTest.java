@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -49,8 +50,22 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
         final String authored = """
                 # mtrx guide
 
+                A scalar $x$.
+
+                $$
+                x^2
+                $$
+
                 ```mtron
                 1 + 1
+                ```
+
+                ```mtron_pre
+                21@factor
+                ```
+
+                ```mtron_pre
+                *factor.mult(2)
                 ```
 
                 ```tikzd
@@ -81,11 +96,18 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
         assertEquals(authored, Files.readString(docs.resolve("mtrx.doc.md")),
                 "the authored Markdown is the source and is not overwritten");
         final String html = Files.readString(docs.resolve("mtrx.doc.html"));
+        assertTrue(html.contains("mtron&gt; *factor.mult(2)"), () -> html);
+        assertTrue(html.contains("==&gt;42"), () -> html);
+        assertTrue(html.contains("1 + 1") && !html.contains("mtron&gt; 1 + 1"), () -> html);
+        assertFalse(html.contains("mtron_pre"), () -> html);
         assertTrue(html.contains("<h1>mtrx guide</h1>"), () -> html);
         assertTrue(html.contains("<figure class=\"tikz-figure\"><svg xmlns="), () -> html);
         assertTrue(html.contains("https://metatron.phaseshift.studio/css/metatron.css"), () -> html);
         assertTrue(html.contains("https://metatron.phaseshift.studio/highlight/highlight.min.js"), () -> html);
         assertTrue(html.contains("https://metatron.phaseshift.studio/highlight/languages/mtron.min.js"), () -> html);
+        assertTrue(html.contains("\\(x\\)"), () -> html);
+        assertTrue(html.contains("\\[") && html.contains("x^2") && html.contains("\\]"), () -> html);
+        assertTrue(html.contains("mathjax@4/tex-mml-chtml.js"), () -> html);
         assertTrue(html.contains("hljs.highlightAll()"), () -> html);
         assertEquals(Set.of("mtrx.doc.md", "mtrx.doc.html"),
                 Files.list(docs).map(path -> path.getFileName().toString())

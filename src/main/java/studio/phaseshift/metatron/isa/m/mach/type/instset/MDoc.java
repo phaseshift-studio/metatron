@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import studio.phaseshift.metatron.docs.DocsUtil;
+import studio.phaseshift.metatron.docs.MtronPreprocessor;
 import studio.phaseshift.metatron.docs.TikzPreprocessor;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
@@ -146,10 +147,14 @@ public final class MDoc {
         final fURI htmlFile = outputDirectory.extend(name + ".doc.html");
         final Obj authored = snapshot(markdownFile);
         final boolean preserveMarkdown = !authored.isNoObj();
-        final String source = preserveMarkdown
+        final String input = preserveMarkdown
                 ? new String(authored.asBytes().jvm().array(), StandardCharsets.UTF_8)
                 : markdown;
 
+        // Keep bindings across examples in one guide and discard them when the guide is done.
+        final String source = preserveMarkdown && MtronPreprocessor.MARKDOWN_HEADER.matcher(input).find()
+                ? ModuleSource.inFrame(() -> new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false).process(input))
+                : input;
         final Path workDir;
         try {
             workDir = TikzPreprocessor.MARKDOWN_BLOCK.matcher(source).find()
@@ -186,6 +191,10 @@ public final class MDoc {
     }
 
     private static String page(final String name, final String content) {
+        // A module runs in its own document, outside the site's MathJax loader.
+        final String math = content.contains("\\(") || content.contains("\\[")
+                ? "<script defer src=\"https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js\"></script>"
+                : "";
         return """
                 <!doctype html>
                 <html lang="en">
@@ -196,6 +205,7 @@ public final class MDoc {
                   <link rel="stylesheet" href="%s/css/bootstrap.min.css">
                   <link rel="stylesheet" href="%s/css/metatron.css">
                   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css">
+                  %s
                 </head>
                 <body>
                 <main class="container markdown-body py-4">
@@ -208,7 +218,7 @@ public final class MDoc {
                 </script>
                 </body>
                 </html>
-                """.formatted(DocsUtil.esc(name), SITE, SITE, content, SITE, SITE);
+                """.formatted(DocsUtil.esc(name), SITE, SITE, math, content, SITE, SITE);
     }
 
     /** Serialize publications within this VM so recovery cannot race another MDoc run. */

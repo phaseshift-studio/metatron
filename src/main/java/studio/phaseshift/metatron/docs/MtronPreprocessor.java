@@ -585,7 +585,7 @@ public final class MtronPreprocessor {
      * they read under the value rather than under the prompt.
      */
     private static String resultLine(final String written) {
-        return "==>" + written.replace("\n", "\n" + " ".repeat(Graphitty.RESULT_PROMPT_WIDTH));
+        return "==>" + written.stripTrailing().replace("\n", "\n" + " ".repeat(Graphitty.RESULT_PROMPT_WIDTH));
     }
 
     /**

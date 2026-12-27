@@ -187,6 +187,30 @@ public class TikzPreprocessorTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void testInlineFiguresKeepTheirOwnGlyphsAndClipPaths(@TempDir final Path tmp) throws IOException {
+        final String block = "```tikcd\nA\n```\n";
+        final String svg = """
+                <svg><path id="glyph-0-0"/><clipPath id='clip0'/>
+                <use xlink:href="#glyph-0-0" clip-path="url(#clip0)"/>
+                <use href='#glyph-0-0' fill="#abc"/><use href="other.svg#glyph-0-0"/></svg>
+                """;
+        final TikzPreprocessor.Inline result = TikzPreprocessor.processMarkdownInline(block + block, tmp, files -> {
+            for (final Path file : files) Files.writeString(svgFor(file), svg);
+        });
+        for (final int position : List.of(1, 2)) {
+            final String figure = result.figures().get("<!-- mtron-tikz:" + position + " -->");
+            final String prefix = "mtron-tikz-" + position + "-";
+            assertTrue(figure.contains("id=\"" + prefix + "glyph-0-0\""), figure);
+            assertTrue(figure.contains("xlink:href=\"#" + prefix + "glyph-0-0\""), figure);
+            assertTrue(figure.contains("href='#" + prefix + "glyph-0-0'"), figure);
+            assertTrue(figure.contains("id='" + prefix + "clip0'"), figure);
+            assertTrue(figure.contains("url(#" + prefix + "clip0)"), figure);
+            assertTrue(figure.contains("fill=\"#abc\""), figure);
+            assertTrue(figure.contains("href=\"other.svg#glyph-0-0\""), figure);
+        }
+    }
+
+    @Test
     public void testNestedAdocPagesDoNotShareFigureDirectories(@TempDir final Path tmp) throws IOException {
         final Path root = tmp.resolve("website");
         final String source = """
