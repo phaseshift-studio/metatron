@@ -1858,11 +1858,15 @@ public class mParser {
      * A type's brace is a COEFFICIENT, not a branch: {@code int{3}::T} is three ints, and
      * {@code int{BAD}::T} is a malformed coefficient rather than a type with a branch segment. The
      * {@code ::T} is what tells the parser it is in a type position, so the check runs over the
-     * type text: a trailing {@code {...}} that is NOT preceded by {@code /} (a path segment) is
-     * handed to {@link cInt}, the authority on coefficient bodies, and a rejection becomes a
-     * positioned parse failure instead of a constructed type. A brace inside the type's bracket is
-     * an entry's, a slot's coefficient or a branch of slots ({@code rec[{left,right,up}]::T}), never
-     * the type's, so only a brace outside every bracket is read.
+     * type text: the trailing {@code {...}}, its opening brace matched by depth, is handed to
+     * {@link cInt}, the authority on coefficient bodies, and a rejection becomes a positioned parse
+     * failure instead of a constructed type. A brace that opens a path segment, after a {@code /} or
+     * the {@code <} that quotes the uri, is a branch: {@code /m/{{2}int,str}} and
+     * {@code <{{3}int,str}>} are sums whose terms carry their own points and that have no
+     * coefficient, while {@code /m/{{2}int,str}{4}} has the coefficient {@code {4}}. A brace inside
+     * the type's bracket is an entry's, a slot's coefficient or a branch of slots
+     * ({@code rec[{left,right,up}]::T}), never the type's, so only a brace outside every bracket is
+     * read.
      */
     private static final class TypeCoefficientParser extends Parser {
 
@@ -1885,8 +1889,14 @@ public class mParser {
                 else if ('}' == ch && 0 == depth) close = i;
             }
             if (close < 0) return result;
-            final int open = text.lastIndexOf('{', close);
-            if (open < 0 || (open > 0 && text.charAt(open - 1) == '/'))
+            // its opening brace is matched by depth from the end: a branch's term may carry its own point
+            // ({{2}int,str}), and the nearest brace before the branch's close is that point's
+            int open = close;
+            for (int depth = 0; 0 <= open; open--) {
+                if ('}' == text.charAt(open)) depth++;
+                else if ('{' == text.charAt(open) && 0 == --depth) break;
+            }
+            if (open < 0 || (open > 0 && "/<".indexOf(text.charAt(open - 1)) >= 0))
                 return result; // a path branch, not a coefficient
             try {
                 cInt.of(text.substring(open + 1, close));

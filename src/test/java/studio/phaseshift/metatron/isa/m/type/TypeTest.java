@@ -2567,7 +2567,10 @@ public class TypeTest extends AbstractMetatronTest {
     /**
      * A TYPE IS {span}type{point}, and both live in its one id: {@code {2}int{3}::T} is two in a row of an int{3},
      * with tid {@code {2}/m/int{3}}. The span and the point are read off the id as written; the type's coefficient is
-     * their product, the count (Marko 2026-11-08: {@code c()} is {@code s() * p()}). It prints as it is written.
+     * their product, the count (Marko 2026-11-08: {@code c()} is {@code s() * p()}). It prints as it is written. A
+     * point inside a branch is its term's, never the type's: {@code </m/{{2}int,str}>::T} and
+     * {@code <{{3}int,str}>::T} are sums at the point 1 that count their terms' points, and a point after the branch is
+     * the type's ({@code </m/{{2}int,str}{4}>::T}).
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -2575,7 +2578,10 @@ public class TypeTest extends AbstractMetatronTest {
             "{2}int::T        % {2}/m/int        % 1   % 2     % 2",
             "int{3}::T        % /m/int{3}        % 3   % 1     % 3",
             "{*}str::T        % {*}/m/str        % 1   % *     % *",
-            "{1,3}int{?}::T   % {1,3}/m/int{?}   % ?   % 1,3   % 0,3"},
+            "{1,3}int{?}::T   % {1,3}/m/int{?}   % ?   % 1,3   % 0,3",
+            "</m/{{2}int,str}>::T      % /m/{{2}int,str}     % 1   % 1   % 3",
+            "<{{3}int,str}>::T         % {{3}int,str}        % 1   % 1   % 4",
+            "</m/{{2}int,str}{4}>::T   % /m/{{2}int,str}{4}  % 4   % 1   % 12"},
             delimiter = '%')
     public void testSpanType(final String type, final String tid, final String point, final String span, final String count) {
         final Obj parsed = ObjmtronSerializer.parse(type);
@@ -2994,7 +3000,8 @@ public class TypeTest extends AbstractMetatronTest {
      * ({@code ab{2}::1} is {@code int{2}::1}), and the binder types the literal as that term, so a chain can start from it
      * ({@code ab::1.plus(1)}). A sum also type checks as one of its terms
      * (Marko, 2026-12-27: "iterate the branches and type check recursively ... If stream().anyMatch() return true"): isa
-     * and map pass a value one of its terms holds, isa asks a stream one obj at a time, a sum that names itself
+     * and map pass a value one of its terms holds, isa asks a stream one obj at a time, a term keeps its point (1 is
+     * not the two ints of {@code {2}int}, and a field's {@code {2}1} is), a sum that names itself
      * ({@code sum_self}) holds what its other terms hold, and a sum a term's predicate names again ({@code lnk}, a list)
      * asks each nested value afresh; as() of a sum with no constructor of its own narrows as construction does. A
      * row is {@code code % answer}.
@@ -3038,6 +3045,10 @@ public class TypeTest extends AbstractMetatronTest {
             "{1,1.3,'a'}.?ab::T              % {1,'a'}",
             "1.isa(</m/{int,str}>::T)        % 1",
             "1.5.isa(</m/{int,str}>::T)      % noobj",
+            "1.isa(</m/{{2}int,str}>::T)                % noobj",
+            "[n=>{2}1].isa([n=></m/{{2}int,str}>::T])   % [n=>{2}1]",
+            "[n=>1].isa([n=></m/{{2}int,str}>::T])      % noobj",
+            "'a'.isa(<{{3}int,str}>::T)                 % 'a'",
             "1.map(ab::T)                    % 1",
             "1.5.map(ab::T)                  % noobj",
             "'x'.?sum_n::T                   % 'x'",
