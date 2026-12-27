@@ -102,6 +102,15 @@ public interface SchemaSpace extends Space {
     }
 
     /**
+     * WHERE THE SCHEMA NAMES THE TYPE OF A COLLECTION'S RECORDS: the schema's own key, a table's row type at the table's
+     * name, but for a store whose ids resolve to a record of the label they carry, that record's type: a graph's vertex
+     * reads as its properties, {@code person/prop} (Marko, 2026-12-27).
+     */
+    default fURI recordType(final fURI schema, final String collection) {
+        return schema.extend(collection);
+    }
+
+    /**
      * The type of a collection — declared, or inferred — for a collection-level read of types, each at its collection's
      * address; a wildcard collection is read as the type of every collection. A collection's own address is read as its
      * data, its type at its {@code ?typeq}: a table's rows, a document collection's documents, a vector collection's
@@ -340,7 +349,11 @@ public interface SchemaSpace extends Space {
                     space.logger().warn("schema %s holds no type for %s to declare", schema, space.vid());
                 entries.forEach(entry -> {
                     final String key = entry.first().uriValue().toString();
-                    final Type type = entry.second().asType();
+                    final fURI records = space.recordType(schema, key);
+                    final Obj read = records.equals(schema.extend(key)) ? entry.second() : Machine.read(records);
+                    if (!read.isType())
+                        throw MTronException.of("schema %s names no type at %s for %s", schema, records, key);
+                    final Type type = read.asType();
                     declare(space, key, space.describes(key) ? type.vid(address(space, key)).asType() : type);
                 });
             }
@@ -354,7 +367,7 @@ public interface SchemaSpace extends Space {
          */
         private static Type schemaType(final SchemaSpace space, final String collection) {
             final fURI schema = schema(space);
-            final Obj type = null == schema ? null : Machine.read(schema.extend(collection));
+            final Obj type = null == schema ? null : Machine.read(space.recordType(schema, collection));
             return null != type && type.isType() ? type.as() : null;
         }
 

@@ -82,8 +82,9 @@ public final class TypeHelper {
     }
 
     /**
-     * A UNION IS READ AS ITS MEMBERS (Marko, 2026-12-24): typeq returns a term whose type is a {@code union} of types as
-     * those types, the term's span and point multiplying each member's own, as the expanded sum renders better and is the
+     * A UNION IS READ AS ITS MEMBERS (Marko, 2026-12-24), and a sum as its terms ({@code </tp3/modern/{person,software}/prop>}):
+     * typeq returns a term whose type is a {@code union} of types as those types, the term's span and point multiplying
+     * each member's own, as the expanded sum renders better and is the
      * same sum on the type ring, c·(a{2}+b) being a{2c}+b{c}: {@code {2}#{*}::T[union(a::T,b::T)]} reads as
      * {@code {2}a{*}::T} and {@code {2}b{*}::T}. Where no value is a member twice, union is the filter branch is
      * ({@code 1.union(int::T,real::T)} is {@code 1.branch(int::T,real::T)}); where members overlap, union keeps a value
@@ -94,7 +95,8 @@ public final class TypeHelper {
      * @return the terms with each union expanded into its members
      */
     public static Obj expanded(final Obj terms) {
-        return objs(terms.stream().flatMap(term -> term.isType() && term.asType().isUnionPredicate()
+        return objs(terms.stream().flatMap(term -> term.isType()
+                && term.asType().isUnion()
                 ? term.asType().getUnionPredicate().stream().map(member -> {
                     final Obj spanned = span(member, member.tid().s().mult(term.tid().s()));
                     return point(spanned, member.tid().p().mult(term.tid().p()));
@@ -201,13 +203,13 @@ public final class TypeHelper {
 
     /**
      * WHETHER A TERM HOLDS PARTS BELOW ITS ADDRESS: a lst, rec or rel type, whose indices or keys are its own
-     * ({@link #whole}), a rec type whatever its tid, and a union a member of which does.
+     * ({@link #whole}), a rec type whatever its tid, and a union or a sum a member of which does.
      *
      * @param term a declared term
      * @return true for a lst, rec or rel type, or a union with one among its members
      */
     public static boolean holdsParts(final Obj term) {
-        if (term.isType() && term.asType().isUnionPredicate())
+        if (term.isType() && term.asType().isUnion())
             return term.asType().getUnionPredicate().stream().anyMatch(TypeHelper::holdsParts);
         final fURI kind = term.tid().basePath();
         return LST_TID.basePath().equals(kind) || REC_TID.basePath().equals(kind) || REL_TID.basePath().equals(kind)
@@ -268,7 +270,7 @@ public final class TypeHelper {
         if (!type.isType())
             return noobj();
         final Type at = type.asType();
-        if (at.isUnionPredicate())
+        if (at.isUnion())
             return union(at.getUnionPredicate().stream().map(member -> slot(member, rest)).filter(part -> !part.isNoObj()).toList());
         final String step = rest.segments().getFirst();
         final Obj part = at.isTensored() ? lstSlot(at, step)

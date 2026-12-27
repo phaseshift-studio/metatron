@@ -253,8 +253,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 uri(ROUTE), rec(uri("k:"), uri(""))), f("/sys/space/grph/kinds"));
         try {
             Machine.read(f("k:V").addQ(QCollection.TYPEQ));
-            assertEquals(List.of(MODERN_SCHEMA.extend("person"), MODERN_SCHEMA.extend("software")), declaredMembers(graph, "V"),
-                         "V holds the schema's vertex labels with no vertex stored");
+            assertEquals(List.of(MODERN_SCHEMA.extend("person/prop"), MODERN_SCHEMA.extend("software/prop")), declaredMembers(graph, "V"),
+                         "V holds the schema's vertex labels' records with no vertex stored");
             final ProcessCompiler process = Machine.current().compiler().process();
             for (final String count : List.of("*k:person/+.count()", "*k:knows/+.count()")) {
                 process.apply(str(count));
@@ -265,8 +265,13 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
             ObjmtronSerializer.parse("k:person/1 -> [name=>'kit',age=>3]").apply();
             checkCodeParseApply(LOG, "*k:person/+.count()", "1");
             Machine.read(f("k:V").addQ(QCollection.TYPEQ));
-            assertEquals(List.of(MODERN_SCHEMA.extend("person"), MODERN_SCHEMA.extend("software")), declaredMembers(graph, "V"),
-                         "V lists person once, as the schema states it and as the store holds it");
+            assertEquals(List.of(MODERN_SCHEMA.extend("person/prop"), MODERN_SCHEMA.extend("software/prop")), declaredMembers(graph, "V"),
+                         "V lists person's records once, as the schema states them and as the store holds them");
+            // a walk reads V, the collection, as the types its records are, the terms of the schema's V/prop
+            final List<fURI> walked = new ArrayList<>();
+            graph.directReader().apply(f("k:V")).forEachRemaining(idobj -> walked.add(idobj.obj().vid()));
+            assertEquals(List.of(MODERN_SCHEMA.extend("person/prop"), MODERN_SCHEMA.extend("software/prop")), walked,
+                         "a walk reads V as its records' types");
         } finally {
             Machine.current().memory().removeSpace(graph.vid());
             graph.close();
@@ -346,7 +351,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                         uri(ROUTE), rec(uri("v:"), uri(""))), f("/sys/space/grph/listed"));
                 try {
                     checkEquality(LOG, jnt(0), jnt(reads.get()), true);
-                    checkEquality(LOG, SchemaSpace.Helper.records(Machine.read(MODERN_SCHEMA.extend("person")).asType()),
+                    checkEquality(LOG, SchemaSpace.Helper.records(Machine.read(MODERN_SCHEMA.extend("person/prop")).asType()),
                             QCollection.held(listed, SchemaSpace.Helper.address(listed, "person")), true);
                 } finally {
                     Machine.current().memory().removeSpace(listed.vid());
@@ -483,7 +488,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.split((id()=>id())).mult((id() => >>OUT/knows/IN)).mult((id() => >>name)).dom().>>name   % {2}\"marko\"",
                     "*/g/V/1.split((id()=>id())).mult((id() => >>OUT/knows/IN)).mult(([age=>?>30] => id())).rng().>>name % \"josh\"",
                     "*/g/V/2.split((id()=>id())).mult((id() => >>IN/knows/OUT)).mult((id() => >>name)).rng()          % \"marko\"",
-                    "*/g/V/1.split((id()=>id())).mult((?person::T => >>OUT/created/IN)).mult((id() => >>name)).rng()   % \"lop\"",
+                    "*/g/V/1.split((id()=>id())).mult((?person/prop::T => >>OUT/created/IN)).mult((id() => >>name)).rng()   % \"lop\"",
             },
             delimiter = '%')
     public void testRelationTraversals(final String code, final String expected) {
@@ -889,7 +894,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1",
                     "*/g/V/1.{*}both()",
                     "*/g/V/1.{*}both()>>name",
-                    "/g/V/1 -> person::[name=>'tinker',age=>9]",
+                    "/g/V/1 -> person/prop::[name=>'tinker',age=>9]",
             },
             delimiter = '%')
     void testAnInterruptBeforeAGraphCodeIsKept(final String code) throws InterruptedException {
@@ -927,23 +932,24 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "/g/V/1 -> person::[name=>'dr.marko',age=>30]                                % */g/V/1/name                          % \"dr.marko\"",
-                    "/g/V/1 -> person::[name=>'dr.marko',age=>30]                                % */g/V/1/OUT/+.count()                 % 3",
+                    "/g/V/1 -> person/prop::[name=>'dr.marko',age=>30]                                % */g/V/1/name                          % \"dr.marko\"",
+                    "/g/V/1 -> person/prop::[name=>'dr.marko',age=>30]                                % */g/V/1/OUT/+.count()                 % 3",
                     "/g/V/1 -> [name=>'dr.marko',age=>30]                                        % */g/person/+.count()                  % 4",
-                    "/g/V/1/likes -> food; /g/V/1 -> person::[name=>'marko',age=>29]             % */g/V/1/likes                         % noobj",
-                    "/g/V/100 -> person::[name=>'stynx',age=>33]                                 % */g/V/100/age                         % 33",
-                    "/g/V/100 -> person::[name=>'stynx',age=>33]                                 % */g/V/+.count()                       % 7",
-                    "/g/V/2147483648 -> person::[name=>'max',age=>1]                             % */g/person/2147483648/name            % \"max\"",
-                    "/g/V/2147483648 -> person::[name=>'max',age=>1]                             % */g/V/2147483648.gremlin('values(\"name\")') % \"max\"",
+                    "/g/V/1/likes -> food; /g/V/1 -> person/prop::[name=>'marko',age=>29]             % */g/V/1/likes                         % noobj",
+                    "/g/V/100 -> person/prop::[name=>'stynx',age=>33]                                 % */g/V/100/age                         % 33",
+                    "/g/V/100 -> person/prop::[name=>'stynx',age=>33]                                 % */g/V/+.count()                       % 7",
+                    "/g/V/2147483648 -> person/prop::[name=>'max',age=>1]                             % */g/person/2147483648/name            % \"max\"",
+                    "/g/V/2147483648 -> person/prop::[name=>'max',age=>1]                             % */g/V/2147483648.gremlin('values(\"name\")') % \"max\"",
                     "/g/person/101 -> [name=>'kit',age=>2]                                       % */g/person/101/name                   % \"kit\"",
-                    "person::[name=>'ada',age=>36]@/g/V/50                                       % */g/V/50/name                         % \"ada\"",
-                    "person::[name=>'ada',age=>36]@/g/V/50                                       % */g/person/50>>age                    % 36",
-                    "person::[name=>'ada',age=>36]@/g/V/50                                       % */g/V/+.?[name=>'ada'].count()        % 1",
-                    "person::[name=>'ada',age=>36]@/g/V/50                                       % */g/V/50.gremlin('values(\"name\")')   % \"ada\"",
+                    "person/prop::[name=>'ada',age=>36]@/g/V/50                                       % */g/V/50/name                         % \"ada\"",
+                    "person/prop::[name=>'ada',age=>36]@/g/V/50                                       % */g/person/50>>age                    % 36",
+                    "person/prop::[name=>'ada',age=>36]@/g/V/50                                       % */g/V/+.?[name=>'ada'].count()        % 1",
+                    "person/prop::[name=>'ada',age=>36]@/g/V/50                                       % */g/V/50.gremlin('values(\"name\")')   % \"ada\"",
+                    "person/prop::[name=>'ada',age=>36]@/g/V/50                                       % */g/V/50.gremlin('label()')            % \"person\"",
                     "[name=>'ada',age=>36]@/g/person/51                                          % */g/V/51>>name                        % \"ada\"",
-                    "person::[name=>'dr.marko',age=>30]@/g/V/1                                   % */g/V/1/name                          % \"dr.marko\"",
-                    "person::[name=>'dr.marko',age=>30]@/g/V/1                                   % */g/V/1/OUT/+.count()                 % 3",
-                    "/g/V/_?incrq -> person::[name=>'gremlin',age=>10]                           % */g/V/+.?[name=>'gremlin'].count()    % 1",
+                    "person/prop::[name=>'dr.marko',age=>30]@/g/V/1                                   % */g/V/1/name                          % \"dr.marko\"",
+                    "person/prop::[name=>'dr.marko',age=>30]@/g/V/1                                   % */g/V/1/OUT/+.count()                 % 3",
+                    "/g/V/_?incrq -> person/prop::[name=>'gremlin',age=>10]                           % */g/V/+.?[name=>'gremlin'].count()    % 1",
                     "/g/V/1/age -> 30                                                            % */g/V/1/age                           % 30",
                     "/g/V/1/age -> 30                                                            % */g/V/1/name                          % \"marko\"",
                     "/g/V/1/likes -> food; /g/V/1/likes -> noobj                                 % */g/V/1/likes                         % noobj",
@@ -1380,8 +1386,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/100>>=+[age=>3]", "*/g/V/100>>age", "3");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/101>>name", "'fido'");
         checkEquality(LOG, noobj(), QCollection.held(gs, SchemaSpace.Helper.address(gs, "pet").addQ(QCollection.TYPEQ)), true);
-        AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/1>>=+[likes=>food]", "*/g/V/1.?person::T>>likes", "food");
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/2.?person::T>>name", "'vadas'");
+        AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/1>>=+[likes=>food]", "*/g/V/1.?person/prop::T>>likes", "food");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/2.?person/prop::T>>name", "'vadas'");
     }
 
     /**
@@ -1411,7 +1417,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.addE(likes,*/g/V/2)                                       % */g/V/1.out(likes)                     % */g/V/2",
             },
             delimiter = '%')
-    @Disabled("addE works; but */g/V/2 reads person::[name=>'vadas',age=>27] with no vid, where out(likes) answers it "
+    @Disabled("addE works; but */g/V/2 reads person/prop::[name=>'vadas',age=>27] with no vid, where out(likes) returns it "
             + "@/g/V/2 (measured 2026-12-08)")
     public void testAddVertex(final String update, final String select, final String expected) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, update, select, expected);

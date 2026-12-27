@@ -462,8 +462,9 @@ public class SpecificitySelector extends Component.Base implements Selector {
      * own type of a collection, named by the collection's address, or a name only a declaration holds) would resolve by
      * reading what it names, or not at all, so the read is typed by the type's tid. Noobj where no type holds at the
      * address (a collection's {@code {2}T{*}} holds below it), where nothing is declared ({@code #{*}}), and where several
-     * may (a vertex below V is a person or a software): those reads read what they type. THE SUM OF THEIR NAMES TYPES NO
-     * SUCH READ (review, 2026-12-26; Marko: revert the sum, fix the rest): a sum admits a value one of its terms holds
+     * may (a vertex below V is a person/prop or a software/prop, the terms of the schema's sum V/prop, read as its
+     * members): those reads read what they type. THE SUM OF THEIR NAMES TYPES NO SUCH READ (review, 2026-12-26; Marko:
+     * revert the sum, fix the rest): a sum admits a value one of its terms holds
      * ({@link Type.Helper#testSum}), but a store may hold a label its schema's V does not name, so a read typed by the
      * sum refused values its address holds.
      */

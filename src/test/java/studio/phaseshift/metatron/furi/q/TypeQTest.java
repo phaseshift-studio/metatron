@@ -232,6 +232,25 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
+     * A SUM READS AS ITS TERMS, AS A UNION DOES ITS MEMBERS (Marko, 2026-12-27): {@code </sumq/{named,aged}>::T} at a
+     * level is read there as its terms, a part below it as the union of its terms' parts, and a write there is type
+     * checked by them, a part no term declares refused.
+     */
+    @Test
+    default void testASumReadsAsItsTerms() {
+        this.typeQSpace();
+        assertFalse(this.apply("rec::T[?[name=>str::T]]@/sumq/named").isFail());
+        assertFalse(this.apply("rec::T[?[age=>int::T]]@/sumq/aged").isFail());
+        assertFalse(this.apply("$$/sm/+?typeq -> </sumq/{named,aged}>::T").isFail());
+        assertEquals(List.of(f("/sumq/named"), f("/sumq/aged")),
+                this.apply("*$$/sm/a?typeq").stream().map(Obj::vid).toList(), "a sum is read as its terms");
+        assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/sm/a/name?typeq"), "a part is its terms' part");
+        assertFalse(this.apply("$$/sm/a -> [name=>'ada']").isFail());
+        assertTrue(this.apply("$$/sm/a/name -> 5").isFail(), "a part a term declares is type checked by it");
+        assertFalse(this.apply("$$/sm/a/name -> 'bo'").isFail());
+    }
+
+    /**
      * A DECLARATION READS NO DATA (Marko, 2026-12-26: "Type errors will be found (if they exist) through normal
      * operations"): declared over values it does not hold, at its address and at the level its span sweeps, it is
      * stored with none of them read, in a space of its own whose reads are counted, and they are left as they are. A

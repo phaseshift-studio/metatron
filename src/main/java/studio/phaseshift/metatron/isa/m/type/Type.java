@@ -247,12 +247,24 @@ public interface Type extends Obj {
     }
 
     /**
-     * The types this type is the union of, in order: a union predicate's members, else the type itself, as a type is the
-     * union of itself alone (Marko, 2026-12-24), so a reader never asks which form it has.
+     * WHETHER THIS TYPE IS THE UNION OF OTHERS: a union predicate's members, or a sum's terms, its tid branching
+     * ({@link #getUnionPredicate}), as a typeq reads, slots and type checks either by its members.
+     */
+    default boolean isUnion() {
+        return this.isUnionPredicate() || this.tid().hasBranches();
+    }
+
+    /**
+     * The types this type is the union of, in order: a union predicate's members, a sum's terms (its tid's branches,
+     * {@code </tp3/modern/{person,software}/prop>::T} the union of person/prop and software/prop), else the type itself,
+     * as a type is the union of itself alone (Marko, 2026-12-24), so a reader never asks which form it has.
      */
     default List<Type> getUnionPredicate() {
-        return this.isUnionPredicate()
-                ? this.predicate().asCall().insts().getFirst().args().lstValue().stream().map(Obj::asType).toList()
+        if (this.isUnionPredicate())
+            return this.predicate().asCall().insts().getFirst().args().lstValue().stream().map(Obj::asType).toList();
+        // each term is its type alone: the sum's own span and point stand on the sum, where a reader multiplies them in
+        return this.tid().hasBranches()
+                ? this.tid().branches().map(term -> T(term.s(cInt.ONE()).cLess())).toList()
                 : List.of(this);
     }
 

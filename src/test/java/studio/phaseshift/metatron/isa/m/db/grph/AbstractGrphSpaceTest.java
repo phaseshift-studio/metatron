@@ -619,7 +619,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g/V/+.has(lang)>>lang                                               % {2}'java'",
             "*/g/V/+.isa([name=>'marko'])>>age                                     % 29",
             "*/g/V/+.isa([name=>'marko'])>>{age,name}                              % {'marko',29}",
-            "*/g/V/+.?person::[name=>'marko',age=>_].count()                       % 1",
+            "*/g/V/+.?person/prop::[name=>'marko',age=>_].count()                       % 1",
             // one read, two labels: each element carries its own label's tid, which the read reads once a label
             "*/g/V/+.tid().dedup().count()                                         % 2",
             "*/g/V/+.isa([name=>'marko'])>>name                                        % \"marko\"",
@@ -747,26 +747,27 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                     "the first column creates a vertex and the second is a code checked after it, so neither column evaluates to the other")
     @ParameterizedTest
     @CsvSource(value = {
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % <$vid>                                  % </g/V/$id>",
-            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % <$vid>                                  % </g/V/$id>",
-            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % {1,2}.map(/g/V/_?incrq -> person::[name=>'bo',age=>2]).vid().dedup().count() % 2",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/+.?[name=>'ada'].count()          % 1",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/$id/name                          % \"ada\"",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/person/$id>>age                     % 36",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
-            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/V/+.?[name=>'ada'].count()          % 1",
-            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/V/$id/name                          % \"ada\"",
-            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/person/$id>>age                     % 36",
-            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
-            "/g/V/_?incrq -> person::[name=>'ada',age=>36]  % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/ada                               % noobj",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/person/ada                          % noobj",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/E/ada                               % noobj",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/knows/ada                           % noobj",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/ada/OUT/+                         % noobj",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/E/ada/IN                            % noobj",
-            "person::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/ada.out()                         % noobj",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % <$vid>                                  % </g/V/$id>",
+            "/g/V/_?incrq -> person/prop::[name=>'ada',age=>36]  % <$vid>                                  % </g/V/$id>",
+            "/g/V/_?incrq -> person/prop::[name=>'ada',age=>36]  % {1,2}.map(/g/V/_?incrq -> person/prop::[name=>'bo',age=>2]).vid().dedup().count() % 2",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/+.?[name=>'ada'].count()          % 1",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/$id/name                          % \"ada\"",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/person/$id>>age                     % 36",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
+            "/g/V/_?incrq -> person/prop::[name=>'ada',age=>36]  % */g/V/+.?[name=>'ada'].count()          % 1",
+            "/g/V/_?incrq -> person/prop::[name=>'ada',age=>36]  % */g/V/$id/name                          % \"ada\"",
+            "/g/V/_?incrq -> person/prop::[name=>'ada',age=>36]  % */g/person/$id>>age                     % 36",
+            "/g/V/_?incrq -> person/prop::[name=>'ada',age=>36]  % */g/V/$id.gremlin('values(\"name\")')    % \"ada\"",
+            "/g/V/_?incrq -> person/prop::[name=>'ada',age=>36]  % */g/V/$id.gremlin('label()')               % \"person\"",
+            "/g/V/_?incrq -> person/prop::[name=>'ada',age=>36]  % /g/V/$id/age -> 37; */g/V/$id/age       % 37",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/ada                               % noobj",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/person/ada                          % noobj",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/E/ada                               % noobj",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/knows/ada                           % noobj",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/ada/OUT/+                         % noobj",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/E/ada/IN                            % noobj",
+            "person/prop::[name=>'ada',age=>36]@</g/V/_?incrq>   % */g/V/ada.out()                         % noobj",
     }, delimiter = '%')
     public void testACreatedVertexIsAtItsAddress(final String created, final String code, final String expected) {
         final Obj ada = ObjmtronSerializer.parse(created).apply();
@@ -834,14 +835,15 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     protected static void checkGraphLabelDeclarations(final fURI root) {
-        final fURI person = MODERN_SCHEMA.extend("person");
+        // a person's records are typed by the label's prop type, the type a label's ?decq declares (Marko, 2026-12-27)
+        final fURI person = MODERN_SCHEMA.extend("person").extend(grphSpace.PROP);
         final fURI canonical = person.addQ(QCollection.DECQ);
         final fURI local = root.extend("person").addQ(QCollection.DECQ);
         // the graph's schema is read at its root's schema, where its schema field routes it (SchemaSpace.Helper.mount):
         // the whole type, its predicate with its name, as MType.equals compares a type's name and tid alone
         final String modern = ObjmtronSerializer.single().write(Machine.read(person));
         assertTrue(modern.contains("age=>int::T"), () -> "the modern schema module declares " + person + ": " + modern);
-        assertEquals(modern, ObjmtronSerializer.single().write(Machine.read(root.extend(SCHEMA).extend("person"))));
+        assertEquals(modern, ObjmtronSerializer.single().write(Machine.read(root.extend(SCHEMA).extend("person").extend(grphSpace.PROP))));
         try {
             final Obj records = ObjmtronSerializer.eval("*rec?decq");
             final Rec declared = records.asRec().at(uri("obj"), Machine.read(person));
@@ -926,7 +928,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]    % *{element}.tid()                                                  % likes",
             "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]    % *{element}>>stars                                                 % 5",
             "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]    % *{element}>>+.count()                                             % 1",
-            "/g/V/_?incrq -> person::[name=>'gremlin',age=>10]                  % */g/V/+.?[name=>'gremlin'].vid()                                  % <{element}>",
+            "/g/V/_?incrq -> person/prop::[name=>'gremlin',age=>10]                  % */g/V/+.?[name=>'gremlin'].vid()                                  % <{element}>",
     })
     void testAnIncrqWriteAnswersWhereItWasWritten(final String write, final String read, final String answer) {
         final String element = String.valueOf(ObjmtronSerializer.parse(ids(write)).apply().vid());
@@ -957,9 +959,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko} -> person::[name=>'marko',age=>29]  % */g/V/{marko}/nickname       % noobj",
-            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko} -> person::[name=>'marko',age=>29]  % */g/V/{marko}/age            % 29",
-            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko} -> person::[name=>'marko',age=>29]  % */g/V/{marko}/OUT/+.count()  % 3",
+            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko} -> person/prop::[name=>'marko',age=>29]  % */g/V/{marko}/nickname       % noobj",
+            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko} -> person/prop::[name=>'marko',age=>29]  % */g/V/{marko}/age            % 29",
+            "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko} -> person/prop::[name=>'marko',age=>29]  % */g/V/{marko}/OUT/+.count()  % 3",
             "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko}/nickname -> noobj                   % */g/V/{marko}/nickname       % noobj",
             "/g/V/{marko}/nickname -> 'marky'; /g/V/{marko}/nickname -> noobj                   % */g/V/{marko}/name           % \"marko\"",
     })
@@ -1095,7 +1097,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                     .create();
             gs.addQ(observer);
             try {
-                checkEquality(LOG, T(f("/tp3/modern/person")),
+                checkEquality(LOG, T(f("/tp3/modern/person/prop")),
                         T(Parser.Helper.toCode(Machine.parse("*/g/person")).resolve(noobj()).insts().getFirst().rng().typeId()),
                         true);
                 checkEquality(LOG, jnt(0), jnt(reads.get()), true);
@@ -1136,10 +1138,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                 .forEach(arrow -> listing.put(arrow.asRel().first().uriValue(), arrow.asRel().second().stream().collect(Collectors.toSet())));
         assertEquals(typesBelow(gs, 0, "person", "software"), listing.get(f("V")), listing::toString);
         assertEquals(typesBelow(gs, 0, "knows", "created"), listing.get(f("E")), listing::toString);
-        // V'S AND E'S TYPES ARE THE SCHEMA'S, which states each as the union of the types of its labels (Marko, 2026-12-26),
-        // and the graph declares each at its ?typeq named by its address, as a type it infers, so it judges no write: a
-        // vertex or an edge of a label the schema does not name is written as before
-        assertEquals(MODERN_SCHEMA.extend("V"), SchemaSpace.Helper.type(gs, "V").vid(), "V's type is the schema's");
+        // V'S AND E'S TYPES ARE THE SCHEMA'S, which states V's records as the sum of its labels' prop types (V/prop) and E
+        // as the union of the types of its labels (Marko, 2026-12-26 and 2026-12-27), and the graph declares each at its
+        // ?typeq named by its address, as a type it infers, so it type checks no write: a vertex or an edge of a label
+        // the schema does not name is written as before
+        assertEquals(MODERN_SCHEMA.extend("V/prop"), SchemaSpace.Helper.type(gs, "V").vid(), "V's records' type is the schema's");
         assertEquals(MODERN_SCHEMA.extend("E"), SchemaSpace.Helper.type(gs, "E").vid(), "E's type is the schema's");
         for (final String collection : List.of("V", "E")) {
             final fURI address = SchemaSpace.Helper.address(gs, collection);
@@ -1344,7 +1347,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g/+.count()                                                                   % 2",
             "*/g/+                                                                           % {rec::T@V,rec::T@E}",
             "*/g/+/+                                                                         % {person::T,software::T,knows::T,created::T}",
-            "*/g/V:person                                                                    % person::T",
+            "*/g/V:person                                                                    % person/prop::T",
             "*/g/E:knows                                                                     % knows::T",
     }, delimiter = '%')
     public void testSchemaTraversal(final String code, final String expected) {
@@ -1378,21 +1381,21 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     @ParameterizedTest
     @CsvSource(value = {
-            "*/g/V/+.isa([name=>'marko'])                                                % person::T    % true",
+            "*/g/V/+.isa([name=>'marko'])                                                % person/prop::T    % true",
             "*/g/V/+.isa([name=>'marko'])                                                % rec::T       % true",
             "*/g/V/+.isa([name=>'marko'])                                                % rec::T       % true",
-            "*/g/V/+.isa([name=>'vadas'])                                                % person::T    % true",
-            "*/g/V/+.isa([name=>'vadas'])                                                % software::T  % false",
-            "*/g/V/+.isa([name=>'lop'])                                                  % software::T  % true",
+            "*/g/V/+.isa([name=>'vadas'])                                                % person/prop::T    % true",
+            "*/g/V/+.isa([name=>'vadas'])                                                % software/prop::T  % false",
+            "*/g/V/+.isa([name=>'lop'])                                                  % software/prop::T  % true",
             "*/g/V/+.isa([name=>'lop'])                                                  % created::T   % false",
             "*/g/V/+.isa([name=>'marko'])                                                % created::T   % false",
             "*/g/V/+                                                                  % #{+}::T   % true",
             "*/g/V/+.isa([name=>'marko']).id{2}()                                        % int{2}::T  % false",
-            "*/g/V/+.isa([name=>'marko']).-<[_,_]>-                                      % person{2}::T  % true",
+            "*/g/V/+.isa([name=>'marko']).-<[_,_]>-                                      % person/prop{2}::T  % true",
             "*/g/V/+.isa([name=>'marko']).-<[_,_]>-                                      % rec{2}::T  % true",
             "*/g/V/+.isa([name=>'marko']).-<[_,_]>-                                      % #{2}::T  % true",
             "*/g/V/+.isa([name=>'marko']).-<[_,_]>-                                      % str{2}::T  % false",
-            "*/g/V/+.isa([name=>'marko']).id{2}()                                        % person{2}::T % true",
+            "*/g/V/+.isa([name=>'marko']).id{2}()                                        % person/prop{2}::T % true",
             "*/g/V/+.isa([name=>'marko'])                                                % rec{2}::T   % false",
             "*/g/V/+.isa([name=>'marko']).-<[_,_]>-                                      % rec{3}::T   % false",
     }, delimiter = '%')

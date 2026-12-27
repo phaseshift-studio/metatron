@@ -151,11 +151,11 @@ public class grphIncrQ extends BaseQ {
 
     /**
      * Extract the element label from a Rec — either from the explicit
-     * {@code label} field or from the object's type TID.
+     * {@code label} field or from the label its type names ({@link grphSpace#label}).
      */
     private static String extractLabel(final Rec rec) {
         if (rec.jvm().containsKey(grphInstSet.LABEL))
             return rec.jvm().get(grphInstSet.LABEL).uriValue().toString();
-        return rec.tid().name();
+        return grphSpace.label(rec.tid());
     }
 }

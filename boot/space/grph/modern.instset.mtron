@@ -1,6 +1,9 @@
-[== the TinkerPop modern graph's schema: its vertex labels person and software, its edge labels knows and created,
-     which its V and E state as the unions of their labels' types, so a graph that names it knows each label's kind
-     from its declarations, before it reads an element. A graph that loads the MODERN dataset names it as its schema (schema => /tp3/modern), so g:schema/person reads
+[== the TinkerPop modern graph's schema. A vertex is its id, a uri typed by its label, person or software, each a
+     refinement of V, and the id resolves to its properties, a rec typed by its label's prop type, person/prop or
+     software/prop (Marko, 2026-12-27: "person::g:V/1 / person/prop::[name=>'marko',age=>29]"). V/prop is the sum of
+     those, the type of what a read of a vertex returns, so a graph that names this schema knows each label's kind
+     from its declarations before it reads an element; E is the union of the edge labels' types, knows and created.
+     A graph that loads the MODERN dataset names it as its schema (schema => /tp3/modern), so g:schema/person reads
      /tp3/modern/person, and every graph that names it shares it. A graph that wants another schema names one at an
      address of its own (schema => /tp3/custom); a graph never writes the schema it names. ==]
 [== |
@@ -10,11 +13,14 @@
 /m/instset::[
   pattern=>/tp3/modern/#,
   type=>[
-    rec::T[?[name=>str::T,age=>int::T]]@/tp3/modern/person,
-    rec::T[?[name=>str::T,lang=>str::T]]@/tp3/modern/software,
+    uri::T@/tp3/modern/V,
+    /tp3/modern/V::T@/tp3/modern/person,
+    /tp3/modern/V::T@/tp3/modern/software,
+    rec::T[?[name=>str::T,age=>int::T]]@/tp3/modern/person/prop,
+    rec::T[?[name=>str::T,lang=>str::T]]@/tp3/modern/software/prop,
+    </tp3/modern/{person,software}/prop>::T@/tp3/modern/V/prop,
     rec::T@/tp3/modern/knows,
     rec::T@/tp3/modern/created,
-    #::T[union(/tp3/modern/person::T,/tp3/modern/software::T)]@/tp3/modern/V,
     #::T[union(/tp3/modern/knows::T,/tp3/modern/created::T)]@/tp3/modern/E
   ]
 ]@/tp3/modern

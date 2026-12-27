@@ -284,10 +284,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      private static final ScopedValue<Tids> TIDS = ScopedValue.newInstance();
 
      /**
-      * WHETHER A LABEL NAMES VERTICES, AS THE SCHEMA STATES IT: its type is one of the types the schema's V is the union
-      * of, which the schema's instruction set answers (InstSet.Helper.isMember), never the graph (Marko, 2026-12-26: a
-      * label's kind is type information, and "you do not scan a database to find type information"). A label the
-      * schema does not name has no kind: a read queries vertices and edges for it, and a write finds its element by id.
+      * WHETHER A LABEL NAMES VERTICES, AS THE SCHEMA STATES IT: its prop type is one of the terms of the schema's V/prop,
+      * the sum of the vertex labels' prop types, which the schema's instruction set checks (InstSet.Helper.isMember),
+      * never the graph (Marko, 2026-12-26: a label's kind is type information, and "you do not scan a database to find
+      * type information"). A label the schema does not name has no kind: a read queries vertices and edges for it, and a
+      * write finds its element by id.
       */
      boolean isVertexLabel(final String label) {
          return this.isOfKind(label, "V");
@@ -300,7 +301,36 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      private boolean isOfKind(final String label, final String kind) {
          final fURI schema = SchemaSpace.Helper.schema(this);
-         return null != schema && InstSet.Helper.isMember(schema.extend(label), schema.extend(kind));
+         return null != schema && InstSet.Helper.isMember(this.recordType(schema, label, kind), this.recordType(schema, kind, kind));
+     }
+
+     /**
+      * A LABEL'S PROPERTIES ARE TYPED BELOW IT (Marko, 2026-12-27: "person::g:V/1 / person/prop::[name=>'marko',age=>29]"):
+      * a vertex label types the vertex's id, and the record the id resolves to is typed by the label's prop type, so the
+      * records of V and of a vertex label are the schema's V/prop and person/prop. An edge label types the edge itself.
+      */
+     public static final String PROP = "prop";
+
+     /**
+      * THE LABEL A TYPE NAMES: a vertex's record is typed by its label's prop type, {@code /tp3/modern/person/prop}, so its
+      * label's type is the one above it; any other type is its label's own.
+      */
+     public static fURI labelType(final fURI tid) {
+         return PROP.equals(tid.name()) && tid.segmentLength() > 1 ? tid.retract(1) : tid;
+     }
+
+     /** The label a type names, as the graph writes it: {@code person} for {@code /tp3/modern/person/prop}. */
+     public static String label(final fURI tid) {
+         return labelType(tid).name();
+     }
+
+     @Override
+     public fURI recordType(final fURI schema, final String collection) {
+         return this.recordType(schema, collection, "V".equals(collection) || this.isVertexLabel(collection) ? "V" : "E");
+     }
+
+     private fURI recordType(final fURI schema, final String collection, final String kind) {
+         return "V".equals(kind) ? schema.extend(collection).extend(PROP) : schema.extend(collection);
      }
 
      /**
@@ -582,7 +612,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          // made a write's walk up from one find them held above it --
          if ("V".equals(dp.collection()) || "E".equals(dp.collection())) {
              final fURI schema = SchemaSpace.Helper.schema(this);
-             final Type stated = null == schema ? null : T(schema.extend(dp.collection()));
+             final Type stated = null == schema ? null : T(this.recordType(schema, dp.collection()));
              return null == stated || stated.isEphemeral() ? IteratorUtil.of()
                      : stated.getUnionPredicate().stream().map(t -> IdObj.of(t.vid(), (Obj) t)).iterator();
          }
@@ -1030,11 +1060,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  : obj;
          if (!written.isRec())
              throw MTronException.of("a graph element requires a Rec; cannot promote %s", written.type());
-         // an element keeps its label; a new vertex takes its collection's, else the rec's LABEL, else its type's name
+         // an element keeps its label; a new vertex takes its collection's, else the rec's LABEL, else the label its type
+         // names (person for person/prop)
          final String label = null != existing ? existing.label()
                  : !"V".equals(dp.collection()) ? dp.collection()
                  : written.asRec().jvm().containsKey(grphInstSet.LABEL) ? written.asRec().jvm().get(grphInstSet.LABEL).uriValue().toString()
-                 : written.tid().name();
+                 : label(written.tid());
          // A REC WRITTEN AT AN ELEMENT IS ITS PROPERTIES (Marko, 2026-12-02: V/1 -> rec overwrites all properties and adds
          // the rec's): the element's properties are the rec's, a vertex's edges kept, as a write replaces what its address
          // holds. A vertex not there is created at the address's id, so it reads back where it was written; the graph's

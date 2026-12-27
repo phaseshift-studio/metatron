@@ -64,10 +64,10 @@ grphspace::[                                                                    
 *g:person/+                                                                                [-- <5> --]
 ----
 
-<1> the modern graph's schema, an instruction set of the types of its labels (`person` and `software` vertices, `knows` and `created` edges, which its `V` and `E` state as the unions of each kind's types) at `/tp3/modern`, read from disk.
+<1> the modern graph's schema, an instruction set of the types of its labels (`person` and `software` vertices, uri types refining `V` whose properties are typed by their `prop` types, `person/prop` and `software/prop`, and `knows` and `created` edges; `V/prop` is the sum of the vertices' prop types and `E` the union of the edges' types) at `/tp3/modern`, read from disk.
 <2> spawning a `grphspace` backed by a locally embedded TinkerGraph, its schema the one at `/tp3/modern`.
 <3> the graph's collections: `V`, its vertices, and `E`, its edges.
-<4> the refinement poset is `rec::T > person::T`.
+<4> a vertex reads as its properties, and the refinement poset is `rec::T > person/prop::T`.
 <5> graph element labels form the metatron data path collections.
 
 .a graph's schema
@@ -87,9 +87,9 @@ A graph never writes the schema it names: to change a schema, copy it to a locat
 *g:V/1/age                          [-- <5> --]
 ----
 
-<1> the `person` type, read through the graph's schema route.
-<2> `V` is typed at its `?typeq` by the union of its labels' types, its vertices the level below `V`, any number of them.
-<3> a vertex is typed by its label's type, named by its location in the schema.
+<1> the `person` label's type, a uri type refining `V`, read through the graph's schema route.
+<2> `V` is typed at its `?typeq` by the sum of its labels' prop types, its vertices the level below `V`, any number of them.
+<3> a vertex reads as its properties, typed by its label's prop type (`person/prop`), named by its location in the schema.
 <4> a write the label's type does not hold is refused.
 <5> vertex `1` keeps its age.
 
