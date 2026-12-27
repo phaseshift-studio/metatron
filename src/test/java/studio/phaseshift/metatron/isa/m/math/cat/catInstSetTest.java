@@ -2297,18 +2297,21 @@ public class catInstSetTest extends AbstractInstSetTest {
      * branched where their instructions differ). Members that all start with the same pure instruction share it ahead of
      * the branch, to the fixpoint. It goes no further than the like-term normal form: the heads are alike to their span and
      * point, every member keeps a remainder, and an effectful head, which would run once instead of once per member, is
-     * never shared. A branch feeds its members one obj at a time, so neither is a head that gathers the stream.
+     * never shared, nor is a head that gathers the stream. A shared head takes one obj at a time, and the factored
+     * branch keeps the grain its members had: a branch no call states takes the meet of its members' domains
+     * (BranchInst#dom), so where a remainder's head would take more, the factored branch states that grain.
      */
     @ParameterizedTest
     @CsvSource(
             value = {
                     // a shared head is shared ahead of the branch
                     "1.branch(plus(1).mult(2),plus(1).mult(3))         % start(1).plus(1).branch(mult(2),mult(3))                  % {4,6}",
-                    // a reducer in a remainder still reads one obj at a time, inside the branch as before
-                    "{1,2}.branch(plus(1).count(),plus(1).sum())       % start({1,2}).plus(1).branch(count(),sum())                % {{2}1,2,3}",
-                    // a shared reducer is never shared: ahead of the branch it would count the stream, 2, where each member
-                    // counts 1
-                    "{1,2}.branch(count().plus(1),count().plus(2))     % start({1,2}).branch(count().plus(1),count().plus(2))      % {{2}2,{2}3}",
+                    // a reducer in a remainder still reads one obj at a time: the factored branch states the grain its
+                    // members had, which the meet of count() and sum() would have widened to the whole stream
+                    "{1,2}.branch(plus(1).count(),plus(1).sum())       % start({1,2}).plus(1).branch?<=A{?}(count(),sum())         % {{2}1,2,3}",
+                    // a head that gathers is not shared, and the branch it heads takes the meet of its members'
+                    // domains, the whole stream: each member counts 2
+                    "{1,2}.branch(count().plus(1),count().plus(2))     % start({1,2}).branch(count().plus(1),count().plus(2))      % {3,4}",
                     // equal instructions under different spans share the shorter run, the longer keeping the rest of its
                     // own (a span
                     // stays on its instruction, Marko 2026-11-15: a^m.b + a^n.c = a^m.(b + a^(n-m).c))

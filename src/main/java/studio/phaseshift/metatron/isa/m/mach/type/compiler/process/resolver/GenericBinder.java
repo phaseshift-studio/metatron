@@ -22,6 +22,7 @@ import static studio.phaseshift.metatron.Tokens.GENERIC_BINDING;
 import static studio.phaseshift.metatron.Tokens.INST_COMPOSITION;
 import static studio.phaseshift.metatron.Tokens.RESOLVE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_GENERIC_BINDER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -35,6 +36,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
@@ -120,6 +122,15 @@ public class GenericBinder extends Component.Base implements Binder {
             final Poly<?, ?> resolvedArgs = Inst.Helper.resolveArgs(userInst, bound, input);
             if (null == resolvedArgs) return null;
             bound = bound.args(resolvedArgs);
+            // A BRANCH NO CALL STATES TAKES THE MEET OF ITS MEMBERS' DOMAINS (Marko, 2026-12-27), each read off its
+            // head for an obj of this input (BranchInst#dom): a call holds as much of the lhs as every member admits,
+            // so {1,2,3,4,5}.{sum(),count()} folds the stream once. A meet of one obj at a time keeps the definition's
+            // {?}, so a branch of maps is what it was, and a layout's lanes keep the domains they were laid out with
+            if (BRANCH_INST_TID.equals(bound.tid().basePath()) && !userInst.tid().hasDom() && !BranchInst.isLayout(userInst)) {
+                final cInt meet = BranchInst.dom(bound, T(input.type().typeId().one()));
+                if (null != meet && (null == meet.max() || meet.max() > 1L))
+                    bound = bound.dom(bound.dom().c(meet).asType());
+            }
             // AN INITIAL INST EMITS ITS ARGUMENT (start(x) answers x), so its range is read off it: a value's type, or
             // —
             // since a call argument is computed before the inst runs — the type of what the call computes, any number

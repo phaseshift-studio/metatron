@@ -22,10 +22,12 @@ import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Shard;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
@@ -60,10 +62,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * body runs on the bound call itself ({@link #route}).
  * <ul>
  *     <li>A BRANCH IS THE + OF ITS MEMBERS (Marko, 2026-11-28): every member is handed the WHOLE lhs, a copy, and the
- *     branch's one modulation is its dom coefficient, the shipment grain: {@code {?}} (the default) one obj per call;
- *     {@code {n}} a page; {@code {*}} the whole lhs — a barrier a DISTRIBUTION REWRITE states on the branch it emits,
- *     never the instruction's own default. An ORDERED call is the local branch: each member applied where the code
- *     stands. A branch deals nothing: a deal is a {@link PartitionInst}'s,
+ *     branch's one modulation is its dom coefficient, the shipment grain: {@code {?}} one obj per call; {@code {n}} a
+ *     page; {@code {*}} the whole lhs, a barrier a DISTRIBUTION REWRITE states on the branch it emits. A call that
+ *     states none takes the meet of its members' domains (Marko, 2026-12-27, {@link #dom}): one obj at a time unless
+ *     every member takes more, so a branch of folds folds the whole lhs once. An ORDERED call is the local branch:
+ *     each member applied where the code stands. A branch deals nothing: a deal is a {@link PartitionInst}'s,
  *     {@code partition(hash(<places>) => {<place> => code, …})}, and the retired {@code ?split} is refused by name
  *     ({@link #lanes}), as is the retired {@code ?timeout}: a timeout is {@code timeout(code, time)}'s.</li>
  *     <li>A LAYOUT routes its lanes ({@link #lanes}): a member headed by a move, or the cut it compiles to, runs where
@@ -255,6 +258,46 @@ public class BranchInst extends MInst {
      */
     public static List<Inst> program(final Obj member) {
         return member.isCall() ? member.asCall().insts() : List.of((Inst) map_(member).tryToInst());
+    }
+
+    /**
+     * THE DOMAIN OF A BRANCH NO CALL STATES (Marko, 2026-12-27): the meet of its members' domains, so a call holds as
+     * much of the lhs as every member admits. A member's domain is its head's: the rest of its program is fed at the
+     * member's own level, as {@code plus(1)} drains into {@code count()} in {@code plus(1).count()}, and an argument
+     * code runs against its holder's obj, which at a gather is the stream. A branch's members are resolved where it
+     * runs, so a head that states no domain reads the one of the contract dispatch selects for an obj of the carrier
+     * ({@link Typer.Helper#deduceTypeInst}), and a head no contract admits constrains nothing. An initial head takes
+     * none of the lhs, and a member that is no call runs as the map that emits it ({@link #program}), one obj at a time.
+     * The meet runs from the greatest of the members' minimums to the least of their maximums, an unbounded bound
+     * constraining nothing, and the processor feeds a call its largest point coefficient:
+     * {@code {1,2,3,4,5}.{sum(),count()}} folds the stream once, {@code {15,5}}, and {@code {1,2,3}.{sum(),plus(1)}}
+     * stays one obj at a time.
+     *
+     * @param branch  a branch whose members are its args
+     * @param carrier the type of one obj flowing into the branch
+     * @return the meet, or null when no member states a domain
+     * @throws MTronException when no point coefficient lies in every member's domain, {@code {2}} beside {@code {3}}
+     */
+    public static cInt dom(final Inst branch, final Type carrier) {
+        Long min = null;
+        Long max = null;
+        boolean stated = false;
+        for (final Obj member : branch.args().<Obj>elements().toList()) {
+            final Inst head = member.isCall() && !member.asCall().insts().isEmpty() ? member.asCall().insts().getFirst() : null;
+            final Inst contract = null == head || head.isInitial() ? null
+                    : head.tid().hasDom() ? head : Typer.Helper.deduceTypeInst(carrier, head);
+            final cInt c = !member.isCall() ? cInt.MAYBE() : null == contract ? null : contract.tid().dom().c();
+            if (null == c)
+                continue;
+            stated = true;
+            if (null != c.min() && (null == min || c.min() > min))
+                min = c.min();
+            if (null != c.max() && (null == max || c.max() < max))
+                max = c.max();
+        }
+        if (null != min && null != max && min > max)
+            throw MTronException.of("no point coefficient satisfies the requirements of all branches: %d > %d", min, max);
+        return stated ? cInt.of(min, max) : null;
     }
 
     /**

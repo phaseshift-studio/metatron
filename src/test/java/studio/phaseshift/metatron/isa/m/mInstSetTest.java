@@ -670,7 +670,10 @@ public class mInstSetTest extends AbstractInstSetTest {
      * {@code start(bag).member}: a map meets one obj at a time, a fold meets the whole bag, and the objs keep their own
      * multiplicity. So the grain changes how often a fold folds, never what a map makes, and a span runs the same terms
      * under either grain: {@code 0.{4}branch(plus(1),id())} is the binomial row 1 4 6 4 1, the span-and-point
-     * article's live proof, which a {@code {*}} grain once rendered as {@code fail{42}} (2026-11-13).
+     * article's live proof, which a {@code {*}} grain once rendered as {@code fail{42}} (2026-11-13). A CALL THAT STATES
+     * NO GRAIN TAKES THE MEET OF ITS MEMBERS' DOMAINS (Marko, 2026-12-27), each member's the domain of its head: the
+     * whole lhs when every head gathers, so a branch of folds folds the stream once; one obj at a time when any head
+     * takes one; refused when no point coefficient lies in every member's domain. A stated grain still wins.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -680,8 +683,17 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{3,2}.branch?<=int{*}(plus(1),id())              % {4,{2}3,2}",
             "{3}5.branch(plus(1))                             % {3}6",
             "{3}5.branch?<=int{*}(plus(1))                    % {3}6",
-            "{1,2,3}.branch(sum(),count())                    % {{4}1,2,3}",
+            "{1,2,3}.branch(sum(),count())                    % {6,3}",
             "{1,2,3}.branch?<=int{*}(sum(),count())           % {6,3}",
+            "{1,2,3}.branch?<=int{?}(sum(),count())           % {{4}1,2,3}",
+            "{1,2,3,4,5}.{sum(),count()}                      % {15,5}",
+            "{1,2,3,4,5}.{sum(),count(),sup(),inf()}          % {15,{2}5,1}",
+            "{1,2,3}.{sum(),plus(1)}                          % {1,{2}2,{2}3,4}",
+            "{1,2,3}.branch?<=int{*}(sum(),plus(1))           % {6,2,3,4}",
+            "{1,2,3}.branch(plus(1).count(),plus(2).count())  % {6}1",
+            "{1,2}.branch(count().plus(1),count().plus(2))    % {3,4}",
+            "{1,2,3,4}.branch(sum(),inst?int<=int{2}(){ sum() })                            % {{2}3,{2}7}",
+            "{1,2,3,4,5,6}.branch(inst?int<=int{2}(){ sum() },inst?int<=int{3}(){ sum() })  % <ERROR>",
             "{1,2,3,4}.branch?<=int{2}(count())               % {1,2,3,4}.branch?<=int{2}(<~> => count())",
             "noobj.branch?<=int{*}(count())                   % noobj.branch?<=int{*}(<~> => count())",
             "2.{2}branch(plus(1),id())                        % {4,{2}3,2}",

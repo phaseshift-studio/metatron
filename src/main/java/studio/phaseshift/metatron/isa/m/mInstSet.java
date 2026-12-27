@@ -1700,12 +1700,13 @@ public class mInstSet extends AbstractInstSet {
                         // its head and point, so no point moves, and in its span, or
                         // sharing the shortest of exact runs; every member keeping a
                         // remainder, so no unit is introduced; and the head pure, as it
-                        // then runs once instead of once per member. A branch feeds its
-                        // members one obj at a time, so the head must take one obj at a
-                        // time too (a mapper, filter or flatmapper): a shared reducer
-                        // would gather the whole stream ahead of the branch, and
-                        // {1,2}.branch(count().plus(1),count().plus(2)) would count 2
-                        // where each member counts 1
+                        // then runs once instead of once per member. The head takes one
+                        // obj at a time (a mapper, filter or flatmapper), so the members
+                        // it heads hold one obj a call, and the factored branch keeps
+                        // that grain: a branch no call states takes the meet of its
+                        // members' domains (BranchInst#dom), so where a remainder's head
+                        // would take more, the factored branch states the grain the
+                        // members had
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("branch_factor"), code -> {
                                     final fURI op = TheoryHelper.additiveWitness(T(CODE_TID));
                                     if (null == op) return code;
@@ -1779,18 +1780,38 @@ public class mInstSet extends AbstractInstSet {
                                         // never a clone (Shard.unroll)
                                         out.add(!exact || shortest == head.tid().s().min() ? head :
                                                         instB(head.tid().s(cInt.of(shortest)), head.args()));
-                                        out.add(inst.args(lst(members.stream().map(m -> {
+                                        final List<Obj> remainders = members.stream().map(m -> {
                                             final List<Inst> rest = new ArrayList<>(m.asCode().insts());
                                             final Inst shared = rest.removeFirst();
                                             if (exact && shortest < shared.tid().s().min()) rest.addFirst(
                                                     instB(shared.tid().s(cInt.of(shared.tid().s().min() - shortest)),
                                                           shared.args()));
                                             return (Obj) MCode.code(rest).tryToInst();
-                                        }).toList())));
+                                        }).toList();
+                                        // THE FACTORED BRANCH KEEPS ITS GRAIN
+                                        // (2026-12-27): a branch no call states
+                                        // takes the meet of its members'
+                                        // domains (BranchInst#dom), and the
+                                        // shared head takes one obj at a time,
+                                        // so where a remainder's head is no map,
+                                        // filter or flatmap the branch states
+                                        // the grain it had, and
+                                        // {1,2}.branch(plus(1).count(),plus(1).sum())
+                                        // has each member still read one obj
+                                        final Type flowing = head.tid(declared.atDirect(OBJ).tid()).rng();
+                                        final Predicate<Obj> perObject = remainder -> {
+                                            final Inst first = remainder.asCall().insts().getFirst();
+                                            final Rec of = Law.Helper.declared(first.tid().basePath(), flowing);
+                                            return !of.isNoObj() && EnumSet.of(Inst.Form.mapper, Inst.Form.filter, Inst.Form.flatmapper)
+                                                    .contains(Inst.Form.of(first.tid(of.atDirect(OBJ).tid())).subring());
+                                        };
+                                        final Inst factored = inst.args(lst(remainders));
+                                        out.add(inst.tid().hasDom() || remainders.stream().allMatch(perObject) ? factored
+                                                : factored.tid(factored.tid().dom(InstSet.A.maybe())));
                                     }
                                     return changed ? MCode.code(out) : code;
                                 }),
-                                "the left-distributive normal form, law-indexed: members of the algebra's additive op that all start with the same pure instruction share it ahead of the op -- \\(\\mathrm{branch}(a \\cdot b, a \\cdot c) \\leadsto a \\cdot \\mathrm{branch}(b, c)\\), \\(ab + ac = a(b + c)\\) -- one instruction a pass, the heads alike to their point and to their span (exact runs sharing the shortest, \\(a^m b + a^n c \\leadsto a^m (b + a^{n-m} c)\\)) and taking one obj at a time (a map, filter or flatmap, as a branch feeds its members), every member keeping a remainder"),
+                                "the left-distributive normal form, law-indexed: members of the algebra's additive op that all start with the same pure instruction share it ahead of the op -- \\(\\mathrm{branch}(a \\cdot b, a \\cdot c) \\leadsto a \\cdot \\mathrm{branch}(b, c)\\), \\(ab + ac = a(b + c)\\) -- one instruction a pass, the heads alike to their point and to their span (exact runs sharing the shortest, \\(a^m b + a^n c \\leadsto a^m (b + a^{n-m} c)\\)) and taking one obj at a time (a map, filter or flatmap), every member keeping a remainder, and the factored branch keeping its members' grain"),
                         // THE LIKE-TERM LAW: equal members of an occurrence of the op
                         // collapse to the member that first appeared, carrying the
                         // summed multiplicities, S(x,x,…,x) ⇝ S(x{n}). A LAYOUT IS A

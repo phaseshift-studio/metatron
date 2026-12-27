@@ -3206,14 +3206,12 @@ public final class mInsts {
                                         .create(),
                                 InstBuilder.build()
                                         .tid(BRANCH_INST_TID)
-                                        // the dom is the shipment grain, but the instruction's own default is local:
-                                        // {?} feeds one obj
-                                        // at a time. {n} pages it; {*} gathers the whole lhs once (a barrier). a
-                                        // distribution rewrite
-                                        // states the barrier on the branch it emits — this is an optimization of the
-                                        // plan, never a
-                                        // property of the instruction.
-                                        .dom(A.maybe(), "maybe an obj: one obj at a time (`{n}` pages it, `{*}` gathers the whole lhs)")
+                                        // the dom is the shipment grain: {?} feeds one obj at a time, {n} pages it,
+                                        // {*} gathers the whole lhs once (a barrier). a call that states none takes
+                                        // the meet of its members' domains when it is compiled (Marko, 2026-12-27,
+                                        // BranchInst#dom), so a branch of folds gathers, and a distribution rewrite
+                                        // states the barrier on the branch it emits
+                                        .dom(A.maybe(), "maybe an obj: one obj at a time unless every member takes more (`{n}` pages it, `{*}` gathers the whole lhs)")
                                         .rng(B.maybeSome(), "the branch results as objs")
                                         // rec args are routes — `place => program`. the key is a type, not a name, and
                                         // a tail: {*}uri::T speaks for every key the caller writes, each a uri, a place,
