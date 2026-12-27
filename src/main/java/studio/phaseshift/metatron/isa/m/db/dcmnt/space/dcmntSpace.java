@@ -80,11 +80,19 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>Features:
  * <ul>
  *   <li>CRUD operations on documents</li>
- *   <li>Automatic collection discovery</li>
+ *   <li>Collections read from the database's catalog</li>
  *   <li>Lazy reference resolution (DBRef and manual references)</li>
- *   <li>Schema inference and type generation</li>
+ *   <li>Collection types from the space's schema or a {@code ?typeq} declaration</li>
  *   <li>Cross-database references via fURIs</li>
  * </ul>
+ *
+ * <p>A DOCUMENT STORE STORES AND QUERIES ITS DOCUMENTS, AND DERIVES NO TYPE (Marko, 2026-12-26: "In no universe is it
+ * okay to do a linear scan of the database to derive types. The user creates a schema"). A collection's type is the one
+ * its schema states, declared at mount ({@link SchemaSpace.Helper#mount}), or one a {@code ?typeq} declaration states;
+ * a collection with neither has no declared type, and its {@code ?typeq} answers {@code #{*}::T}. A write is type
+ * checked by the type checker alone (its construction, typeq's guard, the typer's checks), never by the space: no
+ * {@code ?typeq} read here infers, no write is admitted to a type, {@link #fields} is empty and no value types are
+ * listed, so nothing of SchemaSpace.Helper's inference reads a document.
  *
  * <h2>Configuration</h2>
  * <pre>{@code
@@ -96,8 +104,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *     ).jvm(),
  *     f("~::mem/space/mongo")
  * );
- * // A collection's type is at its ?typeq (mongo:users?typeq): declared, or inferred from its documents
- * // when it is first read (SchemaSpace.Helper).
+ * // A collection's type is at its ?typeq (mongo:users?typeq): the one the space's schema or a ?typeq
+ * // declaration states, else #{*}::T, as no type is derived from the documents.
  * }</pre>
  *
  * <h2>Document Access</h2>
@@ -165,7 +173,8 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      * tbleSpace's {@code kv_store} table.  URIs whose first segment is this name
      * are stored as {@code {_id: <full relative path>, __mtron_v: <any Obj>}}
      * rather than decomposed into collection/document/field.  Excluded from
-     * schema discovery so it never becomes a schema type.
+     * the collections the space lists ({@link #collections}), so it is never
+     * read as a document collection.
      */
     public static final String KV_STORE = "kv_store";
 
@@ -178,7 +187,8 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
     public static dcmntSpace of(final Map<Obj, Obj> config, final fURI vid) {
         final MongoClient client = MongoClients.create(config.get(uri(HOST)).uriValue().toString());
         try {
-            // schema discovery runs after the space has mounted: a store it cannot read must not leave it there
+            // the space's schema is declared once it has mounted (SchemaSpace.Helper.mount): a mount that fails there
+            // must not leave it mounted
             return Space.Helper.construct(() -> new dcmntSpace(client, config, DCMNT_SPACE_TID, vid));
         } catch (final RuntimeException e) {
             client.close();
@@ -287,6 +297,12 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
         return DataPath.of(f(this.database.getName()).extend(relativePath.asNode()));
     }
 
+    /**
+     * THE COLLECTIONS THE DATABASE'S CATALOG LISTS ({@code listCollectionNames}), a query that reads no document
+     * (Marko, 2026-12-26: "iterating a database is not 'wrong' .. its wrong when its done for the sake of type
+     * checking/reasoning"), read to tell a document collection from the flat namespace
+     * ({@link #isStructuredCollection}).
+     */
     @Override
     public Stream<String> collections() {
         // the store's answer is its data: a compile that asks it (a rewrite's guard) is never kept for its text
@@ -295,28 +311,13 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
     }
 
     /**
-     * The documents of a collection, folded: each as the rec a read answers (its {@code _id} stripped, its tid the one
-     * it was written with).
+     * A DOCUMENT STORE INFERS NO TYPE FROM ITS DOCUMENTS (Marko, 2026-12-26: "In no universe is it okay to do a linear
+     * scan of the database to derive types. The user creates a schema"): a collection's type is the one its schema or
+     * its ?typeq declares.
      */
     @Override
     public Rec fields(final String collection) {
-        return SchemaSpace.Helper.fields(IteratorUtil.stream(this.database.getCollection(collection).find().iterator())
-                .map(this::processDocument)
-                .filter(Obj::isRec));
-    }
-
-    /**
-     * THE TYPES OF THE VALUES A COLLECTION HOLDS BESIDE ITS DOCUMENTS, each kept wrapped: a value that is no rec waits in
-     * the flat namespace until a document makes its prefix a collection and moves it in (migrateFlatToStructured), as the
-     * collection's root type, rec, refuses one written at its entry
-     */
-    @Override
-    public Stream<Type> valueTypes(final String collection) {
-        return IteratorUtil.stream(this.database.getCollection(collection).find().iterator())
-                .map(this::processDocument)
-                .filter(document -> !document.isRec() && !document.isNoObj())
-                .map(Obj::type)
-                .distinct();
+        return rec0();
     }
 
     // =======================================================================
@@ -336,25 +337,6 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
     // =======================================================================
     // directWriter / directReader
     // =======================================================================
-
-    /**
-     * A COLLECTION'S TYPE IS INFERRED WHEN ITS {@code ?typeq} IS FIRST READ (SchemaSpace.Helper: discovery is lazy),
-     * so the read answers what the documents the collection holds are; a branch read of the space's
-     * ({@code *mongo:/?typeq}), or a wildcard collection's, infers every collection the database holds, so the read
-     * answers each one's type.
-     */
-    @Override
-    public Obj read(final fURI vid) {
-        if (vid.hasQ(QCollection.TYPEQ)) {
-            final DataPath dp = this.resolveDataPath(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
-            if (null == dp.collection() ? vid.qLess().isBranch() : dp.collectionIsWildcard())
-                SchemaSpace.Helper.types(this).forEach(type -> {
-                });
-            else if (null != dp.collection())
-                SchemaSpace.Helper.type(this, dp.collection());
-        }
-        return super.read(vid);
-    }
 
     @Override
     public BiFunction<fURI, Obj, Obj> directWriter() {
@@ -404,17 +386,9 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
             if (obj.isRec() && !this.isStructuredCollection(relativePath))
                 this.migrateFlatToStructured(dp.collection());
 
-            // WHAT THE COLLECTION IS ASKED TO HOLD: the document a rec write replaces, or the document a field write leaves
-            if (obj.isRec() && !dp.hasField())
-                SchemaSpace.Helper.admit(this, dp.collection(), obj);
-            else if (dp.hasField() && dp.hasEntry() && !dp.entryIsWildcard()) {
-                final Document current = this.database.getCollection(dp.collection())
-                        .find(Filters.eq(ID_FIELD, parseObjectId(dp.entry()))).first();
-                final Obj document = null == current ? rec() : this.processDocument(current);
-                if (document.isRec())
-                    SchemaSpace.Helper.admit(this, dp.collection(),
-                            document.asRec().at(uri(f(dp.fieldPathStr().replace('.', '/'))), obj, IMMUTABLE));
-            }
+            // THE SPACE STORES THE WRITE, AND TYPE CHECKS NOTHING (Marko, 2026-12-26: "much of this type checking code
+            // needs to go. thats what our type checker is for"): typeq's guard type checks it by its collection's
+            // declared type, and no type is widened to hold it
             resolveCollectionStream(dp.collection()).findFirst().ifPresent(collection -> {
                 LOG.debug("WRITING: %s %s", dp.collection(), dp.entry());
                 if (!dp.hasField()) {
@@ -721,13 +695,13 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      * <p>
      * Each document gets the vid the walk gives it (space pattern, then collection, then id), so its {@code _id} is the
      * vid's name: the scheme-less {@code DataPath.spaceURI()} made one like {@code users/user1}, which routes to the root
-     * memSpace rather than back to this space. And each is stamped with its collection's declared type, since a bare
-     * {@code rec::T} is no refinement of it, read with {@link SchemaSpace.Helper#declared} as the SQL plans read theirs,
-     * which infers nothing. A collection's inferred type is no document's tid: it is named by the collection's address,
-     * so a document carrying it, copied into another collection, would be read by reading this one (2026-12-25). Only a
-     * document the type accepts is stamped: a value stored at an entry is no document, a projection holds part of one,
-     * and a document another client wrote need not fit the type, and stamping a non-instance would make the plans fail
-     * their result-type check.
+     * memSpace rather than back to this space. And each is stamped with its collection's declared type, the one its
+     * schema or its ?typeq states, since a bare {@code rec::T} is no refinement of it, read with
+     * {@link SchemaSpace.Helper#declared} as the SQL plans read theirs. A type named by the collection's address
+     * describes the collection and is no document's tid: a document carrying it, copied into another collection, would
+     * be read by reading this one (2026-12-25). Only a document the type accepts is stamped: a value stored at an entry
+     * is no document, a projection holds part of one, and a document another client wrote need not fit the type, and
+     * stamping a non-instance would make the plans fail their result-type check.
      */
     public Obj documents(final String collection, final FindIterable<Document> found) {
         final Type collectionType = SchemaSpace.Helper.declared(this, collection);

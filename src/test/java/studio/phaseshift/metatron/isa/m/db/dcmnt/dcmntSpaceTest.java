@@ -21,10 +21,14 @@ package studio.phaseshift.metatron.isa.m.db.dcmnt;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.mongodb.ConnectionString;
+import com.mongodb.MongoClientSettings;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.event.CommandListener;
+import com.mongodb.event.CommandStartedEvent;
 import de.bwaldvogel.mongo.MongoServer;
 import de.bwaldvogel.mongo.backend.memory.MemoryBackend;
 import org.bson.BsonDecimal128;
@@ -53,13 +57,11 @@ import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.SweepTest;
-import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.schema.storage.ObjBSONSerializer;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.space.dcmntSpace;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.space.dcmntSpaceSubQ;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.NoObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
@@ -76,6 +78,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
@@ -130,7 +133,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // before it is keyed; and it stores a type as its text (writeType), so the type kept at x[int] reads back a str,
         // which no bracket names
         @SkipRegexTest.Skip(method = "testAStoreKeepsBareAddresses", params = {"\\|\\(?plus\\(1\\)", "^<\\$\\$/pc/x\\[int\\]> -> lst"}),
-        @SkipRegexTest.Skip(method = "testAWriteReplacesWhatItsAddressNames", params = {"\\|\\(?plus\\(1\\)"})
+        @SkipRegexTest.Skip(method = "testAWriteReplacesWhatItsAddressNames", params = {"\\|\\(?plus\\(1\\)"}),
+        // a document store infers no type from its documents (Marko, 2026-12-26: "In no universe is it okay to do a
+        // linear scan of the database to derive types. The user creates a schema, or they write the linear scan code
+        // themselves, that functionality is not something we ship"): the contract's inferred and widened collections are
+        // the stores' that still infer, and a document store keeps the rows of declared ones
+        @SkipRegexTest.Skip(method = "testSchemaInference",
+                params = {"^(kennel|aviary|stable|burrow|hive|apiary|roost|warren|coop)$"}),
+        @SkipRegexTest.Skip(method = "testABranchTypeqReadListsEveryCollectionsType|testACollectionIsTypedWhereItsRoutesPutIt")
 })
 @TestReport
 public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, SchemaSpaceTestContract, AnalQTest, SweepTest {
@@ -263,6 +273,31 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final Obj document = ObjmtronSerializer.parse(created).apply();
             checkCodeParseApply(LOG, code.replace("$vid", String.valueOf(document.vid())), expected);
         } finally {
+            this.dropDeducedCollection("incrq_people");
+        }
+    }
+
+    /**
+     * A DOCUMENT IS TYPE CHECKED BY THE TYPE CHECKER ALONE, however it is written (Marko, 2026-12-26: "much of this type
+     * checking code needs to go. thats what our type checker is for"): ?incrq writes its document through the space, so
+     * typeq's guard refuses one its collection's declared type does not hold and stores nothing, a field write that
+     * breaks the type is refused and leaves the field as it was, and no write declares a type, so a collection nothing
+     * declares holds anything at its ?typeq.
+     */
+    @Test
+    public void testADocumentIsTypeCheckedByTypeqAloneHoweverItIsWritten() {
+        this.space.addQ(QCollection.incrQ());
+        try {
+            assertFalse(ObjmtronSerializer.eval("mongo:incrq_people/_?incrq -> [n=>7]").isFail());
+            checkEquality(LOG, ObjmtronSerializer.parse("#{*}::T"), Machine.read(f("mongo:incrq_people").addQ(QCollection.TYPEQ)), true);
+            assertFalse(ObjmtronSerializer.eval("mongo:incrq_people/+?typeq -> rec{*}::T[?[n=>int::T]]").isFail());
+            checkCodeParseApply(LOG, "mongo:incrq_people/_?incrq -> [n=>'seven']", "<ERROR>");
+            checkCodeParseApply(LOG, "*mongo:incrq_people/+.count()", "1");
+            assertFalse(ObjmtronSerializer.eval("mongo:incrq_people/9001 -> [n=>3]").isFail());
+            checkCodeParseApply(LOG, "mongo:incrq_people/9001/n -> 'old'", "<ERROR>");
+            checkCodeParseApply(LOG, "*mongo:incrq_people/9001/n", "3");
+        } finally {
+            ObjmtronSerializer.eval("mongo:incrq_people/+?typeq -> noobj");
             this.dropDeducedCollection("incrq_people");
         }
     }
@@ -455,29 +490,47 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     }
 
     /**
-     * THE INFER SWITCHES (SchemaSpace.Helper), on a second space over the same database: {@code discover=>eager} types
-     * every collection when the space mounts, before anything reads a type; {@code required=>false} makes every field
-     * {@code {?}}; {@code widen=>false} refuses a record the inferred type does not hold, and stores none of it.
+     * A COLLECTION NOTHING DECLARES READS NO DOCUMENT TO TYPE ITSELF (Marko, 2026-12-26: "In no universe is it okay to
+     * do a linear scan of the database to derive types. The user creates a schema, or they write the linear scan code
+     * themselves, that functionality is not something we ship"): on a space that names no schema, a collection no
+     * {@code ?typeq} declares holds a document another client wrote and one written through the space, whose age is
+     * another type, and the two read back as written. Its {@code ?typeq}, and a document's, answers anything
+     * ({@code #{*}::T}), as nothing is declared there, the space's typeq holds nothing for it, and the reads send the
+     * database no command: a type is never derived from its documents. Before, a write widened the collection's type
+     * from every document it held (SchemaSpace.Helper.admit), and a read of its {@code ?typeq} inferred it so.
      */
     @Test
-    public void testInferSwitches() {
+    public void testACollectionNothingDeclaresReadsNoDocumentToTypeItself() {
         this.dropDeducedCollection("sett");
         this.seedCollection("sett", List.of(rec(uri("name"), str("brock"), uri("age"), jnt(4))));
-        final dcmntSpace space = dcmntSpace.of(rec(
-                                                       uri(PATTERN), uri("sett:#"),
-                                                       uri(HOST), uri(connectionString + "/" + DB_NAME),
-                                                       uri(ROUTE), rec(uri("sett:"), uri("")),
-                                                       uri(INFER), rec(uri(REQUIRED), bool(false), uri(WIDEN), bool(false), uri(DISCOVER), uri(EAGER))).jvm(),
-                                               f("/sys/space/doc/test_infer"));
+        // the commands the space's own client sends the database
+        final List<String> commands = new CopyOnWriteArrayList<>();
+        final dcmntSpace space = new dcmntSpace(MongoClients.create(MongoClientSettings.builder()
+                .applyConnectionString(new ConnectionString(connectionString + "/" + DB_NAME))
+                .addCommandListener(new CommandListener() {
+                    @Override
+                    public void commandStarted(final CommandStartedEvent event) {
+                        commands.add(event.getCommandName());
+                    }
+                })
+                .build()),
+                rec(uri(PATTERN), uri("sett:#"),
+                        uri(HOST), uri(connectionString + "/" + DB_NAME),
+                        uri(ROUTE), rec(uri("sett:"), uri(""))).jvm(),
+                DCMNT_SPACE_TID, f("/sys/space/doc/untyped")) {
+        };
         try {
-            final fURI address = SchemaSpace.Helper.address(space, "sett").addQ(QCollection.TYPEQ);
-            // read past the space, whose read of a ?typeq would infer the collection itself
-            assertTrue(TypeHelper.below(QProc.Layer.read(space, address, NoObj::noobj), 1).isType(), "discover=>eager types a collection at mount");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "{[name=>'boris'],[age=>2],[name=>'bill',age=>'old']}.isa(" + ObjmtronSerializer.typeName(address) + "::T).count()", "2");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "sett:sett/9001 -> [name=>'bodger',age=>'old']", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "*sett:sett/+.count()", "1");
+            checkCodeEvaluate(LOG, "sett:sett/9001 -> [name=>'bodger',age=>'old']", "*sett:sett/9001>>age", "'old'");
+            checkCodeParseApply(LOG, "*sett:sett/+>>age", "{4,'old'}");
+            commands.clear();
+            for (final String typeq : List.of("sett:sett?typeq", "sett:sett/9001?typeq"))
+                checkEquality(LOG, ObjmtronSerializer.parse("#{*}::T"), Machine.read(f(typeq)), true);
+            assertEquals(List.of(), commands, "a ?typeq read sends the database nothing");
+            checkEquality(LOG, noobj(), QCollection.held(space, SchemaSpace.Helper.address(space, "sett")), true);
         } finally {
+            Machine.current().memory().removeSpace(space.vid());
             space.close();
+            this.dropDeducedCollection("sett");
         }
     }
 
@@ -493,7 +546,8 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         assertEquals(f("mongo:users"), users.uriValue(), "a collection reads as its own uri: " + users);
         assertEquals(COLLECTION_TID, users.tid(), "a collection uri: " + users);
         assertTrue(Machine.read(f("mongo:+")).stream().noneMatch(Obj::isType), "no collection reads as its type");
-        assertTrue(Machine.read(f("mongo:users").addQ(QCollection.TYPEQ)).isType(), "its type is at its ?typeq");
+        // its type is at its ?typeq: users is declared by no schema and no ?typeq, so it holds anything
+        checkEquality(LOG, ObjmtronSerializer.parse("#{*}::T"), Machine.read(f("mongo:users").addQ(QCollection.TYPEQ)), true);
         String refusal;
         try {
             final Obj written = Machine.write(f("mongo:users"), ObjmtronSerializer.parse("rec::T[?[name=>str::T]]@badger"));
@@ -1739,10 +1793,10 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             checkEquality(LOG, str("downtown"), arena.asRec().at(uri("venue")).asRec().at(uri(NAME)), true);
             checkEquality(LOG, jnt(1), jnt(space.mql("wrapped", rec()).stream().filter(Obj::isInt).count()), true);
             checkEquality(LOG, jnt(2), space.mql("nulls", rec()).asRec().at(uri("n")), true);
-            // a collection holding a value beside its documents is declared their union (Marko, 2026-12-24): the 5 the
-            // migration moved in joined wrapped's type beside its documents' rec type
-            assertEquals(Set.of(REC_TID, INT_TID), Set.copyOf(Machine.read(f("mongo:wrapped/x").addQ(QCollection.TYPEQ))
-                    .stream().map(type -> type.tid().basePath()).toList()), "wrapped's type is a union of rec and int");
+            // a collection holding a value beside its documents derives no type from either (Marko, 2026-12-26: "In no
+            // universe is it okay to do a linear scan of the database to derive types"): the 5 the migration moved in
+            // and the documents beside it type nothing, and wrapped, which nothing declares, holds anything
+            checkEquality(LOG, ObjmtronSerializer.parse("#{*}::T"), Machine.read(f("mongo:wrapped/x").addQ(QCollection.TYPEQ)), true);
         } finally {
             try (final MongoClient client = MongoClients.create(connectionString)) {
                 client.getDatabase(DB_NAME).getCollection("arenas").drop();
@@ -2905,7 +2959,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             LOG.info("intra-space auto_from round-trip test passed");
         } finally {
             space.close();
-            // Clean up collections so they don't interfere with schema discovery
+            // Clean up collections so they don't interfere with later tests
             // in subsequent tests (DBRef documents can't be decoded by in-memory MongoDB codecs)
             try (final MongoClient client = MongoClients.create(connectionString)) {
                 client.getDatabase(DB_NAME).getCollection("arenas").drop();
@@ -2955,7 +3009,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             space.close();
             Machine.current().memory().removeSpace(targetSpace.vid());
             targetSpace.close();
-            // Clean up collection so DBRef schema discovery doesn't break subsequent tests
+            // Clean up collection so the DBRef documents don't break subsequent tests
             try (final MongoClient client = MongoClients.create(connectionString)) {
                 client.getDatabase(DB_NAME).getCollection("stages").drop();
             }

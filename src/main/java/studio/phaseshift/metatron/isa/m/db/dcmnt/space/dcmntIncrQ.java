@@ -18,30 +18,24 @@
 
 package studio.phaseshift.metatron.isa.m.db.dcmnt.space;
 
-import com.mongodb.client.MongoCollection;
-import org.bson.Document;
-import studio.phaseshift.metatron.furi.DataPath;
+import org.bson.types.ObjectId;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.BaseQ;
 import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.SchemaSpace;
-import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ_PATTERN;
 import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -53,10 +47,10 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * dcmntSpace-specific {@code incrQ}.
  * <p>
- * Extends {@link BaseQ} with a reference to the space so the preWrite
- * interceptor can insert a new document without an explicit {@code _id},
- * letting MongoDB auto-generate the {@link org.bson.types.ObjectId}.
- * Follows the same pattern as {@code tbleIncrQ}.
+ * Extends {@link BaseQ} with a reference to the space so the preWrite secures a new document's
+ * {@link ObjectId} and writes the document through the space at it, as {@code vecIncrQ} writes its own: the
+ * write passes the space's q-procs, so typeq's guard type checks it against its collection's declared type,
+ * and a refused write answers its fail and stores nothing.
  */
 public class dcmntIncrQ extends BaseQ {
 
@@ -76,62 +70,23 @@ public class dcmntIncrQ extends BaseQ {
                         (lhs, inst) -> {
                             final fURI vid = inst.arg(0).uriValue();
                             final Obj obj = inst.arg(1);
-                            final fURI cleaned = vid.removeQ(INCRQ_PATTERN);
-                            try {
-                                final fURI aligned = Space.Helper
-                                        .routeFromSpace(cleaned, space.routes());
-                                final DataPath dp = DataPath.of(
-                                        f(space.getDatabaseName()).extend(aligned));
-                                final Rec rec = obj.isRec() ? obj.asRec()
-                                        : studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(
-                                        mutableMap(uri("val"), obj));
-
-                                SchemaSpace.Helper.admit(space, dp.collection(), rec);
-                                final MongoCollection<Document> collection =
-                                        space.getDatabase().getCollection(dp.collection());
-
-                                // Build a BSON Document from the Rec, omitting auto/
-                                // noobj values.  No _id is set so MongoDB generates
-                                // an ObjectId automatically.
-                                final Document doc = new Document();
-                                rec.jvm().forEach((key, value) -> {
-                                    if (value.isAuto() || value.isNoObj() || value.isNone())
-                                        return;
-                                    final String fieldName = key.isUri()
-                                            ? key.asUri().uriValue().name()
-                                            : key.toString();
-                                    doc.put(fieldName, unwrapValue(value));
-                                });
-                                collection.insertOne(doc);
-
-                                final org.bson.types.ObjectId generatedId =
-                                        doc.getObjectId("_id");
-                                space.logger().debug("inserted document with auto-id {{b}}%s{{X}} in collection {{b}}%s{{X}}",
-                                        generatedId.toHexString(), dp.collection());
-                                // the ObjectId's hex fills the address's slot, where a read finds the document, and is
-                                // attached by selfVID (QCollection.stamped)
-                                return QCollection.stamped(vid, obj, QCollection.slot(cleaned, generatedId.toHexString()));
-                            } catch (final Exception e) {
-                                throw MTronException.of(e);
-                            }
+                            // the ObjectId's hex fills the address's slot, where the space's writer makes it the
+                            // document's _id and a read finds the document; a value that is no rec is held as its val
+                            final fURI slot = QCollection.slot(vid.removeQ(INCRQ_PATTERN), new ObjectId().toHexString());
+                            final Obj answer = space.write(slot, obj.isRec() ? obj : rec(mutableMap(uri("val"), obj)));
+                            // the id is attached by selfVID (QCollection.stamped) once the document holds it
+                            if (answer.stream().noneMatch(Obj::isFail))
+                                return QCollection.stamped(vid, obj, slot);
+                            // a refused write names nothing on the obj given this address: ?incrq is never given back
+                            // on a vid (Marko, 2026-12-24)
+                            if (vid.equals(obj.vid()))
+                                obj.selfVID(null);
+                            return answer;
                         }),
                 uri(POST_WRITE), noobj(),
                 uri(PRE_READ), noobj(),
                 uri(POST_READ), noobj(),
                 uri(QLESS_WRITE), noobj()
         );
-    }
-
-    /**
-     * Unwrap a metatron value to its JVM counterpart suitable for BSON
-     * serialization.  Strings, numbers, booleans pass through directly;
-     * everything else falls back to {@code toString()}.
-     */
-    private static Object unwrapValue(final Obj value) {
-        if (value.isStr()) return value.asStr().jvm();
-        if (value.isInt()) return value.asInt().jvm();
-        if (value.isReal()) return value.asReal().jvm();
-        if (value.isBool()) return value.asBool().jvm();
-        return value.jvm();
     }
 }

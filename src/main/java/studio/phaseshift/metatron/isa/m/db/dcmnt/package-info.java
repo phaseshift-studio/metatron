@@ -31,8 +31,9 @@
  * │   └── storage/
  * │       └── ObjBSONSerializer.java         // How mtron stores data in MongoDB
  * </pre>
- * A collection's type is inferred from its documents by {@link studio.phaseshift.metatron.isa.SchemaSpace.Helper},
- * the one algorithm every database space shares.
+ * A collection's type is the one the space's schema or a {@code ?typeq} declaration states
+ * ({@link studio.phaseshift.metatron.isa.SchemaSpace.Helper}): no type is derived from the documents (Marko,
+ * 2026-12-26: "In no universe is it okay to do a linear scan of the database to derive types").
  *
  * <h2>Key Concepts</h2>
  * <ul>
