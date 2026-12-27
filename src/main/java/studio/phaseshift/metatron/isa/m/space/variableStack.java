@@ -196,7 +196,8 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
 
     private Obj read(final fURI requested, final boolean fire) {
         // a frame's variable is data, read or bound, so a compile that reads one is no compile to keep
-        // (Cache)
+        // (Cache), and one that reads no data reads none
+        if (!Cache.reads()) return noobj();
         Cache.touch();
         if (this.pendingArgs != null) {
             final Obj value = requested.equals(LHS_ADDRESS) ? this.pendingLhs : requested.equals(ARGS_ADDRESS) ? this.pendingArgs : null;

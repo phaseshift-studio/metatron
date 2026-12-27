@@ -119,6 +119,7 @@ public class serialSpace extends AbstractSpace<SerialPort[]> {
 
     @Override
     public Obj read(final fURI vid) {
+        if (!Cache.reads()) return noobj();
         Cache.touch();
         // a trailing / reads the arrows below its head, as u/+/ does (Space.Helper.resolveRead)
         if (vid.isBranch() && !vid.hasPattern())

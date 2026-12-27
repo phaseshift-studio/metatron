@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.BasicProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
@@ -74,6 +75,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -216,6 +218,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
         String evalExpr = null;
         String filePath = null;
         String compileFile = null;
+        boolean noData = false;
         String extraArgs = null;
         fURI webSocket = null;
         boolean generateMode = false;
@@ -277,6 +280,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
                     }
                     generateMode = true;
                 }
+                case "--no-data" -> noData = true;
                 case "--mcp" -> mcp = true;
                 case "-p", "--pipe" -> pipeMode = true;
                 case "-q", "--quiet" -> quiet = true;
@@ -312,6 +316,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
         // -c compiles the file -f names, and runs nothing: no expression, no piped input
         if (null != compileFile && (null == filePath || generateMode || null != evalExpr || pipeMode)) {
             System.err.println("metatron: -c compiles the file -f names, with no -e, -p or -g");
+            EXIT_HANDLER.accept(1);
+        }
+        if (noData && null == compileFile) {
+            System.err.println("metatron: --no-data goes with -c");
             EXIT_HANDLER.accept(1);
         }
 
@@ -433,7 +441,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 } else if (evalExpr != null) {
                     result = Machine.evaluate(evalExpr);
                 } else if (null != compileFile) {
-                    result = compile(filePath, fileBody, compileFile, linkBoot);
+                    result = compile(filePath, fileBody, compileFile, linkBoot, noData);
                 } else {
                     result = Machine.evaluate(fileBody);
                 }
@@ -494,6 +502,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   -e, --eval <expr>       evaluate an mtron expression
                   -f, --file <file>       evaluate an mtron source file; no -b boots header [== | [boot=>..] | ==]
                   -c, --compile <file>    compile the -f file into <file>; with -b it links to the boot
+                  --no-data               with -c: the compile reads no data; the program is planned when it runs
                   -g, --generate <file>   generate a custom mtron boot
                   -p, --pipe              read stdin as pipe input
                   --mcp                   mcp server on stdin/stdout (defaults to -b boot/mcp.boot.mtron)
@@ -527,11 +536,17 @@ public class BootLoader implements Rec, Feature.SelfClone {
      *
      * @return noobj: a compile answers nothing
      */
-    private static Obj compile(final String in, final String body, final String out, final Obj boot) throws IOException {
+    private static Obj compile(final String in, final String body, final String out, final Obj boot, final boolean noData)
+            throws IOException {
         if (MIME.MIMEType.APPLICATION_MTRON != MIME.MIMEType.fromExtension(out, MIME.MIMEType.APPLICATION_MTRON))
             throw MTronException.of("-c writes mtron (%s), not %s", MIME.MIMEType.APPLICATION_MTRON.value, out);
         final long start = System.nanoTime();
-        final Obj compiled = Machine.compile(body);
+        // the compile's reads of data are known (Cache.TOUCHED), and with --no-data refused (Cache.NO_DATA)
+        final AtomicBoolean touched = new AtomicBoolean();
+        ScopedValue.Carrier compiling = ScopedValue.where(Cache.TOUCHED, touched);
+        if (noData)
+            compiling = compiling.where(Cache.NO_DATA, Boolean.TRUE);
+        final Obj compiled = compiling.call(() -> Machine.compile(body));
         if (compiled.isFail())
             throw MTronException.of(compiled.asFail().jvm());
         final String header = boot.isUri()
@@ -547,6 +562,12 @@ public class BootLoader implements Rec, Feature.SelfClone {
             System.err.printf("metatron: unknown here, left to link when it runs: %s%n", String.join(", ", unknown));
         if (!vocabulary.isEmpty())
             System.err.printf("metatron: linked against %s%n", String.join(", ", vocabulary));
+        // A COMPILE THAT READ DATA PLANNED AGAINST IT (Marko, 2026-12-27): a written program outlives the data it was
+        // planned on, where the compile cache never keeps such a compile
+        if (touched.get())
+            System.err.println("metatron: the compile read data, so the program is planned against it as it stands: "
+                               + "recompile when it changes, or compile with --no-data (::compiler/process/data => false) "
+                               + "to plan it when it runs");
         return noobj();
     }
 

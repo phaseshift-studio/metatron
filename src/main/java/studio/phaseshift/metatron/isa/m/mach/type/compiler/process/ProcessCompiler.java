@@ -99,7 +99,13 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
         // typing a read where the machine stands
         final AtomicBoolean touched = Cache.TOUCHED.isBound() ? Cache.TOUCHED.get() : new AtomicBoolean();
         final AtomicBoolean here = Cache.HERE.isBound() ? Cache.HERE.get() : new AtomicBoolean();
-        return ScopedValue.where(Cache.TOUCHED, touched).where(Cache.HERE, here).call(() -> {
+        ScopedValue.Carrier compiling = ScopedValue.where(Cache.TOUCHED, touched).where(Cache.HERE, here);
+        // A COMPILE THAT READS NO DATA (data => false; Marko, 2026-12-27): its reads of data answer nothing, so it plans
+        // nothing against data and types nothing by reading a value (Cache.NO_DATA); the run plans, compiling it again
+        final Obj data = this.atDirect(DATA);
+        if (data.isBool() && !data.boolValue())
+            compiling = compiling.where(Cache.NO_DATA, Boolean.TRUE);
+        return compiling.call(() -> {
             final Code parsed = Parser.Helper.toCode(stage(analyzer, "parse", () -> this.parser().apply(source, report)));
             final boolean sum = SumExecution.matches(parsed);
             if (sum && Compiler.current().decider().policy().isUri()) {

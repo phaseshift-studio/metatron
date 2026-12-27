@@ -72,7 +72,8 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
 
     @Override
     public Obj read(final fURI vid) {
-        // a compile that reads a space's data is no compile to keep (Cache)
+        // a compile that reads a space's data is no compile to keep (Cache), and one that reads no data reads none
+        if (!Cache.reads()) return noobj();
         Cache.touch();
         // A SCHEMA SPACE'S SCHEMA IS READ WHERE ITS ROUTE PUTS IT (SchemaSpace.Helper.mount), never from its own store
         if (this instanceof SchemaSpace schemaSpace && SchemaSpace.Helper.inSchema(schemaSpace, vid))

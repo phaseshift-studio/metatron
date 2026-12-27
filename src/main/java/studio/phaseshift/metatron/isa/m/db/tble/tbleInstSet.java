@@ -92,7 +92,9 @@ public class tbleInstSet extends AbstractInstSet {
             if (resolved.isAbsolute()) return false;
             final DataPath dp = DataPath.withoutDB(resolved);
             if (!dp.hasCollection() || dp.collectionIsWildcard()) return false;
-            // THE TABLES A SPACE HOLDS ARE ITS DATA (a write creates one): a compile that asks is never kept for its text
+            // THE TABLES A SPACE HOLDS ARE ITS DATA (a write creates one): a compile that asks is never kept for its text,
+            // and one that reads no data asks nothing, so no table is pushed down to
+            if (!Cache.reads()) return false;
             Cache.touch();
             // The existing-table schema is discovered lazily (ensureTables);
             // force it before consulting getTableNames() so the guard sees the
@@ -153,6 +155,7 @@ public class tbleInstSet extends AbstractInstSet {
             final fURI resolved = space.redirect(ref.uriValue(), true);
             final DataPath dp = DataPath.withoutDB(resolved);
             if (!dp.hasCollection() || dp.collectionIsWildcard()) return false;
+            if (!Cache.reads()) return false;
             Cache.touch();
             // The existing-table schema is discovered lazily, as tableGuard forces it before asking:
             // a table that has not been discovered yet must not be read as a kv_store pattern.

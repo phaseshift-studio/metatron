@@ -188,8 +188,12 @@ public interface Machine extends Rec, AutoCloseable {
         // to coefficient one, which must not be imposed on an ordinary read, and a RELATIVE path (x) stays
         // relative -- "in the machine" is memory's contract to interpret.
         final fURI name = Helper.align(machine, vid);
-        // a peer's answer is data, so a compile that reads one is no compile to keep (Cache)
-        if (name.hasHost()) Cache.touch();
+        // a peer's answer is data, so a compile that reads one is no compile to keep (Cache), and one that reads no
+        // data asks no peer
+        if (name.hasHost()) {
+            if (!Cache.reads()) return noobj();
+            Cache.touch();
+        }
         // A SUM OF NAMES ALIGNS TO A SUM OF ORIGINS (//{ginger,chibi}/a, //+/a: Network.alignPrefix), read term by term
         // as a written sum is
         if (name.hasBranches()) return Machine.read(name);

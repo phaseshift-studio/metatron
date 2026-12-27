@@ -379,6 +379,25 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
         assertEquals("3\n", stdout());
     }
 
+    /// A COMPILE THAT READ DATA SAYS SO (Marko, 2026-12-27): its program is planned against the data as it stands, and
+    /// --no-data compiles it reading none, so it says nothing, and the program, planned when it runs, runs.
+    @Test
+    void testACompileThatReadDataSaysSoAndNoDataReadsNone(@TempDir final Path directory) throws Exception {
+        final Path boot = directory.resolve("planned.boot.mtron");
+        final Path source = directory.resolve("planned.mtron");
+        final Path compiled = directory.resolve("planned.c.mtron");
+        Files.writeString(boot, "[== | [boot_probe=>1] | ==]\n/cli/planned -> 42;\n");
+        Files.writeString(source, "*/cli/planned.plus(1)\n");
+        assertEquals(0, assertThrows(TestExit.class, () -> BootLoader.main(new String[]{
+                "-b", boot.toString(), "-f", source.toString(), "-c", compiled.toString()})).code, stderr());
+        assertTrue(stderr().contains("the compile read data"), stderr());
+        assertEquals(0, again("-b", boot.toString(), "-f", source.toString(), "-c", compiled.toString(), "--no-data"),
+                     stderr());
+        assertFalse(stderr().contains("the compile read data"), stderr());
+        assertEquals(0, again("-f", compiled.toString()), stderr());
+        assertEquals("43\n", stdout());
+    }
+
     /// A COMPILED FILE RUNS AS ITS SOURCE DOES: -f reads the program the compile wrote and runs it.
     @Test
     void testACompiledFileRuns(@TempDir final Path directory) throws Exception {
@@ -435,6 +454,8 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
         Files.writeString(source, "1\n");
         assertEquals(1, again("-f", source.toString(), "-c", directory.resolve("one.json").toString()));
         assertTrue(stderr().contains("-c writes mtron"), stderr());
+        assertEquals(1, again("-f", source.toString(), "--no-data"));
+        assertTrue(stderr().contains("--no-data goes with -c"), stderr());
     }
 
     // ---- Helpers --------------------------------------------------------

@@ -273,6 +273,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
 
     @Override
     public Obj read(final fURI pattern) {
+        if (!Cache.reads()) return noobj();
         Cache.touch();
         return QProc.Helper.processPreRead(this.qs(), pattern).orElseGet(() -> {
             final Obj result = this.cache.read(pattern.one());

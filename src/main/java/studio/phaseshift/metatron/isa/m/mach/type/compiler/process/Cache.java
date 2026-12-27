@@ -135,6 +135,23 @@ public final class Cache extends MRec {
     }
 
     /**
+     * SET WHILE A COMPILE READS NO DATA ({@code ::compiler/process/data => false}, or {@code -c --no-data}; Marko,
+     * 2026-12-27): a compile's read of data answers nothing ({@link #reads}), so no rewrite plans against data (a graph's
+     * labels, a table space's tables, a document store's collections) and nothing is typed by reading a value. The
+     * program is planned when it runs, where it is compiled again.
+     */
+    public static final ScopedValue<Boolean> NO_DATA = ScopedValue.newInstance();
+
+    /**
+     * Whether a read of data may be made here: false in a compile that reads no data ({@link #NO_DATA}), where a read of
+     * data answers nothing and touches nothing. The reads it refuses are the ones that {@link #touch}: a read an
+     * instruction set or a declared type answers is no data, and is made as ever.
+     */
+    public static boolean reads() {
+        return !NO_DATA.isBound();
+    }
+
+    /**
      * a compile typed a read by what is declared here, where its machine stands ({@code ~}; Marko, 2026-12-26: "here"):
      * its code holds for that machine alone, so a pushed machine's warm cache leaves it behind ({@link #warm})
      */

@@ -305,7 +305,9 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      */
     @Override
     public Stream<String> collections() {
-        // the store's answer is its data: a compile that asks it (a rewrite's guard) is never kept for its text
+        // the store's answer is its data: a compile that asks it (a rewrite's guard) is never kept for its text, and
+        // one that reads no data asks nothing
+        if (!Cache.reads()) return Stream.empty();
         Cache.touch();
         return IteratorUtil.stream(this.database.listCollectionNames().iterator()).filter(name -> !KV_STORE.equals(name));
     }

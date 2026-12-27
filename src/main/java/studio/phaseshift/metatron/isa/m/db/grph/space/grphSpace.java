@@ -866,6 +866,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * checking/reasoning"): its answer is the graph's data, so a compile that asks it is never kept for its text (Cache).
       */
      private boolean carries(final String label) {
+         if (!Cache.reads()) return false;
          Cache.touch();
          return this.sjvm.V().hasLabel(label).hasNext() || this.sjvm.E().hasLabel(label).hasNext();
      }

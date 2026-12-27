@@ -183,6 +183,7 @@ public class dckrSpace extends AbstractMemorySpace {
 
     @Override
     public Obj read(final fURI vid) {
+        if (!Cache.reads()) return noobj();
         Cache.touch();
         final fURI routed = Space.Helper.routeFromSpace(vid, this.routes());
         final DataPath dp = DataPath.withoutDB(routed);

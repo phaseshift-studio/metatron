@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -97,6 +98,34 @@ public class CacheTest extends AbstractMetatronTest {
             parent.pop();
             Machine.current(root);
         }
+    }
+
+    /**
+     * A COMPILE THAT READS NO DATA READS NONE ({@code ::compiler/process/data => false}; Marko, 2026-12-27): its read of
+     * a value answers nothing, so it touches nothing, where the same compile with data reads the value it types by. The
+     * program still runs, reading the value when it runs.
+     */
+    @Test
+    void aCompileThatReadsNoDataReadsNone() {
+        final Machine root = Machine.current();
+        final Machine machine = root.push(f("~::nodata::"));
+        try {
+            Machine.evaluate("/nodata/v -> 42");
+            checkEquality(LOG, bool(true), bool(touches("*/nodata/v.plus(1)")), true);
+            Machine.evaluate("~::compiler/process/data -> false");
+            checkEquality(LOG, bool(false), bool(touches("*/nodata/v.plus(1)")), true);
+            checkCodeParseApply(LOG, "*/nodata/v.plus(1)", "43");
+        } finally {
+            Machine.current(machine);
+            machine.pop();
+            Machine.current(root);
+        }
+    }
+
+    private static boolean touches(final String source) {
+        final AtomicBoolean touched = new AtomicBoolean();
+        ScopedValue.where(Cache.TOUCHED, touched).call(() -> Machine.compile(source));
+        return touched.get();
     }
 
     /**
