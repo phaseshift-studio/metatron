@@ -484,9 +484,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
     private static void printHelp() {
         final String help = """
                 Usage: metatron [OPTIONS]
-                
+
                 metatron: a ring-oriented virtual machine and language
-                
+
                 options:
                   -b, --boot <file>       boot configuration file (env: $METATRON_BOOT)
                   -w, --ws <uri>          boot, then point the console at a metatron node (prefix //0)
@@ -499,9 +499,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   -q, --quiet             suppress diagnostic output (for piping)
                   -v, --version           print version and exit
                   -h, --help              show this help message
-                
+
                   A bare positional argument is treated as an -e expression.
-                
+
                 examples:
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
@@ -510,7 +510,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   metatron -b boot/console.boot.mtron -f app.mtron -c app.c.mtron  # compile and link the boot
                   metatron -b boot/boot.mtron
                   METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
-                
+
                 """;
         System.out.print(help);
     }
@@ -784,10 +784,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::compiler/process/typer
             ROOT_MACHINE.processor().at(uri(TRACER), tracer, MUTABLE);
             Machine.write(f("/sys/tmp"), str("""
-                                                     
+
                                                      use /sys/tmp as a temporary location for objs.
                                                      note that /sys/tmp can be automatically garbage collected at any time.
-                                                     
+
                                                      """));
             Machine.write(
                     f("/sys/emoji"),
