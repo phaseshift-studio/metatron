@@ -266,11 +266,14 @@ outlier::-3                         [-- admitted by the first --]
 Keep the branches disjoint. A value that two branches admit is answered twice, and construction refuses that
 multiplicity: under `int::T[branch(is(gt(0)),is(gt(100)))]`, 5 constructs and 150 does not.
 
-A type whose tid is a sum of types admits a value one of its terms admits. Under `</m/{int,str}>::T@ab`, `ab::'a'` and
-`ab::1` construct, `ab::1.5` is refused, and `int::T` is an `ab`; a term may be a named type (`<{person,int}>::T`). A
-term keeps its point, and a predicate on the sum holds besides a term: `</m/{int,real}>::T[?>0]@posnum` admits 5 and
-not 0. An obj is asked one at a time, as `isa` asks (`{1,1.3,'a'}.?ab::T` is `{1,'a'}`), while a stream type checked
-whole is held to the sum as a bag: `{1,2,3,'abc'}` is a `/m/{{3}int,str}`.
+A type whose tid is a sum of types admits a value one of its terms admits, and where construction is type checked
+(`type_pred`), a value built under it is built as the term that holds it, at its own count, so it carries the term's
+name and never the sum's. Under `</m/{int,str}>::T@ab`, `ab::1` is `1`, `ab{2}::1` is `int{2}::1` and `ab::'a'` is
+`'a'`, `ab::1.5` is refused, and `int::T` is an `ab`; under `<{nat_a,str}>::T@sum_n`, with `int::T@nat_a`,
+`sum_n::1` is `nat_a::1`. A value two terms hold is refused as ambiguous. A predicate on the sum holds besides a
+term: `</m/{int,real}>::T[?>0]@posnum` admits 5 and not 0. An obj is asked one at
+a time, as `isa` asks (`{1,1.3,'a'}.?ab::T` is `{1,'a'}`), while a stream type checked whole is held to the sum as a
+bag: `{1,2,3,'abc'}` is a `/m/{{3}int,str}`.
 
 ### the predicate stack
 

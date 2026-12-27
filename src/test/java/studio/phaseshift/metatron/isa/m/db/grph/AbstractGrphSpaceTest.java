@@ -340,8 +340,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * AN ELEMENT OF A LABEL ITS KIND DOES NOT LIST IS READ, AND ANSWERS (review, 2026-12-26; Marko: revert the sum, fix
      * the rest): V's union holds the labels the graph was written or asked about, not one its store holds from before it
-     * mounted or took around the space, and a sum of the union's names admits a value by its name alone, so a read of one
-     * element typed by that sum refused such an element its range. A read where several types hold reads its element.
+     * mounted or took around the space, so a read of one element typed by the sum of the union's names refused such an
+     * element its range. A read where several types hold reads its element.
      */
     @Test
     public void testAnElementOfALabelItsKindDoesNotListIsRead() {

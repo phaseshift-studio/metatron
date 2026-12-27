@@ -131,12 +131,18 @@ public class GenericBinder extends Component.Base implements Binder {
             // (branch?<={0}(<p> => start(…)…)) or headed by the cuts their moves compile to
             // (branch?<={0}(cut(<p>, start(…)…), …), or a deal, BranchInst#isLayout, read off the call, whose query
             // the contract takes only below) — which no single argument states, so its declared range stands
-            bound = !bound.isInitial() || !bound.args().isLst() || BranchInst.isLayout(userInst)
-                    ? bound
-                    : bound.rng(
-                    bound.arg(0).isObjCall() && !userInst.isBlocking()
-                            ? T(bound.arg(0).rng().typeId().maybeSome())
-                            : bound.arg(0).type());
+            // A VALUE A SUM TAGS is typed as the term it is constructed as, at its own count (Marko, 2026-12-27: "since
+            // ab::1 is being turned into ONE path of ab, that is /m/int, then it IS ONE"), never as the sum, whose tid
+            // counts its terms: start(ab::1) returns an int
+            if (bound.isInitial() && bound.args().isLst() && !BranchInst.isLayout(userInst)) {
+                final Obj seed = bound.arg(0);
+                if (seed.isObjCall() && !userInst.isBlocking())
+                    bound = bound.rng(T(seed.rng().typeId().maybeSome()));
+                else {
+                    final fURI built = Obj.Helper.constructedTypeId(seed);
+                    bound = bound.rng(built.equals(seed.typeId()) ? seed.type() : T(built));
+                }
+            }
             // THE CALL'S COEFFICIENT RIDES ON AS WRITTEN, {s}inst{p}: c(count) writes the whole count into the point
             // and
             // drops a span it does not divide, so {2,3}plus(1) ran once at the point {2,3} instead of as its run

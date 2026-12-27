@@ -1175,8 +1175,14 @@ public interface Obj
                 // AN INSTRUCTION IS NOT RESOLVED (2026-12-26): its tid is its contract (/m/inst/as?dom=..&rng=..), which
                 // read as a type's name answered the operation's family and then an ephemeral label, which convicts
                 // nothing, for every instruction built, and watched the operation's path in the type graph
-                final Type objType = Machine.loaded() && !obj.isInstSet() && !obj.isNoObj() && !obj.isType()
+                final Type declared = Machine.loaded() && !obj.isInstSet() && !obj.isNoObj() && !obj.isType()
                         && !obj.isInst() ? obj.type() : null;
+                // A SUM NARROWS AT CONSTRUCTION (Marko, 2026-12-26: <{nat,negative}>::10 constructs as nat::10;
+                // 2026-12-27: "ab::1 ==>1"): a value built under a sum, where type_pred type checks construction, is
+                // built as the one term that holds it, so it carries that term's name, never the sum's. A sum whose
+                // own predicate does not hold it refuses it below
+                final Type objType = null != declared && declared.tid().hasBranches() && obj.test(declared) ?
+                        narrowed(obj, declared) : declared;
                 // AN EPHEMERAL LABEL CANNOT CONVICT. the resolution answers a label (tid==vid, no predicate)
                 // exactly when the registered form is unreachable at this instant -- a forward reference still
                 // being declared, or a resolution racing the registration. testing a structural instance
@@ -1239,6 +1245,54 @@ public interface Obj
                     }
                 }
             }
+        }
+
+        /**
+         * THE TERM A VALUE BUILT UNDER A SUM IS BUILT AS (objTypeCheck): the one term of the sum that holds one of the
+         * value as it is ({@link Type.Helper#termsHolding}), the value keeping its own count (Marko, 2026-12-27: "ab{2}::1 is
+         * int{2}::1"): {@code sum_n::1} is {@code nat_a::1}, {@code ab::1} is {@code 1}. Several holding terms are
+         * ambiguous and refuse it ({@code nn::1} under {@code <{nat_a,nat_b}>::T@nn} is a nat_a and a nat_b), and so does
+         * none: a value its literal tags with a sum's own label passes that label by name and count.
+         */
+        private static Type narrowed(final Obj obj, final Type sum) {
+            final Set<Type> holding = Type.Helper.termsHolding(obj, sum);
+            if (holding.size() > 1)
+                throw new TypeMismatchException(obj, sum, "%s is ambiguous under %s: it is a %s", obj, sum,
+                                                String.join(" and a ", holding.stream().map(term -> term.vid().toString()).toList()));
+            if (holding.isEmpty())
+                throw new TypeMismatchException(obj, sum, "%s is not a %s", obj, sum);
+            obj.selfTID(termTid(holding.iterator().next(), obj.tid()));
+            return obj.type();
+        }
+
+        /**
+         * The tid a value built under a sum takes: the name of the term that holds it, at the value's own span and point
+         * (Marko, 2026-12-27: "ab{2}::1 is int{2}::1"). Construction and the binder both re-tag with it.
+         */
+        private static fURI termTid(final Type term, final fURI tid) {
+            return term.vid().s(tid.s()).p(tid.p());
+        }
+
+        /**
+         * THE TYPE A LITERAL IS CONSTRUCTED AS (Marko, 2026-12-27: "since ab::1 is being turned into ONE path of ab, that
+         * is /m/int, then it IS ONE"; "ab{2}::1 is int{2}::1"): a value literal a sum tags is typed by the one term that
+         * holds it, at the literal's own count, as its construction narrows it where type_pred type checks construction
+         * ({@link #objTypeCheck}), so the binder types {@code ab::1} as an int, never as the sum, whose tid counts its
+         * terms. Any other obj, a literal no term or several terms hold (its construction refuses it), and any literal
+         * where type_pred is off (its construction keeps the sum's name) is typed by its own id.
+         */
+        public static fURI constructedTypeId(final Obj obj) {
+            if (!Machine.loaded() || !Typer.Helper.typePred() || null == obj.jvm() || obj.isType() || obj.isCall() ||
+                    obj.isObjs() || obj.isNoObj())
+                return obj.typeId();
+            final fURI tid = obj.tid().removeQ(PROTO);
+            if (!tid.hasBranches() && BASE_TYPES.contains(tid.basePath()))
+                return obj.typeId();
+            final Type declared = T(tid);
+            if (!declared.tid().hasBranches())
+                return obj.typeId();
+            final Set<Type> holding = Type.Helper.termsHolding(obj, declared);
+            return 1 == holding.size() ? termTid(holding.iterator().next(), tid) : obj.typeId();
         }
 
         public static void objCheckAndSave(final Obj obj) {
@@ -1600,7 +1654,9 @@ public interface Obj
                     try {
                         final O clone = (O) obj.clone();
                         Obj.Helper.objCheckAndSave(clone, jvm, tid, null == vid || vid.isEmpty() ? null : vid);
-                        return (O) clone.selfTID(tid);
+                        // a value cast to a sum is narrowed to the term that holds it (objTypeCheck), whose name it keeps
+                        return (O) (clone.tid().equals(tid.big()) || T(tid).tid().hasBranches() ? clone :
+                                clone.selfTID(tid));
                     } catch (final Exception e) {
                         throw MTronException.of(e);
                     }

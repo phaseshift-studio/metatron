@@ -2985,64 +2985,89 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
-     * A SUM TYPE IS ONE OF ITS TERMS (Marko, 2026-12-26: "we would treat a type check on that as ORing. Simple."; 2026-12-27:
-     * "iterate the branches and type check recursively ... If stream().anyMatch() return true"): {@code <{a,b}>::T@ab} is
-     * one value of a's type or b's, whether a term is a base type, a nominal type ({@code int::T@nat_a}), a structural
-     * one ({@code sum_pet}) or another sum ({@code abr}), so a value is constructed under it, passes isa and map by it
-     * when it is one of them, and isa asks it of a stream one obj at a time. A term keeps its point, the sum's own
-     * predicate holds besides a term ({@code posnum}, and {@code pos_sum} over a named sum), and a sum that names itself
-     * ({@code sum_self}) holds what its other terms hold. A literal inside a sum's literal is built first
-     * ({@code sum_ri::[a=>sum_ab::1]}). A row is {@code code % answer}.
+     * A SUM NARROWS AT CONSTRUCTION (Marko, 2026-12-26: {@code <{nat,negative}>::10} constructs as {@code nat::10};
+     * 2026-12-27: "ab::1 ==>1"): a value built under {@code <{a,b}>::T@ab} is built as the term that holds it, so it
+     * carries the term's name and never the sum's, whether the term is a base type ({@code ab::1} is {@code 1}), a
+     * nominal type ({@code sum_n::1} is {@code nat_a::1}), a structural one ({@code pet_or_int}) or another sum, which is
+     * opened ({@code sum_nn}, {@code abr}). The sum's own predicate holds besides a term ({@code posnum}), and a
+     * refinement of a sum keeps its own name ({@code pos_sum}, {@code pos_n}). The value keeps its own count
+     * ({@code ab{2}::1} is {@code int{2}::1}), and the binder types the literal as that term, so a chain can start from it
+     * ({@code ab::1.plus(1)}). A sum also type checks as one of its terms
+     * (Marko, 2026-12-27: "iterate the branches and type check recursively ... If stream().anyMatch() return true"): isa
+     * and map pass a value one of its terms holds, isa asks a stream one obj at a time, a sum that names itself
+     * ({@code sum_self}) holds what its other terms hold, and a sum a term's predicate names again ({@code lnk}, a list)
+     * asks each nested value afresh; as() of a sum with no constructor of its own narrows as construction does. A
+     * row is {@code code % answer}.
      */
     @ParameterizedTest
     @TestData(value = {"sum_a -> int::T", "sum_b -> str::T", "<{sum_a,sum_b}>::T@sum_ab", "</m/{int,str}>::T@ab",
             "</m/{rec,int}>::T@sum_ri", "int::T@nat_a", "<{nat_a,str}>::T@sum_n", "rec::T[?[name=>str::T]]@sum_pet",
             "<{sum_pet,int}>::T@pet_or_int", "</m/{int,real}>::T[?>0]@posnum", "sum_ab::T[?>0]@pos_sum",
-            "<{ab,real}>::T@abr", "<{sum_self,int}>::T@sum_self", "rec::T@person_n", "<{person_n,int}>::T@pn"})
+            "<{ab,real}>::T@abr", "<{sum_self,int}>::T@sum_self", "rec::T@person_n", "<{person_n,int}>::T@pn",
+            "sum_n::T[?>0]@pos_n", "<{lnk_cell,int}>::T@lnk", "rec::T[?[next=>lnk::T]]@lnk_cell",
+            "<{sum_n,nat_a}>::T@sum_nn"})
     @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
-            "sum_ab::1                       % sum_ab::1",
-            "sum_ab::'x'                     % sum_ab::'x'",
+            "sum_ab::1                       % 1",
+            "sum_ab::'x'                     % 'x'",
+            "ab::1                           % 1",
+            "ab::'a'                         % 'a'",
+            "</m/{int,str}>::1               % 1",
+            "sum_n::1                        % nat_a::1",
+            "sum_nn::1                       % nat_a::1",
+            "abr::1.5                        % 1.5",
+            "sum_self::1                     % 1",
+            "pet_or_int::[name=>'fido']      % sum_pet::[name=>'fido']",
+            "pn::[name=>'x']                 % person_n::[name=>'x']",
+            "pn::5                           % 5",
+            "sum_ri::[a=>sum_ab::1]          % [a=>1]",
+            "lnk::[next=>5]                  % lnk_cell::[next=>5]",
+            "posnum::5                       % 5",
+            "pos_sum::1                      % pos_sum::1",
+            "pos_n::1                        % pos_n::1",
+            "1.as(ab::T)                     % 1",
+            "1.as(sum_n::T)                  % nat_a::1",
+            "ab{2}::1                        % int{2}::1",
+            "sum_n{2}::1                     % nat_a{2}::1",
+            "ab::1.plus(1)                   % 2",
+            "ab{2}::1.plus(1)                % int{2}::2",
+            "ab::1{3}                        % 1{3}",
+            "sum_n::'x'.?nat_a::T            % noobj",
             "1.?sum_ab::T                    % 1",
             "'x'.?sum_ab::T                  % 'x'",
             "1.2.?sum_ab::T                  % noobj",
-            "ab::1                           % ab::1",
-            "ab::'a'                         % ab::'a'",
             "{1,1.3,'a'}.?ab::T              % {1,'a'}",
             "1.isa(</m/{int,str}>::T)        % 1",
             "1.5.isa(</m/{int,str}>::T)      % noobj",
-            "1.isa(</m/{{2}int,str}>::T)     % noobj",
             "1.map(ab::T)                    % 1",
             "1.5.map(ab::T)                  % noobj",
-            "sum_n::1                        % sum_n::1",
             "'x'.?sum_n::T                   % 'x'",
-            "pet_or_int::[name=>'fido']      % pet_or_int::[name=>'fido']",
             "[name=>'fido'].?pet_or_int::T   % [name=>'fido']",
             "[make=>'vw'].?pet_or_int::T     % noobj",
-            "sum_ri::[a=>sum_ab::1]          % sum_ri::[a=>sum_ab::1]",
-            "posnum::5                       % posnum::5",
             "5.?posnum::T                    % 5",
             "0.?posnum::T                    % noobj",
-            "pos_sum::1                      % pos_sum::1",
             "1.5.?abr::T                     % 1.5",
             "'a'.?abr::T                     % 'a'",
             "true.?abr::T                    % noobj",
             "1.?sum_self::T                  % 1",
             "'a'.?sum_self::T                % noobj",
-            "pn::[name=>'x']                 % pn::[name=>'x']",
-            "pn::5                           % pn::5"})
-    void testASumTypeIsOneOfItsTerms(final String code, final String expected) {
+            "[next=>5].?lnk::T               % [next=>5]",
+            "[next=>[next=>5]].?lnk::T       % [next=>[next=>5]]",
+            "[next=>'x'].?lnk::T             % noobj",
+            "[next=>5].map(lnk::T)           % [next=>5]"})
+    void testASumNarrowsToTheTermThatHoldsItsValue(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
-     * EVERY TYPE CHECK ASKS A SUM OF ITS TERMS (Marko, 2026-12-27: "The call center for all type checking starts at
+     * OBJ.TEST AND TYPE.TEST ASK A SUM OF ITS TERMS (Marko, 2026-12-27: "The call center for all type checking starts at
      * Obj.test(Obj rhs)"): a value is a sum when it is one of its terms, a rec as well as a scalar (Rec.test hands a type
-     * to Obj.Helper.testObjs), and a type is within a sum when it is within one of its terms (Type.test). A row is
+     * to Obj.Helper.testObjs), and a type is within a sum when it is within one of its terms (Type.test). A value built
+     * under a sum carries its term's name: {@code sum_n::1} is a {@code nat_a}, {@code sum_n::'x'} is not. A row is
      * {@code instance % type % matches}.
      */
     @ParameterizedTest
     @TestData(value = {"sum_a -> int::T", "sum_b -> str::T", "<{sum_a,sum_b}>::T@sum_ab", "</m/{int,str}>::T@ab",
-            "</m/{rec,int}>::T@sum_ri", "</m/{int,real}>::T[?>0]@posnum"})
+            "</m/{rec,int}>::T@sum_ri", "</m/{int,real}>::T[?>0]@posnum", "int::T@nat_a", "<{nat_a,str}>::T@sum_n"})
     @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
             "1          % ab::T      % true",
             "'a'        % ab::T      % true",
@@ -3056,30 +3081,71 @@ public class TypeTest extends AbstractMetatronTest {
             "sum_a::T   % sum_ab::T  % true",
             "int::T     % sum_ab::T  % true",
             "real::T    % sum_ab::T  % false",
-            "int::T     % posnum::T  % false"})
-    void testEveryTypeCheckAsksASumOfItsTerms(final String instance, final String type, final boolean matches) {
+            "int::T     % posnum::T  % false",
+            "sum_n::1   % nat_a::T   % true",
+            "sum_n::'x' % nat_a::T   % false"})
+    void testObjTestAndTypeTestAskASumOfItsTerms(final String instance, final String type, final boolean matches) {
         AbstractMetatronTest.checkMatches(LOG, instance, type, matches);
+    }
+
+    /**
+     * A VALUE BUILT UNDER A SUM IS ITS TERM BY ID TOO (testByID, the domain gate's first ask): narrowed,
+     * {@code sum_n::1} is a {@code nat_a} by its id, and {@code sum_n::'x'} is no {@code nat_a}. A row is
+     * {@code instance % type % matches}.
+     */
+    @ParameterizedTest
+    @TestData(value = {"int::T@nat_a", "<{nat_a,str}>::T@sum_n"})
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
+            "sum_n::'x' % nat_a::T % false",
+            "sum_n::1   % nat_a::T % true"})
+    void testAValueBuiltUnderASumIsItsTermByID(final String instance, final String type, final boolean matches) {
+        AbstractMetatronTest.checkMatchesByID(LOG, instance, type, matches);
     }
 
     /**
      * A VALUE NO TERM OF A SUM HOLDS IS REFUSED AT CONSTRUCTION: {@code sum_ab::1.2} is neither an int nor a str, 0 is no
      * {@code posnum} though it is an int, and 1.5 is no {@code pos_sum} though it is above 0. A rec under a sum of scalars
-     * is refused by its shape, and 'hello' is no {@code pn} though the sum's name tags it and names a person. A row is
-     * {@code code % refusal}.
+     * is refused by its structure, 'hello' is no {@code pn} though its literal names the sum, 1.5 is no {@code sum_n},
+     * {@code pos_n} or {@code sum_nn} though {@code nat_a} is one of their terms, and a sum's own label refuses what its
+     * name would ({@code </m/{int,str}>::1.5}). A value two terms hold is ambiguous ({@code nn::1}, a nat_a and a nat_b).
+     * A row is {@code code % refusal}.
      */
     @ParameterizedTest
     @TestData(value = {"sum_a -> int::T", "sum_b -> str::T", "<{sum_a,sum_b}>::T@sum_ab", "</m/{int,str}>::T@ab",
-            "</m/{int,real}>::T[?>0]@posnum", "sum_ab::T[?>0]@pos_sum", "rec::T@person_n", "<{person_n,int}>::T@pn"})
+            "</m/{int,real}>::T[?>0]@posnum", "sum_ab::T[?>0]@pos_sum", "rec::T@person_n", "<{person_n,int}>::T@pn",
+            "int::T@nat_a", "<{nat_a,str}>::T@sum_n", "sum_n::T[?>0]@pos_n", "<{sum_n,nat_a}>::T@sum_nn",
+            "int::T@nat_b", "<{nat_a,nat_b}>::T@nn"})
     @CsvSource(delimiter = '%', value = {
-            "sum_ab::1.2  % is not a",
-            "ab::23.5     % is not a",
-            "ab::true     % is not a",
-            "posnum::0    % is not a",
-            "pos_sum::1.5 % is not a",
-            "ab::[a=>1]   % does not match",
-            "pn::'hello'  % is not a"})
+            "sum_ab::1.2         % is not a",
+            "ab::23.5            % is not a",
+            "ab::true            % is not a",
+            "posnum::0           % is not a",
+            "pos_sum::1.5        % is not a",
+            "ab::[a=>1]          % does not match",
+            "pn::'hello'         % is not a",
+            "sum_n::1.5          % is not a",
+            "pos_n::1.5          % is not a",
+            "sum_nn::1.5         % is not a",
+            "</m/{int,str}>::1.5 % is not a",
+            "nn::1               % ambiguous",
+            "1.5.as(ab::T)       % is not a",
+            "1.as(nn::T)         % ambiguous"})
     void testAValueNoTermOfASumHoldsIsRefused(final String code, final String refusal) {
         AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
+    }
+
+    /**
+     * A VALUE BUILT UNDER A SUM IS WRITTEN AS ITS TERM: {@code sum_n::1@sum_y} writes {@code nat_a::1} at {@code sum_y},
+     * the narrowed value, never one the sum's name tags. The answer is parsed after the read, so its own construction
+     * writes nothing first. A row is {@code code % read % answer}.
+     */
+    @ParameterizedTest
+    @TestData(value = {"int::T@nat_a", "<{nat_a,str}>::T@sum_n", "</m/{int,str}>::T@ab"})
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
+            "sum_n::1@sum_y   % *sum_y % nat_a::1",
+            "ab::'a'@sum_z    % *sum_z % 'a'"})
+    void testAValueBuiltUnderASumIsWrittenAsItsTerm(final String code, final String read, final String expected) {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, code, read, expected);
     }
 
     /**

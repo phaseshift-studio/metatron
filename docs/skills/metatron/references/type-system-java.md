@@ -150,7 +150,7 @@ Call constructor = jvm.get1(); // transforms values (null or noobj if none)
 ```
 
 - **Predicate** (`jvm.get0()`): Tests whether a value qualifies as this type. Applied by `test()` and the first stage of `as()`.
-- **Constructor** (`jvm.get1()`): Transforms a value to fit the type. Applied by `as()` when the predicate fails. If absent, `as()` is a pure test (fails on non-members).
+- **Constructor** (`jvm.get1()`): Transforms a value to fit the type. Applied by `as()` when the predicate fails. If absent, `as()` is a pure test (fails on non-members), save under a sum: where `type_pred` type checks construction, `as()` of a sum re-tags the value with the one term that holds it, as construction does (`1.as(ab::T)` is `1` under `</m/{int,str}>::T@ab`), and refuses a value two terms hold (ambiguous).
 
 A structural type has a predicate; a nominal type does not. Either can have a constructor.
 
@@ -244,6 +244,8 @@ Does NOT compare predicates. Uses coefficient `within()` check.
 
 Full type checking including predicates. Type-vs-type `test()`:
 
+0. A sum (the other type's tid branches) → within one of its terms and carrying its own predicate
+   (`Type.Helper.testSum`, which `Obj.Helper.testObjs` asks for a value and `Type.apply` for a filter's member)
 1. Same VID → coefficient check + exact predicate equality
 2. Other is root type → coefficient check only
 3. VID pattern match → coefficient + exact predicate equality
@@ -416,8 +418,9 @@ read as both kinds; whether its data lies among the elements or in the flat name
 The address `Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector names it
 so). The selector reads the data where several types may hold (a union, as below `g:V`): the sum of their names,
 `/tp3/modern/{person,software}`, admits a value one of its terms holds (`Type.Helper.testSum`), but a store may hold a
-label its schema's `V` does not name, so a read typed by the sum would refuse values its address holds. It reads the data too where the declaration holds only below any other address, for a read through a q-proc,
-of a branch, of a sum or a named path, and for a read a route places elsewhere. A stream of several types ({1,'a'},
+label its schema's `V` does not name, so a read typed by the sum would refuse values its address holds. It reads the
+data too where the declaration holds only below any other address, for a read through a q-proc, of a branch, of a sum
+or a named path, and for a read a route places elsewhere. A stream of several types ({1,'a'},
 typed /m/{int,str}) meets a call that takes it an obj at a time at the lcd of its terms, and the lcd's binding stands
 only where every term resolves the call to the same instruction; otherwise the call waits for run time, where each obj
 takes its own (`Resolver.Helper.agreed`, Marko 2026-12-26: rule (i)). The typer's `analyzer` counts whether a

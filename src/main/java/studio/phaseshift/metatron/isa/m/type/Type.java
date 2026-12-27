@@ -514,7 +514,8 @@ public interface Type extends Obj {
      * Membership is asked of each obj the stream holds at the domain gate
      * ({@link Inst.Helper#filterOnDomainAllowUnique}), against the type without its counts ({@link Helper#unit}), so
      * {@code {3}5} is an int as 5 is: a base type asks it of its base, a refinement of its parent and then its
-     * predicate. An uncaught fail passes, as it passes every step.
+     * predicate. A sum asks it of its terms instead ({@link Helper#testSum}), each term keeping its point, so
+     * {@code 1.5.map(</m/{int,str}>::T)} is nothing. An uncaught fail passes, as it passes every step.
      */
     @Override
     default Obj apply(final Obj obj) {
@@ -882,39 +883,78 @@ public interface Type extends Obj {
         }
 
         /**
-         * The sums being type checked on this thread: a sum that names itself, directly or through another sum, asks
-         * nothing more through that term.
+         * The sums each obj is being type checked against on this thread, the obj by identity: an obj asked of a sum
+         * while it is asked of that sum, as a sum that names itself asks it, holds nothing more through that term,
+         * while another obj, a value nested in the first ({@code [next=>5]} of a list sum), is asked afresh.
          */
-        private static final ThreadLocal<Set<Type>> SUMS = ThreadLocal.withInitial(HashSet::new);
+        private static final ThreadLocal<Map<Obj, Set<Type>>> SUMS = ThreadLocal.withInitial(IdentityHashMap::new);
 
         /**
          * A SUM TYPE IS ONE OF ITS TERMS (Marko, 2026-12-26: "we would treat a type check on that as ORing.
          * Simple."; 2026-12-27: "iterate the branches and type check recursively ... If stream().anyMatch() return
          * true"): one obj is of a type whose tid is a sum when one of the sum's terms holds it and the type's own
          * predicate does, each term the type at its name ({@code T(term)}, its point kept) and type checked through
-         * {@link Obj#test}, where every type check starts. So 'a' is a {@code </m/{int,str}>::T@ab}, and 5 is a
+         * {@link Obj#test}. So 'a' is a {@code </m/{int,str}>::T@ab}, and 5 is a
          * {@code </m/{int,real}>::T[?>0]@posnum} where 0 is not. A type is of it when it is within one of the terms
-         * and carries the type's own predicate: {@code int::T} is an {@code ab}. A value the sum's own name tags
-         * ({@code ab::'a'} under construction) is asked as the value it is, on a copy that has no vid, so it is
-         * written nowhere: tagged, its walk to a nominal term reaches the sum's branched name, which names every term
-         * ({@code pn::'hello'} would be a person of {@code <{person_n,int}>::T@pn}). Neither a stream nor a type whose
-         * own tid is a sum (a stream's, or a named sum) is asked here: a stream's tid is the sum of its objs', read as
-         * a bag ({@code {1,2,3,'abc'}} is a {@code /m/{{3}int,str}}). A sum that names itself, directly or through
-         * another sum ({@code <{x,int}>::T@x}), holds nothing more through that term: its least fixpoint.
+         * and carries the type's own predicate: {@code int::T} is an {@code ab}. Obj.Helper.testObjs asks it of a
+         * value, Type.test of a type, and Type.apply of a filter's member. A value whose tag is the sum or refines it
+         * ({@code sum_n::'x'} under construction, {@code pos_n::1.5}) is asked as the value it is, on a copy that has no
+         * vid: its tag names no term. Where type_pred type checks construction, construction then narrows the value to
+         * the term that holds it (Obj.Helper.objTypeCheck), so a built value carries a term's name, never the sum's.
+         * Neither a stream
+         * nor a type whose own tid is a sum (a stream's, or a named sum) is asked here: a stream's tid is the sum of
+         * its objs', read as a bag ({@code {1,2,3,'abc'}} is a {@code /m/{{3}int,str}}). A sum that names itself,
+         * directly or through another sum ({@code <{x,int}>::T@x}), holds nothing more of the same obj through that
+         * term: its least fixpoint.
          */
         public static boolean testSum(final Obj lhs, final Type sum) {
-            if (lhs.isObjs() || (lhs.isType() && lhs.tid().hasBranches()) || !SUMS.get().add(sum))
+            if (lhs.isObjs() || (lhs.isType() && lhs.tid().hasBranches()))
+                return false;
+            final Set<Type> asked = SUMS.get().computeIfAbsent(lhs, obj -> new HashSet<>());
+            if (!asked.add(sum))
                 return false;
             try {
-                final Obj value = !lhs.isType() && lhs.tid().equals(sum.vid()) ?
-                        lhs.clone(lhs.jvm(), lhs.baseTypeID(), null) : lhs;
+                // a value whose tag is the sum or refines it (sum_n::'x', pos_n::1.5) is asked as the value it is: its
+                // tag names no term, and the nominal traversal reads the sum's branched name as any of its terms. A base
+                // tid refines no sum
+                final Obj value = !lhs.isType() && !Tokens.BASE_TYPES.contains(lhs.tid().basePath()) &&
+                        lhs.type().pathIncludes(sum) ? lhs.clone(lhs.jvm(), lhs.baseTypeID(), null) : lhs;
                 // the type's parent is the sum (T(tid)), which has no predicate of its own, so its own is its stack
                 return sum.tid().branches().anyMatch(term -> value.test(T(term))) && (!sum.hasPredicate() ||
                         (value.isType() ? Objects.equals(value.asType().predicate(), sum.predicate()) :
                                 !sum.predicate().dom(ALL_TYPE).apply(value).isNothing()));
             } finally {
-                SUMS.get().remove(sum);
+                asked.remove(sum);
+                if (asked.isEmpty())
+                    SUMS.get().remove(lhs);
             }
+        }
+
+        /**
+         * THE TERMS OF A SUM THAT HOLD ONE OF AN OBJ as it is, untagged and with no vid: the sum without its own count,
+         * each term at its point, its nested sums opened ({@code <{sum_n,nat_a}>} holds 1 as a {@code nat_a} once), and a
+         * sum met again (one that names itself) adding no term. Construction narrows a value built under a sum to the one
+         * term this returns (Obj.Helper.objTypeCheck), and the binder types a literal as it
+         * (Obj.Helper.constructedTypeId).
+         */
+        public static Set<Type> termsHolding(final Obj obj, final Type sum) {
+            final Set<Type> holding = new LinkedHashSet<>();
+            termsHolding(obj.clone(obj.jvm(), ObjFactory.Helper.baseTID(obj), null), unit(sum).asType(), new HashSet<>(),
+                         holding);
+            return holding;
+        }
+
+        private static void termsHolding(final Obj bare, final Type sum, final Set<fURI> seen, final Set<Type> holding) {
+            if (!seen.add(sum.vid()))
+                return;
+            sum.tid().branches().forEach(name -> {
+                final Type term = T(name);
+                if (term.tid().hasBranches()) {
+                    if (bare.test(term))
+                        termsHolding(bare, term, seen, holding);
+                } else if (bare.test(term))
+                    holding.add(term);
+            });
         }
 
         /**
