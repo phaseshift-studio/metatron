@@ -21,11 +21,7 @@ package studio.phaseshift.metatron.isa.m.type.impl;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.Call;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.type.TypeGraph;
+import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
@@ -46,7 +42,7 @@ public class MType extends MObj implements Type {
     }
 
     private MType(final Tuple.Pair<Call, Call> jvm, final fURI tid, final fURI vid, final boolean register) {
-        super(jvm, tid.big(), null == vid ? null : vid.big());
+        super(jvm, tid.big().s(null), null == vid ? null : vid.big().s(null));
         // Only a CANONICAL form (coefficient one) auto-registers. Resolving a coefficient variant
         // ({2}, {+}, {?*} ...) of an already-named type -- e.g. the resolver asking for
         // T(vid=nat{?*}) while scoping a `*nat` read -- must not overwrite the name's registration
@@ -150,7 +146,8 @@ public class MType extends MObj implements Type {
 
     private static Type T0(final fURI tid, final fURI vid, final Call predicate, final Call constructor,
                            final List<Inst> insts) {
-        if (null != NOOBJ_TYPE && ((tid != null && tid.p().isZero()) || (vid != null && vid.p().isZero()))) return NOOBJ_TYPE;
+        if (null != NOOBJ_TYPE && ((tid != null && tid.p().isZero()) || (vid != null && vid.p().isZero())))
+            return NOOBJ_TYPE;
         final fURI bigTID = null == tid ? vid.big() : tid.big();
         final fURI bigVID = null == vid ? null : vid.big();
         final fURI checkID = null == bigVID ? bigTID : bigVID;
@@ -274,7 +271,7 @@ public class MType extends MObj implements Type {
                                 null == keptPredicate || keptPredicate.isNoObj() ? obj.asType().predicate() : keptPredicate,
                                 null == keptConstructor || keptConstructor.isNoObj() ? obj.asType().constructor() : keptConstructor,
                                 useRequested || !insts.isEmpty() ? insts : obj.asType().insts()),
-                                derivedTID, derivedVID, useRequested && null != derivedVID && !derivedTID.equals(derivedVID)).as());
+                                                       derivedTID, derivedVID, useRequested && null != derivedVID && !derivedTID.equals(derivedVID)).as());
                     }
                 }
             } finally {
