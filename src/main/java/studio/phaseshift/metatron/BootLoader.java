@@ -54,6 +54,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Feature;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
@@ -63,6 +64,7 @@ import studio.phaseshift.metatron.isa.m.web.space.http.httpClient;
 import studio.phaseshift.metatron.isa.m.web.space.stdio.handler.mcp_stdioHandler;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
@@ -210,6 +212,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
         String bootFile = null;
         String evalExpr = null;
         String filePath = null;
+        String compileFile = null;
         String extraArgs = null;
         fURI webSocket = null;
         boolean generateMode = false;
@@ -256,10 +259,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
                         EXIT_HANDLER.accept(1);
                     }
                 }
-                case "-c", "--chat" -> {
-                    if (++i < args.length) evalExpr = "@dr.chat(\"\"\"" + args[i] + "\"\"\").>>chat";
+                case "-c", "--compile" -> {
+                    if (++i < args.length) compileFile = args[i];
                     else {
-                        System.err.println("metatron: -c requires a prompt argument");
+                        System.err.println("metatron: -c requires an output file argument");
                         EXIT_HANDLER.accept(1);
                     }
                 }
@@ -303,6 +306,11 @@ public class BootLoader implements Rec, Feature.SelfClone {
         }
         // take stdout before anything can write to it: fd 1 is the mcp wire on a stdio session
         if (mcp) studio.phaseshift.metatron.isa.m.web.space.stdio.StdioProtocol.install();
+        // -c compiles the file -f names, and runs nothing: no expression, no piped input
+        if (null != compileFile && (null == filePath || generateMode || null != evalExpr || pipeMode)) {
+            System.err.println("metatron: -c compiles the file -f names, with no -e, -p or -g");
+            EXIT_HANDLER.accept(1);
+        }
 
         // --- Immediate-exit flags -------------------------------------------
         if (showVersion) {
@@ -320,8 +328,29 @@ public class BootLoader implements Rec, Feature.SelfClone {
             EXIT_HANDLER.accept(0);
         }
 
-        // --- Boot file resolution: -b flag -> $METATRON_BOOT env -> null ----
-        if (bootFile == null) bootFile = System.getenv("METATRON_BOOT");
+        // --- An -f file's header: its boot args when no boot is given (-b) ---------------
+        // Marko, 2026-12-27: "the boot args are used when no boot is provided". A compiled file names the boot it was
+        // linked against there, and an app the boot it runs on. The body is the source with its header blanked, its
+        // lines where they were.
+        String fileBody = null;
+        Rec fileArgs = null;
+        if (null != filePath && !generateMode) {
+            try {
+                final var parsed = mParser.m_source_header().parse(Files.readString(Path.of(filePath)));
+                if (parsed.isFailure())
+                    throw MTronException.of("invalid header in %s (offset %d): %s", filePath, parsed.getPosition(),
+                                            parsed.getMessage());
+                final mParser.SourceHeader header = parsed.get();
+                fileBody = header.body();
+                if (null == bootFile && header.present()) fileArgs = header.metadata();
+            } catch (final IOException | MTronException e) {
+                System.err.println("metatron: " + e.getMessage());
+                EXIT_HANDLER.accept(1);
+            }
+        }
+
+        // --- Boot file resolution: -b flag -> the -f file's header -> $METATRON_BOOT env -> null ----
+        if (bootFile == null && (null == fileArgs || !fileArgs.has(BOOT))) bootFile = System.getenv("METATRON_BOOT");
         // an stdio session with no profile of its own gets the portless one
         if (bootFile == null && mcp) bootFile = "boot/mcp.boot.mtron";
 
@@ -359,8 +388,11 @@ public class BootLoader implements Rec, Feature.SelfClone {
             if (evalExpr != null || filePath != null || quiet || mcp) ARGS.jvm().putIfAbsent(uri("log"), uri("error"));
             if (mcp) ARGS.jvm().put(uri(MCP), uri(STDIO));
             if (null != webSocket) ARGS.jvm().put(uri(WS), uri(webSocket));
+            if (null != fileArgs) ARGS.jvm().putAll(fileArgs.jvm());
         }
 
+        // the boot a compile links against, as it was asked for (prepareBootSource resolves it)
+        final Obj linkBoot = ARGS.has(BOOT) ? ARGS.at(BOOT) : noobj();
         String bootSource = null;
         try {
             bootSource = prepareBootSource(ARGS, true, quiet);
@@ -396,8 +428,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
                     result = Obj.Helper.construct(mParser.parse(evalExpr)).apply(stdinObj);
                 } else if (evalExpr != null) {
                     result = Machine.evaluate(evalExpr);
+                } else if (null != compileFile) {
+                    result = compile(filePath, fileBody, compileFile, linkBoot);
                 } else {
-                    result = Machine.Helper.evaluate(new java.io.File(filePath));
+                    result = Machine.evaluate(fileBody);
                 }
                 if (!result.isNoObj()) {
                     System.out.print(ObjmtronSerializer.single().write(result) + "\n");
@@ -453,8 +487,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   -b, --boot <file>       Boot configuration file (env: $METATRON_BOOT)
                   -w, --ws <uri>          Boot, then point the console's lines at a running metatron (prefix //0)
                   -e, --eval <expr>       Evaluate an mtron expression
-                  -c, --chat <prompt>     Chat with an agent loaded via boot or websocket
-                  -f, --file <file>       Evaluate an mtron source file
+                  -f, --file <file>       Evaluate an mtron source file; with no -b, its [== | [boot=>..] | ==]
+                                          header boots
+                  -c, --compile <file>    Compile the -f file into <file>, running none of it; with -b it links
+                                          against the boot, and <file> names the boot in its header
                   -g, --generate <file>   Generate a custom mtron boot
                   -p, --pipe              Read stdin as pipe input
                   --mcp                   Serve MCP on stdin/stdout (implies -b boot/mcp.boot.mtron)
@@ -468,11 +504,70 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
                   metatron -f bomb.mtron
+                  metatron -b boot/console.boot.mtron -f app.mtron -c app.c.mtron
                   metatron -b boot/boot.mtron
                   METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
 
                 """;
         System.out.print(help);
+    }
+
+    /**
+     * -c: COMPILE THE -f FILE AND RUN NONE OF IT ({@link Machine#compile}), and write the compiled program to {@code out}
+     * as mtron. The compiler is a linker (Marko, 2026-12-27): it links the program's names against the vocabulary of the
+     * machine it compiles on, the boot's, and leaves a name it can not link to link when the program runs. A program
+     * compiled on a boot starts with a header naming it ({@code [== | [boot=><boot>] | ==]}), the boot -f boots to run
+     * it when no -b is given. stderr reports the time, the calls left to link and the instruction sets beyond the core
+     * the program links against.
+     *
+     * @return noobj: a compile answers nothing
+     */
+    private static Obj compile(final String in, final String body, final String out, final Obj boot) throws IOException {
+        if (MIME.MIMEType.APPLICATION_MTRON != MIME.MIMEType.fromExtension(out, MIME.MIMEType.APPLICATION_MTRON))
+            throw MTronException.of("-c writes mtron (%s), not %s", MIME.MIMEType.APPLICATION_MTRON.value, out);
+        final long start = System.nanoTime();
+        final Obj compiled = Machine.compile(body);
+        if (compiled.isFail())
+            throw MTronException.of(compiled.asFail().jvm());
+        final String header = boot.isUri()
+                ? "[== | " + ObjmtronSerializer.single().write(rec(new LinkedHashMap<>(Map.of(uri(BOOT), boot)))) + " | ==]\n"
+                : "";
+        Files.writeString(Path.of(out), header + ObjmtronSerializer.single().write(compiled) + "\n");
+        System.err.printf("metatron: compiled %s to %s in %d ms%n", in, out, (System.nanoTime() - start) / 1_000_000);
+        final Set<String> unlinked = new TreeSet<>();
+        final Set<String> vocabulary = new TreeSet<>();
+        links(compiled, unlinked, vocabulary);
+        if (!unlinked.isEmpty())
+            System.err.printf("metatron: left to link when it runs: %s%n", String.join(", ", unlinked));
+        if (!vocabulary.isEmpty())
+            System.err.printf("metatron: linked against %s%n", String.join(", ", vocabulary));
+        return noobj();
+    }
+
+    /**
+     * The calls a compiled program left unlinked, and the instruction sets beyond the core ({@code /m}) its linked calls
+     * come from. A blocking instruction's arguments are its own to compile when it applies them
+     * ({@link Inst#isResolved(boolean)}), so they are not looked into.
+     */
+    private static void links(final Obj obj, final Set<String> unlinked, final Set<String> vocabulary) {
+        if (obj.isCode()) {
+            obj.asCode().insts().forEach(inst -> links(inst, unlinked, vocabulary));
+            return;
+        }
+        if (!obj.isInst())
+            return;
+        final Inst inst = obj.asInst();
+        final fURI operation = inst.tid().basePath();
+        if (inst.hasf())
+            Machine.current().instset().members().stream().map(member -> member.vid()).filter(Objects::nonNull)
+                    .filter(operation::hasPrefix)
+                    .max(Comparator.comparingInt((final fURI vid) -> vid.toString().length()))
+                    .filter(vid -> !M_ISA_TID.equals(vid))
+                    .ifPresent(vid -> vocabulary.add(vid.toString()));
+        else
+            unlinked.add(operation.toString());
+        if (!inst.isBlocking())
+            inst.args().elements().forEach(arg -> links(arg, unlinked, vocabulary));
     }
 
     /**

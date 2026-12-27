@@ -251,7 +251,7 @@ JSON object* — with a boot file that prints a banner, and with a tool that ren
 
 ### 5.1 `bin/metatron --mcp`
 
-- Mutually exclusive with `-e/--eval`, `-f/--file`, `-p/--pipe`, `-c/--chat`, `-w/--ws`: each either claims
+- Mutually exclusive with `-e/--eval`, `-f/--file`, `-p/--pipe`, `-c/--compile`, `-w/--ws`: each either claims
   stdin/stdout or exits after one shot. `--mcp` refuses with a message rather than half-working.
 - Default boot file `boot/mcp.boot.mtron`, used only when neither `-b` nor `$METATRON_BOOT` is given.
 - `ONE_SHOT` stays false → the existing headless park keeps the process alive; EOF at the end of the session

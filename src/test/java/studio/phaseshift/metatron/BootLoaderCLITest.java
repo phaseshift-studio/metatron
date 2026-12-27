@@ -120,6 +120,8 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
         assertTrue(stdout().contains("-b, --boot"));
         assertTrue(stdout().contains("-e, --eval"));
         assertTrue(stdout().contains("-f, --file"));
+        assertTrue(stdout().contains("-c, --compile"));
+        assertFalse(stdout().contains("--chat"), "--chat is gone (Marko, 2026-12-25)");
         assertTrue(stdout().contains("$METATRON_BOOT"));
     }
 
@@ -156,6 +158,8 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
                     "--boot  % missing --boot argument",
                     "--eval  % missing --eval argument",
                     "--file  % missing --file argument",
+                    "-c  % missing -c argument",
+                    "--compile  % missing --compile argument",
             },
             delimiter = '%')
     void testMissingArgument(String flag, String desc) {
@@ -296,6 +300,94 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
                 TestExit.class, () -> BootLoader.main(new String[]{"-b", profile.toString(), "-e", "*header_result"}));
         assertEquals(0, exit.code, stderr());
         assertEquals(1L, stdout().lines().filter("42"::equals).count(), stdout());
+    }
+
+    // ---- Compile (-c) and an -f file's header ----------------------------
+
+    /**
+     * Run main once more in the same test: the state setUp gives each test's first run.
+     */
+    private int again(final String... args) {
+        outCapture.reset();
+        errCapture.reset();
+        BootLoader.BOOTING = true;
+        BootLoader.ONE_SHOT = false;
+        return assertThrows(TestExit.class, () -> BootLoader.main(args)).code;
+    }
+
+    /// -c COMPILES THE -f FILE AND RUNS NONE OF IT (Marko, 2026-12-27): it writes the compiled program, linked against
+    /// the core, with no header when no boot is given, and prints nothing a run would.
+    @Test
+    void testCompileWritesTheProgramAndRunsNoneOfIt(@TempDir final Path directory) throws Exception {
+        final Path source = directory.resolve("app.mtron");
+        final Path compiled = directory.resolve("app.c.mtron");
+        Files.writeString(source, "print('ran');\n1.plus(2)\n");
+        final TestExit ex = assertThrows(TestExit.class, () -> BootLoader.main(
+                new String[]{"-f", source.toString(), "-c", compiled.toString()}));
+        assertEquals(0, ex.code, stderr());
+        assertFalse(stdout().contains("ran"), stdout());
+        assertTrue(stderr().contains("compiled " + source), stderr());
+        final String written = Files.readString(compiled);
+        assertTrue(written.contains("/m/inst/plus"), written);
+        assertFalse(written.startsWith("[=="), written);
+    }
+
+    /// A COMPILED FILE RUNS AS ITS SOURCE DOES: -f reads the program the compile wrote and runs it.
+    @Test
+    void testACompiledFileRuns(@TempDir final Path directory) throws Exception {
+        final Path source = directory.resolve("sum.mtron");
+        final Path compiled = directory.resolve("sum.c.mtron");
+        Files.writeString(source, "1.plus(2)\n");
+        assertEquals(0, assertThrows(TestExit.class, () -> BootLoader.main(
+                new String[]{"-f", source.toString(), "-c", compiled.toString()})).code, stderr());
+        assertEquals(0, again("-f", compiled.toString()), stderr());
+        assertEquals("3\n", stdout());
+    }
+
+    /// A COMPILE ON A BOOT NAMES IT, AND RUNS ON IT (Marko, 2026-12-27): the compiled file's header is
+    /// [== | [boot=><boot>] | ==], and -f with no -b boots what its file's header names.
+    @Test
+    void testACompileNamesItsBootAndRunsOnIt(@TempDir final Path directory) throws Exception {
+        final Path boot = directory.resolve("value.boot.mtron");
+        final Path source = directory.resolve("read.mtron");
+        final Path compiled = directory.resolve("read.c.mtron");
+        Files.writeString(boot, "[== | [boot_probe=>1] | ==]\n/cli/compiled -> 42;\n");
+        Files.writeString(source, "*/cli/compiled.plus(1)\n");
+        assertEquals(0, assertThrows(TestExit.class, () -> BootLoader.main(
+                new String[]{"-b", boot.toString(), "-f", source.toString(), "-c", compiled.toString()})).code, stderr());
+        final String written = Files.readString(compiled);
+        assertTrue(written.startsWith("[== | [boot=>"), written);
+        assertTrue(written.contains(boot.toString()), written);
+        assertEquals(0, again("-f", compiled.toString()), stderr());
+        assertEquals("43\n", stdout());
+    }
+
+    /// AN -f FILE'S HEADER IS ITS BOOT ARGS WHEN NO BOOT IS GIVEN: it boots the profile its header names, and an
+    /// explicit -b boots instead.
+    @Test
+    void testBootOverridesAFilesHeader(@TempDir final Path directory) throws Exception {
+        final Path named = directory.resolve("named.boot.mtron");
+        final Path given = directory.resolve("given.boot.mtron");
+        final Path source = directory.resolve("which.mtron");
+        Files.writeString(named, "[== | [boot_probe=>1] | ==]\n/cli/which -> 'named';\n");
+        Files.writeString(given, "[== | [boot_probe=>2] | ==]\n/cli/which -> 'given';\n");
+        Files.writeString(source, "[== | [boot=><" + named + ">] | ==]\n*/cli/which\n");
+        assertEquals(0, assertThrows(TestExit.class, () -> BootLoader.main(new String[]{"-f", source.toString()})).code,
+                     stderr());
+        assertEquals("'named'\n", stdout());
+        assertEquals(0, again("-b", given.toString(), "-f", source.toString()), stderr());
+        assertEquals("'given'\n", stdout());
+    }
+
+    /// -c COMPILES THE FILE -f NAMES, INTO MTRON: without -f, or into another format, it refuses.
+    @Test
+    void testCompileRefusesWithoutAFileOrIntoAnotherFormat(@TempDir final Path directory) throws Exception {
+        assertEquals(1, assertThrows(TestExit.class, () -> BootLoader.main(new String[]{"-c", "out.c.mtron"})).code);
+        assertTrue(stderr().contains("-c compiles the file -f names"), stderr());
+        final Path source = directory.resolve("one.mtron");
+        Files.writeString(source, "1\n");
+        assertEquals(1, again("-f", source.toString(), "-c", directory.resolve("one.json").toString()));
+        assertTrue(stderr().contains("-c writes mtron"), stderr());
     }
 
     // ---- Helpers --------------------------------------------------------
