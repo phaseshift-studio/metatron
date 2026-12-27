@@ -35,7 +35,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.IntStream;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
@@ -223,10 +222,8 @@ public class FixPointRewriter extends AbstractRewriter {
                 final Obj next = null == rewritten ? arg : rewritten.tryToInst();
                 final List<Inst> now = arg.isCode() ? arg.asCode().codeValue() : List.of();
                 // A MEMBER CHANGES BY VALUE, NEVER BY IDENTITY: an instruction a rule answers comes back a copy
-                // (apply), and a copy counted as a change changed every pass. The same instruction is compared by
-                // identity first, so a member no rule touched costs no equals
-                if (!Objects.equals(arg, next) || was.size() != now.size() || IntStream.range(0, now.size())
-                        .anyMatch(k -> was.get(k) != now.get(k) && !was.get(k).equals(now.get(k))))
+                // (apply), and a copy counted as a change changed every pass
+                if (!Objects.equals(arg, next) || !was.equals(now))
                     argChanged = true;
                 built.add(next);
             }

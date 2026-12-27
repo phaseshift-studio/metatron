@@ -277,6 +277,10 @@ public class MInst extends MObj implements Inst {
 
     @Override
     public boolean equals(final Object other) {
+        // the same instruction is equal at no cost: a fixpoint compares every instruction of a pass, most
+        // untouched, and each removeQ(ARGS) below builds a uri
+        if (this == other)
+            return true;
         // a zero-coefficient inst is the one zero, as noobj (itself an Inst) already says from its side
         if (this.isNoObj() && other instanceof Obj otherObj && otherObj.isNoObj())
             return true;

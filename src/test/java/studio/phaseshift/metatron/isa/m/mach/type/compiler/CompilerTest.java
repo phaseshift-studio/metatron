@@ -1078,12 +1078,7 @@ public class CompilerTest extends AbstractMetatronTest {
         final Inst replace = InstSet.Helper.rewriter(f("/test/rewrite/replace"), code ->
                 code.insts().size() == 2 ? replacement : code);
         final Inst identity = InstSet.Helper.rewriter(f("/test/rewrite/passes"), code -> code);
-        final Rewriter rewriter = new FixPointRewriter() {
-            @Override
-            public Set<Inst> rewrites() {
-                return Set.of(identity, replace);
-            }
-        };
+        final Rewriter rewriter = fixpointOver(identity, replace);
         final ProcessCompiler process = new BasicProcessCompiler(mutableMap(uri("rewriter"), rewriter), null);
         final Analyzer analyzer = new BasicAnalyzer();
         final Code unchanged = Parser.Helper.toCode(ObjmtronSerializer.parse("plus(1)"));
@@ -1136,9 +1131,20 @@ public class CompilerTest extends AbstractMetatronTest {
             return code.selfJVM(new ArrayList<>(List.of(code.codeValue().getFirst(), mult.args(lst(jnt(3)))))).asCode();
         });
         fixpointOver(look, swap).apply(ObjmtronSerializer.parse("start(1).branch(plus(1).mult(2))"));
+        // AN EQUAL SWAP IN PLACE IS NO CHANGE: a rule that swaps a member's instructions for equal clones leaves the
+        // member as it was, so the fixpoint ends on that pass
+        final AtomicInteger cloneAnswers = new AtomicInteger();
+        final Inst clones = InstSet.Helper.rewriter(f("/test/rewrite/clones"), code -> {
+            if (branched(code) || bound <= cloneAnswers.incrementAndGet())
+                return code;
+            final List<Inst> clone = code.codeValue().stream().map(inst -> (Inst) inst.clone()).toList();
+            return code.selfJVM(new ArrayList<>(clone)).asCode();
+        });
+        fixpointOver(clones).apply(ObjmtronSerializer.parse("start(1).branch(plus(1).mult(2))"));
         assertAll(() -> assertEquals(1, loneAnswers.get(), "a lone instruction answered as it stands"),
                   () -> assertEquals(1, codeAnswers.get(), "an equal code answered"),
-                  () -> assertEquals(List.of(jnt(2), jnt(3)), seen, "a member swapped in place"));
+                  () -> assertEquals(List.of(jnt(2), jnt(3)), seen, "a member swapped in place"),
+                  () -> assertEquals(1, cloneAnswers.get(), "a member swapped in place for equal clones"));
     }
 
     private static FixPointRewriter fixpointOver(final Inst... rules) {
