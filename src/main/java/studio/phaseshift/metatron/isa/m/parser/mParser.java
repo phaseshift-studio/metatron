@@ -1861,12 +1861,12 @@ public class mParser {
      * type text: the trailing {@code {...}}, its opening brace matched by depth, is handed to
      * {@link cInt}, the authority on coefficient bodies, and a rejection becomes a positioned parse
      * failure instead of a constructed type. A brace that opens a path segment, after a {@code /} or
-     * the {@code <} that quotes the uri, is a branch: {@code /m/{{2}int,str}} and
-     * {@code <{{3}int,str}>} are sums whose terms carry their own points and that have no
-     * coefficient, while {@code /m/{{2}int,str}{4}} has the coefficient {@code {4}}. A brace inside
-     * the type's bracket is an entry's, a slot's coefficient or a branch of slots
-     * ({@code rec[{left,right,up}]::T}), never the type's, so only a brace outside every bracket is
-     * read.
+     * the {@code <} that quotes the uri, is a branch, save a coefficient the grammar reads after the
+     * {@code <} ({@code <{2}>}, {@code <{2}/m/int>}): {@code /m/{{2}int,str}} and
+     * {@code <{{3}int,str}>} are sums at the point 1, their terms' points inside the branch, while
+     * {@code /m/{{2}int,str}{4}} has the point {@code {4}}. A brace inside the type's bracket is an
+     * entry's, a slot's coefficient or a branch of slots ({@code rec[{left,right,up}]::T}), never the
+     * type's, so only a brace outside every bracket is read.
      */
     private static final class TypeCoefficientParser extends Parser {
 
@@ -1896,7 +1896,10 @@ public class mParser {
                 if ('}' == text.charAt(open)) depth++;
                 else if ('{' == text.charAt(open) && 0 == --depth) break;
             }
-            if (open < 0 || (open > 0 && "/<".indexOf(text.charAt(open - 1)) >= 0))
+            // after the < that quotes the uri, a brace the grammar reads as a coefficient is one (<{2}>, <{2}/m/int), as
+            // m_furi_branch_literal reads it
+            if (open < 0 || (open > 0 && ('/' == text.charAt(open - 1) || ('<' == text.charAt(open - 1) &&
+                    m_furi_coefficient().parseOn(new Context(text, open)).isFailure()))))
                 return result; // a path branch, not a coefficient
             try {
                 cInt.of(text.substring(open + 1, close));

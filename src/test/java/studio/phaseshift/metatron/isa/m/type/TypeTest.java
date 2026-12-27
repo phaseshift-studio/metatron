@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.petitparser.context.Result;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Tokens;
@@ -2581,6 +2582,7 @@ public class TypeTest extends AbstractMetatronTest {
             "{1,3}int{?}::T   % {1,3}/m/int{?}   % ?   % 1,3   % 0,3",
             "</m/{{2}int,str}>::T      % /m/{{2}int,str}     % 1   % 1   % 3",
             "<{{3}int,str}>::T         % {{3}int,str}        % 1   % 1   % 4",
+            "<{int,real,str}>::T       % {int,real,str}      % 1   % 1   % 3",
             "</m/{{2}int,str}{4}>::T   % /m/{{2}int,str}{4}  % 4   % 1   % 12"},
             delimiter = '%')
     public void testSpanType(final String type, final String tid, final String point, final String span, final String count) {
@@ -2666,7 +2668,9 @@ public class TypeTest extends AbstractMetatronTest {
      *   int{2,4}::T       the type's point  — 2 to 4 ints, carried on the tid
      *   lst[int{4}]       a bracket entry, written as a value — a run of four int indices
      * </pre>
-     * Nothing follows the {@code ::T} ({@link #testNothingFollowsTheTypesT}).
+     * Nothing follows the {@code ::T} ({@link #testNothingFollowsTheTypesT}). A point {@link cInt} refuses is refused
+     * by the type rule at its body, wherever the point stands: after a name or a branch within the uri's quotes, and as
+     * the coefficient the grammar reads right after the {@code <}, which is no branch.
      */
     @Test
     public void testTypeTestTypeCoefficient() {
@@ -2676,6 +2680,12 @@ public class TypeTest extends AbstractMetatronTest {
         assertTrue(ranged.isType(), "int{2,4}::T should be a type: " + ranged);
         assertEquals(cInt.of(2, 4), ranged.tid().c(), "the point rides on the tid");
         assertEquals(cInt.of(2, 4), ranged.c(), "c() surfaces the tid's point");
+        for (final String malformed : List.of("<{5,2}>::T", "</m/int{5,2}>::T", "</m/{{2}int,str}{5,2}>::T")) {
+            final Result read = mParser.m_type().parse(malformed);
+            assertTrue(read.isFailure(), () -> malformed + " is no type: " + read);
+            assertEquals(malformed.indexOf("{5,2}") + 1, read.getPosition(), () -> malformed + ": " + read);
+            assertTrue(read.getMessage().contains("a coefficient body"), () -> malformed + ": " + read.getMessage());
+        }
     }
 
     /**
