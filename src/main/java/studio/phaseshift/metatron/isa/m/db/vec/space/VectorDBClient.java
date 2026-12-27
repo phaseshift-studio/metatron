@@ -138,7 +138,7 @@ public interface VectorDBClient {
 
     /**
      * Get all documents in a collection, with their metadata and without their embeddings: a reader of every
-     * document (a pattern read, a schema fold) uses none, and a collection's embeddings are most of what it holds.
+     * document (a pattern read) uses none, and a collection's embeddings are most of what it holds.
      */
     GetResult getAll(fURI collectionId) throws Exception;
 

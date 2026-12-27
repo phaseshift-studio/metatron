@@ -65,9 +65,9 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client;
 import studio.phaseshift.metatron.isa.m.db.vec.space.VectorDBClient;
 import studio.phaseshift.metatron.isa.m.db.vec.space.vecEmbedQ;
@@ -92,6 +92,14 @@ import studio.phaseshift.metatron.util.MTronException;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
+@SkipRegexTest({
+        // a vector space derives no type from its documents (Marko, 2026-12-26: "In no universe is it okay to do a linear
+        // scan of the database to derive types. The user creates a schema"): the contract's inferred and widened
+        // collections are the stores' that still infer, and a vector space keeps the rows of declared ones
+        @SkipRegexTest.Skip(method = "testSchemaInference",
+                params = {"^(kennel|aviary|stable|burrow|hive|apiary|roost|warren|coop)$"}),
+        @SkipRegexTest.Skip(method = "testABranchTypeqReadListsEveryCollectionsType|testACollectionIsTypedWhereItsRoutesPutIt"),
+})
 public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
 
     private static final int CHROMADB_PORT = 8000;
@@ -223,9 +231,6 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
             assertTrue(
                     written.isFail() && written.toString().contains(refusal),
                     document + " under a function answering " + answer + " fails naming its source: " + written);
-            // and declares nothing: the document is admitted to its collection's type once its embedding holds
-            assertEquals(noobj(), QCollection.held(Machine.current().memory().getSpaceFor(f("flatembed:pile")),
-                    f("flatembed:pile")), "a write refused for its embedding declares no type for pile");
         } finally {
             unmount(f("::mem/space/vec/flatembed"));
         }

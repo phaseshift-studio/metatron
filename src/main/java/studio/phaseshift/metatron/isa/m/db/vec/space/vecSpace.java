@@ -70,6 +70,16 @@ import studio.phaseshift.metatron.util.MTronException;
  * <p>A document's vector embedding is read at its {@code ?embedq}
  * ({@code *vctr:test/a?embedq}), a {@link Lst} of {@code real} values.</p>
  *
+ * <h3>Types</h3>
+ * <p>A VECTOR SPACE STORES AND QUERIES ITS DOCUMENTS, AND DERIVES NO TYPE (Marko, 2026-12-26: "In no universe is it
+ * okay to do a linear scan of the database to derive types. The user creates a schema"). A collection's type is the
+ * one its schema holds, declared at the collection's {@code ?typeq} when the space mounts (SchemaSpace.Helper.mount),
+ * or the one a {@code ?typeq} declaration states; a collection with neither has no declared type, and its
+ * {@code ?typeq} answers {@code #{*}::T}. A write is type checked by the type checker alone (typeq's guard type checks
+ * it before it reaches the store), and the space checks no document against its collection's type: {@link #fields}
+ * is empty and {@link #collections} lists none, so SchemaSpace.Helper's inference finds nothing to infer, and nothing
+ * here calls its admit.</p>
+ *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpace {
@@ -147,56 +157,25 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                 .toString();
     }
 
+    /**
+     * A VECTOR SPACE LISTS NO COLLECTION FOR TYPE REASONING, as a graph lists no label (grphSpace#collections): its own
+     * reader and writer ask the store's catalog directly, and the only other askers derive types (SchemaSpace.Helper's
+     * discovery), which a vector space does not (Marko, 2026-12-26: "In no universe is it okay to do a linear scan of the
+     * database to derive types").
+     */
     @Override
     public java.util.stream.Stream<String> collections() {
-        return MTronException.wrap(() -> this.sjvm().listCollections()).stream()
-                .map(VectorDBClient.CollectionData::name)
-                .filter(Objects::nonNull);
+        return java.util.stream.Stream.empty();
     }
 
     /**
-     * WHAT A VECTOR COLLECTION'S RECORDS HOLD (Marko, 2026-12-08: its documents, not the id, text and embedding the
-     * store keeps each as), folded as dcmntSpace folds its own: a record is a document directly below its collection
-     * ({@code vctr:pile/volta}), and only a rec has fields, so a document that is none ({@code 345}) adds no field and
-     * makes none optional. A collection the store does not hold has none.
+     * A VECTOR SPACE INFERS NO TYPE FROM ITS DOCUMENTS (Marko, 2026-12-26: "In no universe is it okay to do a linear
+     * scan of the database to derive types. The user creates a schema"): a collection's type is the one its schema or
+     * its ?typeq declares, so no document is folded into one.
      */
     @Override
     public Rec fields(final String collection) {
-        return SchemaSpace.Helper.fields(this.documents(collection).stream()
-                .filter(document -> 1 == document.id().segmentLength())
-                .map(VectorDBClient.EntityData::obj)
-                .filter(Obj::isRec));
-    }
-
-    /**
-     * THE TYPES OF THE DOCUMENTS A COLLECTION HOLDS THAT ARE NO RECORD ({@code vctr:pile/volta -> 345}), each once:
-     * the collection's type is their union with its records' type
-     */
-    @Override
-    public java.util.stream.Stream<Type> valueTypes(final String collection) {
-        return this.documents(collection).stream()
-                .filter(document -> 1 == document.id().segmentLength())
-                .map(VectorDBClient.EntityData::obj)
-                .filter(document -> !document.isRec())
-                .map(Obj::type)
-                .distinct();
-    }
-
-    /**
-     * A COLLECTION'S TYPE IS AT ITS ?typeq (SchemaSpace.Helper, Marko 2026-12-06), and a ?typeq read first infers what
-     * it reads, as dcmntSpace's does: a read at or below a collection infers that collection, and a branch read of the
-     * space's ?typeq or a wildcard collection's infers every collection the store holds, so each answers its type. A
-     * plain read answers data, never a type.
-     */
-    @Override
-    public Obj read(final fURI vid) {
-        if (vid.hasQ(QCollection.TYPEQ)) {
-            final DataPath dp = DataPath.withoutDB(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
-            if (dp.hasCollection() ? dp.collectionIsWildcard() : vid.qLess().isBranch())
-                SchemaSpace.Helper.types(this).forEach(type -> {});
-            else if (dp.hasCollection()) SchemaSpace.Helper.type(this, dp.collection());
-        }
-        return super.read(vid);
+        return rec0();
     }
 
     /**
@@ -289,7 +268,7 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                 // the collection, so a pattern answers every document whose address it matches (a wildcard collection,
                 // every collection's), and an address the document stored at it. Space.Helper derives the rest: a
                 // poly's insides, an interior address, + and #. So a collection reads as data, the documents below it,
-                // never as its type, which is at its ?typeq (read)
+                // never as its type, which is the one declared at its ?typeq
                 final fURI node = pattern.qLessExceptDomRng().asNode();
                 if (node.hasPattern()) {
                     final List<IdObj> stored = (dp.collectionIsWildcard()
@@ -415,12 +394,9 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                                     : MTronException.of(
                                             "the embedding function of collection %s answered %s, not an embedding",
                                             dp.collection(), embedded);
-                // the document (never the obj and embed it was written in), when it lies directly below its collection, is
-                // admitted to the collection's type once its embedding holds, so a write refused here declares nothing (a
-                // declared type refused it before this write began: typeq's guard, QProc.Layer.write): a record widens the
-                // type, any other document joins its union. It is admitted before the write creates the collection: an
-                // empty collection infers a type with no fields, which would take every field of a record as optional
-                if (!dp.hasField()) SchemaSpace.Helper.admit(this, dp.collection(), rawObj);
+                // the document is stored as it is: a write declares no type, and the space type checks nothing (Marko,
+                // 2026-12-26: "much of this type checking code needs to go. thats what our type checker is for"), as a
+                // declared type type checked the write before it began (typeq's guard, QProc.Layer.write)
                 final fURI collId = resolveCollectionId(dp.collection(), true);
                 final VectorDBClient.EntityData entity =
                         new VectorDBClient.EntityData(f(id), rawObj, metadata, embedded.asLst());
