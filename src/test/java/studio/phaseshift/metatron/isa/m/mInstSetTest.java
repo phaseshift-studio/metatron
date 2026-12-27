@@ -1966,7 +1966,7 @@ public class mInstSetTest extends AbstractInstSetTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "{1,2,3}.barrier(id?{*}()).plus(1)         % {2,3,4}",
+            "{1,2,3}.barrier().plus(1)                 % {2,3,4}",
             "{1,2,2,3}.dedup().plus(1)                 % {2,3,4}",
             "{[1,2],[3,4]}.>-                          % {1,2,3,4}",
             "{[1,2],[3,4]}.barrier(id?{*}()).>-        % {1,2,3,4}",

@@ -1859,7 +1859,7 @@ public interface Obj
                                                        .dom(A.maybeSome(), "any objs")
                                                        .rng(A.maybeSome(), "the objs as is")
                                                        .argLst(T(ALL.maybeSome()))
-                                                       .desc("a passthrough function \\(f(X) \\mapsto X\\)").body((lhs, inst) -> inst.arg(0).apply(lhs))
+                                                       .desc("a passthrough function \\(f(X) \\mapsto X\\)").body((lhs, inst) -> inst.arg(0).isNoObj() ? lhs : inst.arg(0).apply(lhs))
                                                        .create(),
                                                InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(B, "the lhs obj as the arg type")
                                                        .argLst(T(B), "the type to construct from the lhs")
